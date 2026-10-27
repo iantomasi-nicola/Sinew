@@ -360,3 +360,4 @@ SNW-243,NEW,"Regola permanente: aggiornamenti passo passo in chat, in italiano s
 SNW-244,NEW,"Token di design generati dal seed (pacchetto @sinew/tokens) con test di contrasto WCAG AA, fascia blu e drift del file generato",K,R5,fatto il 27/10: sostituisce i valori copiati a mano,n/a
 SNW-245,NEW,"Tornare a TypeScript 7 quando typescript-eslint lo supporterà (oggi il peer richiede <6.1; TS 7 non espone più l'API JS)",L,R13,fissato a 5.9.3 in tutto il monorepo,n/a
 SNW-246,NEW,"Rigenerare le icone PWA dal marchio definitivo (icon.svg provvisoria) e aggiungere versione maskable con margine di sicurezza",K,R5,icone attuali generate con Chromium da apps/web/public/icon.svg,n/a
+SNW-247,NEW,"Modello predefinito Sonnet Medium con delega ai sub-agenti sul modello più adatto, senza switch manuali; sub-agenti in worktree senza push (richiesta 27/10)",K,R0,in docs/MODEL_ROUTING.md e CLAUDE.md,n/a

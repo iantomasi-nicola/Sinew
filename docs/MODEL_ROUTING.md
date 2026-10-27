@@ -28,6 +28,22 @@ Usare il **modello meno costoso capace di svolgere correttamente il lavoro**: eq
 ## Quando rivalutare
 Solo quando la complessità cambia in modo significativo (es. da documentazione a ricerca scientifica, da UI ad algoritmo di sincronizzazione). **Non** interrompere l'utente per ogni piccola operazione: modifiche di un file di documentazione, un test, un refactor locale non richiedono una nuova valutazione. Si può **scendere** di modello senza chiedere solo per ciò che è mero lavoro di routine delegato a un sub-agente (vedi sotto).
 
+## Modello predefinito e delega (regola dell'utente, 27/10/2026)
+L'utente imposta **una sola volta** il modello predefinito: **Sonnet — effort Medium**. Da quel momento **non si cambia modello a mano**: la sessione principale è l'**orchestratore** e sceglie il modello giusto per ogni compito, delegandolo a un sub-agente con il parametro `model` (e `effort`, con il tetto High).
+- **Delegare a Opus (Medium/High)**: architettura, protocolli, algoritmi critici (sync, ledger, formule), ricerca scientifica difficile, problemi sistemici.
+- **Delegare a Sonnet (High)**: integrazioni e modifiche complesse ben specificate, implementazione di formule o schemi già documentati.
+- **Delegare a Haiku (Low)**: documentazione semplice, riassunti, operazioni ripetitive.
+- **Farlo l'orchestratore (Sonnet Medium)**: sviluppo ordinario, UI, bug, test, integrazione dei risultati, comunicazione con l'utente.
+- **La procedura «Bro, imposta questo ora» resta solo come ultima risorsa**: quando un compito difficile richiede un dialogo continuo con l'utente e non si può delegare.
+- Il tetto resta **High**: mai Max, Extra High o equivalenti, anche nei sub-agenti.
+
+### Regole per delegare
+1. Compiti con **pacchetti o cartelle disgiunti**: due agenti non toccano gli stessi file; il lavoro dell'orchestratore sta in un'area diversa.
+2. Ogni sub-agente lavora in una **copia isolata** (worktree), fa commit piccoli e **non fa push né PR**: il ramo assegnato lo aggiorna solo l'orchestratore, che integra, rigenera il lockfile, esegue tutti i controlli e pusha.
+3. Il prompt è **autosufficiente**: file da leggere, confini, versioni esatte (≥ 14 giorni), criteri di verifica, formato del commit, **report finale in italiano**.
+4. L'orchestratore **non si fida del report**: rilegge il diff, rilancia lint, typecheck e test prima di integrare, e dichiara all'utente cosa è stato delegato e a chi.
+5. Un sub-agente non può chiedere nulla all'utente: se serve una decisione, la segnala nel report.
+
 ## Sub-agenti e sessioni figlie
 Chi lancia un sub-agente o una sessione figlia sceglie il modello secondo questa tabella (parametro `model`) e non supera mai High. Un sub-agente non può chiedere all'utente di cambiare configurazione: se il task richiede di più, lo dice al chiamante, che segue la procedura sopra.
 
