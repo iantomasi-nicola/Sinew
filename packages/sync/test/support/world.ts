@@ -218,7 +218,7 @@ class Device {
 function ackByKeyOnly(store: LocalStore): LocalStore {
   return {
     ...store,
-    async markAcknowledged(key, _hlc) {
+    async markAcknowledged(key) {
       const pending = (await store.outbox()).find((r) => r.collection === key.collection && r.id === key.id);
       return pending === undefined ? false : store.markAcknowledged(key, pending.hlc);
     },
