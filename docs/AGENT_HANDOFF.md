@@ -56,6 +56,16 @@ Vedi `scripts/claims.sh --fetch` (fonte di verità). Al momento: r2-domain (altr
 5. **R5 restante**: componenti di dominio (QuantityField, ProposalReview, grafici), icone definitive (SNW-246), reazione dell'utente allo style guide.
 6. **Infrastruttura**: protezione di `main` (ruleset, serve il merge via PR), Lighthouse PWA in CI, aggiornare le azioni Node 20 → 24, migrazioni Supabase in CI (solo dopo conferma dell'utente).
 
+## Decisioni dell'utente del 27/10/2026 (recap approvato: «approvo tutto»)
+1. **Migrazione sul progetto Supabase `dev`: APPROVATA** (solo dev, mai prod senza nuova conferma). Workflow `.github/workflows/migrate-dev.yml` (parte al push di `supabase/migrations/**` sul ramo di integrazione). Poi si collega la sync all'app (SNW-259).
+2. Palette predefinita: resta **Foresta** (risposta non specifica).
+3. Obiettivo beta usabile **prima del 29/11/2026**: confermato; se non regge si riduce la forma delle funzioni, mai si tolgono funzioni.
+4. Chiavi del vecchio backup: si **rigenerano** intervals.icu e MapTiler (lo fa l'utente, guidato).
+5. Goal «15% di massa grassa al 20/12»: **resta aperto**.
+6. PR/merge su `main`: nessuna per ora (a fine beta, su richiesta). Staging in autonomia a CI verde; produzione solo con OK esplicito.
+7. **Regola di collaudo (nuova):** ogni funzione della beta va collaudata dall'utente su dispositivo con checklist; una funzione è «approvata» solo con il suo «va bene». L'elenco delle funzioni con lo stato del collaudo sta in `docs/ACCEPTANCE.md` (da tenere aggiornato a ogni release: nessuna funzione passa a «approvata» senza il suo OK).
+8. Azioni GitHub a Node 24: le aggiorna l'AI appena può verificarne l'esistenza (SNW-263).
+
 ## Da chiedere/dire all'utente
 - **Palette predefinita:** scegliere tra Accattivante (arancione), Minimal (grigio), Foresta (verde); oggi il predefinito è Foresta (`DEFAULT_PALETTE`).
 - **Collaudo su dispositivi** di https://staging.sinew-bsh.pages.dev (installazione su Pixel e iPad, offline).

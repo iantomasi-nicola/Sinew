@@ -1,0 +1,23 @@
+# ACCEPTANCE — collaudo delle funzioni della beta (decisione dell'utente, 27/10/2026)
+
+Regola: **una funzione è «approvata» solo quando l'utente la prova su dispositivo (checklist del Release Report) e dà il suo «va bene».** L'AI non segna mai «approvata» da sola. Stati: `non pronta` · `su staging, da collaudare` · `collaudata: da correggere` · `approvata`. Dispositivi: Pixel 9a, iPad Air 4 (PWA), PC Fedora. La beta in produzione richiede che tutte le righe delle fette B1–B4 siano `approvata` (o escluse con una decisione scritta dell'utente).
+
+| Fetta | Funzione | Stato | Note / esito del collaudo |
+|---|---|---|---|
+| B1 | Installazione PWA, offline, aggiornamento | su staging, da collaudare | shell, palette, impostazioni, ricerca |
+| B1 | Account, primo accesso sicuro, sync tra dispositivi | non pronta | server pronto, client non collegato |
+| B1 | Backup, ripristino, importazione | non pronta | logica pronta, manca l'interfaccia |
+| B2 | Alimenti (creazione, AI sui campi vuoti, barcode) | non pronta | |
+| B2 | Ricette | non pronta | |
+| B2 | Dispensa e movimenti di magazzino | non pronta | |
+| B2 | Lista della spesa e costi | non pronta | |
+| B2 | Piano pasti (giorno e settimana) | non pronta | |
+| B3 | Check-in e conteggio kcal | non pronta | |
+| B3 | Energia / TDEE con «come è calcolato» | non pronta | |
+| B3 | Bilancia S400 (BLE) e composizione corporea | non pronta | solo Pixel |
+| B3 | Report sull'andamento della dieta, progressi del fisico | non pronta | |
+| B4 | Record e massimali, zone di corsa, goal | non pronta | |
+| B4 | Planner allenamenti (sposta/cambia) e script intervals | non pronta | |
+| B4 | Workout Live (EMOM, AMRAP, circuiti, intervalli) | non pronta | |
+| B4 | Abitudini, costi alimenti, report allenamento | non pronta | |
+| B5 | Migrazione dal vecchio Engine (foto incluse) | non pronta | |
