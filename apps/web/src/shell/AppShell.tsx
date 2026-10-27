@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useT } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
@@ -11,8 +11,16 @@ interface NavItem {
   readonly icon: IconName;
 }
 
-/** The «data safe» indicator loads right after the first paint, in the space the shell already keeps for it. */
-const SyncIndicator = lazy(() => import("./SyncIndicator").then((m) => ({ default: m.SyncIndicator })));
+/**
+ * The «data safe» indicator loads right after the first paint, in the space the shell already keeps for it. If its chunk
+ * cannot be fetched (the network dropped in that moment) the shell goes on without it instead of showing an error screen.
+ */
+const SyncIndicator = lazy(() =>
+  import("./SyncIndicator").then(
+    (m) => ({ default: m.SyncIndicator }),
+    (): { default: ComponentType } => ({ default: () => null }),
+  ),
+);
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/", label: "nav.today", icon: "today" },

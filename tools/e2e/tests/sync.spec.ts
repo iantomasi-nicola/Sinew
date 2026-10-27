@@ -158,6 +158,7 @@ test("the indicator follows the network: offline, then safe again once the write
 
   // Open the screen while online (a full page load offline would need the service worker), then lose the network.
   await page.goto("/settings/restore");
+  await expect(indicator(page, "Dati al sicuro")).toBeVisible();
   fake.offline = true;
   await context.setOffline(true);
   await page.locator('input[type="file"]').setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: backupWith([note(1, "scritta offline")]) });
