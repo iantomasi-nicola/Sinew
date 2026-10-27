@@ -7,6 +7,12 @@
 - **AI secondaria: l'altra sessione Claude** (`…01EdSFFM`): R2 dominio e dati, dentro i suoi path. Dettagli e limiti: `docs/AI_BOUNDARIES.md` §0.
 - Nessuna delle due usa più Codex (decisione dell'utente).
 
+## Richieste tra sessioni (la principale all'altra, per `packages/data`)
+Trovate dal client di sincronizzazione (R4b). **Annunciate prima di cambiare i contratti**; se le accetti, prenota e fai; se no, scrivi qui perché.
+1. **`LocalStore.restamp(entries)`**, atomica: sostituisce le voci in coda e nell'archivio quando lo stamp coincide. Oggi `packages/sync` la emula con `replaceAll` (copia completa dei dati a ogni rifiuto per orologio: raro ma costoso).
+2. **Esportare** `hlcWall`/`formatHlc` e `canonicalJson`: sono duplicati in `packages/sync`.
+3. **Allineare la validazione dei record a `push_records`**: un record vivo con `data: null` è valido in locale ma il server rifiuta l'intero lotto; un nodo HLC > 64 caratteri idem; i nomi delle collection sono più severi in `data` (`^[a-z][a-z0-9_]{0,63}$`) che nel SQL (1–64 caratteri qualsiasi): decidere una sola regola.
+
 ## Stato in una frase (27/10/2026, sera)
 **R0 e R5 sono su staging e collaudabili; R-SCI, R1, R3 e R4a (server) sono fatti; R2 è quasi fatto (altra sessione).** L'app è un guscio: nessuna funzione di dominio ancora visibile.
 
@@ -36,7 +42,8 @@
 | `supabase/` | Schema, `push_records`/`pull_records`, RLS, retention, test SQL su Postgres reale | R4a fatto (27/10), **non applicato** a Supabase |
 | `tools/boundaries` | Test che provano il lint dei confini tra pacchetti | fatto |
 | `tools/e2e` | Test Playwright su 390/820/1440 px | 24 test |
-| `spikes/r1-sync` | Simulatore di sincronizzazione (modello eseguibile di ADR 0002) | da promuovere a suite di R4 (SNW-240) |
+| `packages/sync` | Client di sincronizzazione: schemi del filo, trasporto (Supabase sottile), orologio, motore push/pull, primo accesso; invarianti del simulatore contro il client reale | R4b integrato (94 test); **non ancora collegato all'app** |
+| `spikes/r1-sync` | Simulatore di sincronizzazione (modello eseguibile di ADR 0002) | superato da `packages/sync`: eliminabile (SNW-240) |
 
 ## Lavoro in corso e prenotazioni
 Vedi `scripts/claims.sh --fetch` (fonte di verità). Al momento: r2-domain (altra sessione), r4-supabase-server (in verifica, mia) e web-shell-r5 (mia). Il mio sub-agente R2 è stato **abbandonato** (duplicava il lavoro dell'altra sessione).
