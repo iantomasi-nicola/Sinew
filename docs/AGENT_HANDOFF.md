@@ -22,6 +22,12 @@ Aggiornare questo file a **ogni** commit significativo e prima di un limite di s
 | Repo privata | **Fatto** (utente, 27/10) |
 | Backup del vecchio Engine | Fatto, fuori da ogni repo. Caricato in chat il 27/10: letto solo dallo spazio di upload della sessione; goal ricavati e riferiti in chat (SNW-241). **Contiene chiavi** (intervals.icu, mappe, servizi AI): consigliata la rotazione |
 
+## Stato R0 (27/10/2026)
+- **Fatto:** monorepo pnpm (`apps/web`, `packages/domain`, `tools/boundaries`, `spikes/r1-sync`), TypeScript 5.9.3 strict, lint dei confini con test, PWA installabile offline (it/en, tema scuro), budget di peso, CI verde, deploy di staging su Cloudflare Pages.
+- **Staging:** https://staging.sinew-bsh.pages.dev (progetto Pages `sinew-bsh`: `sinew` era già preso). Deploy automatico a ogni push sui rami `ai/**` e `claude/**` che toccano app/pacchetti (`.github/workflows/deploy-staging.yml`). **Produzione: non esiste ancora e si crea solo su conferma esplicita dell'utente.**
+- **Regole della repo:** sono ammesse solo azioni di `iantomasi-nicola` e di GitHub (checkout, setup-node); niente azioni di terzi (si usa corepack per pnpm). Il lancio manuale dei workflow funziona solo per file presenti su `main`.
+- **Da fare:** protezione di `main` (ruleset), merge su `main` dopo il collaudo, Lighthouse PWA in CI, aggiornamento delle azioni Node 20 → 24 (avviso di GitHub), verifica a mano di installazione su Pixel e iPad.
+
 ## Prossime azioni (in ordine)
 1. **R-SCI** — prima passata **fatta** (27/10, branch `claude/sinew-engine2-setup-0xhk4t`): 14 voci nel registro di `docs/SCIENTIFIC_METHODS.md`, nessuna attiva; voci in sospeso in SNW-237.
 2. **R1 Spike sync** — **fatto** (27/10): simulatore deterministico + property test in `spikes/r1-sync` (`pnpm check`; prova lunga `SIM_RUNS=50000 pnpm test`), ADR 0002 accettata (layer sottile, lock per utente). Il simulatore ha trovato e fatto correggere 2 bug del protocollo sugli orologi.

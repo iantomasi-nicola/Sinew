@@ -66,7 +66,7 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 ## Stato corrente
 | Milestone | Stato |
 |---|---|
-| R0 Foundation | Da fare — bloccata da: progetti Supabase dev/prod, Cloudflare, secret GitHub (`docs/SETUP.md`) |
+| R0 Foundation | Su staging (in attesa di collaudo) — monorepo, CI verde, lint dei confini, PWA, budget, deploy: https://staging.sinew-bsh.pages.dev (27/10). Mancano: protezione di `main`, Lighthouse PWA in CI |
 | R-SCI Revisione scientifica | In verifica — prima passata completata il 27/10: registro in `docs/SCIENTIFIC_METHODS.md` (14 voci, nessuna attiva); voci in sospeso elencate lì |
 | R1 Spike sync | In verifica — simulatore e property test in `spikes/r1-sync` (verdi su 50 000 scenari), decisione in ADR 0002 (layer sottile, lock per utente). Fatto senza R0: monorepo e CI arrivano con R0 |
 | R2–R16 | Da fare |
