@@ -531,7 +531,9 @@ export function cuesFor(state: LiveState, nowMs: number, previousMs?: number): C
     const phase = s.phases[i];
     const entry = s.entries[i];
     if (phase === undefined || entry === undefined) continue;
-    both("phase-start", entry.startedAtMs, phase.label);
+    // A phase that lasted no time (completed at the instant it began) is never announced: the next one is.
+    const instant = entry.endedAtMs !== undefined && entry.endedAtMs === entry.startedAtMs;
+    if (!instant) both("phase-start", entry.startedAtMs, phase.label);
     if (halfway === phase) both("halfway", entry.startedAtMs);
     if (lastWork === phase) both("last-set", entry.startedAtMs);
     const total = durationMs(phase, entry);

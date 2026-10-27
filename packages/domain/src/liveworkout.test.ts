@@ -549,6 +549,17 @@ describe("properties", () => {
   });
 });
 
+describe("cues of a phase that lasted no time", () => {
+  it("announces one phase start per instant when a phase is completed at the very moment it began", () => {
+    let s = begun("5x (3m 95% pace, 2m Z1)");
+    s = step(s, { type: "completeSet" }, T0);
+    const starts = cuesFor(s, T0, T0 - 1).filter((c) => c.kind === "sound" && c.id === "phase-start");
+    expect(starts).toHaveLength(1);
+    const keys = cuesFor(s, T0, T0 - 1).map((c) => `${c.kind}:${c.id}:${c.atMs}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
 describe("createWorkoutSession", () => {
   const finishedSession = (): WorkoutSession => {
     let s = begun("3x8 squat 60kg");
