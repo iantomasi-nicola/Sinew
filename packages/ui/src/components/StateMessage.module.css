@@ -1,0 +1,19 @@
+@layer components {
+  .state {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+    padding: var(--space-6) var(--space-4);
+  }
+  .title {
+    margin: 0;
+    font-size: var(--font-size-title);
+  }
+  .body {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+  }
+  .error .title {
+    color: var(--color-error);
+  }
+}

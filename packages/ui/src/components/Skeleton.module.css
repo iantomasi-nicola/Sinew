@@ -1,0 +1,17 @@
+@layer components {
+  .skeleton {
+    display: block;
+    height: 1rem;
+    border-radius: var(--radius-s);
+    background: var(--color-surface-container-high);
+    animation: pulse var(--motion-slow) var(--easing-standard) infinite alternate;
+  }
+  @keyframes pulse {
+    from {
+      opacity: 0.5;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

@@ -1,0 +1,11 @@
+@layer components {
+  .card {
+    padding: var(--space-4);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container);
+    color: var(--color-on-surface);
+  }
+  .raised {
+    background: var(--color-surface-container-high);
+  }
+}

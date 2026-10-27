@@ -1,0 +1,37 @@
+@layer components {
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--touch-target);
+    padding: 0 var(--space-6);
+    border: 0;
+    border-radius: var(--radius-full);
+    font: inherit;
+    font-size: var(--font-size-label);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--motion-fast) var(--easing-standard);
+  }
+  .filled {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .tonal {
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+  }
+  .text {
+    background: transparent;
+    color: var(--color-primary);
+    padding: 0 var(--space-4);
+  }
+  .button:disabled {
+    cursor: not-allowed;
+    opacity: 0.38;
+  }
+  .busy {
+    cursor: progress;
+  }
+}

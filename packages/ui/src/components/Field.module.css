@@ -1,0 +1,39 @@
+@layer components {
+  .field {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .label {
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+  .input {
+    min-height: var(--touch-target);
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-s);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+    outline: 1px solid var(--color-outline);
+    outline-offset: -1px;
+  }
+  .input:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+  .invalid {
+    outline: 2px solid var(--color-error);
+    outline-offset: -2px;
+  }
+  .hint {
+    margin: 0;
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+  .error {
+    margin: 0;
+    font-size: var(--font-size-label);
+    color: var(--color-error);
+  }
+}
