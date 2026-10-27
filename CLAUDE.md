@@ -1,6 +1,6 @@
 # CLAUDE.md — regole permanenti di Sinew
 
-Valgono per **ogni** sessione e ogni AI. Leggere prima di toccare qualsiasi file, poi `docs/AGENT_HANDOFF.md`.
+Valgono per **ogni** sessione e ogni AI. Leggere prima di toccare qualsiasi file, poi `docs/AGENT_HANDOFF.md` e `docs/MODEL_ROUTING.md`.
 
 ## Cos'è
 PWA per un atleta ibrido (corsa, calisthenics, forza) con nutrizione, pasti, dispensa, spesa, check-in, energia, composizione corporea e allenamenti. Un unico motore di dati; offline-first; sync multi-dispositivo. Nome: **Sinew**. Progetto nato dall'audit del vecchio Engine (`docs/LEGACY_AUDIT.md`); **le regole del vecchio Engine (tra cui "non eliminare mai funzionalità") non valgono qui**: vale l'inventario in `docs/LEGACY_AUDIT.md` e la mappa `docs/LEGACY_MAP.csv`.
@@ -32,6 +32,9 @@ Le formule le sceglie l'AI dai **gold standard** (PubMed, meta-analisi/revisioni
 
 ## Design
 Premium, minimale, tecnico/sobrio; Material 3 (ruoli colore generati da un seed non blu), tema scuro unico, niente blu nell'interfaccia. Token come fonte unica (`docs/DESIGN_SYSTEM.md`). Nessun bordino decorativo, nessun numero ripetuto nella stessa schermata, sezioni ripiegabili chiuse di default, nessun componente "appoggiato". Layout specifici per telefono, tablet e desktop; movimento da token, `prefers-reduced-motion` rispettato. **Principio "aprirla meno"**: cattura passiva, precompilazione, conferme a un tocco.
+
+## Selezione del modello AI (regola permanente, dettagli in `docs/MODEL_ROUTING.md`)
+Prima di ogni nuovo task significativo valuta quale modello Claude e quale effort danno il miglior equilibrio tra qualità, affidabilità, velocità e quote: **il modello meno costoso capace di fare correttamente il lavoro**. Haiku Low (documentazione semplice, riassunti, ripetitivo) · Sonnet Low/Medium (sviluppo ordinario, UI, bug, test) · Sonnet High (integrazioni e modifiche complesse) · Opus Medium/High (architettura, ricerca scientifica difficile, algoritmi critici, problemi sistemici). **Mai effort oltre High** (vietati Max, Extra High o equivalenti). Se la configurazione attuale non è la più conveniente, **fermati prima di iniziare** e scrivi: «Bro, imposta questo ora: [MODELLO] — effort [LIVELLO]», con una breve spiegazione e come cambiare; **attendi «fatto»** prima di procedere. Non interrompere per le piccole operazioni: rivaluta solo quando la complessità cambia in modo significativo. Vale per tutte le AI e gli agenti, sub-agenti inclusi.
 
 ## Git e collaborazione (1–2 AI in parallelo)
 - Commit **piccoli e atomici**, **Conventional Commits** (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `wip`), push frequenti.

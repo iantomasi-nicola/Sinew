@@ -45,7 +45,7 @@ Aggiornare questo file a **ogni** commit significativo e prima di un limite di s
 
 ## Passaggio di consegne a un'altra AI (fine sessione del 27/10/2026)
 
-**Leggere in quest'ordine:** `CLAUDE.md` → questo file → `docs/PRODUCT_SPEC.md` (decisioni dell'utente) → `docs/ROADMAP.md` → `docs/ARCHITECTURE.md` + `docs/adr/` → `docs/SCIENTIFIC_METHODS.md` → `docs/LEGACY_AUDIT.md` e `docs/LEGACY_MAP.csv`.
+**Leggere in quest'ordine:** `CLAUDE.md` → questo file → `docs/MODEL_ROUTING.md` (regola sul modello da usare, **da applicare prima di ogni task significativo**) → `docs/PRODUCT_SPEC.md` (decisioni dell'utente) → `docs/ROADMAP.md` → `docs/ARCHITECTURE.md` + `docs/adr/` → `docs/SCIENTIFIC_METHODS.md` → `docs/LEGACY_AUDIT.md` e `docs/LEGACY_MAP.csv`.
 
 **Accesso:** la sessione deve avere in scope `iantomasi-nicola/engine2` (scrittura). Il vecchio Engine `iantomasi-nicola/engine` serve **solo in lettura** per recuperare conoscenza (cartella `docs/`: `PRODUCT_REQUIREMENTS.md`, `NUTRITION_*.md`, `BIA_PROPOSAL.md`, `BODY_COMPOSITION.md`, `review/AUDIT_2026-10-26.md`, `SECURITY_AUDIT.md`); non va modificato né pubblicato.
 
