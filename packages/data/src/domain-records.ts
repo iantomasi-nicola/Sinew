@@ -34,16 +34,16 @@ import { describeIssues, type CollectionSchemas } from "./record";
  */
 
 /** Same spelling rule as the record key: one lowercase form per id. */
-const IdSchema = z.uuid().regex(/^[0-9a-f-]+$/);
-const QuantityDataSchema = z.object({ amount: z.number(), unit: z.string() });
+export const IdSchema = z.uuid().regex(/^[0-9a-f-]+$/);
+export const QuantityDataSchema = z.object({ amount: z.number(), unit: z.string() });
 const MoneyDataSchema = z.object({ minor: z.number(), currency: z.string() });
 
 type QuantityData = z.infer<typeof QuantityDataSchema>;
 type MoneyData = z.infer<typeof MoneyDataSchema>;
 
-const fail = (path: string, reason: string): Result<never, string> => err(`${path}: ${reason}`);
+export const fail = (path: string, reason: string): Result<never, string> => err(`${path}: ${reason}`);
 
-function parseWith<T>(schema: z.ZodType<T>, input: unknown): Result<T, string> {
+export function parseWith<T>(schema: z.ZodType<T>, input: unknown): Result<T, string> {
   const parsed = schema.safeParse(input);
   return parsed.success ? ok(parsed.data) : err(describeIssues(parsed.error));
 }
@@ -63,7 +63,7 @@ function moneyFrom(path: string, raw: MoneyData): Result<Money, string> {
 const quantityTo = (q: Quantity): Json => ({ amount: q.amount, unit: q.unit });
 const moneyTo = (m: Money): Json => ({ minor: m.minor, currency: m.currency });
 
-function dayFrom(raw: string): Result<StockMovement["day"], string> {
+export function dayFrom(raw: string): Result<StockMovement["day"], string> {
   return isIsoDate(raw) ? ok(raw) : fail("day", "not a real calendar date (YYYY-MM-DD)");
 }
 
@@ -289,7 +289,7 @@ export function planItemFromData(data: unknown): Result<PlanItem, string> {
 // ---------------------------------------------------------------- collection schemas
 
 /** A schema that accepts exactly what `read` accepts, with its message, so the factory rules apply at the gate too. */
-function viaFactory(read: (data: unknown) => Result<unknown, string>): z.ZodType {
+export function viaFactory(read: (data: unknown) => Result<unknown, string>): z.ZodType {
   return z.unknown().superRefine((data, ctx) => {
     const result = read(data);
     if (!result.ok) ctx.addIssue({ code: "custom", message: result.error });

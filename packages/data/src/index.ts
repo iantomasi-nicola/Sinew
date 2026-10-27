@@ -46,3 +46,20 @@ export {
   recipeToData,
   StockMovementDataSchema,
 } from "./domain-records";
+export {
+  ALL_DOMAIN_COLLECTION_SCHEMAS,
+  GoalDataSchema,
+  goalFromData,
+  goalToData,
+  MAX_SCRIPT_LENGTH,
+  MealLogDataSchema,
+  mealLogFromData,
+  mealLogToData,
+  PlannedWorkoutDataSchema,
+  plannedWorkoutFromData,
+  plannedWorkoutToData,
+  TRAINING_COLLECTION_SCHEMAS,
+  WeighInDataSchema,
+  weighInFromData,
+  weighInToData,
+} from "./training-records";
