@@ -254,3 +254,11 @@ describe("extras that are not food", () => {
     expect(dueExtras([soap], last29, day("2028-03-03")).map((e) => e.id)).toEqual(["soap"]);
   });
 });
+
+describe("dueExtras ignores a repeat interval that makes no sense", () => {
+  it.each([0, -3, 2.5, Number.NaN])("repeat %s on an already bought extra is not due", (every) => {
+    const day = (s: string) => s as never;
+    const due = dueExtras([{ id: "bin-bags", name: "Bin bags", repeatEveryDays: every }], new Map([["bin-bags", day("2026-10-01")]]), day("2026-12-01"));
+    expect(due).toEqual([]);
+  });
+});

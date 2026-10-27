@@ -185,8 +185,10 @@ export function dueExtras(extras: readonly ExtraItem[], lastBought: ReadonlyMap<
   return extras.filter((extra) => {
     const last = lastBought.get(extra.id);
     if (last === undefined) return true;
-    if (extra.repeatEveryDays === undefined) return false;
-    return daysBetween(last, today) >= extra.repeatEveryDays;
+    // A repeat interval that is not a whole number of days (zero, negative, fractional, NaN) means "no repeat", never "always due".
+    const every = extra.repeatEveryDays;
+    if (every === undefined || !Number.isSafeInteger(every) || every < 1) return false;
+    return daysBetween(last, today) >= every;
   });
 }
 
