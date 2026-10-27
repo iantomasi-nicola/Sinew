@@ -10,3 +10,4 @@
 | [0006](0006-naming.md) | Nome del prodotto | Accettata (27/10/2026) |
 
 Nuovo ADR: copiare il formato (Contesto, Decisione, Alternative, Conseguenze). Un cambio ai contratti tra pacchetti richiede un ADR e una PR con label `contract`.
+| [0007](0007-domain-quantities.md) | Quantità note e conversioni dichiarate | Accettata (27/10/2026, integrata dal lavoro di Codex) |

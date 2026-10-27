@@ -1,7 +1,7 @@
 task: R2 Dominio (Quantity, Money, ledger di magazzino, schemi Zod)
-owner: sub-agente Opus lanciato dalla sessione cloud Claude del 27/10 (orchestratore)
-branch: ai/domain/r2-core (SOLO LOCALE, non pushato)
+owner: AI principale (sessione Claude del 27/10 sera; il sub-agente originale non ha pushato nulla)
+branch: claude/sinew-engine2-setup-0xhk4t
 paths: packages/domain
 status: in-progress
 updated: 2026-10-27
-notes: il lavoro è in un worktree locale della sessione cloud (non ancora pushato). Se la sessione è terminata senza integrazione, ripartire da zero guardando docs/ROADMAP.md R2; non fidarsi di rami locali che non esistono sul remoto.
+notes: Quantity, conversioni dichiarate e Result integrati da Codex (ADR 0007, 28 test). Mancano: Money (centesimi, valuta, provenienza), ledger dei movimenti di magazzino con proiezioni pure, invarianti Σ pianificato = coperto + da comprare come property test, schemi Zod dei record di dominio. Unificare i tre tipi Result (domain, data, science): SNW-257.
