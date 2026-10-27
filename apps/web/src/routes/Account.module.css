@@ -1,0 +1,109 @@
+@layer components {
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+  }
+  .email {
+    overflow-wrap: anywhere;
+    color: var(--color-on-surface);
+  }
+  .state {
+    margin: 0;
+    font-size: var(--font-size-title);
+    color: var(--color-on-surface);
+  }
+  /* Label and value pairs: the labels take what they need and the values the rest, wrapping instead of overflowing. */
+  .facts {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-1) var(--space-4);
+    margin: 0;
+    color: var(--color-on-surface-variant);
+  }
+  .facts dd {
+    margin: 0;
+    color: var(--color-on-surface);
+    font-variant-numeric: tabular-nums;
+  }
+  /* First link: the two sides side by side when there is room, stacked on a phone. */
+  .sides {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--space-4);
+  }
+  .side {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-4);
+    border-radius: var(--radius-s);
+    background: var(--color-surface-container-high);
+  }
+  .sideTitle {
+    margin: 0;
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+  .figure {
+    margin: 0;
+    font-size: var(--font-size-headline);
+    font-variant-numeric: tabular-nums;
+  }
+  .options {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .option {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border-radius: var(--radius-s);
+    background: var(--color-surface-container-high);
+  }
+  .optionTitle {
+    margin: 0;
+    font-size: var(--font-size-title);
+  }
+  .recommended {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+    font-size: var(--font-size-label);
+  }
+  .file {
+    inline-size: 100%;
+    min-block-size: var(--touch-target);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-s);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+  }
+  .list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .item {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border-radius: var(--radius-s);
+    background: var(--color-surface-container-high);
+    overflow-wrap: anywhere;
+  }
+  .small {
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+}

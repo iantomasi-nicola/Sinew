@@ -4,6 +4,7 @@ import { PALETTE_IDS } from "@sinew/tokens/palettes";
 import { LOCALES, type MessageKey } from "../i18n/messages";
 import { usePalette } from "../theme/PaletteProvider";
 import styles from "./Page.module.css";
+import { SettingsData } from "./SettingsData";
 
 export function Settings() {
   const { locale, setLocale, t } = useLocale();
@@ -47,6 +48,7 @@ export function Settings() {
           <p className={styles["lead"]}>{t("settings.motionBody")}</p>
         </div>
       </Card>
+      <SettingsData />
     </>
   );
 }
