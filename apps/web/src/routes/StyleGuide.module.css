@@ -67,4 +67,18 @@
     margin: 0;
     color: var(--color-on-surface-variant);
   }
+  .stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .sub {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .subTitle {
+    margin: 0;
+    font-size: var(--font-size-body);
+    font-weight: 600;
+    color: var(--color-on-surface-variant);
+  }
 }
