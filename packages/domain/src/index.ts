@@ -29,3 +29,7 @@ export { IMPEDANCE_SENSOR_RANGE_OHM, METRIC_KEYS, NON_STANDARD_REASONS, createSc
 export type { MetricKey, NonStandardReason, ProtocolOptions, ProtocolWarning, RawPoint, RawSeries, RawSeriesOptions, ScaleError, ScaleMeasurement, ScaleMeasurementInput, ShareCardMetric, ShareCardModel, ShareInput, ShareLabels } from "./scalemeasurement";
 export { LIVE_LIMITS, apply, currentPhase, cuesFor, elapsedSeconds, phaseRemainingSeconds, settle, start, toSavedSession } from "./liveworkout";
 export type { CloseReason, Cue, CueId, LiveError, LiveEvent, LiveOptions, LiveResult, LiveState, LiveStatus, PauseSpan, Phase, PhaseKind, PhaseOutcome, PhaseRecord, ResultSource, SessionSet, SetOutcome, WorkoutSession } from "./liveworkout";
+export { ACTIVITY_SOURCES, createActivity, oneSourcePerSession, volumeByWeek, weeklyKmHistory, weeklyKmProgress, weeklyVolume } from "./activities";
+export type { Activity, ActivityError, ActivityInput, ActivitySource, DuplicateActivity, KmGoalChange, KmHistoryWeek, KmProgress, OneSourceOptions, SessionMerge, SportVolume, WeekVolume } from "./activities";
+export { RECORD_KINDS, acceptSuggestion, bestBySubject, createPersonalRecord, dismissSuggestion, suggestRecords, suggestionKey } from "./records";
+export type { Dismissed, PersonalRecord, PersonalRecordInput, RecordCandidate, RecordError, RecordKind, RecordSuggestion, RecordUnit, SessionResult, SubjectRecords } from "./records";
