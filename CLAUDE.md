@@ -36,6 +36,15 @@ Premium, minimale, tecnico/sobrio; Material 3 (ruoli colore generati da un seed 
 ## Selezione del modello AI (regola permanente, dettagli in `docs/MODEL_ROUTING.md`)
 Prima di ogni nuovo task significativo valuta quale modello Claude e quale effort danno il miglior equilibrio tra qualità, affidabilità, velocità e quote: **il modello meno costoso capace di fare correttamente il lavoro**. Haiku Low (documentazione semplice, riassunti, ripetitivo) · Sonnet Low/Medium (sviluppo ordinario, UI, bug, test) · Sonnet High (integrazioni e modifiche complesse) · Opus Medium/High (architettura, ricerca scientifica difficile, algoritmi critici, problemi sistemici). **Mai effort oltre High** (vietati Max, Extra High o equivalenti). Se la configurazione attuale non è la più conveniente, **fermati prima di iniziare** e scrivi: «Bro, imposta questo ora: [MODELLO] — effort [LIVELLO]», con una breve spiegazione e come cambiare; **attendi «fatto»** prima di procedere. Non interrompere per le piccole operazioni: rivaluta solo quando la complessità cambia in modo significativo. Vale per tutte le AI e gli agenti, sub-agenti inclusi.
 
+## Comunicazione con l'utente (regola permanente)
+L'utente deve capire **esattamente** cosa succede. Durante il lavoro, **aggiornamento passo passo in chat**, in italiano semplice:
+- **Prima** di ogni blocco di lavoro: cosa sto per fare e perché, in una o due frasi.
+- **Durante**: un aggiornamento breve a ogni passo concluso (cosa è stato fatto, cosa ha dato come risultato, cosa viene dopo). Mai lunghi silenzi.
+- **Problemi e decisioni**: quando qualcosa fallisce, cambia piano o si sceglie tra alternative, dirlo subito con la ragione, senza minimizzare.
+- **Termini tecnici**: spiegarli la prima volta in una riga; niente sigle non definite.
+- **Alla fine**: riepilogo di cosa è fatto, cosa no, cosa deve fare l'utente (se qualcosa).
+Gli aggiornamenti non sostituiscono il Release Report né la documentazione in repo.
+
 ## Git e collaborazione (1–2 AI in parallelo)
 - Commit **piccoli e atomici**, **Conventional Commits** (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `wip`), push frequenti.
 - Branch `ai/<ruolo>/<task>`; `main` solo per integrazione dopo CI verde. **Niente force-push, reset distruttivi, riscrittura della storia.**
