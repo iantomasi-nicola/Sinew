@@ -401,8 +401,11 @@ export async function simulate(scenario: Scenario, config: WorldConfig): Promise
   let previous = "";
   let states: DeviceState[] = [];
   for (let round = 0; round < config.healRounds && !quiescent; round++) {
-    for (const device of world.devices) device.startSync();
-    await world.settle();
+    // One device at a time: devices draw from the shared PRNG, so their start order must not depend on storage timing.
+    for (const device of world.devices) {
+      device.startSync();
+      await world.settle();
+    }
     await world.drain();
     states = await Promise.all(world.devices.map((d) => d.state()));
     const fingerprint = fingerprintOf(world.server, states);
