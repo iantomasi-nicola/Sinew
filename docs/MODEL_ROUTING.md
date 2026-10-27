@@ -25,7 +25,7 @@ Usare il **modello meno costoso capace di svolgere correttamente il lavoro**: eq
    seguito da una spiegazione breve del perché è la scelta migliore e da come cambiare configurazione (selettore del modello dell'app, oppure `/model` e `/effort` nel terminale).
 4. **Attendere che l'utente risponda «fatto»** prima di procedere. Se disponibile, verificare il modello effettivo (`get_session`: `session_context.model`); l'effort non è osservabile, ci si fida della risposta.
 
-## Principi aggiuntivi (dalla versione parallela del ramo `ai/docs/model-routing-policy`, assorbita qui)
+## Principi aggiuntivi (dal ramo `ai/docs/model-routing-policy`, assorbito qui)
 - Prima di scegliere considera: rischio, complessità, importanza delle decisioni, ampiezza del contesto, possibilità di test automatici e **disponibilità effettivamente verificata** dei modelli nell'ambiente in uso. Non assumere che esistano versioni, accessi o prezzi specifici senza verifica.
 - Scegli il modello meno costoso **e** l'effort più basso che garantiscano qualità adeguata; preferisci i test automatici locali a token spesi su controlli ripetibili.
 - Evita cambi superflui: se il modello corrente è sufficiente e il vantaggio del cambio è marginale, continua.

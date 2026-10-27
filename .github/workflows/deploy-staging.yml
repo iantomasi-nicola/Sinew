@@ -4,7 +4,7 @@ name: Deploy staging
 # production is a separate step that needs the owner's confirmation.
 on:
   push:
-    branches: ["ai/**", "claude/**"]
+    branches: ["claude/**"]
     paths: ["apps/web/**", "packages/**", "pnpm-lock.yaml", ".github/workflows/deploy-staging.yml"]
   workflow_dispatch:
 

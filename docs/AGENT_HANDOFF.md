@@ -6,9 +6,9 @@
 **R0 e R5 (prima parte) sono su staging e collaudabili; R-SCI e R1 sono fatti; R2, R3 e la parte server di R4 sono in corso in sub-agenti.** L'app è un guscio: nessuna funzione di dominio ancora visibile.
 
 ## Dove sta il codice
-- **Ramo di lavoro attivo:** `claude/sinew-engine2-setup-0xhk4t` (assegnato dalla sessione cloud; molto avanti a `main`). **`main` è ferma al 27/10 pomeriggio (solo documentazione):** si aggiorna solo se l'utente chiede una PR. Esistono su GitHub anche `origin/ai/docs/model-routing-policy` (versione parallela della policy sul modello, **già assorbita** in `docs/MODEL_ROUTING.md`: si può chiudere/cancellare).
+- **Ramo di lavoro attivo:** `claude/sinew-engine2-setup-0xhk4t` (assegnato dalla sessione cloud; molto avanti a `main`). **`main` è ferma al 27/10 pomeriggio (solo documentazione):** si aggiorna solo se l'utente chiede una PR. Esiste su GitHub anche `origin/ai/docs/model-routing-policy` (commit del 27/10 alle 15:55 a nome dell'utente: una versione della policy sul modello, **già assorbita** in `docs/MODEL_ROUTING.md`; si può cancellare). **Non risulta nessuna altra AI attiva: oggi lavora una sola sessione** (con i suoi sub-agenti); il coordinamento di `docs/claims/` serve per quando saranno due.
 - **Repo:** `iantomasi-nicola/Sinew` (privata). Il vecchio Engine, `iantomasi-nicola/engine`, **non si tocca**.
-- **Staging:** https://staging.sinew-bsh.pages.dev — deploy automatico a ogni push sui rami `ai/**` e `claude/**` che toccano app/pacchetti. **Produzione: non esiste**, si crea solo su conferma esplicita dell'utente.
+- **Staging:** https://staging.sinew-bsh.pages.dev — deploy automatico a ogni push sul ramo `claude/**` che tocca app/pacchetti (i rami `ai/**` NON pubblicano: non sovrascrivono lo staging). **Produzione: non esiste**, si crea solo su conferma esplicita dell'utente.
 - **CI:** `.github/workflows/ci.yml` (`pnpm check` + simulatore lungo + commitlint sulle PR); `deploy-staging.yml`.
 
 ## Mappa dei pacchetti
