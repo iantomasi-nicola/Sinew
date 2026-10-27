@@ -27,13 +27,21 @@ Se non ne hai uno, usane uno (Bitwarden gratuito va bene). Ogni credenziale sott
 
 ## Passo 3 — Cloudflare Pages (A3, A4)
 1. Crea l'account Cloudflare (gratuito) con 2FA.
-2. *Workers & Pages → Create → Pages*. Per avere pieno controllo e anteprime per PR consiglio il deploy **da GitHub Actions con Wrangler** (non l'integrazione "connect to git"): il progetto Pages si crea vuoto con il nome scelto (`<nome>.pages.dev` è il sottodominio gratuito che hai scelto, A4). Il nome definitivo lo fissiamo **dopo** la scelta del brand; ora usa un nome provvisorio.
-3. *My Profile → API Tokens → Create Token* con permesso **Cloudflare Pages: Edit** limitato all'account; annota anche l'**Account ID**. Vanno nei secret di GitHub (passo 4).
+2. **Il progetto Pages non lo crei tu**: lo crea la CI con Wrangler (`wrangler pages project create`) al primo deploy, così le anteprime per PR sono già configurate (deploy da GitHub Actions, non l'integrazione "connect to git"). Il sottodominio gratuito sarà `<nome>.pages.dev`.
+3. *My Profile → API Tokens → Create Token → Create Custom Token*: nome `sinew-ci`; permesso **Account → Cloudflare Pages → Edit**; *Account Resources → Include →* il tuo account. Annota anche l'**Account ID** (home del dashboard, colonna destra). Token e Account ID vanno **solo** nei secret di GitHub (passo 4) e nel gestore di password.
 4. Gli header di sicurezza (CSP rigorosa, `Permissions-Policy` per camera/Bluetooth, `Referrer-Policy`, ecc.) li scrivo io in un file `_headers` nella repo.
 
 ## Passo 4 — Secret nella repo GitHub
 *Settings → Secrets and variables → Actions → New repository secret*:
-`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV`, `SUPABASE_DB_PASSWORD_PROD`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. Le due chiavi *publishable* e gli URL non sono segreti: li metto io nella configurazione dell'app.
+| Nome | Dove si prende |
+|---|---|
+| `SUPABASE_ACCESS_TOKEN` | supabase.com → avatar → *Account → Access Tokens → Generate new token* |
+| `SUPABASE_DB_PASSWORD_DEV` | password del database del progetto dev (persa? *Project Settings → Database → Reset database password*) |
+| `SUPABASE_DB_PASSWORD_PROD` | idem per prod |
+| `CLOUDFLARE_API_TOKEN` | token del passo 3 |
+| `CLOUDFLARE_ACCOUNT_ID` | Account ID del passo 3 |
+
+Le due chiavi *publishable* e gli URL non sono segreti: li metto io nella configurazione dell'app.
 
 ## Passo 5 — Backup del vecchio Engine (B1: già fatto)
 Tienilo **fuori da ogni repo**, in una cartella cifrata o nel gestore. Quando mi servirà per i test di migrazione ne ricavo una **fixture anonimizzata** (nomi, date, valori perturbati) da mettere nella repo; l'originale non entra mai in git né in chat.
