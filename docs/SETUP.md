@@ -8,7 +8,7 @@ Tempo totale stimato: 40–60 minuti. Tutto a 0 €.
 Se non ne hai uno, usane uno (Bitwarden gratuito va bene). Ogni credenziale sotto ci va dentro. Attiva la **2FA** su GitHub, Supabase e Cloudflare.
 
 ## Passo 1 — GitHub: repo nuova (A2)
-1. **Fatto (27/10):** repo `iantomasi-nicola/engine2` creata (oggi pubblica: da rendere **privata** appena possibile; la `.gitignore` impedisce di committare backup e segreti). Si rinomina in `sinew` quando l'utente vuole (GitHub crea i redirect).
+1. **Fatto (27/10):** repo creata come `engine2` e poi rinominata dall'utente in `iantomasi-nicola/Sinew` (privata; il vecchio indirizzo `engine2` reindirizza). La `.gitignore` impedisce di committare backup e segreti.
 2. *Settings → Code security*: attiva **Secret scanning** e **Push protection**; attiva **Dependabot alerts**.
 3. *Settings → Actions → General*: Actions abilitate; permessi del workflow di default **sola lettura**.
 4. **Autorizza la GitHub App di Claude anche su questa repo**: <https://github.com/apps/claude/installations/select_target> → il tuo account → *Configure* → aggiungi la repo. Senza questo non posso fare push (la sessione attuale vede solo `iantomasi-nicola/engine`). Poi dimmi il nome della repo e la collego io.

@@ -38,3 +38,13 @@ Il difetto principale (lavoro duplicato) nasce in parte dal processo: `main` era
 
 ## Limite di questo giudizio
 Lo scrive un'AI della famiglia Claude su un'AI concorrente: per ridurre il rischio di parzialità ho basato il voto su esecuzioni e diff verificabili, e ho dichiarato ciò che non ho potuto controllare.
+
+## Correzioni applicate (27/10 sera)
+| Problema lasciato dal lavoro di Codex | Correzione |
+|---|---|
+| Tre tipi `Result` diversi (dominio, dati) dopo l'integrazione di `Quantity` | Un solo `Result`, `ok` e `err` nel dominio; `@sinew/data` li importa (dipendenza `@sinew/domain`), eliminato il duplicato; `science` resta con il suo `Result` a `issues` perché ha un'altra semantica (SNW-257 chiuso per dominio e dati) |
+| Controesempio del cursore non nella suite | Portato in `spikes/r1-sync` (`test/cursor-overlap.test.ts`, 8 test): prova che nessuna sovrapposizione finita basta e giustifica il lock per utente dell'ADR 0002 |
+| Roadmap ancora con lo «scontrino» tra le funzioni future, già rimosso dall'utente | Tolto da V1.1 |
+| Setup che citava ancora `engine2` | Aggiornato al nome `Sinew` |
+| Rischi aperti sul protocollo (HLC e intento, tombstone, rientro offline, primo collegamento) | Nel backlog (SNW-258) per R4b |
+| `main` ferma, causa del lavoro duplicato | Segnalato nell'handoff; avviso sulla `main` in attesa dell'ok dell'utente |

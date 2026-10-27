@@ -11,8 +11,6 @@ export type { Json } from "./json";
 export { createMemoryStore } from "./memory-store";
 export { RecordSchema, validateRecord } from "./record";
 export type { CollectionSchemas, RecordKey, StoredRecord } from "./record";
-export { err, ok } from "./result";
-export type { Result } from "./result";
 export { exportSecrets, importSecrets, PBKDF2_ITERATIONS, SECRETS_FORMAT, SECRETS_VERSION } from "./secrets";
 export type { SecretsExportError, SecretsImportError } from "./secrets";
 export { readStorageStatus, requestPersistentStorage, storageManagerPort } from "./storage-status";

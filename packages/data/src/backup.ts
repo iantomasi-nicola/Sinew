@@ -4,7 +4,7 @@ import { compareHlc } from "./hlc";
 import { quarantineEntry } from "./ingest";
 import { canonicalJson, type Json } from "./json";
 import { compareKeys, describeIssues, type StoredRecord } from "./record";
-import { err, ok, type Result } from "./result";
+import { err, ok, type Result } from "@sinew/domain";
 import type { QuarantineCode, QuarantineEntry, RestorePointSummary } from "./store";
 
 export const BACKUP_FORMAT = "sinew-backup";

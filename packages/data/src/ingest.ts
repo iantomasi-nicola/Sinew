@@ -1,7 +1,7 @@
 import { checkRecord, type DataContext } from "./context";
 import { compareHlc } from "./hlc";
 import { toJson } from "./json";
-import { err, ok, type Result } from "./result";
+import { err, ok, type Result } from "@sinew/domain";
 import type { StoredRecord } from "./record";
 import type { QuarantineCode, QuarantineEntry, QuarantineSource } from "./store";
 

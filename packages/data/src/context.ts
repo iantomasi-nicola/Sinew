@@ -1,5 +1,5 @@
 import { hlcWall, type Clock } from "./hlc";
-import { err, ok, type Result } from "./result";
+import { err, ok, type Result } from "@sinew/domain";
 import { validateRecord, type CollectionSchemas, type RecordKey, type StoredRecord } from "./record";
 import type { Json } from "./json";
 import type { LocalStore } from "./store";

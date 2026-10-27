@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { DataContext } from "./context";
 import { describeIssues } from "./record";
-import { err, ok, type Result } from "./result";
+import { err, ok, type Result } from "@sinew/domain";
 
 /**
  * Optional, explicit export of the device secrets (AI keys, intervals.icu key,

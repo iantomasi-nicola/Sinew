@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { HLC_PATTERN } from "./hlc";
 import type { Json } from "./json";
-import { err, ok, type Result } from "./result";
+import { err, ok, type Result } from "@sinew/domain";
 
 /** One row of the `records` table of ADR 0002, as the client sees it. A type alias, so it is assignable to `Json` (it is JSON). */
 export type StoredRecord = {
