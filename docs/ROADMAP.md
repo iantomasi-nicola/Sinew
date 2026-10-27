@@ -71,7 +71,7 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 | R-SCI Revisione scientifica | In verifica — prima passata completata il 27/10: registro in `docs/SCIENTIFIC_METHODS.md` (14 voci, nessuna attiva); voci in sospeso elencate lì |
 | R1 Spike sync | In verifica — simulatore e property test in `spikes/r1-sync` (verdi su 50 000 scenari), decisione in ADR 0002 (layer sottile, lock per utente). Fatto prima di R0 perché è puro codice e non ne dipende (lo spike sta in `spikes/r1-sync`, ora dentro il monorepo creato da R0) |
 | R2 Dominio | **In corso** (sub-agente Opus, `packages/domain`, non ancora integrato) |
-| R3 Dati locali | **In corso** (sub-agente Sonnet High, `packages/data`, non ancora integrato) |
+| R3 Dati locali | **Fatto** (`packages/data`, 122 test, integrato il 27/10); da collaudare su Safari/iPad reale |
 | R4a Supabase server | **In corso** (sub-agente Opus, `supabase/`, non ancora integrato) |
 | R5 Design system e shell | **Parte 1 fatta e su staging** (token con 3 palette, 8 componenti, shell adattiva, impostazioni, style guide, e2e); restano componenti di dominio, command palette, icone definitive |
 | R4b, R6–R16 | Da fare |

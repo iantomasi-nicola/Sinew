@@ -3,7 +3,7 @@
 **Procedura per riprendere il lavoro: `docs/START_HERE.md`.** Questo file dice *dove siamo*. Aggiornalo a **ogni** commit significativo e prima di un limite di sessione, solo nelle sezioni tue (vedi coordinamento in START_HERE §5).
 
 ## Stato in una frase (27/10/2026, sera)
-**R0 e R5 (prima parte) sono su staging e collaudabili; R-SCI e R1 sono fatti; R2, R3 e la parte server di R4 sono in corso in sub-agenti.** L'app è un guscio: nessuna funzione di dominio ancora visibile.
+**R0 e R5 (prima parte) sono su staging e collaudabili; R-SCI e R1 sono fatti; R3 è integrato; R2 e la parte server di R4 sono in corso in sub-agenti.** L'app è un guscio: nessuna funzione di dominio ancora visibile.
 
 ## Dove sta il codice
 - **Ramo di lavoro attivo:** `claude/sinew-engine2-setup-0xhk4t` (assegnato dalla sessione cloud; molto avanti a `main`). **`main` è ferma al 27/10 pomeriggio (solo documentazione):** si aggiorna solo se l'utente chiede una PR. Esiste su GitHub anche `origin/ai/docs/model-routing-policy` (commit del 27/10 alle 15:55 a nome dell'utente: una versione della policy sul modello, **già assorbita** in `docs/MODEL_ROUTING.md`; si può cancellare). **Non risulta nessuna altra AI attiva: oggi lavora una sola sessione** (con i suoi sub-agenti); il coordinamento di `docs/claims/` serve per quando saranno due.
@@ -19,17 +19,17 @@
 | `packages/tokens` | Token generati dal seed con 3 palette e test di contrasto | fatto |
 | `packages/domain` | Dominio puro (oggi solo `Provenance`) | **R2 in corso** (Opus) |
 | `packages/science` | Formule SCI-EN/BC/TR con doppio calcolo | integrato (53 test); soglie input da validare SNW-249 |
-| `packages/data` | Dati locali IndexedDB, outbox, quarantena, backup | **R3 in corso** (Sonnet High), non ancora nel ramo |
+| `packages/data` | Dati locali IndexedDB, outbox, quarantena, backup/ripristino, export cifrato delle chiavi | integrato (122 test); voci SNW-250..254 |
 | `supabase/` | Schema, `push_records`, RLS, test su Postgres reale | **R4a (server) in corso** (Opus), non ancora nel ramo |
 | `tools/boundaries` | Test che provano il lint dei confini tra pacchetti | fatto |
 | `tools/e2e` | Test Playwright su 390/820/1440 px | 24 test |
 | `spikes/r1-sync` | Simulatore di sincronizzazione (modello eseguibile di ADR 0002) | da promuovere a suite di R4 (SNW-240) |
 
 ## Lavoro in corso e prenotazioni
-Vedi `scripts/claims.sh --fetch` (fonte di verità). Al momento: r2-domain, r3-data, r4-supabase-server (sub-agenti **in worktree locali della sessione cloud, non pushati**: se quella sessione è finita senza integrarli, sono persi e vanno rifatti) e web-shell-r5 (orchestratore).
+Vedi `scripts/claims.sh --fetch` (fonte di verità). Al momento: r2-domain e r4-supabase-server (sub-agenti **in worktree locali della sessione cloud, non pushati**: se quella sessione è finita senza integrarli, sono persi e vanno rifatti) e web-shell-r5 (orchestratore).
 
 ## Prossimi compiti (in ordine, rispettando le dipendenze di `docs/ROADMAP.md`)
-1. **Integrare** i risultati di R2/R3/R4a (rileggere il diff, `git cherry-pick`, lockfile, `pnpm check`). Poi aggiornare le prenotazioni.
+1. **Integrare** i risultati di R2/R4a (R3 già integrato) (rileggere il diff, `git cherry-pick`, lockfile, `pnpm check`). Poi aggiornare le prenotazioni.
 2. **Motore di sync lato client = R4b** (`packages/sync`): promuovere il simulatore di `spikes/r1-sync` a suite di test e implementare `SyncAdapter` contro `packages/data` e le funzioni SQL (SNW-240). Dopo R3 e R4a (è R4b nella roadmap). Modello: Opus per il protocollo.
 3. **R6 Foods & Recipes** (alimenti, barcode/Open Food Facts, etichetta AI, ricette): dopo R2/R3. Primo slice utile: archivio alimenti con creazione senza perdere la bozza.
 4. **R7 Pantry & Shopping** (ledger), **R8 Meal Plan**, **R9 Check-in & Energy** (usa `packages/science`; prima validare SNW-249), poi R10–R16.
