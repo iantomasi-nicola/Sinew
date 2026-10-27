@@ -4,4 +4,4 @@ branch: claude/sinew-engine2-setup-0xhk4t
 paths: packages/domain
 status: in-progress
 updated: 2026-10-27
-notes: Quantity, conversioni dichiarate e Result integrati da Codex (ADR 0007, 28 test). Mancano: Money (centesimi, valuta, provenienza), ledger dei movimenti di magazzino con proiezioni pure, invarianti Σ pianificato = coperto + da comprare come property test, schemi Zod dei record di dominio. Unificare i tre tipi Result (domain, data, science): SNW-257.
+notes: Quantity, conversioni dichiarate e Result integrati da Codex (ADR 0007, 28 test). Fatti (27/10 sera): Money e Price, calendario, ledger e proiezioni con property test (ADR 0008), Result unico per dominio e dati. Mancano: schemi Zod dei record di dominio (in packages/data) e le entità Food, Recipe, MealPlanEntry per R6–R8.

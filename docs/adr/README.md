@@ -8,6 +8,7 @@
 | [0004](0004-scientific-governance.md) | Governo delle formule scientifiche | Accettata (27/10/2026) |
 | [0005](0005-migration.md) | Migrazione e convivenza col vecchio Engine | Accettata (27/10/2026) |
 | [0006](0006-naming.md) | Nome del prodotto | Accettata (27/10/2026) |
+| [0008](0008-stock-ledger-and-projections.md) | Magazzino a movimenti e proiezioni pure | Accettata (27/10/2026) |
 | [0007](0007-domain-quantities.md) | Quantità note e conversioni dichiarate | Accettata (27/10/2026, integrata dal lavoro di Codex) |
 
 Nuovo ADR: copiare il formato (Contesto, Decisione, Alternative, Conseguenze). Un cambio ai contratti tra pacchetti richiede un ADR e una PR con label `contract`.

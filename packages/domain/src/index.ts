@@ -5,3 +5,7 @@ export { err, ok, type Result } from "./result";
 export { addDays, daysBetween, fromDayNumber, isIsoDate, toDayNumber, type IsoDate } from "./calendar";
 export { addMoney, compareMoney, confirmPrice, costOf, createMoney, createPrice, isCurrency, isPriceStale, minorUnitsPerMajor, PRICE_SOURCES, scaleMoney, sumCosts } from "./money";
 export type { Cost, Currency, Money, MoneyError, Price, PriceError, PriceSource } from "./money";
+export { consumptionMovement, reversalMovement, stockLevel, validateLedger } from "./ledger";
+export type { FoodStockSpec, LedgerError, MovementKind, StockLevel, StockMovement } from "./ledger";
+export { projectFood, shoppingNeeds } from "./projection";
+export type { DayProjection, FoodProjection, PlannedConsumption, ProjectionError } from "./projection";
