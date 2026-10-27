@@ -1,0 +1,24 @@
+@layer components {
+  .page {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 40rem;
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-4);
+  }
+  .title {
+    margin: 0;
+    font-size: var(--font-size-title);
+    color: var(--color-primary);
+  }
+  .tagline {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+  }
+  .status {
+    margin: 0;
+    padding: var(--space-4);
+    background: var(--color-surface-container);
+    border-radius: var(--radius-m);
+  }
+}
