@@ -57,6 +57,7 @@ test("palette and language are applied at once and survive a reload", async ({ p
 
 test("the style guide keeps sections collapsed and opens them on demand", async ({ page }) => {
   await page.goto("/style");
+  await expect(page.getByRole("heading", { level: 1, name: "Stile" })).toBeVisible();
   const sections = page.locator("details");
   expect(await sections.count()).toBeGreaterThanOrEqual(8);
   expect(await page.locator("details[open]").count()).toBe(0);
@@ -87,6 +88,7 @@ test("serves the manifest and the security headers expected by the PWA install",
 
 test("choices in Settings are separated and wrap instead of touching or overflowing", async ({ page }) => {
   await page.goto("/settings");
+  await expect(page.getByRole("heading", { level: 1, name: "Impostazioni" })).toBeVisible();
   for (const group of ["Lingua", "Palette"]) {
     const buttons = page.getByRole("group", { name: group }).getByRole("button");
     const boxes = await Promise.all((await buttons.all()).map((b) => b.boundingBox()));

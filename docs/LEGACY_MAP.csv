@@ -382,3 +382,5 @@ SNW-266,NEW,"Primo accesso con un account diverso da quello già collegato o con
 SNW-261,NEW,"Test di integrazione del trasporto contro le funzioni SQL vere (non il server modello) in CI",K,B1,da packages/sync; richiede Postgres in CI già disponibile (supabase/tests),n/a
 SNW-262,NEW,"Audit Lighthouse (tools/pwa-audit) esteso alle altre rotte dell'app e al profilo desktop; oggi solo la home in profilo mobile",K,R13,l'audit in CI controlla ora la sola rotta «/»,n/a
 SNW-263,NEW,"Aggiornare actions/checkout e actions/setup-node a una versione su Node 24 (restano @v4: l'esistenza della versione non era verificabile dalla sessione cloud)",K,R13,solo azioni di GitHub; verificare dal sito di GitHub o con accesso alle repo actions/*,n/a
+SNW-264,NEW,"R5: caricamento a richiesta delle rotte e budget misurato sul solo bundle iniziale (index.html); fatto il 27/10 (Style, Go, Impostazioni caricate a richiesta)",K,R5,margine budget JS riportato da 0 a 2.3 KB,n/a
+SNW-265,NEW,"R5: linea obiettivo per BarChart; test e2e senza scroll orizzontale sulla pagina Stile con sezioni aperte; lingua non attiva caricata a richiesta",S,R13,suggerito dal sub-agente UI,n/a

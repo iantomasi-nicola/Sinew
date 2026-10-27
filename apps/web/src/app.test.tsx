@@ -10,7 +10,7 @@ import { routes } from "./routes";
 import { SHOWN_ROLES } from "./routes/StyleGuide";
 import { PaletteProvider } from "./theme/PaletteProvider";
 
-function renderAt(path: string, locale: "it" | "en" = "it") {
+async function renderAt(path: string, locale: "it" | "en" = "it") {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <PaletteProvider>
@@ -19,44 +19,46 @@ function renderAt(path: string, locale: "it" | "en" = "it") {
       </LocaleProvider>
     </PaletteProvider>,
   );
+  // Screens load on demand: wait until the first one has rendered.
+  await screen.findByRole("heading", { level: 1 });
   return router;
 }
 
 describe("navigation", () => {
   it("every screen is a route and the current one is marked", async () => {
-    renderAt("/");
+    await renderAt("/");
     const nav = screen.getByRole("navigation", { name: "Navigazione principale" });
     const links = nav.querySelectorAll("a");
     expect([...links].map((a) => a.getAttribute("href"))).toEqual(["/", "/style", "/go", "/settings"]);
     expect(nav.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/");
     await userEvent.click(screen.getByRole("link", { name: "Impostazioni" }));
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Impostazioni");
+    expect((await screen.findByRole("heading", { level: 1, name: "Impostazioni" })).textContent).toBe("Impostazioni");
     expect(nav.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/settings");
   });
 
   it("Back is the router's own history, not a simulated one", async () => {
-    const router = renderAt("/");
+    const router = await renderAt("/");
     await userEvent.click(screen.getByRole("link", { name: "Stile" }));
     expect(router.state.location.pathname).toBe("/style");
     await router.navigate(-1);
     expect(router.state.location.pathname).toBe("/");
   });
 
-  it("an unknown URL shows the not-found screen inside the shell", () => {
-    renderAt("/boh");
+  it("an unknown URL shows the not-found screen inside the shell", async () => {
+    await renderAt("/boh");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Pagina non trovata");
     expect(screen.getByRole("navigation")).toBeTruthy();
   });
 
-  it("offers a skip link to the main content", () => {
-    renderAt("/");
+  it("offers a skip link to the main content", async () => {
+    await renderAt("/");
     expect(screen.getByRole("link", { name: "Vai al contenuto" }).getAttribute("href")).toBe("#main");
   });
 });
 
 describe("language", () => {
   it("switching applies at once, is saved, and sets the document language", async () => {
-    renderAt("/settings");
+    await renderAt("/settings");
     await userEvent.click(screen.getByRole("button", { name: "English" }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Settings");
     expect(localStorage.getItem("sinew.locale")).toBe("en");
@@ -64,7 +66,7 @@ describe("language", () => {
     expect(screen.getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("starts from the saved choice", () => {
+  it("starts from the saved choice", async () => {
     localStorage.setItem("sinew.locale", "en");
     const router = createMemoryRouter(routes, { initialEntries: ["/"] });
     render(
@@ -80,16 +82,16 @@ describe("language", () => {
 
 describe("search and go", () => {
   it("Ctrl+K opens it from anywhere and Esc returns with the real history", async () => {
-    const router = renderAt("/style");
+    const router = await renderAt("/style");
     await userEvent.keyboard("{Control>}k{/Control}");
-    expect(router.state.location.pathname).toBe("/go");
-    expect(document.activeElement?.getAttribute("role")).toBe("combobox");
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/go"));
+    await vi.waitFor(() => expect(document.activeElement?.getAttribute("role")).toBe("combobox"));
     await userEvent.keyboard("{Escape}");
     await vi.waitFor(() => expect(router.state.location.pathname).toBe("/style"));
   });
 
   it("filters, moves with the arrows and runs the highlighted command with Enter", async () => {
-    const router = renderAt("/go");
+    const router = await renderAt("/go");
     await userEvent.type(screen.getByRole("combobox"), "impost");
     const options = screen.getAllByRole("option");
     expect(options.map((o) => o.textContent)).toEqual(["Impostazioni"]);
@@ -98,7 +100,7 @@ describe("search and go", () => {
   });
 
   it("switching the palette from the keyboard applies it and goes back", async () => {
-    const router = renderAt("/style");
+    const router = await renderAt("/style");
     await router.navigate("/go");
     await userEvent.type(await screen.findByRole("combobox"), "minimal");
     await userEvent.keyboard("{Enter}");
@@ -107,7 +109,7 @@ describe("search and go", () => {
   });
 
   it("says so when nothing matches", async () => {
-    renderAt("/go");
+    await renderAt("/go");
     await userEvent.type(screen.getByRole("combobox"), "zzzz");
     expect(screen.queryAllByRole("option")).toHaveLength(0);
     expect(screen.getByText("Nessun risultato")).toBeTruthy();
@@ -116,7 +118,7 @@ describe("search and go", () => {
 
 describe("palette", () => {
   it("switching applies to the document at once and is saved", async () => {
-    renderAt("/settings");
+    await renderAt("/settings");
     await userEvent.click(screen.getByRole("button", { name: "Minimal" }));
     expect(document.documentElement.dataset["palette"]).toBe("minimal");
     expect(localStorage.getItem("sinew.palette")).toBe("minimal");
@@ -125,20 +127,20 @@ describe("palette", () => {
     expect(document.documentElement.dataset["palette"]).toBe("vivid");
   });
 
-  it("ignores a corrupted saved value and falls back to the default", () => {
+  it("ignores a corrupted saved value and falls back to the default", async () => {
     localStorage.setItem("sinew.palette", "neon");
-    renderAt("/settings");
+    await renderAt("/settings");
     expect(screen.getByRole("button", { name: "Foresta" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("every palette in the app exists in the generated css", () => {
+  it("every palette in the app exists in the generated css", async () => {
     const css = readFileSync(resolve(process.cwd(), "../../packages/tokens/tokens.css"), "utf8");
     for (const id of PALETTE_IDS) expect(css).toContain(`:root[data-palette="${id}"]`);
   });
 });
 
 describe("static colours", () => {
-  it("theme-color and manifest colours match the default palette surface", () => {
+  it("theme-color and manifest colours match the default palette surface", async () => {
     const css = readFileSync(resolve(process.cwd(), "../../packages/tokens/tokens.css"), "utf8");
     const surface = /--color-surface: (#[0-9a-f]{6});/.exec(css)?.[1];
     expect(surface).toBeDefined();
@@ -150,21 +152,21 @@ describe("static colours", () => {
 });
 
 describe("style guide", () => {
-  it("keeps its sections collapsed until opened", () => {
-    renderAt("/style");
+  it("keeps its sections collapsed until opened", async () => {
+    await renderAt("/style");
     const sections = document.querySelectorAll("details");
     expect(sections.length).toBeGreaterThanOrEqual(8);
     for (const d of sections) expect(d.open).toBe(false);
   });
 
-  it("only shows colour roles that exist in the generated tokens", () => {
+  it("only shows colour roles that exist in the generated tokens", async () => {
     const css = readFileSync(resolve(process.cwd(), "../../packages/tokens/tokens.css"), "utf8");
     for (const role of SHOWN_ROLES) expect(css, role).toContain(`--color-${role}:`);
   });
 });
 
 describe("layout", () => {
-  it("shell breakpoints match the design tokens", () => {
+  it("shell breakpoints match the design tokens", async () => {
     const css = readFileSync(resolve(process.cwd(), "src/shell/AppShell.module.css"), "utf8");
     const widths = [...css.matchAll(/@media \(min-width: (\d+)px\)/g)].map((m) => Number(m[1]));
     expect(widths).toEqual([600, 1100]);
