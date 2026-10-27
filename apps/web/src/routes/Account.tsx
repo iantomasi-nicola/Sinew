@@ -175,7 +175,7 @@ function SyncCard({ runtime, snapshot, onUndone }: { readonly runtime: AppRuntim
   const { engine, applied } = snapshot;
   const kind = indicatorKind({ phase: "ready", runtime }, snapshot);
   const syncing = engine?.state === "syncing";
-  const when = engine?.state === "idle" && engine.lastSyncedAt !== null ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(engine.lastSyncedAt) : null;
+  const when = snapshot.lastSyncedAt === null ? null : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(snapshot.lastSyncedAt);
   const failure = engine?.state === "error" ? failureKey(engine.failure.code) : engine?.state === "offline" ? "err.network" : null;
   const appliedText = applied === null ? null : applied.choice === "merge" ? "account.appliedMerge" : applied.choice === "use-cloud" ? "account.appliedCloud" : "account.appliedLocal";
 

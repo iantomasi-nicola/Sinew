@@ -31,6 +31,8 @@ export interface SyncSnapshot {
   readonly link: "unlinked" | "linking" | "linked" | "synced" | null;
   readonly preview: LinkPreview | null;
   readonly engine: SyncStatus | null;
+  /** The last successful sync in this session (device clock, epoch ms); kept while the engine is syncing, offline or failed. `null` before the first one. */
+  readonly lastSyncedAt: number | null;
   /** An account or link action is running. */
   readonly busy: boolean;
   readonly applied: AppliedSummary | null;

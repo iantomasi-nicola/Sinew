@@ -54,7 +54,7 @@ interface Live {
   readonly stop: () => void;
 }
 
-const SIGNED_OUT: SyncSnapshot = { configured: true, auth: "signed-out", email: null, link: null, preview: null, engine: null, busy: false, applied: null };
+const SIGNED_OUT: SyncSnapshot = { configured: true, auth: "signed-out", email: null, link: null, preview: null, engine: null, lastSyncedAt: null, busy: false, applied: null };
 
 /** Account, first link and sync as one observable object; the screens read `getSnapshot()` and call the actions. */
 export function createSyncService(deps: ServiceDeps): SyncService {
@@ -77,7 +77,7 @@ export function createSyncService(deps: ServiceDeps): SyncService {
     const transport = createSupabaseTransport(session.client);
     const engine = new SyncEngine(deps.data, transport, deps.timing, deps.policy);
     const link = await LinkFlow.open({ local: deps.data, transport, engine, timing: deps.timing, saved: createLinkStore(deps.kv, session.userId) });
-    const stopStatus = engine.subscribe((status) => publish({ engine: status }));
+    const stopStatus = engine.subscribe((status) => publish(status.state === "idle" && status.lastSyncedAt !== null ? { engine: status, lastSyncedAt: status.lastSyncedAt } : { engine: status }));
     const stopWrites = deps.data.store.onLocalWrite(() => {
       clearTimeout(timer);
       timer = setTimeout(() => void syncNow(), debounceMs);

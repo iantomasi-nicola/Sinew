@@ -11,7 +11,7 @@ import { DataProvider } from "./AppData";
 import { indicatorKind } from "./indicator";
 import type { AppRuntime, SyncSnapshot } from "./types";
 
-const base: SyncSnapshot = { configured: true, auth: "signed-in", email: "a@example.test", link: "synced", preview: null, engine: null, busy: false, applied: null };
+const base: SyncSnapshot = { configured: true, auth: "signed-in", email: "a@example.test", link: "synced", preview: null, engine: null, lastSyncedAt: null, busy: false, applied: null };
 const ready = (durable = true): AppDataState => ({ phase: "ready", runtime: { durable } as AppRuntime });
 const idle = (pending: number, lastSyncedAt: number | null): SyncSnapshot["engine"] => ({ state: "idle", pending, lastSyncedAt });
 

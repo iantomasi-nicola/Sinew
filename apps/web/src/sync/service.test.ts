@@ -186,6 +186,8 @@ describe("sync after linking", () => {
     await putRecord(runtime.data.ctx, { collection: "sandbox", id: NOTE_A }, { text: "written offline" });
     const snapshot = await settled(runtime.sync.getSnapshot, (s) => s.engine?.state === "offline");
     expect(snapshot.engine).toMatchObject({ state: "offline", pending: 1 });
+    // The time of the last good sync is not forgotten while offline.
+    expect(snapshot.lastSyncedAt).not.toBeNull();
     cloud.failWith = null;
     await runtime.sync.syncNow();
     expect(runtime.sync.getSnapshot().engine).toMatchObject({ state: "idle", pending: 0 });

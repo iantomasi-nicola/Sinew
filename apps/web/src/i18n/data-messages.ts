@@ -50,7 +50,7 @@ const it = {
   "account.syncNow": "Sincronizza ora",
   "account.syncBusy": "Sincronizzazione…",
   "account.lastSync": "Ultima sincronizzazione",
-  "account.never": "mai",
+  "account.never": "non ancora",
   "account.pendingLabel": "Modifiche da inviare",
   "account.retryLater": "Riproverà da sola appena la rete torna.",
 
@@ -226,7 +226,7 @@ const en: Record<DataKey, string> = {
   "account.syncNow": "Sync now",
   "account.syncBusy": "Syncing…",
   "account.lastSync": "Last sync",
-  "account.never": "never",
+  "account.never": "not yet",
   "account.pendingLabel": "Changes to send",
   "account.retryLater": "It will retry by itself as soon as the network is back.",
 
