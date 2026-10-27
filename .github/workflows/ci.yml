@@ -28,7 +28,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Lint, typecheck, test, build, budget
+      - name: Browser for the end-to-end tests
+        run: pnpm --filter @sinew/e2e exec playwright install --with-deps chromium
+      - name: Lint, typecheck, test, build, budget, end-to-end
         run: pnpm check
       - name: Sync simulator (long run)
         run: SIM_RUNS=5000 pnpm --filter @sinew/spike-r1-sync test

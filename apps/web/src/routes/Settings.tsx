@@ -16,7 +16,7 @@ export function Settings() {
           <h2 id="lang-label" className={styles["lead"]}>
             {t("settings.language")}
           </h2>
-          <div>
+          <div className={styles["choices"]}>
             {LOCALES.map((l) => (
               <Chip key={l} selected={locale === l} onToggle={() => setLocale(l)}>
                 {t(`settings.language.${l}` satisfies MessageKey)}
@@ -31,7 +31,7 @@ export function Settings() {
           <h2 id="palette-label" className={styles["lead"]}>
             {t("settings.palette")}
           </h2>
-          <div>
+          <div className={styles["choices"]}>
             {PALETTE_IDS.map((id) => (
               <Chip key={id} selected={palette === id} onToggle={() => setPalette(id)}>
                 {t(`palette.${id}` satisfies MessageKey)}

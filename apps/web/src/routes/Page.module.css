@@ -12,4 +12,10 @@
     display: grid;
     gap: var(--space-4);
   }
+  /* A set of choices: separated, and wrapping onto a new line instead of overflowing. */
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
 }

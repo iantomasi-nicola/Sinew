@@ -30,6 +30,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @sinew/e2e exec playwright install --with-deps chromium
       - run: pnpm check
       - name: Create the Pages project if it does not exist yet
         run: pnpm --filter @sinew/web exec wrangler pages project create sinew --production-branch main || echo "project already exists"
