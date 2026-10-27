@@ -145,6 +145,48 @@ export function runStoreContract(label: string, open: () => Promise<LocalStore>,
       });
     });
 
+    describe("restamp", () => {
+      it("moves an unconfirmed write to a new stamp in the outbox and the archive together", async () => {
+        const store = await open();
+        await store.write([record(1, 100, { data: { v: 1 } })]);
+        const done = await store.restamp([{ ...KEY, from: stamp(100), to: stamp(500) }]);
+        expect(done).toEqual([{ ...KEY, from: stamp(100), to: stamp(500) }]);
+        expect((await store.outbox()).map((r) => r.hlc)).toEqual([stamp(500)]);
+        expect((await store.get(KEY))?.hlc).toBe(stamp(500));
+        expect((await store.get(KEY))?.data).toEqual({ v: 1 });
+        expect(await store.maxHlc()).toBe(stamp(500));
+      });
+
+      it("skips a key that is no longer pending with that stamp (confirmed, or rewritten meanwhile)", async () => {
+        const store = await open();
+        await store.write([record(1, 100)]);
+        await store.markAcknowledged(KEY, stamp(100));
+        expect(await store.restamp([{ ...KEY, from: stamp(100), to: stamp(500) }])).toEqual([]);
+        await store.write([record(1, 200, { data: { v: 2 } })]);
+        expect(await store.restamp([{ ...KEY, from: stamp(100), to: stamp(500) }])).toEqual([]);
+        expect((await store.get(KEY))?.hlc).toBe(stamp(200));
+      });
+
+      it("does not let a restamp overwrite a newer remote version unless its new stamp is newer", async () => {
+        const store = await open();
+        await store.write([record(1, 100, { data: { v: "local" } })]);
+        await store.applyRemote([record(1, 400, { data: { v: "remote" } })]);
+        await store.restamp([{ ...KEY, from: stamp(100), to: stamp(300) }]);
+        expect((await store.get(KEY))?.data).toEqual({ v: "remote" });
+        expect((await store.outbox()).map((r) => r.hlc)).toEqual([stamp(300)]);
+        await store.restamp([{ ...KEY, from: stamp(300), to: stamp(600) }]);
+        expect((await store.get(KEY))?.data).toEqual({ v: "local" });
+      });
+
+      it("applies several changes at once and is all-or-nothing in effect (every listed key moves)", async () => {
+        const store = await open();
+        await store.write([record(1, 100), record(2, 110), record(3, 120)]);
+        const changes = [1, 2, 3].map((n, i) => ({ collection: record(n, 1).collection, id: record(n, 1).id, from: stamp(100 + i * 10), to: stamp(900 + i) }));
+        expect(await store.restamp(changes)).toEqual(changes);
+        expect((await store.outbox()).map((r) => r.hlc)).toEqual([stamp(900), stamp(901), stamp(902)]);
+      });
+    });
+
     describe("remote rows and the cursor", () => {
       it("applies a newer row, ignores an older or equal one, and leaves the outbox alone", async () => {
         const store = await open();

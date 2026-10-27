@@ -26,6 +26,11 @@ export const RecordSchema = z.object({
   data: z.json(),
   hlc: z.string().regex(HLC_PATTERN),
   deleted: z.boolean(),
+}).superRefine((record, ctx) => {
+  // The same rule as `push_records`: a live record carries data (not null), a tombstone carries none.
+  // A record the server would refuse must not be valid here, or one bad row would block a whole batch.
+  if (record.deleted && record.data !== null) ctx.addIssue({ code: "custom", path: ["data"], message: "a deleted record carries no data (null)" });
+  if (!record.deleted && record.data === null) ctx.addIssue({ code: "custom", path: ["data"], message: "a live record needs data (not null)" });
 });
 
 /**

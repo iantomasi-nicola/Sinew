@@ -230,18 +230,18 @@ describe("interruption", () => {
   });
 });
 
-describe("known gaps between @sinew/data and push_records (kept, reported, never dropped)", () => {
-  it("a live record with null data is valid locally but refused by the server: it stays pending and is reported", async () => {
-    // @sinew/data accepts `putRecord(ctx, key, null)` (data: z.json()); push_records
-    // requires non-null data unless deleted and would refuse the WHOLE batch (22023).
+describe("gaps between @sinew/data and push_records (what is still held back is reported, never dropped)", () => {
+  it("a live record with null data is now refused locally, so it never reaches the outbox (gap closed by @sinew/data)", async () => {
+    // The gap this test used to document is closed: @sinew/data validates a live record like push_records does
+    // (data not null unless deleted), so the write is refused before it can block a whole batch.
     const { time, server, transport } = setup();
     const a = await device("phone", time, transport);
-    await putRecord(a.local.ctx, key(1), null);
-    await putRecord(a.local.ctx, key(2), { kg: 2 });
+    expect((await putRecord(a.local.ctx, key(1), null)).ok).toBe(false);
+    expect((await putRecord(a.local.ctx, key(2), { kg: 2 })).ok).toBe(true);
     const report = await a.engine.sync();
-    expect(report.ok && report.value.unsendable.map((u) => u.id)).toEqual([uuidOf(1)]);
+    expect(report.ok && report.value.unsendable).toEqual([]);
     expect(server.snapshot().size).toBe(1);
-    expect(a.engine.status()).toMatchObject({ state: "error", pending: 1, failure: { code: "unsendable" } });
+    expect(a.engine.status()).toMatchObject({ pending: 0 });
   });
 
   it("a stamp whose node is longer than 64 characters (possible from a backup) is held back the same way", async () => {

@@ -8,9 +8,10 @@ const COUNTER_DIGITS = 6;
 const MAX_WALL = 10 ** WALL_DIGITS - 1;
 const MAX_COUNTER = 10 ** COUNTER_DIGITS - 1;
 
-export const HLC_PATTERN = /^(\d{15}):(\d{6}):([0-9a-z-]+)$/;
+/** Same rule as `push_records` on the server: the node id is 1 to 64 characters. */
+export const HLC_PATTERN = /^(\d{15}):(\d{6}):([0-9a-z-]{1,64})$/;
 
-interface Parts {
+export interface HlcParts {
   readonly wall: number;
   readonly counter: number;
   readonly node: string;
@@ -26,15 +27,16 @@ export function hlcWall(hlc: string): number {
   return parse(hlc).wall;
 }
 
-function parse(hlc: string): Parts {
+function parse(hlc: string): HlcParts {
   const match = HLC_PATTERN.exec(hlc);
   if (match === null) throw new RangeError(`Not an HLC stamp: ${hlc}`);
   return { wall: Number(match[1]), counter: Number(match[2]), node: match[3] ?? "" };
 }
 
-function format({ wall, counter, node }: Parts): string {
+/** The wire form of a stamp from its parts. Throws RangeError on a part out of range. */
+export function formatHlc({ wall, counter, node }: HlcParts): string {
   if (!Number.isSafeInteger(wall) || wall < 0 || wall > MAX_WALL) throw new RangeError(`HLC wall out of range: ${wall}`);
-  if (!/^[0-9a-z-]+$/.test(node)) throw new RangeError(`HLC node id must match [0-9a-z-]+: ${node}`);
+  if (!/^[0-9a-z-]{1,64}$/.test(node)) throw new RangeError(`HLC node id must match [0-9a-z-]{1,64}: ${node}`);
   return `${String(wall).padStart(WALL_DIGITS, "0")}:${String(counter).padStart(COUNTER_DIGITS, "0")}:${node}`;
 }
 
@@ -47,7 +49,7 @@ export interface Clock {
 }
 
 export class HlcClock implements Clock {
-  private last: Parts;
+  private last: HlcParts;
 
   /** `physicalTime` (epoch ms) is injected: the core never reads the system clock. */
   constructor(
@@ -76,6 +78,6 @@ export class HlcClock implements Clock {
   /** A full counter rolls over to the next millisecond, which keeps the order strict. */
   private store({ wall, counter }: { wall: number; counter: number }): string {
     this.last = counter > MAX_COUNTER ? { wall: wall + 1, counter: 0, node: this.node } : { wall, counter, node: this.node };
-    return format(this.last);
+    return formatHlc(this.last);
   }
 }

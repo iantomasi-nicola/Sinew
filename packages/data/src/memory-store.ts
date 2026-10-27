@@ -7,6 +7,7 @@ import type {
   QuarantineEntry,
   RestorePoint,
   RestorePointSummary,
+  Restamp,
   Snapshot,
   WriteOutcome,
 } from "./store";
@@ -75,6 +76,25 @@ export function createMemoryStore(): LocalStore {
       if (pending === undefined || pending.hlc !== hlc) return Promise.resolve(false);
       outbox.delete(keyOf(key));
       return Promise.resolve(true);
+    },
+
+    restamp(changes) {
+      const done: Restamp[] = [];
+      const nextOutbox = new Map<string, StoredRecord>();
+      const nextRecords = new Map<string, StoredRecord>();
+      for (const change of changes) {
+        const key = keyOf(change);
+        const pending = nextOutbox.get(key) ?? outbox.get(key);
+        if (pending === undefined || pending.hlc !== change.from) continue;
+        const moved: StoredRecord = { ...copy(pending), hlc: change.to };
+        nextOutbox.set(key, moved);
+        const stored = nextRecords.get(key) ?? records.get(key);
+        if (stored === undefined || stored.hlc === change.from || compareHlc(change.to, stored.hlc) > 0) nextRecords.set(key, copy(moved));
+        done.push(change);
+      }
+      for (const [key, record] of nextOutbox) outbox.set(key, record);
+      for (const [key, record] of nextRecords) records.set(key, record);
+      return Promise.resolve(done);
     },
 
     cursor: () => Promise.resolve(cursor),

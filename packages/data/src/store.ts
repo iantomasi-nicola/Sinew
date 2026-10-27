@@ -1,6 +1,14 @@
 import type { Json } from "./json";
 import type { RecordKey, StoredRecord } from "./record";
 
+/** A local write whose stamp had to change (for example a stamp too far in the future for the server). */
+export interface Restamp {
+  readonly collection: string;
+  readonly id: string;
+  readonly from: string;
+  readonly to: string;
+}
+
 /** `written`: the record is now the local version. `stale`: the store already holds this stamp or a newer one. */
 export type WriteOutcome = "written" | "stale";
 
@@ -82,6 +90,14 @@ export interface LocalStore {
    * be sent. Returns whether an entry was removed.
    */
   markAcknowledged(key: RecordKey, hlc: string): Promise<boolean>;
+
+  /**
+   * Give unconfirmed local writes a new stamp, atomically. For each change, if the outbox still holds `from`
+   * for that key, the outbox entry takes `to`, and so does the archive record when it still has `from` or an
+   * older stamp than `to` (a newer remote version that arrived meanwhile wins only if `to` is not newer).
+   * A change whose outbox entry is gone or already newer is skipped. Returns the changes applied.
+   */
+  restamp(changes: readonly Restamp[]): Promise<readonly Restamp[]>;
 
   /** `server_seq` up to which the remote has been applied; 0 before the first pull. */
   cursor(): Promise<number>;

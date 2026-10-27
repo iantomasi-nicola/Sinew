@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from "idb";
 import { compareHlc } from "./hlc";
 import type { StoredRecord } from "./record";
-import type { LocalStore, NewRestorePoint, QuarantineEntry, RestorePoint, RestorePointSummary, Snapshot, WriteOutcome } from "./store";
+import type { LocalStore, NewRestorePoint, QuarantineEntry, Restamp, RestorePoint, RestorePointSummary, Snapshot, WriteOutcome } from "./store";
 
 /**
  * The only file that touches IndexedDB. Layout (version 1):
@@ -116,6 +116,24 @@ export async function openIndexedDbStore(name: string): Promise<LocalStore> {
         if (pending === undefined || pending.hlc !== hlc) return false;
         await outbox.delete(keyOf(key));
         return true;
+      }),
+
+    restamp: (changes) =>
+      inTransaction(db, ["records", "outbox"], async (tx) => {
+        const archive = tx.objectStore("records");
+        const pending = tx.objectStore("outbox");
+        const done: Restamp[] = [];
+        for (const change of changes) {
+          const key = keyOf(change);
+          const queued = await pending.get(key);
+          if (queued === undefined || queued.hlc !== change.from) continue;
+          const moved: StoredRecord = { ...queued, hlc: change.to };
+          await pending.put(moved);
+          const stored = await archive.get(key);
+          if (stored === undefined || stored.hlc === change.from || compareHlc(change.to, stored.hlc) > 0) await archive.put(moved);
+          done.push(change);
+        }
+        return done;
       }),
 
     cursor: () => cursorOf(db.transaction("meta").store),

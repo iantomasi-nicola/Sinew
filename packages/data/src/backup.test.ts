@@ -60,12 +60,12 @@ describe("restore", () => {
 
   it("round-trips any data (property): backup then restore gives the same records and the same file", async () => {
     const json = fc.jsonValue();
-    const row = fc.record({ n: fc.integer({ min: 1, max: 12 }), wall: fc.integer({ min: 1, max: NOW }), collection: fc.constantFrom("weights", "meals", "sets"), data: json, deleted: fc.boolean() });
+    const row = fc.record({ n: fc.integer({ min: 1, max: 12 }), wall: fc.integer({ min: 1, max: NOW }), collection: fc.constantFrom("weights", "meals", "sets"), data: json.filter((v) => v !== null), deleted: fc.boolean() });
     await fc.assert(
       fc.asyncProperty(fc.array(row, { maxLength: 15 }), async (rows) => {
         const source = makeContext(createMemoryStore());
         // `fc.jsonValue()` may produce -0 and other values that JSON text does not preserve: normalise like the wire does.
-        const records = rows.map((r): StoredRecord => ({ collection: r.collection, id: uuid(r.n), data: JSON.parse(JSON.stringify(r.data)) as StoredRecord["data"], hlc: stamp(r.wall), deleted: r.deleted }));
+        const records = rows.map((r): StoredRecord => ({ collection: r.collection, id: uuid(r.n), data: r.deleted ? null : (JSON.parse(JSON.stringify(r.data)) as StoredRecord["data"]), hlc: stamp(r.wall), deleted: r.deleted }));
         await source.store.applyRemote(records);
         const text = await exportBackup(source);
         const target = makeContext(createMemoryStore());

@@ -2,11 +2,12 @@ export { BACKUP_FORMAT, BACKUP_VERSION, exportBackup, importBackup, restoreBacku
 export type { BackupError, ImportSummary, RestoreSummary, UndoError } from "./backup";
 export { checkRecord, MAX_FUTURE_STAMP_MS, putRecord, removeRecord, seedClock } from "./context";
 export type { DataContext, WriteError } from "./context";
-export { compareHlc, HlcClock } from "./hlc";
-export type { Clock } from "./hlc";
+export { compareHlc, formatHlc, HlcClock, hlcWall } from "./hlc";
+export type { Clock, HlcParts } from "./hlc";
 export { openIndexedDbStore } from "./idb-store";
 export { ingestRemote, recoverQuarantined } from "./ingest";
 export type { IngestError, IngestSummary, RecoverError } from "./ingest";
+export { canonicalJson } from "./json";
 export type { Json } from "./json";
 export { createMemoryStore } from "./memory-store";
 export { RecordSchema, validateRecord } from "./record";
