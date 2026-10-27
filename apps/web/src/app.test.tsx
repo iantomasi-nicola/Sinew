@@ -5,17 +5,24 @@ import { resolve } from "node:path";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { PALETTE_IDS } from "@sinew/tokens/palettes";
 import { describe, expect, it, vi } from "vitest";
+import { DataProvider } from "./data/AppData";
 import { LocaleProvider } from "./i18n/LocaleProvider";
 import { routes } from "./routes";
 import { SHOWN_ROLES } from "./routes/StyleGuide";
+import { createTestRuntime } from "./test-support/runtime";
 import { PaletteProvider } from "./theme/PaletteProvider";
+
+/** The screens run over the real data layer on a memory store and a fake cloud: nothing reaches IndexedDB or the network. */
+const boot = async () => (await createTestRuntime()).runtime;
 
 async function renderAt(path: string, locale: "it" | "en" = "it") {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <PaletteProvider>
       <LocaleProvider initial={locale}>
-        <RouterProvider router={router} />
+        <DataProvider boot={boot}>
+          <RouterProvider router={router} />
+        </DataProvider>
       </LocaleProvider>
     </PaletteProvider>,
   );
@@ -72,7 +79,9 @@ describe("language", () => {
     render(
       <PaletteProvider>
         <LocaleProvider>
-          <RouterProvider router={router} />
+          <DataProvider boot={boot}>
+            <RouterProvider router={router} />
+          </DataProvider>
         </LocaleProvider>
       </PaletteProvider>,
     );

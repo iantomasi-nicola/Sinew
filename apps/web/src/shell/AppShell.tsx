@@ -4,6 +4,7 @@ import { useT } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
 import { Icon, type IconName } from "../icons/Icon";
 import styles from "./AppShell.module.css";
+import { SyncIndicator } from "./SyncIndicator";
 
 interface NavItem {
   readonly to: string;
@@ -54,6 +55,9 @@ export function AppShell() {
       </nav>
       <main id="main" className={styles["main"]} tabIndex={-1}>
         <div className={styles["content"]}>
+          <div className={styles["status"]}>
+            <SyncIndicator />
+          </div>
           <Outlet />
         </div>
       </main>

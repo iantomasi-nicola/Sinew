@@ -17,6 +17,13 @@
     max-width: 46rem;
     margin: 0 auto;
   }
+  /* The «data safe» indicator sits at the same corner of every screen. */
+  .status {
+    display: flex;
+    justify-content: flex-end;
+    min-height: var(--touch-target);
+    margin-bottom: calc(var(--space-4) * -1);
+  }
   .nav {
     grid-area: nav;
     position: sticky;
