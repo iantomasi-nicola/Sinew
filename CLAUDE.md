@@ -33,6 +33,9 @@ Le formule le sceglie l'AI dai **gold standard** (PubMed, meta-analisi/revisioni
 ## Design
 Premium, minimale, tecnico/sobrio; Material 3 (ruoli colore generati da un seed non blu), tema scuro unico, niente blu nell'interfaccia. Token come fonte unica (`docs/DESIGN_SYSTEM.md`). Nessun bordino decorativo, nessun numero ripetuto nella stessa schermata, sezioni ripiegabili chiuse di default, nessun componente "appoggiato". Layout specifici per telefono, tablet e desktop; movimento da token, `prefers-reduced-motion` rispettato. **Principio "aprirla meno"**: cattura passiva, precompilazione, conferme a un tocco.
 
+## Routing modello ed effort — regola obbligatoria
+Prima di ogni nuovo task sostanziale scegli il modello ed effort più economici adeguati alla qualità richiesta, secondo [docs/MODEL_ROUTING.md](docs/MODEL_ROUTING.md). **Mai effort sopra High.** Se conviene cambiare modello o effort rispetto a quello attuale, **fermati prima di iniziare il task** e scrivi: **«Bro, imposta questo ora: [MODELLO] — effort [LIVELLO].»**, con breve motivazione e comandi disponibili; attendi la conferma dell'utente. Evita interruzioni per micro-task simili. Questo vale per tutte le AI, senza eccezioni.
+
 ## Git e collaborazione (1–2 AI in parallelo)
 - Commit **piccoli e atomici**, **Conventional Commits** (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `wip`), push frequenti.
 - Branch `ai/<ruolo>/<task>`; `main` solo per integrazione dopo CI verde. **Niente force-push, reset distruttivi, riscrittura della storia.**
