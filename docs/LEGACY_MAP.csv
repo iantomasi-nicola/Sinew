@@ -355,3 +355,4 @@ SNW-238,NEW,Allineare handoff documentazione backlog e ambiente ai risultati dei
 SNW-239,NEW,Sviluppo continuativo con aggiornamenti passo passo e repository mantenuta aggiornata,P,R0/R1,Richiesta utente 27/10; procedere per incrementi verificati fino a stop; limite giornaliero non visibile,n/a
 SNW-240,NEW,Riservare a Sonnet proposta visiva rifinitura UI e testi UX con handoff dedicato,P,R5,Ripartizione proposta senza superiorita comparativa misurata; nessun agente Sonnet avviato,n/a
 SNW-241,NEW,Fondamenta locali monorepo e confini del dominio verificati automaticamente,K,R0,Prossimo incremento Codex; nessun account cloud richiesto,n/a
+SNW-242,NEW,Quantita tipizzate e conversioni fisiche esplicite tra massa volume pezzi e confezioni,K,R2,Nessuna conversione implicita tra dimensioni; zero distinto da sconosciuto; test numerici e di proprieta,n/a

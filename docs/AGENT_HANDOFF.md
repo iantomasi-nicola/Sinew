@@ -25,10 +25,14 @@ Questa sezione sostituisce lo stato delle sezioni storiche sotto.
 - Completato `SNW-241`: fondamenta locali R0 e 21 test che provano i confini
   (import relativi/alias, built-in, librerie, tipi, I/O globale e file sconosciuti).
   TypeScript 6.0.3 è allineato alla compatibilità dichiarata di typescript-eslint.
-- Prossimo incremento: quantità e conversioni esplicite R2; in seguito adapter R1.
+- Completato `SNW-242`: quantità nominali immutabili, conversioni SI e rapporti
+  espliciti fra dimensioni, somma/scala e errori di range. 27 test dedicati, 600 casi
+  generati. API e limiti in ADR 0007. R2 resta in corso.
+- Prossimo incremento: denaro su unità minime intere e provenienza dei prezzi;
+  in seguito ledger e adapter R1.
   Le preferenze continuative e la ripartizione Sonnet sono `SNW-239`/`SNW-240`;
   dettagli in `docs/SONNET_HANDOFF.md`.
-- La suite locale completa passa: 41 test, 1.000 casi generati, lint e typecheck.
+- La suite locale completa passa: 68 test, 1.600 casi generati, lint e typecheck.
   L'esito CI remoto
   non è leggibile: CONNECT 403 a `api.github.com`. L'aggiunta del dominio e le
   istruzioni install/start aggiornate sono salvate nella bozza dell'ambiente;

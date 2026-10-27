@@ -1,7 +1,7 @@
 # @sinew/domain
 
-Dominio puro di Sinew, senza dipendenze runtime. In questo incremento R0 è
-predisposto il confine del pacchetto; i modelli entrano in R2 con test indipendenti.
+Dominio puro di Sinew, senza dipendenze runtime. Il primo incremento R2 contiene
+quantità note, conversioni esplicite, somma e scala; contratto in ADR 0007.
 
 - Import locali ammessi; UI, storage, rete e dipendenze esterne vietati dal lint,
   anche tramite alias, export e import di tipi.

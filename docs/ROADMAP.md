@@ -69,4 +69,5 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 | R0 Foundation | In corso: workspace pnpm, runner, definizione CI e confini del dominio verificati dal lint. Shell PWA, browser test, budget e deploy ancora da fare; collaudo cloud dipendente dai relativi account |
 | R-SCI Revisione scientifica | Da fare — può partire subito, senza codice |
 | R1 Spike sync | In corso — controesempio del cursore e trasporto deterministico in `spikes/sync/`; clock skew, recovery, confronto adapter e scelta ancora da fare |
-| R2–R16 | Da fare |
+| R2 Dominio | In corso — quantità e conversioni esplicite implementate; denaro, ledger e provenienza ancora da fare |
+| R3–R16 (salvo voci sopra) | Da fare |
