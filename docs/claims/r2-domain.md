@@ -1,5 +1,5 @@
 task: R2 Dominio (Quantity, Money, ledger di magazzino, schemi Zod)
-owner: AI principale (sessione Claude del 27/10 sera; il sub-agente originale non ha pushato nulla)
+owner: sessione Claude «01EdSFFM» (secondaria dal 27/10 sera: l'utente ha nominato principale la sessione sinew-b5; l'etichetta «AI principale» che c'era qui è stata corretta dalla principale, il resto della prenotazione è invariato)
 branch: claude/sinew-engine2-setup-0xhk4t
 paths: packages/domain
 status: in-progress

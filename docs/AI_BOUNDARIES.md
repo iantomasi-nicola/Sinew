@@ -9,6 +9,13 @@ Vale per ogni AI che non è l'**AI principale** del progetto (oggi Claude, orche
 - **Gli strumenti dipendono dalla sessione, non dal modello:** GitHub, PubMed, sub-agenti e browser ci sono solo se la sessione li ha abilitati. Verifica cosa hai davvero prima di promettere di fare qualcosa.
 - **Il deploy di staging parte solo dal ramo di integrazione** (`claude/sinew-engine2-setup-0xhk4t`): un ramo `claude/…` assegnato a un'altra sessione **non pubblica**.
 
+### Nomina in vigore (utente, 27/10/2026 sera)
+**L'utente ha nominato AI principale la sessione «sinew-b5»** (`Claude-Session: …01GYvHQHtJiPTckFAVBoC8hr`). **L'altra sessione Claude** (`Claude-Session: …01EdSFFM3mtQwW2xER11Pgty`, titolare di `packages/domain` e `packages/data`) è **secondaria**: continua a lavorare **solo dentro i path delle sue prenotazioni**, e per tutto il resto segue questo documento.
+- **Resta suo** il lavoro già prenotato (R2 e dati) fino a `done`; **non cambia** regole di processo (`CLAUDE.md`, `AGENTS.md`, `docs/START_HERE.md`, `docs/AI_BOUNDARIES.md`, `docs/MODEL_ROUTING.md`), ADR, registro scientifico, `supabase/`, CI, lint: se serve un cambio, lo scrive nelle `notes:` della sua prenotazione e lo fa la principale.
+- **API pubbliche di `packages/domain` e `packages/data`** (contratti tra pacchetti): i cambi che rompono chi le usa (es. `packages/sync`, `apps/web`) vanno annunciati nelle `notes:` **prima** di pusharli.
+- La principale rilegge i suoi commit e può chiederne la correzione; i conflitti si risolvono con `git pull --rebase`, mai con force-push.
+- Il controllo automatico di CI sui path riservati scatta solo sui rami `ai/**`; sul ramo di integrazione l'unico presidio è questo accordo e la revisione.
+
 **Perché esiste:** un'AI secondaria è utile per compiti delimitati e verificabili da test; non deve decidere architettura, scienza, sicurezza o regole del progetto. Il controllo è in tre livelli: questo documento, il file `.github/restricted-paths.txt` e un controllo in CI (`guard-restricted-paths.yml`) che diventa rosso se un ramo `ai/**` modifica un file riservato.
 
 ## 1. Non puoi mai (nemmeno «per sistemare una cosa piccola»)

@@ -2,6 +2,11 @@
 
 **Procedura per riprendere il lavoro: `docs/START_HERE.md`.** Questo file dice *dove siamo*. Aggiornalo a **ogni** commit significativo e prima di un limite di sessione, solo nelle sezioni tue (vedi coordinamento in START_HERE §5).
 
+## RUOLI (utente, 27/10/2026 sera)
+- **AI principale: sessione «sinew-b5»** (decide architettura, scienza, sicurezza e regole; integra, pubblica su staging, parla con l'utente).
+- **AI secondaria: l'altra sessione Claude** (`…01EdSFFM`): R2 dominio e dati, dentro i suoi path. Dettagli e limiti: `docs/AI_BOUNDARIES.md` §0.
+- Nessuna delle due usa più Codex (decisione dell'utente).
+
 ## Stato in una frase (27/10/2026, sera)
 **R0 e R5 sono su staging e collaudabili; R-SCI, R1, R3 e R4a (server) sono fatti; R2 è quasi fatto (altra sessione).** L'app è un guscio: nessuna funzione di dominio ancora visibile.
 
@@ -14,7 +19,7 @@
 - Chi parte dalla `main` ferma rifà lavoro già fatto: leggi sempre il ramo di integrazione.
 
 ## Dove sta il codice
-- **Ramo di lavoro attivo:** `claude/sinew-engine2-setup-0xhk4t` (assegnato dalla sessione cloud; molto avanti a `main`). **`main` è ferma al 27/10 pomeriggio (solo documentazione):** si aggiorna solo se l'utente chiede una PR. Esiste su GitHub anche `origin/ai/docs/model-routing-policy` (commit del 27/10 alle 15:55 a nome dell'utente: una versione della policy sul modello, **già assorbita** in `docs/MODEL_ROUTING.md`; si può cancellare). **Lavorano DUE sessioni Claude sullo stesso ramo (verificato 27/10 sera)**: una su `packages/domain` e `packages/data` (R2, dati), l'altra («sinew-b5») su `apps/web`, `packages/ui`, `packages/tokens`, `tools/e2e`, `supabase/`, CI. Si coordinano **solo tramite repo** (prenotazioni, handoff, commit): `scripts/claims.sh --fetch` prima di ogni push, `git pull --rebase` prima di pushare, mai toccare i path dell'altra. Chi è «principale» lo decide l'utente (`docs/AI_BOUNDARIES.md` §0): finché non lo dice, nessuna delle due modifica le regole di processo senza dirlo all'utente.
+- **Ramo di lavoro attivo:** `claude/sinew-engine2-setup-0xhk4t` (assegnato dalla sessione cloud; molto avanti a `main`). **`main` è ferma al 27/10 pomeriggio (solo documentazione):** si aggiorna solo se l'utente chiede una PR. Esiste su GitHub anche `origin/ai/docs/model-routing-policy` (commit del 27/10 alle 15:55 a nome dell'utente: una versione della policy sul modello, **già assorbita** in `docs/MODEL_ROUTING.md`; si può cancellare). **Lavorano DUE sessioni Claude sullo stesso ramo (verificato 27/10 sera)**: una su `packages/domain` e `packages/data` (R2, dati), l'altra («sinew-b5») su `apps/web`, `packages/ui`, `packages/tokens`, `tools/e2e`, `supabase/`, CI. Si coordinano **solo tramite repo** (prenotazioni, handoff, commit): `scripts/claims.sh --fetch` prima di ogni push, `git pull --rebase` prima di pushare, mai toccare i path dell'altra. Chi è «principale» lo ha deciso l'utente: vedi «RUOLI» in cima.
 - **Repo:** `iantomasi-nicola/Sinew` (privata). Il vecchio Engine, `iantomasi-nicola/engine`, **non si tocca**.
 - **Staging:** https://staging.sinew-bsh.pages.dev — deploy automatico a ogni push sul solo ramo di integrazione `claude/sinew-engine2-setup-0xhk4t` che tocca app/pacchetti (nessun altro ramo pubblica: non sovrascrive lo staging). **Produzione: non esiste**, si crea solo su conferma esplicita dell'utente.
 - **CI:** `.github/workflows/ci.yml` (`pnpm check` + simulatore lungo + commitlint sulle PR); `deploy-staging.yml`.
