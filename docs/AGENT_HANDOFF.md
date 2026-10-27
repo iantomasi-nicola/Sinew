@@ -8,8 +8,9 @@ Questa sezione sostituisce lo stato delle sezioni storiche sotto.
 
 - Repo attuale: `iantomasi-nicola/Sinew`; branch di lavoro `ai/codex/r1-sync-cursor-review`.
 - **R1 in corso:** modello locale della visibilità delle sequenze e controesempio
-  del cursore a finestra fissa. TypeScript strict e 8 test verdi, inclusi 400 casi
-  generati con seed fissi. Non è una verifica Postgres né un motore di sync.
+  del cursore a finestra fissa; trasporto deterministico con perdite, duplicati,
+  riordini e replay. TypeScript strict, 8 test cursore e 12 test trasporto verdi,
+  inclusi 1.000 casi generati con seed fissi. Non è una verifica Postgres né un motore di sync.
 - **R0 parziale:** runner, lockfile e definizione GitHub Actions presenti;
   monorepo, lint dei confini e applicazione ancora da implementare. La CI remota
   va verificata dopo il push. Account cloud necessari solo alle relative integrazioni.
@@ -18,8 +19,8 @@ Questa sezione sostituisce lo stato delle sezioni storiche sotto.
 - Riservati a Sonnet come proposta di ripartizione: direzione visiva, rifinitura UI
   e testi UX. Nessun vantaggio comparativo è stato misurato e nessun agente Sonnet
   è stato avviato. Codex prosegue con sync, dominio, infrastruttura e test.
-- Prossimi incrementi: trasporto deterministico R1, poi allineamento documenti e
-  istruzioni dell'ambiente. Backlog `SNW-236`–`SNW-238`.
+- Prossimo incremento: allineamento documenti e istruzioni dell'ambiente;
+  poi fondamenta locali R0 e adapter R1. Backlog `SNW-236`–`SNW-238`.
 - Verifica locale dalla radice: `pnpm install --frozen-lockfile`, `pnpm check`.
   Nel cloud: prima `source /workspace/sinew-tools/activate.sh`.
 - Nessuna formula scientifica adottata, nessuna app o release pubblicata.
