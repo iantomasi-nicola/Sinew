@@ -1,0 +1,62 @@
+import { hlcWall, type Clock } from "./hlc";
+import { err, ok, type Result } from "./result";
+import { validateRecord, type CollectionSchemas, type RecordKey, type StoredRecord } from "./record";
+import type { Json } from "./json";
+import type { LocalStore } from "./store";
+
+/**
+ * Everything the data layer takes from the outside, so the core stays
+ * deterministic: time, ids, randomness and the clock all arrive from the caller.
+ */
+export interface DataContext {
+  readonly store: LocalStore;
+  readonly clock: Clock;
+  /** A fresh lowercase UUID. */
+  readonly newId: () => string;
+  /** Epoch ms. */
+  readonly now: () => number;
+  /** Cryptographically secure random bytes (salts, IVs). */
+  readonly randomBytes: (length: number) => Uint8Array<ArrayBuffer>;
+  readonly schemas?: CollectionSchemas;
+}
+
+/**
+ * A stamp further ahead than this is refused when it enters from a backup or
+ * the network (the server itself refuses 60 s; this is defence in depth for
+ * files). One such stamp would drag the local clock into the future and every
+ * later write would be rejected by the server.
+ */
+export const MAX_FUTURE_STAMP_MS = 24 * 60 * 60 * 1000;
+
+/** Schema validation plus the clock-poisoning guard: the single gate for records from outside. */
+export function checkRecord(ctx: DataContext, input: unknown): Result<StoredRecord, string> {
+  const checked = validateRecord(input, ctx.schemas);
+  if (!checked.ok) return checked;
+  if (hlcWall(checked.value.hlc) > ctx.now() + MAX_FUTURE_STAMP_MS) return err("hlc: stamp is more than 24 hours in the future");
+  return checked;
+}
+
+/** After a restart (or a restore) the clock must not issue a stamp below what the archive already holds. */
+export async function seedClock(ctx: DataContext): Promise<void> {
+  const highest = await ctx.store.maxHlc();
+  if (highest !== null) ctx.clock.observe(highest);
+}
+
+export type WriteError = { readonly code: "invalid-record"; readonly reason: string } | { readonly code: "stale" } | { readonly code: "not-found" };
+
+/** Create or replace a record. The stamp comes from the clock, so the write always wins locally. */
+export async function putRecord(ctx: DataContext, key: RecordKey, data: Json): Promise<Result<StoredRecord, WriteError>> {
+  const checked = validateRecord({ ...key, data, hlc: ctx.clock.tick(), deleted: false }, ctx.schemas);
+  if (!checked.ok) return err({ code: "invalid-record", reason: checked.error });
+  const [outcome] = await ctx.store.write([checked.value]);
+  return outcome === "written" ? ok(checked.value) : err({ code: "stale" });
+}
+
+/** Delete by writing a tombstone (a newer version), never by erasing the row: other devices must learn of it. */
+export async function removeRecord(ctx: DataContext, key: RecordKey): Promise<Result<StoredRecord, WriteError>> {
+  const current = await ctx.store.get(key);
+  if (current === undefined || current.deleted) return err({ code: "not-found" });
+  const tombstone: StoredRecord = { ...key, data: null, hlc: ctx.clock.tick(), deleted: true };
+  const [outcome] = await ctx.store.write([tombstone]);
+  return outcome === "written" ? ok(tombstone) : err({ code: "stale" });
+}

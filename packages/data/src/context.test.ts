@@ -1,0 +1,111 @@
+import { z } from "zod";
+import { describe, expect, it } from "vitest";
+import { checkRecord, MAX_FUTURE_STAMP_MS, putRecord, removeRecord, seedClock } from "./context";
+import { compareHlc, HlcClock } from "./hlc";
+import { createMemoryStore } from "./memory-store";
+import { validateRecord } from "./record";
+import { makeContext, NOW, record, stamp, uuid } from "./test-support/fixtures";
+
+const KEY = { collection: "weights", id: uuid(1) };
+
+describe("record validation", () => {
+  const good = record(1, 100);
+
+  it("accepts a well formed record", () => {
+    expect(validateRecord(good)).toEqual({ ok: true, value: good });
+  });
+
+  it.each([
+    ["a missing field", { collection: "weights", id: uuid(1), data: 1, deleted: false }, "hlc"],
+    ["a malformed stamp", { ...good, hlc: "1:2:a" }, "hlc"],
+    ["an id that is not a UUID", { ...good, id: "weights-1" }, "id"],
+    ["an upper-case id (a key has one spelling)", { ...good, id: uuid(10).toUpperCase() }, "id"],
+    ["a collection with bad characters", { ...good, collection: "My Weights" }, "collection"],
+    ["data JSON cannot carry", { ...good, data: { kg: Number.NaN } }, "data"],
+    ["undefined data (null is a value, missing is not)", { ...good, data: undefined }, "data"],
+    ["a non-boolean tombstone flag", { ...good, deleted: "no" }, "deleted"],
+    ["something that is not an object", "weights", "(root)"],
+  ])("rejects %s with a readable reason", (_, input, field) => {
+    const result = validateRecord(input);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain(field);
+  });
+
+  it("applies a collection schema to live records but not to tombstones", () => {
+    const schemas = { weights: z.object({ kg: z.number().positive() }) };
+    expect(validateRecord(record(1, 100, { data: { kg: -1 } }), schemas).ok).toBe(false);
+    expect(validateRecord(record(1, 100, { data: null, deleted: true }), schemas).ok).toBe(true);
+    expect(validateRecord(record(1, 100, { collection: "meals", data: { anything: true } }), schemas).ok).toBe(true);
+  });
+
+  it("keeps the original data: a schema that strips fields does not strip the stored value", () => {
+    const schemas = { weights: z.object({ kg: z.number() }) };
+    const withFutureField = record(1, 100, { data: { kg: 70, addedByNewerApp: "x" } });
+    const result = validateRecord(withFutureField, schemas);
+    expect(result).toEqual({ ok: true, value: withFutureField });
+  });
+});
+
+describe("stamps from outside", () => {
+  it("refuses a stamp more than a day ahead: it would drag the clock where the server rejects every write", () => {
+    const ctx = makeContext(createMemoryStore());
+    expect(checkRecord(ctx, record(1, NOW + MAX_FUTURE_STAMP_MS)).ok).toBe(true);
+    const poisoned = checkRecord(ctx, record(1, NOW + MAX_FUTURE_STAMP_MS + 1));
+    expect(poisoned).toEqual({ ok: false, error: "hlc: stamp is more than 24 hours in the future" });
+  });
+});
+
+describe("local writes", () => {
+  it("stamps from the clock, stores in the archive and the outbox, and reads back", async () => {
+    const store = createMemoryStore();
+    const ctx = makeContext(store);
+    const put = await putRecord(ctx, KEY, { kg: 71.2 });
+    expect(put.ok && put.value.hlc).toBe(stamp(NOW, 0));
+    expect(await store.get(KEY)).toMatchObject({ data: { kg: 71.2 }, deleted: false });
+    expect(await store.outbox()).toHaveLength(1);
+  });
+
+  it("refuses invalid data without touching the store", async () => {
+    const store = createMemoryStore();
+    const ctx = makeContext(store, { schemas: { weights: z.object({ kg: z.number() }) } });
+    const put = await putRecord(ctx, KEY, { kg: "heavy" });
+    expect(put).toMatchObject({ ok: false, error: { code: "invalid-record" } });
+    expect(await store.allRecords()).toEqual([]);
+    expect(await store.outbox()).toEqual([]);
+  });
+
+  it("deletes with a newer tombstone that reaches the outbox, and hides it from lists", async () => {
+    const store = createMemoryStore();
+    const ctx = makeContext(store);
+    await putRecord(ctx, KEY, { kg: 70 });
+    const removed = await removeRecord(ctx, KEY);
+    expect(removed.ok && removed.value).toMatchObject({ deleted: true, data: null });
+    expect(await store.list("weights")).toEqual([]);
+    const [pending] = await store.outbox();
+    expect(pending?.deleted).toBe(true);
+    expect(await removeRecord(ctx, KEY)).toEqual({ ok: false, error: { code: "not-found" } });
+    expect(await removeRecord(ctx, { collection: "weights", id: uuid(99) })).toEqual({ ok: false, error: { code: "not-found" } });
+  });
+});
+
+describe("clock after a restart", () => {
+  it("does not lose a write to the stamp already stored when the device clock is behind (bug reproduced, then fixed by seeding)", async () => {
+    const store = createMemoryStore();
+    // Stored earlier by this device while its clock was ahead (or by a restore).
+    await store.write([record(1, NOW + 5_000)]);
+    const restarted = makeContext(store);
+
+    const unseeded = await putRecord(restarted, KEY, { kg: 1 });
+    expect(unseeded).toEqual({ ok: false, error: { code: "stale" } });
+
+    await seedClock(restarted);
+    const seeded = await putRecord(restarted, KEY, { kg: 1 });
+    expect(seeded.ok && compareHlc(seeded.value.hlc, stamp(NOW + 5_000))).toBe(1);
+  });
+
+  it("seeding an empty store leaves the clock alone", async () => {
+    const ctx = makeContext(createMemoryStore());
+    await seedClock(ctx);
+    expect(ctx.clock.tick()).toBe(new HlcClock("dev-a", () => NOW).tick());
+  });
+});
