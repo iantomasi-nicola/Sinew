@@ -9,8 +9,10 @@ describe("suite strength", () => {
     const coverages: Coverage[] = [];
     for (const s of samples) coverages.push((await simulate(s, config())).coverage);
     const share = (pick: (c: Coverage) => number): number => coverages.filter((c) => pick(c) > 0).length / coverages.length;
-    expect(share((c) => c.dropped)).toBeGreaterThan(0.9);
-    expect(share((c) => c.duplicated)).toBeGreaterThan(0.7);
+    // The real engine keeps one request in flight per device, so fewer messages
+    // than the spike's (which sent push and pull together): lower floors for loss and duplicates.
+    expect(share((c) => c.dropped)).toBeGreaterThan(0.85);
+    expect(share((c) => c.duplicated)).toBeGreaterThan(0.5);
     expect(share((c) => c.superseded)).toBeGreaterThan(0.5);
     expect(share((c) => c.rejectedFuture)).toBeGreaterThan(0.3);
     expect(share((c) => c.restamped)).toBeGreaterThan(0.3);

@@ -79,6 +79,8 @@ export class SyncClock implements Clock {
    * the archive maximum bounds them, capped at the window (ADR 0002 [R1]).
    */
   rewind(serverTime: number, maxFutureSkewMs: number): void {
+    // The new stamps must follow server time, or they would be refused again.
+    this.correctOffset(serverTime);
     const acceptable = serverTime + maxFutureSkewMs;
     this.issued = this.issued.filter((h) => wallOf(h) <= acceptable && compareHlc(h, this.floor) > 0);
     let target = maxStamp(this.floor, stampAt(serverTime, 0, this.node));
