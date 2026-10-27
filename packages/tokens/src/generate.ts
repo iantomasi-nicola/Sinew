@@ -32,13 +32,33 @@ const ACCENT_FAMILIES = {
 } as const;
 const ACCENT_TONES = [80, 20, 30, 90] as const;
 
-function setAccent(out: Record<string, string>, family: keyof typeof ACCENT_FAMILIES, hue: number, chroma: number): void {
+function setAccent(
+  out: Record<string, string>,
+  family: keyof typeof ACCENT_FAMILIES,
+  hue: number,
+  chroma: number,
+  mainTone: number = ACCENT_TONES[0],
+): void {
   const palette = TonalPalette.fromHueAndChroma(hue, chroma);
+  const tones = [mainTone, ACCENT_TONES[1], ACCENT_TONES[2], ACCENT_TONES[3]];
   ACCENT_FAMILIES[family].forEach((role, i) => {
-    const tone = ACCENT_TONES[i];
+    const tone = tones[i];
     if (tone === undefined) throw new Error("accent tone table is out of step with the role table");
     out[role] = hexFromArgb(palette.tone(tone));
   });
+}
+
+/** Neutral roles drawn from a chosen chroma, so surfaces and text can be pure grey or tinted. */
+function setNeutrals(out: Record<string, string>, hue: number, chroma: number): void {
+  const neutral = TonalPalette.fromHueAndChroma(hue, chroma);
+  const variant = TonalPalette.fromHueAndChroma(hue, chroma * 1.5);
+  for (const [role, tone] of Object.entries(SURFACE_TONES)) out[role] = hexFromArgb(neutral.tone(tone));
+  out["onSurface"] = hexFromArgb(neutral.tone(90));
+  out["inverseSurface"] = hexFromArgb(neutral.tone(90));
+  out["inverseOnSurface"] = hexFromArgb(neutral.tone(20));
+  out["onSurfaceVariant"] = hexFromArgb(variant.tone(80));
+  out["outline"] = hexFromArgb(variant.tone(60));
+  out["outlineVariant"] = hexFromArgb(variant.tone(30));
 }
 
 export function buildPalette(spec: PaletteSpec): Palette {
@@ -51,12 +71,13 @@ export function buildPalette(spec: PaletteSpec): Palette {
     out[role] = hexFromArgb(argb);
   }
   const seedHue = Hct.fromInt(argbFromHex(spec.seed)).hue;
-  if (spec.accentChroma !== undefined) {
-    setAccent(out, "primary", seedHue, spec.accentChroma);
-    setAccent(out, "secondary", seedHue, spec.accentChroma);
+  if (spec.accentChroma !== undefined) setAccent(out, "primary", seedHue, spec.accentChroma, spec.primaryTone);
+  if (spec.accentChroma !== undefined || spec.secondaryChroma !== undefined) {
+    setAccent(out, "secondary", seedHue, spec.secondaryChroma ?? spec.accentChroma ?? 16);
   }
   if (spec.tertiaryHue !== undefined) setAccent(out, "tertiary", spec.tertiaryHue, spec.tertiaryChroma ?? 36);
   for (const [role, tone] of Object.entries(SURFACE_TONES)) out[role] = hexFromArgb(theme.palettes.neutral.tone(tone));
+  if (spec.neutralChroma !== undefined) setNeutrals(out, seedHue, spec.neutralChroma);
   return out as Palette;
 }
 

@@ -5,20 +5,23 @@
  */
 export interface PaletteSpec {
   readonly seed: string;
-  /** Hue (degrees) of the tertiary accent; Material would rotate the seed by 60 degrees, which turns green into blue. */
-  readonly tertiaryHue?: number;
-  /**
-   * Chroma of the primary and secondary accents. Material lifts the seed's chroma to about 36 even for
-   * a grey seed; a low value here keeps the accents close to neutral.
-   */
+  /** Chroma of the primary accent (Material lifts it to about 36 whatever the seed). */
   readonly accentChroma?: number;
+  /** Tone of the primary accent on the dark surface: 80 is Material's pastel, 70 is more saturated. */
+  readonly primaryTone?: number;
+  /** Chroma of the secondary accent (default: the primary's). */
+  readonly secondaryChroma?: number;
+  /** Hue (degrees) of the tertiary accent; Material would rotate the seed by 60 degrees, which can turn green into blue. */
+  readonly tertiaryHue?: number;
   /** Chroma of the tertiary accent when it is customised (default 36). */
   readonly tertiaryChroma?: number;
+  /** Chroma of the surfaces and neutral text: about 0 is pure grey, higher tints them towards the seed hue. */
+  readonly neutralChroma?: number;
 }
 
 export const PALETTES = {
-  vivid: { seed: "#E8336D" },
-  minimal: { seed: "#8B8F7C", accentChroma: 8, tertiaryHue: 65, tertiaryChroma: 20 },
+  vivid: { seed: "#FF6A13", accentChroma: 90, primaryTone: 70, secondaryChroma: 24, tertiaryHue: 95, tertiaryChroma: 60, neutralChroma: 2 },
+  minimal: { seed: "#9A9A94", accentChroma: 4, secondaryChroma: 4, tertiaryHue: 70, tertiaryChroma: 18, neutralChroma: 0.8 },
   forest: { seed: "#2F9E6A", tertiaryHue: 80 },
 } as const satisfies Record<string, PaletteSpec>;
 
