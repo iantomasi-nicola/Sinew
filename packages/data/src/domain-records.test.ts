@@ -474,6 +474,6 @@ describe("integration with validateRecord and ingestRemote", () => {
   });
 
   it("the collection names are the ones RecordSchema accepts", () => {
-    expect(Object.keys(DOMAIN_COLLECTION_SCHEMAS).sort()).toEqual(["foods", "planned_consumption", "recipes", "stock_movements"]);
+    expect(Object.keys(DOMAIN_COLLECTION_SCHEMAS).sort()).toEqual(["foods", "plan_items", "planned_consumption", "recipes", "stock_movements"]);
   });
 });

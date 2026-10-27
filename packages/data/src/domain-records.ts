@@ -15,7 +15,10 @@ import {
   type Result,
   type StockMovement,
   isUnit,
+  createPlanItem,
   createRecipe,
+  type PlanItem,
+  type PlanRef,
   type Recipe,
 } from "@sinew/domain";
 import type { Json } from "./json";
@@ -244,6 +247,45 @@ export function recipeFromData(data: unknown): Result<Recipe, string> {
   return made.ok ? made : fail("recipe", made.error);
 }
 
+// ---------------------------------------------------------------- meal plan items
+
+export const PlanItemDataSchema = z.object({
+  id: IdSchema,
+  day: z.string(),
+  slot: z.string(),
+  ref: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("food"), foodId: IdSchema, quantity: QuantityDataSchema }),
+    z.object({ kind: z.literal("recipe"), recipeId: IdSchema, servings: z.number() }),
+  ]),
+  locked: z.boolean().optional(),
+});
+
+export function planItemToData(item: PlanItem): Json {
+  const ref: Json =
+    item.ref.kind === "food"
+      ? { kind: "food", foodId: item.ref.foodId, quantity: { amount: item.ref.quantity.amount, unit: item.ref.quantity.unit } }
+      : { kind: "recipe", recipeId: item.ref.recipeId, servings: item.ref.servings };
+  return { id: item.id, day: item.day, slot: item.slot, ref, ...(item.locked === undefined ? {} : { locked: item.locked }) };
+}
+
+export function planItemFromData(data: unknown): Result<PlanItem, string> {
+  const parsed = parseWith(PlanItemDataSchema, data);
+  if (!parsed.ok) return parsed;
+  const raw = parsed.value;
+  const day = dayFrom(raw.day);
+  if (!day.ok) return day;
+  let ref: PlanRef;
+  if (raw.ref.kind === "food") {
+    const quantity = quantityFrom("ref.quantity", raw.ref.quantity);
+    if (!quantity.ok) return quantity;
+    ref = { kind: "food", foodId: raw.ref.foodId, quantity: quantity.value };
+  } else {
+    ref = { kind: "recipe", recipeId: raw.ref.recipeId, servings: raw.ref.servings };
+  }
+  const made = createPlanItem({ id: raw.id, day: day.value, slot: raw.slot, ref, ...(raw.locked === undefined ? {} : { locked: raw.locked }) });
+  return made.ok ? made : fail("plan item", made.error);
+}
+
 // ---------------------------------------------------------------- collection schemas
 
 /** A schema that accepts exactly what `read` accepts, with its message, so the factory rules apply at the gate too. */
@@ -260,4 +302,5 @@ export const DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   stock_movements: viaFactory(movementFromData),
   planned_consumption: viaFactory(plannedFromData),
   recipes: viaFactory(recipeFromData),
+  plan_items: viaFactory(planItemFromData),
 };
