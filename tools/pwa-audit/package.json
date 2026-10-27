@@ -1,0 +1,16 @@
+{
+  "name": "@sinew/pwa-audit",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lighthouse": "node src/audit.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.4",
+    "chrome-launcher": "1.2.1",
+    "lighthouse": "13.5.0",
+    "typescript": "5.9.3"
+  }
+}

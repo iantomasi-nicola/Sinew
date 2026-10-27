@@ -32,6 +32,11 @@ jobs:
         run: pnpm --filter @sinew/e2e exec playwright install --with-deps chromium
       - name: Lint, typecheck, test, build, budget, end-to-end
         run: pnpm check
+      - name: PWA and performance audit (Lighthouse on the production build)
+        run: |
+          CHROME_PATH="$(pnpm --filter @sinew/e2e exec node -e "import('@playwright/test').then((m) => console.log(m.chromium.executablePath()))")"
+          export CHROME_PATH
+          pnpm --filter @sinew/pwa-audit lighthouse
       - name: Supabase SQL tests (real PostgreSQL, temporary instance)
         run: bash supabase/tests/run.sh
       - name: Sync simulator (long run)
