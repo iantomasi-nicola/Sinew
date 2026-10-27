@@ -102,6 +102,6 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 | R3 Dati locali | **Fatto** (`packages/data`, 122 test, integrato il 27/10); da collaudare su Safari/iPad reale |
 | R4a Supabase server | **Fatto, in verifica** — `supabase/` integrato (27/10): `push_records` con lock per utente, `pull_records`, RLS, retention; test SQL su Postgres 16 reale verdi (anche concorrenza). **Non applicato a nessun progetto Supabase** (serve conferma dell'utente) |
 | R5 Design system e shell | **Parte 1 fatta e su staging** (token con 3 palette, 8 componenti, shell adattiva, impostazioni, style guide, e2e); restano componenti di dominio (QuantityField, ProposalReview, grafici) e icone definitive; la ricerca Ctrl+K (`/go`) è fatta |
-| R4b Client di sync | **Fatto, in verifica** — `packages/sync` integrato (94 test, invarianti del simulatore contro il client reale); manca il collegamento all'app (account, indicatore) |
+| R4b Client di sync | **Fatto, in verifica** — `packages/sync` integrato (94 test, invarianti del simulatore contro il client reale); collegato all'app il 27/10 (account, primo collegamento, indicatore, backup) — in attesa di collaudo con un utente reale su dev |
 | R6–R16 | Da fare (parti del dominio già fatte dall'altra sessione: vedi le sue prenotazioni) |
 | **Beta (B1–B5)** | **Priorità assoluta dell'utente dal 27/10**: da organizzare in fette; nessuna fetta ancora completata |

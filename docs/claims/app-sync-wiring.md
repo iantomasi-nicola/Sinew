@@ -2,7 +2,7 @@ task: B1 Collegare dati locali e sync all'app: account (accesso e-mail/password,
 owner: sessione Claude «sinew-b5» (principale) — sub-agente Sonnet High in worktree, integrato e riletto dall'orchestratore
 branch: claude/sinew-engine2-setup-0xhk4t
 paths: apps/web/src/sync (nuovo), apps/web/src/data (nuovo), apps/web/src/components (nuovo), apps/web/src/test-support (nuovo), apps/web/src/routes/Account.tsx, AccountLink.tsx, Restore.tsx, SettingsData.tsx (nuovi), apps/web/src/routes.tsx, apps/web/src/routes/Settings.tsx, apps/web/src/shell, apps/web/src/i18n (catalog.ts, data-messages.ts nuovi), apps/web/package.json, apps/web/.env, apps/web/.env.example, apps/web/public/_headers, .gitignore, tools/e2e/tests, tools/e2e/package.json
-status: review
+status: done
 updated: 2026-10-27
 notes: |
   Fatto: provider dei dati (IndexedDB con ripiego in memoria dichiarato; `DataProvider` con punto di iniezione `boot`), servizio di sync (account, primo collegamento, sync a ogni scrittura/online/visibilità), accesso e-mail/password con supabase-js 2.117.3 caricato a richiesta (registrazioni chiuse: nessun form), rotte `/account`, `/account/link`, `/settings/restore`, sezione Dati in Impostazioni (esporta, importa/ripristina con anteprima e punto di ripristino, quarantena visibile, protezione dell'archiviazione), indicatore «dati al sicuro» nella shell.

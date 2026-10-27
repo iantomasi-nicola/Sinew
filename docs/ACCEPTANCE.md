@@ -5,8 +5,8 @@ Regola: **una funzione è «approvata» solo quando l'utente la prova su disposi
 | Fetta | Funzione | Stato | Note / esito del collaudo |
 |---|---|---|---|
 | B1 | Installazione PWA, offline, aggiornamento | su staging, da collaudare | shell, palette, impostazioni, ricerca |
-| B1 | Account, primo accesso sicuro, sync tra dispositivi | non pronta | server pronto, client non collegato |
-| B1 | Backup, ripristino, importazione | non pronta | logica pronta, manca l'interfaccia |
+| B1 | Account, primo accesso sicuro, sync tra dispositivi | su staging, da collaudare | mai provato contro il Supabase dev reale: serve un utente creato nel progetto dev |
+| B1 | Backup, ripristino, importazione | su staging, da collaudare | Impostazioni › Dati |
 | B2 | Alimenti (creazione, AI sui campi vuoti, barcode) | non pronta | |
 | B2 | Ricette | non pronta | |
 | B2 | Dispensa e movimenti di magazzino | non pronta | |
