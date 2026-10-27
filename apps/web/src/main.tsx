@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { Home } from "./routes/Home";
 import { NotFound } from "./routes/NotFound";
-import "./styles/tokens.css";
+import "@sinew/tokens/tokens.css";
 import "./styles/base.css";
 
 const router = createBrowserRouter([

@@ -1,0 +1,14 @@
+{
+  "name": "@sinew/tokens",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": { "./tokens.css": "./tokens.css", ".": "./src/index.ts" },
+  "scripts": {
+    "build": "node src/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": { "@material/material-color-utilities": "0.3.0" },
+  "devDependencies": { "@types/node": "22.20.4", "typescript": "5.9.3", "vitest": "5.0.4" }
+}

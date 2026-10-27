@@ -1,0 +1,85 @@
+import { argbFromHex, Hct } from "@material/material-color-utilities";
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { buildCss, buildPalette, SEED, type ColorRole } from "./generate";
+
+const palette = buildPalette(SEED);
+
+function luminance(hex: string): number {
+  const channel = (i: number): number => {
+    const c = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2);
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** [foreground, background, minimum ratio]: 4.5 for text, 3 for controls and borders (WCAG AA). */
+const PAIRS: readonly (readonly [ColorRole, ColorRole, number])[] = [
+  ["onSurface", "surface", 4.5],
+  ["onSurface", "surfaceContainerHighest", 4.5],
+  ["onSurfaceVariant", "surface", 4.5],
+  ["onSurfaceVariant", "surfaceContainerHigh", 4.5],
+  ["primary", "surface", 4.5],
+  ["primary", "surfaceContainerHigh", 4.5],
+  ["onPrimary", "primary", 4.5],
+  ["onPrimaryContainer", "primaryContainer", 4.5],
+  ["onSecondaryContainer", "secondaryContainer", 4.5],
+  ["onTertiaryContainer", "tertiaryContainer", 4.5],
+  ["tertiary", "surface", 4.5],
+  ["error", "surface", 4.5],
+  ["onError", "error", 4.5],
+  ["onErrorContainer", "errorContainer", 4.5],
+  ["inverseOnSurface", "inverseSurface", 4.5],
+  ["outline", "surface", 3],
+  ["outline", "surfaceContainerHigh", 3],
+];
+
+describe("colour tokens", () => {
+  it.each(PAIRS)("%s on %s reaches %s:1", (fg, bg, min) => {
+    expect(contrast(palette[fg], palette[bg])).toBeGreaterThanOrEqual(min);
+  });
+
+  it("surfaces get lighter in the documented order", () => {
+    const order: ColorRole[] = ["surfaceContainerLowest", "surface", "surfaceContainerLow", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest"];
+    const lum = order.map((r) => luminance(palette[r]));
+    expect([...lum].sort((a, b) => a - b)).toEqual(lum);
+  });
+
+  it("no visible colour sits in the blue hue band (200-280 degrees)", () => {
+    for (const [role, hex] of Object.entries(palette)) {
+      const hct = Hct.fromInt(argbFromHex(hex));
+      const bluish = hct.hue >= 200 && hct.hue <= 280 && hct.chroma > 8;
+      expect(bluish, `${role} ${hex} hue ${Math.round(hct.hue)} chroma ${Math.round(hct.chroma)}`).toBe(false);
+    }
+  });
+
+  it("the error colour is not close to any accent", () => {
+    const hue = (hex: string): number => Hct.fromInt(argbFromHex(hex)).hue;
+    const distance = (a: number, b: number): number => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+    for (const accent of ["primary", "secondary", "tertiary"] as const) {
+      expect(distance(hue(palette.error), hue(palette[accent])), accent).toBeGreaterThan(15);
+    }
+  });
+});
+
+describe("generated css", () => {
+  it("tokens.css is up to date with the generator", () => {
+    const committed = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
+    expect(committed).toBe(buildCss());
+  });
+
+  it("collapses motion durations under reduced motion", () => {
+    expect(buildCss()).toMatch(/prefers-reduced-motion: reduce[\s\S]*--motion-base: 0ms/);
+  });
+
+  it("emits only custom properties inside the tokens layer", () => {
+    const css = buildCss();
+    expect(css).not.toMatch(/!important/);
+    expect(css.match(/@layer tokens/g)).toHaveLength(1);
+  });
+});
