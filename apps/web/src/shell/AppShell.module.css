@@ -1,0 +1,112 @@
+@layer components {
+  .shell {
+    display: grid;
+    min-height: 100dvh;
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr auto;
+    grid-template-areas: "main" "nav";
+  }
+  .main {
+    grid-area: main;
+    min-width: 0;
+    padding: var(--space-6) var(--space-4);
+  }
+  .content {
+    display: grid;
+    gap: var(--space-6);
+    max-width: 46rem;
+    margin: 0 auto;
+  }
+  .nav {
+    grid-area: nav;
+    position: sticky;
+    bottom: 0;
+    z-index: var(--z-sticky);
+    background: var(--color-surface-container);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .list {
+    display: flex;
+    justify-content: space-around;
+    margin: 0;
+    padding: var(--space-2) 0;
+    list-style: none;
+  }
+  .link {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-1);
+    min-width: var(--touch-target);
+    min-height: var(--touch-target);
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-l);
+    color: var(--color-on-surface-variant);
+    font-size: var(--font-size-label);
+    text-decoration: none;
+  }
+  .link[aria-current="page"] {
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+  }
+  .skip {
+    position: absolute;
+    left: var(--space-2);
+    top: -4rem;
+    z-index: var(--z-toast);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-s);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .skip:focus {
+    top: var(--space-2);
+  }
+
+  /* Tablet: the bar moves to the side. Breakpoints are checked against @sinew/tokens in a test. */
+  @media (min-width: 600px) {
+    .shell {
+      grid-template-columns: 6.25rem 1fr;
+      grid-template-rows: 1fr;
+      grid-template-areas: "nav main";
+    }
+    .main {
+      padding: var(--space-8);
+    }
+    .nav {
+      position: sticky;
+      top: 0;
+      bottom: auto;
+      height: 100dvh;
+      padding: var(--space-6) 0 0;
+    }
+    .list {
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-4);
+      padding: 0;
+    }
+  }
+
+  /* Desktop: wider rail with labels beside the icons, and a wider reading column. */
+  @media (min-width: 1100px) {
+    .shell {
+      grid-template-columns: 15rem 1fr;
+    }
+    .nav {
+      padding: var(--space-8) var(--space-4) 0;
+    }
+    .list {
+      align-items: stretch;
+    }
+    .link {
+      grid-auto-flow: column;
+      justify-content: start;
+      gap: var(--space-3);
+      font-size: var(--font-size-body);
+      padding: var(--space-2) var(--space-4);
+    }
+    .content {
+      max-width: 60rem;
+    }
+  }
+}

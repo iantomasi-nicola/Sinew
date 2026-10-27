@@ -9,7 +9,7 @@ const IMPURE_GLOBALS = [
 const UI_AND_IO_PACKAGES = ["react", "react-dom", "react-router", "react/*", "@supabase/*", "vite", "vite/*", "node:*", "fs", "path", "http", "https"];
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/node_modules/**", "spikes/**", "**/coverage/**"] },
+  { ignores: ["**/dist/**", "**/node_modules/**", "spikes/**", "**/coverage/**", ".claude/**"] },
   ...tseslint.configs.recommended,
   {
     // packages/domain: no UI, network, storage, clock or randomness; no imports from apps.

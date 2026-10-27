@@ -1,0 +1,15 @@
+@layer components {
+  .title {
+    margin: 0;
+    font-size: var(--font-size-headline);
+    color: var(--color-primary);
+  }
+  .lead {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+  }
+  .stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+}

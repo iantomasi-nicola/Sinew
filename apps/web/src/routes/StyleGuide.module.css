@@ -1,0 +1,70 @@
+@layer components {
+  .section {
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container);
+  }
+  .summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-4);
+    font-size: var(--font-size-title);
+    cursor: pointer;
+  }
+  .body {
+    display: grid;
+    gap: var(--space-4);
+    padding: 0 var(--space-4) var(--space-4);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: var(--space-2);
+  }
+  .swatch {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    border-radius: var(--radius-s);
+    background: var(--color-surface-container-high);
+    font-size: var(--font-size-label);
+    font-family: var(--font-mono);
+  }
+  .chipColor {
+    height: 2rem;
+    border-radius: var(--radius-s);
+    background: var(--swatch);
+    /* The outline shows the real tone of surfaces that sit close to the tile background. */
+    outline: 1px solid var(--color-outline-variant);
+  }
+  .headline {
+    margin: 0;
+    font-size: var(--font-size-headline);
+  }
+  .title {
+    margin: 0;
+    font-size: var(--font-size-title);
+  }
+  .text {
+    margin: 0;
+    color: var(--color-on-surface);
+  }
+  .label {
+    letter-spacing: 0.08em;
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+  .mono {
+    font-family: var(--font-mono);
+  }
+  .muted {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+  }
+}

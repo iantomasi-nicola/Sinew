@@ -1,0 +1,34 @@
+import { Card, Chip } from "@sinew/ui";
+import { useLocale } from "../i18n/LocaleProvider";
+import { LOCALES, type MessageKey } from "../i18n/messages";
+import styles from "./Page.module.css";
+
+export function Settings() {
+  const { locale, setLocale, t } = useLocale();
+  return (
+    <>
+      <h1 className={styles["title"]}>{t("settings.title")}</h1>
+      <Card>
+        <div className={styles["stack"]} role="group" aria-labelledby="lang-label">
+          <h2 id="lang-label" className={styles["lead"]}>
+            {t("settings.language")}
+          </h2>
+          <div>
+            {LOCALES.map((l) => (
+              <Chip key={l} selected={locale === l} onToggle={() => setLocale(l)}>
+                {t(`settings.language.${l}` satisfies MessageKey)}
+              </Chip>
+            ))}
+          </div>
+          <p className={styles["lead"]}>{t("settings.languageHint")}</p>
+        </div>
+      </Card>
+      <Card>
+        <div className={styles["stack"]}>
+          <h2 className={styles["lead"]}>{t("settings.motion")}</h2>
+          <p className={styles["lead"]}>{t("settings.motionBody")}</p>
+        </div>
+      </Card>
+    </>
+  );
+}

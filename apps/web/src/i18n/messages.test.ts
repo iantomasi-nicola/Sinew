@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOCALES, MESSAGES, pickLocale } from "./messages";
+import { isLocale, LOCALES, MESSAGES, pickLocale } from "./messages";
 
 describe("messages", () => {
   it("every locale has the same non-empty keys", () => {
@@ -15,5 +15,11 @@ describe("messages", () => {
     expect(pickLocale(["fr-FR", "it-IT"])).toBe("it");
     expect(pickLocale(["fr", "de"])).toBe("it");
     expect(pickLocale([])).toBe("it");
+  });
+
+  it("recognises only supported locales", () => {
+    expect(isLocale("en")).toBe(true);
+    expect(isLocale("fr")).toBe(false);
+    expect(isLocale(null)).toBe(false);
   });
 });

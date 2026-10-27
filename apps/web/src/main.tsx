@@ -1,20 +1,17 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router";
-import { Home } from "./routes/Home";
-import { NotFound } from "./routes/NotFound";
+import { RouterProvider } from "react-router";
 import "@sinew/tokens/tokens.css";
 import "./styles/base.css";
-
-const router = createBrowserRouter([
-  { path: "/", element: <Home /> },
-  { path: "*", element: <NotFound /> },
-]);
+import { LocaleProvider } from "./i18n/LocaleProvider";
+import { router } from "./router";
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("Missing #root element");
 createRoot(root).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <LocaleProvider>
+      <RouterProvider router={router} />
+    </LocaleProvider>
   </StrictMode>,
 );
