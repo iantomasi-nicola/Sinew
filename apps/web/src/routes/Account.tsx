@@ -221,26 +221,28 @@ function SyncCard({ runtime, snapshot, onUndone }: { readonly runtime: AppRuntim
             <h2 className={page["lead"]}>{t("account.appliedTitle")}</h2>
             <p className={page["lead"]}>{t(appliedText)}</p>
             {applied.syncFailure !== null && <p className={page["lead"]}>{t("account.appliedSyncFailed")}</p>}
-            {confirmingUndo ? (
-              <div className={styles["row"]}>
-                <Button busy={snapshot.busy} onClick={() => void undo()}>
-                  {t("account.undoConfirm")}
-                </Button>
-                <Button variant="text" onClick={() => setConfirmingUndo(false)}>
-                  {t("account.cancel")}
-                </Button>
-              </div>
-            ) : (
-              <div className={styles["row"]}>
-                <Button variant="tonal" onClick={() => setConfirmingUndo(true)}>
-                  {t("account.undo")}
-                </Button>
-              </div>
-            )}
-            <p className={page["lead"]}>{t("account.undoHint")}</p>
           </div>
         </Card>
       )}
+      <Disclosure title={t("account.undoTitle")}>
+        <p className={page["lead"]}>{t("account.undoHint")}</p>
+        {confirmingUndo ? (
+          <div className={styles["row"]}>
+            <Button busy={snapshot.busy} onClick={() => void undo()}>
+              {t("account.undoConfirm")}
+            </Button>
+            <Button variant="text" onClick={() => setConfirmingUndo(false)}>
+              {t("account.cancel")}
+            </Button>
+          </div>
+        ) : (
+          <div className={styles["row"]}>
+            <Button variant="tonal" onClick={() => setConfirmingUndo(true)}>
+              {t("account.undo")}
+            </Button>
+          </div>
+        )}
+      </Disclosure>
     </>
   );
 }

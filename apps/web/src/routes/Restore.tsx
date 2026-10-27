@@ -1,6 +1,6 @@
 import { BACKUP_FORMAT, importBackup, restoreBackup, undoRestore, type BackupError, type ImportSummary, type RestoreSummary } from "@sinew/data";
 import { Button, Card, ErrorState } from "@sinew/ui";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { z } from "zod";
 import { WithRuntime } from "../data/Ready";
@@ -55,6 +55,7 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
   const [confirming, setConfirming] = useState(false);
   const [working, setWorking] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
 
   async function pick(file: File | undefined): Promise<void> {
     setOutcome(null);
@@ -109,10 +110,14 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
       <Card>
         <div className={page["stack"]}>
           <p className={page["lead"]}>{t("restore.intro")}</p>
-          <label className={page["lead"]}>
-            {t("restore.choose")}
-            <input className={styles["file"]} type="file" accept="application/json,.json" onChange={(event) => void pick(event.target.files?.[0])} />
-          </label>
+          {/* The browser's own file button cannot be translated or styled: it stays hidden and this button opens it. */}
+          <input ref={picker} hidden type="file" accept="application/json,.json" aria-label={t("restore.choose")} onChange={(event) => void pick(event.target.files?.[0])} />
+          <div className={styles["row"]}>
+            <Button variant="tonal" onClick={() => picker.current?.click()}>
+              {t("restore.choose")}
+            </Button>
+            {chosen !== null && <span className={`${page["lead"]} ${styles["email"]}`}>{chosen.name}</span>}
+          </div>
           {unreadable && (
             <p className={page["lead"]} role="alert">
               {t("restore.readFailed")}

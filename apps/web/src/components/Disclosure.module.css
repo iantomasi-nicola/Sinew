@@ -11,6 +11,15 @@
     font-size: var(--font-size-title);
     cursor: pointer;
   }
+  /* A plain sign at the end of the row says the section opens; the browser's own marker is removed by the flex layout. */
+  .summary::after {
+    content: "+";
+    margin-inline-start: auto;
+    color: var(--color-on-surface-variant);
+  }
+  .section[open] .summary::after {
+    content: "\2212";
+  }
   .body {
     display: grid;
     gap: var(--space-4);

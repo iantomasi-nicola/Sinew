@@ -84,8 +84,6 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
       <dl className={styles["facts"]}>
         <dt>{t("data.records")}</dt>
         <dd>{records ?? "…"}</dd>
-        <dt>{t("data.storage")}</dt>
-        <dd>{t(storageText)}</dd>
         {status !== null && status.usageBytes !== null && status.quotaBytes !== null && (
           <>
             <dt>{t("data.usage")}</dt>
@@ -95,6 +93,10 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
           </>
         )}
       </dl>
+      <div>
+        <p className={styles["small"]}>{t("data.storage")}</p>
+        <p className={page["lead"]}>{t(storageText)}</p>
+      </div>
       {status?.persistent === false && (
         <div className={styles["row"]}>
           <Button variant="tonal" onClick={() => void protect()}>

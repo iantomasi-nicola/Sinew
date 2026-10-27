@@ -9,11 +9,14 @@ import styles from "./SyncIndicator.module.css";
 function Pill({ kind }: { readonly kind: IndicatorKind }) {
   const t = useCatalog(DATA_MESSAGES);
   return (
-    <Link to="/account" className={styles["pill"] ?? ""} data-tone={INDICATOR_TONE[kind]} data-kind={kind}>
-      <span className={styles["dot"]} aria-hidden="true" />
-      <span role="status">{t(`sync.${kind}`)}</span>
-      <VisuallyHidden>{t("sync.open")}</VisuallyHidden>
-    </Link>
+    // The live region wraps the link, so a change of state is announced while the link keeps the state in its name.
+    <div role="status">
+      <Link to="/account" className={styles["pill"] ?? ""} data-tone={INDICATOR_TONE[kind]}>
+        <span className={styles["dot"]} aria-hidden="true" />
+        <span>{t(`sync.${kind}`)}</span>
+        <VisuallyHidden>{t("sync.open")}</VisuallyHidden>
+      </Link>
+    </div>
   );
 }
 
