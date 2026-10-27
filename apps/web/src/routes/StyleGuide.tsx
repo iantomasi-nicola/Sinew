@@ -23,9 +23,10 @@ function sample<T>(result: Result<T, unknown>): T {
   return result.value;
 }
 
-const UNIT_KEYS: Readonly<Record<Unit, MessageKey>> = {
-  g: "style.unitG", kg: "style.unitKg", ml: "style.unitMl", l: "style.unitL", piece: "style.unitPiece", pack: "style.unitPack",
-};
+/** Metric symbols are the same in every language; only counted units have a word. */
+function unitName(t: (key: MessageKey) => string, unit: Unit): string {
+  return unit === "piece" ? t("style.unitPiece") : unit === "pack" ? t("style.unitPack") : unit;
+}
 
 /** Cooking oil: 1 ml weighs about 0.92 g. */
 const OIL_DENSITY = sample(createConversion(sample(createQuantity(1, "ml")), sample(createQuantity(0.92, "g"))));
@@ -38,6 +39,12 @@ function numberFormat(locale: Locale, digits = 0): (value: number) => string {
 /** Short day and month for an ISO date, in the chosen language. */
 function dateFormat(locale: Locale): (iso: string) => string {
   const format = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  return (iso) => format.format(new Date(`${iso}T00:00:00Z`));
+}
+
+/** Short weekday for an ISO date, in the chosen language. */
+function weekdayFormat(locale: Locale): (iso: string) => string {
+  const format = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
   return (iso) => format.format(new Date(`${iso}T00:00:00Z`));
 }
 
@@ -67,12 +74,12 @@ function QuantityDemo() {
   const common = {
     label: t("style.qtyLabel"),
     unitLabel: t("style.qtyUnit"),
-    unitName: (u: Unit) => t(UNIT_KEYS[u]),
+    unitName: (u: Unit) => unitName(t, u),
     messages,
     decimalSeparator: locale === "it" ? ("," as const) : ("." as const),
   };
   const readText =
-    read.status === "empty" ? t("style.qtyNone") : read.status === "invalid" || read.value === null ? t("style.qtyInvalid") : `${numberFormat(locale, 1)(read.value.amount)} ${t(UNIT_KEYS[read.value.unit])}`;
+    read.status === "empty" ? t("style.qtyNone") : read.status === "invalid" || read.value === null ? t("style.qtyInvalid") : `${numberFormat(locale, 1)(read.value.amount)} ${unitName(t, read.value.unit)}`;
 
   return (
     <>
@@ -82,7 +89,7 @@ function QuantityDemo() {
           {...common}
           units={["g", "kg"]}
           hint={t("style.qtyHint")}
-          alternative={{ unit: "kg", format: (c) => `≈ ${numberFormat(locale, 3)(c.amount)} ${t(UNIT_KEYS[c.unit])}` }}
+          alternative={{ unit: "kg", format: (c) => `≈ ${numberFormat(locale, 3)(c.amount)} ${unitName(t, c.unit)}` }}
           onChange={(value, status) => setRead({ value, status })}
         />
         <p className={styles["muted"]} role="status">
@@ -93,7 +100,7 @@ function QuantityDemo() {
           label={t("style.qtyDensity")}
           units={["ml", "g"]}
           defaultValue={sample(createQuantity(250, "ml"))}
-          alternative={{ unit: "g", conversion: OIL_DENSITY, format: (c) => `≈ ${numberFormat(locale)(c.amount)} ${t(UNIT_KEYS[c.unit])}` }}
+          alternative={{ unit: "g", conversion: OIL_DENSITY, format: (c) => `≈ ${numberFormat(locale)(c.amount)} ${unitName(t, c.unit)}` }}
           onChange={() => undefined}
         />
         <QuantityField
@@ -171,8 +178,7 @@ const WEIGHT = [72.4, 72.3, 72.1, null, 72.0, 71.9, 72.0, 71.8, 71.7] as const;
 const TREND = [72.4, 72.3, 72.2, 72.1, 72.1, 72.0, 72.0, 71.9, 71.8] as const;
 const CALORIES = [2350, 2680, null, 2900, 2500, 2750, 2100] as const;
 const ZONE_MINUTES = [12, 38, 18, 9, 3] as const;
-const DAY_KEYS: readonly MessageKey[] = ["style.chDay1", "style.chDay2", "style.chDay3", "style.chDay4", "style.chDay5", "style.chDay6", "style.chDay7"];
-const ZONE_KEYS: readonly MessageKey[] = ["style.chZ1", "style.chZ2", "style.chZ3", "style.chZ4", "style.chZ5"];
+const WEEK = ["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-24", "2026-10-25"] as const;
 
 function ChartsDemo() {
   const t = useT();
@@ -180,6 +186,7 @@ function ChartsDemo() {
   const nf0 = numberFormat(locale);
   const nf1 = numberFormat(locale, 1);
   const date = dateFormat(locale);
+  const weekday = weekdayFormat(locale);
   const text = { loadingLabel: t("style.loading"), emptyLabel: t("style.chEmpty") };
   const missing = t("style.chMissing");
   const percent = new Intl.NumberFormat(locale, { style: "percent" });
@@ -226,7 +233,7 @@ function ChartsDemo() {
             missingLabel={missing}
             formatValue={nf0}
             reference={{ value: 2600, label: t("style.chTarget") }}
-            bars={CALORIES.map((value, i) => ({ label: t(DAY_KEYS[i] ?? "style.chDay1"), value }))}
+            bars={CALORIES.map((value, i) => ({ label: weekday(WEEK[i] ?? WEEK[0]), value }))}
           />
         </Card>
       </Sub>
@@ -270,7 +277,7 @@ function ChartsDemo() {
             {...text}
             label={t("style.chZoneLabel")}
             headers={{ zone: t("style.chZoneHeader"), value: t("style.chValue") }}
-            zones={ZONE_MINUTES.map((minutes, i) => ({ id: `z${i + 1}`, label: t(ZONE_KEYS[i] ?? "style.chZ1"), value: minutes, valueText: `${nf0(minutes)} min` }))}
+            zones={ZONE_MINUTES.map((minutes, i) => ({ id: `z${i + 1}`, label: `Z${i + 1}`, value: minutes, valueText: `${nf0(minutes)} min` }))}
           />
         </Card>
       </Sub>
