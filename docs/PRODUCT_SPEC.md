@@ -38,6 +38,24 @@ V1 è "usabile ogni giorno", non un MVP. Contenuto (dettaglio funzione per funzi
 
 **Obiettivo della versione definitiva (utente, 27/10/2026): supportare in generale tutti gli sport principali**, non solo quelli di V1 (backlog SNW-248). Per questo il modello sport resta generico fin da V1 (distanza, durata, FC, RPE, MET dal Compendium) e le metriche dedicate si aggiungono sport per sport, versione per versione.
 
+## 2bis. Beta prima, poi V1.0 definitiva (decisione dell'utente, 27/10/2026)
+
+**Una prima versione beta va sviluppata in modo tempestivo e messa online il prima possibile, già funzionante. La beta deve già contenere TUTTO ciò che è previsto da V1.** Dopo la beta seguono raffinazioni (qualità, rifiniture, prestazioni, casi limite) fino alla **V1.0 definitiva**. La beta non è un MVP ridotto: è V1 *completa nelle funzioni*, ma *non ancora rifinita*.
+
+**Cosa significa «beta» (criteri di ingresso):**
+1. **Completa**: ogni funzione di V1 (§2: tutte le righe `K`/`S` di `docs/LEGACY_MAP.csv` con milestone fino a R16, R13 esclusa) esiste ed è usabile **dall'inizio alla fine** (interfaccia, dominio, salvataggio locale, sync, test). Ogni funzione può essere nella forma *minima ma intera*, non a pezzi.
+2. **Funzionante ogni giorno**: i flussi dell'utente (pianificare i pasti, check-in e conteggio kcal, report sull'andamento della dieta, allenamenti) funzionano su Pixel, iPad e PC, offline e dopo il reload.
+3. **Dati al sicuro (non negoziabile, nemmeno in beta)**: sync, backup/ripristino e migrazione dal vecchio Engine con test; RLS e segreti corretti; nessuna perdita di dati nota.
+4. **Scienza onesta (non negoziabile)**: solo formule del registro `docs/SCIENTIFIC_METHODS.md`, con provenienza visibile; le stime deboli (es. BIA senza riferimento) sono etichettate «beta/sperimentale».
+5. **Installabile e distinguibile**: PWA installabile, indicazione «Beta» nell'app e un modo semplice per segnalare un problema; versioni `1.0.0-beta.N`.
+6. `pnpm check` verde. Staging in autonomia; **la beta in produzione solo con la conferma esplicita dell'utente**.
+
+**Cosa può aspettare la raffinazione (V1 definitiva):** hardening di R13 (budget di prestazioni al limite, Lighthouse, matrice completa dei dispositivi, revisione di sicurezza formale), rifiniture visive e di movimento, logo e icone definitivi, scorciatoie e drag & drop al massimo livello, suite di visual regression, taratura dei testi, ottimizzazione dei prompt AI, casi limite non critici.
+
+**Regola di ordine:** si costruisce **in ampiezza per fette verticali** (vedi `docs/ROADMAP.md`), non una milestone alla volta in profondità: prima ogni funzione in forma intera e semplice, poi si approfondisce. Nuove richieste dell'utente durante la beta vanno nel backlog e **non** allargano la beta, salvo sua indicazione esplicita.
+
+**Passaggio da beta a V1.0:** quando i criteri di uscita in `docs/ROADMAP.md` sono soddisfatti e l'utente approva.
+
 Fuori da V1 (con versione): vedi inventario. La roadmap delle versioni sotto modifica la tabella del prompt iniziale (vedi `docs/ROADMAP.md`).
 
 ## Decisioni dell'utente (questionario del 27/10/2026)

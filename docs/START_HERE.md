@@ -21,7 +21,7 @@
 ## 3. Scegli il compito (in quest'ordine)
 1. **Se l'utente ha indicato un compito, quello.** (Le dipendenze si leggono in `docs/ROADMAP.md`; R4a, il server, non dipende da R3, mentre R4b, il client di sync, sì.)
 2. **Lavoro lasciato a metà**: prenotazioni `in-progress`/`review` con `updated` vecchio o `abandoned` in `scripts/claims.sh`, e risultati di sub-agenti non ancora integrati (vedi handoff). Riprendi da lì solo se il proprietario è chiaramente fermo e l'utente lo conferma; altrimenti non toccarlo.
-3. **Prossima milestone libera sul percorso critico** di `docs/ROADMAP.md` con le dipendenze soddisfatte e nessuna prenotazione sui suoi path. L'elenco ordinato dei prossimi compiti è in `docs/AGENT_HANDOFF.md`.
+3. **Prossima milestone libera nella fetta di beta in corso** (`docs/ROADMAP.md` «Strategia di rilascio»: B1 → B5; la beta ha tutte le funzioni di V1, in forma minima ma intera) con le dipendenze soddisfatte e nessuna prenotazione sui suoi path. **Prima di iniziare esegui `git fetch --all --prune` e guarda il ramo di integrazione: `main` è ferma e NON è lo stato del progetto.** In alternativa, la prossima milestone libera sul percorso critico di `docs/ROADMAP.md` con le dipendenze soddisfatte e nessuna prenotazione sui suoi path. L'elenco ordinato dei prossimi compiti è in `docs/AGENT_HANDOFF.md`.
 4. Voci del backlog `docs/LEGACY_MAP.csv` con milestone vicina.
 Non iniziare mai un compito **bloccato** (dipendenza non fatta, prerequisito dell'utente mancante): dillo e scegli il successivo.
 

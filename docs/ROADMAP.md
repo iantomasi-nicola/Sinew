@@ -4,12 +4,40 @@ Lo **stato corrente** di ogni milestone è nella tabella in fondo («Stato corre
 
 Ogni milestone ha uno stato: `Da fare` · `In corso` · `In verifica` · `Su staging (in attesa di collaudo)` · `Pubblicata` · `Approvata`.
 
+## Strategia di rilascio: BETA prima, poi V1.0 definitiva
+
+**Decisione dell'utente (27/10/2026):** sviluppare **subito** una **beta online il prima possibile, già funzionante e con tutto ciò che è previsto da V1**; poi raffinare fino alla **V1.0 definitiva**. Criteri di ingresso in `docs/PRODUCT_SPEC.md` §2bis.
+
+### Fette verticali (ampiezza prima della profondità)
+Ogni fetta si chiude con un deploy su **staging** (`1.0.0-beta.N`), provabile dall'utente, e usa le milestone R già definite. Dentro una fetta si fa la forma **minima ma intera** di ogni funzione; le rifiniture vanno nel backlog di raffinazione (`docs/LEGACY_MAP.csv`, target «V1-final»).
+
+| Fetta | Contenuto | Milestone | Perché in questo ordine |
+|---|---|---|---|
+| **B1 Fondamenta usabili** | Dominio (quantità, soldi, ledger), sync, account, primo accesso sicuro, backup | R2, R4a, R4b (R3 fatta) | Senza dati al sicuro e sync non si può usare nulla ogni giorno |
+| **B2 Cibo** | Alimenti, ricette, dispensa, spesa, piano pasti giorno/settimana, costi | R6, R7, R8 | È l'azione più frequente dell'utente: pianificare i pasti |
+| **B3 Misure ed energia** | Check-in, kcal, TDEE, report dell'andamento della dieta, S400 e condivisione | R9, R10, R16 (parte report e progressi) | Seconda e terza azione più frequente: check-in/kcal e report |
+| **B4 Allenamento** | Record e massimali, zone di corsa, goal, planner (sposta/cambia), script intervals con anteprima, Workout Live | R14, R15, R11 | Completa V1 |
+| **B5 Passaggio** | Migrazione dal vecchio Engine, foto, PWA su dispositivi reali, **beta in produzione (con conferma)** | R12 + parte di R13 | Il vecchio Engine resta online finché la beta non è usabile |
+
+Le fette B1 e B2 si possono avviare in parallelo tra due AI solo se i pacchetti non si sovrappongono (`docs/START_HERE.md` §5). Le funzioni che minacciano i tempi si consegnano nella forma semplificata (`S` della mappa) e la rifinitura va nel backlog.
+
+**Obiettivo temporale proposto (da confermare dall'utente):** beta usabile prima di **StraMilano Sotto Zero (29/11/2026)**. Non è una promessa: è un obiettivo da verificare a ogni fetta; se non regge, si dichiara e si riduce la forma delle funzioni, **non** si tolgono funzioni dalla beta.
+
+### Criteri di uscita: beta → V1.0 definitiva
+1. R13 completata: budget di prestazioni rispettati, Lighthouse PWA, matrice dispositivi (Pixel, iPad, PC; Chrome, Safari, Firefox, Brave), revisione di sicurezza.
+2. Nessun difetto noto che perda dati; tutti i bug segnalati in beta chiusi con test di regressione.
+3. Formule scientifiche rivalutate sui dati reali dell'utente (es. 14+ giorni di dati S400) e rendiconto prima/dopo.
+4. Logo e icone definitivi; rifiniture visive approvate dall'utente.
+5. Vecchio Engine messo in sola lettura (cutover deciso dall'utente).
+6. Approvazione esplicita dell'utente.
+
 ## Versioni
 
 Rispetto alla tabella del prompt iniziale: aggiunta una fase **V0 Foundation** (non visibile all'utente ma obbligatoria per la qualità) e spostati Batteria/Journal verso Insights/Lifestyle.
 
 | Versione | Obiettivo |
 |---|---|
+| **V1.0-beta** (`1.0.0-beta.N`) | **Tutte le funzioni di V1, già funzionanti e online il prima possibile** (vedi «Strategia di rilascio»); poi raffinazione |
 | **V0 — Foundation** | Repo, monorepo, CI, design token, shell PWA, dati+sync, auth, migrazione di prova |
 | **V1.0 — Athlete Essentials** | Come `docs/PRODUCT_SPEC.md` §2 |
 | V1.1 — Nutrition Intelligence | Scontrino, prezzi osservati/Open Prices, spese, micronutrienti, fueling, ricetta da link, notifiche, integratori, ottimizzatore |
@@ -44,7 +72,7 @@ Taglie: S ≤ ½ g · M ≈ 1–2 g · L ≈ 3–5 g · XL > 1 sett. (di lavoro 
 | R16 | Report, abitudini, progressi del fisico, costi alimenti | R6–R9, R14 | L | Numeri dei report = numeri del dominio; costi coerenti col piano |
 | R13 | Hardening: perf, a11y, sicurezza, PWA, matrice dispositivi | tutte | L | Budget rispettati; `/security-review`; V1.0 RC |
 
-Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owner diversi).
+Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owner diversi). **Per la beta l'ordine di lavoro è quello delle fette B1–B5** (sopra), non il numero della milestone.
 
 ## Rischi e criticità
 
@@ -75,3 +103,4 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 | R4a Supabase server | **In corso** (sub-agente Opus, `supabase/`, non ancora integrato) |
 | R5 Design system e shell | **Parte 1 fatta e su staging** (token con 3 palette, 8 componenti, shell adattiva, impostazioni, style guide, e2e); restano componenti di dominio (QuantityField, ProposalReview, grafici) e icone definitive; la ricerca Ctrl+K (`/go`) è fatta |
 | R4b, R6–R16 | Da fare |
+| **Beta (B1–B5)** | **Priorità assoluta dell'utente dal 27/10**: da organizzare in fette; nessuna fetta ancora completata |

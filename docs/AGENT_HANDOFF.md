@@ -5,6 +5,14 @@
 ## Stato in una frase (27/10/2026, sera)
 **R0 e R5 (prima parte) sono su staging e collaudabili; R-SCI e R1 sono fatti; R3 è integrato; R2 e la parte server di R4 sono in corso in sub-agenti.** L'app è un guscio: nessuna funzione di dominio ancora visibile.
 
+## PRIORITÀ DELL'UTENTE (27/10/2026): BETA SUBITO
+**Sviluppare presto una beta online, già funzionante, con tutto ciò che è previsto da V1; poi raffinare fino a V1.0.** Piano a fette B1–B5 in `docs/ROADMAP.md` (criteri in `docs/PRODUCT_SPEC.md` §2bis). Ordine di lavoro: **B1** dominio+sync+account → **B2** cibo (alimenti, dispensa, spesa, piano pasti) → **B3** check-in/kcal, report dieta, S400 → **B4** allenamento → **B5** migrazione e beta in produzione (con conferma dell'utente). Obiettivo da confermare: prima di StraMilano Sotto Zero (29/11/2026).
+
+## Altre AI e rami (verificato il 27/10 sera)
+- `claude/sinew-engine2-setup-0xhk4t` = **ramo di integrazione**, 46 commit avanti a `main`; `pnpm lint/typecheck/test` verdi (≈300 test).
+- `ai/codex/r1-sync-cursor-review` (Codex/«astra», 5 commit) e `ai/docs/model-routing-policy` (3 commit): partiti dalla `main` vecchia, **duplicano** scaffold, simulatore e politica dei modelli; unirli a mano dà 14 conflitti. **Non unirli per intero.** Valutazione e cosa recuperare: `docs/reviews/2026-10-27-valutazione-codex.md`.
+- Chi parte dalla `main` ferma rifà lavoro già fatto: leggi sempre il ramo di integrazione.
+
 ## Dove sta il codice
 - **Ramo di lavoro attivo:** `claude/sinew-engine2-setup-0xhk4t` (assegnato dalla sessione cloud; molto avanti a `main`). **`main` è ferma al 27/10 pomeriggio (solo documentazione):** si aggiorna solo se l'utente chiede una PR. Esiste su GitHub anche `origin/ai/docs/model-routing-policy` (commit del 27/10 alle 15:55 a nome dell'utente: una versione della policy sul modello, **già assorbita** in `docs/MODEL_ROUTING.md`; si può cancellare). **Non risulta nessuna altra AI attiva: oggi lavora una sola sessione** (con i suoi sub-agenti); il coordinamento di `docs/claims/` serve per quando saranno due. **Un secondo Claude è secondario** finché l'utente non lo nomina principale (`docs/AI_BOUNDARIES.md` §0).
 - **Repo:** `iantomasi-nicola/Sinew` (privata). Il vecchio Engine, `iantomasi-nicola/engine`, **non si tocca**.

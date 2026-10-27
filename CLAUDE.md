@@ -45,6 +45,9 @@ L'utente deve capire **esattamente** cosa succede. Durante il lavoro, **aggiorna
 - **Alla fine**: riepilogo di cosa è fatto, cosa no, cosa deve fare l'utente (se qualcosa).
 Gli aggiornamenti non sostituiscono il Release Report né la documentazione in repo.
 
+## Beta prima, poi V1.0 (regola permanente, utente 27/10/2026)
+Si sviluppa **subito una beta online il prima possibile, già funzionante e con TUTTO ciò che è previsto da V1**; poi raffinazioni fino alla V1.0 definitiva. Si costruisce **in ampiezza per fette verticali** (B1–B5 in `docs/ROADMAP.md`): ogni funzione in forma minima ma intera, poi si approfondisce. Non negoziabili anche in beta: dati al sicuro (sync, backup, migrazione), segreti, formule solo dal registro con provenienza. Criteri in `docs/PRODUCT_SPEC.md` §2bis. Nuove richieste non allargano la beta senza indicazione esplicita dell'utente. La beta in produzione solo con la sua conferma.
+
 ## Git e collaborazione (1–2 AI in parallelo)
 - Commit **piccoli e atomici**, **Conventional Commits** (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `wip`), push frequenti.
 - Branch `ai/<ruolo>/<task>`; `main` solo per integrazione dopo CI verde. **Niente force-push, reset distruttivi, riscrittura della storia.**
