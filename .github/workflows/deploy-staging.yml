@@ -1,0 +1,33 @@
+name: Deploy staging
+
+# Staging is published on demand; production is a separate step that needs the owner's confirmation.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Create the Pages project if it does not exist yet
+        run: pnpm --filter @sinew/web exec wrangler pages project create sinew --production-branch main || echo "project already exists"
+      - name: Publish the preview
+        run: pnpm --filter @sinew/web exec wrangler pages deploy dist --project-name sinew --branch staging --commit-hash "$GITHUB_SHA" --commit-dirty=true
