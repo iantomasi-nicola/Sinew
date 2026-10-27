@@ -1,0 +1,182 @@
+import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from "idb";
+import { compareHlc } from "./hlc";
+import type { StoredRecord } from "./record";
+import type { LocalStore, NewRestorePoint, QuarantineEntry, RestorePoint, RestorePointSummary, Snapshot, WriteOutcome } from "./store";
+
+/**
+ * The only file that touches IndexedDB. Layout (version 1):
+ * - `records`: the archive, keyed by [collection, id];
+ * - `outbox`: the latest unconfirmed version per key, same key;
+ * - `meta`: the pull cursor;
+ * - `quarantine`, `restorePoints`, `secrets`: not synced, not in backups.
+ */
+interface SinewDb extends DBSchema {
+  records: { key: [string, string]; value: StoredRecord; indexes: { byCollection: string; byHlc: string } };
+  outbox: { key: [string, string]; value: StoredRecord; indexes: { byHlc: string } };
+  meta: { key: string; value: { key: string; value: number } };
+  quarantine: { key: string; value: QuarantineEntry };
+  restorePoints: { key: string; value: RestorePoint };
+  secrets: { key: string; value: { name: string; value: string } };
+}
+
+type Db = IDBPDatabase<SinewDb>;
+type Names = StoreNames<SinewDb>;
+
+const CURSOR_KEY = "cursor";
+
+const cursorOf = async (meta: { get(key: string): Promise<{ value: number } | undefined> }): Promise<number> => (await meta.get(CURSOR_KEY))?.value ?? 0;
+
+const keyOf = (r: { collection: string; id: string }): [string, string] => [r.collection, r.id];
+
+/**
+ * Run `work` in one read-write transaction. A failure inside `work` (even a
+ * synchronous exception, which would otherwise let IndexedDB commit what was
+ * already written) aborts the transaction and is rethrown: all or nothing.
+ */
+async function inTransaction<N extends Names, T>(
+  db: Db,
+  names: readonly N[],
+  work: (tx: IDBPTransaction<SinewDb, N[], "readwrite">) => Promise<T>,
+): Promise<T> {
+  const tx = db.transaction([...names], "readwrite");
+  try {
+    const result = await work(tx);
+    await tx.done;
+    return result;
+  } catch (error) {
+    try {
+      tx.abort();
+    } catch {
+      // Already aborted by the failing request.
+    }
+    await tx.done.catch(() => undefined);
+    throw error;
+  }
+}
+
+const summary = ({ id, createdAt, reason, recordCount }: RestorePointSummary): RestorePointSummary => ({ id, createdAt, reason, recordCount });
+
+/** Open (creating or migrating) the database `name`. Uses the global `indexedDB`. */
+export async function openIndexedDbStore(name: string): Promise<LocalStore> {
+  const db = await openDB<SinewDb>(name, 1, {
+    upgrade(upgrading, oldVersion) {
+      // One block per version, so a database from any older release is migrated in order.
+      if (oldVersion < 1) {
+        const records = upgrading.createObjectStore("records", { keyPath: ["collection", "id"] });
+        records.createIndex("byCollection", "collection");
+        records.createIndex("byHlc", "hlc");
+        upgrading.createObjectStore("outbox", { keyPath: ["collection", "id"] }).createIndex("byHlc", "hlc");
+        upgrading.createObjectStore("meta", { keyPath: "key" });
+        upgrading.createObjectStore("quarantine", { keyPath: "id" });
+        upgrading.createObjectStore("restorePoints", { keyPath: "id" });
+        upgrading.createObjectStore("secrets", { keyPath: "name" });
+      }
+    },
+  });
+
+  return {
+    write: (input) =>
+      inTransaction(db, ["records", "outbox"], async (tx) => {
+        const archive = tx.objectStore("records");
+        const pending = tx.objectStore("outbox");
+        const outcomes: WriteOutcome[] = [];
+        for (const record of input) {
+          const current = await archive.get(keyOf(record));
+          if (current !== undefined && compareHlc(record.hlc, current.hlc) <= 0) {
+            outcomes.push("stale");
+            continue;
+          }
+          await archive.put(record);
+          await pending.put(record);
+          outcomes.push("written");
+        }
+        return outcomes;
+      }),
+
+    get: (key) => db.get("records", keyOf(key)),
+
+    async list(collection, options) {
+      const rows = await db.getAllFromIndex("records", "byCollection", collection);
+      return options?.includeDeleted === true ? rows : rows.filter((r) => !r.deleted);
+    },
+
+    allRecords: () => db.getAll("records"),
+
+    async maxHlc() {
+      const cursor = await db.transaction("records").store.index("byHlc").openCursor(null, "prev");
+      return cursor?.value.hlc ?? null;
+    },
+
+    outbox: () => db.getAllFromIndex("outbox", "byHlc"),
+
+    markAcknowledged: (key, hlc) =>
+      inTransaction(db, ["outbox"], async (tx) => {
+        const outbox = tx.objectStore("outbox");
+        const pending = await outbox.get(keyOf(key));
+        if (pending === undefined || pending.hlc !== hlc) return false;
+        await outbox.delete(keyOf(key));
+        return true;
+      }),
+
+    cursor: () => cursorOf(db.transaction("meta").store),
+
+    applyRemote: (rows, nextCursor) =>
+      inTransaction(db, ["records", "meta"], async (tx) => {
+        const archive = tx.objectStore("records");
+        let applied = 0;
+        for (const row of rows) {
+          const current = await archive.get(keyOf(row));
+          if (current === undefined || compareHlc(row.hlc, current.hlc) > 0) {
+            await archive.put(row);
+            applied += 1;
+          }
+        }
+        if (nextCursor !== undefined) {
+          const meta = tx.objectStore("meta");
+          if (nextCursor > (await cursorOf(meta))) await meta.put({ key: CURSOR_KEY, value: nextCursor });
+        }
+        return { applied, ignored: rows.length - applied };
+      }),
+
+    quarantine: (entries) =>
+      inTransaction(db, ["quarantine"], async (tx) => {
+        for (const entry of entries) await tx.objectStore("quarantine").put(entry);
+      }),
+    async listQuarantine() {
+      const entries = await db.getAll("quarantine");
+      return entries.sort((a, b) => a.quarantinedAt - b.quarantinedAt || (a.id < b.id ? -1 : 1));
+    },
+    removeQuarantine: (id) => db.delete("quarantine", id),
+
+    replaceAll: (next: Snapshot, point: NewRestorePoint) =>
+      inTransaction(db, ["records", "outbox", "meta", "restorePoints"], async (tx) => {
+        const archive = tx.objectStore("records");
+        const pending = tx.objectStore("outbox");
+        // The current state is read and stored first, inside the same transaction as the overwrite.
+        const before: Snapshot = { records: await archive.getAll(), outbox: await pending.index("byHlc").getAll(), cursor: await cursorOf(tx.objectStore("meta")) };
+        const saved: RestorePoint = { ...point, recordCount: before.records.length, snapshot: before };
+        await tx.objectStore("restorePoints").put(saved);
+        await archive.clear();
+        await pending.clear();
+        for (const record of next.records) await archive.put(record);
+        for (const record of next.outbox) await pending.put(record);
+        await tx.objectStore("meta").put({ key: CURSOR_KEY, value: next.cursor });
+        return summary(saved);
+      }),
+    async listRestorePoints() {
+      const points = await db.getAll("restorePoints");
+      return points.map(summary).sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+    },
+    getRestorePoint: (id) => db.get("restorePoints", id),
+    deleteRestorePoint: (id) => db.delete("restorePoints", id),
+
+    async secrets() {
+      const rows = await db.getAll("secrets");
+      return Object.fromEntries(rows.map((row) => [row.name, row.value]));
+    },
+    async setSecret(name, value) {
+      await db.put("secrets", { name, value });
+    },
+    deleteSecret: (name) => db.delete("secrets", name),
+  };
+}
