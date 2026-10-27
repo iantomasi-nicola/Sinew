@@ -1,0 +1,87 @@
+# PRODUCT_SPEC — visione e requisiti di Sinew
+
+Ultimo aggiornamento: 27/10/2026. Il backlog completo, con un ID per ogni requisito, è in `docs/LEGACY_MAP.csv` (importato dal vecchio Engine) e si estende con le nuove richieste.
+
+## Visione
+Un'applicazione premium per fitness e lifestyle a 360°, nutrizione e performance atletica, pensata per un atleta professionista e intuitiva anche per gli amatori. Un unico motore collega alimenti, ricette, piano pasti, dispensa, spesa, check-in, energia, composizione corporea e allenamenti. Funziona offline, si sincronizza tra dispositivi, mostra sempre la provenienza dei numeri (misurato / derivato / stimato) e non promette precisioni che la scienza non giustifica.
+
+## Utenti e contesto
+- Oggi: uso personale dell'autore (atleta ibrido: corsa e calisthenics, a volte calcio a 5, ciclismo, nuoto). Multi-account predisposto, registrazioni chiuse (inviti).
+- Dispositivi: Pixel 9a, iPad Air 4, PC Fedora. Interfaccia italiano + inglese, unità metriche, solo tema scuro.
+- Costo infrastrutturale obiettivo: 0 € (tier gratuiti); l'AI usa le chiavi dell'utente (provider di default: Gemini Flash), tenute solo sul dispositivo.
+- Eventi noti: **Sottozero** (fine novembre 2026) e **Stramilano** (marzo 2027): distanze da confermare.
+
+## 1. Principi non negoziabili
+
+1. **Un dominio, un motore, tipi che impediscono gli errori già visti**: quantità con unità, soldi in centesimi con valuta, `null ≠ 0`, ogni numero con provenienza (misurato / derivato / stimato).
+2. **Local-first**: l'app funziona offline dal database locale; il cloud è replica e backup, mai la fonte da cui dipende l'avvio.
+3. **Ogni schermata e ogni foglio è un URL.** Indietro è quello del browser: elimina alla radice la classe di bug L202/M19.
+4. **Niente HTML a stringhe, niente wrapper, niente `!important`**: componenti React tipizzati, CSS con `@layer`, lint che lo vieta.
+5. **Ogni dato che entra (rete, backup, AI, BLE) passa da uno schema** (Zod) e, se invalido, viene messo in quarantena con un messaggio — mai pagina bianca.
+6. **Formule: nessuna senza fonte da gold standard, test numerico indipendente, versione e interruttore; le sceglie l'AI col processo di `docs/SCIENTIFIC_METHODS.md` e ne rende conto all'utente a ogni release** (decisione H4 del 27/10).
+7. **Aprire l'app meno** (G6): cattura passiva dei dati, precompilazione dalle abitudini, conferme a un tocco, niente schermate intermedie. Ogni funzione ha un *costo di apertura* dichiarato.
+
+## 2. Definizione di V1.0 — Athlete Essentials
+
+V1 è "usabile ogni giorno", non un MVP. Contenuto (dettaglio funzione per funzione in `docs/LEGACY_AUDIT.md`, §4):
+
+- **Fondazioni**: PWA installabile, offline-first, sync multi-dispositivo con gestione conflitti, backup/ripristino/esporta, auth multi-account su Supabase, IT/EN, tema scuro unico, design system proprietario.
+- **Nutrition Core**: alimenti, barcode + Open Food Facts, etichetta con AI, stima dal titolo, ricette (scaling, costi, snapshot), **prezzo medio stimato con AI** con provenienza e conferma, import ricetta da foto/testo.
+- **Training core** (da G1): record e massimali, zone di corsa, goal, planner allenamenti (sposta/cambia), editor e comprensione degli script intervals con anteprima grafica, report e abitudini, costo degli alimenti.
+- **Meal Plan**: giorno e settimana (desktop eccellente: drag & drop, tastiera, copia/incolla, sposta/duplica/scambia/blocca, undo/redo), target, macro, costi, modelli di settimana, auto-plan.
+- **Shopping & Pantry**: motore unico a ledger; lista con finestre; acquisti; consumi; quantità a confezioni; previsione.
+- **Check-in & Energy**: peso/composizione/trend, profilo, BMR/RMR, TDEE (NEAT, EAT, TEF), calibrazione v2, spiegazione dei calcoli, intervals.icu in lettura (attività fatte/da fare, grafici di anteprima dai tuoi script, nessun doppio conteggio).
+- **S400**: BLE (Chrome/Android) + fallback manuale e via Vitals/intervals.icu, dati grezzi, equazione sperimentale spenta di default, condivisione PNG 9:16 e testo.
+- **Workout Live** semplificato e riprogettato; volumi suoni/voce separati; pausa/ripresa/salvataggio/terminazione corretti; **niente contaflessioni**.
+- **AI**: gateway unico con fallback e validazione; le azioni che cambiano dati passano da una schermata di conferma.
+- **Migrazione** dal vecchio Engine (file di backup + foto), ripetibile e reversibile.
+
+Fuori da V1 (con versione): vedi inventario. La roadmap delle versioni sotto modifica la tabella del prompt iniziale (vedi `docs/ROADMAP.md`).
+
+## Decisioni dell'utente (questionario del 27/10/2026)
+| Tema | Decisione |
+|---|---|
+| Nome | **Sinew** (inglese, breve) |
+| Tema | Solo scuro; niente blu; accento come da Material Design |
+| Tono | Tecnico/sobrio; riferimenti: app Google e Samsung (organizzazione, usabilità, velocità), intervals.icu (tecnico ma graficamente debole) |
+| Hosting | Cloudflare Pages, sottodominio gratuito, budget 0 € |
+| Dati vecchi | Migrare tutto, foto incluse; convivenza col vecchio Engine fino a quando Sinew è utilizzabile |
+| Utenti | Multi-account (registrazioni chiuse) |
+| Lingua e unità | Italiano + inglese; metriche |
+| intervals.icu | Spostare/cambiare un workout può aggiornare anche intervals.icu, **solo con "Send to intervals.icu" esplicito e conferma** |
+| Formule | Le sceglie l'AI dai gold standard, con fonti e rendiconto a ogni release; vecchie formule rivalutate da zero |
+| Workflow | 1–2 AI in parallelo; staging libero, produzione con conferma; release per milestone; report in chat |
+| Rimossi | Batteria energetica, stima del sonno, scontrino da foto, contaflessioni |
+| Semplificati | Journal, Level, Season/periodizzazione |
+| Mantenuti | Workout story/PDF recap/Share profile, foto di progresso, cheat meal con stima AI |
+| Differiti | Endurance Cup / Fire Set / Race circuits → V2.0 (modulo gara) |
+| Da non perdere | AI che compila i campi vuoti dei food; piano pasti settimanale; food; ricette; lista spesa; magazzino; record dei massimali; zone di corsa; planner allenamenti (spostare/cambiare); comprensione e modifica degli script intervals; report; progressi del fisico; abitudini; costo degli alimenti; goal |
+| Workout Live | Restano EMOM, AMRAP, circuiti, intervalli di corsa; il resto è semplificato |
+| Uso quotidiano | Le 3 azioni più frequenti: pianificare i pasti, check-in e conteggio kcal, report sull'andamento della dieta. Principio: **aprire l'app meno** |
+| Bilancia S400 | Funziona via BLE (battito non necessario); nessuna DXA disponibile → grasso corporeo con confidenza "bassa" dichiarata; protocollo di pesata mattutino accettato; l'autore si considera atleta ai fini delle equazioni per atleti |
+| Decisioni di progetto | Affidate all'AI ("fai tutto tu"): stack, monorepo, sync (dopo spike), migrazione, Open Prices, v. `docs/adr/` |
+
+## Registro dei cambiamenti di impostazione (27/10)
+
+| Tema | Decisione/effetto |
+|---|---|
+| **Solo tema scuro**, niente blu, accent Material | Un solo tema; colori generati con *Material Color Utilities* da un seed non blu (vedi `docs/BRAND.md`) |
+| **Nome inglese e breve**, niente marchio | Nuovo giro di 3 concept: Sinew, Gait, Assay (vedi `docs/BRAND.md`) |
+| **H4 ribaltata:** *non* approvi più ogni formula; **le scelgo io** dai gold standard (PubMed, consensus, Compendium, riferimenti di misura) | Nuovo processo scientifico (sotto). Cambia la regola 3 del vecchio `AGENTS.md` |
+| **H5:** le formule vecchie si rivalutano da zero, "più accurate possibile" | Nessuna formula viene copiata: nuova revisione sistematica (milestone **R-SCI**) |
+| **G1:** record/massimali, zone di corsa, planner allenamenti con spostamento, comprensione e modifica degli script, report, progressi, abitudini, costi, goal sono "da non perdere" | **Entrano in V1** (R14–R16) |
+| **G3:** batteria/sonno e scontrino AI rimossi; Journal/Level/Season semplificati; story/PDF/profilo, foto e cheat meal mantenuti | Inventario `docs/LEGACY_AUDIT.md` §0 |
+| **G6:** "la apro tante volte, vorrei aprirla meno" | Nuovo principio di prodotto: ridurre le aperture (§1, punto 7) |
+| **I1:** 1–2 AI in parallelo | Workflow semplificato (§10) |
+| **I2/I3/I4:** staging libero, prod solo con conferma dell'utente; release a ogni milestone; report in chat | `docs/AGENT_HANDOFF.md` |
+| **H1/H2:** Gemini Flash, chiavi sul dispositivo | Gateway AI con Gemini come provider di default; chiavi locali |
+| **I5:** vecchio Engine online finché il nuovo non è utilizzabile | Cutover deciso dall'utente |
+
+### Processo scientifico (sostituisce l'approvazione formula per formula)
+1. Per ogni grandezza (BMR/RMR, TEF, NEAT, EAT/MET, TDEE e calibrazione su peso, composizione corporea, macro, zone di allenamento, previsione gara, 1RM) **cerco** meta-analisi, revisioni sistematiche, consensus e i metodi di riferimento (calorimetria indiretta, acqua doppiamente marcata, DXA/multicompartimentale, *Compendium of Physical Activities*) e **scelgo il modello più semplice con evidenza migliore** per un uomo atleta ibrido adulto.
+2. Ogni scelta va in `SCIENTIFIC_METHODS.md` con **equazione, coefficienti, unità, DOI/PMID, popolazione, errore noto, limiti, alternative scartate e perché**, più lo **stato di verifica**: *letta sul testo primario* / *solo abstract* / *solo fonte secondaria*. **Una formula la cui sorgente non ho potuto leggere almeno nell'abstract non entra.**
+3. **Test numerico indipendente** (due strade di calcolo), **versione** e data di attivazione; `Provenance` sulla grandezza; schermata "Come è calcolato".
+4. **L'utente non approva più ogni formula**, ma: (a) ogni release dichiara *quali numeri dell'utente cambiano* con **prima/dopo**; (b) se l'evidenza è debole o contestata (es. BIA senza riferimento) **lo dico e non scelgo in silenzio**; (c) ogni modello ha un interruttore e può tornare indietro.
+5. **Accesso alle fonti, verificato oggi:** da questa sessione raggiungo le **E-utilities di PubMed** (abstract e metadati) e il registro npm; i testi integrali degli editori spesso no (paywall/403), quindi la lettura sul testo primario resta l'eccezione e la dichiaro.
+
+---
