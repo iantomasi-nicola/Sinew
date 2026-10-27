@@ -3,7 +3,7 @@
 **Procedura per riprendere il lavoro: `docs/START_HERE.md`.** Questo file dice *dove siamo*. Aggiornalo a **ogni** commit significativo e prima di un limite di sessione, solo nelle sezioni tue (vedi coordinamento in START_HERE §5).
 
 ## Stato in una frase (27/10/2026, sera)
-**R0 e R5 (prima parte) sono su staging e collaudabili; R-SCI e R1 sono fatti; R3 è integrato; R2 e la parte server di R4 sono in corso in sub-agenti.** L'app è un guscio: nessuna funzione di dominio ancora visibile.
+**R0 e R5 sono su staging e collaudabili; R-SCI, R1, R3 e R4a (server) sono fatti; R2 è quasi fatto (altra sessione).** L'app è un guscio: nessuna funzione di dominio ancora visibile.
 
 ## PRIORITÀ DELL'UTENTE (27/10/2026): BETA SUBITO
 **Sviluppare presto una beta online, già funzionante, con tutto ciò che è previsto da V1; poi raffinare fino a V1.0.** Piano a fette B1–B5 in `docs/ROADMAP.md` (criteri in `docs/PRODUCT_SPEC.md` §2bis). Ordine di lavoro: **B1** dominio+sync+account → **B2** cibo (alimenti, dispensa, spesa, piano pasti) → **B3** check-in/kcal, report dieta, S400 → **B4** allenamento → **B5** migrazione e beta in produzione (con conferma dell'utente). Obiettivo da confermare: prima di StraMilano Sotto Zero (29/11/2026).
@@ -14,7 +14,7 @@
 - Chi parte dalla `main` ferma rifà lavoro già fatto: leggi sempre il ramo di integrazione.
 
 ## Dove sta il codice
-- **Ramo di lavoro attivo:** `claude/sinew-engine2-setup-0xhk4t` (assegnato dalla sessione cloud; molto avanti a `main`). **`main` è ferma al 27/10 pomeriggio (solo documentazione):** si aggiorna solo se l'utente chiede una PR. Esiste su GitHub anche `origin/ai/docs/model-routing-policy` (commit del 27/10 alle 15:55 a nome dell'utente: una versione della policy sul modello, **già assorbita** in `docs/MODEL_ROUTING.md`; si può cancellare). **Non risulta nessuna altra AI attiva: oggi lavora una sola sessione** (con i suoi sub-agenti); il coordinamento di `docs/claims/` serve per quando saranno due. **Un secondo Claude è secondario** finché l'utente non lo nomina principale (`docs/AI_BOUNDARIES.md` §0).
+- **Ramo di lavoro attivo:** `claude/sinew-engine2-setup-0xhk4t` (assegnato dalla sessione cloud; molto avanti a `main`). **`main` è ferma al 27/10 pomeriggio (solo documentazione):** si aggiorna solo se l'utente chiede una PR. Esiste su GitHub anche `origin/ai/docs/model-routing-policy` (commit del 27/10 alle 15:55 a nome dell'utente: una versione della policy sul modello, **già assorbita** in `docs/MODEL_ROUTING.md`; si può cancellare). **Lavorano DUE sessioni Claude sullo stesso ramo (verificato 27/10 sera)**: una su `packages/domain` e `packages/data` (R2, dati), l'altra («sinew-b5») su `apps/web`, `packages/ui`, `packages/tokens`, `tools/e2e`, `supabase/`, CI. Si coordinano **solo tramite repo** (prenotazioni, handoff, commit): `scripts/claims.sh --fetch` prima di ogni push, `git pull --rebase` prima di pushare, mai toccare i path dell'altra. Chi è «principale» lo decide l'utente (`docs/AI_BOUNDARIES.md` §0): finché non lo dice, nessuna delle due modifica le regole di processo senza dirlo all'utente.
 - **Repo:** `iantomasi-nicola/Sinew` (privata). Il vecchio Engine, `iantomasi-nicola/engine`, **non si tocca**.
 - **Staging:** https://staging.sinew-bsh.pages.dev — deploy automatico a ogni push sul solo ramo di integrazione `claude/sinew-engine2-setup-0xhk4t` che tocca app/pacchetti (nessun altro ramo pubblica: non sovrascrive lo staging). **Produzione: non esiste**, si crea solo su conferma esplicita dell'utente.
 - **CI:** `.github/workflows/ci.yml` (`pnpm check` + simulatore lungo + commitlint sulle PR); `deploy-staging.yml`.
@@ -25,20 +25,20 @@
 | `apps/web` | PWA React+Vite: shell adattiva, rotte, impostazioni (lingua, 3 palette), style guide | R5 parte 1 fatta |
 | `packages/ui` | Componenti base con test tastiera/axe | 8 componenti |
 | `packages/tokens` | Token generati dal seed con 3 palette e test di contrasto | fatto |
-| `packages/domain` | Dominio puro (oggi solo `Provenance`) | **R2 in corso** (Opus) |
+| `packages/domain` | Dominio puro: Quantity, Money e prezzi, calendario, ledger di magazzino con proiezioni (ADR 0007/0008) | R2 quasi fatto (altra sessione) |
 | `packages/science` | Formule SCI-EN/BC/TR con doppio calcolo | integrato (53 test); soglie input da validare SNW-249 |
 | `packages/data` | Dati locali IndexedDB, outbox, quarantena, backup/ripristino, export cifrato delle chiavi | integrato (122 test); voci SNW-250..254 |
-| `supabase/` | Schema, `push_records`, RLS, test su Postgres reale | **R4a (server) in corso** (Opus), non ancora nel ramo |
+| `supabase/` | Schema, `push_records`/`pull_records`, RLS, retention, test SQL su Postgres reale | R4a fatto (27/10), **non applicato** a Supabase |
 | `tools/boundaries` | Test che provano il lint dei confini tra pacchetti | fatto |
 | `tools/e2e` | Test Playwright su 390/820/1440 px | 24 test |
 | `spikes/r1-sync` | Simulatore di sincronizzazione (modello eseguibile di ADR 0002) | da promuovere a suite di R4 (SNW-240) |
 
 ## Lavoro in corso e prenotazioni
-Vedi `scripts/claims.sh --fetch` (fonte di verità). Al momento: r2-domain e r4-supabase-server (sub-agenti **in worktree locali della sessione cloud, non pushati**: se quella sessione è finita senza integrarli, sono persi e vanno rifatti) e web-shell-r5 (orchestratore).
+Vedi `scripts/claims.sh --fetch` (fonte di verità). Al momento: r2-domain (altra sessione), r4-supabase-server (in verifica, mia) e web-shell-r5 (mia). Il mio sub-agente R2 è stato **abbandonato** (duplicava il lavoro dell'altra sessione).
 
 ## Prossimi compiti (in ordine, rispettando le dipendenze di `docs/ROADMAP.md`)
-1. **Integrare** i risultati di R2/R4a (R3 già integrato) (rileggere il diff, `git cherry-pick`, lockfile, `pnpm check`). Poi aggiornare le prenotazioni.
-2. **Motore di sync lato client = R4b** (`packages/sync`): promuovere il simulatore di `spikes/r1-sync` a suite di test e implementare `SyncAdapter` contro `packages/data` e le funzioni SQL (SNW-240). Dopo R3 e R4a (è R4b nella roadmap). Modello: Opus per il protocollo.
+1. **R4b — client di sync** (`packages/sync`): libero. Dipende da R3 (fatto) e R4a (fatto) e usa i tipi di `packages/data`: va coordinato con l'altra sessione che possiede quel pacchetto (prenotare prima).
+2. **Motore di sync lato client = R4b** (`packages/sync`): promuovere il simulatore di `spikes/r1-sync` a suite di test e implementare `SyncAdapter` contro `packages/data` e le funzioni SQL (SNW-240). Modello: Opus per il protocollo.
 3. **R6 Foods & Recipes** (alimenti, barcode/Open Food Facts, etichetta AI, ricette): dopo R2/R3. Primo slice utile: archivio alimenti con creazione senza perdere la bozza.
 4. **R7 Pantry & Shopping** (ledger), **R8 Meal Plan**, **R9 Check-in & Energy** (usa `packages/science`; prima validare SNW-249), poi R10–R16.
 5. **R5 restante**: componenti di dominio (QuantityField, ProposalReview, grafici), icone definitive (SNW-246), reazione dell'utente allo style guide.

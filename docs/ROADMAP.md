@@ -100,7 +100,7 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 | R1 Spike sync | In verifica — simulatore e property test in `spikes/r1-sync` (verdi su 50 000 scenari), decisione in ADR 0002 (layer sottile, lock per utente). Fatto prima di R0 perché è puro codice e non ne dipende (lo spike sta in `spikes/r1-sync`, ora dentro il monorepo creato da R0) |
 | R2 Dominio | **Quasi fatto** — `Quantity` e conversioni (ADR 0007), `Money` e prezzi con provenienza, calendario, magazzino a movimenti e proiezioni pure con invarianti (ADR 0008): 83 test. Mancano gli schemi Zod dei record di dominio e il piano pasti come entità (fetta B1) |
 | R3 Dati locali | **Fatto** (`packages/data`, 122 test, integrato il 27/10); da collaudare su Safari/iPad reale |
-| R4a Supabase server | **In corso** (sub-agente Opus, `supabase/`, non ancora integrato) |
+| R4a Supabase server | **Fatto, in verifica** — `supabase/` integrato (27/10): `push_records` con lock per utente, `pull_records`, RLS, retention; test SQL su Postgres 16 reale verdi (anche concorrenza). **Non applicato a nessun progetto Supabase** (serve conferma dell'utente) |
 | R5 Design system e shell | **Parte 1 fatta e su staging** (token con 3 palette, 8 componenti, shell adattiva, impostazioni, style guide, e2e); restano componenti di dominio (QuantityField, ProposalReview, grafici) e icone definitive; la ricerca Ctrl+K (`/go`) è fatta |
 | R4b, R6–R16 | Da fare |
 | **Beta (B1–B5)** | **Priorità assoluta dell'utente dal 27/10**: da organizzare in fette; nessuna fetta ancora completata |

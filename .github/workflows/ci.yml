@@ -32,6 +32,8 @@ jobs:
         run: pnpm --filter @sinew/e2e exec playwright install --with-deps chromium
       - name: Lint, typecheck, test, build, budget, end-to-end
         run: pnpm check
+      - name: Supabase SQL tests (real PostgreSQL, temporary instance)
+        run: bash supabase/tests/run.sh
       - name: Sync simulator (long run)
         run: SIM_RUNS=5000 pnpm --filter @sinew/spike-r1-sync test
       - name: Commit messages (pull requests)
