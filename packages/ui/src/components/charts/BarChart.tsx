@@ -9,12 +9,6 @@ export interface Bar {
   readonly value: number | null;
 }
 
-export interface BarReference {
-  readonly value: number;
-  /** For example "Target". */
-  readonly label: string;
-}
-
 export interface BarChartProps extends ChartStateProps {
   readonly bars: readonly Bar[];
   /** Summary read by screen readers, for example "Calories this week: above target on 2 days". */
@@ -22,8 +16,6 @@ export interface BarChartProps extends ChartStateProps {
   readonly headers: { readonly category: string; readonly value: string };
   /** Text for a missing value in the data table. */
   readonly missingLabel: string;
-  /** A dashed line across the chart, such as a daily target. */
-  readonly reference?: BarReference;
   readonly formatValue?: (value: number) => string;
 }
 
@@ -39,12 +31,11 @@ const MAX_LABELS = 8;
 const ZERO_STUB = 1.5;
 const identity = (v: number) => String(v);
 
-export function BarChart({ bars, label, headers, missingLabel, reference, formatValue = identity, status, loadingLabel, emptyLabel }: BarChartProps) {
+export function BarChart({ bars, label, headers, missingLabel, formatValue = identity, status, loadingLabel, emptyLabel }: BarChartProps) {
   const measured = bars.flatMap((b) => (b.value !== null && Number.isFinite(b.value) ? [b.value] : []));
   const empty = measured.length === 0;
   // Bars always start at zero, so the scale always contains it.
-  const domain = [0, ...measured, ...(reference === undefined ? [] : [reference.value])];
-  const scale = niceScale(Math.min(...domain), Math.max(...domain));
+  const scale = niceScale(Math.min(0, ...measured), Math.max(0, ...measured));
   const plotW = W - LEFT - RIGHT;
   const band = plotW / Math.max(bars.length, 1);
   const barWidth = Math.min(band * 0.6, MAX_BAR);
@@ -56,7 +47,7 @@ export function BarChart({ bars, label, headers, missingLabel, reference, format
   return (
     <ChartFrame status={status} empty={empty} loadingLabel={loadingLabel} emptyLabel={emptyLabel} skeleton={{ height: "12rem" }}>
       <figure className={styles["figure"]}>
-        <svg className={styles["svg"]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} focusable="false">
+        <svg className={styles["svg"]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
           {scale.ticks.map((t) => (
             <g key={t}>
               <line className={t === 0 ? styles["baseline"] : styles["grid"]} x1={LEFT} x2={W - RIGHT} y1={fmt(py(t))} y2={fmt(py(t))} />
@@ -86,14 +77,6 @@ export function BarChart({ bars, label, headers, missingLabel, reference, format
               </g>
             );
           })}
-          {reference !== undefined && (
-            <g>
-              <line className={styles["reference"]} x1={LEFT} x2={W - RIGHT} y1={fmt(py(reference.value))} y2={fmt(py(reference.value))} />
-              <text className={styles["tick"]} x={W - RIGHT} y={fmt(py(reference.value) - 4)} textAnchor="end">
-                {reference.label}
-              </text>
-            </g>
-          )}
         </svg>
         <ChartTable
           caption={label}

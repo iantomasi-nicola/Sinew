@@ -1,6 +1,6 @@
 export { Button, type ButtonProps } from "./components/Button";
 export { Card, type CardProps } from "./components/Card";
-export { BarChart, type Bar, type BarChartProps, type BarReference } from "./components/charts/BarChart";
+export { BarChart, type Bar, type BarChartProps } from "./components/charts/BarChart";
 export { LineChart, type LineChartProps, type LinePoint, type LineSeries } from "./components/charts/LineChart";
 export { Ring, type RingProps } from "./components/charts/Ring";
 export { Sparkline, type SparkPoint, type SparklineProps } from "./components/charts/Sparkline";

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cx } from "../../cx";
 import { Skeleton } from "../Skeleton";
 import { VisuallyHidden } from "../VisuallyHidden";
-import { fmt } from "./geometry";
+import { fmt, linePath, runsOf } from "./geometry";
 import styles from "./Chart.module.css";
 
 /** Shapes and dashes that tell series apart without colour. The order matches the colour classes `s0` to `s3`. */
@@ -37,13 +37,47 @@ export function seriesClass(index: number): string | undefined {
   return styles[`s${index}`];
 }
 
+export interface RunItem {
+  /** Position key on the x axis (a day number, or an index). */
+  readonly at: number;
+  readonly value: number | null;
+}
+
+/**
+ * One series as lines and markers. A missing value ends a line, it is never drawn as 0.
+ * An isolated point has no line to show it, so it is always marked; `allMarkers` marks every point, otherwise only the latest.
+ */
+export function SeriesRuns({ items, px, py, shape, dash, allMarkers }: {
+  readonly items: readonly RunItem[];
+  readonly px: (at: number) => number;
+  readonly py: (value: number) => number;
+  readonly shape: MarkerShape;
+  readonly dash?: string | undefined;
+  readonly allMarkers: boolean;
+}) {
+  const runs = runsOf(items);
+  return runs.map((run) => {
+    const pts = run.map((p) => ({ x: px(p.at), y: py(p.value) }));
+    const end = pts.at(-1);
+    const marked = allMarkers ? pts : end !== undefined && (run.length === 1 || run === runs.at(-1)) ? [end] : [];
+    return (
+      <g key={run[0]?.at}>
+        {run.length > 1 && <path className={styles["line"]} d={linePath(pts)} strokeDasharray={dash} />}
+        {marked.map((p) => (
+          <Marker key={p.x} shape={shape} x={p.x} y={p.y} />
+        ))}
+      </g>
+    );
+  });
+}
+
 /** Legend entry: the same line style and marker as the series, then its name. */
 export function LegendItem({ index, label }: { readonly index: number; readonly label: string }) {
   const style = SERIES_STYLES[index];
   if (style === undefined) return null;
   return (
     <li className={styles["legendItem"]}>
-      <svg className={cx(styles["swatch"], seriesClass(index))} viewBox="0 0 24 12" aria-hidden="true" focusable="false">
+      <svg className={cx(styles["swatch"], seriesClass(index))} viewBox="0 0 24 12" aria-hidden="true">
         <line className={styles["line"]} x1="0" y1="6" x2="24" y2="6" strokeDasharray={style.dash} />
         <Marker shape={style.shape} x={12} y={6} />
       </svg>

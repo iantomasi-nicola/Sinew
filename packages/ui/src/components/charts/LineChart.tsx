@@ -1,6 +1,5 @@
-import { cx } from "../../cx";
-import { fmt, isoDayNumber, linePath, niceScale, runsOf, spreadIndices } from "./geometry";
-import { ChartFrame, ChartTable, LegendItem, MAX_SERIES, Marker, SERIES_STYLES, seriesClass, type ChartStateProps } from "./parts";
+import { fmt, isoDayNumber, niceScale, spreadIndices } from "./geometry";
+import { ChartFrame, ChartTable, LegendItem, MAX_SERIES, SERIES_STYLES, SeriesRuns, seriesClass, type ChartStateProps } from "./parts";
 import styles from "./Chart.module.css";
 
 export interface LinePoint {
@@ -80,7 +79,7 @@ export function LineChart({ series, label, xHeader, missingLabel, formatX = isoT
   return (
     <ChartFrame status={status} empty={empty} loadingLabel={loadingLabel} emptyLabel={emptyLabel} skeleton={{ height: "12rem" }}>
       <figure className={styles["figure"]}>
-        <svg className={styles["svg"]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} focusable="false">
+        <svg className={styles["svg"]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
           {scale.ticks.map((t) => (
             <g key={t}>
               <line className={t === scale.min ? styles["baseline"] : styles["grid"]} x1={LEFT} x2={W - RIGHT} y1={fmt(py(t))} y2={fmt(py(t))} />
@@ -103,19 +102,10 @@ export function LineChart({ series, label, xHeader, missingLabel, formatX = isoT
           {prepared.map((s, index) => {
             const style = SERIES_STYLES[index];
             if (style === undefined) return null;
-            const items = [...s.byDay.entries()].sort(([a], [b]) => a - b).map(([day, p]) => ({ day, value: p.value }));
-            const showAll = items.filter((p) => p.value !== null).length <= MARKERS_UP_TO;
+            const items = [...s.byDay.entries()].sort(([a], [b]) => a - b).map(([day, p]) => ({ at: day, value: p.value }));
             return (
-              <g key={s.id} className={cx(seriesClass(index))}>
-                {runsOf(items).map((run) => {
-                  const pts = run.map((p) => ({ x: px(p.day), y: py(p.value) }));
-                  return (
-                    <g key={run[0]?.day}>
-                      {run.length > 1 && <path className={styles["line"]} d={linePath(pts)} strokeDasharray={style.dash} />}
-                      {(showAll || run.length === 1) && pts.map((p, i) => <Marker key={run[i]?.day} shape={style.shape} x={p.x} y={p.y} />)}
-                    </g>
-                  );
-                })}
+              <g key={s.id} className={seriesClass(index)}>
+                <SeriesRuns items={items} px={px} py={py} shape={style.shape} dash={style.dash} allMarkers={items.length <= MARKERS_UP_TO} />
               </g>
             );
           })}

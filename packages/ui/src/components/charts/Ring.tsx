@@ -50,7 +50,7 @@ export function Ring({ value, goal, label, valueText, caption, rows, headers, st
   return (
     <figure className={styles["figure"]}>
       <div className={styles["ring"]} style={dynamic}>
-        <svg className={styles["svg"]} viewBox="0 0 100 100" role="img" aria-label={label} focusable="false">
+        <svg className={styles["svg"]} viewBox="0 0 100 100" role="img" aria-label={label}>
           <circle className={styles["track"]} cx="50" cy="50" r={RADIUS} />
           {valid && percent > 0 && (
             <circle

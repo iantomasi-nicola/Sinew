@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { violations } from "../../test-support/axe";
 import { BarChart, type BarChartProps } from "./BarChart";
@@ -146,15 +146,6 @@ describe("BarChart", () => {
     expect(Math.min(...heights)).toBeGreaterThan(0);
     expect(Math.min(...heights)).toBeLessThan(5);
     expect(container.textContent).toContain("–");
-  });
-
-  it("shows a reference line with its label and keeps it inside the scale", () => {
-    const { container } = render(<BarChart {...barProps({ reference: { value: 5000, label: "Obiettivo" } })} />);
-    expect(within(container).getByText("Obiettivo")).toBeTruthy();
-    expect(container.querySelectorAll("line")).not.toHaveLength(0);
-    const tickLabels = [...container.querySelectorAll("text")].map((t) => t.textContent);
-    // The scale grows to hold the reference even though every bar is lower.
-    expect(tickLabels).toContain("6000");
   });
 
   it("draws negative values below the zero line", () => {
@@ -345,7 +336,7 @@ describe("accessibility (axe)", () => {
         <LineChart {...lineProps()} />
         <LineChart {...lineProps({ series: [], status: "ready" })} />
         <LineChart {...lineProps({ status: "loading" })} />
-        <BarChart {...barProps({ reference: { value: 2600, label: "Obiettivo" } })} />
+        <BarChart {...barProps()} />
         <BarChart {...barProps({ bars: [] })} />
         <Sparkline {...sparkProps()} />
         <Sparkline {...sparkProps({ status: "loading" })} />

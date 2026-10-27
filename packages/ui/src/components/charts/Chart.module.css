@@ -28,11 +28,6 @@
     font-family: var(--font-sans);
     font-size: var(--font-size-label);
   }
-  .reference {
-    stroke: var(--color-on-surface-variant);
-    stroke-width: 1.5;
-    stroke-dasharray: 4 3;
-  }
   .line {
     fill: none;
     stroke: currentColor;
@@ -80,9 +75,6 @@
   }
   .z5 {
     color: var(--color-outline);
-  }
-  .z6 {
-    color: var(--color-on-tertiary-container);
   }
   .patternBase {
     fill: currentColor;

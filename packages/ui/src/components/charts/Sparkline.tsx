@@ -1,6 +1,5 @@
 import { cx } from "../../cx";
-import { linePath, runsOf } from "./geometry";
-import { ChartFrame, ChartTable, Marker, seriesClass, type ChartStateProps } from "./parts";
+import { ChartFrame, ChartTable, SeriesRuns, seriesClass, type ChartStateProps } from "./parts";
 import styles from "./Chart.module.css";
 
 export interface SparkPoint {
@@ -32,25 +31,13 @@ export function Sparkline({ points, label, headers, missingLabel, formatValue = 
   const high = Math.max(...measured);
   const px = (i: number) => (points.length === 1 ? W / 2 : PAD + (i / (points.length - 1)) * (W - 2 * PAD));
   const py = (v: number) => (high === low ? H / 2 : H - PAD - ((v - low) / (high - low)) * (H - 2 * PAD));
-  const items = points.map((p, i) => ({ i, value: p.value !== null && Number.isFinite(p.value) ? p.value : null }));
-  const runs = runsOf(items);
+  const items = points.map((p, i) => ({ at: i, value: p.value !== null && Number.isFinite(p.value) ? p.value : null }));
 
   return (
     <ChartFrame status={status} empty={measured.length === 0} loadingLabel={loadingLabel} emptyLabel={emptyLabel} skeleton={{ height: "2rem" }}>
       <figure className={cx(styles["figure"], styles["compact"])}>
-        <svg className={cx(styles["svg"], seriesClass(0))} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} focusable="false">
-          {runs.map((run) => {
-            const pts = run.map((p) => ({ x: px(p.i), y: py(p.value) }));
-            const end = pts.at(-1);
-            const marked = run.length === 1 || run === runs.at(-1);
-            return (
-              <g key={run[0]?.i}>
-                {run.length > 1 && <path className={styles["line"]} d={linePath(pts)} />}
-                {/* An isolated point has no line to show it, and the latest point is always marked. */}
-                {marked && end !== undefined && <Marker shape="circle" x={end.x} y={end.y} />}
-              </g>
-            );
-          })}
+        <svg className={cx(styles["svg"], seriesClass(0))} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+          <SeriesRuns items={items} px={px} py={py} shape="circle" allMarkers={false} />
         </svg>
         <ChartTable
           caption={label}

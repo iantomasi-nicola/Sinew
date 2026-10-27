@@ -23,11 +23,6 @@ function sample<T>(result: Result<T, unknown>): T {
   return result.value;
 }
 
-/** Metric symbols are the same in every language; only counted units have a word. */
-function unitName(t: (key: MessageKey) => string, unit: Unit): string {
-  return unit === "piece" ? t("style.unitPiece") : unit === "pack" ? t("style.unitPack") : unit;
-}
-
 /** Cooking oil: 1 ml weighs about 0.92 g. */
 const OIL_DENSITY = sample(createConversion(sample(createQuantity(1, "ml")), sample(createQuantity(0.92, "g"))));
 
@@ -39,12 +34,6 @@ function numberFormat(locale: Locale, digits = 0): (value: number) => string {
 /** Short day and month for an ISO date, in the chosen language. */
 function dateFormat(locale: Locale): (iso: string) => string {
   const format = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
-  return (iso) => format.format(new Date(`${iso}T00:00:00Z`));
-}
-
-/** Short weekday for an ISO date, in the chosen language. */
-function weekdayFormat(locale: Locale): (iso: string) => string {
-  const format = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
   return (iso) => format.format(new Date(`${iso}T00:00:00Z`));
 }
 
@@ -74,12 +63,12 @@ function QuantityDemo() {
   const common = {
     label: t("style.qtyLabel"),
     unitLabel: t("style.qtyUnit"),
-    unitName: (u: Unit) => unitName(t, u),
+    unitName: (u: Unit) => u,
     messages,
     decimalSeparator: locale === "it" ? ("," as const) : ("." as const),
   };
   const readText =
-    read.status === "empty" ? t("style.qtyNone") : read.status === "invalid" || read.value === null ? t("style.qtyInvalid") : `${numberFormat(locale, 1)(read.value.amount)} ${unitName(t, read.value.unit)}`;
+    read.status === "empty" ? t("style.qtyNone") : read.status === "invalid" || read.value === null ? t("style.fieldError") : `${numberFormat(locale, 1)(read.value.amount)} ${read.value.unit}`;
 
   return (
     <>
@@ -89,7 +78,7 @@ function QuantityDemo() {
           {...common}
           units={["g", "kg"]}
           hint={t("style.qtyHint")}
-          alternative={{ unit: "kg", format: (c) => `≈ ${numberFormat(locale, 3)(c.amount)} ${unitName(t, c.unit)}` }}
+          alternative={{ unit: "kg", format: (c) => `≈ ${numberFormat(locale, 3)(c.amount)} ${c.unit}` }}
           onChange={(value, status) => setRead({ value, status })}
         />
         <p className={styles["muted"]} role="status">
@@ -97,10 +86,9 @@ function QuantityDemo() {
         </p>
         <QuantityField
           {...common}
-          label={t("style.qtyDensity")}
           units={["ml", "g"]}
           defaultValue={sample(createQuantity(250, "ml"))}
-          alternative={{ unit: "g", conversion: OIL_DENSITY, format: (c) => `≈ ${numberFormat(locale)(c.amount)} ${unitName(t, c.unit)}` }}
+          alternative={{ unit: "g", conversion: OIL_DENSITY, format: (c) => `≈ ${numberFormat(locale)(c.amount)} ${c.unit}` }}
           onChange={() => undefined}
         />
         <QuantityField
@@ -128,10 +116,9 @@ function ProposalDemo() {
     accept: t("style.prAccept"),
     reject: t("style.prReject"),
     confirm: t("style.prConfirm"),
-    cancel: t("style.prCancel"),
+    cancel: t("style.btnTonal"),
     loading: t("style.loading"),
     emptyTitle: t("style.prEmptyTitle"),
-    emptyBody: t("style.prEmptyBody"),
     errorTitle: t("style.prErrorTitle"),
     errorBody: t("style.prErrorBody"),
     retry: t("style.errorAction"),
@@ -156,15 +143,12 @@ function ProposalDemo() {
           </p>
         )}
       </Card>
-      <Sub title={t("style.prStates")}>
+      <Sub title={t("style.states")}>
         <Card level="raised">
           <ProposalReview proposals={[]} labels={labels} onConfirm={nothing} onCancel={nothing} />
         </Card>
         <Card level="raised">
           <ProposalReview proposals={proposals} labels={labels} status="error" onConfirm={nothing} onCancel={nothing} onRetry={nothing} />
-        </Card>
-        <Card level="raised">
-          <ProposalReview proposals={proposals} labels={labels} status="loading" onConfirm={nothing} onCancel={nothing} />
         </Card>
       </Sub>
     </>
@@ -178,7 +162,6 @@ const WEIGHT = [72.4, 72.3, 72.1, null, 72.0, 71.9, 72.0, 71.8, 71.7] as const;
 const TREND = [72.4, 72.3, 72.2, 72.1, 72.1, 72.0, 72.0, 71.9, 71.8] as const;
 const CALORIES = [2350, 2680, null, 2900, 2500, 2750, 2100] as const;
 const ZONE_MINUTES = [12, 38, 18, 9, 3] as const;
-const WEEK = ["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-24", "2026-10-25"] as const;
 
 function ChartsDemo() {
   const t = useT();
@@ -186,11 +169,14 @@ function ChartsDemo() {
   const nf0 = numberFormat(locale);
   const nf1 = numberFormat(locale, 1);
   const date = dateFormat(locale);
-  const weekday = weekdayFormat(locale);
   const text = { loadingLabel: t("style.loading"), emptyLabel: t("style.chEmpty") };
   const missing = t("style.chMissing");
   const percent = new Intl.NumberFormat(locale, { style: "percent" });
-  const goalRows = (goal: string, reached: string) => [{ label: t("style.chGoal"), value: goal }, { label: t("style.chReached"), value: reached }];
+  const rings = [
+    { value: 96, goal: 140, label: t("style.chRingLabel"), goalText: `${nf0(140)} g`, reachedText: `${nf0(96)} g` },
+    { value: 2.6, goal: 2.4, label: t("style.chRingOver"), goalText: `${nf1(2.4)} l`, reachedText: `${nf1(2.6)} l` },
+    { value: null, goal: 8, label: t("style.chRingNone"), goalText: `${nf0(8)} h`, reachedText: missing },
+  ];
   const ringHeaders = { metric: t("style.chMetric"), value: t("style.chValue") };
 
   return (
@@ -201,7 +187,7 @@ function ChartsDemo() {
           <Sparkline
             {...text}
             label={t("style.chSparkLabel")}
-            headers={{ point: t("style.chDate"), value: t("style.chBpm") }}
+            headers={{ point: t("style.chDate"), value: "bpm" }}
             missingLabel={missing}
             formatValue={nf0}
             points={SPARK_DAYS.map((day, i) => ({ label: date(day), value: SPARK_VALUES[i] ?? null }))}
@@ -229,45 +215,28 @@ function ChartsDemo() {
           <BarChart
             {...text}
             label={t("style.chBarLabel")}
-            headers={{ category: t("style.chDay"), value: "kcal" }}
+            headers={{ category: t("style.chDate"), value: "kcal" }}
             missingLabel={missing}
             formatValue={nf0}
-            reference={{ value: 2600, label: t("style.chTarget") }}
-            bars={CALORIES.map((value, i) => ({ label: weekday(WEEK[i] ?? WEEK[0]), value }))}
+            bars={CALORIES.map((value, i) => ({ label: date(SPARK_DAYS[i] ?? SPARK_DAYS[0]), value }))}
           />
         </Card>
       </Sub>
       <Sub title={t("style.chRing")}>
         <Card>
           <div className={styles["row"]}>
-            <Ring
-              value={96}
-              goal={140}
-              label={t("style.chRingLabel")}
-              valueText={percent.format(96 / 140)}
-              caption={t("style.chProteinCaption")}
-              headers={ringHeaders}
-              rows={goalRows(`${nf0(140)} g`, `${nf0(96)} g`)}
-              loadingLabel={text.loadingLabel}
-            />
-            <Ring
-              value={2.6}
-              goal={2.4}
-              label={t("style.chRingOver")}
-              valueText={percent.format(2.6 / 2.4)}
-              headers={ringHeaders}
-              rows={goalRows(`${nf1(2.4)} l`, `${nf1(2.6)} l`)}
-              loadingLabel={text.loadingLabel}
-            />
-            <Ring
-              value={null}
-              goal={8}
-              label={t("style.chRingNone")}
-              valueText="–"
-              headers={ringHeaders}
-              rows={goalRows(`${nf0(8)} h`, missing)}
-              loadingLabel={text.loadingLabel}
-            />
+            {rings.map((ring) => (
+              <Ring
+                key={ring.label}
+                value={ring.value}
+                goal={ring.goal}
+                label={ring.label}
+                valueText={ring.value === null ? "–" : percent.format(ring.value / ring.goal)}
+                headers={ringHeaders}
+                rows={[{ label: t("style.chGoal"), value: ring.goalText }, { label: t("style.chReached"), value: ring.reachedText }]}
+                loadingLabel={text.loadingLabel}
+              />
+            ))}
           </div>
         </Card>
       </Sub>
@@ -276,20 +245,17 @@ function ChartsDemo() {
           <ZoneBar
             {...text}
             label={t("style.chZoneLabel")}
-            headers={{ zone: t("style.chZoneHeader"), value: t("style.chValue") }}
+            headers={{ zone: t("style.chMetric"), value: t("style.chValue") }}
             zones={ZONE_MINUTES.map((minutes, i) => ({ id: `z${i + 1}`, label: `Z${i + 1}`, value: minutes, valueText: `${nf0(minutes)} min` }))}
           />
         </Card>
       </Sub>
-      <Sub title={t("style.chStates")}>
+      <Sub title={t("style.states")}>
         <Card>
           <LineChart {...text} status="loading" label={t("style.chLineLabel")} xHeader={t("style.chDate")} missingLabel={missing} series={[]} />
         </Card>
         <Card>
-          <BarChart {...text} label={t("style.chBarLabel")} headers={{ category: t("style.chDay"), value: "kcal" }} missingLabel={missing} bars={[]} />
-        </Card>
-        <Card>
-          <Ring value={null} goal={1} status="loading" label={t("style.chRingNone")} valueText="–" headers={ringHeaders} rows={[]} loadingLabel={text.loadingLabel} />
+          <BarChart {...text} label={t("style.chBarLabel")} headers={{ category: t("style.chDate"), value: "kcal" }} missingLabel={missing} bars={[]} />
         </Card>
       </Sub>
     </>

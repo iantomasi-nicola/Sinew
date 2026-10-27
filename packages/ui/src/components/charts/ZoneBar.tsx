@@ -14,7 +14,7 @@ export interface Zone {
 }
 
 export interface ZoneBarProps extends ChartStateProps {
-  /** Up to seven zones, from the lightest effort to the hardest. */
+  /** Up to six zones, from the lightest effort to the hardest. */
   readonly zones: readonly Zone[];
   /** Summary read by screen readers, for example "Time in heart rate zones: mostly zone 2". */
   readonly label: string;
@@ -34,10 +34,9 @@ const TEXTURES: readonly ReactNode[] = [
   <path key="cross" className={styles["mark"]} d="M0 3 H6 M3 0 V6" />,
   <path key="horizontal" className={styles["mark"]} d="M0 3 H6" />,
   <path key="vertical" className={styles["mark"]} d="M3 0 V6" />,
-  <path key="back" className={styles["mark"]} d="M0 0 L6 6 M-1 5 L1 7 M5 -1 L7 1" />,
 ];
 
-export const MAX_ZONES = TEXTURES.length;
+const MAX_ZONES = TEXTURES.length;
 
 /** Distribution over intensity zones: a single bar split in proportion, with a legend that carries the amounts. */
 export function ZoneBar({ zones, label, headers, status, loadingLabel, emptyLabel }: ZoneBarProps) {
@@ -58,7 +57,7 @@ export function ZoneBar({ zones, label, headers, status, loadingLabel, emptyLabe
   return (
     <ChartFrame status={status} empty={segments.length === 0} loadingLabel={loadingLabel} emptyLabel={emptyLabel} skeleton={{ height: "3.5rem" }}>
       <figure className={styles["figure"]}>
-        <svg className={styles["svg"]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} focusable="false">
+        <svg className={styles["svg"]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
           <defs>
             {shown.map((z, index) => (
               <pattern key={z.id} id={`${id}-${index}`} className={styles[`z${index}`]} width={TILE} height={TILE} patternUnits="userSpaceOnUse">
@@ -79,7 +78,7 @@ export function ZoneBar({ zones, label, headers, status, loadingLabel, emptyLabe
         <ul className={styles["legend"]} aria-hidden="true">
           {shown.map((z, index) => (
             <li key={z.id} className={styles["legendItem"]}>
-              <svg className={styles["zoneSwatch"]} viewBox={`0 0 ${TILE * 2} ${TILE * 2}`} focusable="false">
+              <svg className={styles["zoneSwatch"]} viewBox={`0 0 ${TILE * 2} ${TILE * 2}`}>
                 <rect width={TILE * 2} height={TILE * 2} rx={2} fill={`url(#${id}-${index})`} />
               </svg>
               <span>{z.label}</span>
