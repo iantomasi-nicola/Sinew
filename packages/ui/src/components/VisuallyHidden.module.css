@@ -1,0 +1,12 @@
+@layer components {
+  .hidden {
+    position: absolute;
+    overflow: hidden;
+    inline-size: 0.0625rem;
+    block-size: 0.0625rem;
+    margin: -0.0625rem;
+    padding: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -6,6 +6,9 @@
     background: var(--color-surface-container-high);
     animation: pulse var(--motion-slow) var(--easing-standard) infinite alternate;
   }
+  .circle {
+    border-radius: var(--radius-full);
+  }
   @keyframes pulse {
     from {
       opacity: 0.5;

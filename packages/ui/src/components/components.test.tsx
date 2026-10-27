@@ -1,15 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import axe from "axe-core";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { violations } from "../test-support/axe";
 import { Button, Card, Chip, EmptyState, ErrorState, Field, ProvenanceBadge, Skeleton, Switch } from "../index";
-
-/** Structural accessibility check. jsdom has no layout, so colour contrast is covered by the token tests. */
-async function violations(container: HTMLElement): Promise<string[]> {
-  const result = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
-  return result.violations.map((v) => `${v.id}: ${v.help}`);
-}
 
 describe("Button", () => {
   it("fires on click and on keyboard activation", async () => {
