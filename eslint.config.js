@@ -1,0 +1,45 @@
+import tseslint from "typescript-eslint";
+
+/** Browser, network and storage globals that pure domain code must never touch. */
+const IMPURE_GLOBALS = [
+  "window", "document", "navigator", "location", "localStorage", "sessionStorage", "indexedDB",
+  "fetch", "XMLHttpRequest", "WebSocket", "caches", "process", "Date", "Math",
+].map((name) => ({ name, message: `Domain code is pure: inject ${name} from the caller.` }));
+
+const UI_AND_IO_PACKAGES = ["react", "react-dom", "react-router", "react/*", "@supabase/*", "vite", "vite/*", "node:*", "fs", "path", "http", "https"];
+
+export default tseslint.config(
+  { ignores: ["**/dist/**", "**/node_modules/**", "spikes/**", "**/coverage/**"] },
+  ...tseslint.configs.recommended,
+  {
+    // packages/domain: no UI, network, storage, clock or randomness; no imports from apps.
+    files: ["packages/domain/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: UI_AND_IO_PACKAGES, message: "packages/domain must not depend on UI, network or storage." },
+            { group: ["**/apps/**", "@sinew/web", "@sinew/web/*"], message: "Packages must not import from apps." },
+          ],
+        },
+      ],
+      "no-restricted-globals": ["error", ...IMPURE_GLOBALS],
+    },
+  },
+  {
+    // apps/web: may use the domain through its public entry point only.
+    files: ["apps/web/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["@sinew/domain/*", "**/packages/domain/**"], message: "Import from @sinew/domain, not its internals." },
+            { group: ["**/spikes/**"], message: "Spikes are throwaway code." },
+          ],
+        },
+      ],
+    },
+  },
+);
