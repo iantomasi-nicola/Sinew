@@ -14,7 +14,7 @@ import {
   type Quantity,
   type Result,
   type StockMovement,
-  type Unit,
+  isUnit,
 } from "@sinew/domain";
 import type { Json } from "./json";
 import { describeIssues, type CollectionSchemas } from "./record";
@@ -44,8 +44,8 @@ function parseWith<T>(schema: z.ZodType<T>, input: unknown): Result<T, string> {
 }
 
 function quantityFrom(path: string, raw: QuantityData): Result<Quantity, string> {
-  // `createQuantity` rejects any unit that is not a real one, so the cast never lets a bad unit through.
-  const made = createQuantity(raw.amount, raw.unit as Unit);
+  if (!isUnit(raw.unit)) return fail(path, "invalid-unit");
+  const made = createQuantity(raw.amount, raw.unit);
   return made.ok ? made : fail(path, made.error);
 }
 

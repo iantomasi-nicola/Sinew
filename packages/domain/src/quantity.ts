@@ -10,6 +10,10 @@ const units = {
 } as const;
 
 export type Unit = keyof typeof units;
+
+export function isUnit(value: unknown): value is Unit {
+  return typeof value === "string" && Object.hasOwn(units, value);
+}
 declare const quantityBrand: unique symbol;
 declare const conversionBrand: unique symbol;
 
