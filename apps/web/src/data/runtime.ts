@@ -1,5 +1,5 @@
 import { ALL_DOMAIN_COLLECTION_SCHEMAS, createMemoryStore, openIndexedDbStore, storageManagerPort, type LocalStore, type StoragePort } from "@sinew/data";
-import { openSyncedData } from "@sinew/sync";
+import { openSyncedData, type SyncPolicy } from "@sinew/sync";
 import { createSupabaseGateway, parseSupabaseConfig, type AuthGateway } from "../sync/auth";
 import { browserKeyValue, browserTiming, type KeyValue } from "../sync/browser";
 import { createSyncService } from "../sync/service";
@@ -16,6 +16,7 @@ export interface RuntimeDeps {
   readonly kv: KeyValue;
   readonly storage: StoragePort;
   readonly writeDebounceMs?: number;
+  readonly policy?: Partial<SyncPolicy>;
 }
 
 /**
@@ -40,7 +41,7 @@ export async function createRuntime(deps: RuntimeDeps): Promise<AppRuntime> {
     randomBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),
     schemas: ALL_DOMAIN_COLLECTION_SCHEMAS,
   });
-  const sync = createSyncService({ data, gateway: deps.gateway, timing: browserTiming, kv: deps.kv, ...(deps.writeDebounceMs === undefined ? {} : { writeDebounceMs: deps.writeDebounceMs }) });
+  const sync = createSyncService({ data, gateway: deps.gateway, timing: browserTiming, kv: deps.kv, ...(deps.writeDebounceMs === undefined ? {} : { writeDebounceMs: deps.writeDebounceMs }), ...(deps.policy === undefined ? {} : { policy: deps.policy }) });
   return { data, durable: deps.durable, storage: deps.storage, sync };
 }
 

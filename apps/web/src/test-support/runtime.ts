@@ -78,6 +78,6 @@ export async function createTestRuntime(
   const gateway = options.configured === false ? null : new FakeGateway(cloud, options.signedIn ?? false);
   const store = options.store ?? createMemoryStore();
   const kv = options.kv ?? memoryKeyValue();
-  const runtime = await createRuntime({ store, durable: options.durable ?? true, gateway, kv, storage: persistentPort, writeDebounceMs: 10 });
+  const runtime = await createRuntime({ store, durable: options.durable ?? true, gateway, kv, storage: persistentPort, writeDebounceMs: 10, policy: { baseDelayMs: 1, maxDelayMs: 2 } });
   return { runtime, cloud, gateway, store, kv };
 }

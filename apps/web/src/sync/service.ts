@@ -1,5 +1,5 @@
 import { err, ok, type Result } from "@sinew/domain";
-import { createSupabaseTransport, LinkFlow, SyncEngine, type LinkChoice, type LinkError, type LinkStateStore, type SavedLink, type SyncedData, type SyncTiming } from "@sinew/sync";
+import { createSupabaseTransport, LinkFlow, SyncEngine, type LinkChoice, type LinkError, type LinkStateStore, type SavedLink, type SyncedData, type SyncPolicy, type SyncTiming } from "@sinew/sync";
 import { z } from "zod";
 import type { AppliedSummary, AuthFailure, SyncService, SyncSnapshot } from "../data/types";
 import type { AuthGateway, AuthSession } from "./auth";
@@ -41,6 +41,8 @@ export interface ServiceDeps {
   readonly gateway: AuthGateway | null;
   readonly timing: SyncTiming;
   readonly kv: KeyValue;
+  /** Retry and timeout settings; the engine's defaults when omitted. */
+  readonly policy?: Partial<SyncPolicy>;
   /** After a local write the sync waits this long for more writes before it runs. */
   readonly writeDebounceMs?: number;
 }
@@ -73,7 +75,7 @@ export function createSyncService(deps: ServiceDeps): SyncService {
 
   async function enter(session: AuthSession): Promise<void> {
     const transport = createSupabaseTransport(session.client);
-    const engine = new SyncEngine(deps.data, transport, deps.timing);
+    const engine = new SyncEngine(deps.data, transport, deps.timing, deps.policy);
     const link = await LinkFlow.open({ local: deps.data, transport, engine, timing: deps.timing, saved: createLinkStore(deps.kv, session.userId) });
     const stopStatus = engine.subscribe((status) => publish({ engine: status }));
     const stopWrites = deps.data.store.onLocalWrite(() => {

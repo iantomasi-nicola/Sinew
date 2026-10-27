@@ -57,6 +57,8 @@ interface Deps {
   readonly load?: () => Promise<SupabaseModule>;
   /** Where supabase-js keeps the session; `null` when the browser blocks storage. */
   readonly storage?: Storage | null;
+  /** How long `restore` waits for a token renewal before it carries on with the saved session (offline start). */
+  readonly restoreTimeoutMs?: number;
 }
 
 function browserStorage(): Storage | null {
@@ -70,6 +72,7 @@ function browserStorage(): Storage | null {
 export function createSupabaseGateway(config: SupabaseConfig, deps: Deps = {}): AuthGateway {
   const load = deps.load ?? (() => import("@supabase/supabase-js"));
   const storage = deps.storage === undefined ? browserStorage() : deps.storage;
+  const restoreTimeoutMs = deps.restoreTimeoutMs ?? 3_000;
   let module: SupabaseModule | null = null;
   let client: Client | null = null;
   let leaving = false;
@@ -103,9 +106,12 @@ export function createSupabaseGateway(config: SupabaseConfig, deps: Deps = {}): 
       const saved = readSaved();
       if (saved === null) return null;
       const { sdk, client: c } = await open();
-      const { data, error } = await c.auth.getSession();
+      // An expired token is renewed first, and offline that retries for a long time: after a short wait carry on with what is saved.
+      const waited = await Promise.race([c.auth.getSession(), new Promise<"late">((resolve) => setTimeout(() => resolve("late"), restoreTimeoutMs))]);
+      if (waited === "late") return { ...saved, client: c };
+      const { data, error } = waited;
       if (data.session !== null) return { userId: data.session.user.id, email: data.session.user.email ?? saved.email, client: c };
-      // Offline with an expired token: the refresh cannot happen yet, but the session is still there. Stay signed in
+      // Offline with an expired token: the renewal cannot happen yet, but the session is still there. Stay signed in
       // (the sync reports «offline») instead of showing a signed-out device that is in fact linked.
       if (error !== null && sdk.isAuthRetryableFetchError(error)) return { ...saved, client: c };
       return null;
