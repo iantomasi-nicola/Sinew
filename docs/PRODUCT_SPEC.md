@@ -36,6 +36,8 @@ V1 è "usabile ogni giorno", non un MVP. Contenuto (dettaglio funzione per funzi
 - **AI**: gateway unico con fallback e validazione; le azioni che cambiano dati passano da una schermata di conferma.
 - **Migrazione** dal vecchio Engine (file di backup + foto), ripetibile e reversibile.
 
+**Obiettivo della versione definitiva (utente, 27/10/2026): supportare in generale tutti gli sport principali**, non solo quelli di V1 (backlog SNW-248). Per questo il modello sport resta generico fin da V1 (distanza, durata, FC, RPE, MET dal Compendium) e le metriche dedicate si aggiungono sport per sport, versione per versione.
+
 Fuori da V1 (con versione): vedi inventario. La roadmap delle versioni sotto modifica la tabella del prompt iniziale (vedi `docs/ROADMAP.md`).
 
 ## Decisioni dell'utente (questionario del 27/10/2026)
