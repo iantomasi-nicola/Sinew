@@ -51,7 +51,8 @@ export function describeIssues(error: z.ZodError): string {
 export function validateRecord(input: unknown, schemas: CollectionSchemas = {}): Result<StoredRecord, string> {
   const envelope = RecordSchema.safeParse(input);
   if (!envelope.success) return err(describeIssues(envelope.error));
-  const record = envelope.data;
+  // z.json() validates but drops a `__proto__` key (Zod's own pollution guard): keep the original data, as the schemas above promise.
+  const record: StoredRecord = { ...envelope.data, data: (input as { readonly data: Json }).data };
   const dataSchema = schemas[record.collection];
   // A tombstone's data is irrelevant (usually null): only live records answer to their collection schema.
   if (dataSchema !== undefined && !record.deleted) {

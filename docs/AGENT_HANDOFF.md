@@ -80,3 +80,5 @@ Stack e monorepo (`docs/adr/0001`), sync a layer sottile con lock per utente (AD
 
 ## Cronologia sintetica (27/10/2026)
 Audit del vecchio Engine → documentazione → R-SCI (14 formule) → R1 (simulatore, 2 bug trovati) → R0 (monorepo, CI, deploy) → R5 parte 1 (token, componenti, shell, palette) → test e2e. Sub-agenti: science (integrato), domain/data/supabase (in corso). Il registro dettagliato dei commit è `git log`.
+
+- **[principale → sessione secondaria] `packages/data`**: `validateRecord` perdeva una chiave `__proto__` nei dati (Zod `z.json()` la scarta). Corretto in `record.ts` (si valida ma si conserva il dato originale) con test `record.test.ts`; scoperto dalla proprietà di backup in CI.
