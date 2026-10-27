@@ -1,0 +1,369 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { isIsoDate, type IsoDate } from "./calendar";
+import { createFood, type Food } from "./food";
+import { consumptionMovement } from "./ledger";
+import {
+  clearDay,
+  clearRange,
+  compareToTargets,
+  copyDay,
+  createPlanItem,
+  dayTotals,
+  moveItem,
+  planItemCost,
+  planItemNutrients,
+  repeatWeek,
+  swapSlots,
+  toPlannedConsumption,
+  weekTotals,
+  type PlanItem,
+  type PlanRef,
+} from "./mealplan";
+import { createMoney, createPrice, type Price } from "./money";
+import { projectFood, shoppingNeeds } from "./projection";
+import { createQuantity, type Quantity, type Unit } from "./quantity";
+import { createRecipe, type Recipe } from "./recipe";
+import type { Result } from "./result";
+
+function value<T, E>(r: Result<T, E>): T {
+  if (!r.ok) throw new Error(`unexpected error: ${String(r.error)}`);
+  return r.value;
+}
+const qty = (amount: number, unit: Unit = "g"): Quantity => value(createQuantity(amount, unit));
+const day = (s: string): IsoDate => {
+  if (!isIsoDate(s)) throw new Error(s);
+  return s;
+};
+function deepFreeze<T>(x: T): T {
+  if (typeof x === "object" && x !== null) {
+    for (const v of Object.values(x)) deepFreeze(v);
+    Object.freeze(x);
+  }
+  return x;
+}
+
+// Per 100 g. Chicken has NO salt value: unknown, not zero.
+const rice = value(createFood({ id: "rice", name: "Rice", basis: "g", source: "user", per100: { kcal: 360, protein: 8, carbs: 80, fat: 1, fibre: 2, salt: 0.01 } }));
+const chicken = value(createFood({ id: "chicken", name: "Chicken", basis: "g", source: "user", per100: { kcal: 120, protein: 22, carbs: 0, fat: 3, fibre: 0 } }));
+const oil = value(createFood({ id: "oil", name: "Oil", basis: "g", source: "user", per100: { kcal: 880, protein: 0, carbs: 0, fat: 98 } }));
+const foods: ReadonlyMap<string, Food> = new Map([rice, chicken, oil].map((f) => [f.id, f]));
+
+// Pilaf, 2 servings: 150 g rice + 200 g chicken.
+const pilaf = value(createRecipe({ id: "pilaf", name: "Pilaf", servings: 2, ingredients: [{ foodId: "rice", quantity: qty(150) }, { foodId: "chicken", quantity: qty(200) }] }));
+const recipes: ReadonlyMap<string, Recipe> = new Map([[pilaf.id, pilaf]]);
+
+const price = (cents: number, perKg = true): Price =>
+  value(createPrice(value(createMoney(cents, "EUR")), qty(perKg ? 1 : 100, perKg ? "kg" : "g"), "user", day("2026-10-01"), true));
+// Rice 2.00 EUR/kg, chicken 10.00 EUR/kg.
+const prices: ReadonlyMap<string, Price> = new Map([["rice", price(200)], ["chicken", price(1000)]]);
+
+const d1 = day("2026-10-26"); // Monday
+const d2 = day("2026-10-27");
+const food = (id: string, d: IsoDate, slot: string, foodId: string, grams: number, locked?: boolean): PlanItem =>
+  value(createPlanItem({ id, day: d, slot, ref: { kind: "food", foodId, quantity: qty(grams) }, ...(locked === undefined ? {} : { locked }) }));
+const meal = (id: string, d: IsoDate, slot: string, servings: number, locked?: boolean): PlanItem =>
+  value(createPlanItem({ id, day: d, slot, ref: { kind: "recipe", recipeId: "pilaf", servings }, ...(locked === undefined ? {} : { locked }) }));
+
+describe("createPlanItem", () => {
+  const ref: PlanRef = { kind: "food", foodId: "rice", quantity: qty(100) };
+  it("accepts a valid entry and trims the slot", () => {
+    const item = value(createPlanItem({ id: "a", day: d1, slot: " lunch ", ref }));
+    expect(item.slot).toBe("lunch");
+    expect("locked" in item).toBe(false);
+  });
+  it("rejects empty id, empty slot, bad day", () => {
+    expect(createPlanItem({ id: " ", day: d1, slot: "lunch", ref })).toEqual({ ok: false, error: "invalid-id" });
+    expect(createPlanItem({ id: "a", day: d1, slot: "", ref })).toEqual({ ok: false, error: "invalid-slot" });
+    expect(createPlanItem({ id: "a", day: "2026-02-30" as IsoDate, slot: "lunch", ref })).toEqual({ ok: false, error: "invalid-day" });
+  });
+  it("rejects zero quantity and non-positive or non-finite servings", () => {
+    const zero = createPlanItem({ id: "a", day: d1, slot: "lunch", ref: { kind: "food", foodId: "rice", quantity: qty(0) } });
+    expect(zero).toEqual({ ok: false, error: "invalid-quantity" });
+    for (const servings of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const r = createPlanItem({ id: "a", day: d1, slot: "lunch", ref: { kind: "recipe", recipeId: "pilaf", servings } });
+      expect(r).toEqual({ ok: false, error: "invalid-servings" });
+    }
+  });
+  it("accepts fractional servings", () => {
+    expect(createPlanItem({ id: "a", day: d1, slot: "lunch", ref: { kind: "recipe", recipeId: "pilaf", servings: 0.5 } }).ok).toBe(true);
+  });
+});
+
+describe("a day worked out by hand: 200 g rice + 1 of 2 servings of pilaf", () => {
+  // Rice 200 g: kcal 720, protein 16, carbs 160, fat 2, fibre 4, salt 0.02.
+  // Pilaf whole: rice 150 g (540 kcal, 12 P, 120 C, 1.5 F, 3 fibre, 0.015 salt) + chicken 200 g (240 kcal, 44 P, 0 C, 6 F, 0 fibre, salt UNKNOWN)
+  //   = 780 kcal, 56 P, 120 C, 7.5 F, 3 fibre, salt unknown. One serving of two = half: 390 kcal, 28 P, 60 C, 3.75 F, 1.5 fibre, salt unknown.
+  // Day: kcal 1110, protein 44, carbs 220, fat 5.75, fibre 5.5; salt 0.02 known only from the rice: coverage 720 / 1110.
+  const items = deepFreeze([food("a", d1, "lunch", "rice", 200), meal("b", d1, "dinner", 1)]);
+  const totals = value(dayTotals(items, d1, foods, recipes));
+
+  it("sums nutrients", () => {
+    expect(totals.items).toBe(2);
+    expect(totals.nutrients.kcal.total).toBeCloseTo(1110, 9);
+    expect(totals.nutrients.protein.total).toBeCloseTo(44, 9);
+    expect(totals.nutrients.carbs.total).toBeCloseTo(220, 9);
+    expect(totals.nutrients.fat.total).toBeCloseTo(5.75, 9);
+    expect(totals.nutrients.fibre.total).toBeCloseTo(5.5, 9);
+    expect(totals.nutrients.kcal.coverage).toBe(1);
+  });
+
+  it("a nutrient missing in one ingredient is unknown for the recipe item and lowers day coverage; it is not zero", () => {
+    const b = items[1];
+    if (b === undefined) throw new Error("fixture");
+    expect(value(planItemNutrients(b, foods, recipes)).salt).toBeNull();
+    expect(totals.nutrients.salt.total).toBeCloseTo(0.02, 9);
+    expect(totals.nutrients.salt.coverage).toBeCloseTo(720 / 1110, 9);
+  });
+
+  it("without prices there is no cost and the cost is not called partial", () => {
+    expect(totals.cost).toBeNull();
+    expect(totals.partialCost).toBe(false);
+  });
+
+  it("with prices: rice 200 g = 40 cents, pilaf = (150 g rice 30 + 200 g chicken 200) / 2 = 115 cents, day = 155", () => {
+    const priced = value(dayTotals(items, d1, foods, recipes, prices));
+    expect(priced.cost?.money.minor).toBe(155);
+    expect(priced.cost?.estimated).toBe(false);
+    expect(priced.partialCost).toBe(false);
+  });
+
+  it("an unpriced ingredient is listed, never free: chicken without price gives 40 + 30 / 2 = 55 and partial", () => {
+    const onlyRice: ReadonlyMap<string, Price> = new Map([["rice", price(200)]]);
+    const b = items[1];
+    if (b === undefined) throw new Error("fixture");
+    expect(value(planItemCost(b, foods, recipes, onlyRice))).toMatchObject({ missingPrice: ["chicken"] });
+    const priced = value(dayTotals(items, d1, foods, recipes, onlyRice));
+    expect(priced.cost?.money.minor).toBe(55);
+    expect(priced.partialCost).toBe(true);
+  });
+
+  it("an item with no price at all has cost null and the food in missingPrice", () => {
+    const a = food("x", d1, "lunch", "oil", 10);
+    expect(value(planItemCost(a, foods, recipes, prices))).toEqual({ cost: null, missingPrice: ["oil"] });
+    expect(value(dayTotals([a], d1, foods, recipes, prices))).toMatchObject({ cost: null, partialCost: true });
+  });
+
+  it("only counts the requested day", () => {
+    expect(value(dayTotals(items, d2, foods, recipes)).items).toBe(0);
+  });
+
+  it("reports unknown food and recipe", () => {
+    expect(planItemNutrients(food("z", d1, "x", "nope", 1), foods, recipes)).toEqual({ ok: false, error: "unknown-food" });
+    const ghost = value(createPlanItem({ id: "g", day: d1, slot: "x", ref: { kind: "recipe", recipeId: "ghost", servings: 1 } }));
+    expect(planItemNutrients(ghost, foods, recipes)).toEqual({ ok: false, error: "unknown-recipe" });
+    expect(planItemCost(ghost, foods, recipes, prices)).toEqual({ ok: false, error: "unknown-recipe" });
+  });
+
+  it("fractional servings scale: 0.5 serving of pilaf = a quarter of the whole = 195 kcal", () => {
+    expect(value(planItemNutrients(meal("h", d1, "x", 0.5), foods, recipes)).kcal).toBeCloseTo(195, 9);
+  });
+});
+
+describe("weekTotals", () => {
+  const items = [food("a", d1, "lunch", "rice", 100), food("b", day("2026-11-01"), "lunch", "rice", 100), food("c", day("2026-11-02"), "lunch", "rice", 100)];
+  it("covers Monday to Sunday and leaves out the next Monday", () => {
+    // 2 x 100 g rice = 720 kcal; the Monday after (2 Nov) is out.
+    const week = value(weekTotals(items, d1, foods, recipes));
+    expect(week.days.map((d) => d.day)).toEqual(["2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31", "2026-11-01"]);
+    expect(week.days.map((d) => d.items)).toEqual([1, 0, 0, 0, 0, 0, 1]);
+    expect(week.total.items).toBe(2);
+    expect(week.total.nutrients.kcal.total).toBeCloseTo(720, 9);
+  });
+  it("needs a Monday", () => {
+    expect(weekTotals(items, d2, foods, recipes)).toEqual({ ok: false, error: "not-monday" });
+  });
+  it("an empty week is complete and costs nothing", () => {
+    const week = value(weekTotals([], d1, foods, recipes, prices));
+    expect(week.total).toMatchObject({ items: 0, cost: null, partialCost: false });
+    expect(week.total.nutrients.kcal).toEqual({ total: 0, coverage: 1 });
+  });
+});
+
+describe("compareToTargets", () => {
+  const items = [food("a", d1, "lunch", "rice", 200), meal("b", d1, "dinner", 1)];
+  const totals = value(dayTotals(items, d1, foods, recipes)).nutrients; // kcal 1110, protein 44, fat 5.75, salt 0.02 (coverage 0.6486)
+  const options = { tolerance: 0.1, minimumCoverage: 0.8 };
+
+  it("under / ok / over, with tolerance only above max", () => {
+    const r = compareToTargets(totals, { kcal: { min: 1000, max: 1200 }, protein: { min: 50 }, fat: { max: 5 } }, options);
+    expect(r).toEqual({ kcal: "ok", protein: "under", fat: "over" }); // fat 5.75 > 5 * 1.1 = 5.5
+    expect(compareToTargets(totals, { fat: { max: 5 } }, { tolerance: 0.2, minimumCoverage: 0.8 })).toEqual({ fat: "ok" }); // 5.75 <= 6
+  });
+  it("a poorly covered nutrient is unknown, never ok or over", () => {
+    expect(compareToTargets(totals, { salt: { max: 0.01 } }, options)).toEqual({ salt: "unknown" });
+    expect(compareToTargets(totals, { salt: { max: 0.01 } }, { tolerance: 0.1, minimumCoverage: 0.5 })).toEqual({ salt: "over" }); // 0.02 > 0.011
+  });
+  it("only the nutrients with a target are reported", () => {
+    expect(Object.keys(compareToTargets(totals, { carbs: { min: 100 } }, options))).toEqual(["carbs"]);
+  });
+});
+
+describe("operations never mutate their input", () => {
+  const items = deepFreeze([
+    food("a", d1, "breakfast", "rice", 50),
+    food("b", d1, "lunch", "chicken", 150, true),
+    meal("c", d1, "dinner", 1),
+    food("d", d2, "lunch", "oil", 10),
+  ]);
+
+  it("copyDay: copies in order with the ids given, unlocked, leaving the originals", () => {
+    const out = value(copyDay(items, d1, day("2026-10-28"), ["n1", "n2", "n3", "extra"]));
+    expect(out).toHaveLength(7);
+    expect(out.slice(4).map((i) => [i.id, i.day, i.slot, i.locked])).toEqual([
+      ["n1", "2026-10-28", "breakfast", undefined],
+      ["n2", "2026-10-28", "lunch", undefined],
+      ["n3", "2026-10-28", "dinner", undefined],
+    ]);
+  });
+  it("copyDay: errors for too few ids, reused ids, same day", () => {
+    expect(copyDay(items, d1, day("2026-10-28"), ["n1", "n2"])).toEqual({ ok: false, error: "missing-ids" });
+    expect(copyDay(items, d1, day("2026-10-28"), ["n1", "n2", "a"])).toEqual({ ok: false, error: "duplicate-id" });
+    expect(copyDay(items, d1, day("2026-10-28"), ["n1", "n1", "n3"])).toEqual({ ok: false, error: "duplicate-id" });
+    expect(copyDay(items, d1, d1, ["n1", "n2", "n3"])).toEqual({ ok: false, error: "same-day" });
+  });
+  it("moveItem moves an unlocked item and fails on a locked or unknown one", () => {
+    const moved = value(moveItem(items, "a", d2, "dinner"));
+    expect(moved.find((i) => i.id === "a")).toMatchObject({ day: d2, slot: "dinner" });
+    expect(moved.map((i) => i.id)).toEqual(["a", "b", "c", "d"]);
+    expect(moveItem(items, "b", d2, "dinner")).toEqual({ ok: false, error: "locked" });
+    expect(moveItem(items, "zzz", d2, "dinner")).toEqual({ ok: false, error: "unknown-item" });
+  });
+  it("swapSlots exchanges two meals; locked items block it", () => {
+    const swapped = value(swapSlots(items, d1, "breakfast", "dinner"));
+    expect(swapped.map((i) => i.slot)).toEqual(["dinner", "lunch", "breakfast", "lunch"]);
+    expect(swapSlots(items, d1, "breakfast", "lunch")).toEqual({ ok: false, error: "locked" });
+  });
+  it("clearDay and clearRange keep locked items", () => {
+    expect(clearDay(items, d1).map((i) => i.id)).toEqual(["b", "d"]);
+    expect(clearRange(items, d1, d2).map((i) => i.id)).toEqual(["b"]);
+    expect(clearRange(items, d2, d2).map((i) => i.id)).toEqual(["a", "b", "c"]);
+    expect(clearRange(items, d2, d1)).toEqual([...items]);
+  });
+  it("repeatWeek copies weekday by weekday onto the other week", () => {
+    const out = value(repeatWeek(items, d1, day("2026-11-09"), ["w1", "w2", "w3", "w4"]));
+    expect(out.slice(4).map((i) => [i.id, i.day, i.slot])).toEqual([
+      ["w1", "2026-11-09", "breakfast"],
+      ["w2", "2026-11-09", "lunch"],
+      ["w3", "2026-11-09", "dinner"],
+      ["w4", "2026-11-10", "lunch"],
+    ]);
+    expect(repeatWeek(items, d2, day("2026-11-09"), [])).toEqual({ ok: false, error: "not-monday" });
+    expect(repeatWeek(items, d1, d1, [])).toEqual({ ok: false, error: "same-week" });
+    expect(repeatWeek(items, d1, day("2026-11-09"), ["w1"])).toEqual({ ok: false, error: "missing-ids" });
+  });
+  it("repeatWeek takes only the source week, also when the plan holds other weeks", () => {
+    const mixed = [...items, food("e", day("2026-11-02"), "lunch", "rice", 1)];
+    const out = value(repeatWeek(mixed, d1, day("2026-11-16"), ["w1", "w2", "w3", "w4"]));
+    expect(out).toHaveLength(mixed.length + 4);
+  });
+});
+
+describe("properties", () => {
+  const foodIds = ["rice", "chicken", "oil"] as const;
+  const slots = ["breakfast", "lunch", "dinner", "snack"] as const;
+  const specs = fc.array(
+    fc.record({
+      foodId: fc.constantFrom(...foodIds),
+      grams: fc.integer({ min: 1, max: 1000 }),
+      slot: fc.constantFrom(...slots),
+      locked: fc.boolean(),
+    }),
+    { maxLength: 12 },
+  );
+  const build = (list: readonly { foodId: string; grams: number; slot: string; locked: boolean }[], d: IsoDate): PlanItem[] =>
+    list.map((s, i) => food(`i${i}`, d, s.slot, s.foodId, s.grams, s.locked));
+
+  it("copyDay keeps the totals of the day (nutrients, cost, count)", () => {
+    fc.assert(fc.property(specs, (list) => {
+      const items = deepFreeze(build(list, d1));
+      const target = day("2026-10-30");
+      const out = value(copyDay(items, d1, target, items.map((_, i) => `c${i}`)));
+      const from = value(dayTotals(out, d1, foods, recipes, prices));
+      const to = value(dayTotals(out, target, foods, recipes, prices));
+      expect(to.nutrients).toEqual(from.nutrients);
+      expect(to.cost).toEqual(from.cost);
+      expect(to.items).toBe(from.items);
+    }));
+  });
+
+  it("swapSlots twice is the identity", () => {
+    fc.assert(fc.property(specs.map((l) => l.map((s) => ({ ...s, locked: false }))), fc.constantFrom(...slots), fc.constantFrom(...slots), (list, a, b) => {
+      const items = deepFreeze(build(list, d1));
+      const once = value(swapSlots(items, d1, a, b));
+      const twice = value(swapSlots(once, d1, a, b));
+      expect(twice).toEqual(items);
+    }));
+  });
+
+  it("clearDay leaves exactly the locked items of that day", () => {
+    fc.assert(fc.property(specs, (list) => {
+      const items = deepFreeze(build(list, d1));
+      const left = clearDay(items, d1);
+      expect(left.map((i) => i.id)).toEqual(items.filter((i) => i.locked === true).map((i) => i.id));
+    }));
+  });
+
+  it("toPlannedConsumption: per food, the quantities equal the ingredients scaled by servings", () => {
+    fc.assert(fc.property(fc.array(fc.double({ min: 0.25, max: 6, noNaN: true }), { maxLength: 6 }), (servingList) => {
+      const items = servingList.map((s, i) => meal(`m${i}`, d1, "dinner", s));
+      const planned = value(toPlannedConsumption(deepFreeze(items), recipes, new Map()));
+      const sumOf = (foodId: string): number => planned.filter((p) => p.foodId === foodId).reduce((s, p) => s + p.quantity.amount, 0);
+      const servings = servingList.reduce((s, x) => s + x, 0);
+      expect(sumOf("rice")).toBeCloseTo((150 * servings) / 2, 6);
+      expect(sumOf("chicken")).toBeCloseTo((200 * servings) / 2, 6);
+    }));
+  });
+});
+
+describe("toPlannedConsumption", () => {
+  const items = [food("p1", d1, "lunch", "rice", 200), meal("p2", day("2026-10-27"), "dinner", 1)];
+
+  it("one entry per ingredient, deterministic ids, scaled quantities, fulfilledBy from the map", () => {
+    // Pilaf, 1 of 2 servings: rice 75 g, chicken 100 g.
+    const planned = value(toPlannedConsumption(deepFreeze(items), recipes, new Map([["p2", "mov-9"]])));
+    expect(planned.map((p) => [p.id, p.foodId, p.day, p.quantity.amount, p.quantity.unit, p.fulfilledBy])).toEqual([
+      ["p1:rice", "rice", "2026-10-26", 200, "g", undefined],
+      ["p2:rice", "rice", "2026-10-27", 75, "g", "mov-9"],
+      ["p2:chicken", "chicken", "2026-10-27", 100, "g", "mov-9"],
+    ]);
+    expect("fulfilledBy" in (planned[0] ?? {})).toBe(false);
+  });
+
+  it("an unknown recipe is an error, not a silent gap", () => {
+    const ghost = value(createPlanItem({ id: "g", day: d1, slot: "x", ref: { kind: "recipe", recipeId: "ghost", servings: 1 } }));
+    expect(toPlannedConsumption([ghost], recipes, new Map())).toEqual({ ok: false, error: "unknown-recipe" });
+  });
+
+  // Rice: 300 g bought on the 26th; 200 g eaten on the 27th (movement m1) -> 100 g at home on the 27th.
+  // Plan: p1 200 g rice on the 27th (fulfilled by m1: no longer reserves), pilaf 1 serving on the 28th (rice 75),
+  // pilaf 2 servings on the 29th (rice 150, chicken 200). Rice: planned 225 = covered 100 (75 + 25) + to buy 125.
+  const plan = [
+    food("p1", day("2026-10-27"), "lunch", "rice", 200),
+    meal("p2", day("2026-10-28"), "dinner", 1),
+    meal("p3", day("2026-10-29"), "dinner", 2),
+  ];
+  const ledger = [
+    { id: "b1", foodId: "rice", day: day("2026-10-26"), kind: "purchase" as const, quantity: qty(300) },
+    consumptionMovement("m1", "rice", day("2026-10-27"), qty(200)),
+  ];
+  const planned = value(toPlannedConsumption(plan, recipes, new Map([["p1", "m1"]])));
+  const today = day("2026-10-27");
+  const until = day("2026-11-02");
+
+  it("works with projectFood: the eaten entry stops reserving", () => {
+    const r = value(projectFood({ foodId: "rice", baseUnit: "g" }, ledger, planned, today, until));
+    expect(r.startStock.amount).toBe(100);
+    expect(r.days.map((d) => [d.day, d.planned.amount, d.covered.amount, d.toBuy.amount, d.stockAfter.amount])).toEqual([
+      ["2026-10-28", 75, 75, 0, 25],
+      ["2026-10-29", 150, 25, 125, 0],
+    ]);
+    expect([r.planned.amount, r.covered.amount, r.toBuy.amount]).toEqual([225, 100, 125]);
+    expect(r.firstShortfall).toBe("2026-10-29");
+  });
+
+  it("works with shoppingNeeds: chicken 100 + 200 = 300 g to buy, rice 125 g, sorted by food", () => {
+    const needs = value(shoppingNeeds([{ foodId: "rice", baseUnit: "g" }, { foodId: "chicken", baseUnit: "g" }], ledger, planned, today, until));
+    expect(needs.map((n) => [n.foodId, n.toBuy.amount])).toEqual([["chicken", 300], ["rice", 125]]);
+  });
+});

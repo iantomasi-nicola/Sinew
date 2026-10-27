@@ -1,0 +1,438 @@
+import { addDays, isIsoDate, toDayNumber, type IsoDate } from "./calendar";
+import { conversionFor, nutrientsOf, type Food } from "./food";
+import { costOf, scaleMoney, sumCosts, type Cost, type Currency, type Price } from "./money";
+import { NUTRIENT_KEYS, scaleNutrients, sumNutrients, type NutrientAmounts, type NutrientKey, type NutrientTotals } from "./nutrition";
+import type { PlannedConsumption } from "./projection";
+import { scaleQuantity, type Quantity } from "./quantity";
+import { recipeCost, type Recipe } from "./recipe";
+import { err, ok, type Result } from "./result";
+
+/**
+ * The meal plan: what is INTENDED to be eaten, per day and slot. It is neither stock nor consumption:
+ * it only becomes planned consumption (a reservation in a projection) through `toPlannedConsumption`.
+ */
+export type PlanRef =
+  | Readonly<{ kind: "food"; foodId: string; quantity: Quantity }>
+  | Readonly<{ kind: "recipe"; recipeId: string; servings: number }>;
+
+export type PlanItem = Readonly<{
+  id: string;
+  day: IsoDate;
+  /** Free label of the meal ("breakfast", "lunch", ...): the plan does not fix a list of slots. */
+  slot: string;
+  ref: PlanRef;
+  /** A locked item survives clearing and cannot be moved or swapped. */
+  locked?: boolean;
+}>;
+
+export type PlanItemInput = Readonly<{
+  id: string;
+  day: IsoDate;
+  slot: string;
+  ref: PlanRef;
+  locked?: boolean;
+}>;
+
+export type PlanError =
+  | "invalid-id"
+  | "invalid-day"
+  | "invalid-slot"
+  | "invalid-ref"
+  | "invalid-quantity"
+  | "invalid-servings"
+  | "unknown-food"
+  | "unknown-recipe"
+  | "unknown-item"
+  | "conversion-required"
+  | "currency-mismatch"
+  | "out-of-range"
+  | "locked"
+  | "missing-ids"
+  | "duplicate-id"
+  | "same-day"
+  | "same-week"
+  | "not-monday";
+
+function blank(value: unknown): boolean {
+  return typeof value !== "string" || value.trim() === "";
+}
+
+export function createPlanItem(input: PlanItemInput): Result<PlanItem, PlanError> {
+  if (blank(input.id)) return err("invalid-id");
+  if (!isIsoDate(input.day)) return err("invalid-day");
+  if (blank(input.slot)) return err("invalid-slot");
+  const ref = input.ref;
+  let frozenRef: PlanRef;
+  if (ref.kind === "food") {
+    if (blank(ref.foodId)) return err("invalid-ref");
+    if (typeof ref.quantity.amount !== "number" || !Number.isFinite(ref.quantity.amount) || !(ref.quantity.amount > 0)) {
+      return err("invalid-quantity");
+    }
+    frozenRef = Object.freeze({ kind: "food", foodId: ref.foodId, quantity: ref.quantity });
+  } else if (ref.kind === "recipe") {
+    if (blank(ref.recipeId)) return err("invalid-ref");
+    if (typeof ref.servings !== "number" || !Number.isFinite(ref.servings) || !(ref.servings > 0)) return err("invalid-servings");
+    frozenRef = Object.freeze({ kind: "recipe", recipeId: ref.recipeId, servings: ref.servings });
+  } else {
+    return err("invalid-ref");
+  }
+  return ok(Object.freeze({
+    id: input.id,
+    day: input.day,
+    slot: input.slot.trim(),
+    ref: frozenRef,
+    ...(input.locked === undefined ? {} : { locked: input.locked }),
+  }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Nutrients and cost of one item
+// ---------------------------------------------------------------------------------------------
+
+function foodNutrients(food: Food, quantity: Quantity): Result<NutrientAmounts, PlanError> {
+  const amounts = nutrientsOf(food, quantity);
+  if (amounts.ok) return amounts;
+  return err(amounts.error === "conversion-required" ? "conversion-required" : "out-of-range");
+}
+
+/**
+ * Nutrients of one plan entry. For a recipe the ingredients are added and scaled by `servings / recipe.servings`.
+ * A nutrient that any ingredient lacks stays unknown (`null`) for the whole entry: a partial sum is never passed off as complete.
+ */
+export function planItemNutrients(
+  item: PlanItem,
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+): Result<NutrientAmounts, PlanError> {
+  const ref = item.ref;
+  if (ref.kind === "food") {
+    const food = foods.get(ref.foodId);
+    if (food === undefined) return err("unknown-food");
+    return foodNutrients(food, ref.quantity);
+  }
+  const recipe = recipes.get(ref.recipeId);
+  if (recipe === undefined) return err("unknown-recipe");
+  const parts: NutrientAmounts[] = [];
+  for (const ingredient of recipe.ingredients) {
+    const food = foods.get(ingredient.foodId);
+    if (food === undefined) return err("unknown-food");
+    const amounts = foodNutrients(food, ingredient.quantity);
+    if (!amounts.ok) return amounts;
+    parts.push(amounts.value);
+  }
+  const whole = Object.fromEntries(NUTRIENT_KEYS.map((key) => {
+    let total = 0;
+    for (const part of parts) {
+      const v = part[key];
+      if (v === null) return [key, null] as const;
+      total += v;
+    }
+    return [key, total] as const;
+  })) as NutrientAmounts;
+  const scaled = scaleNutrients(whole, ref.servings / recipe.servings);
+  for (const key of NUTRIENT_KEYS) {
+    const v = scaled[key];
+    if (v !== null && !Number.isFinite(v)) return err("out-of-range");
+  }
+  return ok(scaled);
+}
+
+export type PlanItemCost = Readonly<{
+  /** Cost of the priced part; `null` when nothing has a price. */
+  cost: Cost | null;
+  /** Food ids without a price: the cost above does not include them. */
+  missingPrice: readonly string[];
+}>;
+
+/** Same rule as `recipeCost`: only priced ingredients count, an unpriced one is listed and never free. */
+export function planItemCost(
+  item: PlanItem,
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+  prices: ReadonlyMap<string, Price>,
+): Result<PlanItemCost, PlanError> {
+  const ref = item.ref;
+  if (ref.kind === "food") {
+    const food = foods.get(ref.foodId);
+    if (food === undefined) return err("unknown-food");
+    const price = prices.get(ref.foodId);
+    if (price === undefined) return ok({ cost: null, missingPrice: [ref.foodId] });
+    const conversion = conversionFor(food, ref.quantity.unit) ?? conversionFor(food, price.per.unit);
+    const cost = costOf(price, ref.quantity, conversion);
+    if (!cost.ok) return err(cost.error === "conversion-required" ? "conversion-required" : "out-of-range");
+    return ok({ cost: cost.value, missingPrice: [] });
+  }
+  const recipe = recipes.get(ref.recipeId);
+  if (recipe === undefined) return err("unknown-recipe");
+  const whole = recipeCost(recipe, foods, prices);
+  if (!whole.ok) {
+    if (whole.error === "unknown-food") return err("unknown-food");
+    if (whole.error === "conversion-required") return err("conversion-required");
+    if (whole.error === "currency-mismatch") return err("currency-mismatch");
+    return err("out-of-range");
+  }
+  if (whole.value.cost === null) return ok({ cost: null, missingPrice: whole.value.missingPrice });
+  const money = scaleMoney(whole.value.cost.money, ref.servings / recipe.servings);
+  if (!money.ok) return err("out-of-range");
+  return ok({ cost: { money: money.value, estimated: whole.value.cost.estimated }, missingPrice: whole.value.missingPrice });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Totals
+// ---------------------------------------------------------------------------------------------
+
+export type PlanTotals = Readonly<{
+  nutrients: NutrientTotals;
+  /** Cost of the priced parts; `null` when there are no prices (or none given). */
+  cost: Cost | null;
+  /** True when some planned food has no price: the cost is a lower bound. Always false when no prices are given. */
+  partialCost: boolean;
+  items: number;
+}>;
+
+export type DayTotals = PlanTotals & Readonly<{ day: IsoDate }>;
+
+export type WeekTotals = Readonly<{
+  /** The seven days from Monday, in order. */
+  days: readonly DayTotals[];
+  total: PlanTotals;
+}>;
+
+function totalsOf(
+  items: readonly PlanItem[],
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+  prices: ReadonlyMap<string, Price> | undefined,
+): Result<PlanTotals, PlanError> {
+  const parts: NutrientAmounts[] = [];
+  const costs: Cost[] = [];
+  let currency: Currency | null = null;
+  let partialCost = false;
+  for (const item of items) {
+    const amounts = planItemNutrients(item, foods, recipes);
+    if (!amounts.ok) return amounts;
+    parts.push(amounts.value);
+    if (prices === undefined) continue;
+    const cost = planItemCost(item, foods, recipes, prices);
+    if (!cost.ok) return cost;
+    if (cost.value.missingPrice.length > 0) partialCost = true;
+    if (cost.value.cost === null) continue;
+    currency ??= cost.value.cost.money.currency;
+    if (cost.value.cost.money.currency !== currency) return err("currency-mismatch");
+    costs.push(cost.value.cost);
+  }
+  let cost: Cost | null = null;
+  if (currency !== null) {
+    const sum = sumCosts(costs, currency);
+    if (!sum.ok) return err(sum.error === "currency-mismatch" ? "currency-mismatch" : "out-of-range");
+    cost = sum.value;
+  }
+  return ok({ nutrients: sumNutrients(parts), cost, partialCost, items: items.length });
+}
+
+export function dayTotals(
+  items: readonly PlanItem[],
+  day: IsoDate,
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+  prices?: ReadonlyMap<string, Price>,
+): Result<DayTotals, PlanError> {
+  const totals = totalsOf(items.filter((i) => i.day === day), foods, recipes, prices);
+  return totals.ok ? ok({ ...totals.value, day }) : totals;
+}
+
+/** 0 on Mondays. 1970-01-01 (day number 0) was a Thursday. */
+function isMonday(day: IsoDate): boolean {
+  return (((toDayNumber(day) + 3) % 7) + 7) % 7 === 0;
+}
+
+export function weekTotals(
+  items: readonly PlanItem[],
+  startDay: IsoDate,
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+  prices?: ReadonlyMap<string, Price>,
+): Result<WeekTotals, PlanError> {
+  if (!isMonday(startDay)) return err("not-monday");
+  const days: DayTotals[] = [];
+  for (let i = 0; i < 7; i += 1) {
+    const totals = dayTotals(items, addDays(startDay, i), foods, recipes, prices);
+    if (!totals.ok) return totals;
+    days.push(totals.value);
+  }
+  const end = addDays(startDay, 6);
+  const total = totalsOf(items.filter((i) => i.day >= startDay && i.day <= end), foods, recipes, prices);
+  return total.ok ? ok({ days, total: total.value }) : total;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Targets
+// ---------------------------------------------------------------------------------------------
+
+export type NutrientTarget = Readonly<{ min?: number; max?: number }>;
+export type TargetStatus = "under" | "ok" | "over" | "unknown";
+
+export type TargetOptions = Readonly<{
+  /** Relative margin above `max` before a nutrient counts as over (0.05 = 5%). A parameter, not a physiological coefficient. */
+  tolerance: number;
+  /** Below this coverage the total is a poor lower bound: no verdict is given. */
+  minimumCoverage: number;
+}>;
+
+/**
+ * One verdict per nutrient that has a target. A poorly covered total is `unknown`, never `ok` or `over`:
+ * missing data would otherwise look like a good or bad day.
+ */
+export function compareToTargets(
+  totals: NutrientTotals,
+  targets: Partial<Record<NutrientKey, NutrientTarget>>,
+  options: TargetOptions,
+): Partial<Record<NutrientKey, TargetStatus>> {
+  const out: Partial<Record<NutrientKey, TargetStatus>> = {};
+  for (const key of NUTRIENT_KEYS) {
+    const target = targets[key];
+    if (target === undefined) continue;
+    const { total, coverage } = totals[key];
+    if (!(coverage >= options.minimumCoverage)) {
+      out[key] = "unknown";
+    } else if (target.min !== undefined && total < target.min) {
+      out[key] = "under";
+    } else if (target.max !== undefined && total > target.max * (1 + options.tolerance)) {
+      out[key] = "over";
+    } else {
+      out[key] = "ok";
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Operations: always return a new array, never change the input
+// ---------------------------------------------------------------------------------------------
+
+function copiesOf(
+  source: readonly PlanItem[],
+  newIds: readonly string[],
+  existing: readonly PlanItem[],
+  place: (item: PlanItem) => IsoDate,
+): Result<readonly PlanItem[], PlanError> {
+  if (newIds.length < source.length) return err("missing-ids");
+  const used = new Set(existing.map((i) => i.id));
+  const copies: PlanItem[] = [];
+  for (let i = 0; i < source.length; i += 1) {
+    const original = source[i];
+    const id = newIds[i];
+    if (original === undefined || id === undefined) return err("missing-ids");
+    if (blank(id)) return err("invalid-id");
+    if (used.has(id)) return err("duplicate-id");
+    used.add(id);
+    // A copy is a fresh intention: it is not locked even if the original is.
+    copies.push(Object.freeze({ id, day: place(original), slot: original.slot, ref: original.ref }));
+  }
+  return ok([...existing, ...copies]);
+}
+
+/** Copies the items of `from` onto `to`, in order, with the ids given. Items already on `to` stay. Copies are not locked. */
+export function copyDay(
+  items: readonly PlanItem[],
+  from: IsoDate,
+  to: IsoDate,
+  newIds: readonly string[],
+): Result<readonly PlanItem[], PlanError> {
+  if (from === to) return err("same-day");
+  return copiesOf(items.filter((i) => i.day === from), newIds, items, () => to);
+}
+
+export function moveItem(
+  items: readonly PlanItem[],
+  itemId: string,
+  toDay: IsoDate,
+  toSlot: string,
+): Result<readonly PlanItem[], PlanError> {
+  if (!isIsoDate(toDay)) return err("invalid-day");
+  if (blank(toSlot)) return err("invalid-slot");
+  const target = items.find((i) => i.id === itemId);
+  if (target === undefined) return err("unknown-item");
+  if (target.locked === true) return err("locked");
+  return ok(items.map((i) => (i === target ? Object.freeze({ ...i, day: toDay, slot: toSlot.trim() }) : i)));
+}
+
+/** Swaps two meals of the same day. If any involved item is locked nothing moves. */
+export function swapSlots(
+  items: readonly PlanItem[],
+  day: IsoDate,
+  slotA: string,
+  slotB: string,
+): Result<readonly PlanItem[], PlanError> {
+  if (blank(slotA) || blank(slotB)) return err("invalid-slot");
+  const involved = items.filter((i) => i.day === day && (i.slot === slotA || i.slot === slotB));
+  if (involved.some((i) => i.locked === true)) return err("locked");
+  return ok(items.map((i) => {
+    if (!involved.includes(i)) return i;
+    return Object.freeze({ ...i, slot: i.slot === slotA ? slotB : slotA });
+  }));
+}
+
+/** Removes the unlocked items of one day. */
+export function clearDay(items: readonly PlanItem[], day: IsoDate): readonly PlanItem[] {
+  return items.filter((i) => i.day !== day || i.locked === true);
+}
+
+/** Removes the unlocked items from `from` to `to`, both included. */
+export function clearRange(items: readonly PlanItem[], from: IsoDate, to: IsoDate): readonly PlanItem[] {
+  return items.filter((i) => i.day < from || i.day > to || i.locked === true);
+}
+
+/** Copies the week starting `fromMonday` onto the week starting `toMonday`, weekday by weekday. */
+export function repeatWeek(
+  items: readonly PlanItem[],
+  fromMonday: IsoDate,
+  toMonday: IsoDate,
+  newIds: readonly string[],
+): Result<readonly PlanItem[], PlanError> {
+  if (!isMonday(fromMonday) || !isMonday(toMonday)) return err("not-monday");
+  if (fromMonday === toMonday) return err("same-week");
+  const end = addDays(fromMonday, 6);
+  const offset = toDayNumber(toMonday) - toDayNumber(fromMonday);
+  return copiesOf(
+    items.filter((i) => i.day >= fromMonday && i.day <= end),
+    newIds,
+    items,
+    (item) => addDays(item.day, offset),
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bridge to the stock projection
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * One planned consumption per ingredient, ready for `projectFood` / `shoppingNeeds`.
+ * Id is `${item.id}:${foodId}`; `fulfilled` maps a plan item id to the real consumption movement that ate it.
+ * Fails (rather than silently dropping an entry) if a recipe is unknown.
+ */
+export function toPlannedConsumption(
+  items: readonly PlanItem[],
+  recipes: ReadonlyMap<string, Recipe>,
+  fulfilled: ReadonlyMap<string, string>,
+): Result<readonly PlannedConsumption[], PlanError> {
+  const out: PlannedConsumption[] = [];
+  for (const item of items) {
+    const by = fulfilled.get(item.id);
+    const fulfilment = by === undefined ? {} : { fulfilledBy: by };
+    const ref = item.ref;
+    if (ref.kind === "food") {
+      out.push({ id: `${item.id}:${ref.foodId}`, foodId: ref.foodId, day: item.day, quantity: ref.quantity, ...fulfilment });
+      continue;
+    }
+    const recipe = recipes.get(ref.recipeId);
+    if (recipe === undefined) return err("unknown-recipe");
+    const factor = ref.servings / recipe.servings;
+    for (const ingredient of recipe.ingredients) {
+      const quantity = scaleQuantity(ingredient.quantity, factor);
+      if (!quantity.ok) return err("out-of-range");
+      out.push({ id: `${item.id}:${ingredient.foodId}`, foodId: ingredient.foodId, day: item.day, quantity: quantity.value, ...fulfilment });
+    }
+  }
+  return ok(out);
+}
