@@ -632,3 +632,66 @@ export function toSavedSession(state: LiveState): Result<WorkoutSession, LiveErr
     counts,
   });
 }
+
+// ---------------------------------------------------------------------------------- reading a stored session back
+
+export type SessionError = Readonly<{ code: "invalid-session"; field: string; reason: string }>;
+
+const SET_OUTCOMES: readonly SetOutcome[] = ["done", "skipped", "partial", "not-done"];
+const SESSION_EPSILON_SECONDS = 1e-6;
+const gap = (a: number, b: number): number => (a > b ? a - b : b - a);
+
+/**
+ * Checks a session that comes back from storage (or a backup) against what `toSavedSession` guarantees, so a
+ * corrupted one is refused instead of poisoning the history: finite non-negative times, a finish that does not
+ * precede the start, pauses inside the session, durations that add up and counts that match the listed sets.
+ */
+export function createWorkoutSession(input: WorkoutSession): Result<WorkoutSession, SessionError> {
+  const bad = (field: string, reason: string): Result<WorkoutSession, SessionError> => err({ code: "invalid-session", field, reason });
+  if (input.id.length === 0) return bad("id", "empty");
+  const times: readonly (readonly [string, number])[] = [
+    ["startedAtMs", input.startedAtMs],
+    ["finishedAtMs", input.finishedAtMs],
+  ];
+  for (const [field, value] of times) if (!Number.isFinite(value) || value < 0) return bad(field, "not a valid instant");
+  if (input.finishedAtMs < input.startedAtMs) return bad("finishedAtMs", "before the start");
+  const durations: readonly (readonly [string, number])[] = [
+    ["activeSeconds", input.activeSeconds],
+    ["totalSeconds", input.totalSeconds],
+    ["pausedSeconds", input.pausedSeconds],
+    ["restSeconds", input.restSeconds],
+  ];
+  for (const [field, value] of durations) if (!Number.isFinite(value) || value < 0) return bad(field, "not a valid duration");
+  if (input.totalSeconds > LIVE_LIMITS.maxSeconds * 7) return bad("totalSeconds", "implausibly long");
+  if (gap(input.activeSeconds + input.pausedSeconds, input.totalSeconds) > SESSION_EPSILON_SECONDS) return bad("totalSeconds", "active plus paused time does not add up");
+  if (gap((input.finishedAtMs - input.startedAtMs) / 1000, input.totalSeconds) > SESSION_EPSILON_SECONDS && input.totalSeconds !== 0) return bad("totalSeconds", "does not match the start and finish");
+  if (input.restSeconds > input.activeSeconds + SESSION_EPSILON_SECONDS) return bad("restSeconds", "more than the active time");
+  let previousEnd = input.startedAtMs;
+  for (const [i, pause] of input.pauses.entries()) {
+    if (!Number.isFinite(pause.fromMs) || !Number.isFinite(pause.toMs) || pause.fromMs < previousEnd || pause.toMs < pause.fromMs || pause.toMs > input.finishedAtMs) return bad(`pauses.${i}`, "outside the session or out of order");
+    previousEnd = pause.toMs;
+  }
+  if (input.sets.length > LIVE_LIMITS.maxPhases) return bad("sets", "too many");
+  const counts = { done: 0, skipped: 0, partial: 0, notDone: 0 };
+  for (const [i, set] of input.sets.entries()) {
+    if (!SET_OUTCOMES.includes(set.outcome)) return bad(`sets.${i}.outcome`, "unknown outcome");
+    if (set.outcome === "done") counts.done++;
+    else if (set.outcome === "skipped") counts.skipped++;
+    else if (set.outcome === "partial") counts.partial++;
+    else counts.notDone++;
+    const r = set.result;
+    if (r !== undefined) {
+      const fields: readonly (readonly [string, number | undefined, number])[] = [
+        ["reps", r.reps, LIVE_LIMITS.maxReps],
+        ["loadKg", r.loadKg, LIVE_LIMITS.maxKg],
+        ["rir", r.rir, 10],
+        ["rpe", r.rpe, 10],
+        ["seconds", r.seconds, LIVE_LIMITS.maxSeconds],
+        ["rounds", r.rounds, LIVE_LIMITS.maxReps],
+      ];
+      for (const [name, value, max] of fields) if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > max)) return bad(`sets.${i}.result.${name}`, "out of range");
+    }
+  }
+  if (counts.done !== input.counts.done || counts.skipped !== input.counts.skipped || counts.partial !== input.counts.partial || counts.notDone !== input.counts.notDone) return bad("counts", "do not match the listed sets");
+  return ok(input);
+}

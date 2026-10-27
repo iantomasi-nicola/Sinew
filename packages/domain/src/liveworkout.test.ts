@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   apply,
+  createWorkoutSession,
   cuesFor,
   currentPhase,
   elapsedSeconds,
@@ -545,5 +546,42 @@ describe("properties", () => {
       }),
       { numRuns: 150 },
     );
+  });
+});
+
+describe("createWorkoutSession", () => {
+  const finishedSession = (): WorkoutSession => {
+    let s = begun("3x8 squat 60kg");
+    s = step(s, { type: "completeSet", reps: 8, loadKg: 60 }, T0 + sec(30));
+    s = step(s, { type: "finish" }, T0 + sec(60));
+    return sessionOf(s);
+  };
+  const changed = (patch: Partial<WorkoutSession>): WorkoutSession => ({ ...finishedSession(), ...patch });
+
+  it("accepts what toSavedSession produces, also after a JSON round trip", () => {
+    const session = finishedSession();
+    expect(createWorkoutSession(session).ok).toBe(true);
+    expect(createWorkoutSession(JSON.parse(JSON.stringify(session)) as WorkoutSession).ok).toBe(true);
+  });
+
+  it("refuses a finish before the start, negative durations and an empty id", () => {
+    const base = finishedSession();
+    expect(createWorkoutSession(changed({ finishedAtMs: base.startedAtMs - 1 })).ok).toBe(false);
+    expect(createWorkoutSession(changed({ activeSeconds: -1 })).ok).toBe(false);
+    expect(createWorkoutSession(changed({ id: "" })).ok).toBe(false);
+  });
+
+  it("refuses counts that do not match the sets and durations that do not add up", () => {
+    const base = finishedSession();
+    expect(createWorkoutSession(changed({ counts: { ...base.counts, done: base.counts.done + 1 } })).ok).toBe(false);
+    expect(createWorkoutSession(changed({ pausedSeconds: base.pausedSeconds + 5 })).ok).toBe(false);
+  });
+
+  it("refuses a result out of range", () => {
+    const base = finishedSession();
+    const first = base.sets[0];
+    if (first === undefined) throw new Error("no sets");
+    const broken = changed({ sets: [{ ...first, result: { reps: 1_000_000 } }, ...base.sets.slice(1)] });
+    expect(createWorkoutSession(broken)).toMatchObject({ ok: false, error: { code: "invalid-session" } });
   });
 });

@@ -63,4 +63,7 @@ export {
   WeighInDataSchema,
   weighInFromData,
   weighInToData,
+  WorkoutSessionDataSchema,
+  workoutSessionFromData,
+  workoutSessionToData,
 } from "./training-records";
