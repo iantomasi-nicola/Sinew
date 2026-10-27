@@ -8,6 +8,7 @@ const it = {
   "nav.today": "Oggi",
   "nav.styleGuide": "Stile",
   "nav.settings": "Impostazioni",
+  "nav.search": "Cerca",
 
   "today.title": "Oggi",
   "today.emptyTitle": "Ancora niente da mostrare",
@@ -68,6 +69,15 @@ const it = {
   "style.errorBody": "Il file non è stato letto. Nessun dato è stato modificato.",
   "style.errorAction": "Riprova",
 
+  "go.title": "Vai a…",
+  "go.placeholder": "Cerca una schermata o un'azione",
+  "go.hint": "Frecce per scegliere, Invio per aprire, Esc per tornare indietro.",
+  "go.empty": "Nessun risultato",
+  "go.screens": "Schermate",
+  "go.actions": "Azioni",
+  "go.setPalette": "Palette",
+  "go.setLanguage": "Lingua",
+  "go.open": "Cerca e vai (Ctrl+K)",
   "notFound.title": "Pagina non trovata",
   "notFound.back": "Torna a Oggi",
 } as const;
@@ -81,6 +91,7 @@ const en: Record<MessageKey, string> = {
   "nav.today": "Today",
   "nav.styleGuide": "Style",
   "nav.settings": "Settings",
+  "nav.search": "Search",
 
   "today.title": "Today",
   "today.emptyTitle": "Nothing to show yet",
@@ -141,6 +152,15 @@ const en: Record<MessageKey, string> = {
   "style.errorBody": "The file could not be read. Nothing was changed.",
   "style.errorAction": "Try again",
 
+  "go.title": "Go to…",
+  "go.placeholder": "Search a screen or an action",
+  "go.hint": "Arrow keys to choose, Enter to open, Esc to go back.",
+  "go.empty": "No results",
+  "go.screens": "Screens",
+  "go.actions": "Actions",
+  "go.setPalette": "Palette",
+  "go.setLanguage": "Language",
+  "go.open": "Search and go (Ctrl+K)",
   "notFound.title": "Page not found",
   "notFound.back": "Back to Today",
 };

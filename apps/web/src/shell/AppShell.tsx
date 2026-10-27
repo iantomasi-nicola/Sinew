@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from "react-router";
+import { useEffect } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useT } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
 import { Icon, type IconName } from "../icons/Icon";
@@ -13,11 +14,27 @@ interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/", label: "nav.today", icon: "today" },
   { to: "/style", label: "nav.styleGuide", icon: "style" },
+  { to: "/go", label: "nav.search", icon: "search" },
   { to: "/settings", label: "nav.settings", icon: "settings" },
 ];
 
 export function AppShell() {
   const t = useT();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  /** Ctrl/Cmd+K opens the search-and-go screen from anywhere. */
+  useEffect(() => {
+    function onKey(event: KeyboardEvent): void {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k" && pathname !== "/go") {
+        event.preventDefault();
+        void navigate("/go");
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate, pathname]);
+
   return (
     <div className={styles["shell"]}>
       <a className={styles["skip"]} href="#main">

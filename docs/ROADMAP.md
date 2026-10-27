@@ -73,5 +73,5 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 | R2 Dominio | **In corso** (sub-agente Opus, `packages/domain`, non ancora integrato) |
 | R3 Dati locali | **Fatto** (`packages/data`, 122 test, integrato il 27/10); da collaudare su Safari/iPad reale |
 | R4a Supabase server | **In corso** (sub-agente Opus, `supabase/`, non ancora integrato) |
-| R5 Design system e shell | **Parte 1 fatta e su staging** (token con 3 palette, 8 componenti, shell adattiva, impostazioni, style guide, e2e); restano componenti di dominio, command palette, icone definitive |
+| R5 Design system e shell | **Parte 1 fatta e su staging** (token con 3 palette, 8 componenti, shell adattiva, impostazioni, style guide, e2e); restano componenti di dominio (QuantityField, ProposalReview, grafici) e icone definitive; la ricerca Ctrl+K (`/go`) è fatta |
 | R4b, R6–R16 | Da fare |

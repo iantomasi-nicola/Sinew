@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { PALETTE_IDS } from "@sinew/tokens/palettes";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "./i18n/LocaleProvider";
 import { routes } from "./routes";
 import { SHOWN_ROLES } from "./routes/StyleGuide";
@@ -27,7 +27,7 @@ describe("navigation", () => {
     renderAt("/");
     const nav = screen.getByRole("navigation", { name: "Navigazione principale" });
     const links = nav.querySelectorAll("a");
-    expect([...links].map((a) => a.getAttribute("href"))).toEqual(["/", "/style", "/settings"]);
+    expect([...links].map((a) => a.getAttribute("href"))).toEqual(["/", "/style", "/go", "/settings"]);
     expect(nav.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/");
     await userEvent.click(screen.getByRole("link", { name: "Impostazioni" }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Impostazioni");
@@ -75,6 +75,42 @@ describe("language", () => {
       </PaletteProvider>,
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today");
+  });
+});
+
+describe("search and go", () => {
+  it("Ctrl+K opens it from anywhere and Esc returns with the real history", async () => {
+    const router = renderAt("/style");
+    await userEvent.keyboard("{Control>}k{/Control}");
+    expect(router.state.location.pathname).toBe("/go");
+    expect(document.activeElement?.getAttribute("role")).toBe("combobox");
+    await userEvent.keyboard("{Escape}");
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/style"));
+  });
+
+  it("filters, moves with the arrows and runs the highlighted command with Enter", async () => {
+    const router = renderAt("/go");
+    await userEvent.type(screen.getByRole("combobox"), "impost");
+    const options = screen.getAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual(["Impostazioni"]);
+    await userEvent.keyboard("{Enter}");
+    expect(router.state.location.pathname).toBe("/settings");
+  });
+
+  it("switching the palette from the keyboard applies it and goes back", async () => {
+    const router = renderAt("/style");
+    await router.navigate("/go");
+    await userEvent.type(await screen.findByRole("combobox"), "minimal");
+    await userEvent.keyboard("{Enter}");
+    expect(document.documentElement.dataset["palette"]).toBe("minimal");
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/style"));
+  });
+
+  it("says so when nothing matches", async () => {
+    renderAt("/go");
+    await userEvent.type(screen.getByRole("combobox"), "zzzz");
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    expect(screen.getByText("Nessun risultato")).toBeTruthy();
   });
 });
 

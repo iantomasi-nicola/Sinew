@@ -33,7 +33,7 @@ Vedi `scripts/claims.sh --fetch` (fonte di verità). Al momento: r2-domain e r4-
 2. **Motore di sync lato client = R4b** (`packages/sync`): promuovere il simulatore di `spikes/r1-sync` a suite di test e implementare `SyncAdapter` contro `packages/data` e le funzioni SQL (SNW-240). Dopo R3 e R4a (è R4b nella roadmap). Modello: Opus per il protocollo.
 3. **R6 Foods & Recipes** (alimenti, barcode/Open Food Facts, etichetta AI, ricette): dopo R2/R3. Primo slice utile: archivio alimenti con creazione senza perdere la bozza.
 4. **R7 Pantry & Shopping** (ledger), **R8 Meal Plan**, **R9 Check-in & Energy** (usa `packages/science`; prima validare SNW-249), poi R10–R16.
-5. **R5 restante**: componenti di dominio (QuantityField, ProposalReview, grafici), command palette su desktop, icone definitive (SNW-246), reazione dell'utente allo style guide.
+5. **R5 restante**: componenti di dominio (QuantityField, ProposalReview, grafici), icone definitive (SNW-246), reazione dell'utente allo style guide.
 6. **Infrastruttura**: protezione di `main` (ruleset, serve il merge via PR), Lighthouse PWA in CI, aggiornare le azioni Node 20 → 24, migrazioni Supabase in CI (solo dopo conferma dell'utente).
 
 ## Da chiedere/dire all'utente

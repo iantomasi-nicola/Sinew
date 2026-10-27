@@ -1,0 +1,27 @@
+@layer components {
+  .list {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .group {
+    margin: var(--space-3) 0 var(--space-1);
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-s);
+    color: var(--color-on-surface);
+    cursor: pointer;
+  }
+  .active {
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+  }
+}

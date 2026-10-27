@@ -101,3 +101,30 @@ test("choices in Settings are separated and wrap instead of touching or overflow
     }
   }
 });
+
+test("Ctrl+K opens search-and-go, filters, runs a command with Enter and Esc goes back", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/style");
+  await expect(page.getByRole("heading", { level: 1, name: "Stile" })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await expect(page).toHaveURL("/go");
+  await expect(page.getByRole("combobox")).toBeFocused();
+  await page.keyboard.type("foresta");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("html")).toHaveAttribute("data-palette", "forest");
+  await expect(page).toHaveURL("/style");
+  await expect(page.getByRole("heading", { level: 1, name: "Stile" })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await expect(page).toHaveURL("/go");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL("/style");
+  expect(errors).toEqual([]);
+});
+
+test("the Search button in the navigation reaches the same screen without a keyboard", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("navigation").getByRole("link", { name: "Cerca" }).click();
+  await expect(page).toHaveURL("/go");
+  await expect(page.getByRole("heading", { level: 1, name: "Vai a…" })).toBeVisible();
+});

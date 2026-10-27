@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 import { AppShell } from "./shell/AppShell";
+import { Go } from "./routes/Go";
 import { NotFound } from "./routes/NotFound";
 import { Settings } from "./routes/Settings";
 import { StyleGuide } from "./routes/StyleGuide";
@@ -12,6 +13,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: "/", element: <Today /> },
       { path: "/style", element: <StyleGuide /> },
+      { path: "/go", element: <Go /> },
       { path: "/settings", element: <Settings /> },
       { path: "*", element: <NotFound /> },
     ],
