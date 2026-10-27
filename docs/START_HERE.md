@@ -19,14 +19,14 @@
 6. Verifica che la repo sia sana: `pnpm install && pnpm check` (lint, typecheck, test, build, peso, e2e nel browser; ~2 minuti). Se è rosso **prima** di aver toccato nulla, la prima cosa da fare è sistemare quello.
 
 ## 3. Scegli il compito (in quest'ordine)
-1. **Se l'utente ha indicato un compito, quello.**
+1. **Se l'utente ha indicato un compito, quello.** (Le dipendenze si leggono in `docs/ROADMAP.md`; R4a, il server, non dipende da R3, mentre R4b, il client di sync, sì.)
 2. **Lavoro lasciato a metà**: prenotazioni `in-progress`/`review` con `updated` vecchio o `abandoned` in `scripts/claims.sh`, e risultati di sub-agenti non ancora integrati (vedi handoff). Riprendi da lì solo se il proprietario è chiaramente fermo e l'utente lo conferma; altrimenti non toccarlo.
 3. **Prossima milestone libera sul percorso critico** di `docs/ROADMAP.md` con le dipendenze soddisfatte e nessuna prenotazione sui suoi path. L'elenco ordinato dei prossimi compiti è in `docs/AGENT_HANDOFF.md`.
 4. Voci del backlog `docs/LEGACY_MAP.csv` con milestone vicina.
 Non iniziare mai un compito **bloccato** (dipendenza non fatta, prerequisito dell'utente mancante): dillo e scegli il successivo.
 
 ## 4. Prenota, lavora, chiudi
-1. **Prenota**: crea `docs/claims/<id>.md` (formato in `docs/claims/README.md`), committa e **pusha subito** sul tuo ramo. Ramo: `ai/<ruolo>/<compito>` (se la sessione ti assegna un ramo, usa quello). **Mai force-push, mai riscrivere la storia.**
+1. **Prenota**: crea `docs/claims/<id>.md` (formato in `docs/claims/README.md`), committa e **pusha subito** sul tuo ramo. Ramo: `ai/<ruolo>/<compito>`; **se la sessione ti assegna un ramo (es. `claude/…`), usa quello**: l'assegnazione prevale sulla convenzione. **Mai force-push, mai riscrivere la storia.**
 2. **Lavora** con le regole di `CLAUDE.md`: TypeScript strict, dominio puro, ogni dato che entra passa da Zod, un bug = prima un test che lo riproduce, nessun codice morto né TODO senza voce di backlog, CSS Modules con token, nessun segreto o dato personale. Commit piccoli, Conventional Commits in inglese, push frequenti.
 3. **Delega** quello che conviene a sub-agenti (worktree isolati, nessun push, report in italiano): vedi `docs/MODEL_ROUTING.md`. **Rileggi sempre il loro diff e rilancia i controlli** prima di integrare.
 4. **Verifica davvero**: `pnpm check` verde; per la UI guardala nel browser a 390/820/1440 px (Playwright è già nel repo: `tools/e2e`); per i numeri scientifici, test a doppio calcolo.

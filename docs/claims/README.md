@@ -12,6 +12,7 @@ status: claimed | in-progress | review | done | abandoned
 updated: 2026-10-27
 notes: cosa è fatto, cosa manca, come riprendere
 ```
+`branch` è il ramo **remoto** dove sta il lavoro; se il lavoro esiste solo in una copia locale non ancora pushata (es. worktree di un sub-agente in una sessione cloud), scrivi `branch: <nome> (SOLO LOCALE, non pushato)` e **pushalo appena possibile**: finché non è sul remoto, per gli altri non esiste e può andare perso.
 `paths` elenca cartelle/pacchetti che **solo tu** modifichi finché il compito è aperto.
 
 ## Regole

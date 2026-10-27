@@ -20,7 +20,7 @@
 | `packages/domain` | Dominio puro (oggi solo `Provenance`) | **R2 in corso** (Opus) |
 | `packages/science` | Formule SCI-EN/BC/TR con doppio calcolo | integrato (53 test); soglie input da validare SNW-249 |
 | `packages/data` | Dati locali IndexedDB, outbox, quarantena, backup | **R3 in corso** (Sonnet High), non ancora nel ramo |
-| `supabase/` | Schema, `push_records`, RLS, test su Postgres reale | **R4 server in corso** (Opus), non ancora nel ramo |
+| `supabase/` | Schema, `push_records`, RLS, test su Postgres reale | **R4a (server) in corso** (Opus), non ancora nel ramo |
 | `tools/boundaries` | Test che provano il lint dei confini tra pacchetti | fatto |
 | `tools/e2e` | Test Playwright su 390/820/1440 px | 24 test |
 | `spikes/r1-sync` | Simulatore di sincronizzazione (modello eseguibile di ADR 0002) | da promuovere a suite di R4 (SNW-240) |
@@ -29,8 +29,8 @@
 Vedi `scripts/claims.sh --fetch` (fonte di verità). Al momento: r2-domain, r3-data, r4-supabase-server (sub-agenti **in worktree locali della sessione cloud, non pushati**: se quella sessione è finita senza integrarli, sono persi e vanno rifatti) e web-shell-r5 (orchestratore).
 
 ## Prossimi compiti (in ordine, rispettando le dipendenze di `docs/ROADMAP.md`)
-1. **Integrare** i risultati di R2/R3/R4-server (rileggere il diff, `git cherry-pick`, lockfile, `pnpm check`). Poi aggiornare le prenotazioni.
-2. **Motore di sync lato client** (`packages/sync`): promuovere il simulatore di `spikes/r1-sync` a suite di test e implementare `SyncAdapter` contro `packages/data` e le funzioni SQL (SNW-240). Dopo R3 e R4-server. Modello: Opus per il protocollo.
+1. **Integrare** i risultati di R2/R3/R4a (rileggere il diff, `git cherry-pick`, lockfile, `pnpm check`). Poi aggiornare le prenotazioni.
+2. **Motore di sync lato client = R4b** (`packages/sync`): promuovere il simulatore di `spikes/r1-sync` a suite di test e implementare `SyncAdapter` contro `packages/data` e le funzioni SQL (SNW-240). Dopo R3 e R4a (è R4b nella roadmap). Modello: Opus per il protocollo.
 3. **R6 Foods & Recipes** (alimenti, barcode/Open Food Facts, etichetta AI, ricette): dopo R2/R3. Primo slice utile: archivio alimenti con creazione senza perdere la bozza.
 4. **R7 Pantry & Shopping** (ledger), **R8 Meal Plan**, **R9 Check-in & Energy** (usa `packages/science`; prima validare SNW-249), poi R10–R16.
 5. **R5 restante**: componenti di dominio (QuantityField, ProposalReview, grafici), command palette su desktop, icone definitive (SNW-246), reazione dell'utente allo style guide.

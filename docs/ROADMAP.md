@@ -1,6 +1,6 @@
 # ROADMAP — Sinew
 
-Stato a 27/10/2026: **nessuna milestone iniziata**. Tutto parte da "non iniziato": lo stato dichiarato nel vecchio Engine è solo evidenza. Taglie: S ≤ ½ g · M ≈ 1–2 g · L ≈ 3–5 g · XL > 1 sett. (lavoro agente + revisione; non sono date). Una release per milestone (staging libero, produzione con conferma). Eventi che condizionano i tempi: **Sottozero** (fine novembre 2026), **Stramilano** (marzo 2027).
+Lo **stato corrente** di ogni milestone è nella tabella in fondo («Stato corrente»), aggiornata a ogni avanzamento; lo stato dichiarato nel vecchio Engine è solo evidenza. Taglie: S ≤ ½ g · M ≈ 1–2 g · L ≈ 3–5 g · XL > 1 sett. (lavoro agente + revisione; non sono date). Una release per milestone (staging libero, produzione con conferma). Eventi che condizionano i tempi: **Sottozero** (fine novembre 2026), **Stramilano** (marzo 2027).
 
 Ogni milestone ha uno stato: `Da fare` · `In corso` · `In verifica` · `Su staging (in attesa di collaudo)` · `Pubblicata` · `Approvata`.
 
@@ -28,12 +28,13 @@ Taglie: S ≤ ½ g · M ≈ 1–2 g · L ≈ 3–5 g · XL > 1 sett. (di lavoro 
 | R1 | **Spike sync** (confronto `docs/ARCHITECTURE.md` §2.3) + decisione scritta (ADR) | R0 | S | Simulatore di convergenza verde con l'opzione scelta |
 | R2 | Dominio: unità/soldi/ledger/provenienza + property test | R0 | L | Invarianti dimostrate; zero dipendenze |
 | R3 | Dati locali + schemi + backup/ripristino/esporta | R2 | M | Round-trip identico; ripristino malformato = quarantena, mai pagina bianca |
-| R4 | Supabase: schema, RLS, `push_records`, auth, sync engine | R1,R3 | XL | Convergenza multi-client; RLS due utenti; primo accesso sicuro |
+| R4a | Supabase **server**: schema, RLS, `push_records`/`pull_records`, test su Postgres reale | R1 | L | RLS con due utenti; ordine dei cursori sotto concorrenza; stessa semantica del simulatore |
+| R4b | **Client** di sync (`packages/sync`, `SyncAdapter`) + auth + primo accesso; il simulatore di R1 diventa la suite | R3, R4a | XL | Convergenza multi-client; primo accesso sicuro |
 | R5 | Design system v1 + shell + navigazione a URL | R0 | XL | Token testati; 3 layout; Indietro corretto per costruzione; **reazione dell'utente allo style guide su staging prima delle schermate di dominio** |
 | R6 | Foods & Recipes (+ OFF, barcode, AI etichetta/stima/prezzo) | R3,R5 | XL | Flussi di creazione senza perdere la bozza; prezzo AI con provenienza |
 | R7 | Pantry & Shopping (motore a ledger) | R2,R6 | L | Scenario 7 giorni verde, anche offline e sync |
 | R8 | Meal Plan (giorno + settimana desktop) | R6,R7 | XL | Drag/tastiera/undo; budget INP; costi |
-| R9 | Check-in & Energy + intervals.icu minimo | R3,R5 | XL | Test numerici indipendenti; niente doppio conteggio; "come è calcolato" |
+| R9 | Check-in & Energy + intervals.icu minimo | R3,R5,R-SCI | XL | Test numerici indipendenti; niente doppio conteggio; "come è calcolato" |
 | R10 | S400: BLE + dati grezzi + equazione sperimentale + condivisione | R9 | L | Vettori di test da ricostruire (vecchio `BIA_PROPOSAL.md` §5, da rileggere); formula scelta in R-SCI con fonti |
 | R11 | Workout Live | R5 | XL | Macchina a stati; salvataggio/terminazione testati; volumi separati |
 | R12 | Migrazione dal vecchio Engine | R3,R6–R9 | L | Dry-run con parità; idempotenza |
@@ -68,5 +69,9 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 |---|---|
 | R0 Foundation | Su staging (in attesa di collaudo) — monorepo, CI verde, lint dei confini, PWA, budget, deploy: https://staging.sinew-bsh.pages.dev (27/10). Mancano: protezione di `main`, Lighthouse PWA in CI |
 | R-SCI Revisione scientifica | In verifica — prima passata completata il 27/10: registro in `docs/SCIENTIFIC_METHODS.md` (14 voci, nessuna attiva); voci in sospeso elencate lì |
-| R1 Spike sync | In verifica — simulatore e property test in `spikes/r1-sync` (verdi su 50 000 scenari), decisione in ADR 0002 (layer sottile, lock per utente). Fatto senza R0: monorepo e CI arrivano con R0 |
-| R2–R16 | Da fare |
+| R1 Spike sync | In verifica — simulatore e property test in `spikes/r1-sync` (verdi su 50 000 scenari), decisione in ADR 0002 (layer sottile, lock per utente). Fatto prima di R0 perché è puro codice e non ne dipende (lo spike sta in `spikes/r1-sync`, ora dentro il monorepo creato da R0) |
+| R2 Dominio | **In corso** (sub-agente Opus, `packages/domain`, non ancora integrato) |
+| R3 Dati locali | **In corso** (sub-agente Sonnet High, `packages/data`, non ancora integrato) |
+| R4a Supabase server | **In corso** (sub-agente Opus, `supabase/`, non ancora integrato) |
+| R5 Design system e shell | **Parte 1 fatta e su staging** (token con 3 palette, 8 componenti, shell adattiva, impostazioni, style guide, e2e); restano componenti di dominio, command palette, icone definitive |
+| R4b, R6–R16 | Da fare |
