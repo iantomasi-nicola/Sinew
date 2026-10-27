@@ -58,6 +58,16 @@ describe("HLC", () => {
     );
   });
 
+  it("rolls over to the next millisecond when the counter is exhausted", () => {
+    const clock = new HlcClock("a");
+    clock.observe({ wall: 1_700_000_000_000, counter: 999_999, node: "b" }, 1_700_000_000_000);
+    const stamp = clock.tick(1_700_000_000_000);
+    expect(compareHlc(stamp, { wall: 1_700_000_000_000, counter: 999_999, node: "b" })).toBeGreaterThan(0);
+    expect(() => encodeHlc(stamp)).not.toThrow();
+    const again = clock.tick(1_700_000_000_000);
+    expect(compareHlc(again, stamp)).toBeGreaterThan(0);
+  });
+
   it("refuses values that would break the text order", () => {
     expect(() => encodeHlc({ wall: -1, counter: 0, node: "a" })).toThrow(RangeError);
     expect(() => encodeHlc({ wall: 0, counter: 1_000_000, node: "a" })).toThrow(RangeError);

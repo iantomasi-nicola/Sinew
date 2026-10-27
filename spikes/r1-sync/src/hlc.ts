@@ -84,8 +84,8 @@ export class HlcClock {
     this.last = { wall: floor.wall, counter: floor.counter, node: this.node };
   }
 
+  /** A full counter rolls over to the next millisecond, which keeps the order strict. */
   private checked(h: Hlc): Hlc {
-    if (h.counter > MAX_COUNTER) throw new RangeError("HLC counter overflow");
-    return h;
+    return h.counter > MAX_COUNTER ? { wall: h.wall + 1, counter: 0, node: h.node } : h;
   }
 }
