@@ -117,6 +117,7 @@ test("Ctrl+K opens search-and-go, filters, runs a command with Enter and Esc goe
   await expect(page.getByRole("heading", { level: 1, name: "Stile" })).toBeVisible();
   await page.keyboard.press("Control+k");
   await expect(page).toHaveURL("/go");
+  await expect(page.getByRole("combobox")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL("/style");
   expect(errors).toEqual([]);
