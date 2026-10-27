@@ -28,3 +28,15 @@ export type {
   Snapshot,
   WriteOutcome,
 } from "./store";
+export {
+  DOMAIN_COLLECTION_SCHEMAS,
+  FoodDataSchema,
+  foodFromData,
+  foodToData,
+  movementFromData,
+  movementToData,
+  PlannedConsumptionDataSchema,
+  plannedFromData,
+  plannedToData,
+  StockMovementDataSchema,
+} from "./domain-records";

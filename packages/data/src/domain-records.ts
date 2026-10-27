@@ -1,0 +1,217 @@
+import { z } from "zod";
+import {
+  createFood,
+  createMoney,
+  createQuantity,
+  err,
+  FOOD_SOURCES,
+  isCurrency,
+  isIsoDate,
+  ok,
+  type Food,
+  type Money,
+  type PlannedConsumption,
+  type Quantity,
+  type Result,
+  type StockMovement,
+  type Unit,
+} from "@sinew/domain";
+import type { Json } from "./json";
+import { describeIssues, type CollectionSchemas } from "./record";
+
+/**
+ * The bridge between the `data` JSON of a synced record and the domain types.
+ * Reading always goes through the domain factories, so hostile or old JSON can
+ * never become an invalid domain value; it becomes an error that fits one line.
+ * Writing emits only the fields this version knows. Fields written by a newer
+ * app version are ignored on read (the stored original is untouched, see
+ * `CollectionSchemas`).
+ */
+
+/** Same spelling rule as the record key: one lowercase form per id. */
+const IdSchema = z.uuid().regex(/^[0-9a-f-]+$/);
+const QuantityDataSchema = z.object({ amount: z.number(), unit: z.string() });
+const MoneyDataSchema = z.object({ minor: z.number(), currency: z.string() });
+
+type QuantityData = z.infer<typeof QuantityDataSchema>;
+type MoneyData = z.infer<typeof MoneyDataSchema>;
+
+const fail = (path: string, reason: string): Result<never, string> => err(`${path}: ${reason}`);
+
+function parseWith<T>(schema: z.ZodType<T>, input: unknown): Result<T, string> {
+  const parsed = schema.safeParse(input);
+  return parsed.success ? ok(parsed.data) : err(describeIssues(parsed.error));
+}
+
+function quantityFrom(path: string, raw: QuantityData): Result<Quantity, string> {
+  // `createQuantity` rejects any unit that is not a real one, so the cast never lets a bad unit through.
+  const made = createQuantity(raw.amount, raw.unit as Unit);
+  return made.ok ? made : fail(path, made.error);
+}
+
+function moneyFrom(path: string, raw: MoneyData): Result<Money, string> {
+  if (!isCurrency(raw.currency)) return fail(path, "invalid-currency");
+  const made = createMoney(raw.minor, raw.currency);
+  return made.ok ? made : fail(path, made.error);
+}
+
+const quantityTo = (q: Quantity): Json => ({ amount: q.amount, unit: q.unit });
+const moneyTo = (m: Money): Json => ({ minor: m.minor, currency: m.currency });
+
+function dayFrom(raw: string): Result<StockMovement["day"], string> {
+  return isIsoDate(raw) ? ok(raw) : fail("day", "not a real calendar date (YYYY-MM-DD)");
+}
+
+// ---------------------------------------------------------------- foods
+
+export const FoodDataSchema = z.object({
+  id: IdSchema,
+  name: z.string(),
+  brand: z.string().nullish(),
+  basis: z.enum(["g", "ml"]),
+  per100: z.record(z.string(), z.number().nullable()),
+  barcode: z.string().nullish(),
+  source: z.enum(FOOD_SOURCES),
+  confirmed: z.boolean().optional(),
+  pieceSize: QuantityDataSchema.nullish(),
+  packSize: QuantityDataSchema.nullish(),
+});
+
+export function foodToData(food: Food): Json {
+  return {
+    id: food.id,
+    name: food.name,
+    brand: food.brand,
+    basis: food.basis,
+    per100: { ...food.per100 },
+    barcode: food.barcode,
+    source: food.source,
+    confirmed: food.confirmed,
+    pieceSize: food.pieceSize === null ? null : quantityTo(food.pieceSize),
+    packSize: food.packSize === null ? null : quantityTo(food.packSize),
+  };
+}
+
+export function foodFromData(data: unknown): Result<Food, string> {
+  const parsed = parseWith(FoodDataSchema, data);
+  if (!parsed.ok) return parsed;
+  const raw = parsed.value;
+  let pieceSize: Quantity | null = null;
+  if (raw.pieceSize !== null && raw.pieceSize !== undefined) {
+    const q = quantityFrom("pieceSize", raw.pieceSize);
+    if (!q.ok) return q;
+    pieceSize = q.value;
+  }
+  let packSize: Quantity | null = null;
+  if (raw.packSize !== null && raw.packSize !== undefined) {
+    const q = quantityFrom("packSize", raw.packSize);
+    if (!q.ok) return q;
+    packSize = q.value;
+  }
+  const made = createFood({
+    id: raw.id,
+    name: raw.name,
+    brand: raw.brand ?? null,
+    basis: raw.basis,
+    per100: raw.per100,
+    barcode: raw.barcode ?? null,
+    source: raw.source,
+    ...(raw.confirmed === undefined ? {} : { confirmed: raw.confirmed }),
+    pieceSize,
+    packSize,
+  });
+  return made.ok ? made : fail("food", made.error);
+}
+
+// ---------------------------------------------------------------- stock movements
+
+const MovementBaseShape = { id: IdSchema, foodId: IdSchema, day: z.string() };
+
+export const StockMovementDataSchema = z.discriminatedUnion("kind", [
+  z.object({
+    ...MovementBaseShape,
+    kind: z.enum(["purchase", "consumption", "correction-add", "correction-remove", "waste"]),
+    quantity: QuantityDataSchema,
+    paid: MoneyDataSchema.optional(),
+  }),
+  z.object({ ...MovementBaseShape, kind: z.literal("reversal"), reverses: IdSchema }),
+]);
+
+export function movementToData(movement: StockMovement): Json {
+  const base = { id: movement.id, foodId: movement.foodId, day: movement.day };
+  if (movement.kind === "reversal") return { ...base, kind: "reversal", reverses: movement.reverses };
+  return {
+    ...base,
+    kind: movement.kind,
+    quantity: quantityTo(movement.quantity),
+    ...(movement.paid === undefined ? {} : { paid: moneyTo(movement.paid) }),
+  };
+}
+
+export function movementFromData(data: unknown): Result<StockMovement, string> {
+  const parsed = parseWith(StockMovementDataSchema, data);
+  if (!parsed.ok) return parsed;
+  const raw = parsed.value;
+  const day = dayFrom(raw.day);
+  if (!day.ok) return day;
+  const base = { id: raw.id, foodId: raw.foodId, day: day.value };
+  if (raw.kind === "reversal") {
+    return raw.reverses === raw.id ? fail("reverses", "a movement cannot reverse itself") : ok({ ...base, kind: "reversal", reverses: raw.reverses });
+  }
+  const quantity = quantityFrom("quantity", raw.quantity);
+  if (!quantity.ok) return quantity;
+  // The ledger refuses an empty movement as a whole; refuse it here so only this one record is set aside.
+  if (quantity.value.amount <= 0) return fail("quantity", "amount must be greater than 0");
+  if (raw.paid === undefined) return ok({ ...base, kind: raw.kind, quantity: quantity.value });
+  const paid = moneyFrom("paid", raw.paid);
+  return paid.ok ? ok({ ...base, kind: raw.kind, quantity: quantity.value, paid: paid.value }) : paid;
+}
+
+// ---------------------------------------------------------------- planned consumption
+
+export const PlannedConsumptionDataSchema = z.object({
+  id: IdSchema,
+  foodId: IdSchema,
+  day: z.string(),
+  quantity: QuantityDataSchema,
+  fulfilledBy: IdSchema.optional(),
+});
+
+export function plannedToData(planned: PlannedConsumption): Json {
+  return {
+    id: planned.id,
+    foodId: planned.foodId,
+    day: planned.day,
+    quantity: quantityTo(planned.quantity),
+    ...(planned.fulfilledBy === undefined ? {} : { fulfilledBy: planned.fulfilledBy }),
+  };
+}
+
+export function plannedFromData(data: unknown): Result<PlannedConsumption, string> {
+  const parsed = parseWith(PlannedConsumptionDataSchema, data);
+  if (!parsed.ok) return parsed;
+  const raw = parsed.value;
+  const day = dayFrom(raw.day);
+  if (!day.ok) return day;
+  const quantity = quantityFrom("quantity", raw.quantity);
+  if (!quantity.ok) return quantity;
+  const base = { id: raw.id, foodId: raw.foodId, day: day.value, quantity: quantity.value };
+  return ok(raw.fulfilledBy === undefined ? base : { ...base, fulfilledBy: raw.fulfilledBy });
+}
+
+// ---------------------------------------------------------------- collection schemas
+
+/** A schema that accepts exactly what `read` accepts, with its message, so the factory rules apply at the gate too. */
+function viaFactory(read: (data: unknown) => Result<unknown, string>): z.ZodType {
+  return z.unknown().superRefine((data, ctx) => {
+    const result = read(data);
+    if (!result.ok) ctx.addIssue({ code: "custom", message: result.error });
+  });
+}
+
+/** Ready for `validateRecord` and `DataContext.schemas`. */
+export const DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
+  foods: viaFactory(foodFromData),
+  stock_movements: viaFactory(movementFromData),
+  planned_consumption: viaFactory(plannedFromData),
+};

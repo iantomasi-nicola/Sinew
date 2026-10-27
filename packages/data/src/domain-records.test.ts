@@ -1,0 +1,479 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import {
+  createFood,
+  createMoney,
+  createQuantity,
+  fromDayNumber,
+  type Food,
+  type PlannedConsumption,
+  type StockMovement,
+  type Unit,
+} from "@sinew/domain";
+import { ingestRemote } from "./ingest";
+import {
+  DOMAIN_COLLECTION_SCHEMAS,
+  foodFromData,
+  foodToData,
+  movementFromData,
+  movementToData,
+  plannedFromData,
+  plannedToData,
+} from "./domain-records";
+import { createMemoryStore } from "./memory-store";
+import { validateRecord } from "./record";
+import { makeContext, stamp, uuid } from "./test-support/fixtures";
+
+const RUNS = { numRuns: 300 };
+const UNITS: readonly Unit[] = ["g", "kg", "ml", "l", "piece", "pack"];
+
+// ---------------------------------------------------------------- generators (synthetic data only)
+
+const nonNegative = (max: number) => fc.double({ min: 0, max, noNaN: true, noDefaultInfinity: true }).map((x) => (x === 0 ? 0 : x));
+const positive = fc.double({ min: 0.001, max: 1e6, noNaN: true, noDefaultInfinity: true });
+const nutrient = (max: number) => fc.option(nonNegative(max), { nil: null });
+
+const quantityArb = fc
+  .tuple(nonNegative(1e6), fc.constantFrom(...UNITS))
+  .map(([amount, unit]) => {
+    const made = createQuantity(amount, unit);
+    if (!made.ok) throw new Error(made.error);
+    return made.value;
+  });
+
+const positiveQuantityArb = fc
+  .tuple(positive, fc.constantFrom(...UNITS))
+  .map(([amount, unit]) => {
+    const made = createQuantity(amount, unit);
+    if (!made.ok) throw new Error(made.error);
+    return made.value;
+  });
+
+const dayArb = fc.integer({ min: -700_000, max: 800_000 }).map(fromDayNumber);
+
+const foodArb: fc.Arbitrary<Food> = fc
+  .record({
+    id: fc.uuid(),
+    name: fc.string({ minLength: 1, maxLength: 60 }).filter((s) => s.trim() !== ""),
+    brand: fc.option(fc.string({ minLength: 1, maxLength: 30 }).filter((s) => s.trim() !== ""), { nil: null }),
+    basis: fc.constantFrom("g" as const, "ml" as const),
+    kcal: nutrient(900),
+    protein: nutrient(33),
+    carbs: nutrient(33),
+    fat: nutrient(33),
+    fibre: nutrient(100),
+    sugars: nutrient(100),
+    saturated: nutrient(100),
+    salt: nutrient(100),
+    barcode: fc.option(fc.oneof(fc.stringMatching(/^[0-9]{8}$/), fc.stringMatching(/^[0-9]{13}$/)), { nil: null }),
+    source: fc.constantFrom("user" as const, "open-food-facts" as const, "label" as const, "ai-estimate" as const),
+    confirmed: fc.boolean(),
+    pieceAmount: fc.option(positive, { nil: null }),
+    packAmount: fc.option(positive, { nil: null }),
+    big: fc.boolean(),
+  })
+  .map((r) => {
+    const unit = (big: boolean): Unit => (r.basis === "g" ? (big ? "kg" : "g") : big ? "l" : "ml");
+    const size = (amount: number | null) => {
+      if (amount === null) return null;
+      const made = createQuantity(amount, unit(r.big));
+      return made.ok ? made.value : null;
+    };
+    const made = createFood({
+      id: r.id,
+      name: r.name,
+      brand: r.brand,
+      basis: r.basis,
+      per100: { kcal: r.kcal, protein: r.protein, carbs: r.carbs, fat: r.fat, fibre: r.fibre, sugars: r.sugars, saturated: r.saturated, salt: r.salt },
+      barcode: r.barcode,
+      source: r.source,
+      confirmed: r.confirmed,
+      pieceSize: size(r.pieceAmount),
+      packSize: size(r.packAmount),
+    });
+    if (!made.ok) throw new Error(`generator produced an invalid food: ${made.error}`);
+    return made.value;
+  });
+
+const moneyArb = fc
+  .tuple(fc.integer({ min: 0, max: 100_000_000 }), fc.constantFrom("EUR" as const, "USD" as const, "GBP" as const, "CHF" as const))
+  .map(([minor, currency]) => {
+    const made = createMoney(minor, currency);
+    if (!made.ok) throw new Error(made.error);
+    return made.value;
+  });
+
+const movementArb: fc.Arbitrary<StockMovement> = fc.oneof(
+  fc
+    .record({
+      id: fc.uuid(),
+      foodId: fc.uuid(),
+      day: dayArb,
+      kind: fc.constantFrom("purchase" as const, "consumption" as const, "correction-add" as const, "correction-remove" as const, "waste" as const),
+      quantity: positiveQuantityArb,
+      paid: fc.option(moneyArb, { nil: undefined }),
+    })
+    .map(({ paid, ...rest }): StockMovement => (paid === undefined ? rest : { ...rest, paid })),
+  fc
+    .tuple(fc.uuid(), fc.uuid(), dayArb, fc.uuid())
+    .filter(([id, , , reverses]) => id !== reverses)
+    .map(([id, foodId, day, reverses]): StockMovement => ({ id, foodId, day, kind: "reversal", reverses })),
+);
+
+const plannedArb: fc.Arbitrary<PlannedConsumption> = fc
+  .record({
+    id: fc.uuid(),
+    foodId: fc.uuid(),
+    day: dayArb,
+    quantity: quantityArb,
+    fulfilledBy: fc.option(fc.uuid(), { nil: undefined }),
+  })
+  .map(({ fulfilledBy, ...rest }): PlannedConsumption => (fulfilledBy === undefined ? rest : { ...rest, fulfilledBy }));
+
+/** What the network or a backup does to a value: text and back. */
+const viaWire = (value: unknown): unknown => JSON.parse(JSON.stringify(value)) as unknown;
+
+// ---------------------------------------------------------------- fixtures
+
+const FOOD_ID = uuid(0xa1);
+const OTHER_ID = uuid(0xb2);
+
+function validFoodData(): Record<string, unknown> {
+  return {
+    id: FOOD_ID,
+    name: "Rice",
+    brand: null,
+    basis: "g",
+    per100: { kcal: 360, protein: 7, carbs: 79, fat: 0.6, fibre: null, sugars: null, saturated: null, salt: null },
+    barcode: null,
+    source: "user",
+    confirmed: true,
+    pieceSize: null,
+    packSize: { amount: 1, unit: "kg" },
+  };
+}
+
+function validMovementData(): Record<string, unknown> {
+  return { id: FOOD_ID, foodId: OTHER_ID, day: "2026-03-01", kind: "purchase", quantity: { amount: 500, unit: "g" }, paid: { minor: 199, currency: "EUR" } };
+}
+
+function validPlannedData(): Record<string, unknown> {
+  return { id: FOOD_ID, foodId: OTHER_ID, day: "2026-03-01", quantity: { amount: 80, unit: "g" } };
+}
+
+function expectOneLine(result: { readonly ok: boolean; readonly error?: string }): void {
+  expect(result.ok).toBe(false);
+  expect(typeof result.error).toBe("string");
+  expect(result.error).not.toBe("");
+  expect(result.error).not.toContain("\n");
+}
+
+// ---------------------------------------------------------------- round trips
+
+describe("round trip through the domain factories", () => {
+  it("foods: fromData(toData(x)) equals x, also after a trip through JSON text", () => {
+    fc.assert(
+      fc.property(foodArb, (food) => {
+        expect(foodFromData(foodToData(food))).toEqual({ ok: true, value: food });
+        expect(foodFromData(viaWire(foodToData(food)))).toEqual({ ok: true, value: food });
+      }),
+      RUNS,
+    );
+  });
+
+  it("stock movements, every kind including reversals: fromData(toData(x)) equals x", () => {
+    fc.assert(
+      fc.property(movementArb, (movement) => {
+        expect(movementFromData(movementToData(movement))).toEqual({ ok: true, value: movement });
+        expect(movementFromData(viaWire(movementToData(movement)))).toEqual({ ok: true, value: movement });
+      }),
+      RUNS,
+    );
+  });
+
+  it("planned consumption, with and without fulfilledBy: fromData(toData(x)) equals x", () => {
+    fc.assert(
+      fc.property(plannedArb, (planned) => {
+        expect(plannedFromData(plannedToData(planned))).toEqual({ ok: true, value: planned });
+        expect(plannedFromData(viaWire(plannedToData(planned)))).toEqual({ ok: true, value: planned });
+      }),
+      RUNS,
+    );
+  });
+
+  it("every generated value passes the collection schema that validateRecord uses", () => {
+    const check = (collection: string, data: unknown): boolean =>
+      validateRecord({ collection, id: uuid(9), data, hlc: stamp(100), deleted: false }, DOMAIN_COLLECTION_SCHEMAS).ok;
+    fc.assert(
+      fc.property(foodArb, movementArb, plannedArb, (food, movement, planned) => {
+        expect(check("foods", foodToData(food))).toBe(true);
+        expect(check("stock_movements", movementToData(movement))).toBe(true);
+        expect(check("planned_consumption", plannedToData(planned))).toBe(true);
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("null stays null, 0 stays 0: unknown nutrients are not zero after the round trip", () => {
+    const made = createFood({ id: FOOD_ID, name: "Mystery bar", basis: "g", per100: { kcal: 400, protein: 0, salt: null }, source: "label" });
+    expect(made.ok).toBe(true);
+    if (!made.ok) return;
+    const data = viaWire(foodToData(made.value)) as { per100: Record<string, number | null> };
+    expect(data.per100["protein"]).toBe(0);
+    expect(data.per100["salt"]).toBeNull();
+    expect(data.per100["fibre"]).toBeNull();
+    const back = foodFromData(data);
+    expect(back.ok && back.value.per100.protein).toBe(0);
+    expect(back.ok && back.value.per100.salt).toBeNull();
+    expect(back.ok && back.value.per100.fibre).toBeNull();
+  });
+
+  it("a nutrient left out of the JSON reads as unknown, never as zero", () => {
+    const data = validFoodData();
+    data["per100"] = { kcal: 100 };
+    const back = foodFromData(data);
+    expect(back.ok && back.value.per100.protein).toBeNull();
+    expect(back.ok && back.value.per100.kcal).toBe(100);
+  });
+});
+
+// ---------------------------------------------------------------- newer versions
+
+describe("fields from a newer app version", () => {
+  it("are ignored on read, at every level, and never invented on write", () => {
+    const food = foodFromData(validFoodData());
+    const movement = movementFromData(validMovementData());
+    const planned = plannedFromData(validPlannedData());
+    if (!food.ok || !movement.ok || !planned.ok) throw new Error("fixtures must be valid");
+
+    const richFood = { ...validFoodData(), glycemicIndex: 55, packSize: { amount: 1, unit: "kg", note: "x" }, per100: { ...(validFoodData()["per100"] as object), iron: 3 } };
+    const richMovement = { ...validMovementData(), note: "market", quantity: { amount: 500, unit: "g", lot: "A1" }, paid: { minor: 199, currency: "EUR", vat: 4 } };
+    const richPlanned = { ...validPlannedData(), mealSlot: "lunch" };
+
+    expect(foodFromData(richFood)).toEqual(food);
+    expect(movementFromData(richMovement)).toEqual(movement);
+    expect(plannedFromData(richPlanned)).toEqual(planned);
+    expect(JSON.stringify(foodToData(food.value))).not.toContain("glycemicIndex");
+    expect(JSON.stringify(foodToData(food.value))).not.toContain("iron");
+    expect(JSON.stringify(movementToData(movement.value))).not.toContain("note");
+    expect(JSON.stringify(plannedToData(planned.value))).not.toContain("mealSlot");
+  });
+
+  it("also pass the collection schemas", () => {
+    const row = (collection: string, data: unknown) => ({ collection, id: uuid(3), data, hlc: stamp(100), deleted: false });
+    expect(validateRecord(row("foods", { ...validFoodData(), extra: 1 }), DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
+    expect(validateRecord(row("stock_movements", { ...validMovementData(), extra: 1 }), DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
+    expect(validateRecord(row("planned_consumption", { ...validPlannedData(), extra: 1 }), DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------- hostile input
+
+type Reader = (data: unknown) => { readonly ok: boolean; readonly error?: string };
+const readers: readonly (readonly [string, Reader, () => Record<string, unknown>])[] = [
+  ["foods", foodFromData, validFoodData],
+  ["stock_movements", movementFromData, validMovementData],
+  ["planned_consumption", plannedFromData, validPlannedData],
+];
+
+describe.each(readers)("%s: hostile or malformed data is an error, never a throw", (_name, read, valid) => {
+  it("accepts the valid fixture (so the failures below are about the change)", () => {
+    expect(read(valid()).ok).toBe(true);
+  });
+
+  it.each([null, undefined, 0, 1, "text", true, [], [valid()], {}])("rejects %j as the whole value", (input) => {
+    expectOneLine(read(input));
+  });
+
+  it("rejects uppercase and malformed uuids, and null ids", () => {
+    for (const field of ["id", "foodId"].filter((f) => f in valid())) {
+      expectOneLine(read({ ...valid(), [field]: FOOD_ID.toUpperCase() }));
+      expectOneLine(read({ ...valid(), [field]: "not-a-uuid" }));
+      expectOneLine(read({ ...valid(), [field]: null }));
+      expectOneLine(read({ ...valid(), [field]: undefined }));
+    }
+  });
+
+  it("never throws on arbitrary values", () => {
+    fc.assert(
+      fc.property(fc.anything(), (input) => {
+        const result = read(input);
+        expect(typeof result.ok).toBe("boolean");
+      }),
+      { numRuns: 500 },
+    );
+  });
+
+  it("never throws on JSON values with the right keys and the wrong content", () => {
+    const keys = Object.keys(valid());
+    fc.assert(
+      fc.property(fc.dictionary(fc.constantFrom(...keys), fc.jsonValue()), (input) => {
+        expect(typeof read(input).ok).toBe("boolean");
+      }),
+      { numRuns: 500 },
+    );
+  });
+});
+
+describe("quantities and days (movements and plan)", () => {
+  const withQuantity = (quantity: unknown) => ({ ...validMovementData(), quantity });
+  const plannedWith = (quantity: unknown) => ({ ...validPlannedData(), quantity });
+
+  it.each([
+    ["negative amount", { amount: -1, unit: "g" }],
+    ["NaN", { amount: Number.NaN, unit: "g" }],
+    ["Infinity", { amount: Number.POSITIVE_INFINITY, unit: "g" }],
+    ["unknown unit", { amount: 1, unit: "stone" }],
+    ["prototype key as unit", { amount: 1, unit: "constructor" }],
+    ["numeric unit", { amount: 1, unit: 3 }],
+    ["amount as text", { amount: "5", unit: "g" }],
+    ["null instead of an object", null],
+    ["missing unit", { amount: 1 }],
+  ])("rejects a quantity with %s", (_label, quantity) => {
+    expectOneLine(movementFromData(withQuantity(quantity)));
+    expectOneLine(plannedFromData(plannedWith(quantity)));
+  });
+
+  it("rejects an empty (zero) stock movement, but a zero plan is allowed", () => {
+    expectOneLine(movementFromData(withQuantity({ amount: 0, unit: "g" })));
+    expect(plannedFromData(plannedWith({ amount: 0, unit: "g" })).ok).toBe(true);
+  });
+
+  it.each(["2026-02-30", "2026-13-01", "2026-00-10", "2025-02-29", "2026-2-3", "20260301", "2026-03-01T00:00:00Z", "", " 2026-03-01"])("rejects the day %j", (day) => {
+    expectOneLine(movementFromData({ ...validMovementData(), day }));
+    expectOneLine(plannedFromData({ ...validPlannedData(), day }));
+  });
+
+  it("accepts a real leap day", () => {
+    expect(movementFromData({ ...validMovementData(), day: "2028-02-29" }).ok).toBe(true);
+  });
+
+  it("rejects a non-string day", () => {
+    expectOneLine(movementFromData({ ...validMovementData(), day: 20260301 }));
+    expectOneLine(plannedFromData({ ...validPlannedData(), day: null }));
+  });
+});
+
+describe("stock movements: kinds, money and reversals", () => {
+  it("rejects an unknown kind", () => {
+    expectOneLine(movementFromData({ ...validMovementData(), kind: "gift" }));
+    expectOneLine(movementFromData({ ...validMovementData(), kind: undefined }));
+  });
+
+  it.each([
+    ["negative minor units", { minor: -1, currency: "EUR" }],
+    ["fractional minor units", { minor: 1.5, currency: "EUR" }],
+    ["NaN", { minor: Number.NaN, currency: "EUR" }],
+    ["unknown currency", { minor: 100, currency: "XXX" }],
+    ["lowercase currency", { minor: 100, currency: "eur" }],
+    ["null instead of an object", null],
+  ])("rejects paid with %s", (_label, paid) => {
+    expectOneLine(movementFromData({ ...validMovementData(), paid }));
+  });
+
+  it("paid is optional and is not invented", () => {
+    const withoutPaid = { ...validMovementData(), paid: undefined };
+    const read = movementFromData(withoutPaid);
+    expect(read.ok).toBe(true);
+    expect(read.ok && "paid" in read.value).toBe(false);
+  });
+
+  it("a reversal needs a valid target and cannot reverse itself", () => {
+    const reversal = { id: uuid(5), foodId: OTHER_ID, day: "2026-03-02", kind: "reversal", reverses: uuid(0xc6) };
+    expect(movementFromData(reversal).ok).toBe(true);
+    expectOneLine(movementFromData({ ...reversal, reverses: undefined }));
+    expectOneLine(movementFromData({ ...reversal, reverses: null }));
+    expectOneLine(movementFromData({ ...reversal, reverses: uuid(0xc6).toUpperCase() }));
+    expectOneLine(movementFromData({ ...reversal, reverses: reversal.id }));
+  });
+
+  it("a non-reversal without quantity is an error", () => {
+    const rest = { ...validMovementData(), quantity: undefined };
+    expectOneLine(movementFromData(rest));
+  });
+});
+
+describe("planned consumption: fulfilledBy", () => {
+  it("is optional, must be a lowercase uuid when present", () => {
+    expect(plannedFromData({ ...validPlannedData(), fulfilledBy: uuid(0xd7) }).ok).toBe(true);
+    expectOneLine(plannedFromData({ ...validPlannedData(), fulfilledBy: uuid(0xd7).toUpperCase() }));
+    expectOneLine(plannedFromData({ ...validPlannedData(), fulfilledBy: 5 }));
+  });
+});
+
+describe("foods: factory rules reach the reader", () => {
+  it.each([
+    ["negative kcal", (d: Record<string, unknown>) => ({ ...d, per100: { kcal: -1 } })],
+    ["NaN nutrient", (d: Record<string, unknown>) => ({ ...d, per100: { kcal: Number.NaN } })],
+    ["Infinite nutrient", (d: Record<string, unknown>) => ({ ...d, per100: { kcal: Number.POSITIVE_INFINITY } })],
+    ["nutrient as text", (d: Record<string, unknown>) => ({ ...d, per100: { kcal: "100" } })],
+    ["per100 null", (d: Record<string, unknown>) => ({ ...d, per100: null })],
+    ["per100 missing", (d: Record<string, unknown>) => ({ ...d, per100: undefined })],
+    ["macros above 100 g", (d: Record<string, unknown>) => ({ ...d, per100: { protein: 60, carbs: 60 } })],
+    ["more than 900 kcal", (d: Record<string, unknown>) => ({ ...d, per100: { kcal: 901 } })],
+    ["empty name", (d: Record<string, unknown>) => ({ ...d, name: "   " })],
+    ["name as number", (d: Record<string, unknown>) => ({ ...d, name: 7 })],
+    ["unknown basis", (d: Record<string, unknown>) => ({ ...d, basis: "oz" })],
+    ["unknown source", (d: Record<string, unknown>) => ({ ...d, source: "rumour" })],
+    ["bad barcode", (d: Record<string, unknown>) => ({ ...d, barcode: "123" })],
+    ["pack size with the wrong dimension", (d: Record<string, unknown>) => ({ ...d, packSize: { amount: 1, unit: "l" } })],
+    ["pack size of zero", (d: Record<string, unknown>) => ({ ...d, packSize: { amount: 0, unit: "g" } })],
+    ["unknown unit in piece size", (d: Record<string, unknown>) => ({ ...d, pieceSize: { amount: 1, unit: "stone" } })],
+    ["negative piece size", (d: Record<string, unknown>) => ({ ...d, pieceSize: { amount: -5, unit: "g" } })],
+    ["pack size as a bare number", (d: Record<string, unknown>) => ({ ...d, packSize: 1000 })],
+    ["confirmed as text", (d: Record<string, unknown>) => ({ ...d, confirmed: "yes" })],
+  ])("rejects %s", (_label, mutate) => {
+    expectOneLine(foodFromData(mutate(validFoodData())));
+  });
+
+  it("accepts a food without optional fields (confirmed defaults like the factory)", () => {
+    const read = foodFromData({ id: FOOD_ID, name: "Salt", basis: "g", per100: {}, source: "ai-estimate" });
+    expect(read.ok && read.value.confirmed).toBe(false);
+    expect(read.ok && read.value.brand).toBeNull();
+    expect(read.ok && read.value.pieceSize).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------- integration with the data layer
+
+describe("integration with validateRecord and ingestRemote", () => {
+  const foodRow = (id: string, data: unknown, deleted = false) => ({ collection: "foods", id, data, hlc: stamp(100), deleted });
+
+  it("validateRecord refuses a foods record with per100.kcal = -1 and says why", () => {
+    const bad = { ...validFoodData(), per100: { kcal: -1 } };
+    const result = validateRecord(foodRow(uuid(10), bad), DOMAIN_COLLECTION_SCHEMAS);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.startsWith("data:")).toBe(true);
+    expect(result.error).toContain("invalid-nutrient");
+    expect(result.error).not.toContain("\n");
+  });
+
+  it("ingestRemote quarantines that record with its original payload and applies the valid ones", async () => {
+    const store = createMemoryStore();
+    const ctx = makeContext(store, { schemas: DOMAIN_COLLECTION_SCHEMAS });
+    const bad = foodRow(uuid(10), { ...validFoodData(), per100: { kcal: -1 } });
+    const good = foodRow(uuid(11), validFoodData());
+    const movement = { collection: "stock_movements", id: uuid(12), data: validMovementData(), hlc: stamp(100), deleted: false };
+    const badMovement = { collection: "stock_movements", id: uuid(13), data: { ...validMovementData(), day: "2026-02-30" }, hlc: stamp(100), deleted: false };
+
+    const summary = await ingestRemote(ctx, [bad, good, movement, badMovement], 4);
+    expect(summary).toEqual({ ok: true, value: { applied: 2, ignored: 0, quarantined: 2 } });
+    expect((await store.list("foods")).map((r) => r.id)).toEqual([uuid(11)]);
+
+    const entries = await store.listQuarantine();
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toMatchObject({ source: "remote", code: "invalid-record", payload: bad });
+    expect(entries[0]?.reason).toContain("invalid-nutrient");
+    expect(entries[1]?.reason).toContain("day");
+  });
+
+  it("a tombstone (data null) is not judged by the schema, and unknown collections are left alone", () => {
+    expect(validateRecord(foodRow(uuid(14), null, true), DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
+    expect(validateRecord({ collection: "weights", id: uuid(15), data: { kg: 70 }, hlc: stamp(100), deleted: false }, DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
+  });
+
+  it("the collection names are the ones RecordSchema accepts", () => {
+    expect(Object.keys(DOMAIN_COLLECTION_SCHEMAS).sort()).toEqual(["foods", "planned_consumption", "stock_movements"]);
+  });
+});
