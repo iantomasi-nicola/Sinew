@@ -4,8 +4,23 @@
   "version": "0.0.0",
   "description": "Sync client (ADR 0002): transport, corrected HLC clock, push/pull cycle and first-access linking over @sinew/data",
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" },
-  "dependencies": { "@sinew/data": "workspace:*", "@sinew/domain": "workspace:*", "zod": "4.6.7" },
-  "devDependencies": { "fake-indexeddb": "6.2.5", "fast-check": "4.10.2", "typescript": "5.9.3", "vitest": "5.0.4" }
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sinew/data": "workspace:*",
+    "@sinew/domain": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "2.117.3",
+    "fake-indexeddb": "6.2.5",
+    "fast-check": "4.10.2",
+    "typescript": "5.9.3",
+    "vitest": "5.0.4"
+  }
 }
