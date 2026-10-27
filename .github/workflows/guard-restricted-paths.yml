@@ -1,9 +1,9 @@
 name: Guard restricted paths
 
-# Secondary AIs (branches ai/codex/**) may not touch the files listed in .github/restricted-paths.txt.
+# Secondary AIs (branches ai/**) may not touch the files listed in .github/restricted-paths.txt.
 on:
   push:
-    branches: ["ai/codex/**"]
+    branches: ["ai/**"]
 
 permissions:
   contents: read

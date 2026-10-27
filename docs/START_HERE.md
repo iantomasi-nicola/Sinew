@@ -45,7 +45,7 @@ Non iniziare mai un compito **bloccato** (dipendenza non fatta, prerequisito del
 La lista aggiornata è in `docs/AGENT_HANDOFF.md` → «Da chiedere/dire all'utente». Non chiedere ciò che sta nella repo. Una domanda alla volta, con una raccomandazione.
 
 ## 7. Limiti e divieti
-- **Se non sei l'AI principale (es. Codex)**: i tuoi limiti sono in `docs/AI_BOUNDARIES.md` (file riservati, scienza, sync, sicurezza, pubblicazione) e sono controllati in CI sui rami `ai/codex/**`.
+- **Se non sei l'AI principale (qualunque altra AI o sessione)**: i tuoi limiti sono in `docs/AI_BOUNDARIES.md` (file riservati, scienza, sync, sicurezza, pubblicazione) e sono controllati in CI sui rami `ai/codex/**`.
 - **Vecchio Engine** (`iantomasi-nicola/engine`): solo lettura per recuperare conoscenza; non si modifica, non si pubblica, nessun codice si copia senza decisione.
 - **Segreti e dati personali**: mai in git, in chat, in log o nei test (backup reali, chiavi API, token, password, `service_role`). Le fixture sono sintetiche. Le chiavi dell'utente restano sul suo dispositivo.
 - **Produzione, migrazioni sui progetti Supabase reali, PR, merge su `main`**: solo su richiesta/conferma esplicita dell'utente.

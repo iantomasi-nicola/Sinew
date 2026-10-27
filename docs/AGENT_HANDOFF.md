@@ -10,7 +10,7 @@
 
 ## Altre AI e rami (verificato il 27/10 sera)
 - `claude/sinew-engine2-setup-0xhk4t` = **ramo di integrazione**, 46 commit avanti a `main`; `pnpm lint/typecheck/test` verdi (≈300 test).
-- `ai/codex/r1-sync-cursor-review` (Codex/«astra», 5 commit) e `ai/docs/model-routing-policy` (3 commit): partiti dalla `main` vecchia, **duplicano** scaffold, simulatore e politica dei modelli; unirli a mano dà 14 conflitti. **Non unirli per intero.** Valutazione e cosa recuperare: `docs/reviews/2026-10-27-valutazione-codex.md`.
+- **Codex non si usa più (decisione dell'utente, 27/10):** non verrà più avviato; i suoi rami restano solo come storico, non vanno aggiornati né uniti. `ai/codex/r1-sync-cursor-review` (Codex/«astra», 5 commit) e `ai/docs/model-routing-policy` (3 commit): partiti dalla `main` vecchia, **duplicano** scaffold, simulatore e politica dei modelli; unirli a mano dà 14 conflitti. **Non unirli per intero.** Valutazione e cosa recuperare: `docs/reviews/2026-10-27-valutazione-codex.md`.
 - Chi parte dalla `main` ferma rifà lavoro già fatto: leggi sempre il ramo di integrazione.
 
 ## Dove sta il codice

@@ -1,4 +1,4 @@
-# Percorsi che un'AI secondaria (es. Codex, branch ai/codex/**) NON può modificare.
+# Percorsi che un'AI secondaria (qualunque AI diversa da quella principale, branch ai/**) NON può modificare.
 # Un cambio qui lo fa solo l'AI principale o l'utente. Un prefisso che finisce con / vale per tutta la cartella.
 # Controllato da scripts/guard-paths.sh e dal workflow guard-restricted-paths.yml. Spiegazione: docs/AI_BOUNDARIES.md
 CLAUDE.md
