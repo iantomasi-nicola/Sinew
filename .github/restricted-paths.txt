@@ -1,0 +1,19 @@
+# Percorsi che un'AI secondaria (es. Codex, branch ai/codex/**) NON può modificare.
+# Un cambio qui lo fa solo l'AI principale o l'utente. Un prefisso che finisce con / vale per tutta la cartella.
+# Controllato da scripts/guard-paths.sh e dal workflow guard-restricted-paths.yml. Spiegazione: docs/AI_BOUNDARIES.md
+CLAUDE.md
+AGENTS.md
+docs/START_HERE.md
+docs/AI_BOUNDARIES.md
+docs/MODEL_ROUTING.md
+docs/adr/
+docs/SCIENTIFIC_METHODS.md
+docs/SETUP.md
+packages/science/
+spikes/r1-sync/
+supabase/
+.github/
+eslint.config.js
+tools/boundaries/
+pnpm-workspace.yaml
+.gitignore

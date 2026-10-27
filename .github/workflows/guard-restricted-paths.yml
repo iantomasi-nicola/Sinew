@@ -1,0 +1,24 @@
+name: Guard restricted paths
+
+# Secondary AIs (branches ai/codex/**) may not touch the files listed in .github/restricted-paths.txt.
+on:
+  push:
+    branches: ["ai/codex/**"]
+
+permissions:
+  contents: read
+
+env:
+  # Branch the work is integrated into; change it to main once main becomes the integration branch.
+  INTEGRATION_BRANCH: claude/sinew-engine2-setup-0xhk4t
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No restricted file changed against the integration branch
+        run: scripts/guard-paths.sh "origin/${INTEGRATION_BRANCH}" HEAD
