@@ -19,8 +19,16 @@ Questa sezione sostituisce lo stato delle sezioni storiche sotto.
 - Riservati a Sonnet come proposta di ripartizione: direzione visiva, rifinitura UI
   e testi UX. Nessun vantaggio comparativo è stato misurato e nessun agente Sonnet
   è stato avviato. Codex prosegue con sync, dominio, infrastruttura e test.
-- Prossimo incremento: allineamento documenti e istruzioni dell'ambiente;
-  poi fondamenta locali R0 e adapter R1. Backlog `SNW-236`–`SNW-238`.
+- Completati `SNW-236` (cursore), `SNW-237` (trasporto) e `SNW-238` (allineamento
+  documenti/ambiente). I primi due commit sono `b76630d` e `7aad405`, inviati al branch remoto.
+- Prossimo incremento: `SNW-241`, fondamenta locali R0; in seguito adapter R1.
+  Le preferenze continuative e la ripartizione Sonnet sono `SNW-239`/`SNW-240`;
+  dettagli in `docs/SONNET_HANDOFF.md`.
+- La suite locale completa passa: 20 test, 1.000 casi generati. L'esito CI remoto
+  non è leggibile: CONNECT 403 a `api.github.com`. L'aggiunta del dominio e le
+  istruzioni install/start aggiornate sono salvate nella bozza dell'ambiente;
+  salvarle nelle impostazioni e pubblicare per la configurazione riutilizzabile.
+  Questo non impedisce il lavoro locale. Nessuna nuova credenziale richiesta.
 - Verifica locale dalla radice: `pnpm install --frozen-lockfile`, `pnpm check`.
   Nel cloud: prima `source /workspace/sinew-tools/activate.sh`.
 - Nessuna formula scientifica adottata, nessuna app o release pubblicata.

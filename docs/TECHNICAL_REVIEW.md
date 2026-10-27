@@ -11,7 +11,10 @@ quelle dichiarate nell'audit precedente.
 Il progetto ha una direzione definita, ma alla base analizzata non aveva app,
 manifest, CI o test. Le scelte scritte sono requisiti e ipotesi, non capacità
 già verificate. Questo primo incremento aggiunge solamente il runner TypeScript
-strict/Vitest/fast-check, la definizione CI e un modello locale per R1.
+strict/Vitest/fast-check, la definizione CI, un modello locale del cursore e un
+trasporto deterministico per R1. Verifica locale: 20 test verdi, con 1.000 casi
+generati riproducibili. Il branch è inviato a GitHub; lettura dell'esito Actions
+bloccata dal CONNECT 403 del proxy a `api.github.com`.
 
 ## Rischi da chiudere prima di costruire sopra
 

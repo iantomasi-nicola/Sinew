@@ -52,7 +52,7 @@ Questi punti sono la ragione tecnica del rebuild. Ogni voce ha una prova nei doc
 
 - Regole di dominio: "il piano prenota, mangiare toglie, la lista mostra solo ciò che manca, comprare aggiunge"; invariante Σ pianificato = coperto + da comprare.
 - Formule e decisioni **approvate dall'utente** nel vecchio Engine (registro `ALGO`; da rivalutare): calibrazione TDEE v2, kcal nette del riposo per dispositivo, NEAT dai passi, una fonte per sessione, BMR graduale, "sconosciuto ≠ 0". Si **riscrivono** nel nuovo dominio con test numerici indipendenti, non si copiano (regola 3 di `AGENTS.md`: nessuna formula passa senza fonte primaria e test).
-- Le ricerche già fatte: `NUTRITION_SPEC.md`, `NUTRITION_AUDIT.md`, `NUTRITION_PROPOSAL_M7DE.md`, `BIA_PROPOSAL.md`, `SLEEP.md`, `BODY_COMPOSITION.md`. Alcune fonti primarie non erano state lette (paywall/403): nel nuovo `SCIENTIFIC_METHODS.md` ogni formula avrà uno stato **verificata sul testo primario / solo secondaria / non verificata**, e solo le prime due entrano in V1.
+- Le ricerche già fatte: `NUTRITION_SPEC.md`, `NUTRITION_AUDIT.md`, `NUTRITION_PROPOSAL_M7DE.md`, `BIA_PROPOSAL.md`, `SLEEP.md`, `BODY_COMPOSITION.md`. Alcune fonti primarie non erano state lette (paywall/403): vale il processo corrente di `SCIENTIFIC_METHODS.md`, con stati **P testo primario / A abstract / S secondaria**. La sola fonte secondaria non basta all'adozione. Il registro Sinew è ancora vuoto.
 - Le segnalazioni utente come test: L202 (Indietro), L132/L139 (campi che perdono caratteri), L162 (cognome), bug di Undo, XSS. Diventano test di regressione dal giorno 1.
 - Il parser degli script stile intervals.icu e i grafici di anteprima per sport (richiesti esplicitamente).
 
@@ -109,9 +109,9 @@ Legenda: **K** Keep (in V1 come funzione, riprogettata) · **S** Simplify (V1 in
 |---|---|---|
 | Peso, % grasso, trend, check-in con selettore data (I1, L22) | **K** | Peso/grasso con provenienza (manuale, bilancia, intervals.icu) |
 | Profilo atletico, obiettivi, fasi (cut/maintain/bulk) | **K** | |
-| BMR/RMR: Mifflin (default), Katch-McArdle con massa magra misurata | **K** | |
+| BMR/RMR: candidati legacy Mifflin e Katch-McArdle | **K** (funzione) | Nessun default Sinew adottato: scelta delle formule in R-SCI |
 | BMR alternativi (Harris-Benedict, Ten Haaf, De Lorenzo, Cunningham) (D10) | **L** V1.1 | Coefficienti Ten Haaf non verificati sul testo primario |
-| TDEE = BMR + NEAT + EAT + TEF, calibrazione v2 (D8, L154, L173–L174) | **K** | Formule approvate, riscritte e ritestate |
+| TDEE e calibrazione (D8, L154, L173–L174) | **K** (funzione) | Modelli legacy da rivalutare in R-SCI; nessuna formula già approvata per Sinew |
 | NEAT dai passi (L1, L168, L172) | **K** | |
 | EAT netto per dispositivo, una fonte per sessione (D5b, D7) | **K** | Evita i doppi conteggi richiesti |
 | Fattore FC→kcal appreso per dispositivo (D20) | **L** V1.3 | Serve storia di dati reali |

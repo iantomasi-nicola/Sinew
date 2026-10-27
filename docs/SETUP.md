@@ -4,14 +4,27 @@ Ordine pensato per non creare nulla che poi vada buttato. **Non incollarmi mai p
 
 Tempo totale stimato: 40–60 minuti. Tutto a 0 €.
 
+## Stato dello sviluppo locale (aggiornamento 27/10)
+
+La repo corrente è `iantomasi-nicola/Sinew`. Node e pnpm sono preparati nel cloud;
+seguire `README.md` per `pnpm install --frozen-lockfile` e `pnpm check`.
+I test R1, il dominio e la parte locale di R0 non richiedono account Supabase o
+Cloudflare. I passi cloud sotto restano necessari per le rispettive integrazioni e
+per il deploy, non sono un blocco a tutto lo sviluppo.
+L'accesso Git della sessione Codex è fornito dalla piattaforma: fetch e push del
+branch di sviluppo sono stati verificati. Questo non certifica accesso API o CI.
+Per leggere Actions serve `api.github.com`, il cui CONNECT era rifiutato dal proxy;
+la richiesta di rete è nelle impostazioni dell'ambiente. Ritentare dopo l'applicazione.
+La visibilità pubblica/privata e le credenziali cloud non sono state riverificate.
+
 ## Passo 0 — Gestore di password
 Se non ne hai uno, usane uno (Bitwarden gratuito va bene). Ogni credenziale sotto ci va dentro. Attiva la **2FA** su GitHub, Supabase e Cloudflare.
 
 ## Passo 1 — GitHub: repo nuova (A2)
-1. **Fatto (27/10):** repo `iantomasi-nicola/engine2` creata (oggi pubblica: da rendere **privata** appena possibile; la `.gitignore` impedisce di committare backup e segreti). Si rinomina in `sinew` quando l'utente vuole (GitHub crea i redirect).
+1. **Fatto (27/10):** repo corrente `iantomasi-nicola/Sinew` (origin verificato); `engine2` era il nome provvisorio. Controllare la visibilità nelle impostazioni GitHub. La `.gitignore` riduce gli inserimenti accidentali, ma non impedisce un commit forzato e non sostituisce il controllo dei file.
 2. *Settings → Code security*: attiva **Secret scanning** e **Push protection**; attiva **Dependabot alerts**.
 3. *Settings → Actions → General*: Actions abilitate; permessi del workflow di default **sola lettura**.
-4. **Autorizza la GitHub App di Claude anche su questa repo**: <https://github.com/apps/claude/installations/select_target> → il tuo account → *Configure* → aggiungi la repo. Senza questo non posso fare push (la sessione attuale vede solo `iantomasi-nicola/engine`). Poi dimmi il nome della repo e la collego io.
+4. **Per una sessione Claude/Sonnet**, se manca l'accesso, autorizzare la sua GitHub App sulla repo: <https://github.com/apps/claude/installations/select_target>. Verificare l'accesso della sessione interessata prima di richiedere nuove autorizzazioni. Codex usa l'autenticazione già fornita dalla piattaforma.
 5. **Protezione di `main`** (la attivo io dopo il primo commit, se mi dai accesso admin; altrimenti la fai tu): *Settings → Rules → Rulesets → New branch ruleset* su `main`: richiedi pull request, richiedi i controlli di stato (CI) verdi, blocca force-push e cancellazione, richiedi la risoluzione dei commenti.
 
 ## Passo 2 — Supabase: due progetti separati (A1)

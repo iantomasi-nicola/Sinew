@@ -40,7 +40,7 @@ SNW-034,D6,"Contratto dei dati energetici: {quantità, unità, valore, fonte, lo
 SNW-035,D7,"EAT: separare kcal lorde/nette dei dispositivi, conversione dichiarata, niente somma di fonti alternative della stessa sessione",K,R9,nessun doppio conteggio; una sola fonte per sessione,yes
 SNW-036,D8,"Calibrazione TDEE robusta (finestra più lunga, regressione, qualità dati, restringimento verso 1, limite di variazione, affidabilità)",K,R9,"calibrazione/precisione del TDEE, rivalutate da R-SCI",yes
 SNW-037,D9,"Profilo incompleto: nessun default silenzioso (età 30, altezza 175, peso 75)",K,R9,profilo incompleto senza default silenziosi,no
-SNW-038,D10,"BMR: HB con coefficienti originali, bonus HB opzionale ed etichettato, Ten Haaf (limiti dichiarati), Cunningham solo con FFM misurata, confronto affiancato",S,R9,Mifflin + Katch-McArdle; altre equazioni V1.1,no
+SNW-038,D10,"BMR: HB con coefficienti originali, bonus HB opzionale ed etichettato, Ten Haaf (limiti dichiarati), Cunningham solo con FFM misurata, confronto affiancato",S,R9,Candidati legacy; scelta delle formule demandata a R-SCI,no
 ,D9#2,"Profilo incompleto: nessun default silenzioso (età 30, altezza 175, peso 75)",A,D9/D10,duplicato nel vecchio backlog,yes
 ,D10#2,"BMR: HB con coefficienti originali, bonus HB opzionale ed etichettato, Ten Haaf (limiti dichiarati), Cunningham solo con FFM misurata, confronto affiancato",A,D9/D10,duplicato nel vecchio backlog,no
 SNW-039,D11,"Target macro a intervalli con vincoli verificabili: cmin come avviso, soglia energetica prudente, nessun target incoerente",K,R9,avvisi sui macro,yes
@@ -352,3 +352,6 @@ SNW-235,NEW,"Indicatore ""dati al sicuro nel cloud"" e richiesta di storage pers
 SNW-236,NEW,Analisi tecnica iniziale e avvio dello spike sync con controesempio riproducibile sul cursore,K,R1,Richiesta utente 27/10/2026; primo incremento locale con TypeScript strict e test deterministici; non conclude la scelta del motore,n/a
 SNW-237,NEW,Simulatore deterministico di rete per lo spike sync: perdite duplicati riordini e replay,K,R1,Task 2 richiesto 27/10; trasporto sintetico verificato prima degli adapter; nessun motore scelto,n/a
 SNW-238,NEW,Allineare handoff documentazione backlog e ambiente ai risultati dei primi test sync,P,R0/R1,Task 3 richiesto 27/10; distinguere test locali CI remota e milestone incomplete,n/a
+SNW-239,NEW,Sviluppo continuativo con aggiornamenti passo passo e repository mantenuta aggiornata,P,R0/R1,Richiesta utente 27/10; procedere per incrementi verificati fino a stop; limite giornaliero non visibile,n/a
+SNW-240,NEW,Riservare a Sonnet proposta visiva rifinitura UI e testi UX con handoff dedicato,P,R5,Ripartizione proposta senza superiorita comparativa misurata; nessun agente Sonnet avviato,n/a
+SNW-241,NEW,Fondamenta locali monorepo e confini del dominio verificati automaticamente,K,R0,Prossimo incremento Codex; nessun account cloud richiesto,n/a

@@ -1,6 +1,6 @@
 # ARCHITECTURE — Sinew
 
-Stato: **proposta approvata a livello di direzione (27/10)**; la scelta definitiva del motore di sync segue lo spike R1 (`docs/adr/0002-sync.md`). Nessun codice ancora.
+Stato: **proposta approvata a livello di direzione (27/10)**; la scelta definitiva del motore di sync segue lo spike R1 (`docs/adr/0002-sync.md`). Esistono i primi modelli di test in `spikes/sync`; applicazione e motore non sono implementati.
 
 ## 1. Stack e motivazioni
 
@@ -55,9 +55,9 @@ MealLog         (EFFETTIVO)   cosa è stato mangiato davvero (può discostarsi d
 Il vecchio sistema (un jsonb per percorso + unioni scritte a mano) ha prodotto 4 difetti gravi. Proposta:
 
 - Tabella `records(user_id, collection, id uuid, data jsonb, hlc text, deleted bool, server_seq bigint)` con RLS per `auth.uid()`; **un record = una riga**, id UUID stabile; i dati sono per lo più *eventi immutabili* (movimenti, log, pesate) o piccole entità: il conflitto è raro.
-- **HLC (hybrid logical clock)** generato dal client per risolvere i conflitti senza fidarsi dell'orologio; il server rifiuta HLC nel futuro oltre una soglia.
+- **HLC (hybrid logical clock)** proposto per ordinare le versioni; incorpora tempo fisico e non determina da solo l'intento più recente tra modifiche concorrenti. Soglia futura, tie-break, ricezione e recupero dopo rifiuto sono da specificare e verificare nello spike.
 - **Outbox** locale in IndexedDB; push tramite una funzione SQL `push_records(batch)` con upsert **condizionato** (vince l'HLC maggiore, il perdente viene restituito); idempotente per (id, hlc).
-- **Pull** per cursore `server_seq` con finestra di sovrapposizione (le sequenze di Postgres non sono ordinate per commit) e applicazione idempotente. Realtime solo come *suggerimento* di rifare il pull.
+- **Pull**: la proposta iniziale di cursore `server_seq` con finestra fissa di sovrapposizione **non garantisce completezza**; un commit può arrivare oltre la finestra (controesempio in `spikes/sync/cursor.test.ts`). Il protocollo di visibilità/recupero resta da scegliere in R1. Applicazione idempotente; Realtime solo come *suggerimento* di rifare il pull.
 - **Conflitti**: record-level LWW per HLC; la versione perdente resta in `record_history` per 30 giorni ed è visibile ("conflitto risolto, vedi versione precedente"). Insiemi e contatori sono modellati come record separati, non come campi.
 - **Primo accesso** (corregge il difetto GRAVE #1): macchina a stati `non collegato → collegamento (scelta esplicita: unisci / usa cloud / usa locale) → sincronizzato`; nessun dato locale viene sovrascritto prima che esista uno snapshot del server verificato e un punto di ripristino locale.
 - **Test**: simulatore deterministico a più client con rete difettosa (perdite, duplicati, riordini, orologi sballati) e property test "convergenza: dopo lo scambio completo tutti i client hanno lo stesso stato" — scritto **prima** del sync engine.
