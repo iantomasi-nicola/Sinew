@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+  - spikes/*
+
+# The resolver uses its platform-specific optional package, verified by lint tests.
+ignoredBuiltDependencies:
+  - unrs-resolver

@@ -2,7 +2,7 @@
 
 App PWA per atleti ibridi: nutrizione, allenamento (corsa, calisthenics, forza) e composizione corporea in un unico motore di dati, offline-first.
 
-**Stato: pre-V0 — iniziato lo spike R1.** Documentazione di progetto e primo modello locale del cursore di sincronizzazione con test TypeScript. L'applicazione non è ancora implementata; nessuna milestone è completata.
+**Stato: pre-V0 — R0 locale e spike R1 in corso.** Workspace pnpm, confini del dominio verificati dal lint e modelli di test per cursore e trasporto sync. L'applicazione non è ancora implementata; nessuna milestone è completata.
 
 - Nome: **Sinew** (scelto il 27/10/2026; marchio non verificato legalmente, vedi `docs/BRAND.md`).
 - Il vecchio progetto **Engine** (`iantomasi-nicola/engine`) resta invariato e online finché Sinew non è utilizzabile.
@@ -18,8 +18,11 @@ pnpm check
 ```
 
 Nel cloud preparato, prima eseguire `source /workspace/sinew-tools/activate.sh`.
-Il test iniziale dimostra un limite del cursore proposto; non certifica un motore
-di sync. Vedi `spikes/sync/README.md` e `docs/TECHNICAL_REVIEW.md`.
+Il comando esegue lint, controllo TypeScript della radice e dei pacchetti, e test.
+Le regole architetturali sono in `eslint.config.mjs` e verificate con import
+positivi/negativi. TypeScript 6.0.3 è allineato al supporto del parser ESLint.
+I test sync dimostrano un limite del cursore e verificano il trasporto sintetico;
+non certificano un motore reale. Vedi `spikes/sync/README.md` e `docs/TECHNICAL_REVIEW.md`.
 
 ## Documentazione
 | File | Contenuto |

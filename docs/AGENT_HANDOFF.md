@@ -11,8 +11,9 @@ Questa sezione sostituisce lo stato delle sezioni storiche sotto.
   del cursore a finestra fissa; trasporto deterministico con perdite, duplicati,
   riordini e replay. TypeScript strict, 8 test cursore e 12 test trasporto verdi,
   inclusi 1.000 casi generati con seed fissi. Non è una verifica Postgres né un motore di sync.
-- **R0 parziale:** runner, lockfile e definizione GitHub Actions presenti;
-  monorepo, lint dei confini e applicazione ancora da implementare. La CI remota
+- **R0 parziale:** workspace pnpm, pacchetto dominio senza dipendenze runtime,
+  lint dei confini, lockfile e definizione GitHub Actions presenti;
+  applicazione ancora da implementare. La CI remota
   va verificata dopo il push. Account cloud necessari solo alle relative integrazioni.
 - Seguito richiesto: continuare per incrementi verificati, tenere aggiornata la repo.
   Il limite giornaliero dell'utente non è visibile all'agente.
@@ -21,10 +22,14 @@ Questa sezione sostituisce lo stato delle sezioni storiche sotto.
   è stato avviato. Codex prosegue con sync, dominio, infrastruttura e test.
 - Completati `SNW-236` (cursore), `SNW-237` (trasporto) e `SNW-238` (allineamento
   documenti/ambiente). I primi due commit sono `b76630d` e `7aad405`, inviati al branch remoto.
-- Prossimo incremento: `SNW-241`, fondamenta locali R0; in seguito adapter R1.
+- Completato `SNW-241`: fondamenta locali R0 e 21 test che provano i confini
+  (import relativi/alias, built-in, librerie, tipi, I/O globale e file sconosciuti).
+  TypeScript 6.0.3 è allineato alla compatibilità dichiarata di typescript-eslint.
+- Prossimo incremento: quantità e conversioni esplicite R2; in seguito adapter R1.
   Le preferenze continuative e la ripartizione Sonnet sono `SNW-239`/`SNW-240`;
   dettagli in `docs/SONNET_HANDOFF.md`.
-- La suite locale completa passa: 20 test, 1.000 casi generati. L'esito CI remoto
+- La suite locale completa passa: 41 test, 1.000 casi generati, lint e typecheck.
+  L'esito CI remoto
   non è leggibile: CONNECT 403 a `api.github.com`. L'aggiunta del dominio e le
   istruzioni install/start aggiornate sono salvate nella bozza dell'ambiente;
   salvarle nelle impostazioni e pubblicare per la configurazione riutilizzabile.

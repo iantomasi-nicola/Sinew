@@ -66,7 +66,7 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 ## Stato corrente
 | Milestone | Stato |
 |---|---|
-| R0 Foundation | Avvio locale: runner TypeScript/Vitest e definizione CI presenti per R1; monorepo, lint dei confini e PWA da fare. Collaudo cloud/deploy dipendono da progetti e secret (`docs/SETUP.md`) |
+| R0 Foundation | In corso: workspace pnpm, runner, definizione CI e confini del dominio verificati dal lint. Shell PWA, browser test, budget e deploy ancora da fare; collaudo cloud dipendente dai relativi account |
 | R-SCI Revisione scientifica | Da fare — può partire subito, senza codice |
 | R1 Spike sync | In corso — controesempio del cursore e trasporto deterministico in `spikes/sync/`; clock skew, recovery, confronto adapter e scelta ancora da fare |
 | R2–R16 | Da fare |
