@@ -1,6 +1,6 @@
 # ROADMAP — Sinew
 
-Stato a 27/10/2026: **nessuna milestone iniziata**. Tutto parte da "non iniziato": lo stato dichiarato nel vecchio Engine è solo evidenza. Taglie: S ≤ ½ g · M ≈ 1–2 g · L ≈ 3–5 g · XL > 1 sett. (lavoro agente + revisione; non sono date). Una release per milestone (staging libero, produzione con conferma). Eventi che condizionano i tempi: **Sottozero** (fine novembre 2026), **Stramilano** (marzo 2027).
+Stato a 27/10/2026: **R1 iniziata con un modello locale del cursore; nessuna milestone completata**. Lo stato dichiarato nel vecchio Engine è solo evidenza. Taglie: S ≤ ½ g · M ≈ 1–2 g · L ≈ 3–5 g · XL > 1 sett. (lavoro agente + revisione; non sono date). Una release per milestone (staging libero, produzione con conferma). Eventi che condizionano i tempi: **Sottozero** (fine novembre 2026), **Stramilano** (marzo 2027).
 
 Ogni milestone ha uno stato: `Da fare` · `In corso` · `In verifica` · `Su staging (in attesa di collaudo)` · `Pubblicata` · `Approvata`.
 
@@ -12,10 +12,10 @@ Rispetto alla tabella del prompt iniziale: aggiunta una fase **V0 Foundation** (
 |---|---|
 | **V0 — Foundation** | Repo, monorepo, CI, design token, shell PWA, dati+sync, auth, migrazione di prova |
 | **V1.0 — Athlete Essentials** | Come `docs/PRODUCT_SPEC.md` §2 |
-| V1.1 — Nutrition Intelligence | Scontrino, prezzi osservati/Open Prices, spese, micronutrienti, fueling, ricetta da link, notifiche, integratori, ottimizzatore |
+| V1.1 — Nutrition Intelligence | Prezzi osservati/Open Prices, spese, micronutrienti, fueling, ricetta da link, notifiche, integratori, ottimizzatore |
 | V1.2 — Training | Schede, progressioni, esercizi, storico, record/PB, story allenamento |
 | V1.3 — Connected Athlete | intervals.icu avanzato (scritture, stream), meteo, dispositivi, fattori per dispositivo |
-| V1.4 — Insights | Grafici/dashboard avanzate, score, Level, batteria/sonno (solo se validati) |
+| V1.4 — Insights | Grafici/dashboard avanzate, score validati, Level |
 | V1.5 — Lifestyle | Journal, DOMS, benessere |
 | V2.0 — Advanced Athlete | Moduli gara (Endurance Cup), funzioni professionali giustificate dall'uso |
 
@@ -25,7 +25,7 @@ Taglie: S ≤ ½ g · M ≈ 1–2 g · L ≈ 3–5 g · XL > 1 sett. (di lavoro 
 | # | Milestone | Dip. | Taglia | Accettazione |
 |---|---|---|---|---|
 | R0 | Foundation: monorepo, CI, lint dei confini, PWA vuota che si installa, deploy di anteprima, docs scheletro | — | M | CI verde; anteprima Cloudflare; Lighthouse PWA ok; budget attivi |
-| R1 | **Spike sync** (confronto `docs/ARCHITECTURE.md` §2.3) + decisione scritta (ADR) | R0 | S | Simulatore di convergenza verde con l'opzione scelta |
+| R1 | **Spike sync** (confronto `docs/ARCHITECTURE.md` §2.3) + decisione scritta (ADR) | Toolchain locale di R0; modello iniziale indipendente dal cloud | S | Simulatore di convergenza verde con l'opzione scelta |
 | R2 | Dominio: unità/soldi/ledger/provenienza + property test | R0 | L | Invarianti dimostrate; zero dipendenze |
 | R3 | Dati locali + schemi + backup/ripristino/esporta | R2 | M | Round-trip identico; ripristino malformato = quarantena, mai pagina bianca |
 | R4 | Supabase: schema, RLS, `push_records`, auth, sync engine | R1,R3 | XL | Convergenza multi-client; RLS due utenti; primo accesso sicuro |
@@ -66,7 +66,7 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 ## Stato corrente
 | Milestone | Stato |
 |---|---|
-| R0 Foundation | Da fare — bloccata da: progetti Supabase dev/prod, Cloudflare, secret GitHub (`docs/SETUP.md`) |
+| R0 Foundation | Avvio locale: runner TypeScript/Vitest e definizione CI presenti per R1; monorepo, lint dei confini e PWA da fare. Collaudo cloud/deploy dipendono da progetti e secret (`docs/SETUP.md`) |
 | R-SCI Revisione scientifica | Da fare — può partire subito, senza codice |
-| R1 Spike sync | Da fare |
+| R1 Spike sync | In corso — controesempio del cursore in `spikes/sync/`; simulatore completo, confronto adapter e scelta ancora da fare |
 | R2–R16 | Da fare |

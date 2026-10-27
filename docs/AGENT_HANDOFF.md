@@ -2,6 +2,34 @@
 
 Aggiornare questo file a **ogni** commit significativo e prima di un limite di sessione. Un'altra AI deve poter riprendere senza ricostruire il contesto.
 
+## Aggiornamento operativo — sviluppo Codex, 27/10/2026
+
+Questa sezione sostituisce lo stato delle sezioni storiche sotto.
+
+- Repo attuale: `iantomasi-nicola/Sinew`; branch di lavoro `ai/codex/r1-sync-cursor-review`.
+- **R1 in corso:** modello locale della visibilità delle sequenze e controesempio
+  del cursore a finestra fissa. TypeScript strict e 8 test verdi, inclusi 400 casi
+  generati con seed fissi. Non è una verifica Postgres né un motore di sync.
+- **R0 parziale:** runner, lockfile e definizione GitHub Actions presenti;
+  monorepo, lint dei confini e applicazione ancora da implementare. La CI remota
+  va verificata dopo il push. Account cloud necessari solo alle relative integrazioni.
+- Seguito richiesto: continuare per incrementi verificati, tenere aggiornata la repo.
+  Il limite giornaliero dell'utente non è visibile all'agente.
+- Riservati a Sonnet come proposta di ripartizione: direzione visiva, rifinitura UI
+  e testi UX. Nessun vantaggio comparativo è stato misurato e nessun agente Sonnet
+  è stato avviato. Codex prosegue con sync, dominio, infrastruttura e test.
+- Prossimi incrementi: trasporto deterministico R1, poi allineamento documenti e
+  istruzioni dell'ambiente. Backlog `SNW-236`–`SNW-238`.
+- Verifica locale dalla radice: `pnpm install --frozen-lockfile`, `pnpm check`.
+  Nel cloud: prima `source /workspace/sinew-tools/activate.sh`.
+- Nessuna formula scientifica adottata, nessuna app o release pubblicata.
+
+## Archivio — handoff precedente alla fase di sviluppo
+
+I riferimenti a `engine2`, assenza di codice, autorizzazioni della vecchia
+sessione e stato pubblico della repo descrivono la fase precedente e non vanno
+assunti come stato corrente.
+
 ## Stato (27/10/2026)
 - **Fase:** pre-V0. Audit e proposta completati e approvati a livello di direzione dall'utente ("fai tutto tu" sulle decisioni di progetto). Nessun codice.
 - **Repo:** `iantomasi-nicola/engine2` (provvisoria, da rinominare `sinew`; oggi **pubblica**, l'utente la renderà privata). Contiene solo documentazione.

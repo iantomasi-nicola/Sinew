@@ -2,11 +2,24 @@
 
 App PWA per atleti ibridi: nutrizione, allenamento (corsa, calisthenics, forza) e composizione corporea in un unico motore di dati, offline-first.
 
-**Stato: V0 — Foundation non ancora iniziata.** Per ora la repo contiene solo la documentazione di progetto (audit del vecchio Engine, specifiche, architettura, roadmap, design system). Nessun codice.
+**Stato: pre-V0 — iniziato lo spike R1.** Documentazione di progetto e primo modello locale del cursore di sincronizzazione con test TypeScript. L'applicazione non è ancora implementata; nessuna milestone è completata.
 
 - Nome: **Sinew** (scelto il 27/10/2026; marchio non verificato legalmente, vedi `docs/BRAND.md`).
 - Il vecchio progetto **Engine** (`iantomasi-nicola/engine`) resta invariato e online finché Sinew non è utilizzabile.
 - Per cominciare a lavorare leggere `CLAUDE.md` e `docs/AGENT_HANDOFF.md`.
+
+## Verifiche locali
+
+Con Node della `.node-version` e pnpm della `package.json`, dalla radice:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check
+```
+
+Nel cloud preparato, prima eseguire `source /workspace/sinew-tools/activate.sh`.
+Il test iniziale dimostra un limite del cursore proposto; non certifica un motore
+di sync. Vedi `spikes/sync/README.md` e `docs/TECHNICAL_REVIEW.md`.
 
 ## Documentazione
 | File | Contenuto |

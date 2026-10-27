@@ -349,3 +349,6 @@ SNW-232,NEW,"Modalità Workout Live: EMOM, AMRAP, circuiti, intervalli di corsa"
 SNW-233,NEW,Gare note: Sottozero (fine novembre 2026) e Stramilano (marzo 2027) come eventi del calendario,K,R14,"date da confermare, distanze non indicate",n/a
 SNW-234,NEW,"Backup, ripristino ed esportazione JSON versionata con validazione e punto di ripristino locale",K,R3,dal prompt Project Rebirth,n/a
 SNW-235,NEW,"Indicatore ""dati al sicuro nel cloud"" e richiesta di storage persistente (iPad/Safari)",K,R4,rischio eviction Safari,n/a
+SNW-236,NEW,Analisi tecnica iniziale e avvio dello spike sync con controesempio riproducibile sul cursore,K,R1,Richiesta utente 27/10/2026; primo incremento locale con TypeScript strict e test deterministici; non conclude la scelta del motore,n/a
+SNW-237,NEW,Simulatore deterministico di rete per lo spike sync: perdite duplicati riordini e replay,K,R1,Task 2 richiesto 27/10; trasporto sintetico verificato prima degli adapter; nessun motore scelto,n/a
+SNW-238,NEW,Allineare handoff documentazione backlog e ambiente ai risultati dei primi test sync,P,R0/R1,Task 3 richiesto 27/10; distinguere test locali CI remota e milestone incomplete,n/a
