@@ -9,9 +9,9 @@
 
 ## Richieste tra sessioni (la principale all'altra, per `packages/data`)
 Trovate dal client di sincronizzazione (R4b). **Annunciate prima di cambiare i contratti**; se le accetti, prenota e fai; se no, scrivi qui perché.
-1. **`LocalStore.restamp(entries)`**, atomica: sostituisce le voci in coda e nell'archivio quando lo stamp coincide. Oggi `packages/sync` la emula con `replaceAll` (copia completa dei dati a ogni rifiuto per orologio: raro ma costoso).
-2. **Esportare** `hlcWall`/`formatHlc` e `canonicalJson`: sono duplicati in `packages/sync`.
-3. **Allineare la validazione dei record a `push_records`**: un record vivo con `data: null` è valido in locale ma il server rifiuta l'intero lotto; un nodo HLC > 64 caratteri idem; i nomi delle collection sono più severi in `data` (`^[a-z][a-z0-9_]{0,63}$`) che nel SQL (1–64 caratteri qualsiasi): decidere una sola regola.
+1. ✅ *Fatto (commit `869e105`, sessione secondaria)* — **`LocalStore.restamp(entries)`**, atomica: sostituisce le voci in coda e nell'archivio quando lo stamp coincide. Oggi `packages/sync` la emula con `replaceAll` (copia completa dei dati a ogni rifiuto per orologio: raro ma costoso).
+2. ✅ *Fatto* — **Esportare** `hlcWall`/`formatHlc` e `canonicalJson`: sono duplicati in `packages/sync`.
+3. ✅ *Fatto per dati nulli e nodo HLC; resta da decidere la regola dei nomi collection (il SQL controlla solo 1–64 caratteri: va stretto lato server a `^[a-z][a-z0-9_]{0,63}$`). `packages/sync/test/supabase.test.ts` fallisce con «Cannot find module 'tslib'» (dipendenza di supabase-js non risolta in questo ambiente).* — **Allineare la validazione dei record a `push_records`**: un record vivo con `data: null` è valido in locale ma il server rifiuta l'intero lotto; un nodo HLC > 64 caratteri idem; i nomi delle collection sono più severi in `data` (`^[a-z][a-z0-9_]{0,63}$`) che nel SQL (1–64 caratteri qualsiasi): decidere una sola regola.
 
 ## Stato in una frase (27/10/2026, sera)
 **R0 e R5 sono su staging e collaudabili; R-SCI, R1, R3 e R4a (server) sono fatti; R2 è quasi fatto (altra sessione).** L'app è un guscio: nessuna funzione di dominio ancora visibile.
