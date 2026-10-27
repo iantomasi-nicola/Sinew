@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
+    "@sinew/data": "workspace:*",
     "@types/node": "22.20.4",
     "typescript": "5.9.3"
   }

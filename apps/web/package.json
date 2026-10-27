@@ -12,9 +12,12 @@
     "budget": "node scripts/budget.mjs"
   },
   "dependencies": {
+    "@sinew/data": "workspace:*",
     "@sinew/domain": "workspace:*",
+    "@sinew/sync": "workspace:*",
     "@sinew/tokens": "workspace:*",
     "@sinew/ui": "workspace:*",
+    "@supabase/supabase-js": "2.117.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-router": "8.4.0"
@@ -27,6 +30,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.2",
+    "fake-indexeddb": "6.2.5",
     "jsdom": "29.1.1",
     "lightningcss": "1.33.0",
     "typescript": "5.9.3",

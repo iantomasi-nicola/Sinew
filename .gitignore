@@ -4,6 +4,10 @@ legacy-backups/
 *backup*.json
 .env
 .env.*
+# Public by design: the example, and the Supabase DEV project URL and publishable key of the web app (never a service_role key).
+!.env.example
+!apps/web/.env
+!apps/web/.env.example
 .dev.vars
 *.pem
 *.key
