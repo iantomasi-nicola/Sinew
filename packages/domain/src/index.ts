@@ -11,3 +11,7 @@ export { projectFood, shoppingNeeds } from "./projection";
 export type { DayProjection, FoodProjection, PlannedConsumption, ProjectionError } from "./projection";
 export { createRecipe, recipeCost, recipeNutrients, scaleRecipe } from "./recipe";
 export type { Recipe, RecipeCost, RecipeError, RecipeIngredient, RecipeInput, RecipeNutrients } from "./recipe";
+export { NUTRIENT_KEYS, isNutrientKey, isReliable, perPortion, scaleNutrients, sumNutrients, unknownNutrients } from "./nutrition";
+export type { NutrientAmounts, NutrientKey, NutrientTotal, NutrientTotals } from "./nutrition";
+export { FOOD_SOURCES, amountInBasis, conversionFor, createFood, nutrientsOf } from "./food";
+export type { Food, FoodError, FoodInput, FoodSource } from "./food";
