@@ -1,0 +1,32 @@
+export { BACKUP_FORMAT, BACKUP_VERSION, exportBackup, importBackup, restoreBackup, undoRestore } from "./backup";
+export type { BackupError, ImportSummary, RestoreSummary, UndoError } from "./backup";
+export { checkRecord, MAX_FUTURE_STAMP_MS, putRecord, removeRecord, seedClock } from "./context";
+export type { DataContext, WriteError } from "./context";
+export { compareHlc, HlcClock } from "./hlc";
+export type { Clock } from "./hlc";
+export { openIndexedDbStore } from "./idb-store";
+export { ingestRemote, recoverQuarantined } from "./ingest";
+export type { IngestError, IngestSummary, RecoverError } from "./ingest";
+export type { Json } from "./json";
+export { createMemoryStore } from "./memory-store";
+export { RecordSchema, validateRecord } from "./record";
+export type { CollectionSchemas, RecordKey, StoredRecord } from "./record";
+export { err, ok } from "./result";
+export type { Result } from "./result";
+export { exportSecrets, importSecrets, PBKDF2_ITERATIONS, SECRETS_FORMAT, SECRETS_VERSION } from "./secrets";
+export type { SecretsExportError, SecretsImportError } from "./secrets";
+export { readStorageStatus, requestPersistentStorage, storageManagerPort } from "./storage-status";
+export type { StoragePort, StorageStatus } from "./storage-status";
+export type {
+  ApplyOutcome,
+  LocalStore,
+  NewRestorePoint,
+  QuarantineCode,
+  QuarantineEntry,
+  QuarantineSource,
+  RestorePoint,
+  RestorePointReason,
+  RestorePointSummary,
+  Snapshot,
+  WriteOutcome,
+} from "./store";
