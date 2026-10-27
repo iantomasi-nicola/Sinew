@@ -1,0 +1,539 @@
+import { addDays, daysBetween, isIsoDate, type IsoDate } from "./calendar";
+import { nutrientsOf, type Food } from "./food";
+import { scaleMoney, sumCosts, type Cost, type Currency, type Price } from "./money";
+import type { NutrientKey, NutrientTotal } from "./nutrition";
+import { createPlanItem, dayTotals, toPlannedConsumption, type DayTotals, type PlanError, type PlanItem, type PlanRef } from "./mealplan";
+import type { Recipe } from "./recipe";
+import { err, ok, type Result } from "./result";
+
+/**
+ * Check-in: weigh-ins, what was actually EATEN, how well it followed the plan, and goals.
+ * Everything here is arithmetic over what the user recorded: no physiological formula, no body-composition estimate.
+ * A day without data is "not recorded", never zero.
+ */
+export type CheckinError =
+  | PlanError
+  | "invalid-weight"
+  | "invalid-body-fat"
+  | "invalid-source"
+  | "invalid-note"
+  | "invalid-planned-item"
+  | "invalid-window"
+  | "invalid-min-samples"
+  | "invalid-range"
+  | "range-too-long"
+  | "invalid-coverage"
+  | "invalid-kind"
+  | "invalid-direction"
+  | "invalid-target"
+  | "invalid-unit"
+  | "invalid-start"
+  | "start-equals-target"
+  | "wrong-direction"
+  | "invalid-deadline"
+  | "invalid-achieved-on";
+
+function blank(value: unknown): boolean {
+  return typeof value !== "string" || value.trim() === "";
+}
+
+function finite(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+/** Longest range any series function walks day by day (ten years): a hostile range cannot hang the app. */
+const MAX_RANGE_DAYS = 3660;
+
+function daysOf(from: IsoDate, to: IsoDate): Result<readonly IsoDate[], CheckinError> {
+  if (!isIsoDate(from) || !isIsoDate(to)) return err("invalid-day");
+  const span = daysBetween(from, to);
+  if (span < 0) return err("invalid-range");
+  if (span + 1 > MAX_RANGE_DAYS) return err("range-too-long");
+  const out: IsoDate[] = [];
+  for (let i = 0; i <= span; i += 1) out.push(addDays(from, i));
+  return ok(out);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Weigh-ins
+// ---------------------------------------------------------------------------------------------
+
+export const WEIGH_IN_SOURCES = ["manual", "scale", "intervals"] as const;
+export type WeighInSource = (typeof WEIGH_IN_SOURCES)[number];
+
+export type WeighIn = Readonly<{
+  id: string;
+  day: IsoDate;
+  weightKg: number;
+  bodyFatPercent?: number;
+  /** Where the number comes from: always present, a reading is never anonymous. */
+  source: WeighInSource;
+  note?: string;
+}>;
+
+export type WeighInInput = Readonly<{
+  id: string;
+  day: IsoDate;
+  weightKg: number;
+  bodyFatPercent?: number;
+  source: WeighInSource;
+  note?: string;
+}>;
+
+export function createWeighIn(input: WeighInInput): Result<WeighIn, CheckinError> {
+  if (blank(input.id)) return err("invalid-id");
+  if (!isIsoDate(input.day)) return err("invalid-day");
+  if (!finite(input.weightKg) || !(input.weightKg > 0)) return err("invalid-weight");
+  if (input.bodyFatPercent !== undefined && (!finite(input.bodyFatPercent) || input.bodyFatPercent < 0 || input.bodyFatPercent > 100)) {
+    return err("invalid-body-fat");
+  }
+  if (!(WEIGH_IN_SOURCES as readonly unknown[]).includes(input.source)) return err("invalid-source");
+  if (input.note !== undefined && typeof input.note !== "string") return err("invalid-note");
+  return ok(Object.freeze({
+    id: input.id,
+    day: input.day,
+    weightKg: input.weightKg,
+    ...(input.bodyFatPercent === undefined ? {} : { bodyFatPercent: input.bodyFatPercent }),
+    source: input.source,
+    ...(input.note === undefined ? {} : { note: input.note }),
+  }));
+}
+
+/** One calendar day of the series: `weightKg` is `null` when nothing was recorded that day. */
+export type WeightPoint = Readonly<{ day: IsoDate; weightKg: number | null }>;
+
+/** One point per day from `from` to `to`. With several weigh-ins on a day the LAST one in input order wins. */
+export function weightSeries(weighIns: readonly WeighIn[], from: IsoDate, to: IsoDate): Result<readonly WeightPoint[], CheckinError> {
+  const days = daysOf(from, to);
+  if (!days.ok) return days;
+  const byDay = new Map<IsoDate, number>();
+  for (const w of weighIns) byDay.set(w.day, w.weightKg);
+  return ok(days.value.map((day) => Object.freeze({ day, weightKg: byDay.get(day) ?? null })));
+}
+
+export type AveragePoint = Readonly<{
+  day: IsoDate;
+  /** Simple arithmetic mean of the days WITH data in the window; `null` when there are none. */
+  average: number | null;
+  samples: number;
+  /** Days with data / days of the window (0..1). The window is the full length even at the start of the series. */
+  coverage: number;
+}>;
+
+function windowOf(points: readonly WeightPoint[]): { mean: number | null; samples: number } {
+  let sum = 0;
+  let samples = 0;
+  for (const p of points) {
+    if (p.weightKg === null) continue;
+    sum += p.weightKg;
+    samples += 1;
+  }
+  return { mean: samples === 0 ? null : sum / samples, samples };
+}
+
+function validWindow(windowDays: number): boolean {
+  return Number.isInteger(windowDays) && windowDays >= 1;
+}
+
+/** Trailing mean over `windowDays` days ending at each point (a contiguous daily series, as `weightSeries` gives). Gaps are not filled. */
+export function movingAverage(series: readonly WeightPoint[], windowDays: number): Result<readonly AveragePoint[], CheckinError> {
+  if (!validWindow(windowDays)) return err("invalid-window");
+  return ok(series.map((point, i) => {
+    const w = windowOf(series.slice(i + 1 - windowDays < 0 ? 0 : i + 1 - windowDays, i + 1));
+    return Object.freeze({ day: point.day, average: w.mean, samples: w.samples, coverage: w.samples / windowDays });
+  }));
+}
+
+export type WeeklyChangeOptions = Readonly<{
+  /** Each of the two windows needs at least this many weigh-ins, or there is no verdict. */
+  minSamples: number;
+  /** Length of each window; 7 by default. */
+  windowDays?: number;
+}>;
+
+/**
+ * Mean of the last window minus mean of the window before it (kg). `null` unless both have at least `minSamples` weigh-ins.
+ * Plain arithmetic on the recorded weights: it says nothing about energy balance.
+ */
+export function weeklyChange(series: readonly WeightPoint[], options: WeeklyChangeOptions): Result<number | null, CheckinError> {
+  const windowDays = options.windowDays ?? 7;
+  if (!validWindow(windowDays)) return err("invalid-window");
+  if (!Number.isInteger(options.minSamples) || options.minSamples < 1) return err("invalid-min-samples");
+  const n = series.length;
+  const recent = windowOf(series.slice(n - windowDays < 0 ? 0 : n - windowDays, n));
+  const previous = windowOf(series.slice(n - 2 * windowDays < 0 ? 0 : n - 2 * windowDays, n - windowDays < 0 ? 0 : n - windowDays));
+  if (recent.mean === null || previous.mean === null) return ok(null);
+  if (recent.samples < options.minSamples || previous.samples < options.minSamples) return ok(null);
+  return ok(recent.mean - previous.mean);
+}
+
+// ---------------------------------------------------------------------------------------------
+// What was actually eaten
+// ---------------------------------------------------------------------------------------------
+
+/** What was EATEN. Not the plan (intention) and not stock: a third thing, linked to the plan only by `plannedItemId`. */
+export type MealLogEntry = Readonly<{
+  id: string;
+  day: IsoDate;
+  slot: string;
+  ref: PlanRef;
+  /** The plan item this entry fulfils, if any. */
+  plannedItemId?: string;
+}>;
+
+export type MealLogEntryInput = Readonly<{
+  id: string;
+  day: IsoDate;
+  slot: string;
+  ref: PlanRef;
+  plannedItemId?: string;
+}>;
+
+/** Same validation as a plan item (an entry has the same shape), plus the optional link to the plan. */
+export function createMealLogEntry(input: MealLogEntryInput): Result<MealLogEntry, CheckinError> {
+  if (input.plannedItemId !== undefined && blank(input.plannedItemId)) return err("invalid-planned-item");
+  const item = createPlanItem({ id: input.id, day: input.day, slot: input.slot, ref: input.ref });
+  if (!item.ok) return item;
+  return ok(Object.freeze({
+    id: item.value.id,
+    day: item.value.day,
+    slot: item.value.slot,
+    ref: item.value.ref,
+    ...(input.plannedItemId === undefined ? {} : { plannedItemId: input.plannedItemId }),
+  }));
+}
+
+/** Totals of what was eaten on one day: same rules as `dayTotals` (unknown is not zero, coverage, partial cost). */
+export function logDayTotals(
+  entries: readonly MealLogEntry[],
+  day: IsoDate,
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+  prices?: ReadonlyMap<string, Price>,
+): Result<DayTotals, CheckinError> {
+  return dayTotals(entries, day, foods, recipes, prices);
+}
+
+export type IntakeDay = Readonly<{
+  day: IsoDate;
+  /** False when nothing was logged that day: the day is "not recorded", NOT a zero-kcal day. */
+  logged: boolean;
+  /** `null` exactly when the day is not logged. */
+  totals: DayTotals | null;
+}>;
+
+export type IntakeSeries = Readonly<{
+  days: readonly IntakeDay[];
+  loggedDays: number;
+}>;
+
+export function intakeSeries(
+  entries: readonly MealLogEntry[],
+  from: IsoDate,
+  to: IsoDate,
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+  prices?: ReadonlyMap<string, Price>,
+): Result<IntakeSeries, CheckinError> {
+  const range = daysOf(from, to);
+  if (!range.ok) return range;
+  const loggedOn = new Set(entries.map((e) => e.day));
+  const days: IntakeDay[] = [];
+  let loggedDays = 0;
+  for (const day of range.value) {
+    if (!loggedOn.has(day)) {
+      days.push(Object.freeze({ day, logged: false, totals: null }));
+      continue;
+    }
+    const totals = logDayTotals(entries, day, foods, recipes, prices);
+    if (!totals.ok) return totals;
+    days.push(Object.freeze({ day, logged: true, totals: totals.value }));
+    loggedDays += 1;
+  }
+  return ok(Object.freeze({ days, loggedDays }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Plan vs eaten
+// ---------------------------------------------------------------------------------------------
+
+export type Adherence = Readonly<{
+  day: IsoDate;
+  /** Energy of the plan; `null` when the plan has no item that day. */
+  plannedKcal: NutrientTotal | null;
+  /** Energy eaten; `null` when nothing was logged that day. */
+  eatenKcal: NutrientTotal | null;
+  /** Eaten minus planned; `null` unless both exist. Lower bounds when a coverage is below 1. */
+  differenceKcal: number | null;
+  plannedItems: number;
+  /** Plan items of the day that some log entry points to through `plannedItemId`. */
+  eatenPlannedItems: number;
+  /** `eatenPlannedItems / plannedItems`; `null` when the plan is empty (never a division by zero). */
+  itemsShare: number | null;
+}>;
+
+export function adherence(
+  planItems: readonly PlanItem[],
+  logEntries: readonly MealLogEntry[],
+  day: IsoDate,
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+): Result<Adherence, CheckinError> {
+  if (!isIsoDate(day)) return err("invalid-day");
+  const planned = dayTotals(planItems, day, foods, recipes);
+  if (!planned.ok) return planned;
+  const eaten = logEntries.some((e) => e.day === day) ? logDayTotals(logEntries, day, foods, recipes) : null;
+  if (eaten !== null && !eaten.ok) return eaten;
+  const plannedKcal = planned.value.items === 0 ? null : planned.value.nutrients.kcal;
+  const eatenKcal = eaten === null || !eaten.ok ? null : eaten.value.nutrients.kcal;
+  const linked = new Set<string>();
+  for (const e of logEntries) if (e.plannedItemId !== undefined) linked.add(e.plannedItemId);
+  const dayPlan = planItems.filter((i) => i.day === day);
+  const eatenPlannedItems = dayPlan.filter((i) => linked.has(i.id)).length;
+  return ok(Object.freeze({
+    day,
+    plannedKcal,
+    eatenKcal,
+    differenceKcal: plannedKcal === null || eatenKcal === null ? null : eatenKcal.total - plannedKcal.total,
+    plannedItems: dayPlan.length,
+    eatenPlannedItems,
+    itemsShare: dayPlan.length === 0 ? null : eatenPlannedItems / dayPlan.length,
+  }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Diet report
+// ---------------------------------------------------------------------------------------------
+
+export type DietReportOptions = Readonly<{
+  /** Below this coverage an average is shown as unreliable. */
+  minimumCoverage: number;
+}>;
+
+export type NutrientAverage = Readonly<{
+  /** Mean of the daily totals over the logged days; a lower bound where coverage is below 1. `null` with no logged day. */
+  perDay: number | null;
+  /** Mean of the daily coverages. */
+  coverage: number;
+  reliable: boolean;
+}>;
+
+export type FoodShare = Readonly<{
+  foodId: string;
+  /** Energy eaten from this food in the range (kcal, known part only). */
+  kcal: number;
+  /** Share of all the known energy eaten; `null` if that is zero. */
+  energyShare: number | null;
+  /** Logged days on which the food appears. */
+  days: number;
+}>;
+
+export type DietReport = Readonly<{
+  from: IsoDate;
+  to: IsoDate;
+  loggedDays: number;
+  averages: Readonly<Record<"kcal" | "protein" | "carbs" | "fat", NutrientAverage>>;
+  /** Mean cost per logged day; `null` without prices or with no priced food. */
+  averageCost: Cost | null;
+  /** True when some eaten food has no price: the cost is a lower bound. */
+  partialCost: boolean;
+  topByEnergy: readonly FoodShare[];
+  topByFrequency: readonly FoodShare[];
+  /** Mean over the days with a plan of the share of plan items eaten; `null` if no such day. */
+  meanItemsShare: number | null;
+  /** Mean of eaten minus planned kcal over the days where both exist; `null` if no such day. */
+  meanDifferenceKcal: number | null;
+  days: readonly IntakeDay[];
+}>;
+
+const REPORT_MACROS = ["kcal", "protein", "carbs", "fat"] as const satisfies readonly NutrientKey[];
+const TOP = 5;
+
+function mean(values: readonly number[]): number | null {
+  if (values.length === 0) return null;
+  return values.reduce((s, v) => s + v, 0) / values.length;
+}
+
+function byIdThen(a: FoodShare, b: FoodShare, primary: number): number {
+  if (primary !== 0) return primary;
+  return a.foodId < b.foodId ? -1 : a.foodId > b.foodId ? 1 : 0;
+}
+
+export function dietReport(
+  planItems: readonly PlanItem[],
+  logEntries: readonly MealLogEntry[],
+  from: IsoDate,
+  to: IsoDate,
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+  prices: ReadonlyMap<string, Price> | undefined,
+  options: DietReportOptions,
+): Result<DietReport, CheckinError> {
+  if (!finite(options.minimumCoverage) || options.minimumCoverage < 0 || options.minimumCoverage > 1) return err("invalid-coverage");
+  const series = intakeSeries(logEntries, from, to, foods, recipes, prices);
+  if (!series.ok) return series;
+  const logged = series.value.days.filter((d): d is IntakeDay & { totals: DayTotals } => d.totals !== null);
+
+  const averages = Object.fromEntries(REPORT_MACROS.map((key) => {
+    const perDay = mean(logged.map((d) => d.totals.nutrients[key].total));
+    const coverage = mean(logged.map((d) => d.totals.nutrients[key].coverage)) ?? 0;
+    return [key, Object.freeze({ perDay, coverage, reliable: perDay !== null && coverage >= options.minimumCoverage })];
+  })) as Record<(typeof REPORT_MACROS)[number], NutrientAverage>;
+
+  // Cost: sum of the daily costs divided by the logged days.
+  let averageCost: Cost | null = null;
+  let partialCost = false;
+  let currency: Currency | null = null;
+  const costs: Cost[] = [];
+  for (const d of logged) {
+    if (d.totals.partialCost) partialCost = true;
+    if (d.totals.cost === null) continue;
+    currency ??= d.totals.cost.money.currency;
+    if (d.totals.cost.money.currency !== currency) return err("currency-mismatch");
+    costs.push(d.totals.cost);
+  }
+  if (currency !== null && logged.length > 0) {
+    const sum = sumCosts(costs, currency);
+    if (!sum.ok) return err(sum.error === "currency-mismatch" ? "currency-mismatch" : "out-of-range");
+    const each = scaleMoney(sum.value.money, 1 / logged.length);
+    if (!each.ok) return err("out-of-range");
+    averageCost = { money: each.value, estimated: sum.value.estimated };
+  }
+
+  // Habits: per food, energy eaten (recipes are split into their ingredients) and number of days it appears.
+  const energy = new Map<string, number>();
+  const appearsOn = new Map<string, Set<IsoDate>>();
+  for (const d of logged) {
+    const parts = toPlannedConsumption(logEntries.filter((e) => e.day === d.day), recipes, new Map());
+    if (!parts.ok) return parts;
+    for (const part of parts.value) {
+      const food = foods.get(part.foodId);
+      if (food === undefined) return err("unknown-food");
+      const amounts = nutrientsOf(food, part.quantity);
+      if (!amounts.ok) return err(amounts.error === "conversion-required" ? "conversion-required" : "out-of-range");
+      const set = appearsOn.get(part.foodId) ?? new Set<IsoDate>();
+      set.add(d.day);
+      appearsOn.set(part.foodId, set);
+      const kcal = amounts.value.kcal;
+      if (kcal !== null) energy.set(part.foodId, (energy.get(part.foodId) ?? 0) + kcal);
+    }
+  }
+  let knownEnergy = 0;
+  for (const kcal of energy.values()) knownEnergy += kcal;
+  const share = (foodId: string): FoodShare => {
+    const kcal = energy.get(foodId) ?? 0;
+    return Object.freeze({ foodId, kcal, energyShare: knownEnergy > 0 ? kcal / knownEnergy : null, days: appearsOn.get(foodId)?.size ?? 0 });
+  };
+  const topByEnergy = [...energy.keys()].map(share).sort((a, b) => byIdThen(a, b, b.kcal - a.kcal)).slice(0, TOP);
+  const topByFrequency = [...appearsOn.keys()].map(share).sort((a, b) => byIdThen(a, b, b.days - a.days)).slice(0, TOP);
+
+  // Adherence over the logged days that have a plan.
+  const shares: number[] = [];
+  const differences: number[] = [];
+  for (const d of logged) {
+    const a = adherence(planItems, logEntries, d.day, foods, recipes);
+    if (!a.ok) return a;
+    if (a.value.itemsShare !== null) shares.push(a.value.itemsShare);
+    if (a.value.differenceKcal !== null) differences.push(a.value.differenceKcal);
+  }
+
+  return ok(Object.freeze({
+    from,
+    to,
+    loggedDays: series.value.loggedDays,
+    averages: Object.freeze(averages),
+    averageCost,
+    partialCost,
+    topByEnergy,
+    topByFrequency,
+    meanItemsShare: mean(shares),
+    meanDifferenceKcal: mean(differences),
+    days: series.value.days,
+  }));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Goals
+// ---------------------------------------------------------------------------------------------
+
+export const GOAL_KINDS = ["weight", "body-fat", "distance", "time", "load", "reps", "custom"] as const;
+export type GoalKind = (typeof GOAL_KINDS)[number];
+export type GoalDirection = "decrease" | "increase";
+
+export type Goal = Readonly<{
+  id: string;
+  kind: GoalKind;
+  direction: GoalDirection;
+  target: number;
+  unit: string;
+  deadline?: IsoDate;
+  startValue: number;
+  startDay: IsoDate;
+  /** Once set it is never lost: reaching a target is a fact, not a state that a bad week can undo. */
+  achievedOn?: IsoDate;
+}>;
+
+export type GoalInput = Goal;
+
+export function createGoal(input: GoalInput): Result<Goal, CheckinError> {
+  if (blank(input.id)) return err("invalid-id");
+  if (!(GOAL_KINDS as readonly unknown[]).includes(input.kind)) return err("invalid-kind");
+  if (input.direction !== "decrease" && input.direction !== "increase") return err("invalid-direction");
+  if (!finite(input.target)) return err("invalid-target");
+  if (blank(input.unit)) return err("invalid-unit");
+  if (!finite(input.startValue)) return err("invalid-start");
+  if (!isIsoDate(input.startDay)) return err("invalid-day");
+  if (input.startValue === input.target) return err("start-equals-target");
+  if (input.direction === "decrease" ? input.startValue < input.target : input.startValue > input.target) return err("wrong-direction");
+  if (input.deadline !== undefined && (!isIsoDate(input.deadline) || input.deadline < input.startDay)) return err("invalid-deadline");
+  if (input.achievedOn !== undefined && (!isIsoDate(input.achievedOn) || input.achievedOn < input.startDay)) return err("invalid-achieved-on");
+  return ok(Object.freeze({
+    id: input.id,
+    kind: input.kind,
+    direction: input.direction,
+    target: input.target,
+    unit: input.unit.trim(),
+    ...(input.deadline === undefined ? {} : { deadline: input.deadline }),
+    startValue: input.startValue,
+    startDay: input.startDay,
+    ...(input.achievedOn === undefined ? {} : { achievedOn: input.achievedOn }),
+  }));
+}
+
+export type GoalProgress = Readonly<{
+  /** Latest recorded value from the start day to today; `null` if there is none. */
+  current: number | null;
+  /** 0..1, 1 once achieved. */
+  fraction: number;
+  achieved: boolean;
+  /** First day the target was reached (or the one already stored in the goal); `null` while not reached. */
+  achievedOn: IsoDate | null;
+  /** Days to the deadline, 0 once it has passed; `null` without a deadline. */
+  daysLeft: number | null;
+}>;
+
+export function goalProgress(goal: Goal, valuesByDay: ReadonlyMap<IsoDate, number>, today: IsoDate): GoalProgress {
+  const days = [...valuesByDay.keys()].filter((d) => d >= goal.startDay && d <= today && finite(valuesByDay.get(d))).sort();
+  let current: number | null = null;
+  let first: IsoDate | null = null;
+  for (const d of days) {
+    const v = valuesByDay.get(d) as number;
+    current = v;
+    const reached = goal.direction === "decrease" ? v <= goal.target : v >= goal.target;
+    if (reached && first === null) first = d;
+  }
+  const achievedOn = goal.achievedOn ?? first;
+  let fraction = 0;
+  if (achievedOn !== null) {
+    fraction = 1;
+  } else if (current !== null) {
+    const raw = (current - goal.startValue) / (goal.target - goal.startValue);
+    fraction = raw < 0 ? 0 : raw > 1 ? 1 : raw;
+  }
+  let daysLeft: number | null = null;
+  if (goal.deadline !== undefined) {
+    const left = daysBetween(today, goal.deadline);
+    daysLeft = left < 0 ? 0 : left;
+  }
+  return Object.freeze({ current, fraction, achieved: achievedOn !== null, achievedOn, daysLeft });
+}
