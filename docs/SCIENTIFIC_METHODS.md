@@ -1,6 +1,6 @@
 # SCIENTIFIC_METHODS — metodi, formule e fonti
 
-Stato: **processo definito, registro vuoto**. Nessuna formula è ancora stata scelta per Sinew: la revisione sistematica è la milestone **R-SCI**.
+Stato: **R-SCI, prima passata completata (27/10/2026)**: registro compilato per energia (RMR, TEF, NEAT, EAT, TDEE e calibrazione), composizione corporea, proteine, zone, velocità critica e previsione gara. Restano in sospeso carboidrati giornalieri, e1RM e previsione della maratona (vedi «Non adottate / in sospeso»). Nessuna formula è ancora **attiva**: si attiva con la milestone che la usa (R9, R10, R14), con il test a due vie nel codice.
 
 ## Mandato (utente, 27/10/2026)
 Le formule le sceglie l'AI, dai **gold standard** indicizzati su PubMed o accreditati (meta-analisi e revisioni sistematiche, consensus statement, linee guida, RCT, metodi di riferimento come calorimetria indiretta, acqua doppiamente marcata, DXA/multicompartimentale, *Compendium of Physical Activities*). Anche le formule del vecchio Engine si rivalutano da zero: "sempre fatte meglio e più accurate possibile". Profilo di riferimento: uomo adulto, atleta ibrido.
@@ -17,7 +17,7 @@ Le formule le sceglie l'AI, dai **gold standard** indicizzati su PubMed o accred
 8. Distinguere sempre **misurato**, **derivato**, **stimato**; non inventare metriche non ricavabili dai sensori (es. angolo di fase senza reattanza).
 
 ## Accesso alle fonti (verificato il 27/10/2026)
-Raggiungibili dalla sessione AI: E-utilities di PubMed (abstract e metadati), registro npm. I testi integrali degli editori spesso non lo sono (paywall/403): la lettura sul testo primario è l'eccezione e va dichiarata.
+Raggiungibili dalla sessione AI: E-utilities di PubMed (abstract e metadati), registro npm. Aggiornamento 27/10 (sessione R-SCI): da questa sessione l'accesso HTTP diretto a NCBI è bloccato dal proxy; abstract e testi integrali PMC si leggono tramite il connettore PubMed. I testi integrali degli editori spesso non lo sono (paywall/403): la lettura sul testo primario è l'eccezione e va dichiarata.
 
 ## Agenda di R-SCI (ordine)
 | # | Grandezza | Domande da chiudere |
@@ -33,16 +33,230 @@ Raggiungibili dalla sessione AI: E-utilities di PubMed (abstract e metadati), re
 | 9 | 1RM e massimali | Equazioni per ripetizioni, calisthenics con zavorra |
 | 10 | Score di sforzo/recupero (V1.4) | Solo se validati |
 
-## Candidati già noti dal vecchio progetto (da **rileggere**, non ancora accettati)
-Fonte: `BIA_PROPOSAL.md` e `NUTRITION_AUDIT.md` del vecchio Engine. Stato in questo progetto: **non verificati**.
-| Argomento | Candidato | PMID (dal vecchio audit) | Note |
-|---|---|---|---|
-| Massa magra da BIA, atleti | Matias et al. 2021 (FFM, 4 compartimenti, 50 kHz) | 32770535 | Ingressi: H²/R, peso, sesso; R mano–piede, non piede–piede (estrapolazione); validazione esterna Campa 2022 (PMID 35810579) |
-| BIA piede–piede, accuratezza | Nickerson 2019; Nana 2022; Jebb 2000; Oliver 2026 (SR) | 30789577; 35094958; 10743490; 41718193 | Limiti individuali ampi; meglio per le tendenze |
-| Differenze tra dispositivi BIA | Bennett 2024 | 39047869 | R varia fino al 24,6% tra dispositivi |
-| Idratazione e protocollo di misura | Slinde 2001; Saunders 1998; Androutsos 2015 | 11566645; 9624647; 25158295 | Pesata mattutina a digiuno e stesso orario |
-| Costo energetico del passo | Ludlow & Weyand 2017 (come citato nel vecchio audit) | — | Da ritrovare e leggere |
-| Dispositivi da polso e kcal | Shcherbina 2017 (come citato) | — | Errore ≥ 20% sulle kcal |
+## Candidati del vecchio progetto: esito della rilettura (R-SCI, 27/10/2026)
+| Candidato | PMID | Esito |
+|---|---|---|
+| Matias 2021 (FFM da BIA, atleti, 4C) | 32770535 | **Adottato come sperimentale** (SCI-BC-01), spento di default |
+| Campa 2022 (validazione esterna) | 35810579 | Letto (A): conferma l'equazione per atleti contro DXA in uomini allenati alla forza |
+| Nickerson 2019; Nana 2022; Oliver 2026 (SR) | 30789577; 35094958; 41718193 | Letti (A): limiti individuali ampi → confidenza «bassa», uso per tendenze |
+| Jebb 2000 | 10743490 | Non riletto in questa passata: non serve a nessuna formula adottata |
+| Bennett 2024 | 39047869 | Letto (A): differenze tra dispositivi fino a 8,8 kg di FFM con le stesse equazioni |
+| Slinde 2001; Saunders 1998; Androutsos 2015 | 11566645; 9624647; 25158295 | Letti (A): base del protocollo di misura (SCI-BC-02) |
+| Ludlow & Weyand 2017 (costo del passo) | 28729390 | Letto (A), **non adottato**: l'equazione non è nell'abstract e il testo non è raggiungibile |
+| Shcherbina 2017 (kcal da polso) | 28538708 | Letto (A): nessun dispositivo sotto il 20% di errore sulle kcal (SCI-EN-04) |
 
 ## Registro delle formule adottate
-*(vuoto: si compila in R-SCI. Per ogni voce: ID, grandezza, equazione, coefficienti, unità, DOI/PMID, popolazione, errore, limiti, alternative scartate, stato P/A/S, versione, data di attivazione, test.)*
+
+Convenzioni: unità SI salvo dove indicato; kcal = kJ / 4,184. **Stato**: P = testo primario letto · A = solo abstract · S = solo secondaria. **Versione** `v1` per tutte; **data di attivazione** = data della release che le usa (nessuna è attiva oggi). Ogni voce ha un **interruttore** e la grandezza porta la `Provenance` indicata. I **vettori di prova** usano un profilo sintetico (uomo, 30 anni, 178 cm, 72 kg) e sono stati calcolati con due strade (virgola mobile e frazioni esatte, scarto < 1e-9); diventano test del dominio in R9/R10/R14.
+
+Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integrali PMC). L'accesso diretto a NCBI e agli editori dalla sessione è bloccato (403); dove un'equazione compare solo in figure o supplementi non leggibili, la formula **non entra**.
+
+### Energia
+
+#### SCI-EN-01 — Dispendio a riposo (RMR), equazione su peso
+- **Equazione (ten Haaf & Weijs 2014, versione su peso):** `RMR [kJ/d] = 49,940·W + 2459,053·H − 34,014·A + 799,257·S + 122,502`; poi `RMR [kcal/d] = RMR[kJ/d] / 4,184`.
+- **Unità:** W massa in kg; H statura in **metri**; A età in anni; S = 1 maschio, 0 femmina.
+- **Fonte:** ten Haaf T, Weijs PJM. *PLoS One* 2014;9:e108460. PMID 25275434 · [10.1371/journal.pone.0108460](https://doi.org/10.1371/journal.pone.0108460). Conferma indipendente: O'Neill JER et al., revisione sistematica e meta-analisi, *Sports Med* 2023;53:2373–98. PMID 37632665 · [10.1007/s40279-023-01896-z](https://doi.org/10.1007/s40279-023-01896-z).
+- **Popolazione:** 90 atleti amatoriali olandesi (53 M), 18–35 anni, 9,1 ± 5,0 h/settimana; RMR da calorimetria indiretta (cappa ventilata), composizione da pletismografia.
+- **Errore:** nello studio originale l'83% dei maschi è entro ±10%; nella meta-analisi (29 studi, 1430 atleti) è l'equazione più precisa: **80,2% entro ±10%** contro il 40,7–63,7% delle altre, ed è l'unica senza eterogeneità significativa (I² = 0%).
+- **Limiti:** derivata in 18–35 anni: fuori da questa fascia è un'estrapolazione e va segnalata. Bias proporzionale negativo (sottostima gli RMR più alti). Non è stata cross-validata nello studio originale: la validazione viene dalla meta-analisi.
+- **Alternative scartate:**
+  - Mifflin–St Jeor, Harris–Benedict, Owen, FAO/WHO/UNU e Schofield: meno del 50% di accuratezza negli atleti (ten Haaf). Mifflin sbaglia sistematicamente nella meta-analisi.
+  - De Lorenzo: derivata su atleti che si allenano ≥ 3 h al giorno, meno accurata.
+  - Cunningham 1980/1991: accurata ma richiede la massa magra misurata (vedi SCI-EN-02).
+- **Stato:** **P** sul testo PMC, ma l'equazione nel testo estratto è un'immagine: i coefficienti vengono dall'abstract, che li riporta per intero. Meta-analisi: A.
+- **Provenance:** `derived` (stima predittiva).
+- **Vettore:** M, 72 kg, 1,78 m, 30 a → 7874,13334 kJ/d = **1881,963 kcal/d**.
+
+#### SCI-EN-02 — RMR da massa magra misurata (alternativa)
+- **Equazione (ten Haaf & Weijs 2014, versione FFM):** `RMR [kJ/d] = 95,272·FFM + 2026,161`, con FFM in kg.
+- **Quando si usa:** solo se la FFM viene da un metodo di riferimento (DXA, pletismografia, 4C) inserito dall'utente. La FFM stimata dalla bilancia S400 **non** la attiva (SCI-BC-01 ha confidenza bassa).
+- **Fonte, popolazione, stato:** come SCI-EN-01 (abstract). RMSE 0,62 MJ/d nei maschi, il più basso dello studio.
+- **Alternativa scartata:** Cunningham 1980, `RMR [kcal/d] = 500 + 22·LBM` (PMID 7435418 · [10.1093/ajcn/33.11.2372](https://doi.org/10.1093/ajcn/33.11.2372), A). È equivalente in accuratezza nello studio di ten Haaf; si preferisce un'unica famiglia di equazioni.
+- **Vettore:** FFM 61 kg → **1873,268 kcal/d** (Cunningham per confronto: 1842 kcal/d).
+
+#### SCI-EN-03 — Effetto termico del cibo (TEF)
+- **Equazione:** `TEF [kcal/d] = 0,10 · EI`, dove EI è l'energia **registrata** del giorno. Se il giorno non è registrato: `0,10 · TDEE` (equivalente in bilancio energetico).
+- **Fonte:** Westerterp KR. Diet induced thermogenesis. *Nutr Metab (Lond)* 2004;1:5. PMID 15507147 · [10.1186/1743-7075-1-5](https://doi.org/10.1186/1743-7075-1-5).
+- **Popolazione:** revisione di studi in adulti normopeso; calorimetria (cappa e camera respiratoria).
+- **Errore:** con dieta mista il TEF è il 5–15% del dispendio giornaliero; il valore centrale è il 10%. La variabilità intra-individuale è del 6–30% (cappa) e del 43–48% (camera).
+- **Limiti:** è più alto con diete ricche di proteine e alcol e più basso con molti grassi. La pendenza osservata è di +0,22 ± 0,42% di TEF per ogni punto percentuale di proteine: è un dato debole, quindi **non** si applica una correzione per i macro.
+- **Alternativa scartata:** coefficienti per macronutriente (grassi 0–3%, carboidrati 5–10%, proteine 20–30%, alcol 10–30%). Nella revisione sono citati da altre fonti, cioè secondari (S), e sono intervalli, non valori.
+- **Stato:** **P** (testo PMC).
+- **Provenance:** `estimated`.
+- **Vettore:** EI 2800 kcal → **280 kcal**.
+
+#### SCI-EN-04 — Dispendio da esercizio (EAT) con i MET
+- **Equazioni:**
+  - lordo `EAT_lordo [kcal] = MET · W · t`, con t in ore e 1 MET ≈ 1,0 kcal·kg⁻¹·h⁻¹ (3,5 mL O₂·kg⁻¹·min⁻¹);
+  - **netto** `EAT_netto = EAT_lordo − (RMR/24)·t`.
+- **Perché il netto:** nel TDEE l'RMR della stessa ora è già contato una volta. Si sottrae l'RMR **individuale** (SCI-EN-01), non 1 MET standard. È la correzione raccomandata nella discussione del Compendium.
+- **Fonte:** Herrmann SD et al. 2024 Adult Compendium of Physical Activities. *J Sport Health Sci* 2024;13:6–12. PMID 38242596 · [10.1016/j.jshs.2023.10.010](https://doi.org/10.1016/j.jshs.2023.10.010). Tabella dei valori MET: pacompendium.com.
+- **Popolazione:** adulti 19–59 anni; 1114 attività, l'82% con MET misurati in calorimetria.
+- **Errore:** il Compendium dichiara che i MET standard «non riflettono il dispendio individuale preciso». Sono un punto di partenza, quindi la calibrazione (SCI-EN-06) ne corregge il bias.
+- **Limiti:**
+  - la tabella delle attività (codice → MET) va **importata dal sito** in R9 con codice e versione per riga, e l'accesso dal CI va verificato;
+  - per la corsa con passo noto si sceglie il codice per velocità;
+  - le kcal del dispositivo (polso) **non** sono il default: Shcherbina 2017 ([10.3390/jpm7020003](https://doi.org/10.3390/jpm7020003), PMID 28538708, A) non trova nessun dispositivo da polso sotto il 20% di errore sulle kcal. Si mostrano affiancate come `estimated` (dispositivo), con banda ±20%.
+- **Alternative scartate:**
+  - MET «corretti» con l'RMR di Harris–Benedict (Kozey): Harris–Benedict è inaccurata negli atleti;
+  - kcal da FC: equazioni non riviste in questa passata.
+- **Stato:** **P** (testo PMC).
+- **Provenance:** `estimated`.
+- **Vettore:** 60 min a 9,8 MET, 72 kg, RMR 1881,963 → lordo **705,6 kcal**, netto **627,185 kcal**.
+
+#### SCI-EN-05 — Attività non da esercizio (NEAT) dai passi
+- **Equazione:** `t_cammino [min] = passi / 100`; `NEAT_lordo [kcal] = 3,0 · W · t_cammino/60`; `NEAT_netto = NEAT_lordo − (RMR/1440) · t_cammino`.
+- **Esclusione dei doppi conteggi:** si escludono i passi registrati dentro le finestre delle attività già contate come EAT (corsa, camminata registrata). Se il dispositivo non separa i passi, si sottrae la durata dell'attività × 100 passi/min.
+- **Fonti:**
+  - Tudor-Locke C et al. CADENCE-Adults. *Int J Behav Nutr Phys Act* 2019;16:8. PMID 30654810 · [10.1186/s12966-019-0769-6](https://doi.org/10.1186/s12966-019-0769-6). 100 passi/min corrispondono a 3 MET (moderato; PPV 91,4%) in adulti di 21–40 anni.
+  - Equivalenza MET → kcal: SCI-EN-04.
+- **Popolazione:** 76 adulti sani di 21–40 anni su tapis roulant, MET da calorimetria portatile.
+- **Errore e limiti:**
+  - 100 passi/min è una **soglia euristica**, non una curva. I passi quotidiani sparsi hanno spesso cadenza inferiore, quindi la stima tende a **sovrastimare**.
+  - Non cattura la NEAT senza passi (stare in piedi, gesti).
+  - Confidenza **bassa**, dichiarata. Il bias si riassorbe nella calibrazione (SCI-EN-06).
+- **Alternative scartate:**
+  - Ludlow & Weyand 2017 (PMID 28729390): modello accurato (SEE 1,06 mL·kg⁻¹·min⁻¹) ma l'equazione non è nell'abstract e il testo non è raggiungibile. Da riconsiderare se si legge il testo (backlog).
+  - NEAT fissa per livello di attività: ignora i dati disponibili.
+- **Stato:** **A**.
+- **Provenance:** `estimated`.
+- **Vettore:** 10 000 passi, 72 kg → lordo **360 kcal**, netto **229,308 kcal**.
+
+#### SCI-EN-06 — TDEE fattoriale e calibrazione sul peso
+- **TDEE fattoriale (giornaliero):** `TDEE_f = RMR + TEF + NEAT_netto + EAT_netto`. Le componenti sono definite in SCI-EN-01…05.
+- **Identità di bilancio (*intake-balance*) su una finestra:** `TDEE_oss = EI_medio − ρ · dW/dt`.
+  - `dW/dt` è la pendenza ai minimi quadrati delle pesate mattutine nella finestra, in kg/d.
+  - `EI_medio` è la media dell'energia registrata nella finestra.
+  - `ρ = f·39,5 + (1 − f)·7,6` in MJ/kg, cioè 39,5 MJ/kg per il grasso e 7,6 MJ/kg per il tessuto magro (Hall 2011).
+  - `f` è la frazione della variazione di peso dovuta al grasso: default **0,5**, intervallo di incertezza 0,3–0,7. Per persone magre Forbes riporta che circa metà della differenza di peso (gemelli) e il 60–70% dell'aumento in sovralimentazione sono tessuto magro.
+- **Fonti:**
+  - Hall KD et al. *Lancet* 2011;378:826–37. PMID 21872751 · [10.1016/S0140-6736(11)60812-X](https://doi.org/10.1016/S0140-6736(11)60812-X), P: densità 39,5 e 7,6 MJ/kg; il fabbisogno iniziale di un individuo libero non si conosce meglio del ~5%.
+  - Hall KD. *Int J Obes* 2008;32:573–6. PMID 17848938 · [10.1038/sj.ijo.0803720](https://doi.org/10.1038/sj.ijo.0803720), A: la regola dei 32,2 MJ/kg (7700 kcal/kg) **sovrastima** il deficit per chi ha poco grasso.
+  - Forbes GB. *Ann N Y Acad Sci* 2000;904:359–65. PMID 10865771 · [10.1111/j.1749-6632.2000.tb06482.x](https://doi.org/10.1111/j.1749-6632.2000.tb06482.x), A.
+  - Validazione del principio: Sanghvi A et al. *Am J Clin Nutr* 2015;102:353–8. PMID 26040640 · [10.3945/ajcn.115.111070](https://doi.org/10.3945/ajcn.115.111070), A. Con il modello e le pesate ripetute, la variazione di introito resta entro 40 kcal/d in media rispetto ad acqua doppiamente marcata più DXA; lo scarto individuale (RMSD) è di **215 kcal/d**.
+- **Regole di qualità (scelte ingegneristiche, non da letteratura):**
+  - finestra ≥ 14 giorni (default 28);
+  - ≥ 10 pesate nella finestra;
+  - ≥ 80% dei giorni con diario alimentare completo.
+  - Altrimenti non si calibra e si mostra solo il TDEE fattoriale.
+- **Incertezza mostrata:** `σ² = (ρ·σ_pendenza)² + (dW/dt · σ_ρ)²`, con σ_ρ dall'intervallo di f. L'errore di registrazione del cibo non è stimabile dall'app ed è dichiarato come limite.
+- **Uso:** si mostrano **entrambi** i valori, con provenienza. Il TDEE «adattato» usato per i target è `TDEE_oss` quando le regole di qualità sono soddisfatte; altrimenti `TDEE_f`.
+- **Limiti:**
+  - Variazioni di glicogeno e acqua (carboidrati, sale, carico) spostano il peso senza energia: per questo la finestra è lunga.
+  - La finestra ignora l'adattamento dinamico della spesa, che è lento (semitempo ~1 anno secondo Hall 2011) ed è trascurabile su 2–4 settimane.
+  - `f` è l'anello più debole: con peso stabile il suo effetto è piccolo.
+- **Alternative scartate:**
+  - Modello dinamico completo di Hall (equazioni di Forbes con i coefficienti): coefficienti nel supplemento e nell'articolo del 1987, non leggibili.
+  - Regola dei 7700 kcal/kg: sovrastima per i soggetti magri.
+- **Stato:** densità **P**; partizione e validazione **A**. Evidenza su `f` per atleti magri **debole**: dichiarato.
+- **Provenance:** `TDEE_f` `derived`; `TDEE_oss` `derived` (da misurato + registrato).
+- **Vettori:**
+  - ρ(f = 0,5) = **5628,585 kcal/kg**; ρ(0,3) = 4103,728; ρ(0,7) = 7153,442.
+  - EI_medio 2800 kcal e pendenza −0,05 kg/d → `TDEE_oss` = **3081,429 kcal/d**.
+
+### Composizione corporea
+
+#### SCI-BC-01 — Massa magra da BIA (S400), sperimentale
+- **Equazione (Matias 2021):** `FFM [kg] = −2,261 + 0,327·H²/R + 0,525·W + 5,462·S`; `BF% = (W − FFM)/W · 100`.
+- **Unità:** H statura in **cm**; R resistenza a 50 kHz in Ω; W in kg; S = 1 maschio.
+- **Fonte:** Matias CN et al. *Int J Sports Med* 2021;42:27–32. PMID 32770535 · [10.1055/a-1179-6236](https://doi.org/10.1055/a-1179-6236). Validazione esterna: Campa F et al. *Nutrition* 2022;102:111694. PMID 35810579 · [10.1016/j.nut.2022.111694](https://doi.org/10.1016/j.nut.2022.111694). Su 50 uomini allenati alla forza, rispetto a DXA: bias −0,89 kg (n.s.), R² 0,91, nessun bias proporzionale; le equazioni generaliste sovrastimano la FFM di 4,1–5,4 kg.
+- **Popolazione:** 142 atleti di alto livello, 22,9 ± 5,0 anni; riferimento modello a 4 compartimenti; BIA **mano–piede**, sensibile alla fase, 50 kHz, supina.
+- **Errore:** limiti di accordo intorno al ±10% (validazione incrociata), R² 0,94.
+- **Limiti (perché è spenta di default e ha confidenza «bassa»):**
+  1. La S400 misura **piede–piede**, in piedi: è una geometria diversa da quella di derivazione, quindi applicarla è un'estrapolazione. Bennett 2024 (PMID 39047869 · [10.1016/j.clnesp.2024.07.009](https://doi.org/10.1016/j.clnesp.2024.07.009), A) trova differenze fino a **8,8 kg** di FFM tra dispositivi con le stesse equazioni.
+  2. La revisione sistematica Oliver 2026 (PMID 41718193 · [10.3390/jfmk11010065](https://doi.org/10.3390/jfmk11010065), A) trova la BIA non equivalente al 4C a livello individuale: limiti di 15–20 punti di BF% e oltre ±6 kg di FFM.
+  3. Per il piede–piede negli atleti, Nickerson 2019 (PMID 30789577 · [10.1519/JSC.0000000000002999](https://doi.org/10.1519/JSC.0000000000002999), A) trova la FFM accettabile (±5,15 kg) ma la BF% individuale non valida per bias proporzionale.
+  4. Senza DXA o un altro riferimento non si può tarare: SNW-226 resta in V1.1.
+  5. **Lettura dell'abstract:** l'estratto riporta «0,327·Stature/Resistance»; l'indice d'impedenza standard è statura²/R, e con H/R il risultato sarebbe fisiologicamente impossibile (BF% ~40% per un atleta). Si adotta **H²/R** e la forma va **verificata sul testo primario prima dell'attivazione** (backlog).
+- **Uso in V1:** si mostrano e si conservano soprattutto il peso e la R grezza come **tendenza**. La FFM e la BF% di Matias compaiono solo se l'utente accende l'equazione sperimentale, con confidenza «bassa» e banda d'errore. Non alimentano l'RMR (SCI-EN-02) né i target.
+- **Alternative scartate:** l'algoritmo proprietario della bilancia (non documentato) e le equazioni generaliste (sovrastimano negli atleti, Campa 2022).
+- **Stato:** **A**.
+- **Provenance:** `estimated`.
+- **Vettore:** M, 178 cm, R 500 Ω, 72 kg → FFM **61,722336 kg**, BF% **14,2745**.
+
+#### SCI-BC-02 — Protocollo di misura (BIA e peso)
+- **Regola:**
+  - pesata **mattutina, a digiuno, dopo la minzione, prima di bere e dell'esercizio**, stessa bilancia e stessa superficie;
+  - le misure fuori protocollo restano visibili ma escono dal trend e dalla calibrazione (SCI-EN-06).
+- **Fonti (A):**
+  - Slinde 2001 (PMID 11566645 · [10.1093/ajcn/74.4.474](https://doi.org/10.1093/ajcn/74.4.474)): l'impedenza scende dopo ogni pasto per 2–4 h, in modo additivo, e la BF% calcolata varia fino al 9,9% (uomini) nell'arco della giornata;
+  - Saunders 1998 (PMID 9624647 · [10.1097/00005768-199806000-00017](https://doi.org/10.1097/00005768-199806000-00017)): in atleti di endurance la BIA interpreta come grasso la maggior parte delle variazioni di liquidi (82–128%);
+  - Androutsos 2015 (PMID 25158295 · [10.1111/jhn.12259](https://doi.org/10.1111/jhn.12259)): con il piede–piede l'effetto di cibo e bevande è di circa 1 punto di BF%, entro l'imprecisione del metodo.
+- **Nota:** le fonti divergono sull'entità dell'effetto del pasto. Si sceglie il protocollo più restrittivo perché non costa nulla all'utente: la misura è al risveglio.
+
+### Nutrizione
+
+#### SCI-NU-01 — Proteine giornaliere
+- **Target di default:** `1,6 g · kg⁻¹ · d⁻¹`. Intervallo mostrato 1,4–2,0. In deficit calorico l'utente può scegliere 2,3–3,1 g/kg, segnalato come raccomandazione di consenso, non come meta-analisi.
+- **Fonti:**
+  - Morton RW et al. Revisione sistematica, meta-analisi e meta-regressione. *Br J Sports Med* 2018;52:376–84. PMID 28698222 · [10.1136/bjsports-2017-097608](https://doi.org/10.1136/bjsports-2017-097608). Su 49 RCT e 1863 partecipanti, oltre **1,62 g/kg/d** non ci sono ulteriori guadagni di FFM con allenamento contro resistenza.
+  - Jäger R et al. ISSN Position Stand. *J Int Soc Sports Nutr* 2017;14:20. PMID 28642676 · [10.1186/s12970-017-0177-8](https://doi.org/10.1186/s12970-017-0177-8): 1,4–2,0 g/kg/d per la maggior parte degli sportivi; 2,3–3,1 in ipocalorica per atleti allenati alla forza; dosi da 0,25 g/kg (20–40 g) ogni 3–4 h.
+- **Riferimento kg:** peso corporeo (trend), come negli studi.
+- **Limiti:** il break point di 1,62 ha un intervallo di confidenza ampio (dichiarato nell'articolo come stima). Le fonti sono su allenamento di forza; per l'endurance puro l'evidenza è meno diretta.
+- **Stato:** **A**.
+- **Provenance:** il target non è una misura (`derived` dalla regola).
+- **Vettore:** 72 kg → **115,2 g/d**.
+
+#### SCI-NU-02 — Carboidrati e grassi (V1: residuo e preferenza)
+- **Regola V1:**
+  - carboidrati = energia del target − proteine − grassi;
+  - grassi = preferenza dell'utente, dichiarata come **preferenza e non raccomandazione scientifica**: nessuna fonte con soglia numerica è stata letta in questa passata.
+- **Riferimento mostrato:** l'ISSN (Kerksick 2017, PMID 28919842 · [10.1186/s12970-017-0189-4](https://doi.org/10.1186/s12970-017-0189-4), A) indica 8–12 g/kg/d per massimizzare il glicogeno nei carichi elevati e 30–60 g/h durante sforzi > 60–70 min. Burke 2011 (PMID 21660838 · [10.1080/02640414.2011.585473](https://doi.org/10.1080/02640414.2011.585473), A) indica 30–60 g/h e fino a 90 g/h oltre 2,5 h.
+- **Non adottato:** le fasce giornaliere graduate per carico (3–5 / 5–7 / 6–10 / 8–12 g/kg). Sono nei testi integrali di Burke 2011 e ACSM 2016 (PMID 26891166), non leggibili qui. La periodizzazione dei carboidrati è in V1.1.
+
+### Allenamento
+
+#### SCI-TR-01 — Domini e zone di intensità per la corsa
+- **Modello:** tre domini (moderato / pesante / severo), delimitati da **soglie sub-massimali**.
+  - Il confine moderato–pesante è il primo valore disponibile tra LT1, VT1 e GET.
+  - Il confine pesante–severo è la velocità critica (CS, SCI-TR-02).
+- **Origine delle soglie:** le soglie vengono, in ordine, da:
+  1. valori impostati dall'utente o letti da intervals.icu (misurati);
+  2. CS dai dati di allenamento.
+- **Fonte:** Jamnick NA et al. *Sports Med* 2020;50:1729–56. PMID 32729096 · [10.1007/s40279-020-01322-8](https://doi.org/10.1007/s40279-020-01322-8), A. Le percentuali fisse di massimi (%FCmax, %VO₂max) hanno poca validità per delimitare i domini. LT1, GET e VT1 sono supportate per moderato–pesante; solo CP e CS per pesante–severo.
+- **Distribuzione:** solo come informazione; nessun target imposto. Seiler 2010 (PMID 20861519 · [10.1123/ijspp.5.3.276](https://doi.org/10.1123/ijspp.5.3.276), A) è descrittivo: negli atleti d'élite circa 80% delle sedute a bassa intensità e 20% ad alta.
+- **Alternativa scartata:** zone a %FCmax o %FC di riserva (Jamnick) e zone VDOT (fonte non indicizzata).
+- **Stato:** **A**.
+- **Provenance:** `measured` se la soglia è inserita o importata; `derived` se viene dalla CS.
+
+#### SCI-TR-02 — Velocità critica (CS) e D′
+- **Equazione:** regressione lineare distanza–tempo sui migliori sforzi: `D = CS · t + D′`. CS (m/s) è la pendenza, D′ (m) l'intercetta.
+- **Dati in ingresso:** migliori tempi da allenamenti o gare su almeno tre distanze. Di preferenza **400, 800 e 5000 m**, la combinazione più predittiva nello studio.
+- **Fonte:** Smyth B, Muniz-Pumares D. *Med Sci Sports Exerc* 2020;52:2637–45. PMID 32472926 · [10.1249/MSS.0000000000002412](https://doi.org/10.1249/MSS.0000000000002412), A. In più di 25 000 runner amatoriali la relazione distanza–tempo è lineare (R² 0,9999). La CS predice la maratona con errore del 7,7%. Si corre la maratona all'84,8% ± 13,6% della CS, e chi passa la mezza oltre il 94% della CS rallenta di più del 25%. Concetto: Jones & Vanhatalo 2017 (PMID 28332113 · [10.1007/s40279-017-0688-0](https://doi.org/10.1007/s40279-017-0688-0), A).
+- **Limiti:** gli sforzi devono essere massimali. Il dislivello va corretto: nello studio il passo è aggiustato per la pendenza; in Sinew si usa il passo aggiustato di intervals.icu se disponibile, altrimenti si segnala.
+- **Stato:** **A**.
+- **Provenance:** `derived`.
+- **Vettore:** (75 s, 400 m), (165 s, 800 m), (1200 s, 5000 m) → CS **4,0759931 m/s**, D′ **110,190 m**.
+
+#### SCI-TR-03 — Previsione del tempo di gara (fino alla mezza maratona)
+- **Equazione (Riegel, come riportata e validata da Vickers 2016):** `T₂ = T₁ · (D₂/D₁)^k`, con **k = 1,07**. Si mostra anche l'intervallo con k = 1,06–1,08.
+- **Fonte:** Vickers AJ, Vertosick EA. *BMC Sports Sci Med Rehabil* 2016;8:26. PMID 27570626 · [10.1186/s13102-016-0052-y](https://doi.org/10.1186/s13102-016-0052-y), P. Su 2303 runner amatoriali la formula è **ben calibrata fino alla mezza maratona** (calibrazione verificata per 10 km e mezza) e **sottostima la maratona**: circa metà dei runner risulta almeno 10 minuti più lenta del previsto.
+- **Limiti:** si applica solo per D₂ ≤ 21,0975 km. Per la maratona la previsione **non si mostra** come numero singolo (vedi «in sospeso»). L'articolo originale di Riegel non è indicizzato: la formula entra tramite Vickers.
+- **Stato:** **P** (testo PMC).
+- **Provenance:** `derived`.
+- **Vettore:** 10 km in 45:00 → mezza maratona **100,032 min** (k 1,06: 99,288; k 1,08: 100,782).
+
+#### SCI-TR-04 — Massimali (1RM)
+- **Regola V1:** si registrano i **massimali misurati per numero di ripetizioni** (1RM, 3RM, 5RM… e, nel calisthenics, il carico totale = zavorra + peso corporeo). Sono misure (`measured`) e non c'è conversione automatica in 1RM stimato.
+- **Perché:** il riferimento migliore è la meta-regressione di Nuzzo JL et al. *Sports Med* 2024;54:303–21. PMID 37792272 · [10.1007/s40279-023-01937-7](https://doi.org/10.1007/s40279-023-01937-7), P: 269 studi e circa 7000 persone.
+  - La tabella completa delle ripetizioni per percentuale di 1RM è in figura e sull'OSF, non leggibile qui.
+  - Dal testo si ricavano solo punti isolati: circa 5 ripetizioni al 90% e circa 15 al 70% (modello generale); deviazione standard tra individui di 2,51 ripetizioni all'80% e di 4,36 al 60%; panca 8,8 all'80% e 14,1 al 70%; pressa 13,1 e 19,0.
+  - La variabilità tra individui è grande, quindi un e1RM a numero singolo prometterebbe una precisione che non esiste.
+- **Alternativa scartata:** Reynolds 2006 (PMID 16937972 · [10.1519/R-15304.1](https://doi.org/10.1519/R-15304.1), A), con equazioni lineari da 5RM solo per panca e pressa, non generalizzabili al calisthenics. Epley e Brzycki: fonti non indicizzate.
+
+## Non adottate / in sospeso (backlog scientifico)
+| Tema | Perché non entra ora | Per sbloccare |
+|---|---|---|
+| e1RM stimato con incertezza (Nuzzo 2024) | Tabella completa non leggibile (figura/OSF) | Leggere i dati OSF; poi e1RM con intervallo |
+| Previsione maratona (Vickers modelli 1–2) | Formule nel file supplementare, non letto | Leggere il supplemento |
+| Costo del cammino (Ludlow & Weyand 2017) | Equazione non nell'abstract | Testo primario |
+| Fasce giornaliere di carboidrati per carico | Solo nei testi integrali (Burke 2011, ACSM 2016) | Testo primario; V1.1 |
+| Soglia minima di grassi | Nessuna fonte numerica letta | Revisione dedicata |
+| Partizione grasso/magro di Forbes con coefficienti | Coefficienti non leggibili | Testo di Forbes 1987 / Hall 2007 |
+| Forma H²/R di Matias 2021 | Abstract ambiguo (vedi SCI-BC-01) | Testo primario prima dell'attivazione |
+| Tabella MET per codice (Compendium 2024) | Valori sul sito, da importare | Import in R9 con codice e versione |
+| kcal da FC; score di sforzo/recupero | Non rivisti; gli score sono in V1.4 «solo se validati» | Revisione dedicata |
+
+## Rendiconto «prima/dopo»
+Nessuna formula è attiva e nessuna release esiste: oggi non cambia nessun numero dell'utente. Alla release che attiva queste formule (R9 per l'energia, R10 per la BIA, R14 per corsa e massimali) si confronteranno, sugli stessi dati importati, i valori del vecchio Engine (formule da rileggere nei suoi `docs/NUTRITION_*.md` e `BIA_PROPOSAL.md`) con quelli nuovi, per RMR, TDEE, NEAT, EAT, FFM/BF% e target proteici.

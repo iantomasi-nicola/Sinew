@@ -67,6 +67,6 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 | Milestone | Stato |
 |---|---|
 | R0 Foundation | Da fare — bloccata da: progetti Supabase dev/prod, Cloudflare, secret GitHub (`docs/SETUP.md`) |
-| R-SCI Revisione scientifica | Da fare — può partire subito, senza codice |
+| R-SCI Revisione scientifica | In verifica — prima passata completata il 27/10: registro in `docs/SCIENTIFIC_METHODS.md` (14 voci, nessuna attiva); voci in sospeso elencate lì |
 | R1 Spike sync | Da fare |
 | R2–R16 | Da fare |

@@ -5,7 +5,8 @@ Aggiornare questo file a **ogni** commit significativo e prima di un limite di s
 ## Stato (27/10/2026)
 - **Fase:** pre-V0. Audit e proposta completati e approvati a livello di direzione dall'utente ("fai tutto tu" sulle decisioni di progetto). Nessun codice.
 - **Repo:** `iantomasi-nicola/engine2` (provvisoria, da rinominare `sinew`; oggi **pubblica**, l'utente la renderà privata). Contiene solo documentazione.
-- **Branch:** `main` (primo push di sola documentazione).
+- **Branch:** `main` (primo push di sola documentazione). Lavoro in corso su `claude/sinew-engine2-setup-0xhk4t` (branch assegnato dalla sessione cloud, in deroga alla convenzione `ai/<ruolo>/<task>`): policy modello, R-SCI, R1.
+- **Repo effettiva:** il remoto clonato in questa sessione è `iantomasi-nicola/Sinew`.
 - **AI attive:** 1 (questa sessione). Previsto al massimo 1 altra in parallelo.
 - **Vecchio Engine:** `iantomasi-nicola/engine`, **non toccare**.
 
@@ -21,7 +22,7 @@ Aggiornare questo file a **ogni** commit significativo e prima di un limite di s
 | Backup del vecchio Engine | Fatto, fuori da ogni repo |
 
 ## Prossime azioni (in ordine)
-1. **R-SCI** può partire subito, senza prerequisiti: revisione scientifica (vedi agenda in `docs/SCIENTIFIC_METHODS.md`).
+1. **R-SCI** — prima passata **fatta** (27/10, branch `claude/sinew-engine2-setup-0xhk4t`): 14 voci nel registro di `docs/SCIENTIFIC_METHODS.md`, nessuna attiva; voci in sospeso in SNW-237.
 2. **R1 Spike sync** (simulatore deterministico + confronto di alternative) può partire senza Supabase (solo test in locale).
 3. **R0 Foundation** appena disponibili Supabase/Cloudflare/secret: monorepo pnpm, CI, lint dei confini, PWA vuota che si installa, deploy di anteprima.
 4. Aggiornare `docs/LEGACY_MAP.csv` con le nuove richieste dell'utente man mano.
