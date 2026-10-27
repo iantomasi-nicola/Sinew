@@ -15,11 +15,12 @@ Aggiornare questo file a **ogni** commit significativo e prima di un limite di s
 |---|---|
 | Repo GitHub | Fatta (`engine2`) |
 | GitHub App di Claude sulla repo | Collegata (la sessione ha accesso in scrittura) |
-| Progetto Supabase `dev` e `prod` (UE) | **Da creare** |
-| Account Cloudflare + progetto Pages provvisorio | **Da creare** |
-| Secret GitHub (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV/PROD`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) | **Da impostare** |
-| Account intervals.icu di prova (sintetico) | **Da creare** |
-| Backup del vecchio Engine | Fatto, fuori da ogni repo |
+| Progetto Supabase `dev` e `prod` (UE) | **Fatto** (27/10): dev `ydxbeqnlxmpihryknpov`, prod `vxwgupopetfuypitkxji`, regione `eu-west-1`. Le chiavi *publishable* (pubbliche per progetto) le ha date l'utente in chat: entrano nella config dell'app in R0 |
+| Account Cloudflare | **Fatto**; il progetto Pages lo crea la CI con Wrangler (`docs/SETUP.md` passo 3) |
+| Token Cloudflare + secret GitHub (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD_DEV/PROD`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`) | **Guida data in chat il 27/10**, in attesa di «secret fatti» |
+| Account intervals.icu di prova (sintetico) | **Fatto** |
+| Repo privata | **Fatto** (utente, 27/10) |
+| Backup del vecchio Engine | Fatto, fuori da ogni repo. Caricato in chat il 27/10: letto solo dallo spazio di upload della sessione; goal ricavati e riferiti in chat (SNW-241). **Contiene chiavi** (intervals.icu, mappe, servizi AI): consigliata la rotazione |
 
 ## Prossime azioni (in ordine)
 1. **R-SCI** — prima passata **fatta** (27/10, branch `claude/sinew-engine2-setup-0xhk4t`): 14 voci nel registro di `docs/SCIENTIFIC_METHODS.md`, nessuna attiva; voci in sospeso in SNW-237.
@@ -57,7 +58,7 @@ Aggiornare questo file a **ogni** commit significativo e prima di un limite di s
 - La repo è **pubblica**: l'utente la renderà privata. Non committare mai backup, chiavi o dati reali (`.gitignore` li blocca).
 - Account intervals.icu di prova: da creare dall'utente (serve la sua email); poi generare file GPX/TCX/FIT sintetici.
 - Obiettivi (goal) reali dell'utente: offerto il backup del vecchio Engine per ricavarli; se arriva, leggerlo solo nello scratchpad e ricavarne goal e una **fixture anonimizzata**, mai committare l'originale.
-- Distanze/tempi di Sottozero (fine novembre 2026) e Stramilano (marzo 2027): da chiedere.
+- Sottozero (29/11/2026) e Stramilano (21/03/2027): **10 km**; l'utente vuole il tempo previsto da Sinew (SNW-238, R14).
 
 **Cosa fare per primo (senza prerequisiti dell'utente):**
 1. **R-SCI**: revisione scientifica secondo l'agenda in `docs/SCIENTIFIC_METHODS.md` (PubMed via E-utilities). Compilare il registro con equazione, coefficienti, unità, PMID/DOI, popolazione, errore, limiti, alternative scartate e stato P/A/S. Una formula senza almeno l'abstract letto non entra. Partire da BMR/RMR, TEF, NEAT, EAT/MET (Compendium più recente), TDEE e calibrazione (famiglia Hall), BIA per atleti (candidato noto: Matias 2021, PMID 32770535, **da rileggere**).
