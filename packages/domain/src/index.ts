@@ -33,3 +33,5 @@ export { ACTIVITY_SOURCES, createActivity, oneSourcePerSession, volumeByWeek, we
 export type { Activity, ActivityError, ActivityInput, ActivitySource, DuplicateActivity, KmGoalChange, KmHistoryWeek, KmProgress, OneSourceOptions, SessionMerge, SportVolume, WeekVolume } from "./activities";
 export { RECORD_KINDS, acceptSuggestion, bestBySubject, createPersonalRecord, dismissSuggestion, suggestRecords, suggestionKey } from "./records";
 export type { Dismissed, PersonalRecord, PersonalRecordInput, RecordCandidate, RecordError, RecordKind, RecordSuggestion, RecordUnit, SessionResult, SubjectRecords } from "./records";
+export { habitFrequencies, habitsForSlot, lastDays } from "./habits";
+export type { HabitError, HabitFrequency, HabitSuggestion, HabitWindow } from "./habits";
