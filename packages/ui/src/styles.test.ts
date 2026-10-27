@@ -53,6 +53,14 @@ describe("stylesheets use design tokens only", () => {
     }
   });
 
+  it("the quantity input does not impose its intrinsic width, so the row fits a 390 px phone", () => {
+    // A text input contributes about 280 px to the minimum width of its flex row, which made the whole page scroll sideways.
+    const css = FILES.find((f) => f.path === "components/QuantityField.module.css")?.css ?? "";
+    const input = /\.input\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(input).toMatch(/inline-size:\s*0\b/);
+    expect(input).toMatch(/min-width:\s*0\b/);
+  });
+
   it.each(FILES)("$path takes every duration and curve from the motion tokens", ({ css }) => {
     for (const [, property, value] of css.matchAll(/^\s*(transition|animation)(?:-[a-z]+)?\s*:\s*([^;{}]+);/gm)) {
       if (property === undefined || value === undefined) continue;

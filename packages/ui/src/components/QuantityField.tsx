@@ -73,7 +73,8 @@ function evaluate(text: string, unit: Unit, alternative: QuantityAlternative | u
   if (parsed.kind === "error") return invalid(parsed.error);
   const created = createQuantity(parsed.amount, unit);
   if (!created.ok) return invalid("notANumber");
-  if (alternative === undefined) return { value: created.value, status: "valid", error: null, converted: null };
+  // Showing a quantity as itself would only repeat the number.
+  if (alternative === undefined || alternative.unit === unit) return { value: created.value, status: "valid", error: null, converted: null };
   const converted = convertQuantity(created.value, alternative.unit, alternative.conversion);
   if (!converted.ok) return invalid("incompatible");
   return { value: created.value, status: "valid", error: null, converted: converted.value };

@@ -102,6 +102,20 @@
     opacity: 0;
     cursor: pointer;
   }
+  /* Wide screens: the choice sits beside the values instead of stretching under them. */
+  @media (min-width: 37.5rem) {
+    .item {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+    .field {
+      grid-column: 1 / -1;
+    }
+    .option {
+      flex: 0 0 auto;
+      min-width: 7.5rem;
+    }
+  }
   .footer {
     display: grid;
     gap: var(--space-3);

@@ -72,7 +72,6 @@ function QuantityDemo() {
 
   return (
     <>
-      <p className={styles["muted"]}>{t("style.quantityBody")}</p>
       <div className={styles["stack"]}>
         <QuantityField
           {...common}
@@ -156,7 +155,7 @@ function ProposalDemo() {
 }
 
 const SPARK_DAYS = ["2026-10-18", "2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-24", "2026-10-25", "2026-10-26", "2026-10-27"] as const;
-const SPARK_VALUES = [52, 53, 52, 51, null, 52, 53, 52, 51, 52] as const;
+const SPARK_VALUES = [54, 53, 53, 52, null, 52, 51, 51, 50, 50] as const;
 const LINE_DAYS = SPARK_DAYS.slice(1);
 const WEIGHT = [72.4, 72.3, 72.1, null, 72.0, 71.9, 72.0, 71.8, 71.7] as const;
 const TREND = [72.4, 72.3, 72.2, 72.1, 72.1, 72.0, 72.0, 71.9, 71.8] as const;
@@ -181,7 +180,6 @@ function ChartsDemo() {
 
   return (
     <>
-      <p className={styles["muted"]}>{t("style.chartsBody")}</p>
       <Sub title={t("style.chSpark")}>
         <Card>
           <Sparkline
@@ -218,7 +216,7 @@ function ChartsDemo() {
             headers={{ category: t("style.chDate"), value: "kcal" }}
             missingLabel={missing}
             formatValue={nf0}
-            bars={CALORIES.map((value, i) => ({ label: date(SPARK_DAYS[i] ?? SPARK_DAYS[0]), value }))}
+            bars={CALORIES.map((value, i) => ({ label: String(Number(SPARK_DAYS[i]?.slice(8))), value }))}
           />
         </Card>
       </Sub>
@@ -235,6 +233,7 @@ function ChartsDemo() {
                 headers={ringHeaders}
                 rows={[{ label: t("style.chGoal"), value: ring.goalText }, { label: t("style.chReached"), value: ring.reachedText }]}
                 loadingLabel={text.loadingLabel}
+                size="7rem"
               />
             ))}
           </div>

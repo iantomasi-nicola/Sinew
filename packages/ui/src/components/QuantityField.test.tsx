@@ -110,6 +110,14 @@ describe("QuantityField", () => {
     expect(input.getAttribute("aria-describedby")?.split(" ")).toContain(note.id);
   });
 
+  it("shows no conversion while the unit is already the alternative one", async () => {
+    const { input, select } = setup({ alternative: { unit: "kg", format: (c) => `≈ ${c.amount} ${c.unit}` } });
+    await userEvent.type(input, "2");
+    expect(screen.getByText("≈ 0.002 kg")).toBeTruthy();
+    await userEvent.selectOptions(select, "kg");
+    expect(screen.queryByText(/≈/)).toBeNull();
+  });
+
   it("flags an incompatible unit and converts across dimensions when a conversion is supplied", async () => {
     const conversion = createConversion(q(1, "ml"), q(0.9, "g"));
     if (!conversion.ok) throw new Error("bad fixture");

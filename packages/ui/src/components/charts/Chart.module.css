@@ -4,7 +4,7 @@
     display: grid;
     gap: var(--space-3);
     margin: 0;
-    max-inline-size: 30rem;
+    max-inline-size: 24rem;
   }
   .compact {
     max-inline-size: 12rem;
@@ -115,7 +115,7 @@
     font-variant-numeric: tabular-nums;
   }
   .state {
-    max-inline-size: 30rem;
+    max-inline-size: 24rem;
   }
   .empty {
     margin: 0;

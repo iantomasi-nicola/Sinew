@@ -23,7 +23,9 @@
     outline-offset: -0.0625rem;
   }
   .input {
-    flex: 1 1 auto;
+    /* A text input is as wide as 20 characters unless told otherwise: without this the row cannot shrink on a phone. */
+    flex: 1 1 0;
+    inline-size: 0;
     min-width: 0;
     padding: 0 var(--space-4);
     font-variant-numeric: tabular-nums;
