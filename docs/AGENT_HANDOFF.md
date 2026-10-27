@@ -2,6 +2,11 @@
 
 Aggiornare questo file a **ogni** commit significativo e prima di un limite di sessione. Un'altra AI deve poter riprendere senza ricostruire il contesto.
 
+## Policy modello/effort — proposta Git in review
+- Branch: `ai/docs/model-routing-policy`. Nuova policy `docs/MODEL_ROUTING.md` richiamata da `CLAUDE.md`.
+- Regola: scegliere modello ed effort più economici adeguati al task; **mai sopra High**; quando è opportuno cambiare, fermarsi e chiedere «Bro, imposta questo ora: ...», attendendo conferma.
+- Commit: `9d139b1` (policy), `e658b26` (regola permanente). **Non ancora unito su main**; non riguarda codice applicativo né deploy.
+
 ## Stato (27/10/2026)
 - **Fase:** pre-V0. Audit e proposta completati e approvati a livello di direzione dall'utente ("fai tutto tu" sulle decisioni di progetto). Nessun codice.
 - **Repo:** `iantomasi-nicola/engine2` (provvisoria, da rinominare `sinew`; oggi **pubblica**, l'utente la renderà privata). Contiene solo documentazione.
