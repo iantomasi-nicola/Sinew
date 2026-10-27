@@ -38,5 +38,8 @@ export {
   PlannedConsumptionDataSchema,
   plannedFromData,
   plannedToData,
+  RecipeDataSchema,
+  recipeFromData,
+  recipeToData,
   StockMovementDataSchema,
 } from "./domain-records";

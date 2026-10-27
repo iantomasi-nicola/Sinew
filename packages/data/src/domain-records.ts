@@ -15,6 +15,8 @@ import {
   type Result,
   type StockMovement,
   isUnit,
+  createRecipe,
+  type Recipe,
 } from "@sinew/domain";
 import type { Json } from "./json";
 import { describeIssues, type CollectionSchemas } from "./record";
@@ -199,6 +201,49 @@ export function plannedFromData(data: unknown): Result<PlannedConsumption, strin
   return ok(raw.fulfilledBy === undefined ? base : { ...base, fulfilledBy: raw.fulfilledBy });
 }
 
+// ---------------------------------------------------------------- recipes
+
+export const RecipeDataSchema = z.object({
+  id: IdSchema,
+  name: z.string(),
+  servings: z.number(),
+  ingredients: z.array(z.object({ foodId: IdSchema, quantity: QuantityDataSchema })),
+  method: z.string().optional(),
+  timeMinutes: z.number().optional(),
+});
+
+export function recipeToData(recipe: Recipe): Json {
+  return {
+    id: recipe.id,
+    name: recipe.name,
+    servings: recipe.servings,
+    ingredients: recipe.ingredients.map((i) => ({ foodId: i.foodId, quantity: { amount: i.quantity.amount, unit: i.quantity.unit } })),
+    ...(recipe.method === undefined ? {} : { method: recipe.method }),
+    ...(recipe.timeMinutes === undefined ? {} : { timeMinutes: recipe.timeMinutes }),
+  };
+}
+
+export function recipeFromData(data: unknown): Result<Recipe, string> {
+  const parsed = parseWith(RecipeDataSchema, data);
+  if (!parsed.ok) return parsed;
+  const raw = parsed.value;
+  const ingredients = [];
+  for (const [index, ingredient] of raw.ingredients.entries()) {
+    const quantity = quantityFrom(`ingredients.${index}.quantity`, ingredient.quantity);
+    if (!quantity.ok) return quantity;
+    ingredients.push({ foodId: ingredient.foodId, quantity: quantity.value });
+  }
+  const made = createRecipe({
+    id: raw.id,
+    name: raw.name,
+    servings: raw.servings,
+    ingredients,
+    ...(raw.method === undefined ? {} : { method: raw.method }),
+    ...(raw.timeMinutes === undefined ? {} : { timeMinutes: raw.timeMinutes }),
+  });
+  return made.ok ? made : fail("recipe", made.error);
+}
+
 // ---------------------------------------------------------------- collection schemas
 
 /** A schema that accepts exactly what `read` accepts, with its message, so the factory rules apply at the gate too. */
@@ -214,4 +259,5 @@ export const DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   foods: viaFactory(foodFromData),
   stock_movements: viaFactory(movementFromData),
   planned_consumption: viaFactory(plannedFromData),
+  recipes: viaFactory(recipeFromData),
 };
