@@ -9,3 +9,5 @@ export { consumptionMovement, reversalMovement, stockLevel, validateLedger } fro
 export type { FoodStockSpec, LedgerError, MovementKind, StockLevel, StockMovement } from "./ledger";
 export { projectFood, shoppingNeeds } from "./projection";
 export type { DayProjection, FoodProjection, PlannedConsumption, ProjectionError } from "./projection";
+export { createRecipe, recipeCost, recipeNutrients, scaleRecipe } from "./recipe";
+export type { Recipe, RecipeCost, RecipeError, RecipeIngredient, RecipeInput, RecipeNutrients } from "./recipe";
