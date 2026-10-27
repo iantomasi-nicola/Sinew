@@ -25,6 +25,16 @@ Usare il **modello meno costoso capace di svolgere correttamente il lavoro**: eq
    seguito da una spiegazione breve del perché è la scelta migliore e da come cambiare configurazione (selettore del modello dell'app, oppure `/model` e `/effort` nel terminale).
 4. **Attendere che l'utente risponda «fatto»** prima di procedere. Se disponibile, verificare il modello effettivo (`get_session`: `session_context.model`); l'effort non è osservabile, ci si fida della risposta.
 
+## Principi aggiuntivi (dalla versione parallela del ramo `ai/docs/model-routing-policy`, assorbita qui)
+- Prima di scegliere considera: rischio, complessità, importanza delle decisioni, ampiezza del contesto, possibilità di test automatici e **disponibilità effettivamente verificata** dei modelli nell'ambiente in uso. Non assumere che esistano versioni, accessi o prezzi specifici senza verifica.
+- Scegli il modello meno costoso **e** l'effort più basso che garantiscano qualità adeguata; preferisci i test automatici locali a token spesi su controlli ripetibili.
+- Evita cambi superflui: se il modello corrente è sufficiente e il vantaggio del cambio è marginale, continua.
+- Se il modello consigliato non è disponibile o l'utente non vuole cambiarlo, proponi il migliore disponibile con effort ≤ High oppure scindi il compito e dichiara il compromesso: non bloccare il progetto.
+- Se High non basta, **non alzare la soglia**: riduci il problema, usa fonti/test/tool, delega un sotto-compito pertinente o chiedi una decisione all'utente.
+- Ogni AI verifica da sé il proprio modello: non presume di condividere modello, quota o contesto con altre sessioni.
+- Niente agenti paralleli per compiti microscopici (il costo dei contesti duplicati supera il vantaggio). Trasferisci il contesto con documenti mirati (`docs/START_HERE.md`, `docs/AGENT_HANDOFF.md`), non rileggendo tutta la repo.
+- Non inventare percentuali di quota, token o risparmi garantiti.
+
 ## Quando rivalutare
 Solo quando la complessità cambia in modo significativo (es. da documentazione a ricerca scientifica, da UI ad algoritmo di sincronizzazione). **Non** interrompere l'utente per ogni piccola operazione: modifiche di un file di documentazione, un test, un refactor locale non richiedono una nuova valutazione. Si può **scendere** di modello senza chiedere solo per ciò che è mero lavoro di routine delegato a un sub-agente (vedi sotto).
 

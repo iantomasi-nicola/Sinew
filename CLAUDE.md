@@ -1,6 +1,6 @@
 # CLAUDE.md — regole permanenti di Sinew
 
-Valgono per **ogni** sessione e ogni AI. Leggere prima di toccare qualsiasi file, poi `docs/AGENT_HANDOFF.md` e `docs/MODEL_ROUTING.md`.
+Valgono per **ogni** sessione e ogni AI. **Per riprendere il lavoro (anche se ti dicono solo «leggi la repo e fai il lavoro»): `AGENTS.md` → `docs/START_HERE.md`.** Leggere prima di toccare qualsiasi file, poi `docs/AGENT_HANDOFF.md` e `docs/MODEL_ROUTING.md`.
 
 ## Cos'è
 PWA per un atleta ibrido (corsa, calisthenics, forza) con nutrizione, pasti, dispensa, spesa, check-in, energia, composizione corporea e allenamenti. Un unico motore di dati; offline-first; sync multi-dispositivo. Nome: **Sinew**. Progetto nato dall'audit del vecchio Engine (`docs/LEGACY_AUDIT.md`); **le regole del vecchio Engine (tra cui "non eliminare mai funzionalità") non valgono qui**: vale l'inventario in `docs/LEGACY_AUDIT.md` e la mappa `docs/LEGACY_MAP.csv`.
@@ -48,7 +48,7 @@ Gli aggiornamenti non sostituiscono il Release Report né la documentazione in r
 ## Git e collaborazione (1–2 AI in parallelo)
 - Commit **piccoli e atomici**, **Conventional Commits** (`feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `wip`), push frequenti.
 - Branch `ai/<ruolo>/<task>`; `main` solo per integrazione dopo CI verde. **Niente force-push, reset distruttivi, riscrittura della storia.**
-- Prima di iniziare: leggere `docs/AGENT_HANDOFF.md`, `git fetch`, vedere branch e commit recenti. Due AI non toccano gli stessi pacchetti.
+- Prima di iniziare: leggere `docs/AGENT_HANDOFF.md`, `git fetch`, vedere branch e commit recenti. Due AI non toccano gli stessi pacchetti: **ogni compito si prenota in `docs/claims/`** (un file per compito, `scripts/claims.sh --fetch` mostra tutte le prenotazioni su tutti i rami) e si pusha la prenotazione **prima** di lavorare.
 - Limite di sessione in arrivo: salvare subito un commit `wip:` sul proprio branch e aggiornare `docs/AGENT_HANDOFF.md`.
 - Ogni richiesta nuova dell'utente va **subito** nel backlog (`docs/LEGACY_MAP.csv` / issue) con una milestone, mai solo in chat.
 - Non creare pull request se l'utente non lo chiede.
