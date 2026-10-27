@@ -3,7 +3,7 @@
 | # | Titolo | Stato |
 |---|---|---|
 | [0001](0001-stack.md) | Stack | Accettata (27/10/2026) |
-| [0002](0002-sync.md) | Sincronizzazione | Proposta — da confermare dopo lo spike R1 |
+| [0002](0002-sync.md) | Sincronizzazione | Accettata (27/10/2026, dopo lo spike R1) |
 | [0003](0003-theme.md) | Tema scuro unico e sistema colore Material 3 | Accettata (27/10/2026) |
 | [0004](0004-scientific-governance.md) | Governo delle formule scientifiche | Accettata (27/10/2026) |
 | [0005](0005-migration.md) | Migrazione e convivenza col vecchio Engine | Accettata (27/10/2026) |

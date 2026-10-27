@@ -23,7 +23,7 @@ Aggiornare questo file a **ogni** commit significativo e prima di un limite di s
 
 ## Prossime azioni (in ordine)
 1. **R-SCI** — prima passata **fatta** (27/10, branch `claude/sinew-engine2-setup-0xhk4t`): 14 voci nel registro di `docs/SCIENTIFIC_METHODS.md`, nessuna attiva; voci in sospeso in SNW-237.
-2. **R1 Spike sync** (simulatore deterministico + confronto di alternative) può partire senza Supabase (solo test in locale).
+2. **R1 Spike sync** — **fatto** (27/10): simulatore deterministico + property test in `spikes/r1-sync` (`pnpm check`; prova lunga `SIM_RUNS=50000 pnpm test`), ADR 0002 accettata (layer sottile, lock per utente). Il simulatore ha trovato e fatto correggere 2 bug del protocollo sugli orologi.
 3. **R0 Foundation** appena disponibili Supabase/Cloudflare/secret: monorepo pnpm, CI, lint dei confini, PWA vuota che si installa, deploy di anteprima.
 4. Aggiornare `docs/LEGACY_MAP.csv` con le nuove richieste dell'utente man mano.
 
