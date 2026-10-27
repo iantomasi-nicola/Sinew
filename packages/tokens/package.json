@@ -3,7 +3,8 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "exports": { "./tokens.css": "./tokens.css", ".": "./src/index.ts" },
+  "exports": { "./tokens.css": "./tokens.css",
+    "./palettes": "./src/palettes.ts", ".": "./src/index.ts" },
   "scripts": {
     "build": "node src/build.ts",
     "typecheck": "tsc --noEmit",

@@ -3,17 +3,21 @@ import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { RouterProvider, createMemoryRouter } from "react-router";
+import { PALETTE_IDS } from "@sinew/tokens/palettes";
 import { describe, expect, it } from "vitest";
 import { LocaleProvider } from "./i18n/LocaleProvider";
 import { routes } from "./routes";
 import { SHOWN_ROLES } from "./routes/StyleGuide";
+import { PaletteProvider } from "./theme/PaletteProvider";
 
 function renderAt(path: string, locale: "it" | "en" = "it") {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
-    <LocaleProvider initial={locale}>
-      <RouterProvider router={router} />
-    </LocaleProvider>,
+    <PaletteProvider>
+      <LocaleProvider initial={locale}>
+        <RouterProvider router={router} />
+      </LocaleProvider>
+    </PaletteProvider>,
   );
   return router;
 }
@@ -64,11 +68,48 @@ describe("language", () => {
     localStorage.setItem("sinew.locale", "en");
     const router = createMemoryRouter(routes, { initialEntries: ["/"] });
     render(
-      <LocaleProvider>
-        <RouterProvider router={router} />
-      </LocaleProvider>,
+      <PaletteProvider>
+        <LocaleProvider>
+          <RouterProvider router={router} />
+        </LocaleProvider>
+      </PaletteProvider>,
     );
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today");
+  });
+});
+
+describe("palette", () => {
+  it("switching applies to the document at once and is saved", async () => {
+    renderAt("/settings");
+    await userEvent.click(screen.getByRole("button", { name: "Minimal" }));
+    expect(document.documentElement.dataset["palette"]).toBe("minimal");
+    expect(localStorage.getItem("sinew.palette")).toBe("minimal");
+    expect(screen.getByRole("button", { name: "Minimal" }).getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: "Accattivante" }));
+    expect(document.documentElement.dataset["palette"]).toBe("vivid");
+  });
+
+  it("ignores a corrupted saved value and falls back to the default", () => {
+    localStorage.setItem("sinew.palette", "neon");
+    renderAt("/settings");
+    expect(screen.getByRole("button", { name: "Foresta" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("every palette in the app exists in the generated css", () => {
+    const css = readFileSync(resolve(process.cwd(), "../../packages/tokens/tokens.css"), "utf8");
+    for (const id of PALETTE_IDS) expect(css).toContain(`:root[data-palette="${id}"]`);
+  });
+});
+
+describe("static colours", () => {
+  it("theme-color and manifest colours match the default palette surface", () => {
+    const css = readFileSync(resolve(process.cwd(), "../../packages/tokens/tokens.css"), "utf8");
+    const surface = /--color-surface: (#[0-9a-f]{6});/.exec(css)?.[1];
+    expect(surface).toBeDefined();
+    const html = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
+    const config = readFileSync(resolve(process.cwd(), "vite.config.ts"), "utf8");
+    expect(html.toLowerCase()).toContain(`content="${surface}"`);
+    expect(config.toLowerCase().match(new RegExp(`"${surface}"`, "g"))).toHaveLength(2);
   });
 });
 

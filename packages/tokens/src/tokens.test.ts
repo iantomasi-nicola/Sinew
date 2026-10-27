@@ -1,9 +1,8 @@
 import { argbFromHex, Hct } from "@material/material-color-utilities";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildCss, buildPalette, SEED, type ColorRole } from "./generate";
-
-const palette = buildPalette(SEED);
+import { buildCss, buildPalette, type ColorRole } from "./generate";
+import { DEFAULT_PALETTE, PALETTE_IDS, PALETTES, type PaletteSpec } from "./palettes";
 
 function luminance(hex: string): number {
   const channel = (i: number): number => {
@@ -39,7 +38,10 @@ const PAIRS: readonly (readonly [ColorRole, ColorRole, number])[] = [
   ["outline", "surfaceContainerHigh", 3],
 ];
 
-describe("colour tokens", () => {
+describe.each(PALETTE_IDS)("colour tokens: %s", (id) => {
+  const spec: PaletteSpec = PALETTES[id];
+  const palette = buildPalette(spec);
+
   it.each(PAIRS)("%s on %s reaches %s:1", (fg, bg, min) => {
     expect(contrast(palette[fg], palette[bg])).toBeGreaterThanOrEqual(min);
   });
@@ -71,6 +73,13 @@ describe("generated css", () => {
   it("tokens.css is up to date with the generator", () => {
     const committed = readFileSync(new URL("../tokens.css", import.meta.url), "utf8");
     expect(committed).toBe(buildCss());
+  });
+
+  it("defines every palette and the default one under :root", () => {
+    const css = buildCss();
+    for (const id of PALETTE_IDS) expect(css).toContain(`:root[data-palette="${id}"]`);
+    expect(PALETTE_IDS).toContain(DEFAULT_PALETTE);
+    expect(css).toContain(`default palette (${DEFAULT_PALETTE})`);
   });
 
   it("collapses motion durations under reduced motion", () => {

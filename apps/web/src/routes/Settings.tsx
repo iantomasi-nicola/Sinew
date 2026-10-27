@@ -1,10 +1,13 @@
 import { Card, Chip } from "@sinew/ui";
 import { useLocale } from "../i18n/LocaleProvider";
+import { PALETTE_IDS } from "@sinew/tokens/palettes";
 import { LOCALES, type MessageKey } from "../i18n/messages";
+import { usePalette } from "../theme/PaletteProvider";
 import styles from "./Page.module.css";
 
 export function Settings() {
   const { locale, setLocale, t } = useLocale();
+  const { palette, setPalette } = usePalette();
   return (
     <>
       <h1 className={styles["title"]}>{t("settings.title")}</h1>
@@ -21,6 +24,21 @@ export function Settings() {
             ))}
           </div>
           <p className={styles["lead"]}>{t("settings.languageHint")}</p>
+        </div>
+      </Card>
+      <Card>
+        <div className={styles["stack"]} role="group" aria-labelledby="palette-label">
+          <h2 id="palette-label" className={styles["lead"]}>
+            {t("settings.palette")}
+          </h2>
+          <div>
+            {PALETTE_IDS.map((id) => (
+              <Chip key={id} selected={palette === id} onToggle={() => setPalette(id)}>
+                {t(`palette.${id}` satisfies MessageKey)}
+              </Chip>
+            ))}
+          </div>
+          <p className={styles["lead"]}>{t("settings.paletteHint")}</p>
         </div>
       </Card>
       <Card>
