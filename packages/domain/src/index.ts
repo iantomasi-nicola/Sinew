@@ -15,3 +15,5 @@ export { NUTRIENT_KEYS, isNutrientKey, isReliable, perPortion, scaleNutrients, s
 export type { NutrientAmounts, NutrientKey, NutrientTotal, NutrientTotals } from "./nutrition";
 export { FOOD_SOURCES, amountInBasis, conversionFor, createFood, nutrientsOf } from "./food";
 export type { Food, FoodError, FoodInput, FoodSource } from "./food";
+export { buildShoppingList, dueExtras, purchaseMovement, shoppingTotal } from "./shopping";
+export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
