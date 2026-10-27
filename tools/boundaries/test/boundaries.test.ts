@@ -33,6 +33,17 @@ describe("package boundaries", () => {
     expect(await messages("packages/domain/src/x.ts", "export const add = (a: number, b: number): number => a + b;")).toEqual([]);
   });
 
+  it("keeps the science package pure but lets it use Math", async () => {
+    expect(await messages("packages/science/src/x.ts", "export const a = (n: number): number => Math.sqrt(n);")).toEqual([]);
+    for (const code of ["export const a = Date.now();", "export const b = fetch('/');", "export const c = localStorage;"]) {
+      expect((await messages("packages/science/src/x.ts", code)).join("\n"), code).toContain("no-restricted-globals");
+    }
+    for (const pkg of ["react", "@sinew/ui", "@sinew/tokens"]) {
+      const out = await messages("packages/science/src/x.ts", `import x from "${pkg}"; export default x;`);
+      expect(out.join("\n"), pkg).toContain("no-restricted-imports");
+    }
+  });
+
   it("blocks the web app from reaching into domain internals or spikes", async () => {
     for (const path of ["@sinew/domain/src/provenance", "../../../packages/domain/src/provenance", "../../../spikes/r1-sync/src/hlc"]) {
       const out = await messages("apps/web/src/x.ts", `import { a } from "${path}"; export default a;`);

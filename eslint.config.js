@@ -6,6 +6,9 @@ const IMPURE_GLOBALS = [
   "fetch", "XMLHttpRequest", "WebSocket", "caches", "process", "Date", "Math",
 ].map((name) => ({ name, message: `Domain code is pure: inject ${name} from the caller.` }));
 
+/** The science package is pure too, but it needs Math for its calculations. */
+const SCIENCE_GLOBALS = IMPURE_GLOBALS.filter((g) => g.name !== "Math");
+
 const UI_AND_IO_PACKAGES = ["react", "react-dom", "react-router", "react/*", "@supabase/*", "vite", "vite/*", "node:*", "fs", "path", "http", "https"];
 
 export default tseslint.config(
@@ -25,6 +28,18 @@ export default tseslint.config(
         },
       ],
       "no-restricted-globals": ["error", ...IMPURE_GLOBALS],
+    },
+  },
+  {
+    // packages/science: pure calculations on top of the domain types only.
+    files: ["packages/science/**/*.ts"],
+    ignores: ["packages/science/**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ group: [...UI_AND_IO_PACKAGES, "**/apps/**", "@sinew/web", "@sinew/ui", "@sinew/tokens", "@sinew/tokens/*"], message: "packages/science must stay pure and depend only on the domain." }] },
+      ],
+      "no-restricted-globals": ["error", ...SCIENCE_GLOBALS],
     },
   },
   {

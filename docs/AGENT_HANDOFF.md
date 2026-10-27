@@ -28,6 +28,10 @@ Aggiornare questo file a **ogni** commit significativo e prima di un limite di s
 - **Regole della repo:** sono ammesse solo azioni di `iantomasi-nicola` e di GitHub (checkout, setup-node); niente azioni di terzi (si usa corepack per pnpm). Il lancio manuale dei workflow funziona solo per file presenti su `main`.
 - **Da fare:** protezione di `main` (ruleset), merge su `main` dopo il collaudo, Lighthouse PWA in CI, aggiornamento delle azioni Node 20 → 24 (avviso di GitHub), verifica a mano di installazione su Pixel e iPad.
 
+## Lavoro parallelo (27/10/2026)
+- **Integrato:** `packages/science` (53 test, formule SCI-EN/BC/TR con doppio calcolo), implementato da un sub-agente Sonnet; coefficienti ricontrollati a mano sul registro. Purezza imposta dal lint. Soglie di input da validare: SNW-249.
+- **In corso (sub-agenti in worktree, senza push):** `packages/domain` (R2, Opus) e `supabase/` (R4 server, Opus). Da integrare con `git cherry-pick`, rigenerando il lockfile, dopo aver riletto il diff e rilanciato i controlli.
+
 ## Prossime azioni (in ordine)
 1. **R-SCI** — prima passata **fatta** (27/10, branch `claude/sinew-engine2-setup-0xhk4t`): 14 voci nel registro di `docs/SCIENTIFIC_METHODS.md`, nessuna attiva; voci in sospeso in SNW-237.
 2. **R1 Spike sync** — **fatto** (27/10): simulatore deterministico + property test in `spikes/r1-sync` (`pnpm check`; prova lunga `SIM_RUNS=50000 pnpm test`), ADR 0002 accettata (layer sottile, lock per utente). Il simulatore ha trovato e fatto correggere 2 bug del protocollo sugli orologi.
