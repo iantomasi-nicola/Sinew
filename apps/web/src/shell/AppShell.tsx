@@ -1,16 +1,18 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { useT } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
 import { Icon, type IconName } from "../icons/Icon";
 import styles from "./AppShell.module.css";
-import { SyncIndicator } from "./SyncIndicator";
 
 interface NavItem {
   readonly to: string;
   readonly label: MessageKey;
   readonly icon: IconName;
 }
+
+/** The «data safe» indicator loads right after the first paint, in the space the shell already keeps for it. */
+const SyncIndicator = lazy(() => import("./SyncIndicator").then((m) => ({ default: m.SyncIndicator })));
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/", label: "nav.today", icon: "today" },
@@ -56,7 +58,9 @@ export function AppShell() {
       <main id="main" className={styles["main"]} tabIndex={-1}>
         <div className={styles["content"]}>
           <div className={styles["status"]}>
-            <SyncIndicator />
+            <Suspense fallback={null}>
+              <SyncIndicator />
+            </Suspense>
           </div>
           <Outlet />
         </div>

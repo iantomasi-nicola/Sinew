@@ -9,8 +9,7 @@ import { WithRuntime } from "../data/Ready";
 import type { AppRuntime, SyncSnapshot } from "../data/types";
 import { useCatalog } from "../i18n/catalog";
 import { DATA_MESSAGES, failureKey, type DataKey } from "../i18n/data-messages";
-import { useLocale, useT } from "../i18n/LocaleProvider";
-import type { MessageKey } from "../i18n/messages";
+import { useLocale } from "../i18n/LocaleProvider";
 import styles from "./Account.module.css";
 import page from "./Page.module.css";
 
@@ -171,7 +170,6 @@ function LinkCard() {
 
 function SyncCard({ runtime, snapshot, onUndone }: { readonly runtime: AppRuntime; readonly snapshot: SyncSnapshot; readonly onUndone: () => void }) {
   const t = useCatalog(DATA_MESSAGES);
-  const core = useT();
   const { locale } = useLocale();
   const [confirmingUndo, setConfirmingUndo] = useState(false);
   const { engine, applied } = snapshot;
@@ -193,7 +191,7 @@ function SyncCard({ runtime, snapshot, onUndone }: { readonly runtime: AppRuntim
         <div className={page["stack"]}>
           <h2 className={page["lead"]}>{t("account.syncTitle")}</h2>
           <p className={styles["state"]} role="status">
-            {core(`sync.${kind}` satisfies MessageKey)}
+            {t(`sync.${kind}`)}
           </p>
           {failure !== null && (
             <p className={page["lead"]} role={engine?.state === "error" ? "alert" : undefined}>

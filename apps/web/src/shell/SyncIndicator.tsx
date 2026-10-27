@@ -2,16 +2,16 @@ import { VisuallyHidden } from "@sinew/ui";
 import { Link } from "react-router";
 import { useAppData, useSyncSnapshot, type AppDataState } from "../data/AppData";
 import { INDICATOR_TONE, indicatorKind, type IndicatorKind } from "../data/indicator";
-import { useT } from "../i18n/LocaleProvider";
-import type { MessageKey } from "../i18n/messages";
+import { useCatalog } from "../i18n/catalog";
+import { DATA_MESSAGES } from "../i18n/data-messages";
 import styles from "./SyncIndicator.module.css";
 
 function Pill({ kind }: { readonly kind: IndicatorKind }) {
-  const t = useT();
+  const t = useCatalog(DATA_MESSAGES);
   return (
     <Link to="/account" className={styles["pill"] ?? ""} data-tone={INDICATOR_TONE[kind]} data-kind={kind}>
       <span className={styles["dot"]} aria-hidden="true" />
-      <span role="status">{t(`sync.${kind}` satisfies MessageKey)}</span>
+      <span role="status">{t(`sync.${kind}`)}</span>
       <VisuallyHidden>{t("sync.open")}</VisuallyHidden>
     </Link>
   );

@@ -1,11 +1,23 @@
 import type { Catalog } from "./catalog";
 
 /*
-  Texts of the Account, first-link, Data and Restore screens. They load with those screens, not with the app, so the
-  initial bundle stays inside its budget. The «data safe» indicator in the shell keeps its few words in messages.ts.
+  Texts of the data layer's screens and of the «data safe» indicator in the shell. They load with those screens, not
+  with the app, so the initial bundle stays inside its budget (apps/web/scripts/budget.mjs).
 */
 
 const it = {
+  "sync.loading": "Dati…",
+  "sync.local": "Non collegato",
+  "sync.link": "Da collegare",
+  "sync.volatile": "Solo in memoria",
+  "sync.syncing": "Sincronizzazione",
+  "sync.safe": "Dati al sicuro",
+  "sync.pending": "Da inviare",
+  "sync.offline": "Offline",
+  "sync.error": "Errore: risolvi",
+  "sync.failed": "Dati non disponibili",
+  "sync.open": "Apri Account e sincronizzazione",
+
   "account.title": "Account e sincronizzazione",
   "account.checking": "Controllo dell'accesso…",
   "account.failed": "I dati non si sono aperti",
@@ -169,6 +181,18 @@ const it = {
 export type DataKey = keyof typeof it;
 
 const en: Record<DataKey, string> = {
+  "sync.loading": "Data…",
+  "sync.local": "Not linked",
+  "sync.link": "To be linked",
+  "sync.volatile": "Memory only",
+  "sync.syncing": "Syncing",
+  "sync.safe": "Data safe",
+  "sync.pending": "To be sent",
+  "sync.offline": "Offline",
+  "sync.error": "Error: fix it",
+  "sync.failed": "Data unavailable",
+  "sync.open": "Open Account and sync",
+
   "account.title": "Account and sync",
   "account.checking": "Checking sign-in…",
   "account.failed": "The data did not open",

@@ -129,17 +129,6 @@ const it = {
   "notFound.title": "Pagina non trovata",
   "notFound.back": "Torna a Oggi",
 
-  "sync.loading": "Dati…",
-  "sync.local": "Non collegato",
-  "sync.link": "Da collegare",
-  "sync.volatile": "Solo in memoria",
-  "sync.syncing": "Sincronizzazione",
-  "sync.safe": "Dati al sicuro",
-  "sync.pending": "Da inviare",
-  "sync.offline": "Offline",
-  "sync.error": "Errore: risolvi",
-  "sync.failed": "Dati non disponibili",
-  "sync.open": "Apri Account e sincronizzazione",
 } as const;
 
 export type MessageKey = keyof typeof it;
@@ -272,17 +261,6 @@ const en: Record<MessageKey, string> = {
   "notFound.title": "Page not found",
   "notFound.back": "Back to Today",
 
-  "sync.loading": "Data…",
-  "sync.local": "Not linked",
-  "sync.link": "To be linked",
-  "sync.volatile": "Memory only",
-  "sync.syncing": "Syncing",
-  "sync.safe": "Data safe",
-  "sync.pending": "To be sent",
-  "sync.offline": "Offline",
-  "sync.error": "Error: fix it",
-  "sync.failed": "Data unavailable",
-  "sync.open": "Open Account and sync",
 };
 
 export const MESSAGES: Record<Locale, Record<MessageKey, string>> = { it, en };
