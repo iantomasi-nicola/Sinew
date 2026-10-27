@@ -1,0 +1,132 @@
+/* Charts are drawn in SVG user units, so stroke widths below are proportions of the viewBox, not screen pixels. */
+@layer components {
+  .figure {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    max-inline-size: 30rem;
+  }
+  .compact {
+    max-inline-size: 12rem;
+  }
+  .svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    overflow: visible;
+  }
+  .grid {
+    stroke: var(--color-outline-variant);
+    stroke-width: 1;
+  }
+  .baseline {
+    stroke: var(--color-outline);
+    stroke-width: 1;
+  }
+  .tick {
+    fill: var(--color-on-surface-variant);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-label);
+  }
+  .reference {
+    stroke: var(--color-on-surface-variant);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+  }
+  .line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .marker {
+    fill: currentColor;
+  }
+  .bar {
+    fill: var(--color-primary);
+  }
+  .missing {
+    fill: var(--color-on-surface-variant);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-label);
+  }
+  .s0 {
+    color: var(--color-primary);
+  }
+  .s1 {
+    color: var(--color-tertiary);
+  }
+  .s2 {
+    color: var(--color-on-surface);
+  }
+  .s3 {
+    color: var(--color-secondary);
+  }
+  .z0 {
+    color: var(--color-secondary);
+  }
+  .z1 {
+    color: var(--color-tertiary);
+  }
+  .z2 {
+    color: var(--color-primary);
+  }
+  .z3 {
+    color: var(--color-error);
+  }
+  .z4 {
+    color: var(--color-on-surface-variant);
+  }
+  .z5 {
+    color: var(--color-outline);
+  }
+  .z6 {
+    color: var(--color-on-tertiary-container);
+  }
+  .patternBase {
+    fill: currentColor;
+  }
+  .mark {
+    fill: none;
+    stroke: var(--color-surface);
+    stroke-width: 1.5;
+  }
+  .dot {
+    fill: var(--color-surface);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+  .legendItem {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .legendItem .swatch {
+    inline-size: 1.5rem;
+    block-size: 0.75rem;
+  }
+  .zoneSwatch {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+  .zoneValue {
+    color: var(--color-on-surface);
+    font-variant-numeric: tabular-nums;
+  }
+  .state {
+    max-inline-size: 30rem;
+  }
+  .empty {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+  }
+}

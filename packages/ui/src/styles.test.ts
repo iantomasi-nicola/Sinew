@@ -1,0 +1,63 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const SRC = dirname(fileURLToPath(import.meta.url));
+const TOKENS = readFileSync(resolve(SRC, "../../tokens/tokens.css"), "utf8");
+
+function cssFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    return entry.isDirectory() ? cssFiles(path) : entry.name.endsWith(".css") ? [path] : [];
+  });
+}
+
+/** Every stylesheet of the package, with comments removed so that prose cannot trigger a rule. */
+const FILES = cssFiles(SRC).map((path) => ({ path: path.slice(SRC.length + 1), css: readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "") }));
+
+/** Custom properties that a component receives from its caller (set as a CSS variable), not design tokens. */
+const COMPONENT_INPUTS = new Set(["--ring-size"]);
+
+const COLOUR_PROPERTIES = /^(color|background|background-color|fill|stroke|outline|outline-color|border|border-color|caret-color|accent-color)$/;
+const TOKEN_OR_KEYWORD = /^(none|transparent|currentcolor|inherit|0|var\(--color-[a-z-]+\)|(\d|\.)[\d.a-z]*\s+solid\s+var\(--color-[a-z-]+\))$/i;
+
+describe("stylesheets use design tokens only", () => {
+  it("finds the stylesheets of the package, charts included", () => {
+    const names = FILES.map((f) => f.path);
+    expect(names).toContain("components/QuantityField.module.css");
+    expect(names).toContain("components/ProposalReview.module.css");
+    expect(names).toContain("components/charts/Chart.module.css");
+    expect(names).toContain("components/charts/Ring.module.css");
+  });
+
+  it.each(FILES)("$path has no literal colours, pixel sizes or !important", ({ css }) => {
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(css).not.toMatch(/\b(rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch|color)\(/i);
+    expect(css).not.toMatch(/\d\s*px\b/i);
+    expect(css).not.toMatch(/!\s*important/i);
+  });
+
+  it.each(FILES)("$path gives colour properties a colour token or a keyword", ({ css }) => {
+    for (const [, property, value] of css.matchAll(/^\s*([a-z-]+)\s*:\s*([^;{}]+);/gm)) {
+      if (property === undefined || value === undefined || !COLOUR_PROPERTIES.test(property)) continue;
+      expect(value.trim(), `${property}: ${value}`).toMatch(TOKEN_OR_KEYWORD);
+    }
+  });
+
+  it.each(FILES)("$path only references custom properties that exist (or that it defines)", ({ css }) => {
+    const own = new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+    for (const [, name] of css.matchAll(/var\((--[a-z0-9-]+)/g)) {
+      if (name === undefined || own.has(name) || COMPONENT_INPUTS.has(name)) continue;
+      expect(TOKENS, name).toContain(`${name}:`);
+    }
+  });
+
+  it.each(FILES)("$path takes every duration and curve from the motion tokens", ({ css }) => {
+    for (const [, property, value] of css.matchAll(/^\s*(transition|animation)(?:-[a-z]+)?\s*:\s*([^;{}]+);/gm)) {
+      if (property === undefined || value === undefined) continue;
+      expect(value, `${property}: ${value}`).not.toMatch(/\b\d+(\.\d+)?m?s\b/);
+      if (value.trim() !== "none") expect(value).toContain("var(--motion-");
+    }
+  });
+});

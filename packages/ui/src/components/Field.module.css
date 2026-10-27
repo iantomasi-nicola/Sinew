@@ -15,16 +15,16 @@
     background: var(--color-surface-container-high);
     color: var(--color-on-surface);
     font: inherit;
-    outline: 1px solid var(--color-outline);
-    outline-offset: -1px;
+    outline: 0.0625rem solid var(--color-outline);
+    outline-offset: -0.0625rem;
   }
   .input:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: -2px;
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
   }
   .invalid {
-    outline: 2px solid var(--color-error);
-    outline-offset: -2px;
+    outline: 0.125rem solid var(--color-error);
+    outline-offset: -0.125rem;
   }
   .hint {
     margin: 0;

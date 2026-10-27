@@ -1,0 +1,48 @@
+@layer components {
+  .figure {
+    margin: 0;
+  }
+  .ring {
+    position: relative;
+    inline-size: var(--ring-size, 8rem);
+    aspect-ratio: 1;
+  }
+  .svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .track {
+    fill: none;
+    stroke: var(--color-surface-container-highest);
+    stroke-width: 10;
+  }
+  .arc {
+    fill: none;
+    stroke: var(--color-primary);
+    stroke-width: 10;
+    stroke-linecap: butt;
+    transition: stroke-dasharray var(--motion-slow) var(--easing-emphasized);
+  }
+  .over {
+    stroke: var(--color-tertiary);
+  }
+  .centre {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: var(--space-1);
+    text-align: center;
+  }
+  .value {
+    font-size: var(--font-size-title);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .caption {
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+}

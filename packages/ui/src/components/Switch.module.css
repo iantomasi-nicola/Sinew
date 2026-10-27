@@ -21,8 +21,8 @@
     height: 2rem;
     border-radius: var(--radius-full);
     background: var(--color-surface-container-highest);
-    outline: 2px solid var(--color-outline);
-    outline-offset: -2px;
+    outline: 0.125rem solid var(--color-outline);
+    outline-offset: -0.125rem;
     transition: background-color var(--motion-fast) var(--easing-standard);
   }
   .thumb {
