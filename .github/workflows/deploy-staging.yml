@@ -1,10 +1,10 @@
 name: Deploy staging
 
-# Staging is published automatically from work branches when the app changes (and on demand);
+# Staging is published automatically from the integration branch only when the app changes (and on demand);
 # production is a separate step that needs the owner's confirmation.
 on:
   push:
-    branches: ["claude/**"]
+    branches: ["claude/sinew-engine2-setup-0xhk4t"]
     paths: ["apps/web/**", "packages/**", "pnpm-lock.yaml", ".github/workflows/deploy-staging.yml"]
   workflow_dispatch:
 

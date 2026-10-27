@@ -2,6 +2,13 @@
 
 Vale per ogni AI che non è l'**AI principale** del progetto (oggi Claude, orchestratore): per esempio **Codex** o qualunque altro assistente che lavora sui rami `ai/<nome>/…` (es. `ai/codex/<compito>`). L'AI principale e l'utente non sono vincolati da questo file oltre a `CLAUDE.md`.
 
+## 0. Chi è l'AI principale
+- **Una sola AI alla volta è «principale»** (oggi Claude, orchestratore, ramo `claude/sinew-engine2-setup-0xhk4t`): integra i rami degli altri, decide su architettura, scienza e sicurezza, pubblica su staging.
+- **Un altro Claude (o qualunque altro assistente) è «secondario» per default** e ha gli stessi limiti di Codex, anche se è lo stesso modello. Capacità e qualità possono essere uguali; ciò che cambia è **chi risponde delle decisioni**: una per volta, così non ci sono due AI che cambiano le stesse regole.
+- **Diventa principale solo se l'utente lo scrive esplicitamente** («tu sei l'AI principale») **e** la prenotazione dell'attuale principale (`docs/claims/`, in particolare `web-shell-r5`) è `done` o chiaramente ferma. Chi diventa principale lo annota in `docs/AGENT_HANDOFF.md` e aggiorna le prenotazioni.
+- **Gli strumenti dipendono dalla sessione, non dal modello:** GitHub, PubMed, sub-agenti e browser ci sono solo se la sessione li ha abilitati. Verifica cosa hai davvero prima di promettere di fare qualcosa.
+- **Il deploy di staging parte solo dal ramo di integrazione** (`claude/sinew-engine2-setup-0xhk4t`): un ramo `claude/…` assegnato a un'altra sessione **non pubblica**.
+
 **Perché esiste:** un'AI secondaria è utile per compiti delimitati e verificabili da test; non deve decidere architettura, scienza, sicurezza o regole del progetto. Il controllo è in tre livelli: questo documento, il file `.github/restricted-paths.txt` e un controllo in CI (`guard-restricted-paths.yml`) che diventa rosso se un ramo `ai/codex/**` modifica un file riservato.
 
 ## 1. Non puoi mai (nemmeno «per sistemare una cosa piccola»)
