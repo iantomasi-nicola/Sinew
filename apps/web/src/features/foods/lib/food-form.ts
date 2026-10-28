@@ -1,0 +1,241 @@
+import {
+  AISLES,
+  AISLE_SETTERS,
+  FOOD_SOURCES,
+  NUTRIENT_KEYS,
+  createFood,
+  createMoney,
+  createPrice,
+  createQuantity,
+  err,
+  isIsoDate,
+  normalizeBarcode,
+  ok,
+  type Food,
+  type FoodInput,
+  type NutrientKey,
+  type Price,
+  type Quantity,
+  type Result,
+  type Unit,
+} from "@sinew/domain";
+import type { FoodPrice } from "@sinew/data";
+import { z } from "zod";
+import { minorToText, parseDecimal, parseMinorUnits } from "./numbers";
+
+/*
+  The editing state of a food is made of TEXT (what the person typed), not of numbers: an empty field is "unknown"
+  (null), never 0, and half-typed input must survive. The domain factories decide what is valid; this file only turns
+  text into their input and their refusals into a short list of problems, each tied to a field.
+*/
+
+const UNITS = ["g", "kg", "ml", "l", "piece", "pack"] as const satisfies readonly Unit[];
+const SizeSchema = z.object({ amount: z.number().positive(), unit: z.enum(UNITS) });
+export type SizeValue = z.infer<typeof SizeSchema>;
+
+const NutrientTextSchema = z.object({
+  kcal: z.string(),
+  protein: z.string(),
+  carbs: z.string(),
+  fat: z.string(),
+  fibre: z.string(),
+  sugars: z.string(),
+  saturated: z.string(),
+  salt: z.string(),
+});
+
+export const FoodFormSchema = z.object({
+  name: z.string(),
+  brand: z.string(),
+  barcode: z.string(),
+  basis: z.enum(["g", "ml"]),
+  source: z.enum(FOOD_SOURCES),
+  confirmed: z.boolean(),
+  per100: NutrientTextSchema,
+  piece: SizeSchema.nullable(),
+  pack: SizeSchema.nullable(),
+  description: z.string(),
+  aisle: z.enum([...AISLES, ""]),
+  aisleBy: z.enum(AISLE_SETTERS).nullable(),
+  priceAmount: z.string(),
+  pricePer: SizeSchema,
+});
+export type FoodForm = z.infer<typeof FoodFormSchema>;
+
+/** Where a draft came from when it did not start empty: the barcode of the Open Food Facts product and what was worked out or dropped on import. */
+export const OffOriginSchema = z.object({
+  code: z.string(),
+  derived: z.array(z.enum(["kcal-from-kj", "salt-from-sodium"])),
+  discarded: z.array(z.enum(NUTRIENT_KEYS)),
+});
+export type OffOrigin = z.infer<typeof OffOriginSchema>;
+
+export const FoodDraftSchema = z.object({ form: FoodFormSchema, origin: OffOriginSchema.nullable() });
+export type FoodDraft = z.infer<typeof FoodDraftSchema>;
+
+export const CURRENCY = "EUR" as const;
+
+export function defaultPricePer(basis: "g" | "ml"): SizeValue {
+  return { amount: 1, unit: basis === "g" ? "kg" : "l" };
+}
+
+export function emptyForm(basis: "g" | "ml" = "g"): FoodForm {
+  return {
+    name: "",
+    brand: "",
+    barcode: "",
+    basis,
+    source: "user",
+    confirmed: true,
+    per100: { kcal: "", protein: "", carbs: "", fat: "", fibre: "", sugars: "", saturated: "", salt: "" },
+    piece: null,
+    pack: null,
+    description: "",
+    aisle: "",
+    aisleBy: null,
+    priceAmount: "",
+    pricePer: defaultPricePer(basis),
+  };
+}
+
+const numberText = (value: number | null | undefined): string => (value === null || value === undefined ? "" : String(value));
+const sizeOf = (quantity: Quantity | null | undefined): SizeValue | null => (quantity === null || quantity === undefined ? null : { amount: quantity.amount, unit: quantity.unit });
+
+export function formFromFood(food: Food, price: FoodPrice | undefined): FoodForm {
+  const per100 = emptyForm().per100;
+  for (const key of NUTRIENT_KEYS) per100[key] = numberText(food.per100[key]);
+  return {
+    name: food.name,
+    brand: food.brand ?? "",
+    barcode: food.barcode ?? "",
+    basis: food.basis,
+    source: food.source,
+    confirmed: food.confirmed,
+    per100,
+    piece: sizeOf(food.pieceSize),
+    pack: sizeOf(food.packSize),
+    description: food.description ?? "",
+    aisle: food.aisle ?? "",
+    aisleBy: food.aisleBy,
+    priceAmount: price === undefined ? "" : minorToText(price.price.money.minor),
+    pricePer: price === undefined ? defaultPricePer(food.basis) : { amount: price.price.per.amount, unit: price.price.per.unit },
+  };
+}
+
+/** A draft from the input the Open Food Facts mapping gives: unknown values stay empty, nothing is invented. */
+export function formFromFoodInput(input: FoodInput): FoodForm {
+  const form = emptyForm(input.basis);
+  for (const key of NUTRIENT_KEYS) form.per100[key] = numberText(input.per100[key]);
+  return {
+    ...form,
+    name: input.name,
+    brand: input.brand ?? "",
+    barcode: input.barcode ?? "",
+    source: input.source,
+    confirmed: input.confirmed ?? false,
+    pack: sizeOf(input.packSize),
+  };
+}
+
+export function missingNutrients(form: FoodForm): readonly NutrientKey[] {
+  return NUTRIENT_KEYS.filter((key) => form.per100[key].trim() === "");
+}
+
+/** Two forms are the same when their canonical text is: used to tell a draft from the saved food. */
+export function sameForm(a: FoodForm, b: FoodForm): boolean {
+  return JSON.stringify(FoodFormSchema.parse(a)) === JSON.stringify(FoodFormSchema.parse(b));
+}
+
+// ---------------------------------------------------------------- turning the text into a food
+
+export type FieldKey = "form" | "name" | "barcode" | "description" | "piece" | "pack" | "price" | NutrientKey;
+export type ProblemCode =
+  | "required"
+  | "too-long"
+  | "negative"
+  | "not-a-number"
+  | "barcode-digits"
+  | "barcode-length"
+  | "barcode-check"
+  | "size"
+  | "price"
+  | "description-long"
+  | "macros-exceed"
+  | "nutrient-range"
+  | "unknown";
+export type FormProblem = Readonly<{ field: FieldKey; code: ProblemCode }>;
+
+const sizeFits = (size: SizeValue | null, basis: "g" | "ml"): boolean => size === null || (basis === "g" ? size.unit === "g" || size.unit === "kg" : size.unit === "ml" || size.unit === "l");
+
+function quantityOf(size: SizeValue | null): Quantity | null {
+  if (size === null) return null;
+  const made = createQuantity(size.amount, size.unit);
+  return made.ok ? made.value : null;
+}
+
+/** The food the form describes, or every reason it cannot be saved yet. */
+export function buildFood(form: FoodForm, id: string): Result<Food, readonly FormProblem[]> {
+  const problems: FormProblem[] = [];
+  const name = form.name.trim();
+  if (name === "") problems.push({ field: "name", code: "required" });
+  else if (name.length > 120) problems.push({ field: "name", code: "too-long" });
+
+  const per100: Partial<Record<NutrientKey, number | null>> = {};
+  for (const key of NUTRIENT_KEYS) {
+    const parsed = parseDecimal(form.per100[key]);
+    if (parsed.kind === "invalid") problems.push({ field: key, code: parsed.reason === "negative" ? "negative" : "not-a-number" });
+    else per100[key] = parsed.kind === "number" ? parsed.value : null;
+  }
+
+  let barcode: string | null = null;
+  if (form.barcode.trim() !== "") {
+    const normal = normalizeBarcode(form.barcode);
+    if (normal.ok) barcode = normal.value;
+    else problems.push({ field: "barcode", code: normal.error === "not-digits" ? "barcode-digits" : normal.error === "bad-length" ? "barcode-length" : "barcode-check" });
+  }
+  if (!sizeFits(form.piece, form.basis)) problems.push({ field: "piece", code: "size" });
+  if (!sizeFits(form.pack, form.basis)) problems.push({ field: "pack", code: "size" });
+  if (problems.length > 0) return err(problems);
+
+  const made = createFood({
+    id,
+    name,
+    brand: form.brand,
+    basis: form.basis,
+    per100,
+    barcode,
+    source: form.source,
+    confirmed: form.confirmed,
+    pieceSize: quantityOf(form.piece),
+    packSize: quantityOf(form.pack),
+    description: form.description,
+    aisle: form.aisle === "" ? null : form.aisle,
+    aisleBy: form.aisle === "" ? null : (form.aisleBy ?? "user"),
+  });
+  if (made.ok) return made;
+  const byError: Partial<Record<typeof made.error, FormProblem>> = {
+    "invalid-name": { field: "name", code: "required" },
+    "invalid-description": { field: "description", code: "description-long" },
+    "invalid-barcode": { field: "barcode", code: "barcode-check" },
+    "macros-exceed-100": { field: "form", code: "macros-exceed" },
+    "invalid-nutrient": { field: "form", code: "nutrient-range" },
+    "invalid-size": { field: "form", code: "size" },
+  };
+  return err([byError[made.error] ?? { field: "form", code: "unknown" }]);
+}
+
+/**
+ * The price the form describes: `null` when the field is empty, the previous price untouched when nothing about it was
+ * changed (its origin and date stay), and a new one typed by the person otherwise (confirmed, dated today).
+ */
+export function buildPrice(form: FoodForm, today: string, previous: FoodPrice | undefined): Result<Price | null, readonly FormProblem[]> {
+  const typed = parseMinorUnits(form.priceAmount);
+  if (typed.kind === "empty") return ok(null);
+  if (typed.kind === "invalid" || !isIsoDate(today)) return err([{ field: "price", code: "price" }]);
+  const money = createMoney(typed.minor, CURRENCY);
+  const per = createQuantity(form.pricePer.amount, form.pricePer.unit);
+  if (!money.ok || !per.ok) return err([{ field: "price", code: "price" }]);
+  if (previous !== undefined && previous.price.money.minor === typed.minor && previous.price.per.amount === per.value.amount && previous.price.per.unit === per.value.unit) return ok(previous.price);
+  const made = createPrice(money.value, per.value, "user", today, true);
+  return made.ok ? ok(made.value) : err([{ field: "price", code: "price" }]);
+}
