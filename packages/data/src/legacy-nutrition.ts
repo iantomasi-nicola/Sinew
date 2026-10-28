@@ -26,6 +26,7 @@ import { canonicalJson, toJson } from "./json";
 import { dayOf, entriesOf, field, isLegacyId, isObj, listOf, numberOf, textOf, type Obj } from "./legacy-read";
 import type { LegacyPlanBuilder } from "./legacy-plan";
 import { mealLogToData } from "./training-records";
+import { pathKey } from "./legacy-ids";
 
 /**
  * Foods, recipes, the meal plan (with what was eaten) and the pantry of the old Engine.
@@ -152,7 +153,7 @@ export function importNutrition(
   }
   for (const [key, raw] of entriesOf(parts.foods)) {
     if (!isLegacyId(key)) {
-      b.quarantined(`foods/${String(key).slice(0, 80)}`, "the key is not a valid old Engine id", raw);
+      b.quarantined(`foods/${pathKey(key, 80)}`, "the key is not a valid old Engine id", raw);
       continue;
     }
     foodCandidates.set(key, { path: `foods/${key}`, raw, hidden: isObj(raw) && field(raw, "hidden") === true, origin: "backup" });
@@ -191,7 +192,7 @@ export function importNutrition(
   const recipeCandidates = new Map<string, FoodCandidate>();
   for (const [key, raw] of entriesOf(parts.recipes)) {
     if (!isLegacyId(key)) {
-      b.quarantined(`recipes/${String(key).slice(0, 80)}`, "the key is not a valid old Engine id", raw);
+      b.quarantined(`recipes/${pathKey(key, 80)}`, "the key is not a valid old Engine id", raw);
       continue;
     }
     recipeCandidates.set(key, { path: `recipes/${key}`, raw, hidden: isObj(raw) && field(raw, "hidden") === true, origin: "backup" });
@@ -297,7 +298,7 @@ function importDays(
   useRecipe: (legacyId: string) => Used<UsedRecipe>,
 ): void {
   for (const [date, day] of entriesOf(days)) {
-    const dayPath = `days/${String(date).slice(0, 40)}`;
+    const dayPath = `days/${pathKey(date, 40)}`;
     const iso = dayOf(date);
     if (iso === null || !isObj(day)) {
       b.quarantined(dayPath, iso === null ? "the key is not a calendar day" : "not an object", day);
@@ -309,7 +310,7 @@ function importDays(
       b.quarantined(`${dayPath}#settings`, `day settings without a Sinew field: ${extra.map(([k]) => k).join(", ")}`, Object.fromEntries(extra));
     }
     for (const [meal, items] of entriesOf(field(day, "meals"))) {
-      const mealPath = `${dayPath}/${String(meal).slice(0, 80)}`;
+      const mealPath = `${dayPath}/${pathKey(meal, 80)}`;
       if (!isLegacyId(meal) || !Array.isArray(items)) {
         b.quarantined(mealPath, !isLegacyId(meal) ? "the meal id is not a valid old Engine id" : "the meal is not a list", items);
         continue;
@@ -404,7 +405,7 @@ function importItem(
 function importPantry(b: LegacyPlanBuilder, shop: unknown, useFood: (legacyId: string) => Used<UsedFood>, stockDay: IsoDate | null): void {
   if (!isObj(shop)) return;
   for (const [key, entry] of entriesOf(field(shop, "pantry"))) {
-    const path = `shop/pantry/${String(key).slice(0, 80)}`;
+    const path = `shop/pantry/${pathKey(key, 80)}`;
     if (!isObj(entry)) {
       b.quarantined(path, "not an object", entry);
       continue;
@@ -446,7 +447,7 @@ function importPantry(b: LegacyPlanBuilder, shop: unknown, useFood: (legacyId: s
 function importPrices(b: LegacyPlanBuilder, shop: unknown, useFood: (legacyId: string) => Used<UsedFood>): void {
   if (!isObj(shop)) return;
   for (const [key, entry] of entriesOf(field(shop, "prices"))) {
-    const path = `shop/prices/${String(key).slice(0, 80)}`;
+    const path = `shop/prices/${pathKey(key, 80)}`;
     if (!isObj(entry)) {
       b.quarantined(path, "not an object", entry);
       continue;
