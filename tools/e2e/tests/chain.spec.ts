@@ -491,7 +491,18 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await page.goto("/progress");
     await expectProgress(page, { average: "72,25 kg", change: "−0,55 kg", days: "9 su 30" });
     await page.goto("/pantry");
+    await expect(rowOf(page, PASTA.name)).toContainText("600 g");
     await expect(rowOf(page, PASTA.name)).toContainText("Riservato dal piano: 260 g");
+    // The rest of the chain read offline too: the foods (the grana's fat still unknown), the recipe, the plan and the list.
+    await page.goto("/foods");
+    await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: new RegExp(GRANA.name) }) })).toContainText("400 kcal · P 33 · C 0,5 · G ?");
+    await page.goto("/recipes");
+    await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: new RegExp(RECIPE) }) })).toContainText("330 kcal");
+    await page.goto(`/meals?view=day&date=${dayAt(1)}`);
+    await expect(meal(page, "Pranzo")).toContainText("660 kcal");
+    await page.goto("/shopping");
+    await expect(rowOf(page, SUGO.name)).toContainText("Servono 200 g");
+    await expect(page.getByText("Comprati oggi (1)")).toBeVisible();
     await page.goto("/intervals");
     await page.getByRole("button", { name: "Aggiorna ora" }).click();
     await expect(page.getByText("Sei offline: mostro i dati già salvati.")).toBeVisible();
