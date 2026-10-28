@@ -25,5 +25,14 @@ export default defineConfig({
       workbox: { navigateFallback: "/index.html", globPatterns: ["**/*.{js,css,html,svg,png,woff2}"] },
     }),
   ],
-  build: { target: "es2023", cssMinify: "lightningcss" },
+  build: {
+    target: "es2023",
+    cssMinify: "lightningcss",
+    rolldownOptions: {
+      // The domain is pure by rule (the lint forbids clocks, network and storage there), so a module nothing uses can be dropped
+      // and one used only by a lazy screen stays in that screen's chunk. Without this every domain module is kept in the first
+      // download as soon as one screen uses it.
+      treeshake: { moduleSideEffects: [{ test: /packages\/domain\/src\//, sideEffects: false }] },
+    },
+  },
 });
