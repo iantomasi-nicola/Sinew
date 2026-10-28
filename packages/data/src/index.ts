@@ -102,3 +102,12 @@ export { applyLegacyImport, LEGACY_MARKS_COLLECTION, LegacyMarkSchema } from "./
 export type { LegacyApplyError, LegacyApplySummary, LegacyConflict } from "./legacy-apply";
 export { LEGACY_TARGET_COLLECTIONS } from "./legacy-plan";
 export type { LegacyNote, LegacyQuarantined, LegacyRecord, LegacyTargetCollection, LegacyUnmappedField, LegacyWarning } from "./legacy-plan";
+export {
+  ACTIVITY_COLLECTION_SCHEMAS,
+  ActivityDataSchema,
+  activityFromData,
+  activityToData,
+  DailyStepsDataSchema,
+  dailyStepsFromData,
+  dailyStepsToData,
+} from "./activity-records";

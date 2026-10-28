@@ -37,5 +37,5 @@ export { habitFrequencies, habitsForSlot, lastDays } from "./habits";
 export type { HabitError, HabitFrequency, HabitSuggestion, HabitWindow } from "./habits";
 export { findDuplicates, importOffProduct, normalizeBarcode, normalizeName, offToFoodInput } from "./offmap";
 export type { BarcodeError, DuplicateCandidate, DuplicateMatch, DuplicateReason, ImportedFood, OffDerived, OffImport, OffMapError, OffNutrients, OffProduct } from "./offmap";
-export { buildIcuUpdate, fromIntervals, icuDescriptionToWorkout, icuEventToRemote, icuKey, icuSport, icuTypeOf, workoutToIcuDescription } from "./intervalsicu";
-export type { DailySteps, IcuActivity, IcuActivityImport, IcuEvent, IcuEventBody, IcuImport, IcuImportOptions, IcuItemKind, IcuPayload, IcuSport, IcuUntranslated, IcuUntranslatedReason, IcuUpdate, IcuUpdateError, IcuUpdateErrorCode, IcuWellness, IcuWorkoutConversion, ScriptGap } from "./intervalsicu";
+export { buildIcuUpdate, createDailySteps, fromIntervals, icuDescriptionToWorkout, icuEventToRemote, icuKey, icuSport, icuTypeOf, workoutToIcuDescription } from "./intervalsicu";
+export type { DailySteps, DailyStepsError, IcuActivity, IcuActivityImport, IcuEvent, IcuEventBody, IcuImport, IcuImportOptions, IcuItemKind, IcuPayload, IcuSport, IcuUntranslated, IcuUntranslatedReason, IcuUpdate, IcuUpdateError, IcuUpdateErrorCode, IcuWellness, IcuWorkoutConversion, ScriptGap } from "./intervalsicu";
