@@ -9,7 +9,7 @@ Tecnico/sobrio, premium, minimale. Riferimenti dichiarati dall'utente: app Googl
 Ruoli generati (tema scuro): primary `#FFB786`, onPrimary `#502400`, primaryContainer `#723600`, secondaryContainer `#5B4130`, tertiary `#C9CA94`, surface `#18120F`, surfaceContainerLowest `#120D0A` … Highest `#3A3330`, onSurface `#ECE0DA`, onSurfaceVariant `#D7C3B7`, outline `#9F8D83`. Contrasti verificati: primary/surface 10,9:1; onSurface/surface 14,3:1; onPrimary/primary 7,8:1; outline/surface 5,8:1. Neutri caldi (tinta 25–140°, nessuna nella fascia blu). Il colore di errore (`#FFB4AB`) non coincide con alcun accento. **La palette definitiva si rigenera dal seed con lo script dei token, non si scrive a mano.**
 
 ## Tipografia
-Roboto Flex (variabile) per titoli e testo; cifre tabulari per i dati; mono (Roboto Mono) per micro-dati. Font auto-ospitati (niente CDN: privacy, offline, CSP).
+Roboto Flex (variabile, asse peso, latin + latin-ext) per titoli, testo e dati con cifre tabulari; mono di sistema (`ui-monospace`) per equazioni e micro-dati, senza scaricare un secondo font. Font auto-ospitati da npm (niente CDN: privacy, offline, CSP `font-src 'self'`). Scala completa nella sezione «Pattern».
 
 ## Token, componenti, layout e movimento
 
@@ -31,3 +31,50 @@ Roboto Flex (variabile) per titoli e testo; cifre tabulari per i dati; mono (Rob
 
 ## Direzione visiva aggiornata (utente, 28/10/2026) — «super moderna», glass
 Il design non deve sembrare «Material Design Google classico». Riferimento dell'utente: il **vecchio Engine**, in particolare il **menu dello smartphone «mezzo glass di Apple e mezzo Material»** e gli altri elementi con **blur e vetro** (glassmorphism sobrio: superfici traslucide con sfocatura dello sfondo, bordo di luce sottile, profondità per strati). Deve essere **moderna anche a livello visivo**, restando premium, tecnica e sobria. Regole: barra di navigazione inferiore (telefono) e rail (tablet/desktop) in vetro (`backdrop-filter: blur()` + superficie traslucida da token, con ripiego opaco dove il blur non c'è e per `prefers-reduced-transparency`); intestazioni e pannelli sovrapposti (fogli, barre azioni, popover) in vetro; le card di contenuto restano tonali e leggibili (contrasto AA misurato SULLO sfondo reale, mai testo su blur incerto); niente bordini decorativi colorati; accento rame con parsimonia; solo scuro, nessun blu, nessun rosa. Recuperare dal vecchio Engine l'aspetto della barra e degli elementi in vetro come **riferimento visivo** (non il codice: niente `!important`, niente override). Token nuovi per vetro (blur, opacità, bordo di luce) in `packages/tokens`.
+
+## Pattern (passata di design, 28/10/2026)
+
+### Audit: cosa non andava
+Le schermate funzionavano ed erano accessibili, ma la **composizione** era lasciata a ogni schermata:
+1. **Azioni senza posto fisso**: nella Spesa «Comprato» finiva sotto il testo, nel Check-in «Correggi/Elimina» erano incolonnati a destra, link testuali verdi usati come azioni; nessuna gerarchia (più bottoni pieni nella stessa vista).
+2. **Titoli di pagina verdi e grandi** (2 rem, colore primario) senza gerarchia sotto: sezioni, etichette e dati avevano la stessa voce.
+3. **Righe di lista senza struttura**: ogni schermata disponeva testo, dato e azione a modo suo.
+4. **Nessun ritmo**: spaziature e raggi scelti caso per caso (pillole ovunque, raggi grandi, card tutte uguali).
+5. **Stessa barra in basso** su telefono, tablet e desktop; molte aree (Dispensa, Spesa, Check-in, Progressi, Energia, Alimenti, Ricette) raggiungibili solo scrivendo l'URL.
+6. Font dichiarato ma **non caricato** (Roboto Flex cadeva sul font di sistema).
+
+### Il sistema scelto
+Direzione «strumento di precisione» con vetro sobrio (vedi sopra): superfici grafite a livelli, **vetro solo sugli strati sovrapposti** (barra di navigazione, intestazione, barra azioni su telefono, snackbar), contenuto tonale e leggibile, accento della palette con parsimonia (azione primaria, stato attivo, un dato chiave). Le 3 palette cambiano solo i colori: la struttura è identica.
+
+**Token** (`packages/tokens`, generati e testati):
+- Spaziatura su griglia 4 px: `--space-1…16` (4, 8, 12, 16, 20, 24, 32, 40, 48, 64 px).
+- Raggi contenuti, niente pillole: `xs` 4 px (indicatori), `s` 8, `m` 10 (bottoni, campi), `l` 14 (pannelli, gruppi di righe), `xl` 22 (vetro flottante); `full` solo per punti.
+- Tipografia (Roboto Flex auto-ospitato, solo asse peso, latin + latin-ext ≈ 57 KB): `eyebrow` 11 px maiuscoletto spaziato per le etichette; `caption` 13; `label` 14 (bottoni); `body` 15; `input` 16 (niente zoom su iOS); `title-s` 16; `title` 18; `figure` 22; `headline` 26 (titolo di pagina, peso medio, colore neutro); `display` 44 (un dato chiave per schermata). Cifre tabulari per ogni dato; mono di sistema per equazioni e micro-dati.
+- Vetro: `--color-glass-bar/-header/-sheet` (superfici traslucide derivate dalla palette), `--glass-filter` (saturazione 1,6 + blur 24 px), `--color-hairline` (filetto di luce), `--elevation-float` (unica ombra, solo sotto il vetro flottante). Un solo interruttore li rende **opachi** se manca `backdrop-filter` o con `prefers-reduced-transparency`. Test: testo e accento AA sul vetro sopra la superficie più scura **e** più chiara.
+- Layout: `--layout-content` 46 rem (moduli), `--layout-wide` 76 rem (desktop), `--layout-rail` 4,5 rem, `--layout-sidebar` 16 rem, `--layout-topbar`, `--layout-navbar`, `--layout-bottom-inset` (spazio che la capsula occupa su telefono).
+
+**Componenti condivisi** (`packages/ui`, ognuno con test tastiera e axe):
+| Pattern | Regola |
+|---|---|
+| `PageHeader` | Sempre in cima: link «su» (solo nelle pagine di dettaglio) · titolo · sottotitolo · al massimo **un'azione** a fine riga. |
+| `Section` | Gruppo titolato: etichetta in maiuscoletto a sinistra, conteggio o un'azione testuale a destra. |
+| `Card` | Pannello tonale a livelli: pagina `lowest` → pannelli `low` → annidati `container` → controlli `high/highest`. Nessun bordo. |
+| `List` / `ListItem` | Righe a **slot fissi**: [icona] · testo primario/secondario · dato a destra (cifre tabulari) + nota · **una sola azione** a destra. Le righe sono tessere dello stesso gruppo separate da 2 px di pagina. Un link nel titolo rende cliccabile tutta la riga; l'azione resta un bersaglio a sé. |
+| `ActionBar` | Ordine immutabile: distruttiva a sinistra (a parte), poi terziaria, secondaria, **primaria per ultima**. Su telefono i bottoni si dividono la larghezza; con `sticky` diventa un vassoio di vetro sopra la capsula finché il modulo è visibile. |
+| `Button` | Altezza unica 44 px, raggio 10: `filled` (una per vista), `tonal`, `text`, `danger` (colore d'errore sul testo, mai un blocco rosso). `IconButton` quadrato con nome accessibile e tooltip; `buttonClassName()` per i link che navigano. |
+| `SegmentedControl` | Una scelta tra poche (periodo, vista, modo, lingua, palette) su radio nativi: frecce da tastiera, «n di m» letto dai lettori di schermo, segmenti a 8 px di distanza. |
+| `Metric`, `MetricGrid`, `Facts` | Il numero come elemento visivo: etichetta, valore tabulare, unità in tono secondario, provenienza sotto. `display` per **un** dato chiave per schermata. `Facts` per coppie etichetta/valore allineate. |
+| `Split` | Desktop: colonna principale + pannello laterale sticky (filtri, totale, modulo); telefono/tablet: il pannello viene prima. |
+| `Disclosure` | Sezioni ripiegabili, **chiuse di default**, con conteggio e chevron. |
+| `Snackbar` | Esito dell'ultima azione in una capsula di vetro sopra la navigazione, con «Annulla». |
+| `EmptyState`/`ErrorState` | Pannello sobrio: titolo, perché, cosa fare; l'errore ha un segno e il titolo nel colore d'errore. |
+
+**Navigazione** (`apps/web/src/shell/destinations.ts`, unica mappa per barra, rail, sidebar, tab e Ctrl+K):
+- Cinque destinazioni: **Oggi** · **Cibo** (Alimenti, Ricette, Dispensa) · **Spesa** · **Corpo** (Check-in, Progressi, Energia) · **Altro** (`/more`: Impostazioni, Account, Ripristino, Stile, Cerca). Gli URL esistenti non cambiano.
+- Telefono: **capsula di vetro flottante** in basso (icona in un indicatore tinto quando attiva). Tablet/desktop: **pannello di vetro** a sinistra, **compattabile** con il pulsante vicino al logo (solo icone con nome accessibile e tooltip / icone + etichette + pagine della destinazione aperta); predefinito compatto su tablet ed esteso su desktop, la scelta resta sul dispositivo.
+- Le pagine di una destinazione sono **tab in cima** quando la barra laterale non le elenca.
+- Topbar di vetro su ogni schermata: marchio (telefono), stato «dati al sicuro», aggiornamento dell'app, Cerca (Ctrl K).
+
+**Regole di composizione**: una sola azione piena per vista; le azioni stanno sempre nello stesso posto (intestazione per creare, barra azioni per il modulo, slot a destra per la riga); nessun link testuale colorato usato come azione; la provenienza di un prezzo si mostra solo quando è una stima (sul totale sempre); un numero compare una volta per schermata.
+
+**Verifica**: `tools/e2e/tests/design-shots.spec.ts` fotografa ogni schermata a 390/820/1440 nelle 3 palette su dati sintetici (`E2E_SHOTS=<cartella>`), controllando che nulla scorra di lato. Nota: Chromium headless disegna male il blur a densità 2×, quindi le catture sono a 1×.
