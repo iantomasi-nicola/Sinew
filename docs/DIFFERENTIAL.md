@@ -112,3 +112,5 @@ pnpm --filter @sinew/data test      # differential.test.ts
 I test non dipendono da Engine: le costanti `LEGACY` sono quelle stampate dall'oracolo il 28/10/2026. Se Engine cambia, si rilancia l'oracolo e si confrontano i JSON.
 
 > **SNW-319 chiuso (28/10):** il totale del piano ora lavora sugli ingredienti (`planItemParts`), come `recipeNutrients`: un ingrediente senza il dato abbassa la copertura e la parte nota conta (limite inferiore), come Engine (fibre 10 g, copertura 400/750). Resta invariato `planItemNutrients` (una voce da sola: numero solo se tutti gli ingredienti lo hanno). **Numeri dell'utente che cambiano:** nei giorni con ricette con ingredienti senza fibre/sale/saturi/zuccheri noti, il totale di quel nutriente sale (prima la voce intera contava come sconosciuta) e la copertura del giorno sale; i verdetti «sconosciuto» per soglia di copertura possono diventare «ok/over».
+
+> **Parser delle quantità digitate (28/10):** ora esiste in Sinew (`quantitytext.ts`: frazioni, alias IT/EN, «2 x 125 g»); Engine non aveva un parser (solo `num()` = `parseFloat` che dà 0 se non valido: non ereditato, viola null ≠ 0).
