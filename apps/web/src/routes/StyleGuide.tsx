@@ -1,14 +1,15 @@
 import { createConversion, createQuantity, type Quantity, type Result, type Unit } from "@sinew/domain";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import {
-  BarChart, Button, Card, Chip, EmptyState, ErrorState, Field, LineChart, ProposalReview, ProvenanceBadge, QuantityField, Ring, Skeleton, Sparkline, Switch, ZoneBar,
+  ActionBar, BarChart, Button, Card, Chip, Disclosure, EmptyState, ErrorState, Facts, Field, IconButton, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, ProposalReview, ProvenanceBadge,
+  QuantityField, Ring, Section, SegmentedControl, Skeleton, Sparkline, Switch, ZoneBar,
   type Proposal, type ProposalReviewLabels, type QuantityStatus,
 } from "@sinew/ui";
 import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/messages";
 import { STYLE_MESSAGES, type StyleKey } from "./style-messages";
-import page from "./Page.module.css";
+import { Icon } from "../icons/Icon";
 import styles from "./StyleGuide.module.css";
 
 /** Colour roles shown in the guide, in the order of the tokens file. */
@@ -37,15 +38,6 @@ function numberFormat(locale: Locale, digits = 0): (value: number) => string {
 function dateFormat(locale: Locale): (iso: string) => string {
   const format = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
   return (iso) => format.format(new Date(`${iso}T00:00:00Z`));
-}
-
-function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-  return (
-    <details className={styles["section"]}>
-      <summary className={styles["summary"]}>{title}</summary>
-      <div className={styles["body"]}>{children}</div>
-    </details>
-  );
 }
 
 function Sub({ title, children }: { readonly title: string; readonly children: ReactNode }) {
@@ -263,6 +255,53 @@ function ChartsDemo() {
   );
 }
 
+/** The page patterns put together the way a screen uses them. */
+function PatternsDemo() {
+  const t = useCatalog(STYLE_MESSAGES);
+  const [period, setPeriod] = useState<"7" | "30">("7");
+  return (
+    <>
+      <p className={styles["muted"]}>{t("style.patternsBody")}</p>
+      <Card level="container">
+        <div className={styles["demoHeader"]}>
+          <p className={styles["demoTitle"]}>{t("style.ptTitle")}</p>
+          <p className={styles["muted"]}>{t("style.ptSubtitle")}</p>
+        </div>
+        <SegmentedControl
+          label={t("style.ptPeriod")}
+          value={period}
+          options={[
+            { value: "7", label: t("style.pt7") },
+            { value: "30", label: t("style.pt30") },
+          ]}
+          onChange={setPeriod}
+        />
+        <Metric size="display" label={t("style.ptTotal")} value="4,50 €" note={<ProvenanceBadge provenance="measured" label={t("style.measured")} />} />
+        <MetricGrid>
+          <Metric label={t("style.prProtein")} value="142" unit="g" />
+          <Metric label={t("style.prCalories")} value="2480" unit="kcal" />
+        </MetricGrid>
+        <Section title={t("style.ptSection")} meta="1">
+          <List>
+            <ListItem
+              title={t("style.ptRow")}
+              description={t("style.ptRowDesc")}
+              value="1,80 €"
+              action={
+                <IconButton label={t("style.icon")} variant="tonal">
+                  <Icon name="check" />
+                </IconButton>
+              }
+            />
+          </List>
+        </Section>
+        <Facts items={[{ label: t("style.ptLast"), value: t("style.ptToday") }]} />
+        <ActionBar primary={<Button>{t("style.btnFilled")}</Button>} tertiary={<Button variant="text">{t("style.btnTonal")}</Button>} />
+      </Card>
+    </>
+  );
+}
+
 export function StyleGuide() {
   const t = useCatalog(STYLE_MESSAGES);
   const [reminder, setReminder] = useState(true);
@@ -282,10 +321,9 @@ export function StyleGuide() {
 
   return (
     <>
-      <h1 className={page["title"]}>{t("style.title")}</h1>
-      <p className={page["lead"]}>{t("style.intro")}</p>
+      <PageHeader title={t("style.title")} subtitle={t("style.intro")} />
 
-      <Section title={t("style.colors")}>
+      <Disclosure title={t("style.colors")}>
         <p className={styles["muted"]}>{t("style.colorsBody")}</p>
         <div className={styles["swatches"]}>
           {SHOWN_ROLES.map((role) => (
@@ -295,34 +333,47 @@ export function StyleGuide() {
             </div>
           ))}
         </div>
-      </Section>
+      </Disclosure>
 
-      <Section title={t("style.type")}>
+      <Disclosure title={t("style.type")}>
         <p className={styles["headline"]}>{t("style.sampleHeadline")}</p>
         <p className={styles["title"]}>{t("style.sampleTitle")}</p>
         <p className={styles["text"]}>{t("style.sampleBody")}</p>
         <p className={styles["label"]}>{t("style.sampleLabel")}</p>
         <p className={styles["mono"]}>{t("style.sampleMono")}</p>
-      </Section>
+      </Disclosure>
 
-      <Section title={t("style.buttons")}>
+      <Disclosure title={t("style.patterns")}>
+        <PatternsDemo />
+      </Disclosure>
+
+      <Disclosure title={t("style.buttons")}>
+        <ActionBar
+          primary={<Button>{t("style.btnFilled")}</Button>}
+          secondary={<Button variant="tonal">{t("style.btnTonal")}</Button>}
+          tertiary={<Button variant="text">{t("style.btnText")}</Button>}
+          destructive={<Button variant="danger">{t("style.btnDanger")}</Button>}
+        />
         <div className={styles["row"]}>
-          <Button>{t("style.btnFilled")}</Button>
-          <Button variant="tonal">{t("style.btnTonal")}</Button>
-          <Button variant="text">{t("style.btnText")}</Button>
+          <IconButton label={t("style.icon")} variant="tonal">
+            <Icon name="check" />
+          </IconButton>
+          <IconButton label={t("style.icon")}>
+            <Icon name="check" />
+          </IconButton>
         </div>
         <div className={styles["row"]}>
           <Button busy>{t("style.btnBusy")}</Button>
           <Button disabled>{t("style.btnDisabled")}</Button>
         </div>
-      </Section>
+      </Disclosure>
 
-      <Section title={t("style.fields")}>
+      <Disclosure title={t("style.fields")}>
         <Field label={t("style.fieldLabel")} hint={t("style.fieldHint")} inputMode="decimal" />
         <Field label={t("style.fieldLabel")} defaultValue="abc" error={t("style.fieldError")} />
-      </Section>
+      </Disclosure>
 
-      <Section title={t("style.choices")}>
+      <Disclosure title={t("style.choices")}>
         <Switch checked={reminder} onChange={setReminder}>
           {t("style.switch")}
         </Switch>
@@ -333,30 +384,30 @@ export function StyleGuide() {
             </Chip>
           ))}
         </div>
-      </Section>
+      </Disclosure>
 
-      <Section title={t("style.provenance")}>
+      <Disclosure title={t("style.provenance")}>
         <p className={styles["muted"]}>{t("style.provenanceBody")}</p>
         <div className={styles["row"]}>
           <ProvenanceBadge provenance="measured" label={t("style.measured")} />
           <ProvenanceBadge provenance="derived" label={t("style.derived")} />
           <ProvenanceBadge provenance="estimated" label={t("style.estimated")} />
         </div>
-      </Section>
+      </Disclosure>
 
-      <Section title={t("style.quantity")}>
+      <Disclosure title={t("style.quantity")}>
         <QuantityDemo />
-      </Section>
+      </Disclosure>
 
-      <Section title={t("style.proposals")}>
+      <Disclosure title={t("style.proposals")}>
         <ProposalDemo />
-      </Section>
+      </Disclosure>
 
-      <Section title={t("style.charts")}>
+      <Disclosure title={t("style.charts")}>
         <ChartsDemo />
-      </Section>
+      </Disclosure>
 
-      <Section title={t("style.states")}>
+      <Disclosure title={t("style.states")}>
         <Card>
           <p className={styles["muted"]}>{t("style.loading")}</p>
           <Skeleton width="60%" />
@@ -372,11 +423,11 @@ export function StyleGuide() {
             {t("style.errorBody")}
           </ErrorState>
         </Card>
-      </Section>
+      </Disclosure>
 
-      <Section title={t("style.layout")}>
+      <Disclosure title={t("style.layout")}>
         <p className={styles["muted"]}>{t("style.layoutBody")}</p>
-      </Section>
+      </Disclosure>
     </>
   );
 }

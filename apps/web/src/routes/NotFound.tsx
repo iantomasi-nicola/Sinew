@@ -1,13 +1,20 @@
-import { Link } from "react-router";
+import { ActionBar, Button, PageHeader } from "@sinew/ui";
+import { useNavigate } from "react-router";
 import { useT } from "../i18n/LocaleProvider";
-import styles from "./Page.module.css";
 
 export function NotFound() {
   const t = useT();
+  const navigate = useNavigate();
   return (
     <>
-      <h1 className={styles["title"]}>{t("notFound.title")}</h1>
-      <Link to="/">{t("notFound.back")}</Link>
+      <PageHeader title={t("notFound.title")} />
+      <ActionBar
+        secondary={
+          <Button variant="tonal" onClick={() => void navigate("/")}>
+            {t("notFound.back")}
+          </Button>
+        }
+      />
     </>
   );
 }

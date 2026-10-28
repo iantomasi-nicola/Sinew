@@ -80,11 +80,11 @@ describe("navigation", () => {
 describe("language", () => {
   it("switching applies at once, is saved, and sets the document language", async () => {
     await renderAt("/settings");
-    await userEvent.click(screen.getByRole("button", { name: "English" }));
+    await userEvent.click(screen.getByRole("radio", { name: "English" }));
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Settings");
     expect(localStorage.getItem("sinew.locale")).toBe("en");
     expect(document.documentElement.lang).toBe("en");
-    expect(screen.getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("radio", { name: "English" }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("starts from the saved choice", async () => {
@@ -142,18 +142,18 @@ describe("search and go", () => {
 describe("palette", () => {
   it("switching applies to the document at once and is saved", async () => {
     await renderAt("/settings");
-    await userEvent.click(screen.getByRole("button", { name: "Minimal" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Minimal" }));
     expect(document.documentElement.dataset["palette"]).toBe("minimal");
     expect(localStorage.getItem("sinew.palette")).toBe("minimal");
-    expect(screen.getByRole("button", { name: "Minimal" }).getAttribute("aria-pressed")).toBe("true");
-    await userEvent.click(screen.getByRole("button", { name: "Accattivante" }));
+    expect((screen.getByRole("radio", { name: "Minimal" }) as HTMLInputElement).checked).toBe(true);
+    await userEvent.click(screen.getByRole("radio", { name: "Accattivante" }));
     expect(document.documentElement.dataset["palette"]).toBe("vivid");
   });
 
   it("ignores a corrupted saved value and falls back to the default", async () => {
     localStorage.setItem("sinew.palette", "neon");
     await renderAt("/settings");
-    expect(screen.getByRole("button", { name: "Foresta" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("radio", { name: "Foresta" }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("every palette in the app exists in the generated css", async () => {

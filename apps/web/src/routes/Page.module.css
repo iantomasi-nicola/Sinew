@@ -1,27 +1,32 @@
 @layer components {
-  .title {
+  /* Helpers shared by the settings and account screens; layout and components come from @sinew/ui. */
+  .heading {
     margin: 0;
-    font-size: var(--font-size-headline);
-    color: var(--color-primary);
-  }
-  .titleRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
   }
   .lead {
     margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
   }
   .stack {
     display: grid;
     gap: var(--space-4);
   }
-  /* A set of choices: separated, and wrapping onto a new line instead of overflowing. */
-  .choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
+  /* Panels in one column on a phone and a tablet, two on a desktop. */
+  .grid {
+    display: grid;
+    gap: var(--space-4);
+    align-items: start;
+  }
+  @media (min-width: 1100px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 }

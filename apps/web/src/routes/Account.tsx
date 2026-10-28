@@ -1,7 +1,7 @@
 import { requestPersistentStorage } from "@sinew/data";
-import { Button, Card, Disclosure, EmptyState, Field } from "@sinew/ui";
+import { ActionBar, Button, Card, Disclosure, EmptyState, Facts, Field, PageHeader } from "@sinew/ui";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { useSyncSnapshot } from "../data/AppData";
 import { indicatorKind } from "../data/indicator";
 import { WithRuntime } from "../data/Ready";
@@ -17,7 +17,7 @@ export function Account() {
   const t = useCatalog(DATA_MESSAGES);
   return (
     <>
-      <h1 className={page["title"]}>{t("account.title")}</h1>
+      <PageHeader title={t("account.title")} />
       <WithRuntime>{(runtime) => <AccountBody runtime={runtime} />}</WithRuntime>
     </>
   );
@@ -42,13 +42,14 @@ function Checking() {
 
 function LocalOnly() {
   const t = useCatalog(DATA_MESSAGES);
+  const navigate = useNavigate();
   return (
     <EmptyState
       title={t("account.localTitle")}
       action={
-        <Link to="/settings" className={styles["link"]}>
+        <Button variant="tonal" onClick={() => void navigate("/settings")}>
           {t("account.openSettings")}
-        </Link>
+        </Button>
       }
     >
       {t("account.localBody")}
@@ -92,7 +93,7 @@ function SignIn({ runtime, snapshot }: { readonly runtime: AppRuntime; readonly 
             }
           }}
         >
-          <h2 className={page["lead"]}>{t("account.signInTitle")}</h2>
+          <h2 className={page["heading"]}>{t("account.signInTitle")}</h2>
           <p className={page["lead"]}>{t("account.signInBody")}</p>
           <Field label={t("account.email")} type="email" name="email" autoComplete="username" inputMode="email" value={email} onChange={(event) => setEmail(event.target.value)} />
           <Field
@@ -104,11 +105,13 @@ function SignIn({ runtime, snapshot }: { readonly runtime: AppRuntime; readonly 
             onChange={(event) => setPassword(event.target.value)}
             {...(problem === null ? {} : { error: t(problem) })}
           />
-          <div className={styles["row"]}>
-            <Button busy={snapshot.busy} onClick={() => void submit()}>
-              {snapshot.busy ? t("account.signInBusy") : t("account.signIn")}
-            </Button>
-          </div>
+          <ActionBar
+            primary={
+              <Button busy={snapshot.busy} onClick={() => void submit()}>
+                {snapshot.busy ? t("account.signInBusy") : t("account.signIn")}
+              </Button>
+            }
+          />
         </form>
       </Card>
       <Disclosure title={t("account.whyTitle")}>
@@ -126,15 +129,17 @@ function SignedIn({ runtime, snapshot }: { readonly runtime: AppRuntime; readonl
     <>
       <Card>
         <div className={page["stack"]}>
-          <h2 className={page["lead"]}>{t("account.signedInTitle")}</h2>
+          <h2 className={page["heading"]}>{t("account.signedInTitle")}</h2>
           <p className={page["lead"]}>
             {t("account.signedInAs")} <strong className={styles["email"]}>{snapshot.email}</strong>
           </p>
-          <div className={styles["row"]}>
-            <Button variant="tonal" busy={snapshot.busy} onClick={() => void runtime.sync.signOut()}>
-              {t("account.signOut")}
-            </Button>
-          </div>
+          <ActionBar
+            secondary={
+              <Button variant="tonal" busy={snapshot.busy} onClick={() => void runtime.sync.signOut()}>
+                {t("account.signOut")}
+              </Button>
+            }
+          />
           <p className={page["lead"]}>{t("account.signOutHint")}</p>
         </div>
       </Card>
@@ -157,11 +162,9 @@ function LinkCard() {
   return (
     <Card>
       <div className={page["stack"]}>
-        <h2 className={page["lead"]}>{t("account.linkTitle")}</h2>
+        <h2 className={page["heading"]}>{t("account.linkTitle")}</h2>
         <p className={page["lead"]}>{t("account.linkBody")}</p>
-        <div className={styles["row"]}>
-          <Button onClick={() => void navigate("/account/link")}>{t("account.linkAction")}</Button>
-        </div>
+        <ActionBar primary={<Button onClick={() => void navigate("/account/link")}>{t("account.linkAction")}</Button>} />
       </div>
     </Card>
   );
@@ -188,7 +191,7 @@ function SyncCard({ runtime, snapshot, onUndone }: { readonly runtime: AppRuntim
     <>
       <Card>
         <div className={page["stack"]}>
-          <h2 className={page["lead"]}>{t("account.syncTitle")}</h2>
+          <h2 className={page["heading"]}>{t("account.syncTitle")}</h2>
           <p className={styles["state"]} role="status">
             {t(`sync.${kind}`)}
           </p>
@@ -197,27 +200,25 @@ function SyncCard({ runtime, snapshot, onUndone }: { readonly runtime: AppRuntim
               {t(failure)} {engine?.state === "offline" && t("account.retryLater")}
             </p>
           )}
-          <dl className={styles["facts"]}>
-            <dt>{t("account.lastSync")}</dt>
-            <dd>{when ?? t("account.never")}</dd>
-            {engine !== null && engine.pending > 0 && (
-              <>
-                <dt>{t("account.pendingLabel")}</dt>
-                <dd>{engine.pending}</dd>
-              </>
-            )}
-          </dl>
-          <div className={styles["row"]}>
-            <Button variant="tonal" busy={syncing} onClick={() => void runtime.sync.syncNow()}>
-              {syncing ? t("account.syncBusy") : t("account.syncNow")}
-            </Button>
-          </div>
+          <Facts
+            items={[
+              { label: t("account.lastSync"), value: when ?? t("account.never") },
+              ...(engine !== null && engine.pending > 0 ? [{ label: t("account.pendingLabel"), value: engine.pending }] : []),
+            ]}
+          />
+          <ActionBar
+            secondary={
+              <Button variant="tonal" busy={syncing} onClick={() => void runtime.sync.syncNow()}>
+                {syncing ? t("account.syncBusy") : t("account.syncNow")}
+              </Button>
+            }
+          />
         </div>
       </Card>
       {appliedText !== null && applied !== null && (
         <Card>
           <div className={page["stack"]}>
-            <h2 className={page["lead"]}>{t("account.appliedTitle")}</h2>
+            <h2 className={page["heading"]}>{t("account.appliedTitle")}</h2>
             <p className={page["lead"]}>{t(appliedText)}</p>
             {applied.syncFailure !== null && <p className={page["lead"]}>{t("account.appliedSyncFailed")}</p>}
           </div>
@@ -226,20 +227,26 @@ function SyncCard({ runtime, snapshot, onUndone }: { readonly runtime: AppRuntim
       <Disclosure title={t("account.undoTitle")}>
         <p className={page["lead"]}>{t("account.undoHint")}</p>
         {confirmingUndo ? (
-          <div className={styles["row"]}>
-            <Button busy={snapshot.busy} onClick={() => void undo()}>
-              {t("account.undoConfirm")}
-            </Button>
-            <Button variant="text" onClick={() => setConfirmingUndo(false)}>
-              {t("account.cancel")}
-            </Button>
-          </div>
+          <ActionBar
+            primary={
+              <Button busy={snapshot.busy} onClick={() => void undo()}>
+                {t("account.undoConfirm")}
+              </Button>
+            }
+            tertiary={
+              <Button variant="text" onClick={() => setConfirmingUndo(false)}>
+                {t("account.cancel")}
+              </Button>
+            }
+          />
         ) : (
-          <div className={styles["row"]}>
-            <Button variant="tonal" onClick={() => setConfirmingUndo(true)}>
-              {t("account.undo")}
-            </Button>
-          </div>
+          <ActionBar
+            secondary={
+              <Button variant="tonal" onClick={() => setConfirmingUndo(true)}>
+                {t("account.undo")}
+              </Button>
+            }
+          />
         )}
       </Disclosure>
     </>

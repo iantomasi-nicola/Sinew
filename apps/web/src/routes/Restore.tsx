@@ -1,13 +1,14 @@
 import { BACKUP_FORMAT, importBackup, restoreBackup, undoRestore, type BackupError, type ImportSummary, type RestoreSummary } from "@sinew/data";
-import { Button, Card, ErrorState } from "@sinew/ui";
+import { ActionBar, Button, Card, ErrorState, Facts, PageHeader } from "@sinew/ui";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
+import { BackLink } from "../components/BackLink";
 import { z } from "zod";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { useCatalog } from "../i18n/catalog";
 import { DATA_MESSAGES, type DataKey } from "../i18n/data-messages";
-import { useLocale } from "../i18n/LocaleProvider";
+import { useLocale, useT } from "../i18n/LocaleProvider";
 import styles from "./Account.module.css";
 import page from "./Page.module.css";
 
@@ -39,9 +40,10 @@ function readHeader(text: string): Chosen["header"] {
 
 export function Restore() {
   const t = useCatalog(DATA_MESSAGES);
+  const shell = useT();
   return (
     <>
-      <h1 className={page["title"]}>{t("restore.title")}</h1>
+      <PageHeader back={<BackLink to="/settings">{shell("nav.settings")}</BackLink>} title={t("restore.title")} subtitle={t("restore.intro")} />
       <WithRuntime>{(runtime) => <RestoreBody runtime={runtime} />}</WithRuntime>
     </>
   );
@@ -109,15 +111,15 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
     <>
       <Card>
         <div className={page["stack"]}>
-          <p className={page["lead"]}>{t("restore.intro")}</p>
           {/* The browser's own file button cannot be translated or styled: it stays hidden and this button opens it. */}
           <input ref={picker} hidden type="file" accept="application/json,.json" aria-label={t("restore.choose")} onChange={(event) => void pick(event.target.files?.[0])} />
-          <div className={styles["row"]}>
-            <Button variant="tonal" onClick={() => picker.current?.click()}>
-              {t("restore.choose")}
-            </Button>
-            {chosen !== null && <span className={`${page["lead"]} ${styles["email"]}`}>{chosen.name}</span>}
-          </div>
+          <ActionBar
+            primary={
+              <Button variant={chosen === null ? "filled" : "tonal"} onClick={() => picker.current?.click()}>
+                {t("restore.choose")}
+              </Button>
+            }
+          />
           {unreadable && (
             <p className={page["lead"]} role="alert">
               {t("restore.readFailed")}
@@ -132,17 +134,15 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
         <>
           <Card>
             <div className={page["stack"]}>
-              <h2 className={page["lead"]}>{t("restore.fileTitle")}</h2>
-              <dl className={styles["facts"]}>
-                <dt>{t("restore.fileName")}</dt>
-                <dd className={styles["email"]}>{chosen.name}</dd>
-                <dt>{t("restore.fileSize")}</dt>
-                <dd>{fileSize(chosen.size)}</dd>
-                <dt>{t("restore.fileDate")}</dt>
-                <dd>{new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(chosen.header.exportedAt)}</dd>
-                <dt>{t("restore.fileRecords")}</dt>
-                <dd>{number.format(chosen.header.records)}</dd>
-              </dl>
+              <h2 className={page["heading"]}>{t("restore.fileTitle")}</h2>
+              <Facts
+                items={[
+                  { label: t("restore.fileName"), value: chosen.name },
+                  { label: t("restore.fileSize"), value: fileSize(chosen.size) },
+                  { label: t("restore.fileDate"), value: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(chosen.header.exportedAt) },
+                  { label: t("restore.fileRecords"), value: number.format(chosen.header.records) },
+                ]}
+              />
               <p className={page["lead"]}>{t("restore.checkedLater")}</p>
             </div>
           </Card>
@@ -151,9 +151,13 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
               <div className={styles["option"]}>
                 <h2 className={styles["optionTitle"]}>{t("restore.mergeTitle")}</h2>
                 <p className={page["lead"]}>{t("restore.mergeBody")}</p>
-                <Button busy={working} onClick={() => void run("merge", chosen.text)}>
-                  {working ? t("restore.working") : t("restore.merge")}
-                </Button>
+                <ActionBar
+                  primary={
+                    <Button busy={working} onClick={() => void run("merge", chosen.text)}>
+                      {working ? t("restore.working") : t("restore.merge")}
+                    </Button>
+                  }
+                />
               </div>
               <div className={styles["option"]}>
                 <h2 className={styles["optionTitle"]}>{t("restore.replaceTitle")}</h2>
@@ -161,19 +165,27 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
                 {confirming ? (
                   <div className={page["stack"]} role="group" aria-label={t("link.confirmTitle")}>
                     <p className={page["lead"]}>{t("restore.replaceConfirm")}</p>
-                    <div className={styles["row"]}>
-                      <Button busy={working} onClick={() => void run("replace", chosen.text)}>
-                        {working ? t("restore.working") : t("restore.replaceYes")}
-                      </Button>
-                      <Button variant="text" onClick={() => setConfirming(false)}>
-                        {t("account.cancel")}
-                      </Button>
-                    </div>
+                    <ActionBar
+                      destructive={
+                        <Button variant="danger" busy={working} onClick={() => void run("replace", chosen.text)}>
+                          {working ? t("restore.working") : t("restore.replaceYes")}
+                        </Button>
+                      }
+                      tertiary={
+                        <Button variant="text" onClick={() => setConfirming(false)}>
+                          {t("account.cancel")}
+                        </Button>
+                      }
+                    />
                   </div>
                 ) : (
-                  <Button variant="tonal" onClick={() => setConfirming(true)}>
-                    {t("restore.replace")}
-                  </Button>
+                  <ActionBar
+                    secondary={
+                      <Button variant="tonal" onClick={() => setConfirming(true)}>
+                        {t("restore.replace")}
+                      </Button>
+                    }
+                  />
                 )}
               </div>
             </div>
@@ -183,9 +195,6 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
 
       {outcome !== null && <OutcomeCard outcome={outcome} working={working} onUndo={(id) => void undo(id)} />}
 
-      <Link to="/settings" className={styles["link"]}>
-        {t("restore.back")}
-      </Link>
     </>
   );
 }
@@ -212,7 +221,7 @@ function OutcomeCard({ outcome, working, onUndo }: { readonly outcome: Outcome; 
   return (
     <Card>
       <div className={page["stack"]} role="status">
-        <h2 className={page["lead"]}>{t("restore.doneTitle")}</h2>
+        <h2 className={page["heading"]}>{t("restore.doneTitle")}</h2>
         {outcome.kind === "merged" ? (
           <p className={page["lead"]}>
             {t("restore.mergeDone")} {outcome.summary.written} · {outcome.summary.stale} {t("restore.mergeStale")}
@@ -228,11 +237,13 @@ function OutcomeCard({ outcome, working, onUndo }: { readonly outcome: Outcome; 
           </p>
         )}
         {outcome.kind === "replaced" && (
-          <div className={styles["row"]}>
-            <Button variant="tonal" busy={working} onClick={() => onUndo(outcome.summary.restorePoint.id)}>
-              {t("restore.undo")}
-            </Button>
-          </div>
+          <ActionBar
+            secondary={
+              <Button variant="tonal" busy={working} onClick={() => onUndo(outcome.summary.restorePoint.id)}>
+                {t("restore.undo")}
+              </Button>
+            }
+          />
         )}
       </div>
     </Card>

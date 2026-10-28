@@ -12,8 +12,9 @@ export interface DisclosureProps {
 export function Disclosure({ title, meta, children }: DisclosureProps) {
   return (
     <details className={styles["section"]}>
+      {/* The title is the summary's own text, so the summary is found and named by it alone. */}
       <summary className={styles["summary"]}>
-        <span className={styles["title"]}>{title}</span>
+        {title}
         {meta !== undefined && <span className={styles["meta"]}>{meta}</span>}
         <svg className={styles["chevron"]} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <path d="m9 6 6 6-6 6" />
