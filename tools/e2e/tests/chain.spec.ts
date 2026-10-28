@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
-import { dayAt, GRANA, installFakeOff, PASTA, SUGO, type OffProduct } from "./support/chain-fakes";
+import { ATHLETE, dayAt, GRANA, installFakeIcu, installFakeOff, KEY, PASTA, SUGO, type OffProduct } from "./support/chain-fakes";
 import { noSidewaysScroll, shot, watchErrors } from "./support/page-checks";
 
 /*
@@ -37,16 +37,6 @@ import { noSidewaysScroll, shot, watchErrors } from "./support/page-checks";
 const SERVINGS = 2;
 const RECIPE = "Pasta al sugo finta";
 
-/** Weigh-ins typed by hand: [days from today, text typed]. D-4 is typed LATER, after intervals.icu brought its own. */
-const TYPED_BEFORE: readonly (readonly [number, string])[] = [
-  [-13, "73"],
-  [-10, "72,8"],
-  [-8, "72,6"],
-  [-6, "72,4"],
-  [-3, "72,2"],
-  [-1, "72"],
-  [0, "72,2"],
-];
 
 const rowOf = (page: Page, name: string) => page.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) }).first();
 
@@ -93,6 +83,33 @@ async function addToPlan(page: Page, what: { readonly offset: number; readonly s
 /** The meal (section) of the day view with this name. */
 const meal = (page: Page, slot: Slot) => page.locator("section", { has: page.getByRole("heading", { name: slot, exact: true }) });
 
+/** The weight card of Progress, with the 7-day mean, the change from the week before and the days that have a weight. */
+async function expectProgress(page: Page, expected: { readonly average: string; readonly change: string; readonly days: string }): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1, name: "Progressi" })).toBeVisible();
+  const weight = page.getByRole("heading", { name: "Peso", exact: true }).locator("xpath=ancestor::section[1]");
+  await expect(weight.locator("dt", { hasText: "Media degli ultimi 7 giorni" }).locator("+ dd")).toContainText(expected.average);
+  await expect(weight.locator("dt", { hasText: "Variazione rispetto" }).locator("+ dd")).toHaveText(expected.change);
+  await expect(weight.locator("dt", { hasText: "Giorni con una pesata" }).locator("+ dd")).toHaveText(expected.days);
+}
+
+/**
+ * What was eaten, over the two logged days (D0 490 kcal, D-1 510 kcal):
+ *   kcal   (490 + 510) / 2 = 500
+ *   P      D0 11,1 + 13,2 = 24,3;  D-1 12 + 13,2 = 25,2;  mean 24,75 -> 25
+ *   C      D0 65,6 + 0,2 = 65,8;   D-1 72 + 0,2 = 72,2;   mean 69
+ *   F      the grana's fat is unknown, so only the known part: D0 2,7, D-1 1,5, mean 2,1 -> 2, and said to be incomplete
+ *          (known share of the energy: D0 330/490 = 0,67, D-1 350/510 = 0,69, both under 0,8).
+ */
+async function expectEaten(page: Page): Promise<void> {
+  const eaten = page.getByRole("heading", { name: "Alimentazione consumata" }).locator("xpath=ancestor::section[1]");
+  await expect(eaten.locator("dt", { hasText: "Giorni con pasti registrati" }).locator("+ dd")).toHaveText("2 su 30");
+  await expect(eaten).toContainText("500 kcal/giorno");
+  await expect(eaten).not.toContainText("500 kcal/giorno · dato incompleto");
+  await expect(eaten).toContainText("25 g/giorno");
+  await expect(eaten).toContainText("69 g/giorno");
+  await expect(eaten).toContainText("2 g/giorno · dato incompleto");
+}
+
 /** Types weigh-ins in the Check-in form, one by one, like a person: [days from today, weight as typed]. */
 async function typeWeights(page: Page, weights: readonly (readonly [number, string])[]): Promise<void> {
   await page.goto("/checkin");
@@ -132,6 +149,7 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
   const errors = watchErrors(page);
   const strangers = watchHosts(page);
   const off = await installFakeOff(context);
+  const icu = await installFakeIcu(page);
 
   // ================================================================ 1. Open Food Facts -> Foods
   await test.step("Open Food Facts: three products are previewed and imported into Foods", async () => {
@@ -385,5 +403,126 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await page.goto("/checkin");
     await expect(page.getByRole("region", { name: "Pesate precedenti" })).toContainText("72,2 kg");
   });
-  void [SERVINGS, TYPED_BEFORE, rowOf, dayAt, shot, noSidewaysScroll, axeViolations, errors, strangers, warmUp, info];
+  // ================================================================ 8. Check-in
+  await test.step("Check-in: the other five weigh-ins are typed; Progress shows the hand-worked trend and the eaten summary", async () => {
+    await typeWeights(page, [[-13, "73"], [-10, "72,8"], [-8, "72,6"], [-6, "72,4"], [-3, "72,2"]]);
+    await page.goto("/progress");
+    await expectProgress(page, { average: "72,2 kg", change: "−0,6 kg", days: "7 su 30" });
+    await expectEaten(page);
+  });
+
+  // ================================================================ 9. intervals.icu (read only)
+  await test.step("intervals.icu: connected with an invented key, only GET requests; an imported weight never replaces a typed one, and the device's kcal are not added to what was eaten", async () => {
+    await page.goto("/intervals");
+    await expect(page.getByText("Collega intervals.icu")).toBeVisible();
+    expect(icu).toEqual([]);
+    await page.getByRole("link", { name: "Collega", exact: true }).click();
+    await page.getByLabel("ID atleta").fill(ATHLETE);
+    await page.getByLabel("Chiave API").fill(KEY);
+    await page.getByRole("button", { name: "Salva e collega" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "intervals.icu" })).toBeVisible();
+    await expect(page.getByText(/Ultimo aggiornamento/)).toBeVisible();
+    await expect(rowOf(page, "Attività")).toContainText("1");
+
+    // Weight import is off by default: no weight came in. Switch it on and read again.
+    await page.goto("/intervals/connect");
+    await page.getByRole("switch", { name: "Importa il peso da intervals.icu" }).click();
+    await page.goto("/intervals");
+    await page.getByRole("button", { name: "Aggiorna ora" }).click();
+    await expect(page.getByText(/^Nuovi o cambiati: \d+\.$/)).toBeVisible();
+
+    // Two weights came in (D-2 and D-4). D-1 had a typed weight: intervals.icu's 71 did not replace the typed 72.
+    await page.goto("/intervals/wellness");
+    const imported = page.getByRole("list", { name: "Peso", exact: true });
+    await expect(imported).toContainText("72,6 kg");
+    await expect(imported).toContainText("72,3 kg");
+    await expect(imported).not.toContainText("71 kg");
+    await expect(page.getByText(/Sinew non li somma al consumo delle attività/)).toBeVisible();
+    await page.goto("/intervals/issues");
+    await expect(page.getByText("C'è già una pesata di quel giorno: vale quella")).toBeVisible();
+    await expect(page.getByText(`Giorno ${dayAt(-1)}`)).toBeVisible();
+
+    // In the Check-in the typed weight of D-1 is the one on the page; the two imported ones are marked as coming from intervals.icu.
+    await page.goto("/checkin");
+    const history = page.getByRole("region", { name: "Pesate precedenti" });
+    const fromIcu = history.getByRole("listitem").filter({ hasText: "intervals.icu" });
+    await expect(fromIcu).toHaveCount(2);
+    await expect(fromIcu.nth(0)).toContainText("72,6 kg");
+    await expect(fromIcu.nth(1)).toContainText("72,3 kg");
+    await expect(history.getByRole("listitem").filter({ hasText: "Digitato" }).filter({ hasText: "72 kg" })).toHaveCount(1);
+    await expect(history).not.toContainText("71 kg");
+
+    // The trend now counts D-2 (72,6) and D-4 (72,3) from intervals.icu, and the typed 72 of D-1, not intervals.icu's 71:
+    // the week is 72,4 + 72,3 + 72,2 + 72,6 + 72 + 72,2 = 433,7 over 6 days = 72,28 (72,2833).
+    // The change from the week before (72,8) is 72,2833 - 72,8 = -0,52. Nine days have a weight (7 typed + 2 imported).
+    await page.goto("/progress");
+    await expectProgress(page, { average: "72,28 kg", change: "−0,52 kg", days: "9 su 30" });
+    // The device's 600 kcal of the run and the steps changed nothing of what was eaten.
+    await expectEaten(page);
+    await page.goto("/meals?view=day");
+    await expect(page.getByRole("row", { name: /^Energia/ }).getByRole("cell").nth(1)).toContainText("490 kcal");
+    await page.goto("/energy");
+    await expect(page.getByRole("heading", { level: 1, name: "Energia" })).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("600");
+
+    // A weight typed AFTER the import, for a day intervals.icu already filled (D-4: 72,3), wins: the trend uses 72,1 and the
+    // imported one is said to count no more. Week: 72,4 + 72,1 + 72,2 + 72,6 + 72 + 72,2 = 433,5 over 6 days = 72,25;
+    // change 72,25 - 72,8 = -0,55; nine days have a weight.
+    await typeWeights(page, [[-4, "72,1"]]);
+    await expect(history.getByRole("listitem").filter({ hasText: "72,3 kg" })).toContainText("Nel trend questo giorno conta con un'altra pesata.");
+    await expect(history.getByRole("listitem").filter({ hasText: "72,6 kg" })).not.toContainText("Nel trend questo giorno conta con un'altra pesata.");
+  });
+
+  // ================================================================ 10. Progress, the end of the chain
+  await test.step("Progress: the trend and the summary of what was eaten are the hand-worked ones, also after a reload and with no network", async () => {
+    await page.goto("/progress");
+    await expectProgress(page, { average: "72,25 kg", change: "−0,55 kg", days: "9 su 30" });
+    await expectEaten(page);
+    const weight = page.getByRole("heading", { name: "Peso", exact: true }).locator("xpath=ancestor::section[1]");
+    // Today's row of the daily table: the typed 72,2.
+    await expect(weight.getByRole("table", { name: /Peso e media di 7 giorni/ }).locator("tbody tr").last().locator("td").first()).toHaveText("72,2");
+    await weight.getByRole("radio", { name: "Settimana", exact: true }).click();
+    await expect(weight.getByRole("table", { name: /Variazione del peso settimana per settimana/ }).locator("tbody tr").last().locator("td")).toHaveText("−0,55");
+    await weight.getByRole("radio", { name: "Giorno", exact: true }).click();
+
+    // The pantry, the plan and the weights from the whole chain are all still there after a reload.
+    await page.reload();
+    await expectProgress(page, { average: "72,25 kg", change: "−0,55 kg", days: "9 su 30" });
+    await expectEaten(page);
+
+    // No network: the screens open from the installed app with the same numbers, and a new read says it cannot.
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await page.reload();
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await context.setOffline(true);
+    await page.goto("/progress");
+    await expectProgress(page, { average: "72,25 kg", change: "−0,55 kg", days: "9 su 30" });
+    await page.goto("/pantry");
+    await expect(rowOf(page, PASTA.name)).toContainText("Riservato dal piano: 260 g");
+    await page.goto("/intervals");
+    await page.getByRole("button", { name: "Aggiorna ora" }).click();
+    await expect(page.getByText("Sei offline: mostro i dati già salvati.")).toBeVisible();
+    await context.setOffline(false);
+
+    await page.goto("/progress");
+    await expectProgress(page, { average: "72,25 kg", change: "−0,55 kg", days: "9 su 30" });
+    await shot(page, "chain-progress");
+    expect(await noSidewaysScroll(page)).toBe(true);
+    expect(await axeViolations(page)).toEqual([]);
+  });
+
+  // ================================================================ the whole run
+  // intervals.icu was only ever READ: every request is a GET, with the key in the header and never in an address.
+  expect(icu.length).toBeGreaterThanOrEqual(6);
+  for (const request of icu) {
+    expect(request.method).toBe("GET");
+    expect(request.url).not.toContain(KEY);
+    expect(request.url).toContain(`/athlete/${ATHLETE}/`);
+    expect(request.authorization).toBe(`Basic ${Buffer.from(`API_KEY:${KEY}`).toString("base64")}`);
+  }
+  // Open Food Facts too was only read, and nothing went anywhere else.
+  expect(off.every((line) => line.startsWith("GET ") || line.startsWith("OPTIONS "))).toBe(true);
+  expect(strangers).toEqual([]);
+  expect(errors.filter((e) => !/net::ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e))).toEqual([]);
+  void [info, warmUp];
 });
