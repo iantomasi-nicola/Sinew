@@ -89,6 +89,7 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
       {mode === "meals" ? (
         <>
           <div className={styles["choices"]} role="group" aria-label={t("da.firstMeal")}>
+            <span className={styles["caption"]}>{t("da.firstMeal")}</span>
             {slots.map((slot) => (
               <Chip key={slot} selected={first === slot} onToggle={() => setFirst(slot)}>
                 {format.slot(slot)}
@@ -96,6 +97,7 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
             ))}
           </div>
           <div className={styles["choices"]} role="group" aria-label={t("da.secondDay")}>
+            <span className={styles["caption"]}>{t("da.secondDay")}</span>
             {[from, ...week].map((d) => (
               <Chip key={d} selected={secondDay === d} onToggle={() => { setSecondDay(d); setSecond(null); }}>
                 {d === from ? `${format.dayLabel(d)} · ${t("da.sameDay")}` : format.dayLabel(d)}
@@ -104,6 +106,7 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
           </div>
           <Field label={t("da.other")} type="date" value={[from, ...week].includes(secondDay) ? "" : secondDay} onChange={(event) => { if (isIsoDate(event.target.value)) { setSecondDay(event.target.value); setSecond(null); } }} />
           <div className={styles["choices"]} role="group" aria-label={t("da.secondMeal")}>
+            <span className={styles["caption"]}>{t("da.secondMeal")}</span>
             {slotsOf(data.plan.filter((i) => i.day === secondDay)).map((slot) => (
               <Chip key={slot} selected={second === slot} onToggle={(selected) => setSecond(selected ? slot : null)}>
                 {format.slot(slot)}
@@ -114,6 +117,7 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
       ) : (
         <>
           <div className={styles["choices"]} role="group" aria-label={t("da.to")}>
+            <span className={styles["caption"]}>{t("da.to")}</span>
             {week.map((d) => (
               <Chip key={d} selected={to === d} onToggle={(selected) => setTo(selected ? d : null)}>
                 {format.dayLabel(d)}
