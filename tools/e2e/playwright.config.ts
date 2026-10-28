@@ -6,6 +6,8 @@ const PORT = Number(process.env["E2E_PORT"] ?? 4180);
 /** Runs against the production build served by `vite preview`: what users get, service worker included. */
 export default defineConfig({
   testDir: "./tests",
+  // Makes the pictures the fake camera plays and the photo tests choose (see tests/support/fake-camera.ts).
+  globalSetup: "./tests/support/fake-camera.ts",
   fullyParallel: true,
   retries: 0,
   reporter: [["list"]],
