@@ -65,7 +65,7 @@ async function expectNoViolations(page: Page): Promise<void> {
 async function expectTouchTargets(page: Page): Promise<void> {
   const small = await page.evaluate(() => {
     const out: string[] = [];
-    for (const el of document.querySelectorAll("main button, main a, main input, main summary")) {
+    for (const el of Array.from(document.querySelectorAll("main button, main a, main input, main summary"))) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       if (r.height < 43.5) out.push(`${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}" ${Math.round(r.height)}px`);
