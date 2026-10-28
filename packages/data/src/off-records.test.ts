@@ -378,6 +378,6 @@ describe("cache records", () => {
   it("is a separate map: the existing domain collections are unchanged", () => {
     expect(Object.keys(OFF_COLLECTION_SCHEMAS)).toEqual(["off_cache"]);
     expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).not.toContain("off_cache");
-    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).toHaveLength(15);
+    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).toHaveLength(16);
   });
 });
