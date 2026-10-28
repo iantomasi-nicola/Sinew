@@ -482,9 +482,10 @@ describe("food aisle through the bridge", () => {
   it("is written only when set, survives the round trip with who set it, and a bad value is refused", () => {
     const base = { id: uuid(40), name: "Chicken", basis: "g" as const, per100: { kcal: 110 }, source: "user" as const };
     const plain = createFood(base);
-    const withAisle = createFood({ ...base, aisle: "meat", aisleBy: "ai" });
+    const withAisle = createFood({ ...base, aisle: "meat", aisleBy: "ai", description: "free range, skinless" });
     if (!plain.ok || !withAisle.ok) throw new Error("food");
     expect(Object.keys(foodToData(plain.value) as object)).not.toContain("aisle");
+    expect(Object.keys(foodToData(plain.value) as object)).not.toContain("description");
     expect(foodFromData(JSON.parse(JSON.stringify(foodToData(withAisle.value))))).toEqual({ ok: true, value: withAisle.value });
     expect(foodFromData({ ...(foodToData(withAisle.value) as object), aisle: "garage" }).ok).toBe(false);
   });

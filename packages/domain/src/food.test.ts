@@ -106,3 +106,14 @@ describe("aisle", () => {
     expect(createFood({ ...base, aisle: "meat", aisleBy: "robot" as never })).toEqual({ ok: false, error: "invalid-aisle" });
   });
 });
+
+describe("description", () => {
+  const base = { id: "f1", name: "Homemade pancakes", basis: "g" as const, per100: { kcal: 220 }, source: "user" as const };
+  it("is optional, trimmed, null when blank, and limited in length", () => {
+    expect(value(createFood(base)).description).toBeNull();
+    expect(value(createFood({ ...base, description: "  2 eggs, skimmed milk, 100 g flour per 4 pancakes  " })).description).toBe("2 eggs, skimmed milk, 100 g flour per 4 pancakes");
+    expect(value(createFood({ ...base, description: "   " })).description).toBeNull();
+    expect(createFood({ ...base, description: "x".repeat(501) })).toEqual({ ok: false, error: "invalid-description" });
+    expect(value(createFood({ ...base, description: "x".repeat(500) })).description).toHaveLength(500);
+  });
+});

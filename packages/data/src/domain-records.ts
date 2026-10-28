@@ -82,6 +82,7 @@ export const FoodDataSchema = z.object({
   confirmed: z.boolean().optional(),
   pieceSize: QuantityDataSchema.nullish(),
   packSize: QuantityDataSchema.nullish(),
+  description: z.string().nullish(),
   aisle: z.enum(AISLES).nullish(),
   aisleBy: z.enum(AISLE_SETTERS).nullish(),
 });
@@ -98,6 +99,7 @@ export function foodToData(food: Food): Json {
     confirmed: food.confirmed,
     pieceSize: food.pieceSize === null ? null : quantityTo(food.pieceSize),
     packSize: food.packSize === null ? null : quantityTo(food.packSize),
+    ...(food.description === null ? {} : { description: food.description }),
     ...(food.aisle === null ? {} : { aisle: food.aisle, aisleBy: food.aisleBy }),
   };
 }
@@ -129,6 +131,7 @@ export function foodFromData(data: unknown): Result<Food, string> {
     ...(raw.confirmed === undefined ? {} : { confirmed: raw.confirmed }),
     pieceSize,
     packSize,
+    description: raw.description ?? null,
     aisle: raw.aisle ?? null,
     aisleBy: raw.aisleBy ?? null,
   });

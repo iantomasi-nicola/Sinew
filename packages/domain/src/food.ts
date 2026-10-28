@@ -30,6 +30,8 @@ export type Food = Readonly<{
   pieceSize: Quantity | null;
   /** What one pack holds; null if the food has no usual pack. */
   packSize: Quantity | null;
+  /** Optional free text from the athlete («homemade, 2 eggs, skimmed milk»): context for the AI, never changed by it. */
+  description: string | null;
   /** The supermarket aisle; null if not set. */
   aisle: Aisle | null;
   /** Who set `aisle`; null exactly when `aisle` is null. */
@@ -48,6 +50,7 @@ export type FoodInput = Readonly<{
   confirmed?: boolean;
   pieceSize?: Quantity | null;
   packSize?: Quantity | null;
+  description?: string | null;
   aisle?: Aisle | null;
   /** Defaults to `user` when an aisle is given. */
   aisleBy?: AisleSetter | null;
@@ -63,9 +66,13 @@ export type FoodError =
   | "invalid-barcode"
   | "invalid-size"
   | "invalid-aisle"
+  | "invalid-description"
   | "conversion-required"
   | "invalid-amount"
   | "out-of-range";
+
+/** Longest description accepted; it is for the AI and for the athlete, not a place for a recipe. */
+export const MAX_DESCRIPTION = 500;
 
 const BARCODE = /^(\d{8}|\d{12}|\d{13}|\d{14})$/;
 /** No food holds more than ~900 kcal per 100 g (pure fat is about 884): above it a value was mistyped. */
@@ -104,6 +111,9 @@ export function createFood(input: FoodInput): Result<Food, FoodError> {
   if (barcode !== null && !BARCODE.test(barcode)) return err("invalid-barcode");
   if (!sizeOk(input.pieceSize, input.basis) || !sizeOk(input.packSize, input.basis)) return err("invalid-size");
 
+  const descriptionText = input.description === undefined || input.description === null ? "" : input.description;
+  if (typeof descriptionText !== "string" || descriptionText.length > MAX_DESCRIPTION) return err("invalid-description");
+  const description = descriptionText.trim() === "" ? null : descriptionText.trim();
   const aisle = input.aisle ?? null;
   if (aisle !== null && !(AISLES as readonly string[]).includes(aisle)) return err("invalid-aisle");
   const aisleBy = aisle === null ? null : (input.aisleBy ?? "user");
@@ -121,6 +131,7 @@ export function createFood(input: FoodInput): Result<Food, FoodError> {
     confirmed: input.confirmed ?? (input.source !== "ai-estimate"),
     pieceSize: input.pieceSize ?? null,
     packSize: input.packSize ?? null,
+    description,
     aisle,
     aisleBy,
   }) as Food);
