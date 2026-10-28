@@ -15,13 +15,13 @@ export { NUTRIENT_KEYS, isNutrientKey, isReliable, perPortion, scaleNutrients, s
 export type { NutrientAmounts, NutrientKey, NutrientTotal, NutrientTotals } from "./nutrition";
 export { AISLES, AISLE_SETTERS, FOOD_SOURCES, MAX_DESCRIPTION, amountInBasis, conversionFor, createFood, nutrientsOf } from "./food";
 export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodSource } from "./food";
-export { buildShoppingList, createExtraItem, dueExtras, purchaseMovement, shoppingTotal } from "./shopping";
+export { buildShoppingList, createExtraItem, dueExtras, purchaseMovement, shoppingTotal, stockSpecOf } from "./shopping";
 export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
 export { clearDay, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, moveItem, planItemCost, planItemNutrients, repeatWeek, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
 export type { DayTotals, NutrientTarget, PlanError, PlanItem, PlanItemCost, PlanItemInput, PlanRef, PlanTotals, TargetOptions, TargetDelta, TargetStatus, WeekTotals } from "./mealplan";
 export { changeWorkout, copyWorkout, createPlannedWorkout, loadByDay, markDeleted, markSent, mergeRemote, moveWorkout, pendingSend, queueForSend, removeWorkout, swapDays, weekOf } from "./trainingplan";
 export type { DayLoad, MergeConflict, MergeResult, PendingDeletion, PlannedWorkout, PlannedWorkoutInput, RemoteWorkout, SendPlan, SyncState, TrainingPlanError, WorkoutPatch, WorkoutSource } from "./trainingplan";
-export { GOAL_KINDS, WEIGH_IN_SOURCES, adherence, createGoal, createMealLogEntry, createWeighIn, dietReport, goalProgress, intakeSeries, logDayTotals, movingAverage, weeklyChange, weightSeries } from "./checkin";
+export { GOAL_KINDS, WEIGH_IN_SOURCES, adherence, consumptionFromLog, fulfilledByLog, createGoal, createMealLogEntry, createWeighIn, dietReport, goalProgress, intakeSeries, logDayTotals, movingAverage, weeklyChange, weightSeries } from "./checkin";
 export type { Adherence, AveragePoint, CheckinError, DietReport, DietReportOptions, FoodShare, Goal, GoalDirection, GoalInput, GoalKind, GoalProgress, IntakeDay, IntakeSeries, MealLogEntry, MealLogEntryInput, NutrientAverage, WeeklyChangeOptions, WeighIn, WeighInInput, WeighInSource, WeightPoint } from "./checkin";
 export { MAX_PREVIEW_BARS, SCRIPT_LIMITS, parseScript, previewBars, printScript, workoutDuration } from "./script";
 export type { CircuitStep, IntensityTarget, IntervalDuration, IntervalStep, ParseIssue, PreviewBar, RepeatStep, RestStep, ScriptTimeOptions, Step, StrengthLoad, StrengthStep, TimedBlockStep, Workout, WorkoutDuration, Zone } from "./script";

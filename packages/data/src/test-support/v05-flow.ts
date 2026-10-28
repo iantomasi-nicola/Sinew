@@ -1,7 +1,8 @@
 import {
   buildShoppingList,
-  conversionFor,
-  consumptionMovement,
+  consumptionFromLog,
+  fulfilledByLog,
+  stockSpecOf,
   createMoney,
   createPlanItem,
   createPrice,
@@ -10,7 +11,6 @@ import {
   shoppingNeeds,
   toPlannedConsumption,
   type Food,
-  type FoodStockSpec,
   type IsoDate,
   type MealLogEntry,
   type Money,
@@ -206,39 +206,19 @@ export async function loadWorld(store: LocalStore): Promise<World> {
 
 export const byId = <T extends { readonly id: string }>(items: readonly T[]): ReadonlyMap<string, T> => new Map(items.map((i) => [i.id, i]));
 
-// ---------------------------------------------------------------- glue the app will need (kept here until the domain has it)
-
-/**
- * How one food is counted at home: in its basis unit, with its declared piece size and pack size so that
- * "2 eggs", "1 pack" and "120 g" are the same stock.
- */
-export function stockSpec(food: Food): FoodStockSpec {
-  const conversions = [conversionFor(food, "piece"), conversionFor(food, "pack")].flatMap((c) => (c === undefined ? [] : [c]));
-  return conversions.length === 0 ? { foodId: food.id, baseUnit: unitOf(food) } : { foodId: food.id, baseUnit: unitOf(food), conversions };
-}
-
-/** Plan items that have a log entry pointing at them are fulfilled: the plan stops reserving stock for them. */
-export function fulfilledBy(log: readonly MealLogEntry[]): ReadonlyMap<string, string> {
-  const map = new Map<string, string>();
-  for (const entry of log) if (entry.plannedItemId !== undefined) map.set(entry.plannedItemId, entry.id);
-  return map;
-}
+// ---------------------------------------------------------------- views over the world
 
 /** The shopping list of a window: a pure view over what the store holds. The same world gives the same list. */
 export function shoppingFor(world: World, prices: ReadonlyMap<string, Price>, today: IsoDate, until: IsoDate): ShoppingList {
   const recipes = byId(world.recipes);
-  const planned = must(toPlannedConsumption(world.plan, recipes, fulfilledBy(world.log)));
-  const projections = must(shoppingNeeds(world.foods.map(stockSpec), world.movements, planned, today, until));
+  const planned = must(toPlannedConsumption(world.plan, recipes, fulfilledByLog(world.log)));
+  const projections = must(shoppingNeeds(world.foods.map(stockSpecOf), world.movements, planned, today, until));
   return must(buildShoppingList(projections, byId(world.foods), prices));
 }
 
-/**
- * Eating something for real, as stock: one consumption movement per ingredient, with an id derived from the log entry
- * and the food, so recording the same meal twice writes the same movements.
- */
+/** Eating something for real, as stock, with ids derived from the log entry and the food. */
 export function consumptionFor(entry: MealLogEntry, recipes: ReadonlyMap<string, Recipe>): readonly StockMovement[] {
-  const asPlanItem = must(createPlanItem({ id: entry.id, day: entry.day, slot: entry.slot, ref: entry.ref }));
-  return must(toPlannedConsumption([asPlanItem], recipes, new Map())).map((p) => consumptionMovement(derivedId(`consumption:${entry.id}:${p.foodId}`), p.foodId, p.day, p.quantity));
+  return must(consumptionFromLog(entry, recipes, (foodId) => derivedId(`consumption:${entry.id}:${foodId}`)));
 }
 
 // ---------------------------------------------------------------- writing through the store

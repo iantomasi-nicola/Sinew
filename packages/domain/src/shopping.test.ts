@@ -7,7 +7,7 @@ import { confirmPrice, createMoney, createPrice, type Money, type Price, type Pr
 import { projectFood, shoppingNeeds, type PlannedConsumption } from "./projection";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
 import type { Result } from "./result";
-import { buildShoppingList, dueExtras, purchaseMovement, shoppingTotal, type ExtraItem, type ShoppingList } from "./shopping";
+import { buildShoppingList, dueExtras, purchaseMovement, shoppingTotal, stockSpecOf, type ExtraItem, type ShoppingList } from "./shopping";
 
 function value<T, E>(r: Result<T, E>): T {
   if (!r.ok) throw new Error(`unexpected error: ${String(r.error)}`);
@@ -260,5 +260,16 @@ describe("dueExtras ignores a repeat interval that makes no sense", () => {
     const day = (s: string) => s as never;
     const due = dueExtras([{ id: "bin-bags", name: "Bin bags", repeatEveryDays: every }], new Map([["bin-bags", day("2026-10-01")]]), day("2026-12-01"));
     expect(due).toEqual([]);
+  });
+});
+
+describe("stockSpecOf", () => {
+  it("counts a food in its basis unit with its piece and pack sizes, so pieces, packs and grams are one stock", () => {
+    const eggs = value(createFood({ id: "eggs", name: "Eggs", basis: "g", per100: { kcal: 140 }, source: "user", pieceSize: qty(60), packSize: qty(360) }));
+    const spec = stockSpecOf(eggs);
+    expect(spec).toMatchObject({ foodId: "eggs", baseUnit: "g" });
+    expect(spec.conversions).toHaveLength(2);
+    const plain = stockSpecOf(food("rice"));
+    expect(plain).toEqual({ foodId: "rice", baseUnit: "g" });
   });
 });

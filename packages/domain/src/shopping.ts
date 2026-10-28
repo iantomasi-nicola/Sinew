@@ -1,6 +1,6 @@
 import { daysBetween, type IsoDate } from "./calendar";
 import { conversionFor, type Food } from "./food";
-import type { StockMovement } from "./ledger";
+import type { FoodStockSpec, StockMovement } from "./ledger";
 import { costOf, sumCosts, type Cost, type Currency, type Money, type MoneyError, type Price, type PriceError } from "./money";
 import type { FoodProjection } from "./projection";
 import { convertQuantity, createQuantity, type Conversion, type Quantity, type QuantityError } from "./quantity";
@@ -175,6 +175,15 @@ export type ExtraItem = Readonly<{
   expectedPrice?: Money;
   repeatEveryDays?: number;
 }>;
+
+/**
+ * How one food is counted at home: in its basis unit, with its declared piece size and pack size, so that
+ * "2 eggs", "1 pack" and "120 g" are the same stock.
+ */
+export function stockSpecOf(food: Food): FoodStockSpec {
+  const conversions = [conversionFor(food, "piece"), conversionFor(food, "pack")].flatMap((c) => (c === undefined ? [] : [c]));
+  return conversions.length === 0 ? { foodId: food.id, baseUnit: food.basis } : { foodId: food.id, baseUnit: food.basis, conversions };
+}
 
 const MAX_EXTRA_NAME = 120;
 const MAX_REPEAT_DAYS = 3650;

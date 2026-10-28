@@ -1,5 +1,6 @@
 import { addDays, daysBetween, isIsoDate, type IsoDate } from "./calendar";
 import { nutrientsOf, type Food } from "./food";
+import { consumptionMovement, type StockMovement } from "./ledger";
 import { scaleMoney, sumCosts, type Cost, type Currency, type Price } from "./money";
 import type { NutrientKey, NutrientTotal } from "./nutrition";
 import { createPlanItem, dayTotals, toPlannedConsumption, type DayTotals, type PlanError, type PlanItem, type PlanRef } from "./mealplan";
@@ -543,4 +544,27 @@ export function goalProgress(goal: Goal, valuesByDay: ReadonlyMap<IsoDate, numbe
     daysLeft = left < 0 ? 0 : left;
   }
   return Object.freeze({ current, fraction, achieved: achievedOn !== null, achievedOn, daysLeft });
+}
+
+/** Plan items that have a log entry pointing at them are fulfilled: the plan stops reserving stock for them. Maps plan item id → log entry id. */
+export function fulfilledByLog(log: readonly MealLogEntry[]): ReadonlyMap<string, string> {
+  const map = new Map<string, string>();
+  for (const entry of log) if (entry.plannedItemId !== undefined) map.set(entry.plannedItemId, entry.id);
+  return map;
+}
+
+/**
+ * Eating something for real, as stock: one consumption movement per ingredient (one for a plain food). The id comes from
+ * `idFor(foodId)`, which the caller derives from the log entry, so recording the same meal twice writes the same movements.
+ */
+export function consumptionFromLog(
+  entry: MealLogEntry,
+  recipes: ReadonlyMap<string, Recipe>,
+  idFor: (foodId: string) => string,
+): Result<readonly StockMovement[], PlanError> {
+  const asPlanItem = createPlanItem({ id: entry.id, day: entry.day, slot: entry.slot, ref: entry.ref });
+  if (!asPlanItem.ok) return asPlanItem;
+  const planned = toPlannedConsumption([asPlanItem.value], recipes, new Map());
+  if (!planned.ok) return planned;
+  return ok(planned.value.map((p) => consumptionMovement(idFor(p.foodId), p.foodId, p.day, p.quantity)));
 }

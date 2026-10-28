@@ -34,6 +34,7 @@ import {
   type ShoppingList,
   type ShoppingRow,
   type StockMovement,
+  stockSpecOf,
 } from "@sinew/domain";
 import { exportBackup, restoreBackup } from "./backup";
 import { removeRecord, seedClock } from "./context";
@@ -60,7 +61,6 @@ import {
   put,
   qty,
   shoppingFor,
-  stockSpec,
   USER_FOODS,
   WEEK,
   type World,
@@ -376,7 +376,7 @@ describe.each(BACKINGS)("V0.5 flow on $name", (backing) => {
     expect(movementsAfterFirst).toBe(world.movements.length + 3 + 1 /* lunch: 2 ingredients, breakfast: 1 */ - 1);
 
     const now = await loadWorld(ctx.store);
-    const level = (food: Food) => must(stockLevel(now.movements, stockSpec(food)));
+    const level = (food: Food) => must(stockLevel(now.movements, stockSpecOf(food)));
     const food = (id: string): Food => {
       const found = byId(now.foods).get(id);
       if (found === undefined) throw new Error(`no food ${id}`);
