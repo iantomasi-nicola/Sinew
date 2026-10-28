@@ -1,0 +1,58 @@
+import { bestBySubject, type Goal, type PersonalRecord, type RecordKind, type RecordUnit } from "@sinew/domain";
+import type { Effort } from "@sinew/science";
+
+/*
+  The pure half of the records screen. Records are results the person MEASURED (SCI-TR-04: no 1RM is ever estimated from reps), so they are
+  shown as measured. The running domains and the critical speed come from `@sinew/science` (SCI-TR-01/02) and only from the person's own
+  best times; nothing here chooses a formula.
+*/
+
+/** The unit each kind of record is stored in: the domain refuses any other, so a wrong table is caught by the factory, not stored. */
+export const UNIT_OF: Readonly<Record<RecordKind, RecordUnit>> = {
+  "max-reps": "reps",
+  "max-load": "kg",
+  "best-time": "s",
+  "longest-hold": "s",
+  "max-distance": "m",
+};
+
+const isTime = (kind: RecordKind): boolean => kind === "best-time" || kind === "longest-hold";
+export const isTimeKind = isTime;
+
+/**
+ * The distance a subject names, in metres: «400 m», «5km», «1,5 km», «10k». A number with no unit is NOT read (it could be metres or
+ * kilometres), and nothing else is guessed: «half marathon» is not a distance here.
+ */
+export function distanceOf(subject: string): number | null {
+  const text = subject.trim().toLowerCase().replace(",", ".");
+  const split = text.search(/[a-z]/);
+  const number = split === -1 ? text : text.slice(0, split).trim();
+  const unit = split === -1 ? "" : text.slice(split).trim();
+  if (!/^\d+(\.\d+)?$/.test(number)) return null;
+  const value = Number(number);
+  if (!Number.isFinite(value) || value <= 0) return null;
+  if (unit === "m" || unit === "mt" || unit === "mtr") return value;
+  if (unit === "km" || unit === "k") return value * 1000;
+  return null;
+}
+
+export interface UsedEffort {
+  readonly subject: string;
+  readonly day: string;
+  readonly effort: Effort;
+}
+
+/** The best time of every subject that names a distance: the efforts the critical speed is fitted on. */
+export function effortsOf(records: readonly PersonalRecord[]): readonly UsedEffort[] {
+  const out: UsedEffort[] = [];
+  for (const group of bestBySubject(records)) {
+    if (group.kind !== "best-time") continue;
+    const meters = distanceOf(group.subject);
+    if (meters === null) continue;
+    out.push({ subject: group.subject, day: group.current.day, effort: { timeS: group.current.value, distanceM: meters } });
+  }
+  return out;
+}
+
+/** The goals that belong to training; weight and body fat are shown in Progress. */
+export const trainingGoals = (goals: readonly Goal[]): readonly Goal[] => goals.filter((g) => g.kind !== "weight" && g.kind !== "body-fat");
