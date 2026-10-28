@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { describe, expect, it } from "vitest";
-import { checkRecord, MAX_FUTURE_STAMP_MS, putRecord, removeRecord, seedClock } from "./context";
+import { checkRecord, MAX_FUTURE_STAMP_MS, putRecord, putRecords, removeRecord, seedClock } from "./context";
 import { compareHlc, HlcClock } from "./hlc";
 import { createMemoryStore } from "./memory-store";
 import { validateRecord } from "./record";
@@ -72,6 +72,24 @@ describe("local writes", () => {
     expect(put).toMatchObject({ ok: false, error: { code: "invalid-record" } });
     expect(await store.allRecords()).toEqual([]);
     expect(await store.outbox()).toEqual([]);
+  });
+
+  it("putRecords writes several records as one operation: all of them or none", async () => {
+    const store = createMemoryStore();
+    const ctx = makeContext(store, { schemas: { weights: z.object({ kg: z.number() }) } });
+    const a = { collection: "weights", id: uuid(11) };
+    const b = { collection: "weights", id: uuid(12) };
+    const ok = await putRecords(ctx, [{ key: a, data: { kg: 70 } }, { key: b, data: { kg: 71 } }]);
+    expect(ok.ok && ok.value.map((r) => r.id)).toEqual([uuid(11), uuid(12)]);
+    expect(ok.ok && ok.value[0] !== undefined && ok.value[1] !== undefined && ok.value[0].hlc < ok.value[1].hlc).toBe(true);
+    expect(await store.outbox()).toHaveLength(2);
+
+    const before = (await store.allRecords()).length;
+    const bad = await putRecords(ctx, [{ key: { collection: "weights", id: uuid(13) }, data: { kg: 72 } }, { key: { collection: "weights", id: uuid(14) }, data: { kg: "heavy" } }]);
+    expect(bad).toMatchObject({ ok: false, error: { code: "invalid-record" } });
+    expect(bad.ok === false && bad.error.code === "invalid-record" && bad.error.reason).toContain("#2");
+    expect((await store.allRecords()).length).toBe(before); // the valid first record was not written either
+    expect(await putRecords(ctx, [])).toEqual({ ok: true, value: [] });
   });
 
   it("deletes with a newer tombstone that reaches the outbox, and hides it from lists", async () => {
