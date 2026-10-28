@@ -1,0 +1,182 @@
+@layer components {
+  .title {
+    margin: 0;
+    font-size: var(--font-size-headline);
+    color: var(--color-primary);
+  }
+  .lead {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+  }
+  .note {
+    margin: 0;
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+  .error {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-m);
+    background: var(--color-error-container);
+    color: var(--color-on-error-container);
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .totalRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .totalLabel {
+    color: var(--color-on-surface-variant);
+  }
+  .totalValue {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-size: var(--font-size-headline);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .toast {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-m);
+    background: var(--color-inverse-surface);
+    color: var(--color-inverse-on-surface);
+  }
+  .toast button {
+    color: var(--color-inverse-primary);
+  }
+  .group {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .groupTitle {
+    margin: 0;
+    font-size: var(--font-size-title);
+    color: var(--color-on-surface-variant);
+  }
+  .list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* A row: what to buy and why on the left, the cost and the tick on the right; the price editor opens below. */
+  .item {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-2) var(--space-3);
+    align-items: center;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container);
+  }
+  .main {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    overflow-wrap: anywhere;
+    font-weight: 600;
+  }
+  .tag {
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+    font-size: var(--font-size-label);
+    font-weight: 400;
+  }
+  .amount {
+    font-variant-numeric: tabular-nums;
+  }
+  .why {
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+  /* On a phone the cost and the tick share one line under the text; from a tablet up they sit beside it. */
+  .side {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+  }
+  .cost {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .detail {
+    grid-column: 1 / -1;
+  }
+  .editor,
+  .form {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .formTitle {
+    margin: 0;
+    font-size: var(--font-size-body);
+    color: var(--color-on-surface-variant);
+  }
+  .selectRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .select {
+    min-height: var(--touch-target);
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-s);
+    background: var(--color-surface-container-highest);
+    color: var(--color-on-surface);
+    font: inherit;
+  }
+  /* A plain expander, lighter than the section ones: it belongs to one row. */
+  .more > summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--touch-target);
+    color: var(--color-primary);
+    font-size: var(--font-size-label);
+    cursor: pointer;
+  }
+  .moreBody {
+    display: grid;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+  }
+  @media (min-width: 600px) {
+    .item {
+      grid-template-columns: 1fr auto;
+    }
+    .side {
+      display: grid;
+      justify-items: end;
+    }
+  }
+}

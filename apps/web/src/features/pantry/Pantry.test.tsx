@@ -1,0 +1,158 @@
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FOODS, ID, ledger, NOON, open, put, seed, uuid } from "../../test-support/kitchen";
+import { createTestRuntime } from "../../test-support/runtime";
+
+/*
+  Same synthetic week as the Shopping tests (Monday 2 Nov 2026 is «today»): at home 100 g of pasta, 2 eggs (120 g), 500 ml of milk.
+  The plan reserves 100 g of pasta (240 g needed), 120 g of eggs (300 g needed), 250 ml of milk; it misses 140 g of pasta,
+  180 g of eggs and 300 g of sauce.
+*/
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOON);
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const rowOf = (name: string): HTMLElement => {
+  const li = screen.getByText(name).closest("li");
+  if (li === null) throw new Error(`no row for ${name}`);
+  return li;
+};
+
+describe("Pantry", () => {
+  it("shows each food's stock from the ledger, what the plan reserves and what is missing", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/pantry", test);
+    await waitFor(() => rowOf("Pasta di prova"));
+    expect(rowOf("Pasta di prova").textContent).toMatch(/100\sg/);
+    expect(rowOf("Pasta di prova").textContent).toMatch(/Riservato dal piano: 100\sg/);
+    expect(rowOf("Pasta di prova").textContent).toMatch(/Da comprare: 140\sg/);
+    expect(rowOf("Uova di prova").textContent).toMatch(/120\sg/);
+    expect(rowOf("Uova di prova").textContent).toMatch(/Riservato dal piano: 120\sg/);
+    expect(rowOf("Uova di prova").textContent).toMatch(/Da comprare: 180\sg/);
+    expect(rowOf("Latte di prova").textContent).toMatch(/500\sml/);
+    expect(rowOf("Latte di prova").textContent).toMatch(/Riservato dal piano: 250\sml/);
+    expect(rowOf("Latte di prova").textContent).not.toMatch(/Da comprare/);
+    expect(rowOf("Sugo di prova").textContent).toMatch(/Da comprare: 300\sg/);
+  });
+
+  it("explains an empty pantry and a search without results", async () => {
+    const test = await createTestRuntime();
+    await seed(test, { foods: [] });
+    await open("/pantry", test);
+    expect(await screen.findByText("Non ci sono ancora alimenti")).toBeTruthy();
+    cleanup();
+
+    const withFoods = await createTestRuntime();
+    await seed(withFoods, { foods: FOODS.slice(0, 1) });
+    await open("/pantry", withFoods);
+    expect(await screen.findByText("La dispensa è vuota")).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Cerca un alimento"), "zzz");
+    expect(await screen.findByText("Nessun alimento corrisponde a «zzz».")).toBeTruthy();
+    await userEvent.clear(screen.getByLabelText("Cerca un alimento"));
+    await userEvent.type(screen.getByLabelText("Cerca un alimento"), "pasta");
+    expect(await screen.findByText("Pasta di prova")).toBeTruthy();
+  });
+
+  it("corrects the stock by what was counted, as a movement, and refuses to waste more than there is", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open(`/pantry/${ID.pasta}`, test);
+    await screen.findByRole("heading", { level: 1, name: "Pasta di prova" });
+    const start = (await ledger(test)).length;
+
+    // Counted 250 g where the ledger says 100 g: a correction of +150 g.
+    await userEvent.type(screen.getByLabelText("Quantità"), "250");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText("Scorta corretta.")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/250\sg/));
+    const added = (await ledger(test)).filter((m) => m.data["kind"] === "correction-add" && m.data["foodId"] === ID.pasta && m.id !== ID.stockPasta);
+    expect(added).toHaveLength(1);
+    expect(added[0]?.data["quantity"]).toEqual({ amount: 150, unit: "g" });
+    expect(await ledger(test)).toHaveLength(start + 1);
+
+    // Counted the same again: nothing to correct, nothing written.
+    await userEvent.type(screen.getByLabelText("Quantità"), "250");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText("La scorta è già questa: nessuna correzione necessaria.")).toBeTruthy();
+    expect(await ledger(test)).toHaveLength(start + 1);
+
+    // Counted 60 g: a correction of -190 g.
+    await userEvent.clear(screen.getByLabelText("Quantità"));
+    await userEvent.type(screen.getByLabelText("Quantità"), "60");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    await waitFor(() => expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/60\sg/));
+    expect((await ledger(test)).filter((m) => m.data["kind"] === "correction-remove")[0]?.data["quantity"]).toEqual({ amount: 190, unit: "g" });
+
+    // Waste cannot exceed what is at home.
+    await userEvent.click(screen.getByRole("button", { name: "Spreco" }));
+    await userEvent.type(screen.getByLabelText("Quantità"), "100");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText("Non puoi buttare più di quello che hai in casa.")).toBeTruthy();
+    expect((await ledger(test)).filter((m) => m.data["kind"] === "waste")).toHaveLength(0);
+    await userEvent.clear(screen.getByLabelText("Quantità"));
+    await userEvent.type(screen.getByLabelText("Quantità"), "10");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    await waitFor(() => expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/50\sg/));
+  });
+
+  it("counts in packs through the declared pack size", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open(`/pantry/${ID.pasta}`, test);
+    await screen.findByRole("heading", { level: 1, name: "Pasta di prova" });
+    // I bought 2 packs outside the list: 2 x 500 g on top of the 100 g at home.
+    await userEvent.click(screen.getByRole("button", { name: "Ho comprato" }));
+    await userEvent.type(screen.getByLabelText("Quantità"), "2");
+    await userEvent.selectOptions(screen.getByLabelText("Unità"), "pack");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    await waitFor(() => expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/1,1\skg/));
+  });
+
+  it("lists every movement and undoes one with a reversal, never by editing", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await put(test, "stock_movements", uuid(80), { id: uuid(80), foodId: ID.pasta, day: "2026-11-02", kind: "waste", quantity: { amount: 30, unit: "g" } });
+    await open(`/pantry/${ID.pasta}`, test);
+    await screen.findByRole("heading", { level: 1, name: "Pasta di prova" });
+    await waitFor(() => expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/70\sg/));
+
+    await userEvent.click(screen.getByText("Storico (2)"));
+    await userEvent.click(screen.getByRole("button", { name: /Annulla Spreco 30\sg/ }));
+    await waitFor(() => expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/100\sg/));
+    // The waste is still in the history, marked as undone, and now there is an undo movement next to it.
+    expect(screen.getByText("Storico (3)")).toBeTruthy();
+    expect(screen.getAllByText(/· annullato/)).toHaveLength(1);
+    const all = await ledger(test);
+    expect(all.find((m) => m.id === uuid(80))?.data["kind"]).toBe("waste");
+    expect(all.filter((m) => m.data["kind"] === "reversal")).toHaveLength(1);
+    // The undone movement has no undo button any more.
+    expect(screen.queryByRole("button", { name: /Annulla Spreco/ })).toBeNull();
+  });
+
+  it("shows what was eaten beyond the recorded stock instead of hiding it or going negative", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await put(test, "stock_movements", uuid(81), { id: uuid(81), foodId: ID.pasta, day: "2026-11-02", kind: "consumption", quantity: { amount: 300, unit: "g" } });
+    await open(`/pantry/${ID.pasta}`, test);
+    await screen.findByRole("heading", { level: 1, name: "Pasta di prova" });
+    // 100 g at home, 300 g eaten: 0 at home and 200 g nobody bought.
+    await waitFor(() => expect(screen.getByText("Consumato oltre la scorta registrata").nextElementSibling?.textContent).toMatch(/200\sg/));
+    expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/^0\sg$/);
+  });
+
+  it("says when a food does not exist", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open(`/pantry/${uuid(999)}`, test);
+    expect(await screen.findByRole("heading", { level: 1, name: "Alimento non trovato" })).toBeTruthy();
+    expect(within(document.body).getByRole("link", { name: "Dispensa" })).toBeTruthy();
+  });
+});

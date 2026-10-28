@@ -1,0 +1,90 @@
+import { isIsoDate, type IsoDate } from "@sinew/domain";
+import { formatNumber, parseDecimal } from "./format";
+import { editableOn, type WeighInRow } from "./records";
+
+/** Typo guards of the form (not physiology): a weight of 7,24 or 724 kg is a slip of the finger, not a weigh-in. */
+export const WEIGHT_MIN_KG = 20;
+export const WEIGHT_MAX_KG = 400;
+export const NOTE_MAX = 200;
+
+/** What the fields hold, as typed. */
+export interface FormValues {
+  readonly day: string;
+  readonly weight: string;
+  readonly bodyFat: string;
+  readonly note: string;
+}
+
+export type FieldError = "errDay" | "errWeight" | "errWeightRange" | "errBodyFat" | "errNote";
+
+export interface Checked {
+  readonly day: IsoDate;
+  readonly weightKg: number;
+  readonly bodyFatPercent?: number;
+  readonly note?: string;
+}
+
+export type Validation =
+  | { readonly ok: true; readonly value: Checked }
+  | { readonly ok: false; readonly errors: Readonly<Partial<Record<"day" | "weight" | "bodyFat" | "note", FieldError>>> };
+
+export function validate(values: FormValues, today: IsoDate): Validation {
+  const errors: { day?: FieldError; weight?: FieldError; bodyFat?: FieldError; note?: FieldError } = {};
+  const day = isIsoDate(values.day) && values.day <= today ? values.day : null;
+  if (day === null) errors.day = "errDay";
+  const weightKg = parseDecimal(values.weight);
+  if (weightKg === null) errors.weight = "errWeight";
+  else if (weightKg < WEIGHT_MIN_KG || weightKg > WEIGHT_MAX_KG) errors.weight = "errWeightRange";
+  let bodyFatPercent: number | undefined;
+  if (values.bodyFat.trim() !== "") {
+    const fat = parseDecimal(values.bodyFat);
+    if (fat === null || fat > 100) errors.bodyFat = "errBodyFat";
+    else bodyFatPercent = fat;
+  }
+  const note = values.note.trim();
+  if (note.length > NOTE_MAX) errors.note = "errNote";
+  if (day === null || weightKg === null || Object.keys(errors).length > 0) return { ok: false, errors };
+  return {
+    ok: true,
+    value: {
+      day,
+      weightKg,
+      ...(bodyFatPercent === undefined ? {} : { bodyFatPercent }),
+      ...(note === "" ? {} : { note }),
+    },
+  };
+}
+
+/** The most recent weight on record (latest day; the latest write among equals), whatever its source. */
+export function latestRow(rows: readonly WeighInRow[]): WeighInRow | undefined {
+  let best: WeighInRow | undefined;
+  for (const row of rows) if (best === undefined || row.weighIn.day >= best.weighIn.day) best = row;
+  return best;
+}
+
+const weightText = (kg: number, locale: string): string => formatNumber(kg, locale, 2);
+
+/**
+ * The form for a day. A day with a weigh-in of its own opens it for correction; any other day starts from the last weight
+ * (`prefilled`), so the usual morning is one tap.
+ */
+export function valuesFor(day: IsoDate, rows: readonly WeighInRow[], locale: string): { readonly values: FormValues; readonly prefilled: boolean } {
+  const own = editableOn(rows, day);
+  if (own !== undefined) {
+    const w = own.weighIn;
+    return {
+      values: {
+        day,
+        weight: weightText(w.weightKg, locale),
+        bodyFat: w.bodyFatPercent === undefined ? "" : formatNumber(w.bodyFatPercent, locale, 1),
+        note: w.note ?? "",
+      },
+      prefilled: false,
+    };
+  }
+  const last = latestRow(rows);
+  return {
+    values: { day, weight: last === undefined ? "" : weightText(last.weighIn.weightKg, locale), bodyFat: "", note: "" },
+    prefilled: last !== undefined,
+  };
+}

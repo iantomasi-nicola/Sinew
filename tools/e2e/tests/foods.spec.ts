@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { createRequire } from "node:module";
+import { axeViolations } from "./support/axe";
 
 /*
   Foods, recipes and Open Food Facts in a real browser at 390, 820 and 1440 px. The network is never real: the
@@ -308,21 +308,13 @@ test("every control is at least 44 px high and every section starts closed", asy
   }
 });
 
-interface AxeResult {
-  readonly violations: readonly { readonly id: string; readonly help: string; readonly nodes: readonly { readonly target: readonly unknown[] }[] }[];
-}
-
 test("axe finds no violation on the foods and recipes screens", async ({ page }) => {
-  const axePath = createRequire(import.meta.url).resolve("axe-core");
   await createFood(page, { name: "Accessibile finto", kcal: "100", protein: "1", carbs: "1", fat: "1" });
   for (const path of PAGES) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForLoadState("networkidle");
     await openAllSections(page);
-    await page.addScriptTag({ path: axePath });
-    const result = await page.evaluate(() => (globalThis as unknown as { axe: { run: () => Promise<AxeResult> } }).axe.run());
-    const found = result.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join(" | ")})`);
-    expect(found, path).toEqual([]);
+    expect(await axeViolations(page), path).toEqual([]);
   }
 });

@@ -1,7 +1,8 @@
 task: V0.5 UI — Dispensa e Lista della spesa: lista generata da piano e ricette, sottrazione dispensa, confezioni/prezzi, extra, spunta che aggiorna la dispensa con annulla
 owner: sessione Claude «sinew-b5» (principale) — sub-agente Sonnet High in worktree, integrato e riletto dall'orchestratore
-branch: claude/sinew-engine2-setup-0xhk4t
-paths: apps/web/src/features/pantry-shopping (nuovo), una riga di rotta in apps/web/src/routes.tsx, test in tools/e2e/tests/pantry-shopping.spec.ts
-status: claimed
+branch: claude/sinew-engine2-setup-0xhk4t (worktree locale del sub-agente, non pushato)
+paths: apps/web/src/features/pantry, apps/web/src/features/shopping (nuovi), apps/web/src/test-support/kitchen.tsx, righe di rotta lazy in apps/web/src/routes.tsx, tools/e2e/tests/pantry-shopping.spec.ts e support/{kitchen-backup,axe}.ts, axe-core in tools/e2e/package.json
+status: review
 updated: 2026-10-28
-notes: usa in SOLA LETTURA packages/domain, packages/data, packages/science, packages/ui. Testi in un catalogo proprio (useCatalog) per non toccare messages.ts e il budget iniziale.
+progress: 100%
+notes: Rotte /pantry, /pantry/:foodId, /shopping (lazy, bundle iniziale invariato 109,0/110 KB). Modello puro condiviso in features/pantry/kitchen.ts (proiezioni del dominio, errori isolati per alimento), scritture solo come movimenti del ledger (acquisto con id derivato da alimento+giorno+n-esimo acquisto, annullo con id derivato dal movimento annullato, scrittura atomica acquisto + desideri). Test: apps/web (unit con createTestRuntime, calcoli a mano) e tools/e2e/tests/pantry-shopping.spec.ts (7 scenari x 3 viewport). Difetti/limiti e richieste ai pacchetti non toccati: backlog SNW-300..308 in docs/LEGACY_MAP.csv (in particolare SNW-301 ordine intra-giorno del ledger, SNW-302 extra ricorrenti, SNW-303 colla da portare nel dominio, SNW-304 putRecords, SNW-305 desideri della spesa, SNW-307 voci di navigazione). Testi in cataloghi propri (useCatalog), AppShell/NAV_ITEMS/messages.ts non toccati.
