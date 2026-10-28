@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { autoPlan, AUTOPLAN_DEFAULTS, type AutoPlanCandidate, type AutoPlanInput, type FoodRole } from "./autoplan";
-import { addDays, type IsoDate } from "./calendar";
+import { addDays, mondayOf, type IsoDate } from "./calendar";
 import { adherence, dietReport, fulfilledByLog, intakeSeries, movingAverage, weightSeries } from "./checkin";
 import { stockLevel, type StockMovement } from "./ledger";
 import { habitFrequencies, habitsForSlot } from "./habits";
-import { dayTotals, mondayOf, toPlannedConsumption, weekTotals, type PlanItem } from "./mealplan";
+import { dayTotals, toPlannedConsumption, weekTotals, type PlanItem } from "./mealplan";
 import { projectFood, shoppingNeeds, type PlannedConsumption } from "./projection";
 import { buildShoppingList } from "./shopping";
 import { observedPrices, spendBy } from "./spending";

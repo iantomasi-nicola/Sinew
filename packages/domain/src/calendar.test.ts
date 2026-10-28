@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, fromDayNumber, isIsoDate, toDayNumber, type IsoDate } from "./calendar";
+import { addDays, daysBetween, fromDayNumber, isIsoDate, isMonday, mondayOf, toDayNumber, weekdayIndex, type IsoDate } from "./calendar";
 
 const day = (s: string): IsoDate => {
   if (!isIsoDate(s)) throw new Error(`not a date: ${s}`);
@@ -52,6 +52,31 @@ describe("calendar arithmetic", () => {
         expect(d < later).toBe(true);
       }),
       { seed: 20261027, numRuns: 500 },
+    );
+  });
+});
+
+describe("weekdays, in one place (audit B4)", () => {
+  it("weekdayIndex counts from Monday, across years and before 1970", () => {
+    expect(weekdayIndex(day("2026-10-26"))).toBe(0); // Monday
+    expect(weekdayIndex(day("2026-11-01"))).toBe(6); // Sunday
+    expect(weekdayIndex(day("1970-01-01"))).toBe(3); // Thursday
+    expect(weekdayIndex(day("1969-12-29"))).toBe(0); // Monday before day 0
+    expect(isMonday(day("2026-10-26"))).toBe(true);
+    expect(isMonday(day("2026-10-27"))).toBe(false);
+    expect(mondayOf(day("2026-01-01"))).toBe("2025-12-29");
+  });
+
+  it("agrees with a second way: seven days later is the same weekday, the next day is the next one", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: -100_000, max: 100_000 }), (n) => {
+        const date = fromDayNumber(n);
+        expect(weekdayIndex(addDays(date, 7))).toBe(weekdayIndex(date));
+        expect(weekdayIndex(addDays(date, 1))).toBe((weekdayIndex(date) + 1) % 7);
+        expect(isMonday(mondayOf(date))).toBe(true);
+        expect(daysBetween(mondayOf(date), date)).toBe(weekdayIndex(date));
+      }),
+      { seed: 20261102, numRuns: 300 },
     );
   });
 });

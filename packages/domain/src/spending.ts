@@ -1,7 +1,7 @@
-import { addDays, daysBetween, isIsoDate, type IsoDate } from "./calendar";
+import { addDays, daysBetween, isIsoDate, mondayOf, type IsoDate } from "./calendar";
 import { amountInBasis, type Food } from "./food";
 import { activeMovements, type LedgerError, type StockMovement } from "./ledger";
-import { mondayOf, type WeekTotals } from "./mealplan";
+import type { WeekTotals } from "./mealplan";
 import { addMoney, compareMoney, createMoney, createPrice, type Money, type MoneyError, type Price, type PriceError } from "./money";
 import { createQuantity, type QuantityError } from "./quantity";
 import { err, ok, type Result } from "./result";

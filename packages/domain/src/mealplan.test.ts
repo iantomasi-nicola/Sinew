@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { isIsoDate, type IsoDate } from "./calendar";
+import { isIsoDate, isMonday, type IsoDate } from "./calendar";
 import { createFood, type Food } from "./food";
 import { consumptionMovement } from "./ledger";
 import {
@@ -23,7 +23,7 @@ import {
   type PlanItem,
   type PlanRef,
 } from "./mealplan";
-import { createPlanRef, isMonday } from "./mealplan";
+import { createPlanRef } from "./mealplan";
 import { createMoney, createPrice, type Price } from "./money";
 import { projectFood, shoppingNeeds } from "./projection";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
