@@ -8,10 +8,11 @@ import { Icon, type IconName } from "../icons/Icon";
 import { HOME_MESSAGES, type HomeKey } from "./home-messages";
 import { GO_MESSAGES } from "./go-messages";
 
-const ROWS: readonly { readonly to: string; readonly title: MessageKey | "go.restore"; readonly body: HomeKey; readonly icon: IconName }[] = [
+const ROWS: readonly { readonly to: string; readonly title: MessageKey | "go.restore" | "more.importTitle"; readonly body: HomeKey; readonly icon: IconName }[] = [
   { to: "/settings", title: "nav.settings", body: "more.settings", icon: "settings" },
   { to: "/account", title: "nav.account", body: "more.account", icon: "account" },
   { to: "/settings/restore", title: "go.restore", body: "more.restore", icon: "restore" },
+  { to: "/import", title: "more.importTitle", body: "more.import", icon: "restore" },
   { to: "/style", title: "nav.styleGuide", body: "more.style", icon: "style" },
   { to: "/go", title: "nav.search", body: "more.search", icon: "search" },
 ];
@@ -29,7 +30,7 @@ export function More() {
           <ListItem
             key={row.to}
             leading={<Icon name={row.icon} />}
-            title={<Link to={row.to}>{row.title === "go.restore" ? go(row.title) : shell(row.title)}</Link>}
+            title={<Link to={row.to}>{row.title === "go.restore" ? go(row.title) : row.title === "more.importTitle" ? t(row.title) : shell(row.title)}</Link>}
             description={t(row.body)}
             action={<Chevron />}
           />
