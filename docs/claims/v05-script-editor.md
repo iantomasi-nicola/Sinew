@@ -3,6 +3,6 @@ owner: sessione Claude «01EdSFFM» (secondaria), sub-agente notturno in worktre
 branch: agent/wedit-night (SOLO LOCALE, non pushato)
 paths: packages/domain/src/workoutedit.ts, packages/domain/src/workoutedit.test.ts, docs/claims/v05-script-editor.md; estensione additiva di previewBars (campi path e role) in packages/domain/src/script.ts e script.test.ts (R15, stessa sessione, in review); in index.ts si appendono solo export
 status: in-progress
-progress: 15%
+progress: 40%
 updated: 2026-10-28
 notes: avviato; lette regole, script.ts e intervalsicu.ts.
