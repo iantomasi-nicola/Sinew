@@ -10,6 +10,9 @@ import { validateRecord } from "./record";
 import { FAKE_KEY, legacyBackup, legacyDocs } from "./test-support/legacy-fixture";
 import { stamp } from "./test-support/fixtures";
 import { bodyMeasurementFromData } from "./measure-records";
+import { activityFromData } from "./activity-records";
+import { icuRecordId } from "./icu-records";
+import { personalRecordFromData, recordDismissalFromData } from "./record-records";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS, goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
 
 const plan = (raw: unknown = legacyBackup(), options = {}): LegacyImportPlan => {
@@ -78,11 +81,13 @@ describe("planLegacyImport: the file", () => {
     for (const r of p.records) {
       const checked = validateRecord({ collection: r.collection, id: r.id, data: r.data, hlc: stamp(1), deleted: false }, ALL_DOMAIN_COLLECTION_SCHEMAS);
       expect(checked.ok, `${r.collection} ${r.legacyPath}`).toBe(true);
-      expect(r.id).toBe(legacyRecordId(r.collection, r.legacyPath));
+      // Every id is the UUID v5 of the legacy path, except an activity recorded by intervals.icu: it takes the id the intervals.icu import gives it.
+      if (!(r.collection === "activities" && (r.data as { source: string }).source === "intervals")) expect(r.id).toBe(legacyRecordId(r.collection, r.legacyPath));
       expect((r.data as { id: string }).id).toBe(r.id);
     }
     expect(new Set(p.records.map((r) => `${r.collection}/${r.id}`)).size).toBe(p.records.length);
     expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5 });
+    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, activities: 6, personal_records: 9, record_dismissals: 1 });
   });
 
   it("never lets a key of the file out: settings keys are stripped from every payload", () => {
@@ -263,7 +268,7 @@ describe("planLegacyImport: body, training and the rest", () => {
     const goal = goalFromData(data(byPath(p, "goals", "train/goals/gl-1")));
     expect(goal.ok && goal.value).toMatchObject({ kind: "weight", direction: "decrease", target: 76, unit: "kg", startValue: 81, startDay: "2026-09-30", deadline: "2026-12-31" });
     expect(reasonOf(p, "train/goals/gl-2")).toContain("VDOT");
-    expect(reasonOf(p, "train/tests/0")).toContain("no Sinew collection yet");
+    expect(reasonOf(p, "train/tests/t2")).toContain("running test");
   });
 
   it("the functions the user removed are reported as discarded, not imported", () => {
@@ -276,7 +281,7 @@ describe("planLegacyImport: body, training and the rest", () => {
 
   it("wellness, done sessions and purchases wait in quarantine with their payload", () => {
     expect(p.quarantine.find((q) => q.path === "logm/2026-10/2026-10-04#log")?.payload).toEqual({ sleep: 7.2, rhr: 50 });
-    expect(reasonOf(p, "logm/2026-10/2026-10-04/workouts/0")).toContain("done session");
+    expect(reasonOf(p, "logm/2026-10/2026-10-05/wsess/0")).toContain("old live player");
     expect(reasonOf(p, "shop/buys/0")).toContain("past purchase");
     expect(p.skipped).toContainEqual({ path: "shop/checked", reason: "state of the old shopping screen, not data" });
   });
@@ -340,10 +345,122 @@ describe("planLegacyImport: body measurements", () => {
     const q = withMeasures({ "2026-10-01": { waist: 80, chest: 9999 } });
     expect(q.parity.find((c) => c.name === "measurements: shown by the old Engine = imported + quarantined")).toMatchObject({ legacy: 2, imported: 2, matches: true });
     expect(q.parity.find((c) => c.name === "measurements: shown by the old Engine = imported")).toMatchObject({ legacy: 2, imported: 1, matches: false });
+describe("planLegacyImport: done sessions", () => {
+  const p = plan();
+  const activities = p.records.filter((r) => r.collection === "activities").map((r) => {
+    const read = activityFromData(r.data);
+    if (!read.ok) throw new Error(read.error);
+    return { path: r.legacyPath, id: r.id, a: read.value };
+  });
+  const at = (wid: string) => activities.find((x) => x.path.endsWith(`/workouts/${wid}`));
+  const day4 = "logm/2026-10/2026-10-04";
+  const day5 = "logm/2026-10/2026-10-05";
+
+  it("a session ticked off by hand is a manual activity with its own measurements in SI units, null where unknown", () => {
+    const w1 = at("w1");
+    expect(w1?.path).toBe(`${day4}/workouts/w1`);
+    expect(w1?.a).toEqual({ id: w1?.id, source: "manual", sport: "running", day: "2026-10-04", durationSeconds: 2400, distanceMeters: 7000, avgHeartRate: 150, energyKcal: 480 });
+    expect(at("w10")?.a).toEqual({ id: at("w10")?.id, source: "manual", sport: "Yoga", day: "2026-10-05", durationSeconds: 1500 });
+  });
+
+  it("a session recorded with the old live player is an app activity, its recording stays in quarantine", () => {
+    expect(at("w2")?.a).toMatchObject({ source: "app", sport: "Calisthenics", durationSeconds: 2700 });
+    expect(reasonOf(p, `${day5}/wsess/1`)).toContain("old live player");
+    expect(p.quarantine.find((q) => q.path === `${day5}/wsess/0`)?.payload).toMatchObject({ id: "ws1" });
+  });
+
+  it("a device recording keeps the id of the intervals.icu import, so reading intervals.icu later never doubles it", () => {
+    const w3 = at("w3");
+    expect(w3?.id).toBe(icuRecordId("intervals:activity:i9001"));
+    expect(w3?.a).toMatchObject({ source: "intervals", sport: "running", durationSeconds: 3000, distanceMeters: 10200, elevationGainMeters: 80, avgHeartRate: 155, energyKcal: 640 });
+    // Merged recordings: one session, one activity, the first device recording; the others are reported.
+    expect(at("w4")?.id).toBe(icuRecordId("intervals:activity:i9002"));
+    expect(p.warnings.some((w) => w.path.endsWith("/workouts/w4") && w.message.includes("2 intervals.icu recordings"))).toBe(true);
+  });
+
+  it("never invents: no minutes, an intervals.icu session without its id, the same recording twice, a rest marker", () => {
+    expect(reasonOf(p, `${day5}/workouts/w6`)).toContain("without a duration");
+    expect(reasonOf(p, `${day5}/workouts/w8`)).toContain("without its activity id");
+    expect(reasonOf(p, `${day5}/workouts/w9`)).toContain("twice");
+    expect(p.skipped).toContainEqual({ path: `${day5}/workouts/w5`, reason: "rest day marker, not a session" });
+    expect(p.records.filter((r) => r.collection === "activities")).toHaveLength(6);
+  });
+
+  it("a heart rate the domain refuses is left out and reported, the session stays", () => {
+    expect(at("w7")?.a).toEqual({ id: at("w7")?.id, source: "manual", sport: "swimming", day: "2026-10-05", durationSeconds: 1800 });
+    expect(p.warnings.find((w) => w.path.endsWith("/workouts/w7"))?.message).toContain("hr left out");
+  });
+
+  it("each session has ONE source: no two activities share a day, sport and legacy session", () => {
+    expect(new Set(activities.map((x) => x.id)).size).toBe(activities.length);
+    expect(p.unmapped.find((u) => u.part === "logm.workouts" && u.field === "pw")).toMatchObject({ count: 1 });
+  });
+
+  it("a refused suggestion of the old player becomes a Sinew refusal; an accepted or open one does not", () => {
+    const refusals = p.records.filter((r) => r.collection === "record_dismissals").map((r) => recordDismissalFromData(r.data));
+    expect(refusals.map((x) => x.ok && x.value)).toEqual([expect.objectContaining({ subject: "Pull-up", kind: "max-reps", value: 13 })]);
+  });
+});
+
+describe("planLegacyImport: measured results", () => {
+  const p = plan();
+  const records = p.records.filter((r) => r.collection === "personal_records").map((r) => {
+    const read = personalRecordFromData(r.data);
+    if (!read.ok) throw new Error(read.error);
+    return { path: r.legacyPath, r: read.value };
+  });
+  const summary = records.map(({ r }) => `${r.subject}|${r.kind}|${r.value}${r.unit}|${r.day}`).sort();
+
+  it("maps calisthenics tests, running bests, a race and a circuit, keeping the measured value and unit", () => {
+    expect(summary).toEqual([
+      "10 km|best-time|3000s|2026-09-12",
+      "5 km|best-time|1440s|2026-09-10",
+      "5 km|best-time|1500s|2026-08-01",
+      "Dip 1RM|max-load|40kg|2026-09-20",
+      "Fire|best-time|600s|2026-09-15",
+      "L-sit|longest-hold|30s|2026-09-21",
+      "Pull-up 3RM|max-load|20kg|2026-09-20",
+      "Pull-up|max-reps|10reps|2026-09-01",
+      "Pull-up|max-reps|12reps|2026-09-20",
+    ]);
+    expect(records.find((x) => x.path === "train/calis/c4")?.r.context).toBe("added weight");
+    expect(records.find((x) => x.path === "train/circuitLog/k1")?.r.context).toBe("with +10 kg");
+  });
+
+  it("keeps only what was a record when logged, in date order; the rest is skipped with the value it did not beat", () => {
+    expect(p.skipped.find((n) => n.path === "train/calis/c3")?.reason).toContain("not better than the best so far");
+    expect(p.skipped.find((n) => n.path === "train/circuitLog/k2")?.reason).toContain("Fire");
+  });
+
+  it("no estimated maximum is stored or computed: top sets (ranked by the old e1RM) wait in quarantine", () => {
+    expect(reasonOf(p, "train/topSets/ts1")).toContain("not a measured maximum");
+    expect(JSON.stringify(p.records.filter((r) => r.collection === "personal_records"))).not.toMatch(/e1rm|estimated/i);
+  });
+
+  it("quarantines what is not a record with a one-line reason and the original row", () => {
+    for (const [path, part] of [["train/calis/c7", "Handstand test"], ["train/calis/c8", "above 0"], ["train/pbs/p3", "15k"], ["train/tests/t3", "7 km"]] as const) {
+      const reason = reasonOf(p, path);
+      expect(reason, path).toContain(part);
+      expect(reason?.includes("\n")).toBe(false);
+    }
+    expect(p.quarantine.find((q) => q.path === "train/pbs/p3")?.payload).toEqual({ id: "p3", date: "2026-09-10", dist: "15k", sec: 5000 });
+  });
+
+  it("is idempotent in ids: the same file gives the same record ids", () => {
+    expect(plan().records.filter((r) => r.collection === "personal_records").map((r) => r.id)).toEqual(p.records.filter((r) => r.collection === "personal_records").map((r) => r.id));
   });
 });
 
 describe("planLegacyImport: parity", () => {
+  it("the done sessions and the results of the synthetic file are all accounted for (hand-counted)", () => {
+    const parity = plan().parity;
+    // 10 legacy sessions: 6 activities + 3 in quarantine + 1 rest marker. 17 results: 9 records + 2 not records + 6 in quarantine.
+    expect(parity.find((x) => x.name.startsWith("done sessions: old sessions"))).toMatchObject({ legacy: 10, imported: 10, matches: true });
+    expect(parity.find((x) => x.name === "train results: old rows = records + not-a-record + quarantined")).toMatchObject({ legacy: 17, imported: 17, matches: true });
+    // Minutes by hand: 40 + 45 + 50 + 30 + 30 + 25 (w6 has none, w8 and w9 are quarantined, rest excluded) = 220; quarantined w8 (20) and w9 (50) are not imported.
+    expect(parity.find((x) => x.name === "done sessions: total minutes")).toMatchObject({ legacy: 290, imported: 220, matches: false });
+  });
+
   const p = plan();
   const named = (name: string) => p.parity.find((c) => c.name === name);
 

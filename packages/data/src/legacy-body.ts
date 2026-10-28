@@ -4,6 +4,7 @@ import { fingerprint } from "./legacy-ids";
 import { dayOf, entriesOf, field, isLegacyId, isObj, listOf, numberOf, textOf, type Obj } from "./legacy-read";
 import type { LegacyPlanBuilder } from "./legacy-plan";
 import { bodyMeasurementToData } from "./measure-records";
+import { importDoneSessions, importResults, RESULT_LISTS } from "./legacy-train";
 import { goalToData, plannedWorkoutToData, weighInToData } from "./training-records";
 
 /**
@@ -188,8 +189,7 @@ function importLogDay(
     importPlanned(b, `${path}/planned/${n === 1 ? base : `${base}~${n}`}`.slice(0, 300), day, w, index, plannedExternal);
   });
   listOf(field(raw, "plannedDel")).forEach((x, i) => b.quarantined(`${path}/plannedDel/${i}`, "a deletion still to be sent to intervals.icu: Sinew does not send it", x));
-  listOf(field(raw, "workouts")).forEach((x, i) => b.quarantined(`${path}/workouts/${i}`, "a done session: Sinew has no activity collection yet", x));
-  listOf(field(raw, "wsess")).forEach((x, i) => b.quarantined(`${path}/wsess/${i}`, "a recording of the old live player: its structure differs from a Sinew session", x));
+  importDoneSessions(b, path, day, raw);
 
   // Everything else of the day: discarded by decision, or kept in quarantine as one entry.
   const rest: (readonly [string, unknown])[] = [];
@@ -288,7 +288,9 @@ function importGoal(b: LegacyPlanBuilder, path: string, g: unknown): void {
 }
 
 function importTrain(b: LegacyPlanBuilder, train: unknown): void {
+  importResults(b, train);
   for (const [key, value] of entriesOf(train)) {
+    if ((RESULT_LISTS as readonly string[]).includes(key) && Array.isArray(value)) continue; // read by importResults: records, skipped or quarantined one by one
     const path = `train/${String(key).slice(0, 80)}`;
     if (key === "goals") {
       const taken = new Set<string>();

@@ -3,6 +3,6 @@ owner: sessione Claude «01EdSFFM» (secondaria, sub-agente), notte
 branch: agent/train-night (SOLO LOCALE, non pushato)
 paths: packages/domain/src/records.ts (+ test), packages/data/src/record-records.ts (+ test), packages/data/src/legacy-train.ts, packages/data/src/legacy-body.ts, packages/data/src/legacy-plan.ts, packages/data/src/legacy-import.ts, packages/data/src/test-support/legacy-fixture.ts, test legacy-*.test.ts, conteggi collezioni nei test, docs/claims/v05-training-history.md (+ righe in coda a packages/domain/src/index.ts e packages/data/src/index.ts)
 status: in corso
-progress: 5%
+progress: 25%
 updated: 2026-10-28
-notes: letto il formato del vecchio Engine (train.calis/topSets/pbs/tests/circuitLog, logm.workouts/wsess). Segue: ponti dati, poi importatore.
+notes: ponti fatti e committati (domain RecordDismissal, data record-records). Segue legacy-train.ts.

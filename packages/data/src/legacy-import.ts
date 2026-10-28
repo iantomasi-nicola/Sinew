@@ -39,6 +39,7 @@ import {
   type LegacyUnmappedField,
   type LegacyWarning,
 } from "./legacy-plan";
+import { RESULT_LISTS } from "./legacy-train";
 import { dayOf, entriesOf, field, isObj, listOf, numberOf, readLegacyState, sub, type LegacyFileError, type LegacyState } from "./legacy-read";
 
 export interface LegacyImportOptions {
@@ -201,6 +202,32 @@ function compareParity(s: LegacyState, b: LegacyPlanBuilder, referenceFoods: unk
   const moved = imported("stock_movements").map((r) => numberOf(sub(sub(r.data, "quantity"), "amount")) ?? 0);
   parity.push(check("pantry: foods in stock = opening movements", pantry.length, moved.length, "stock of foods in quarantine"));
   parity.push(check("pantry: total amount (g + ml)", pantry.reduce((a, x) => a + x, 0), moved.reduce((a, x) => a + x, 0), "stock of foods in quarantine"));
+
+  // Done sessions: every legacy session is an activity, in quarantine or a rest marker; the minutes are summed twice (old `min`, new seconds).
+  let sessions = 0;
+  let minutes = 0;
+  for (const [, doc] of entriesOf(s.parts.get("logm"))) {
+    for (const [, day] of entriesOf(sub(doc, "days"))) {
+      for (const w of listOf(isObj(day) ? field(day, "workouts") : undefined)) {
+        sessions += 1;
+        const min = isObj(w) ? numberOf(field(w, "min")) : null;
+        if (isObj(w) && field(w, "sport") !== "Rest" && min !== null && min > 0) minutes += min;
+      }
+    }
+  }
+  const sessionPath = /\/workouts\/[^/]+$/;
+  const accountedSessions = imported("activities").length + b.quarantine.filter((q) => sessionPath.test(q.path)).length + b.skipped.filter((n) => sessionPath.test(n.path)).length;
+  parity.push(check("done sessions: old sessions = activities + quarantined + rest markers", sessions, accountedSessions, "some sessions are neither imported nor in quarantine"));
+  const importedMinutes = imported("activities").reduce((a, r) => a + (numberOf(sub(r.data, "durationSeconds")) ?? 0) / 60, 0);
+  parity.push(check("done sessions: total minutes", minutes, importedMinutes, "sessions in quarantine (no sport, doubled intervals.icu recording)"));
+
+  // Measured results of `train`: every row is a record, a result that was not a record when logged (skipped) or in quarantine.
+  let results = 0;
+  const train = s.parts.get("train");
+  for (const list of RESULT_LISTS) results += listOf(sub(train, list)).length;
+  const resultPath = new RegExp(`^train/(${RESULT_LISTS.join("|")})/`);
+  const accountedResults = imported("personal_records").length + b.quarantine.filter((q) => resultPath.test(q.path)).length + b.skipped.filter((n) => resultPath.test(n.path)).length;
+  parity.push(check("train results: old rows = records + not-a-record + quarantined", results, accountedResults, "some results are neither imported nor in quarantine"));
 
   const dayParity = compareDays(s, b, referenceFoods);
   const legacyKcal = dayParity.all.reduce((a, d) => a + d.legacyKcal, 0);
