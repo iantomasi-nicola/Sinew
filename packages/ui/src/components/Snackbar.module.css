@@ -1,0 +1,41 @@
+@layer components {
+  .snackbar {
+    position: fixed;
+    inset-inline: var(--space-3);
+    inset-block-end: calc(var(--layout-bottom-inset) + var(--space-3));
+    z-index: var(--z-toast);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    max-inline-size: 34rem;
+    min-block-size: var(--space-12);
+    margin-inline: auto;
+    padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+    border-radius: var(--radius-l);
+    background: var(--color-glass-sheet);
+    color: var(--color-on-surface);
+    box-shadow: var(--elevation-float);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    animation: rise var(--motion-base) var(--easing-emphasized);
+  }
+  .text {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding-block: var(--space-2);
+    font-size: var(--font-size-label);
+  }
+  .action {
+    flex: none;
+    display: flex;
+  }
+  .error .text {
+    color: var(--color-error);
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-3));
+    }
+  }
+}

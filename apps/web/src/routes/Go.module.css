@@ -1,27 +1,40 @@
 @layer components {
+  .screen {
+    display: grid;
+    gap: var(--space-4);
+  }
   .list {
     display: grid;
-    gap: var(--space-1);
+    gap: 0.125rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .group {
-    margin: var(--space-3) 0 var(--space-1);
-    font-size: var(--font-size-label);
+    margin: var(--space-4) 0 var(--space-2);
+    padding-inline: var(--space-1);
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
     color: var(--color-on-surface-variant);
   }
   .item {
     display: flex;
     align-items: center;
-    min-height: var(--touch-target);
+    min-block-size: var(--touch-target);
     padding: 0 var(--space-4);
-    border-radius: var(--radius-s);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-low);
     color: var(--color-on-surface);
     cursor: pointer;
   }
   .active {
-    background: var(--color-secondary-container);
-    color: var(--color-on-secondary-container);
+    background: var(--color-surface-container-highest);
+    font-weight: var(--font-weight-medium);
+  }
+  .empty {
+    margin: 0;
+    color: var(--color-on-surface-variant);
   }
 }

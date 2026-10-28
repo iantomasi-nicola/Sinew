@@ -1,21 +1,24 @@
 import type { LinkChoice, LinkError, LinkPreview } from "@sinew/sync";
-import { Button, Card, ErrorState } from "@sinew/ui";
+import { ActionBar, Button, Card, ErrorState, PageHeader } from "@sinew/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
+import { BackLink } from "../components/BackLink";
 import { useSyncSnapshot } from "../data/AppData";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { useCatalog } from "../i18n/catalog";
 import { DATA_MESSAGES, failureKey, type DataKey } from "../i18n/data-messages";
+import { useT } from "../i18n/LocaleProvider";
 import styles from "./Account.module.css";
 import page from "./Page.module.css";
 
 /** First access: what is here, what is in the cloud, and the three ways to join them. Nothing changes until a button is pressed. */
 export function AccountLink() {
   const t = useCatalog(DATA_MESSAGES);
+  const shell = useT();
   return (
     <>
-      <h1 className={page["title"]}>{t("link.title")}</h1>
+      <PageHeader back={<BackLink to="/account">{shell("nav.account")}</BackLink>} title={t("link.title")} />
       <WithRuntime>{(runtime) => <LinkBody runtime={runtime} />}</WithRuntime>
     </>
   );
@@ -119,7 +122,7 @@ function Preview({ preview, busy, confirming, problem, onChoose, onConfirm }: Pr
     <>
       <Card>
         <div className={page["stack"]}>
-          <h2 className={page["lead"]}>{t("link.found")}</h2>
+          <h2 className={page["heading"]}>{t("link.found")}</h2>
           <div className={styles["sides"]}>
             <div className={styles["side"]}>
               <p className={styles["sideTitle"]}>{t("link.here")}</p>
@@ -149,16 +152,20 @@ function Preview({ preview, busy, confirming, problem, onChoose, onConfirm }: Pr
       </Card>
       <Card>
         <div className={page["stack"]}>
-          <h2 className={page["lead"]}>{t("link.choose")}</h2>
+          <h2 className={page["heading"]}>{t("link.choose")}</h2>
           <div className={styles["options"]}>
             <div className={styles["option"]}>
               <span className={styles["recommended"]}>{t("link.recommended")}</span>
               <h3 className={styles["optionTitle"]}>{t("link.mergeTitle")}</h3>
               <p className={page["lead"]}>{t(recommendation(preview))}</p>
               <p className={page["lead"]}>{t("link.mergeBody")}</p>
-              <Button busy={busy} onClick={() => onChoose("merge")}>
-                {busy ? t("link.working") : t("link.merge")}
-              </Button>
+              <ActionBar
+                primary={
+                  <Button busy={busy} onClick={() => onChoose("merge")}>
+                    {busy ? t("link.working") : t("link.merge")}
+                  </Button>
+                }
+              />
             </div>
             <Option
               title={t("link.cloudTitle")}
@@ -217,19 +224,27 @@ function Option({ title, body, action, disabled, confirm, busy, onOpen, onCancel
         <div className={page["stack"]} role="group" aria-label={t("link.confirmTitle")}>
           <p className={styles["state"]}>{t("link.confirmTitle")}</p>
           <p className={page["lead"]}>{confirm.text}</p>
-          <div className={styles["row"]}>
-            <Button busy={busy} onClick={onConfirm}>
-              {busy ? t("link.working") : confirm.action}
-            </Button>
-            <Button variant="text" onClick={onCancel}>
-              {t("account.cancel")}
-            </Button>
-          </div>
+          <ActionBar
+            destructive={
+              <Button variant="danger" busy={busy} onClick={onConfirm}>
+                {busy ? t("link.working") : confirm.action}
+              </Button>
+            }
+            tertiary={
+              <Button variant="text" onClick={onCancel}>
+                {t("account.cancel")}
+              </Button>
+            }
+          />
         </div>
       ) : (
-        <Button variant="tonal" disabled={disabled} onClick={onOpen}>
-          {action}
-        </Button>
+        <ActionBar
+          secondary={
+            <Button variant="tonal" disabled={disabled} onClick={onOpen}>
+              {action}
+            </Button>
+          }
+        />
       )}
     </div>
   );

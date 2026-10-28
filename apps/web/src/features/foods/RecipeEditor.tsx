@@ -1,9 +1,8 @@
 import { putRecord, recipeToData, type FoodPrice } from "@sinew/data";
 import { createQuantity, type Food, type Unit } from "@sinew/domain";
-import { Button, EmptyState, Field, QuantityField } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Disclosure, EmptyState, Field, QuantityField } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -207,7 +206,7 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
             <EmptyState
               title={t("recipe.noFoodsTitle")}
               action={
-                <Link to="/foods/new" className={styles["linkButton"]}>
+                <Link to="/foods/new" className={buttonClassName("tonal")}>
                   {t("foods.new")}
                 </Link>
               }
@@ -263,29 +262,33 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
           </span>
         </p>
       )}
-      <div className={styles["actions"]}>
-        <Button busy={busy} onClick={() => void save()}>
-          {t("edit.save")}
-        </Button>
-        <Link to="/recipes" className={styles["plainLink"]}>
-          {t("edit.back")}
-        </Link>
-        {dirty && (
-          <Button variant="text" onClick={discardChanges}>
-            {t("draft.discard")}
+      <ActionBar
+        sticky
+        primary={
+          <Button busy={busy} onClick={() => void save()}>
+            {t("edit.save")}
           </Button>
-        )}
-      </div>
-      {id !== null && (
-        <div className={styles["section"]}>
-          <div className={styles["actions"]}>
-            <Button variant="tonal" busy={busy} onClick={() => void remove()}>
-              {t("recipe.delete")}
-            </Button>
-          </div>
-          <p className={styles["fieldHint"]}>{t("edit.deleteHint")}</p>
-        </div>
-      )}
+        }
+        {...(dirty
+          ? {
+              tertiary: (
+                <Button variant="text" onClick={discardChanges}>
+                  {t("draft.discard")}
+                </Button>
+              ),
+            }
+          : {})}
+        {...(id === null
+          ? {}
+          : {
+              destructive: (
+                <Button variant="danger" busy={busy} onClick={() => void remove()}>
+                  {t("recipe.delete")}
+                </Button>
+              ),
+            })}
+      />
+      {id !== null && <p className={styles["fieldHint"]}>{t("edit.deleteHint")}</p>}
     </>
   );
 }

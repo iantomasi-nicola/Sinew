@@ -20,19 +20,50 @@ test("opens without errors, shows the shell and does not scroll sideways", async
   expect(errors).toEqual([]);
 });
 
-test("the navigation adapts to the screen and every item is reachable by URL", async ({ page }, info) => {
+test("the navigation adapts to the screen and every destination is reachable", async ({ page }, info) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Navigazione principale" });
   const box = await nav.boundingBox();
   expect(box).not.toBeNull();
-  if (info.project.name === "phone") expect(box!.y).toBeGreaterThan(400);
-  else expect(box!.x).toBe(0);
-  for (const [name, path] of [["Stile", "/style"], ["Impostazioni", "/settings"], ["Oggi", "/"]] as const) {
-    await nav.getByRole("link", { name }).click();
+  // Phone: a floating capsule at the bottom. Tablet and desktop: a floating panel on the left edge.
+  if (info.project.name === "phone") expect(box!.y).toBeGreaterThan(700);
+  else expect(box!.x).toBeLessThanOrEqual(16);
+  for (const [name, path] of [["Spesa", "/shopping"], ["Corpo", "/checkin"], ["Altro", "/more"], ["Oggi", "/"]] as const) {
+    await nav.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(path);
   }
   await page.goBack();
-  await expect(page).toHaveURL("/settings");
+  await expect(page).toHaveURL("/more");
+  // «More» lists what is not daily: settings, account, restore, style, search.
+  await page.getByRole("main").getByRole("link", { name: "Impostazioni" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Impostazioni" })).toBeVisible();
+});
+
+test("on tablets and desktops the side menu can be compacted to icons, and the choice is kept", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "the phone has the bottom capsule, which never collapses");
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Navigazione principale" });
+  const toggle = page.getByRole("button", { name: "Menu laterale con le etichette" });
+  const main = page.locator("main");
+  const expandedByDefault = info.project.name === "desktop";
+  await expect(toggle).toHaveAttribute("aria-expanded", String(expandedByDefault));
+  const before = (await main.boundingBox())!.width;
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", String(!expandedByDefault));
+  // The content follows the menu: wider when the menu is compact, narrower when it is expanded.
+  await expect.poll(async () => (await main.boundingBox())!.width).not.toBe(before);
+  const after = (await main.boundingBox())!.width;
+  expect(after > before).toBe(expandedByDefault);
+  // Compact or not, every destination keeps its accessible name and stays reachable.
+  await nav.getByRole("link", { name: "Spesa", exact: true }).click();
+  await expect(page).toHaveURL("/shopping");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Menu laterale con le etichette" })).toHaveAttribute("aria-expanded", String(!expandedByDefault));
+  // The keyboard reaches and works the switch.
+  await page.getByRole("button", { name: "Menu laterale con le etichette" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Menu laterale con le etichette" })).toHaveAttribute("aria-expanded", String(expandedByDefault));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
 });
 
 test("a deep link and an unknown URL both render inside the shell", async ({ page }) => {
@@ -40,14 +71,14 @@ test("a deep link and an unknown URL both render inside the shell", async ({ pag
   await expect(page.getByRole("heading", { level: 1, name: "Impostazioni" })).toBeVisible();
   await page.goto("/non-esiste");
   await expect(page.getByRole("heading", { level: 1, name: "Pagina non trovata" })).toBeVisible();
-  await expect(page.getByRole("navigation")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Navigazione principale" })).toBeVisible();
 });
 
 test("palette and language are applied at once and survive a reload", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByRole("button", { name: "Minimal" }).click();
+  await page.getByRole("radio", { name: "Minimal" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-palette", "minimal");
-  await page.getByRole("button", { name: "English" }).click();
+  await page.getByRole("radio", { name: "English" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-palette", "minimal");
@@ -90,7 +121,7 @@ test("choices in Settings are separated and wrap instead of touching or overflow
   await page.goto("/settings");
   await expect(page.getByRole("heading", { level: 1, name: "Impostazioni" })).toBeVisible();
   for (const group of ["Lingua", "Palette"]) {
-    const buttons = page.getByRole("group", { name: group }).getByRole("button");
+    const buttons = page.getByRole("radiogroup", { name: group }).getByRole("radio");
     const boxes = await Promise.all((await buttons.all()).map((b) => b.boundingBox()));
     expect(boxes.length).toBeGreaterThanOrEqual(2);
     for (let i = 1; i < boxes.length; i++) {
@@ -125,9 +156,9 @@ test("Ctrl+K opens search-and-go, filters, runs a command with Enter and Esc goe
   expect(errors).toEqual([]);
 });
 
-test("the Search button in the navigation reaches the same screen without a keyboard", async ({ page }) => {
+test("the Search button in the top bar reaches the same screen without a keyboard", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("navigation").getByRole("link", { name: "Cerca" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Cerca" }).click();
   await expect(page).toHaveURL("/go");
   await expect(page.getByRole("heading", { level: 1, name: "Vai a…" })).toBeVisible();
 });

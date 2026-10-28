@@ -1,13 +1,11 @@
 import type { IsoDate, Provenance } from "@sinew/domain";
-import { Button, Card, ErrorState, ProvenanceBadge, Skeleton } from "@sinew/ui";
+import { ActionBar, Button, Card, Disclosure, ErrorState, Metric, PageHeader, ProvenanceBadge, Skeleton } from "@sinew/ui";
 import { useMemo } from "react";
-import { Link, useNavigate } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
+import { useNavigate } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
-import page from "../../routes/Page.module.css";
 import { fill, formatNumber, formatSigned, todayIso } from "../checkin/format";
 import { useBodyData, type BodyData } from "./data";
 import { energyTarget, observedEnergy, restingEnergy, type Observed, type Rmr, type Target } from "./energy";
@@ -18,9 +16,18 @@ import styles from "./Progress.module.css";
 /** Energy: the resting need, the need observed from weight and intake, and the goal built on it. Only what the registry defines. */
 export function Energy() {
   const t = useCatalog(PROGRESS_MESSAGES);
+  const navigate = useNavigate();
   return (
     <>
-      <h1 className={page["title"]}>{t("energy.title")}</h1>
+      <PageHeader
+        title={t("energy.title")}
+        subtitle={t("energy.lead")}
+        action={
+          <Button variant="tonal" onClick={() => void navigate("/energy/profile")}>
+            {t("energy.editProfile")}
+          </Button>
+        }
+      />
       <WithRuntime>{(runtime) => <EnergyData runtime={runtime} />}</WithRuntime>
     </>
   );
@@ -44,30 +51,25 @@ function EnergyView({ today, data }: { readonly today: IsoDate; readonly data: B
   const target = useMemo(() => energyTarget(observed, profile), [observed, profile]);
 
   return (
-    <div className={page["stack"]}>
-      {data.rejected > 0 && <p className={page["lead"]}>{fill(t("energy.rejected"), { count: data.rejected })}</p>}
+    <>
+      {data.rejected > 0 && <p className={styles["small"]}>{fill(t("energy.rejected"), { count: data.rejected })}</p>}
       <div className={styles["metrics"]}>
         <RestingCard rmr={rmr} profileInvalid={data.profile.status === "invalid"} locale={locale} />
         <ObservedCard observed={observed} locale={locale} />
-        <Card>
-          <div className={styles["metric"]}>
-            <h2 className={styles["heading"]}>{t("energy.factorial")}</h2>
-            <p className={page["lead"]}>{t("energy.factorialBody")}</p>
-          </div>
-        </Card>
         <TargetCard target={target} locale={locale} />
+        <Card>
+          <h2 className={styles["heading"]}>{t("energy.factorial")}</h2>
+          <p className={styles["small"]}>{t("energy.factorialBody")}</p>
+        </Card>
       </div>
-      <Link to="/energy/profile" className={styles["link"]}>
-        {t("energy.editProfile")}
-      </Link>
       <Disclosure title={t("energy.how")}>
-        <p className={page["lead"]}>{t("energy.howLead")}</p>
+        <p className={styles["small"]}>{t("energy.howLead")}</p>
         {(Object.keys(METHODS) as MethodId[]).map((id) => (
           <Method key={id} id={id} />
         ))}
-        <p className={page["lead"]}>{t("energy.howNotActive")}</p>
+        <p className={styles["small"]}>{t("energy.howNotActive")}</p>
       </Disclosure>
-    </div>
+    </>
   );
 }
 
@@ -81,15 +83,11 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
   const navigate = useNavigate();
   return (
     <Card>
-      <div className={styles["metric"]}>
         <h2 className={styles["heading"]}>{t("energy.resting")}</h2>
-        <p className={page["lead"]}>{t("energy.restingBody")}</p>
+        <p className={styles["small"]}>{t("energy.restingBody")}</p>
         {rmr.status === "ok" && (
           <>
-            <p className={styles["figure"]}>{fill(t("energy.kcalDay"), { value: formatNumber(rmr.rmr.value, locale, 0) })}</p>
-            <div className={styles["row"]}>
-              <Badge provenance={rmr.rmr.provenance} />
-            </div>
+            <Metric size="display" value={fill(t("energy.kcalDay"), { value: formatNumber(rmr.rmr.value, locale, 0) })} note={<Badge provenance={rmr.rmr.provenance} />} />
             <p className={styles["small"]}>{t("energy.restingBasis")}</p>
             {rmr.rmr.extrapolated === true && <p className={styles["small"]}>{t("energy.extrapolated")}</p>}
           </>
@@ -99,11 +97,13 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
             <p className={styles["small"]}>
               {profileInvalid ? `${t("energy.profileInvalid")}. ${t("energy.profileInvalidBody")}` : `${t("energy.needProfile")}. ${t("energy.needProfileBody")}`}
             </p>
-            <div className={styles["row"]}>
-              <Button variant="tonal" onClick={() => void navigate("/energy/profile")}>
-                {t("energy.fillProfile")}
-              </Button>
-            </div>
+            <ActionBar
+              secondary={
+                <Button variant="tonal" onClick={() => void navigate("/energy/profile")}>
+                  {t("energy.fillProfile")}
+                </Button>
+              }
+            />
           </>
         )}
         {rmr.status === "no-weight" && (
@@ -111,11 +111,13 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
             <p className={styles["small"]}>
               {t("energy.needWeight")}. {t("energy.needWeightBody")}
             </p>
-            <div className={styles["row"]}>
-              <Button variant="tonal" onClick={() => void navigate("/checkin")}>
-                {t("progress.toCheckin")}
-              </Button>
-            </div>
+            <ActionBar
+              secondary={
+                <Button variant="tonal" onClick={() => void navigate("/checkin")}>
+                  {t("progress.toCheckin")}
+                </Button>
+              }
+            />
           </>
         )}
         {rmr.status === "no-age" && (
@@ -128,7 +130,6 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
             {t("energy.formulaRefuses")}. {t("energy.formulaRefusesBody")}
           </p>
         )}
-      </div>
     </Card>
   );
 }
@@ -137,15 +138,11 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
   const t = useCatalog(PROGRESS_MESSAGES);
   return (
     <Card>
-      <div className={styles["metric"]}>
         <h2 className={styles["heading"]}>{t("energy.observed")}</h2>
-        <p className={page["lead"]}>{t("energy.observedBody")}</p>
+        <p className={styles["small"]}>{t("energy.observedBody")}</p>
         {observed.status === "ok" && (
           <>
-            <p className={styles["figure"]}>{fill(t("energy.kcalDay"), { value: formatNumber(observed.tdee.value, locale, 0) })}</p>
-            <div className={styles["row"]}>
-              <Badge provenance={observed.tdee.provenance} />
-            </div>
+            <Metric size="display" value={fill(t("energy.kcalDay"), { value: formatNumber(observed.tdee.value, locale, 0) })} note={<Badge provenance={observed.tdee.provenance} />} />
             {observed.tdee.uncertainty?.kind === "sigma" && (
               <p className={styles["small"]}>{fill(t("energy.observedSigma"), { sigma: formatNumber(observed.tdee.uncertainty.sigma, locale, 0) })}</p>
             )}
@@ -179,7 +176,6 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
             {t("energy.observedUnreadable")}. {t("energy.observedUnreadableBody")}
           </p>
         )}
-      </div>
     </Card>
   );
 }
@@ -188,20 +184,15 @@ function TargetCard({ target, locale }: { readonly target: Target; readonly loca
   const t = useCatalog(PROGRESS_MESSAGES);
   return (
     <Card>
-      <div className={styles["metric"]}>
         <h2 className={styles["heading"]}>{t("energy.target")}</h2>
         {target.status === "ok" && (
           <>
-            <p className={styles["figure"]}>{fill(t("energy.kcalDay"), { value: formatNumber(target.kcalPerDay, locale, 0) })}</p>
-            <div className={styles["row"]}>
-              <Badge provenance="derived" />
-            </div>
+            <Metric size="display" value={fill(t("energy.kcalDay"), { value: formatNumber(target.kcalPerDay, locale, 0) })} note={<Badge provenance="derived" />} />
             <p className={styles["small"]}>{fill(t("energy.targetBody"), { offset: formatSigned(target.offsetKcal, locale, 0) })}</p>
           </>
         )}
-        {target.status === "no-goal" && <p className={page["lead"]}>{t("energy.targetNoGoal")}</p>}
-        {target.status === "no-tdee" && <p className={page["lead"]}>{t("energy.targetNoTdee")}</p>}
-      </div>
+        {target.status === "no-goal" && <p className={styles["small"]}>{t("energy.targetNoGoal")}</p>}
+        {target.status === "no-tdee" && <p className={styles["small"]}>{t("energy.targetNoTdee")}</p>}
     </Card>
   );
 }

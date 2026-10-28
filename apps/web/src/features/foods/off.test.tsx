@@ -39,9 +39,9 @@ describe("Open Food Facts search", () => {
     await user.type(await screen.findByLabelText("Nome o codice a barre"), "pasta");
     await user.click(screen.getByRole("button", { name: "Cerca" }));
     const row = await screen.findByRole("link", { name: /Pasta di semola/ });
-    expect(row.textContent).toContain("350 kcal · P 12 · C 72 · G 1,5");
+    expect(row.closest("li")?.textContent).toContain("350 kcal · P 12 · C 72 · G 1,5");
     expect(row.getAttribute("href")).toBe(`/foods/off/${CODE}`);
-    expect(screen.getByRole("link", { name: /Biscotti finti/ }).textContent).toContain("? kcal · P 6 · C ? · G ?");
+    expect(screen.getByRole("link", { name: /Biscotti finti/ }).closest("li")?.textContent).toContain("? kcal · P 6 · C ? · G ?");
     expect(screen.getByText("Incompleto")).toBeTruthy();
     expect(off.calls).toEqual(["search:pasta"]);
   });

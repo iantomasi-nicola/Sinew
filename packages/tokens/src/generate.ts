@@ -83,18 +83,58 @@ export function buildPalette(spec: PaletteSpec): Palette {
 
 /** Non-colour tokens. 4 px grid, rem units so the layout follows the user's font size. */
 export const SCALE = {
-  space: { "1": "0.25rem", "2": "0.5rem", "3": "0.75rem", "4": "1rem", "6": "1.5rem", "8": "2rem", "12": "3rem" },
-  radius: { s: "0.5rem", m: "0.75rem", l: "1.25rem", full: "999px" },
+  space: { "1": "0.25rem", "2": "0.5rem", "3": "0.75rem", "4": "1rem", "5": "1.25rem", "6": "1.5rem", "8": "2rem", "10": "2.5rem", "12": "3rem", "16": "4rem" },
+  /** Contained radii: small marks 4 px, controls 10 px, panels 14 px, floating glass 22 px; `full` only for dots. */
+  radius: { xs: "0.25rem", s: "0.5rem", m: "0.625rem", l: "0.875rem", xl: "1.375rem", full: "999px" },
   font: {
     sans: '"Roboto Flex", system-ui, -apple-system, "Segoe UI", sans-serif',
-    mono: '"Roboto Mono", ui-monospace, "SFMono-Regular", monospace',
+    mono: 'ui-monospace, "SFMono-Regular", "Roboto Mono", Menlo, monospace',
   },
-  type: { label: "0.875rem", body: "1rem", title: "1.375rem", headline: "2rem" },
+  /** Type scale. Inputs stay at 1rem so that phones do not zoom into a field. */
+  type: {
+    eyebrow: "0.6875rem",
+    caption: "0.8125rem",
+    label: "0.875rem",
+    body: "0.9375rem",
+    input: "1rem",
+    "title-s": "1rem",
+    title: "1.125rem",
+    figure: "1.375rem",
+    headline: "1.625rem",
+    display: "2.75rem",
+  },
+  weight: { regular: "400", medium: "520", strong: "600", display: "430" },
+  leading: { tight: "1.15", snug: "1.3", body: "1.45" },
+  tracking: { eyebrow: "0.09em", tight: "-0.015em", display: "-0.03em" },
   motion: { instant: "0ms", fast: "120ms", base: "220ms", slow: "360ms" },
   easing: { standard: "cubic-bezier(0.2, 0, 0, 1)", emphasized: "cubic-bezier(0.3, 0, 0, 1)" },
   z: { base: "0", sticky: "10", sheet: "20", toast: "30" },
   touch: "2.75rem",
+  /** Glass: translucent layers over the content with a light hairline; collapsed to opaque where blur is missing or unwanted. */
+  glass: { blur: "1.5rem", saturate: "1.6" },
+  layout: { content: "46rem", wide: "76rem", rail: "4.5rem", sidebar: "16rem", topbar: "3.5rem", navbar: "4.25rem", "bottom-inset": "0rem" },
 } as const;
+
+/** Colours derived from the palette roles: they follow the chosen palette because they are computed on the same element. */
+const DERIVED_COLOURS = {
+  "glass-bar": "color-mix(in srgb, var(--color-surface-container-high) 72%, transparent)",
+  "glass-header": "color-mix(in srgb, var(--color-surface-container-lowest) 78%, transparent)",
+  "glass-sheet": "color-mix(in srgb, var(--color-surface-container) 86%, transparent)",
+  hairline: "color-mix(in srgb, var(--color-on-surface) 12%, transparent)",
+  fill: "color-mix(in srgb, var(--color-on-surface) 7%, transparent)",
+  "accent-fill": "color-mix(in srgb, var(--color-primary) 16%, transparent)",
+  ambient: "color-mix(in srgb, var(--color-primary) 7%, transparent)",
+} as const;
+
+/** Opaque stand-ins for the glass colours, used without backdrop blur or with reduced transparency. */
+const GLASS_FALLBACK = {
+  "glass-bar": "var(--color-surface-container-high)",
+  "glass-header": "var(--color-surface-container-lowest)",
+  "glass-sheet": "var(--color-surface-container)",
+} as const;
+
+/** The one shadow of the system, under floating glass only: a light hairline and a soft drop. */
+const ELEVATION_FLOAT = "0 0 0 0.03125rem var(--color-hairline), 0 0.75rem 2rem rgb(0 0 0 / 0.45)";
 
 /** Layout breakpoints in px (phone < tablet < desktop); used by media queries and tests. */
 export const BREAKPOINTS = { tablet: 600, desktop: 1100 } as const;
@@ -114,10 +154,19 @@ export function buildCss(): string {
   for (const [k, v] of Object.entries(SCALE.radius)) scale.push(`--radius-${k}: ${v};`);
   scale.push(`--font-sans: ${SCALE.font.sans};`, `--font-mono: ${SCALE.font.mono};`);
   for (const [k, v] of Object.entries(SCALE.type)) scale.push(`--font-size-${k}: ${v};`);
+  for (const [k, v] of Object.entries(SCALE.weight)) scale.push(`--font-weight-${k}: ${v};`);
+  for (const [k, v] of Object.entries(SCALE.leading)) scale.push(`--leading-${k}: ${v};`);
+  for (const [k, v] of Object.entries(SCALE.tracking)) scale.push(`--tracking-${k}: ${v};`);
   for (const [k, v] of Object.entries(SCALE.motion)) scale.push(`--motion-${k}: ${v};`);
   for (const [k, v] of Object.entries(SCALE.easing)) scale.push(`--easing-${k}: ${v};`);
   for (const [k, v] of Object.entries(SCALE.z)) scale.push(`--z-${k}: ${v};`);
   scale.push(`--touch-target: ${SCALE.touch};`);
+  scale.push(`--glass-blur: ${SCALE.glass.blur};`, `--glass-saturate: ${SCALE.glass.saturate};`);
+  scale.push("--glass-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur));");
+  for (const [k, v] of Object.entries(SCALE.layout)) scale.push(`--layout-${k}: ${v};`);
+  for (const [k, v] of Object.entries(DERIVED_COLOURS)) scale.push(`--color-${k}: ${v};`);
+  scale.push(`--elevation-float: ${ELEVATION_FLOAT};`);
+  const opaque = [...Object.entries(GLASS_FALLBACK).map(([k, v]) => `--color-${k}: ${v};`), "--glass-filter: none;"];
 
   const chosen = PALETTE_IDS.map((id) => `  :root[data-palette="${id}"] {\n${indent(colorLines(id), 4)}\n  }`).join("\n\n");
   return `/* Generated by packages/tokens. Do not edit: run \`pnpm --filter @sinew/tokens build\`. */
@@ -138,6 +187,18 @@ ${chosen}
       --motion-fast: 0ms;
       --motion-base: 0ms;
       --motion-slow: 0ms;
+    }
+  }
+
+  /* Glass is one switch too: opaque layers where blur is missing or transparency is unwanted. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :root {
+${indent(opaque, 6)}
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :root {
+${indent(opaque, 6)}
     }
   }
 }

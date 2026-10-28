@@ -1,22 +1,28 @@
 @layer components {
+  /* A toggle among many (several can be on). Single choices use the segmented control instead. */
   .chip {
     display: inline-flex;
     align-items: center;
-    min-height: var(--touch-target);
-    padding: 0 var(--space-4);
+    gap: var(--space-2);
+    min-block-size: var(--touch-target);
+    padding: 0 var(--space-3);
     border: 0;
-    border-radius: var(--radius-s);
+    border-radius: var(--radius-m);
     background: var(--color-surface-container-high);
-    color: var(--color-on-surface);
+    color: var(--color-on-surface-variant);
     font: inherit;
     font-size: var(--font-size-label);
-    outline: 0.0625rem solid var(--color-outline);
-    outline-offset: -0.0625rem;
+    font-weight: var(--font-weight-medium);
     cursor: pointer;
+    transition: background-color var(--motion-fast) var(--easing-standard);
   }
+  .chip:hover {
+    color: var(--color-on-surface);
+  }
+  /* Selected changes both tone and weight, so the state never rests on hue alone. */
   .selected {
-    background: var(--color-secondary-container);
-    color: var(--color-on-secondary-container);
-    outline-color: transparent;
+    background: var(--color-accent-fill);
+    color: var(--color-primary);
+    font-weight: var(--font-weight-strong);
   }
 }

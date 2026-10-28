@@ -1,6 +1,5 @@
 import { AISLES, NUTRIENT_KEYS, createQuantity, type Aisle, type NutrientKey, type Provenance, type Unit } from "@sinew/domain";
-import { Button, Field, ProvenanceBadge, QuantityField, Switch } from "@sinew/ui";
-import { Disclosure } from "../../components/Disclosure";
+import { Button, Disclosure, Field, ProvenanceBadge, QuantityField, Switch } from "@sinew/ui";
 import { useCatalog } from "../../i18n/catalog";
 import { SelectField, TextAreaField } from "./components/controls";
 import styles from "./Foods.module.css";

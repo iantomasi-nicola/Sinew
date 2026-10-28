@@ -167,7 +167,7 @@ test("the pantry corrects the stock with movements, wastes, and undoes from the 
   await expect(page.getByText("In casa").locator("+ dd")).toHaveText("60 g");
 
   // Waste more than there is: refused in words. Waste 10 g: accepted.
-  await page.getByRole("button", { name: "Spreco" }).click();
+  await page.getByRole("radio", { name: "Spreco" }).click();
   await page.getByLabel("Quantità").fill("100");
   await page.getByRole("button", { name: "Salva" }).click();
   await expect(page.getByText("Non puoi buttare più di quello che hai in casa.")).toBeVisible();
@@ -258,7 +258,7 @@ test("a price can be set from the row and the cost follows", async ({ page }) =>
 test("the screens are in English too", async ({ page }) => {
   await importBackup(page, kitchenBackup());
   await page.goto("/settings");
-  await page.getByRole("button", { name: "English" }).click();
+  await page.getByRole("radio", { name: "English" }).click();
   await page.goto("/shopping");
   await expect(page.getByRole("heading", { level: 1, name: "Shopping list" })).toBeVisible();
   await expect(rowOf(page, "Pasta di prova")).toContainText("1 pack (500 g)");

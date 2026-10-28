@@ -1,0 +1,54 @@
+@layer components {
+  /* As wide as its segments, wherever it is placed (a grid would otherwise stretch it). */
+  .track {
+    display: inline-flex;
+    justify-self: start;
+    inline-size: fit-content;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    max-inline-size: 100%;
+    padding: var(--space-1);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container);
+  }
+  .segment {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--touch-target);
+    min-inline-size: var(--space-16);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-m);
+    color: var(--color-on-surface-variant);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-strong);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--motion-fast) var(--easing-standard),
+      color var(--motion-fast) var(--easing-standard);
+  }
+  .segment:hover {
+    color: var(--color-on-surface);
+  }
+  .segment:has(:checked) {
+    background: var(--color-surface-container-highest);
+    color: var(--color-on-surface);
+  }
+  .segment:has(:focus-visible) {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: 0.0625rem;
+  }
+  /* The native radio covers the segment: it is the touch target and keeps the keyboard behaviour. */
+  .radio {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}

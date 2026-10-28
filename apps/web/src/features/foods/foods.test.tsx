@@ -22,8 +22,8 @@ describe("Foods list", () => {
     await seedFood(test, food({ name: "Riso", brand: "Marca Finta", per100: { kcal: 350, protein: 7, carbs: 78, fat: null } }));
     await openAt("/foods", test);
     const row = (await screen.findByRole("link", { name: /Riso/ })) as HTMLAnchorElement;
-    expect(row.textContent).toContain("350 kcal · P 7 · C 78 · G ?");
-    expect(row.textContent).toContain("Marca Finta");
+    expect(row.closest("li")?.textContent).toContain("350 kcal · P 7 · C 78 · G ?");
+    expect(row.closest("li")?.textContent).toContain("Marca Finta");
     expect(row.getAttribute("href")).toMatch(/^\/foods\//);
   });
 
@@ -60,7 +60,7 @@ describe("Foods list", () => {
     await screen.findByText("3 alimenti");
     const names = () => screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/foods/") && !a.getAttribute("href")?.startsWith("/foods/off") && a.getAttribute("href") !== "/foods/new").map((a) => a.textContent?.split(" kcal")[0]?.replace(/\d.*/, "").trim());
     expect(names()).toEqual(["Àcqua", "mela", "zucchine"]);
-    await user.click(screen.getByRole("button", { name: "Recenti" }));
+    await user.click(screen.getByRole("radio", { name: "Recenti" }));
     expect(names()).toEqual(["mela", "Àcqua", "zucchine"]);
   });
 
@@ -95,7 +95,7 @@ describe("Food editor", () => {
     expect(data.source).toBe("user");
     expect(data.confirmed).toBe(true);
     expect(data.barcode).toBeNull();
-    expect((await screen.findByRole("link", { name: /Riso basmati/ })).textContent).toContain("350 kcal · P 8,5 · C 78 · G 0,6");
+    expect((await screen.findByRole("link", { name: /Riso basmati/ })).closest("li")?.textContent).toContain("350 kcal · P 8,5 · C 78 · G 0,6");
   });
 
   it("explains every refusal next to the field and saves nothing", async () => {

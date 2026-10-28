@@ -1,91 +1,27 @@
 @layer components {
-  /* Phone: form, then history. Desktop: side by side, the form first. */
-  .layout {
+  .form {
     display: grid;
-    gap: var(--space-6);
-    align-items: start;
+    gap: var(--space-4);
   }
-  .heading {
-    margin: 0;
-    font-size: var(--font-size-title);
-    color: var(--color-on-surface);
+  /* Weight and body fat side by side: the two numbers of a weigh-in read as one line. */
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    align-items: start;
   }
   .hint {
     margin: 0;
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }
-  /* The result of the last action is announced here; the space stays so the form does not jump. */
   .notice {
-    margin: 0;
-    min-height: var(--touch-target);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    color: var(--color-on-surface-variant);
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-  .link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target);
-  }
-  .list {
-    display: grid;
-    gap: var(--space-2);
     margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--space-3);
-    row-gap: var(--space-1);
-    align-items: center;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-s);
-    background: var(--color-surface-container);
-    overflow-wrap: anywhere;
-  }
-  .main {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-3);
-  }
-  .day {
+    font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
-    min-width: 6rem;
-  }
-  /* Correct and delete sit beside the reading, stacked, instead of adding a row to every item. */
-  .rowActions {
-    display: grid;
-    grid-column: 2;
-    grid-row: 1 / span 4;
-    justify-items: stretch;
-  }
-  .item > :not(.rowActions) {
-    grid-column: 1;
-  }
-  .weight {
-    font-size: var(--font-size-title);
-    font-variant-numeric: tabular-nums;
-  }
-  .meta {
-    margin: 0;
-    font-size: var(--font-size-label);
-    color: var(--color-on-surface-variant);
-  }
-
-  @media (min-width: 1100px) {
-    .layout {
-      grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
-    }
   }
 }

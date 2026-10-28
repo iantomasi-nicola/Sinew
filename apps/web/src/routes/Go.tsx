@@ -1,15 +1,17 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router";
-import { Field } from "@sinew/ui";
+import { Field, PageHeader } from "@sinew/ui";
 import { PALETTE_IDS } from "@sinew/tokens/palettes";
 import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
 import { GO_MESSAGES } from "./go-messages";
 import { LOCALES, type MessageKey } from "../i18n/messages";
-import { NAV_ITEMS } from "../shell/AppShell";
+import { DESTINATIONS, type Page } from "../shell/destinations";
 import { usePalette } from "../theme/PaletteProvider";
 import styles from "./Go.module.css";
-import page from "./Page.module.css";
+
+/** Every screen of the map; the profile and the restore screens, reached from inside another one, are added below. */
+const SCREENS: readonly Page[] = DESTINATIONS.flatMap((d): readonly Page[] => (d.pages.length === 0 ? [{ to: d.to, label: d.label }] : d.pages));
 
 interface Command {
   readonly id: string;
@@ -28,12 +30,12 @@ export function Go() {
   const [active, setActive] = useState(0);
 
   const commands = useMemo<readonly Command[]>(() => {
-    const screens: Command[] = NAV_ITEMS.filter((item) => item.to !== "/go").map((item) => ({
-      id: `screen:${item.to}`,
-      group: "go.screens",
-      label: t(item.label),
-      run: () => void navigate(item.to, { replace: true }),
-    }));
+    const screen = (to: string, label: string): Command => ({ id: `screen:${to}`, group: "go.screens", label, run: () => void navigate(to, { replace: true }) });
+    const screens: Command[] = [
+      ...SCREENS.map((s) => screen(s.to, t(s.label))),
+      screen("/energy/profile", tg("go.profile")),
+      screen("/settings/restore", tg("go.restore")),
+    ];
     const palettes: Command[] = PALETTE_IDS.map((id) => ({
       id: `palette:${id}`,
       group: "go.actions",
@@ -53,7 +55,7 @@ export function Go() {
       },
     }));
     return [...screens, ...palettes, ...languages];
-  }, [t, navigate, setPalette, setLocale]);
+  }, [t, tg, navigate, setPalette, setLocale]);
 
   const needle = query.trim().toLowerCase();
   const shown = commands.filter((c) => c.label.toLowerCase().includes(needle));
@@ -76,8 +78,8 @@ export function Go() {
   }
 
   return (
-    <div onKeyDown={onKeyDown}>
-      <h1 className={page["title"]}>{tg("go.title")}</h1>
+    <div className={styles["screen"]} onKeyDown={onKeyDown}>
+      <PageHeader title={tg("go.title")} />
       <Field
         label={tg("go.placeholder")}
         hint={tg("go.hint")}
@@ -94,7 +96,7 @@ export function Go() {
         }}
       />
       {shown.length === 0 ? (
-        <p className={page["lead"]}>{tg("go.empty")}</p>
+        <p className={styles["empty"]}>{tg("go.empty")}</p>
       ) : (
         <ul id="go-list" role="listbox" className={styles["list"]}>
           {shown.map((c, i) => (

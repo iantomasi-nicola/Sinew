@@ -1,0 +1,32 @@
+@layer components {
+  .split {
+    display: grid;
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .aside,
+  .main {
+    display: grid;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+  @media (min-width: 68.75rem) {
+    .split {
+      grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+      grid-template-areas: "main aside";
+      gap: var(--space-6);
+    }
+    .start {
+      grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr);
+      grid-template-areas: "aside main";
+    }
+    .aside {
+      grid-area: aside;
+      position: sticky;
+      inset-block-start: calc(var(--layout-topbar) + var(--space-2));
+    }
+    .main {
+      grid-area: main;
+    }
+  }
+}

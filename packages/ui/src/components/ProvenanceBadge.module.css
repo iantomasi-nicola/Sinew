@@ -1,14 +1,13 @@
 @layer components {
+  /* A quiet annotation next to a figure: glyph and word in the secondary tone, no box. */
   .badge {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-s);
-    background: var(--color-surface-container-high);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: 0;
     color: var(--color-on-surface-variant);
-    font-size: var(--font-size-label);
-    line-height: 1.5rem;
     white-space: nowrap;
   }
 }

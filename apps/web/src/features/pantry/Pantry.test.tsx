@@ -92,7 +92,7 @@ describe("Pantry", () => {
     expect((await ledger(test)).filter((m) => m.data["kind"] === "correction-remove")[0]?.data["quantity"]).toEqual({ amount: 190, unit: "g" });
 
     // Waste cannot exceed what is at home.
-    await userEvent.click(screen.getByRole("button", { name: "Spreco" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Spreco" }));
     await userEvent.type(screen.getByLabelText("Quantità"), "100");
     await userEvent.click(screen.getByRole("button", { name: "Salva" }));
     expect(await screen.findByText("Non puoi buttare più di quello che hai in casa.")).toBeTruthy();
@@ -109,7 +109,7 @@ describe("Pantry", () => {
     await open(`/pantry/${ID.pasta}`, test);
     await screen.findByRole("heading", { level: 1, name: "Pasta di prova" });
     // I bought 2 packs outside the list: 2 x 500 g on top of the 100 g at home.
-    await userEvent.click(screen.getByRole("button", { name: "Ho comprato" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Ho comprato" }));
     await userEvent.type(screen.getByLabelText("Quantità"), "2");
     await userEvent.selectOptions(screen.getByLabelText("Unità"), "pack");
     await userEvent.click(screen.getByRole("button", { name: "Salva" }));
@@ -153,6 +153,8 @@ describe("Pantry", () => {
     await seed(test);
     await open(`/pantry/${uuid(999)}`, test);
     expect(await screen.findByRole("heading", { level: 1, name: "Alimento non trovato" })).toBeTruthy();
-    expect(within(document.body).getByRole("link", { name: "Dispensa" })).toBeTruthy();
+    // The way back is the up link in the page header, above the title.
+    const header = screen.getByRole("heading", { level: 1 }).closest("header");
+    expect(within(header as HTMLElement).getByRole("link", { name: "Dispensa" }).getAttribute("href")).toBe("/pantry");
   });
 });

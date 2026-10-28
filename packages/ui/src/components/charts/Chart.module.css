@@ -17,7 +17,7 @@
   }
   .grid {
     stroke: var(--color-outline-variant);
-    stroke-width: 1;
+    stroke-width: 0.5;
   }
   .baseline {
     stroke: var(--color-outline);
@@ -26,12 +26,13 @@
   .tick {
     fill: var(--color-on-surface-variant);
     font-family: var(--font-sans);
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-eyebrow);
+    font-variant-numeric: tabular-nums;
   }
   .line {
     fill: none;
     stroke: currentColor;
-    stroke-width: 2;
+    stroke-width: 1.75;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
@@ -44,16 +45,16 @@
   .missing {
     fill: var(--color-on-surface-variant);
     font-family: var(--font-sans);
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-eyebrow);
   }
   .s0 {
     color: var(--color-primary);
   }
   .s1 {
-    color: var(--color-tertiary);
+    color: var(--color-on-surface-variant);
   }
   .s2 {
-    color: var(--color-on-surface);
+    color: var(--color-tertiary);
   }
   .s3 {
     color: var(--color-secondary);
@@ -94,7 +95,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }
   .legendItem {

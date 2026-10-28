@@ -1,5 +1,5 @@
+import { Disclosure } from "@sinew/ui";
 import { NUTRIENT_KEYS, type Food, type NutrientKey, type NutrientTotal } from "@sinew/domain";
-import { Disclosure } from "../../../components/Disclosure";
 import { useCatalog } from "../../../i18n/catalog";
 import styles from "../Foods.module.css";
 import { formatAmount, formatMoney } from "../lib/numbers";

@@ -33,12 +33,12 @@ describe("Recipes list", () => {
     await seedRecipe(test, "Solo mistero", 1, [{ foodId: mistero.id, quantity: quantity(100, "g") }], 701);
     await seedRecipe(test, "Con mistero", 1, [{ foodId: PASTA.id, quantity: quantity(100, "g") }, { foodId: mistero.id, quantity: quantity(100, "g") }], 702);
     await openAt("/recipes", test);
-    expect((await screen.findByRole("link", { name: /Pasta all'olio/ })).textContent).toContain("Porzioni: 2 · ingredienti: 2");
+    expect((await screen.findByRole("link", { name: /Pasta all'olio/ })).closest("li")?.textContent).toContain("Porzioni: 2 · ingredienti: 2");
     // (200 x 350 + 10 x 884) / 100 / 2 = 394.2
-    expect(screen.getByRole("link", { name: /Pasta all'olio/ }).textContent).toContain("394 kcal");
-    expect(screen.getByRole("link", { name: /Pasta all'olio/ }).textContent).not.toContain("≥");
-    expect(screen.getByRole("link", { name: /Solo mistero/ }).textContent).toContain("n.d.");
-    expect(screen.getByRole("link", { name: /Con mistero/ }).textContent).toContain("≥ 350 kcal");
+    expect(screen.getByRole("link", { name: /Pasta all'olio/ }).closest("li")?.textContent).toContain("394 kcal");
+    expect(screen.getByRole("link", { name: /Pasta all'olio/ }).closest("li")?.textContent).not.toContain("≥");
+    expect(screen.getByRole("link", { name: /Solo mistero/ }).closest("li")?.textContent).toContain("n.d.");
+    expect(screen.getByRole("link", { name: /Con mistero/ }).closest("li")?.textContent).toContain("≥ 350 kcal");
   });
 
   it("sets aside a recipe it cannot read and still lists the others", async () => {
@@ -91,7 +91,7 @@ describe("Recipe editor", () => {
     const records = await test.runtime.data.store.list("recipes");
     expect(records).toHaveLength(1);
     expect(records[0]?.data).toMatchObject({ name: "Pasta all'olio", servings: 2, ingredients: [{ foodId: PASTA.id, quantity: { amount: 0.2, unit: "kg" } }, { foodId: OLIO.id, quantity: { amount: 10, unit: "g" } }] });
-    expect((await screen.findByRole("link", { name: /Pasta all'olio/ })).textContent).toContain("394 kcal");
+    expect((await screen.findByRole("link", { name: /Pasta all'olio/ })).closest("li")?.textContent).toContain("394 kcal");
   });
 
   it("shows the totals of the whole recipe with the same figures, behind a section that starts closed", async () => {

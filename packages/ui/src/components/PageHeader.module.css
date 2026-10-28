@@ -1,0 +1,39 @@
+@layer components {
+  .header {
+    display: grid;
+    gap: var(--space-1);
+    padding-block: var(--space-2) var(--space-1);
+  }
+  /* The up link is a quiet text link with a chevron; the title stays the first thing the eye lands on. */
+  .back {
+    display: flex;
+    margin-inline-start: calc(var(--space-3) * -1);
+  }
+  .row {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-3);
+  }
+  .text {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+  .title {
+    margin: 0;
+    font-size: var(--font-size-headline);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-on-surface);
+    overflow-wrap: anywhere;
+  }
+  .subtitle {
+    margin: var(--space-1) 0 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-snug);
+    color: var(--color-on-surface-variant);
+  }
+  .action {
+    flex: none;
+  }
+}

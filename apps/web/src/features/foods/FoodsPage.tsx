@@ -1,14 +1,14 @@
 import type { Food } from "@sinew/domain";
-import { Chip, EmptyState, Field } from "@sinew/ui";
+import { buttonClassName, Disclosure, EmptyState, Field, List, ListItem, PageHeader, SegmentedControl } from "@sinew/ui";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
 import { useCollection } from "../../data/useCollection";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
-import { CollectionGate, SectionNav } from "./components/controls";
+import { Chevron } from "../../components/Chevron";
+import { CollectionGate } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
 import { nutritionLine, pluralOf } from "./lib/numbers";
@@ -20,15 +20,20 @@ export function FoodsPage() {
   const t = useCatalog(FOODS_MESSAGES);
   return (
     <>
-      <h1 className={styles["title"]}>{t("foods.title")}</h1>
-      <SectionNav />
+      <PageHeader
+        title={t("foods.title")}
+        action={
+          <Link to="/foods/new" className={buttonClassName("filled")}>
+            {t("foods.new")}
+          </Link>
+        }
+      />
       <WithRuntime>{(runtime) => <FoodsBody runtime={runtime} />}</WithRuntime>
     </>
   );
 }
 
 function FoodsBody({ runtime }: { readonly runtime: AppRuntime }) {
-  const t = useCatalog(FOODS_MESSAGES);
   const { locale } = useLocale();
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
@@ -48,14 +53,6 @@ function FoodsBody({ runtime }: { readonly runtime: AppRuntime }) {
   return (
     <>
       <FlashBar runtime={runtime} />
-      <div className={styles["row"]}>
-        <Link to="/foods/new" className={styles["linkButton"]}>
-          {t("foods.new")}
-        </Link>
-        <Link to={off} className={`${styles["linkButton"]} ${styles["linkTonal"]}`}>
-          {t("foods.searchOff")}
-        </Link>
-      </div>
       <CollectionGate state={state}>
         {(records) => {
           const loaded = readFoods(records);
@@ -93,8 +90,8 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
         <EmptyState
           title={t("foods.emptyTitle")}
           action={
-            <Link to="/foods/new" className={styles["linkButton"]}>
-              {t("foods.new")}
+            <Link to={off} className={buttonClassName("tonal")}>
+              {t("foods.searchOff")}
             </Link>
           }
         >
@@ -107,33 +104,39 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
   return (
     <>
       {warning}
-      <Field
-        label={t("foods.search")}
-        type="search"
-        name="q"
-        autoComplete="off"
-        enterKeyHint="search"
-        value={query}
-        onChange={(event) => onQuery(event.target.value)}
-      />
+      <div className={styles["searchRow"]}>
+        <Field
+          label={t("foods.search")}
+          type="search"
+          name="q"
+          autoComplete="off"
+          enterKeyHint="search"
+          value={query}
+          onChange={(event) => onQuery(event.target.value)}
+        />
+        <Link to={off} className={buttonClassName("tonal")}>
+          {t("foods.searchOff")}
+        </Link>
+      </div>
       <div className={styles["spread"]}>
         <p className={styles["lead"]} role="status">
           {t(`foods.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}
         </p>
-        <div className={styles["row"]} role="group" aria-label={t("foods.sort")}>
-          <Chip selected={sort === "name"} onToggle={() => onSort("name")}>
-            {t("foods.sortName")}
-          </Chip>
-          <Chip selected={sort === "recent"} onToggle={() => onSort("recent")}>
-            {t("foods.sortRecent")}
-          </Chip>
-        </div>
+        <SegmentedControl
+          label={t("foods.sort")}
+          value={sort}
+          options={[
+            { value: "name", label: t("foods.sortName") },
+            { value: "recent", label: t("foods.sortRecent") },
+          ]}
+          onChange={onSort}
+        />
       </div>
       {shown.length === 0 ? (
         <EmptyState
           title={t("foods.noMatchTitle")}
           action={
-            <Link to={off} className={`${styles["linkButton"]} ${styles["linkTonal"]}`}>
+            <Link to={off} className={buttonClassName("tonal")}>
               {t("foods.searchOff")}
             </Link>
           }
@@ -141,13 +144,11 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
           {t("foods.noMatchBody")}
         </EmptyState>
       ) : (
-        <ul className={styles["list"]}>
+        <List>
           {shown.map((food) => (
-            <li key={food.id}>
-              <FoodRow food={food} locale={locale} />
-            </li>
+            <FoodRow key={food.id} food={food} locale={locale} />
           ))}
-        </ul>
+        </List>
       )}
     </>
   );
@@ -156,15 +157,16 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
 function FoodRow({ food, locale }: { readonly food: Food; readonly locale: string }) {
   const t = useCatalog(FOODS_MESSAGES);
   return (
-    <Link to={`/foods/${food.id}`} className={styles["item"]}>
-      <span className={styles["itemName"]}>
-        {food.name}
-        {food.brand !== null && <span className={styles["lead"]}> · {food.brand}</span>}
-      </span>
-      <span className={styles["itemMeta"]}>{nutritionLine(food.per100, locale, "?")}</span>
-      <span className={styles["itemSide"]}>
-        {food.confirmed ? (food.basis === "ml" ? t("basis.ml") : null) : <span className={styles["tag"]}>{t("foods.unverified")}</span>}
-      </span>
-    </Link>
+    <ListItem
+      title={<Link to={`/foods/${food.id}`}>{food.name}</Link>}
+      description={
+        <>
+          {food.brand !== null && <span>{food.brand}</span>}
+          <span className={styles["numbers"]}>{nutritionLine(food.per100, locale, "?")}</span>
+        </>
+      }
+      {...(food.confirmed ? (food.basis === "ml" ? { valueNote: t("basis.ml") } : {}) : { valueNote: <span className={styles["tag"]}>{t("foods.unverified")}</span> })}
+      action={<Chevron />}
+    />
   );
 }

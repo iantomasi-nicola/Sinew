@@ -1,15 +1,14 @@
 import type { RouteObject } from "react-router";
 import { foodsRoutes } from "./features/foods/routes";
 import { AppShell } from "./shell/AppShell";
-import { NotFound } from "./routes/NotFound";
-import { Today } from "./routes/Today";
 
-/** Screens other than Today load on demand, so the initial bundle stays small. Every screen is a route with its own URL; the browser's Back button is the only history. */
+/** Every screen loads on demand, so the initial bundle is the shell alone. Every screen is a route with its own URL; the browser's Back button is the only history. */
 export const routes: RouteObject[] = [
   {
     element: <AppShell />,
     children: [
-      { path: "/", element: <Today /> },
+      { path: "/", lazy: async () => ({ Component: (await import("./routes/Today")).Today }) },
+      { path: "/more", lazy: async () => ({ Component: (await import("./routes/More")).More }) },
       { path: "/style", lazy: async () => ({ Component: (await import("./routes/StyleGuide")).StyleGuide }) },
       { path: "/go", lazy: async () => ({ Component: (await import("./routes/Go")).Go }) },
       { path: "/settings", lazy: async () => ({ Component: (await import("./routes/Settings")).Settings }) },
@@ -24,7 +23,7 @@ export const routes: RouteObject[] = [
       { path: "/energy", lazy: async () => ({ Component: (await import("./features/progress/Energy")).Energy }) },
       { path: "/energy/profile", lazy: async () => ({ Component: (await import("./features/progress/Profile")).Profile }) },
       ...foodsRoutes,
-      { path: "*", element: <NotFound /> },
+      { path: "*", lazy: async () => ({ Component: (await import("./routes/NotFound")).NotFound }) },
     ],
   },
 ];

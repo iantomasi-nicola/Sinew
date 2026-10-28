@@ -1,6 +1,7 @@
-import { EmptyState, ErrorState, Field, Skeleton } from "@sinew/ui";
+import { EmptyState, ErrorState, Field, List, ListItem, PageHeader, Skeleton, Split } from "@sinew/ui";
 import { useState } from "react";
 import { Link } from "react-router";
+import { Chevron } from "../../components/Chevron";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
@@ -36,52 +37,62 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
     .filter((s) => (text === "" ? hasStory(s) : `${s.food.name} ${s.food.brand ?? ""}`.toLocaleLowerCase().includes(text)))
     .sort((a, b) => a.food.name.localeCompare(b.food.name));
 
+  const list =
+    kitchen.states.length === 0 ? (
+      <EmptyState title={t("pantry.noFoods")}>{t("pantry.noFoodsBody")}</EmptyState>
+    ) : shown.length === 0 ? (
+      text === "" ? (
+        <EmptyState title={t("pantry.empty")}>{t("pantry.emptyBody")}</EmptyState>
+      ) : (
+        <p className={styles["note"]}>{fill(t("pantry.noMatch"), { text: search.trim() })}</p>
+      )
+    ) : (
+      <List>
+        {shown.map((s) => (
+          <ListItem
+            key={s.food.id}
+            title={<Link to={`/pantry/${s.food.id}`}>{s.food.name}</Link>}
+            description={
+              <>
+                {s.food.brand !== null && <span>{s.food.brand}</span>}
+                {s.reserved !== null && s.reserved.amount > 0 && (
+                  <span>
+                    {t("pantry.reserved")}: {format.quantity(s.reserved)}
+                  </span>
+                )}
+                {s.toBuy !== null && s.toBuy.amount > 0 && (
+                  <span>
+                    {t("pantry.toBuy")}: {format.quantity(s.toBuy)}
+                  </span>
+                )}
+                {s.unaccounted.amount > 0 && (
+                  <span className={styles["warn"]}>
+                    {t("pantry.unaccounted")}: {format.quantity(s.unaccounted)}
+                  </span>
+                )}
+              </>
+            }
+            value={format.quantity(s.available)}
+            action={<Chevron />}
+          />
+        ))}
+      </List>
+    );
+
   return (
     <>
-      <h1 className={styles["title"]}>{t("pantry.title")}</h1>
-      <p className={styles["lead"]}>{fill(t("pantry.lead"), { days: String(DEFAULT_DAYS) })}</p>
-      <Field label={t("pantry.search")} hint={t("pantry.searchHint")} type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
-      {kitchen.states.length === 0 ? (
-        <EmptyState title={t("pantry.noFoods")}>{t("pantry.noFoodsBody")}</EmptyState>
-      ) : shown.length === 0 ? (
-        text === "" ? (
-          <EmptyState title={t("pantry.empty")}>{t("pantry.emptyBody")}</EmptyState>
-        ) : (
-          <p className={styles["lead"]}>{fill(t("pantry.noMatch"), { text: search.trim() })}</p>
-        )
-      ) : (
-        <ul className={styles["list"]}>
-          {shown.map((s) => (
-            <li key={s.food.id}>
-              <Link className={styles["row"]} to={`/pantry/${s.food.id}`}>
-                <span className={styles["name"]}>
-                  {s.food.name}
-                  {s.food.brand !== null && <span className={styles["brand"]}>{s.food.brand}</span>}
-                </span>
-                <span className={styles["stock"]}>{format.quantity(s.available)}</span>
-                <span className={styles["detail"]}>
-                  {s.reserved !== null && s.reserved.amount > 0 && (
-                    <span>
-                      {t("pantry.reserved")}: {format.quantity(s.reserved)}
-                    </span>
-                  )}
-                  {s.toBuy !== null && s.toBuy.amount > 0 && (
-                    <span>
-                      {t("pantry.toBuy")}: {format.quantity(s.toBuy)}
-                    </span>
-                  )}
-                  {s.unaccounted.amount > 0 && (
-                    <span className={styles["warn"]}>
-                      {t("pantry.unaccounted")}: {format.quantity(s.unaccounted)}
-                    </span>
-                  )}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Problems problems={kitchen.problems} foods={kitchen.foods} />
+      <PageHeader title={t("pantry.title")} subtitle={fill(t("pantry.lead"), { days: String(DEFAULT_DAYS) })} />
+      <Split
+        asideStart
+        aside={
+          <>
+            <Field label={t("pantry.search")} hint={t("pantry.searchHint")} type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <Problems problems={kitchen.problems} foods={kitchen.foods} />
+          </>
+        }
+      >
+        {list}
+      </Split>
     </>
   );
 }

@@ -1,14 +1,14 @@
 import { recipeNutrients, normalizeName, type Food, type Recipe } from "@sinew/domain";
-import { EmptyState, Field } from "@sinew/ui";
+import { buttonClassName, Disclosure, EmptyState, Field, List, ListItem, PageHeader } from "@sinew/ui";
 import { useState } from "react";
 import { Link } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
-import { CollectionGate, SectionNav } from "./components/controls";
+import { Chevron } from "../../components/Chevron";
+import { CollectionGate } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
 import { formatAmount, pluralOf } from "./lib/numbers";
@@ -19,26 +19,26 @@ export function RecipesPage() {
   const t = useCatalog(FOODS_MESSAGES);
   return (
     <>
-      <h1 className={styles["title"]}>{t("recipes.title")}</h1>
-      <SectionNav />
+      <PageHeader
+        title={t("recipes.title")}
+        action={
+          <Link to="/recipes/new" className={buttonClassName("filled")}>
+            {t("recipes.new")}
+          </Link>
+        }
+      />
       <WithRuntime>{(runtime) => <RecipesBody runtime={runtime} />}</WithRuntime>
     </>
   );
 }
 
 function RecipesBody({ runtime }: { readonly runtime: AppRuntime }) {
-  const t = useCatalog(FOODS_MESSAGES);
   const { locale } = useLocale();
   const recipesState = useCollection(runtime, "recipes");
   const foodsState = useCollection(runtime, "foods");
   return (
     <>
       <FlashBar runtime={runtime} />
-      <div className={styles["row"]}>
-        <Link to="/recipes/new" className={styles["linkButton"]}>
-          {t("recipes.new")}
-        </Link>
-      </div>
       <CollectionGate state={together(recipesState, foodsState)}>
         {() => {
           const recipes = readRecipes(recipesState.status === "ready" ? recipesState.records : []);
@@ -79,14 +79,7 @@ function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recip
     return (
       <>
         {warning}
-        <EmptyState
-          title={t("recipes.emptyTitle")}
-          action={
-            <Link to="/recipes/new" className={styles["linkButton"]}>
-              {t("recipes.new")}
-            </Link>
-          }
-        >
+        <EmptyState title={t("recipes.emptyTitle")}>
           {t("recipes.emptyBody")}
         </EmptyState>
       </>
@@ -102,19 +95,17 @@ function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recip
       {shown.length === 0 ? (
         <EmptyState title={t("foods.noMatchTitle")}>{t("recipes.noMatchBody")}</EmptyState>
       ) : (
-        <ul className={styles["list"]}>
+        <List>
           {shown.map((recipe) => (
-            <li key={recipe.id}>
-              <Link to={`/recipes/${recipe.id}`} className={styles["item"]}>
-                <span className={styles["itemName"]}>{recipe.name}</span>
-                <span className={styles["itemMeta"]}>
-                  {t("recipes.meta").replace("{servings}", String(recipe.servings)).replace("{ingredients}", String(recipe.ingredients.length))}
-                </span>
-                <span className={styles["itemSide"]}>{kcalPerServing(recipe, foods, locale, t("totals.unavailable"))}</span>
-              </Link>
-            </li>
+            <ListItem
+              key={recipe.id}
+              title={<Link to={`/recipes/${recipe.id}`}>{recipe.name}</Link>}
+              description={t("recipes.meta").replace("{servings}", String(recipe.servings)).replace("{ingredients}", String(recipe.ingredients.length))}
+              value={kcalPerServing(recipe, foods, locale, t("totals.unavailable"))}
+              action={<Chevron />}
+            />
           ))}
-        </ul>
+        </List>
       )}
     </>
   );

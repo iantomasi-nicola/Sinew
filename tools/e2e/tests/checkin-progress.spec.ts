@@ -44,7 +44,8 @@ async function recordAll(page: Page): Promise<void> {
   for (const [offset, weight] of SERIES) await record(page, offset, weight);
 }
 
-const historyRows = (page: Page) => page.locator("section[aria-labelledby='checkin-history'] > ul > li");
+/** The recent weigh-ins: the rows of the first list in the «previous weigh-ins» section (older ones fold into a closed section). */
+const historyRows = (page: Page) => page.getByRole("region", { name: "Pesate precedenti" }).getByRole("list").first().locator(":scope > li");
 
 async function noSidewaysScroll(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
@@ -104,7 +105,7 @@ test("weigh-ins typed one by one persist after a reload and the trend is the han
   await expect(tableRows.last().locator("td")).toHaveText(["72,2", "72,2"]);
   await shot(page, "progress-daily", info);
 
-  await weight.getByRole("button", { name: "Settimana", exact: true }).click();
+  await weight.getByRole("radio", { name: "Settimana", exact: true }).click();
   await expect(weight.getByRole("table", { name: /Variazione del peso settimana per settimana/ }).locator("tbody tr").last().locator("td")).toHaveText("−0,6");
   await shot(page, "progress-weekly", info);
 
@@ -166,7 +167,7 @@ test("energy: the profile gives the resting energy, the observed need waits for 
   await expect(page).toHaveURL("/energy/profile");
 
   const born = day(0).replace(/^\d{4}/, String(Number(day(0).slice(0, 4)) - 30));
-  await page.getByRole("button", { name: "Maschio", exact: true }).click();
+  await page.getByRole("radio", { name: "Maschio", exact: true }).click();
   await page.getByLabel("Data di nascita").fill(born.endsWith("-02-29") ? born.replace("-29", "-28") : born);
   await page.getByLabel("Altezza (cm)").fill("178");
   await page.getByLabel(/Obiettivo: kcal/).fill("-300");

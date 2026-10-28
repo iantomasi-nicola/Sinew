@@ -1,15 +1,12 @@
 import { putRecord, removeRecord, weighInToData } from "@sinew/data";
 import { createWeighIn, isIsoDate, type IsoDate, type WeighInSource } from "@sinew/domain";
-import { Button, Card, ErrorState, Field, ProvenanceBadge, Skeleton } from "@sinew/ui";
+import { ActionBar, Button, Card, Disclosure, ErrorState, Field, List, ListItem, PageHeader, ProvenanceBadge, Section, Skeleton, Snackbar, Split } from "@sinew/ui";
 import { useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
-import page from "../../routes/Page.module.css";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { NOTE_MAX, valuesFor, validate, WEIGHT_MAX_KG, WEIGHT_MIN_KG, type FieldError, type FormValues } from "./form";
 import { fill, formatDay, formatNumber, todayIso } from "./format";
@@ -29,7 +26,7 @@ export function Checkin() {
   const t = useCatalog(CHECKIN_MESSAGES);
   return (
     <>
-      <h1 className={page["title"]}>{t("checkin.title")}</h1>
+      <PageHeader title={t("checkin.title")} subtitle={t("checkin.lead")} />
       <WithRuntime>{(runtime) => <CheckinData runtime={runtime} />}</WithRuntime>
     </>
   );
@@ -183,43 +180,43 @@ function CheckinForm({ runtime, rows, rejected }: { readonly runtime: AppRuntime
   const recent = history.slice(0, RECENT);
   const older = history.slice(RECENT);
 
-  return (
-    <div className={styles["layout"]}>
-      <Card>
-        <form
-          ref={formRef}
-          className={page["stack"]}
-          onSubmit={(event) => event.preventDefault()}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !busy) {
-              event.preventDefault();
-              void submit();
-            }
-          }}
-        >
-          {showRestored && (
-            <p className={styles["notice"]} role="status">
-              {t("checkin.draftRestored")}{" "}
-              <Button
-                variant="text"
-                onClick={() => {
-                  setRestored(true);
-                  reset(today, rows);
-                }}
-              >
-                {t("checkin.draftDiscard")}
-              </Button>
-            </p>
-          )}
-          <Field
-            label={t("checkin.day")}
-            name="day"
-            type="date"
-            max={today}
-            value={form.values.day}
-            onChange={(event) => changeDay(event.target.value)}
-            {...(errors.day === undefined ? {} : { error: message(errors.day) ?? "" })}
-          />
+  const formCard = (
+    <Card>
+      <form
+        ref={formRef}
+        className={styles["form"]}
+        onSubmit={(event) => event.preventDefault()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !busy) {
+            event.preventDefault();
+            void submit();
+          }
+        }}
+      >
+        {showRestored && (
+          <p className={styles["notice"]} role="status">
+            {t("checkin.draftRestored")}{" "}
+            <Button
+              variant="text"
+              onClick={() => {
+                setRestored(true);
+                reset(today, rows);
+              }}
+            >
+              {t("checkin.draftDiscard")}
+            </Button>
+          </p>
+        )}
+        <Field
+          label={t("checkin.day")}
+          name="day"
+          type="date"
+          max={today}
+          value={form.values.day}
+          onChange={(event) => changeDay(event.target.value)}
+          {...(errors.day === undefined ? {} : { error: message(errors.day) ?? "" })}
+        />
+        <div className={styles["pair"]}>
           <Field
             label={t("checkin.weight")}
             name="weight"
@@ -229,8 +226,6 @@ function CheckinForm({ runtime, rows, rejected }: { readonly runtime: AppRuntime
             onChange={(event) => edit({ weight: event.target.value })}
             {...(errors.weight !== undefined ? { error: message(errors.weight) ?? "" } : form.prefilled ? { hint: t("checkin.prefilled") } : {})}
           />
-          {target !== undefined && form.touched && <p className={styles["hint"]}>{t("checkin.existsHint")}</p>}
-          {intervalsOnly && <p className={styles["hint"]}>{t("checkin.intervalsHint")}</p>}
           <Field
             label={t("checkin.bodyFat")}
             name="bodyFat"
@@ -240,60 +235,74 @@ function CheckinForm({ runtime, rows, rejected }: { readonly runtime: AppRuntime
             onChange={(event) => edit({ bodyFat: event.target.value })}
             {...(errors.bodyFat !== undefined ? { error: message(errors.bodyFat) ?? "" } : { hint: t("checkin.bodyFatHint") })}
           />
-          <Field
-            label={t("checkin.note")}
-            name="note"
-            autoComplete="off"
-            value={form.values.note}
-            onChange={(event) => edit({ note: event.target.value })}
-            {...(errors.note !== undefined ? { error: message(errors.note) ?? "" } : { hint: t("checkin.noteHint") })}
-          />
-          <div className={styles["actions"]}>
+        </div>
+        {target !== undefined && form.touched && <p className={styles["hint"]}>{t("checkin.existsHint")}</p>}
+        {intervalsOnly && <p className={styles["hint"]}>{t("checkin.intervalsHint")}</p>}
+        <Field
+          label={t("checkin.note")}
+          name="note"
+          autoComplete="off"
+          value={form.values.note}
+          onChange={(event) => edit({ note: event.target.value })}
+          {...(errors.note !== undefined ? { error: message(errors.note) ?? "" } : { hint: t("checkin.noteHint") })}
+        />
+        <ActionBar
+          sticky
+          primary={
             <Button busy={busy} onClick={() => void submit()}>
               {target === undefined ? t("checkin.save") : t("checkin.correct")}
             </Button>
-            {target !== undefined && (
-              <Button variant="tonal" busy={busy} onClick={() => void remove(target)}>
-                {t("checkin.delete")}
-              </Button>
-            )}
-          </div>
-          <p className={styles["notice"]} role="status">
-            {notice !== null && t(`checkin.${notice}`)}
-            {notice !== null && notice !== "failed" && undo !== null && (
-              <>
-                {" "}
-                <Button variant="text" busy={busy} onClick={() => void undoLast(undo)}>
-                  {t("checkin.undo")}
-                </Button>
-              </>
-            )}
-          </p>
-          <Link to="/progress" className={styles["link"]}>
-            {t("checkin.toProgress")}
-          </Link>
-        </form>
-      </Card>
+          }
+          {...(target === undefined
+            ? {}
+            : {
+                destructive: (
+                  <Button variant="danger" busy={busy} onClick={() => void remove(target)}>
+                    {t("checkin.delete")}
+                  </Button>
+                ),
+              })}
+        />
+      </form>
+    </Card>
+  );
 
-      <section className={page["stack"]} aria-labelledby="checkin-history">
-        <h2 id="checkin-history" className={styles["heading"]}>
-          {t("checkin.history")}
-        </h2>
-        {rejected > 0 && <p className={page["lead"]}>{fill(t("checkin.rejected"), { count: rejected })}</p>}
-        {history.length === 0 ? (
-          <p className={page["lead"]}>{t("checkin.historyEmpty")}</p>
-        ) : (
-          <>
-            <HistoryList rows={recent} replaced={replaced} locale={locale} busy={busy} onCorrect={correct} onDelete={(row) => void remove(row)} />
-            {older.length > 0 && (
-              <Disclosure title={fill(t("checkin.historyAll"), { count: history.length })}>
-                <HistoryList rows={older} replaced={replaced} locale={locale} busy={busy} onCorrect={correct} onDelete={(row) => void remove(row)} />
-              </Disclosure>
-            )}
-          </>
-        )}
-      </section>
-    </div>
+  return (
+    <>
+      <Split asideStart aside={formCard}>
+        <Section title={t("checkin.history")} meta={history.length > 0 ? String(history.length) : undefined}>
+          {rejected > 0 && <p className={styles["hint"]}>{fill(t("checkin.rejected"), { count: rejected })}</p>}
+          {history.length === 0 ? (
+            <p className={styles["hint"]}>{t("checkin.historyEmpty")}</p>
+          ) : (
+            <>
+              <HistoryList rows={recent} replaced={replaced} locale={locale} busy={busy} onCorrect={correct} />
+              {older.length > 0 && (
+                <Disclosure title={fill(t("checkin.historyAll"), { count: history.length })}>
+                  <HistoryList rows={older} replaced={replaced} locale={locale} busy={busy} onCorrect={correct} />
+                </Disclosure>
+              )}
+            </>
+          )}
+        </Section>
+      </Split>
+      {notice !== null && (
+        <Snackbar
+          error={notice === "failed"}
+          {...(notice !== "failed" && undo !== null
+            ? {
+                action: (
+                  <Button variant="text" busy={busy} onClick={() => void undoLast(undo)}>
+                    {t("checkin.undo")}
+                  </Button>
+                ),
+              }
+            : {})}
+        >
+          {t(`checkin.${notice}`)}
+        </Snackbar>
+      )}
+    </>
   );
 }
 
@@ -303,47 +312,47 @@ function HistoryList({
   locale,
   busy,
   onCorrect,
-  onDelete,
 }: {
   readonly rows: readonly WeighInRow[];
   readonly replaced: ReadonlySet<string>;
   readonly locale: string;
   readonly busy: boolean;
   readonly onCorrect: (row: WeighInRow) => void;
-  readonly onDelete: (row: WeighInRow) => void;
 }) {
   const t = useCatalog(CHECKIN_MESSAGES);
   return (
-    <ul className={styles["list"]}>
+    <List>
       {rows.map((row) => {
         const w = row.weighIn;
         const own = w.source !== "intervals";
         return (
-          <li key={w.id} className={styles["item"]}>
-            <div className={styles["main"]}>
-              <span className={styles["day"]}>{formatDay(w.day, locale)}</span>
-              <strong className={styles["weight"]}>{formatNumber(w.weightKg, locale, 2)} kg</strong>
-              {w.bodyFatPercent !== undefined && <span className={styles["meta"]}>{fill(t("checkin.fat"), { value: formatNumber(w.bodyFatPercent, locale, 1) })}</span>}
-            </div>
-            <div className={styles["main"]}>
-              <span className={styles["meta"]}>{t(`checkin.source.${w.source}`)}</span>
-              <ProvenanceBadge provenance="measured" label={t("checkin.provenance.measured")} />
-            </div>
-            {replaced.has(w.id) && <p className={styles["meta"]}>{t("checkin.replaced")}</p>}
-            {w.note !== undefined && <p className={styles["meta"]}>{w.note}</p>}
-            {own && (
-              <div className={styles["rowActions"]}>
-                <Button variant="text" busy={busy} onClick={() => onCorrect(row)}>
-                  {t("checkin.correct")}
-                </Button>
-                <Button variant="text" busy={busy} onClick={() => onDelete(row)}>
-                  {t("checkin.delete")}
-                </Button>
-              </div>
-            )}
-          </li>
+          <ListItem
+            key={w.id}
+            title={formatDay(w.day, locale)}
+            description={
+              <>
+                <span>
+                  {t(`checkin.source.${w.source}`)}
+                  {w.bodyFatPercent !== undefined && ` · ${fill(t("checkin.fat"), { value: formatNumber(w.bodyFatPercent, locale, 1) })}`}
+                </span>
+                {replaced.has(w.id) && <span>{t("checkin.replaced")}</span>}
+                {w.note !== undefined && <span>{w.note}</span>}
+              </>
+            }
+            value={`${formatNumber(w.weightKg, locale, 2)} kg`}
+            valueNote={<ProvenanceBadge provenance="measured" label={t("checkin.provenance.measured")} />}
+            {...(own
+              ? {
+                  action: (
+                    <Button variant="text" busy={busy} onClick={() => onCorrect(row)}>
+                      {t("checkin.correct")}
+                    </Button>
+                  ),
+                }
+              : {})}
+          />
         );
       })}
-    </ul>
+    </List>
   );
 }

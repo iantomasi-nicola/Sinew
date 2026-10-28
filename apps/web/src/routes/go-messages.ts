@@ -10,6 +10,8 @@ const it = {
   "go.actions": "Azioni",
   "go.setPalette": "Palette",
   "go.setLanguage": "Lingua",
+  "go.profile": "Profilo per l'energia",
+  "go.restore": "Ripristina da un backup",
 } as const;
 
 export type GoKey = keyof typeof it;
@@ -23,6 +25,8 @@ const en: Record<GoKey, string> = {
   "go.actions": "Actions",
   "go.setPalette": "Palette",
   "go.setLanguage": "Language",
+  "go.profile": "Profile for energy",
+  "go.restore": "Restore from a backup",
 };
 
 export const GO_MESSAGES: Catalog<GoKey> = { it, en };

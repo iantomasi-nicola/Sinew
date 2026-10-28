@@ -1,14 +1,12 @@
 import { exportBackup, readStorageStatus, requestPersistentStorage, type QuarantineEntry, type StorageStatus } from "@sinew/data";
-import { Button, ErrorState } from "@sinew/ui";
+import { ActionBar, Button, Disclosure, ErrorState, Facts, List, ListItem } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
-import { Disclosure } from "../components/Disclosure";
+import { useNavigate } from "react-router";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { useCatalog } from "../i18n/catalog";
 import { DATA_MESSAGES } from "../i18n/data-messages";
 import { useLocale } from "../i18n/LocaleProvider";
-import styles from "./Account.module.css";
 import page from "./Page.module.css";
 
 /** Hands a text to the browser as a file the person saves. */
@@ -38,6 +36,7 @@ export function SettingsData() {
 function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(DATA_MESSAGES);
   const { locale } = useLocale();
+  const navigate = useNavigate();
   const [records, setRecords] = useState<number | null>(null);
   const [status, setStatus] = useState<StorageStatus | null>(null);
   const [denied, setDenied] = useState(false);
@@ -81,57 +80,50 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
   return (
     <>
       {!runtime.durable && <ErrorState title={t("data.memoryTitle")}>{t("data.memoryBody")}</ErrorState>}
-      <dl className={styles["facts"]}>
-        <dt>{t("data.records")}</dt>
-        <dd>{records ?? "…"}</dd>
-        {status !== null && status.usageBytes !== null && status.quotaBytes !== null && (
-          <>
-            <dt>{t("data.usage")}</dt>
-            <dd>
-              {megabytes(status.usageBytes, locale)} / {megabytes(status.quotaBytes, locale)}
-            </dd>
-          </>
-        )}
-      </dl>
-      <div>
-        <p className={styles["small"]}>{t("data.storage")}</p>
-        <p className={page["lead"]}>{t(storageText)}</p>
-      </div>
-      {status?.persistent === false && (
-        <div className={styles["row"]}>
-          <Button variant="tonal" onClick={() => void protect()}>
-            {t("data.protect")}
-          </Button>
-        </div>
-      )}
+      <Facts
+        items={[
+          { label: t("data.records"), value: records ?? "…" },
+          ...(status !== null && status.usageBytes !== null && status.quotaBytes !== null
+            ? [{ label: t("data.usage"), value: `${megabytes(status.usageBytes, locale)} / ${megabytes(status.quotaBytes, locale)}` }]
+            : []),
+          { label: t("data.storage"), value: t(storageText) },
+        ]}
+      />
       {denied && <p className={page["lead"]}>{t("data.protectDenied")}</p>}
-      <div className={styles["row"]}>
-        <Button busy={exporting} onClick={() => void save()}>
-          {exporting ? t("data.exportBusy") : t("data.export")}
-        </Button>
-        <Link to="/settings/restore" className={styles["link"]}>
-          {t("data.import")}
-        </Link>
-      </div>
+      <ActionBar
+        primary={
+          <Button busy={exporting} onClick={() => void save()}>
+            {exporting ? t("data.exportBusy") : t("data.export")}
+          </Button>
+        }
+        secondary={
+          <>
+            {status?.persistent === false && (
+              <Button variant="tonal" onClick={() => void protect()}>
+                {t("data.protect")}
+              </Button>
+            )}
+            <Button variant="tonal" onClick={() => void navigate("/settings/restore")}>
+              {t("data.import")}
+            </Button>
+          </>
+        }
+      />
       <p className={page["lead"]} role="status">
         {exportResult === "done" ? t("data.exported") : exportResult === "failed" ? t("data.exportFailed") : t("data.exportHint")}
       </p>
-      <Link to="/account" className={styles["link"]}>
-        {t("account.title")}
-      </Link>
       {quarantine.length > 0 && (
         <Disclosure title={`${t("data.quarantine")} (${quarantine.length})`}>
           <p className={page["lead"]}>{t("data.quarantineBody")}</p>
-          <ul className={styles["list"]}>
+          <List>
             {quarantine.slice(0, 50).map((entry) => (
-              <li key={entry.id} className={styles["item"]}>
-                <span>
-                  {entry.code === "invalid-record" ? t("data.quarantineRow") : t("data.quarantineFile")} · {entry.source === "remote" ? t("data.quarantineCloud") : t("data.quarantineBackup")}
-                </span>
-                <span className={styles["small"]}>{entry.reason}</span>
-              </li>
+              <ListItem
+                key={entry.id}
+                title={`${entry.code === "invalid-record" ? t("data.quarantineRow") : t("data.quarantineFile")} · ${entry.source === "remote" ? t("data.quarantineCloud") : t("data.quarantineBackup")}`}
+                description={entry.reason}
+              />
             ))}
-          </ul>
+          </List>
         </Disclosure>
       )}
     </>

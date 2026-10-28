@@ -1,10 +1,10 @@
 import type { DataContext } from "@sinew/data";
 import { AISLES, type Aisle, type ExtraItem, type Food, type ShoppingRow, type StockMovement } from "@sinew/domain";
-import { Button, Card, Chip, EmptyState, ErrorState, ProvenanceBadge, Skeleton } from "@sinew/ui";
+import { Button, Card, Disclosure, EmptyState, ErrorState, IconButton, List, ListItem, Metric, PageHeader, ProvenanceBadge, Section, SegmentedControl, Skeleton, Snackbar, Split } from "@sinew/ui";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
 import { WithRuntime } from "../../data/Ready";
+import { Icon } from "../../icons/Icon";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { reversedIds } from "../pantry/kitchen";
@@ -88,137 +88,153 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const boughtToday = boughtTodayOf(data.movements, kitchen);
   const total = kitchen.grandTotal;
 
+  const summary = (
+    <Card>
+      <SegmentedControl
+        label={t("shop.horizon")}
+        value={String(days)}
+        options={HORIZONS.map((h) => ({ value: String(h), label: fill(t("shop.days"), { days: String(h) }) }))}
+        onChange={(value) => setParams(Number(value) === DEFAULT_DAYS ? {} : { days: value }, { replace: true })}
+      />
+      <Metric
+        size="display"
+        label={t("shop.total")}
+        value={total === null ? null : format.money(total.money)}
+        {...(total === null
+          ? { note: t("shop.totalNone") }
+          : {
+              note: (
+                <>
+                  <ProvenanceBadge provenance={total.estimated ? "estimated" : "measured"} label={total.estimated ? t("shop.estimated") : t("shop.measured")} />
+                  {total.missing > 0 && <span>{fill(t("shop.totalPartial"), { count: String(total.missing) })}</span>}
+                </>
+              ),
+            })}
+      />
+    </Card>
+  );
+
   return (
     <>
-      <h1 className={styles["title"]}>{t("shop.title")}</h1>
-      <p className={styles["lead"]}>{t("shop.lead")}</p>
-      <div className={styles["choices"]} role="group" aria-label={t("shop.horizon")}>
-        {HORIZONS.map((h) => (
-          <Chip key={h} selected={days === h} onToggle={() => setParams(h === DEFAULT_DAYS ? {} : { days: String(h) }, { replace: true })}>
-            {fill(t("shop.days"), { days: String(h) })}
-          </Chip>
-        ))}
-      </div>
+      <PageHeader title={t("shop.title")} subtitle={t("shop.lead")} />
+      <Split
+        aside={
+          <>
+            {summary}
+            <Disclosure title={t("shop.add")}>
+              <AddToList ctx={ctx} foods={kitchen.foods} today={kitchen.today} onDone={(text) => say(text)} />
+            </Disclosure>
+          </>
+        }
+      >
+        {kitchen.plannedFoods === 0 && <EmptyState title={t("shop.emptyTitle")}>{fill(t("shop.emptyBody"), { days: String(days) })}</EmptyState>}
+        {kitchen.plannedFoods > 0 && kitchen.list.rows.length === 0 && <p className={styles["note"]}>{t("shop.allCovered")}</p>}
 
-      <Card>
-        <div className={styles["totalRow"]}>
-          <span className={styles["totalLabel"]}>{t("shop.total")}</span>
-          {total === null ? (
-            <span className={styles["note"]}>{t("shop.totalNone")}</span>
-          ) : (
-            <span className={styles["totalValue"]}>
-              {format.money(total.money)} <ProvenanceBadge provenance={total.estimated ? "estimated" : "measured"} label={total.estimated ? t("shop.estimated") : t("shop.measured")} />
-            </span>
-          )}
-        </div>
-        {total !== null && total.missing > 0 && <p className={styles["note"]}>{fill(t("shop.totalPartial"), { count: String(total.missing) })}</p>}
-      </Card>
+        {order.map((aisle) => {
+          const entries = groups.get(aisle);
+          if (entries === undefined) return null;
+          const sorted = [...entries].sort((a, b) => a.food.name.localeCompare(b.food.name));
+          return (
+            <Section key={aisle ?? "none"} title={format.aisle(aisle)} meta={format.number(sorted.length)}>
+              <List label={format.aisle(aisle)}>
+                {sorted.map(({ row, food }) => (
+                  <RowItem key={row.foodId} row={row} food={food} kitchen={kitchen} ctx={ctx} format={format} onBuy={() => void buy(row, food)} onRemoved={() => say(t("shop.removedManual"))} />
+                ))}
+              </List>
+            </Section>
+          );
+        })}
+
+        {kitchen.extras.length > 0 && (
+          <Section title={t("shop.extras")} meta={format.number(kitchen.extras.length)}>
+            <List label={t("shop.extras")}>
+              {[...kitchen.extras]
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((extra) => (
+                  <ListItem
+                    key={extra.id}
+                    title={extra.name}
+                    value={extra.expectedPrice === undefined ? undefined : format.money(extra.expectedPrice)}
+                    {...(extra.expectedPrice === undefined ? { valueNote: t("shop.noPrice") } : {})}
+                    action={<BoughtButton label={fill(t("shop.extraLabel"), { name: extra.name })} onClick={() => void buyExtraItem(extra)} />}
+                  />
+                ))}
+            </List>
+          </Section>
+        )}
+
+        {boughtToday.length > 0 && (
+          <Disclosure title={fill(t("shop.today"), { count: String(boughtToday.length) })}>
+            <List>
+              {boughtToday.map(({ movement, food }) => (
+                <ListItem
+                  key={movement.id}
+                  title={food.name}
+                  value={format.quantity(movement.quantity)}
+                  action={
+                    <Button variant="text" aria-label={fill(t("shop.undoLabel"), { name: food.name })} onClick={() => void undoPurchase(movement.id, food.id, food.name)}>
+                      {t("shop.undo")}
+                    </Button>
+                  }
+                />
+              ))}
+            </List>
+          </Disclosure>
+        )}
+
+        {kitchen.list.coveredByHome.length > 0 && (
+          <Disclosure title={fill(t("shop.covered"), { count: String(kitchen.list.coveredByHome.length) })}>
+            <List>
+              {kitchen.list.coveredByHome.map((covered) => (
+                <ListItem
+                  key={covered.foodId}
+                  title={kitchen.foods.get(covered.foodId)?.name ?? covered.foodId}
+                  description={fill(t("shop.coveredRow"), { needed: format.quantity(covered.needed), covered: format.quantity(covered.covered) })}
+                />
+              ))}
+            </List>
+          </Disclosure>
+        )}
+
+        <Problems problems={kitchen.problems} foods={kitchen.foods} />
+      </Split>
 
       {done !== null && (
-        <div className={done.kind === "text" && done.error === true ? styles["error"] : styles["toast"]} role={done.kind === "text" && done.error === true ? "alert" : "status"}>
-          <span>
-            {done.kind === "purchase" && fill(t("shop.boughtDone"), { name: done.name })}
-            {done.kind === "extra" && fill(t("shop.extraBought"), { name: done.extra.name })}
-            {done.kind === "text" && done.text}
-          </span>
-          {done.kind === "purchase" && (
-            <Button variant="text" onClick={() => void undoPurchase(done.purchaseId, done.foodId, done.name)}>
-              {t("shop.undo")}
-            </Button>
-          )}
-          {done.kind === "extra" && (
-            <Button variant="text" onClick={() => void restoreExtra(done.extra)}>
-              {t("shop.undo")}
-            </Button>
-          )}
-        </div>
-      )}
-
-      {kitchen.plannedFoods === 0 && (
-        <EmptyState title={t("shop.emptyTitle")}>{fill(t("shop.emptyBody"), { days: String(days) })}</EmptyState>
-      )}
-      {kitchen.plannedFoods > 0 && kitchen.list.rows.length === 0 && <p className={styles["lead"]}>{t("shop.allCovered")}</p>}
-
-      {order.map((aisle) => {
-        const entries = groups.get(aisle);
-        if (entries === undefined) return null;
-        const sorted = [...entries].sort((a, b) => a.food.name.localeCompare(b.food.name));
-        return (
-          <section key={aisle ?? "none"} className={styles["group"]} aria-label={format.aisle(aisle)}>
-            <h2 className={styles["groupTitle"]}>{format.aisle(aisle)}</h2>
-            <ul className={styles["list"]}>
-              {sorted.map(({ row, food }) => (
-                <RowItem key={row.foodId} row={row} food={food} kitchen={kitchen} ctx={ctx} format={format} onBuy={() => void buy(row, food)} onRemoved={() => say(t("shop.removedManual"))} />
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-
-      {kitchen.extras.length > 0 && (
-        <section className={styles["group"]} aria-label={t("shop.extras")}>
-          <h2 className={styles["groupTitle"]}>{t("shop.extras")}</h2>
-          <ul className={styles["list"]}>
-            {[...kitchen.extras]
-              .sort((a, b) => a.name.localeCompare(b.name))
-              .map((extra) => (
-                <li key={extra.id} className={styles["item"]}>
-                  <div className={styles["main"]}>
-                    <span className={styles["name"]}>{extra.name}</span>
-                    <span className={styles["why"]}>{extra.expectedPrice === undefined ? t("shop.noPrice") : format.money(extra.expectedPrice)}</span>
-                  </div>
-                  <div className={styles["side"]}>
-                    <Button variant="tonal" aria-label={fill(t("shop.extraLabel"), { name: extra.name })} onClick={() => void buyExtraItem(extra)}>
-                      {t("shop.bought")}
-                    </Button>
-                  </div>
-                </li>
-              ))}
-          </ul>
-        </section>
-      )}
-
-      <Disclosure title={t("shop.add")}>
-        <AddToList ctx={ctx} foods={kitchen.foods} today={kitchen.today} onDone={(text) => say(text)} />
-      </Disclosure>
-
-      {boughtToday.length > 0 && (
-        <Disclosure title={fill(t("shop.today"), { count: String(boughtToday.length) })}>
-          <ul className={styles["list"]}>
-            {boughtToday.map(({ movement, food }) => (
-              <li key={movement.id} className={styles["item"]}>
-                <div className={styles["main"]}>
-                  <span className={styles["name"]}>{food.name}</span>
-                  <span className={styles["why"]}>{format.quantity(movement.quantity)}</span>
-                </div>
-                <div className={styles["side"]}>
-                  <Button variant="text" aria-label={fill(t("shop.undoLabel"), { name: food.name })} onClick={() => void undoPurchase(movement.id, food.id, food.name)}>
+        <Snackbar
+          error={done.kind === "text" && done.error === true}
+          {...(done.kind === "purchase"
+            ? {
+                action: (
+                  <Button variant="text" onClick={() => void undoPurchase(done.purchaseId, done.foodId, done.name)}>
                     {t("shop.undo")}
                   </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Disclosure>
+                ),
+              }
+            : done.kind === "extra"
+              ? {
+                  action: (
+                    <Button variant="text" onClick={() => void restoreExtra(done.extra)}>
+                      {t("shop.undo")}
+                    </Button>
+                  ),
+                }
+              : {})}
+        >
+          {done.kind === "purchase" && fill(t("shop.boughtDone"), { name: done.name })}
+          {done.kind === "extra" && fill(t("shop.extraBought"), { name: done.extra.name })}
+          {done.kind === "text" && done.text}
+        </Snackbar>
       )}
-
-      {kitchen.list.coveredByHome.length > 0 && (
-      <Disclosure title={fill(t("shop.covered"), { count: String(kitchen.list.coveredByHome.length) })}>
-        <ul className={styles["list"]}>
-          {kitchen.list.coveredByHome.map((covered) => (
-            <li key={covered.foodId} className={styles["item"]}>
-              <div className={styles["main"]}>
-                <span className={styles["name"]}>{kitchen.foods.get(covered.foodId)?.name ?? covered.foodId}</span>
-                <span className={styles["why"]}>{fill(t("shop.coveredRow"), { needed: format.quantity(covered.needed), covered: format.quantity(covered.covered) })}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Disclosure>
-      )}
-
-      <Problems problems={kitchen.problems} foods={kitchen.foods} />
     </>
+  );
+}
+
+/** The tick that moves a row into the pantry: a square button, in the same place on every row. */
+function BoughtButton({ label, onClick }: { readonly label: string; readonly onClick: () => void }) {
+  return (
+    <IconButton label={label} variant="tonal" onClick={onClick}>
+      <Icon name="check" />
+    </IconButton>
   );
 }
 
@@ -257,51 +273,48 @@ function RowItem({ row, food, kitchen, ctx, format, onBuy, onRemoved }: RowProps
       : fill(t("shop.packs"), { packs: `${format.number(packs)} ${format.unit("pack", packs)}`, quantity: format.quantity(row.purchase.quantity) });
 
   return (
-    <li className={styles["item"]}>
-      <div className={styles["main"]}>
-        <span className={styles["name"]}>
-          <span>{food.name}</span>
-          {wishes.length > 0 && <span className={styles["tag"]}>{t("shop.manual")}</span>}
-        </span>
-        <span className={styles["amount"]}>{amount}</span>
-        <span className={styles["why"]}>
-          {row.covered.amount > 0 ? fill(t("shop.why"), { needed: format.quantity(row.needed), covered: format.quantity(row.covered) }) : fill(t("shop.whyNone"), { needed: format.quantity(row.needed) })}
-        </span>
-      </div>
-      <div className={styles["side"]}>
-        {row.cost === null ? (
-          <span className={styles["note"]}>{t("shop.noPrice")}</span>
-        ) : (
-          <span className={styles["cost"]}>
-            {format.money(row.cost.money)} <ProvenanceBadge provenance={row.cost.estimated ? "estimated" : "measured"} label={row.cost.estimated ? t("shop.estimated") : t("shop.measured")} />
+    <ListItem
+      title={food.name}
+      description={
+        <>
+          <span>
+            {amount}
+            {wishes.length > 0 && <span className={styles["tag"]}>{t("shop.manual")}</span>}
           </span>
-        )}
-        <Button variant="tonal" aria-label={fill(t("shop.boughtLabel"), { name: food.name })} onClick={onBuy}>
-          {t("shop.bought")}
-        </Button>
-      </div>
-      <div className={styles["detail"]}>
-        <details className={styles["more"]}>
-          <summary>{t("shop.priceSection")}</summary>
-          <div className={styles["moreBody"]}>
-            <PriceEditor ctx={ctx} food={food} price={price} today={kitchen.today} />
-            {wishes.length > 0 && (
-              <div>
-                <Button
-                  variant="text"
-                  onClick={() =>
-                    void removeWishes(ctx, wishes).then((removed) => {
-                      if (removed.ok) onRemoved();
-                    })
-                  }
-                >
-                  {t("shop.removeManual")}
-                </Button>
-              </div>
-            )}
-          </div>
-        </details>
-      </div>
-    </li>
+          <span>
+            {row.covered.amount > 0 ? fill(t("shop.why"), { needed: format.quantity(row.needed), covered: format.quantity(row.covered) }) : fill(t("shop.whyNone"), { needed: format.quantity(row.needed) })}
+          </span>
+        </>
+      }
+      {...(row.cost === null
+        ? { valueNote: t("shop.noPrice") }
+        : {
+            value: format.money(row.cost.money),
+            // A row says where its price comes from only when it is an estimate; the total always says it.
+            ...(row.cost.estimated ? { valueNote: <ProvenanceBadge provenance="estimated" label={t("shop.estimated")} /> } : {}),
+          })}
+      action={<BoughtButton label={fill(t("shop.boughtLabel"), { name: food.name })} onClick={onBuy} />}
+    >
+      <details className={styles["more"]}>
+        <summary>{t("shop.priceSection")}</summary>
+        <div className={styles["moreBody"]}>
+          <PriceEditor ctx={ctx} food={food} price={price} today={kitchen.today} />
+          {wishes.length > 0 && (
+            <div>
+              <Button
+                variant="text"
+                onClick={() =>
+                  void removeWishes(ctx, wishes).then((removed) => {
+                    if (removed.ok) onRemoved();
+                  })
+                }
+              >
+                {t("shop.removeManual")}
+              </Button>
+            </div>
+          )}
+        </div>
+      </details>
+    </ListItem>
   );
 }

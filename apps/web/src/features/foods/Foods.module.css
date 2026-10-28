@@ -1,31 +1,31 @@
 @layer components {
-  .title {
-    margin: 0;
-    font-size: var(--font-size-headline);
-    color: var(--color-primary);
-  }
+  /* What the shared patterns do not cover in Foods and Recipes: form panels, notices, recipe totals, OFF search. */
   .lead {
     margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
   }
   .stack {
     display: grid;
     gap: var(--space-4);
   }
+  /* A group of the form: one tonal panel, its title a label in small capitals. */
   .section {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-4);
+    min-inline-size: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container-low);
   }
   .sectionTitle {
     margin: 0;
-    font-size: var(--font-size-title);
-    font-weight: 400;
-  }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
   }
   .spread {
     display: flex;
@@ -34,99 +34,20 @@
     justify-content: space-between;
     gap: var(--space-3);
   }
-
-  /* Links that look like the tonal and filled buttons of the kit, for navigation (a button must not be a link). */
-  .linkButton {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--touch-target);
-    padding: 0 var(--space-6);
-    border-radius: var(--radius-full);
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    font-size: var(--font-size-body);
-    text-decoration: none;
-  }
-  .linkTonal {
-    background: var(--color-secondary-container);
-    color: var(--color-on-secondary-container);
-  }
-  .plainLink {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target);
-  }
-
-  /* Section switch: foods and recipes. */
-  .tabs {
-    display: flex;
-    gap: var(--space-2);
-  }
-  .tab {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target);
-    padding: 0 var(--space-4);
-    border-radius: var(--radius-full);
-    color: var(--color-on-surface-variant);
-    text-decoration: none;
-  }
-  .tab[aria-current="page"] {
-    background: var(--color-secondary-container);
-    color: var(--color-on-secondary-container);
-  }
-
-  /* The list of foods and of recipes. */
-  .list {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-1) var(--space-4);
-    min-height: var(--touch-target);
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-m);
-    background: var(--color-surface-container);
-    color: var(--color-on-surface);
-    text-decoration: none;
-    overflow-wrap: anywhere;
-  }
-  .item:hover {
-    background: var(--color-surface-container-high);
-  }
-  .itemName {
-    font-size: var(--font-size-body);
-  }
-  .itemMeta {
-    grid-column: 1;
-    font-size: var(--font-size-label);
-    color: var(--color-on-surface-variant);
-  }
-  .itemSide {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    text-align: end;
-    font-size: var(--font-size-label);
-    color: var(--color-on-surface-variant);
+  /* Figures inside a row's secondary line keep their digits in columns. */
+  .numbers {
     font-variant-numeric: tabular-nums;
   }
+  /* «To check»: a neutral label in small capitals, never a coloured pill. */
   .tag {
-    display: inline-block;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-s);
-    background: var(--color-tertiary-container);
-    color: var(--color-on-tertiary-container);
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-tertiary);
   }
 
-  /* Messages the screen puts above its content. */
+  /* Messages the screen puts above its content: a quiet panel; a small mark carries the kind (information, warning, problem). */
   .notice {
     display: flex;
     flex-wrap: wrap;
@@ -135,17 +56,29 @@
     gap: var(--space-3);
     margin: 0;
     padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-m);
-    background: var(--color-secondary-container);
-    color: var(--color-on-secondary-container);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container-low);
+    color: var(--color-on-surface);
+    font-size: var(--font-size-caption);
   }
-  .warning {
-    background: var(--color-tertiary-container);
-    color: var(--color-on-tertiary-container);
+  .notice::before {
+    content: "";
+    flex: none;
+    align-self: flex-start;
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    margin-block-start: 0.375rem;
+    border-radius: var(--radius-full);
+    background: var(--color-on-surface-variant);
+  }
+  .warning::before {
+    background: var(--color-tertiary);
+  }
+  .problem::before {
+    background: var(--color-error);
   }
   .problem {
-    background: var(--color-error-container);
-    color: var(--color-on-error-container);
+    color: var(--color-error);
   }
   .noticeText {
     flex: 1 1 14rem;
@@ -158,14 +91,14 @@
   .plainList {
     display: grid;
     gap: var(--space-1);
-    margin: 0;
+    margin: var(--space-1) 0 0;
     padding-inline-start: var(--space-4);
   }
 
   /* Forms. */
   .form {
     display: grid;
-    gap: var(--space-6);
+    gap: var(--space-4);
   }
   .grid {
     display: grid;
@@ -180,9 +113,6 @@
     align-items: start;
     gap: var(--space-3);
   }
-  .wide {
-    grid-column: 1 / -1;
-  }
   /* A text input is as wide as 20 characters unless told otherwise: without this the columns cannot shrink on a phone. */
   .grid > *,
   .pairs > *,
@@ -196,50 +126,48 @@
     min-inline-size: 0;
     max-inline-size: 100%;
   }
-  .select {
-    min-height: var(--touch-target);
-    padding: 0 var(--space-3);
+  .select,
+  .textarea {
     border: 0;
-    border-radius: var(--radius-s);
+    border-radius: var(--radius-m);
     background: var(--color-surface-container-high);
     color: var(--color-on-surface);
     font: inherit;
-    outline: 0.0625rem solid var(--color-outline);
+    font-size: var(--font-size-input);
+    outline: 0.0625rem solid var(--color-hairline);
     outline-offset: -0.0625rem;
+  }
+  .select {
+    min-block-size: var(--touch-target);
+    padding: 0 var(--space-3);
+  }
+  .textarea {
+    min-block-size: 6rem;
+    padding: var(--space-3);
+    resize: vertical;
   }
   .select:focus-visible,
   .textarea:focus-visible {
     outline: 0.125rem solid var(--color-primary);
     outline-offset: -0.125rem;
   }
-  .textarea {
-    min-height: 6rem;
-    padding: var(--space-3) var(--space-4);
-    border: 0;
-    border-radius: var(--radius-s);
-    background: var(--color-surface-container-high);
-    color: var(--color-on-surface);
-    font: inherit;
-    outline: 0.0625rem solid var(--color-outline);
-    outline-offset: -0.0625rem;
-    resize: vertical;
-  }
   .fieldBox {
     display: grid;
     gap: var(--space-1);
   }
   .fieldLabel {
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
     color: var(--color-on-surface-variant);
   }
   .fieldHint {
     margin: 0;
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }
   .fieldError {
     margin: 0;
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-caption);
     color: var(--color-error);
   }
   .inputRow {
@@ -253,27 +181,16 @@
   }
   /* A value the source did not give: said in words and tinted, never by colour alone. */
   .missing {
-    color: var(--color-on-tertiary-container);
-  }
-  .switchRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    min-height: var(--touch-target);
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
+    color: var(--color-tertiary);
   }
 
-  /* Facts: label and value pairs. */
+  /* Facts: label and value pairs, values at the end with tabular digits. */
   .facts {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-2) var(--space-4);
     margin: 0;
+    font-size: var(--font-size-caption);
   }
   .pair {
     display: contents;
@@ -284,28 +201,37 @@
   .facts dd {
     margin: 0;
     text-align: end;
+    font-weight: var(--font-weight-medium);
     font-variant-numeric: tabular-nums;
   }
 
-  /* Open Food Facts search. */
+  /* Open Food Facts search: the field and its button on one line, the button level with the input. */
   .searchRow {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
     gap: var(--space-2);
   }
   .attribution {
     margin: 0;
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }
 
-  /* Recipes. */
+  /* Recipes: each ingredient is a row of one panel with its quantity under its name. */
+  .list {
+    display: grid;
+    gap: 0.125rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-radius: var(--radius-l);
+    overflow: hidden;
+  }
   .ingredient {
     display: grid;
     gap: var(--space-3);
-    padding: var(--space-4);
-    border-radius: var(--radius-m);
+    padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
     background: var(--color-surface-container);
   }
   .ingredientHead {
@@ -315,63 +241,83 @@
     gap: var(--space-3);
   }
   .ingredientName {
-    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-medium);
     overflow-wrap: anywhere;
   }
   .pick {
     display: grid;
-    gap: var(--space-2);
+    gap: 0.125rem;
     margin: 0;
     padding: 0;
     list-style: none;
+    border-radius: var(--radius-l);
+    overflow: hidden;
   }
   .pickButton {
     display: flex;
-    width: 100%;
+    inline-size: 100%;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    min-height: var(--touch-target);
+    min-block-size: var(--touch-target);
     padding: var(--space-2) var(--space-4);
     border: 0;
-    border-radius: var(--radius-m);
-    background: var(--color-surface-container-high);
+    background: var(--color-surface-container);
     color: var(--color-on-surface);
     font: inherit;
     text-align: start;
     cursor: pointer;
     overflow-wrap: anywhere;
   }
+  .pickButton:hover {
+    background: var(--color-surface-container-high);
+  }
+  /* Totals per serving: figures as tiles of one panel. */
   .totals {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
+    gap: 0.125rem;
     margin: 0;
+    border-radius: var(--radius-l);
+    overflow: hidden;
   }
   .total {
     display: grid;
     gap: var(--space-1);
     padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-m);
-    background: var(--color-surface-container-high);
+    background: var(--color-surface-container);
   }
   .total dt {
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
     color: var(--color-on-surface-variant);
   }
   .total dd {
     margin: 0;
-    font-size: var(--font-size-title);
+    font-size: var(--font-size-figure);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: var(--tracking-tight);
     font-variant-numeric: tabular-nums;
   }
   .total small {
     display: block;
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-regular);
+    letter-spacing: 0;
     color: var(--color-on-surface-variant);
   }
 
   /* Tablet and desktop: more columns where there is room (the same breakpoints as the shell). */
   @media (min-width: 600px) {
+    /* The button sits beside the field, level with the input under the field's label. */
+    .searchRow {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .searchRow > :last-child {
+      margin-block-start: calc(var(--font-size-caption) * var(--leading-body) + var(--space-1));
+    }
     .pairs {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -380,9 +326,6 @@
     }
     .totals {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .wide {
-      grid-column: span 2;
     }
   }
 }

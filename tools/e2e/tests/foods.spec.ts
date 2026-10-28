@@ -92,7 +92,7 @@ test("creates a food, finds it after a reload, and keeps working offline", async
   const errors = watchErrors(page);
   await createFood(page, { name: "Riso basmati finto", kcal: "350", protein: "8,5", carbs: "78", fat: "0.6" });
   await expect(page).toHaveURL("/foods");
-  await expect(page.getByRole("link", { name: /Riso basmati finto/ })).toContainText("350 kcal · P 8,5 · C 78 · G 0,6");
+  await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /Riso basmati finto/ }) })).toContainText("350 kcal · P 8,5 · C 78 · G 0,6");
 
   await page.reload();
   await expect(page.getByRole("link", { name: /Riso basmati finto/ })).toBeVisible();
@@ -186,7 +186,7 @@ test("imports a product found on Open Food Facts: preview, missing data, one tap
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Pasta di semola finta");
   await page.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(page.getByText("Salvato «Pasta di semola finta»")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Pasta di semola finta/ })).toContainText("349,9 kcal");
+  await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /Pasta di semola finta/ }) })).toContainText("349,9 kcal");
 
   // Looking the same barcode up again now warns about the duplicate.
   await page.goto("/foods/off?q=8001234567897");
@@ -250,9 +250,9 @@ test("a recipe counts nutrients with an independent calculation and survives a r
 
   await page.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(page.getByText("Salvato «Pasta all'olio finta»")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Pasta all'olio finta/ })).toContainText(`${it0.format(kcal)} kcal`);
+  await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /Pasta all'olio finta/ }) })).toContainText(`${it0.format(kcal)} kcal`);
   await page.reload();
-  await expect(page.getByRole("link", { name: /Pasta all'olio finta/ })).toContainText("Porzioni: 2 · ingredienti: 2");
+  await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /Pasta all'olio finta/ }) })).toContainText("Porzioni: 2 · ingredienti: 2");
 
   await page.getByRole("link", { name: /Pasta all'olio finta/ }).click();
   await expect(page.getByLabel("Porzioni")).toHaveValue("2");

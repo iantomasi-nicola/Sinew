@@ -4,7 +4,6 @@ import type { Catalog } from "../../i18n/catalog";
 const it = {
   loading: "Caricamento…",
   loadFailed: "Non riesco a leggere i dati",
-  "nav.label": "Alimenti e ricette",
   "nav.foods": "Alimenti",
   "nav.recipes": "Ricette",
 
@@ -257,7 +256,6 @@ const it = {
 const en: Record<keyof typeof it, string> = {
   loading: "Loading…",
   loadFailed: "Cannot read the data",
-  "nav.label": "Foods and recipes",
   "nav.foods": "Foods",
   "nav.recipes": "Recipes",
 
