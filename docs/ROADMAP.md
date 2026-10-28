@@ -21,6 +21,22 @@ Ogni fetta si chiude con un deploy su **staging** (`1.0.0-beta.N`), provabile da
 
 Le fette B1 e B2 si possono avviare in parallelo tra due AI solo se i pacchetti non si sovrappongono (`docs/START_HERE.md` §5). Le funzioni che minacciano i tempi si consegnano nella forma semplificata (`S` della mappa) e la rifinitura va nel backlog.
 
+### V0.5 Alpha «daily usable» (decisione dell'utente, 28/10/2026)
+Sequenza: **V0 Foundation → V0.5 Alpha → V1 Beta (B1–B5) → V1 Stable.** La V0.5 non è una seconda beta: è il **più piccolo insieme coerente che l'utente può usare ogni giorno**, con persistenza locale, offline, export/restore verificati e importazione sicura dei dati fondamentali da Engine. Non sostituisce le fette B1–B5: ne anticipa il sottoinsieme sul **percorso critico** e il resto della beta continua dopo.
+
+**Must Have V0.5** (nessuno rimandabile alla beta): Foods (cerca, aggiungi, modifica) · Recipes (ingredienti, porzioni, totali) · Meal Plan (giorno, quantità, kcal e macro, consumato effettivo, settimana semplice) · **Shopping List + Pantry (priorità massima)**: lista generata dal piano e dalle ricette, sottrazione della dispensa, confezioni/unità/prezzi, extra non alimentari, spunta che aggiorna la dispensa con annulla, aggiornamento automatico, offline · **Open Food Facts (alta)**: ricerca per nome e barcode, scanner da telefono, import nutrienti, duplicati, dati mancanti `null`, cache locale ed errori API · **intervals.icu in sola lettura (alta)**: attività, allenamenti pianificati, wellness (peso, passi), cache e offline, nessun doppio conteggio energetico; credenziali solo sul dispositivo; scritture solo con «Invia a intervals.icu» + conferma, dopo verifiche · Check-in (peso e dati essenziali, storico, correzione) · Energy (BMR/TDEE/target dal registro scientifico, misurato/derivato/stimato, niente doppio conteggio NEAT/EAT) · Progress (trend del peso, riepilogo nutrizionale, andamento giorno/settimana).
+**Resta nella Beta:** Workout Live completo, S400, AI complessa, report premium, ottimizzatori, foto, rifiniture grafiche e animazioni, automazioni secondarie.
+
+**Percorso critico (stato al 28/10, verificato sul codice):**
+1. *Già fatto, senza UI:* dominio (quantità, soldi, ledger, cibo, ricette, piano, spesa/dispensa, check-in, abitudini), ponti dati con quarantena, sync, account, backup.
+2. *In corso (sessione secondaria, parti pure):* Open Food Facts (`offmap` + `off-records`), intervals.icu in lettura (`intervalsicu` + `icu-records`), importatore Engine (R12, prima i dati fondamentali), inventario di riuso `docs/LEGACY_REUSE.md`.
+3. *Da fare (principale):* schermate Foods → Recipes → Plan → Pantry/Shopping → Check-in/Progress (R6–R9, R16 minimi); scanner barcode; Energy da `packages/science` (R-SCI: BMR/TDEE con formule attive nel registro); collegamento di OFF e intervals.icu (rete, credenziali sul dispositivo); e2e di tutta la catena (SNW-284); test differenziali Engine→Sinew (SNW-285).
+4. *Collaudo:* piano di prova reale di almeno 7 giorni; la V0.5 è «approvata» solo dopo il collaudo dell'utente.
+
+**Criteri di completamento:** flussi prioritari end-to-end · dati vivi a reload e riapertura · offline dichiarato e verificato · export e restore funzionanti · formule testate numericamente (due strade) · nessun bug critico noto nei flussi inclusi · telefono e desktop · migrazione minima verificata su dati sintetici · funzioni mancanti riconoscibili nell'app.
+
+**Test end-to-end obbligatorio:** Open Food Facts → Foods → Recipes → Meal Plan → Pantry → Shopping List → acquisto → consumo → Check-in + intervals.icu → Progress, verificando quantità, nutrienti, persistenza e offline (backlog SNW-284).
+
 **Obiettivo temporale proposto (da confermare dall'utente):** beta usabile prima di **StraMilano Sotto Zero (29/11/2026)**. Non è una promessa: è un obiettivo da verificare a ogni fetta; se non regge, si dichiara e si riduce la forma delle funzioni, **non** si tolgono funzioni dalla beta.
 
 ### Criteri di uscita: beta → V1.0 definitiva
@@ -103,5 +119,6 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 | R4a Supabase server | **Fatto, in verifica** — `supabase/` integrato (27/10): `push_records` con lock per utente, `pull_records`, RLS, retention; test SQL su Postgres 16 reale verdi (anche concorrenza). **Non applicato a nessun progetto Supabase** (serve conferma dell'utente) |
 | R5 Design system e shell | **Parte 1 fatta e su staging** (token con 3 palette, 8 componenti, shell adattiva, impostazioni, style guide, e2e); restano componenti di dominio (QuantityField, ProposalReview, grafici) e icone definitive; la ricerca Ctrl+K (`/go`) è fatta |
 | R4b Client di sync | **Fatto, in verifica** — `packages/sync` integrato (94 test, invarianti del simulatore contro il client reale); collegato all'app il 27/10 (account, primo collegamento, indicatore, backup) — in attesa di collaudo con un utente reale su dev |
+| **V0.5 Alpha** | **Priorità dell'utente dal 28/10** (prima della Beta): perimetro e percorso critico sopra; parti pure di OFF, intervals.icu e importatore in corso |
 | R6–R16 | Da fare (parti del dominio già fatte dall'altra sessione: vedi le sue prenotazioni) |
 | **Beta (B1–B5)** | **Priorità assoluta dell'utente dal 27/10**: da organizzare in fette; nessuna fetta ancora completata |

@@ -58,6 +58,11 @@ V1 è "usabile ogni giorno", non un MVP. Contenuto (dettaglio funzione per funzi
 
 Fuori da V1 (con versione): vedi inventario. La roadmap delle versioni sotto modifica la tabella del prompt iniziale (vedi `docs/ROADMAP.md`).
 
+## 2ter. V0.5 Alpha, Beta, Stable (decisione dell'utente, 28/10/2026)
+
+**V0 Foundation → V0.5 Alpha → V1 Beta → V1 Stable.** La **V0.5 Alpha** è la prima versione che l'utente usa davvero ogni giorno: affidabile sulle funzioni presenti, anche se incompleta e poco rifinita. Perimetro, percorso critico e criteri di completamento in `docs/ROADMAP.md` («V0.5 Alpha»). **Must Have, non rimandabili alla Beta:** Shopping List + Pantry (priorità massima), Open Food Facts, intervals.icu in sola lettura, oltre a Foods, Recipes, Meal Plan, Check-in, Energy e Progress. La **Beta** (§2bis) completa tutte le funzioni di V1; la **Stable** le rifinisce (R13). La V0.5 non allarga la Beta e la Beta non rimanda i Must Have.
+Senza sync pronta o dopo un guasto, l'Alpha funziona in **modalità locale dichiarata** (backup/export verificati, avviso di assenza di sync tra dispositivi); nessuna sync provvisoria o bidirezionale con Engine. L'integrità dei dati prevale sulla velocità di pubblicazione.
+
 ## Decisioni dell'utente (questionario del 27/10/2026)
 | Tema | Decisione |
 |---|---|

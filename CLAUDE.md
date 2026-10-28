@@ -8,8 +8,16 @@ PWA per un atleta ibrido (corsa, calisthenics, forza) con nutrizione, pasti, dis
 ## Lingua
 L'utente scrive in italiano: rispondere e documentare in italiano. Codice, commit e identificatori in inglese. L'interfaccia è **italiano + inglese** (i18n dal primo giorno), unità metriche.
 
-## Il vecchio Engine
-`iantomasi-nicola/engine` **non si modifica e non si pubblica da qui**. Si legge solo per recuperare conoscenza. Nessun codice si copia senza decisione esplicita: si riscrive.
+## Il vecchio Engine e Smart Legacy Reuse (regola permanente, utente 28/10/2026)
+`iantomasi-nicola/engine` **non si modifica e non si pubblica da qui**: è in sola lettura e deve continuare a funzionare. Si **riusa il suo valore, ma solo ciò che merita di essere mantenuto**. Per ogni funzione, algoritmo, componente, integrazione o test legacy si sceglie una strategia, annotata in `docs/LEGACY_REUSE.md`:
+- **REUSE**: codice corretto, verificato, indipendente, compatibile e sicuro → riuso con modifiche minime; non si riscrive codice valido per modernità.
+- **ADAPT**: logica che funziona ma va portata a TypeScript strict, estratta dallo stato globale, separata in dominio/UI/persistenza, con Zod e contratti di Sinew → si adatta (se è davvero più rapido e sicuro).
+- **REIMPLEMENT**: utile ma strutturalmente problematico → si recuperano comportamento, casi limite, algoritmi verificati, test di regressione e conoscenze sulle integrazioni, e si riscrive.
+- **DISCARD**: morto, duplicato, incoerente, insicuro, legato alla navigazione simulata o contrario all'identità di Sinew → non si porta.
+Prima di portare qualcosa si **verifica che il comportamento legacy sia corretto**: una regressione legacy non diventa specifica. I test di Engine (casi di dominio, test numerici indipendenti, scenari end-to-end) sono patrimonio da recuperare; dove una formula cambia per evidenza migliore non si forza l'uguaglianza con Engine: si documenta la differenza e si verifica il nuovo risultato. **Mai** ereditare: il grande HTML, lo stato globale `S`, HTML a stringhe/regex, gli override CSS con `!important`, i wrapper delle schermate, la sync fragile, due implementazioni della stessa logica. Successo = funzioni affidabili nel minor tempo e basso costo di manutenzione, non righe copiate. Le regole del vecchio Engine («non eliminare funzionalità» ecc.) non valgono qui.
+
+## V0.5 Alpha (regola permanente, utente 28/10/2026)
+Sequenza **V0 → V0.5 Alpha → V1 Beta → V1 Stable**. La V0.5 è la prima versione usabile ogni giorno: Foods, Recipes, Meal Plan, Check-in, Energy, Progress, **Shopping List + Pantry (priorità massima)**, **Open Food Facts** e **intervals.icu in sola lettura** sono Must Have (perimetro in `docs/ROADMAP.md`). Non è una seconda beta e non si usano sync o soluzioni provvisorie: senza sync pronta si lavora in modalità locale dichiarata, con backup/export verificati.
 
 ## Dati personali e segreti (la repo può essere pubblica)
 - **Mai** in git, in chat, in log o nei test: backup reali dell'utente, chiavi API (AI, intervals.icu), bind key della bilancia, `service_role` di Supabase, token, password. Le fixture sono **sintetiche o anonimizzate**.
