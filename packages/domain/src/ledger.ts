@@ -16,8 +16,24 @@ export type StockMovement =
   /** Cancels the movement `reverses` (undo). A reversal is never reversed itself. */
   | (MovementBase & Readonly<{ kind: "reversal"; reverses: string }>);
 
-/** How a food is counted: one base unit, and optionally the declared conversion between dimensions (1 pack = 6 piece). */
-export type FoodStockSpec = Readonly<{ foodId: string; baseUnit: Unit; conversion?: Conversion }>;
+/**
+ * How a food is counted: one base unit, and the declared conversions between dimensions (1 pack = 6 piece, or for eggs
+ * counted in grams: 1 piece = 60 g and 1 pack = 360 g). A movement uses the first conversion that fits its unit.
+ */
+export type FoodStockSpec = Readonly<{ foodId: string; baseUnit: Unit; conversions?: readonly Conversion[] }>;
+
+/** A quantity in the base unit of the spec, through the first declared conversion that fits. */
+export function convertForSpec(quantity: Quantity, spec: FoodStockSpec): Result<Quantity, QuantityError> {
+  const options = spec.conversions ?? [];
+  if (options.length === 0) return convertQuantity(quantity, spec.baseUnit);
+  let last: Result<Quantity, QuantityError> = convertQuantity(quantity, spec.baseUnit);
+  for (const conversion of options) {
+    const attempt = convertQuantity(quantity, spec.baseUnit, conversion);
+    if (attempt.ok) return attempt;
+    last = attempt;
+  }
+  return last;
+}
 
 export type LedgerError =
   | "duplicate-id"
@@ -33,7 +49,12 @@ export type StockLevel = Readonly<{
   unaccounted: Quantity;
 }>;
 
+/** Strict check, for authoring: refuses an undo of something already undone. A projection tolerates that (see `stockLevel`). */
 export function validateLedger(movements: readonly StockMovement[]): Result<true, LedgerError> {
+  return checkLedger(movements, false);
+}
+
+function checkLedger(movements: readonly StockMovement[], tolerateRepeatedUndo: boolean): Result<true, LedgerError> {
   const byId = new Map<string, StockMovement>();
   for (const m of movements) {
     if (byId.has(m.id)) return err("duplicate-id");
@@ -46,7 +67,7 @@ export function validateLedger(movements: readonly StockMovement[]): Result<true
     const target = byId.get(m.reverses);
     if (target === undefined) return err("unknown-reversal");
     if (target.kind === "reversal") return err("reversal-of-reversal");
-    if (reversed.has(target.id)) return err("already-reversed");
+    if (reversed.has(target.id) && !tolerateRepeatedUndo) return err("already-reversed");
     reversed.add(target.id);
   }
   return ok(true);
@@ -58,11 +79,17 @@ export function stockLevel(
   spec: FoodStockSpec,
   asOf?: IsoDate,
 ): Result<StockLevel, LedgerError | QuantityError> {
-  const valid = validateLedger(movements);
+  // Data merged from several devices can hold two undos of the same movement: the stock must still be computable, so a
+  // repeated undo is tolerated here and the earliest one counts.
+  const valid = checkLedger(movements, true);
   if (!valid.ok) return valid;
 
   const reversedFrom = new Map<string, IsoDate>();
-  for (const m of movements) if (m.kind === "reversal") reversedFrom.set(m.reverses, m.day);
+  for (const m of movements) {
+    if (m.kind !== "reversal") continue;
+    const earlier = reversedFrom.get(m.reverses);
+    if (earlier === undefined || m.day < earlier) reversedFrom.set(m.reverses, m.day);
+  }
 
   const effective = movements
     .map((m, index) => ({ m, index }))
@@ -77,7 +104,7 @@ export function stockLevel(
   let unaccounted = 0;
   for (const { m } of effective) {
     if (m.kind === "reversal") continue;
-    const q = convertQuantity(m.quantity, spec.baseUnit, spec.conversion);
+    const q = convertForSpec(m.quantity, spec);
     if (!q.ok) return q;
     if (m.kind === "purchase" || m.kind === "correction-add") {
       available += q.value.amount;

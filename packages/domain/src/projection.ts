@@ -1,6 +1,6 @@
 import { addDays, daysBetween, type IsoDate } from "./calendar";
-import { stockLevel, type FoodStockSpec, type LedgerError, type StockMovement } from "./ledger";
-import { convertQuantity, createQuantity, type Quantity, type QuantityError } from "./quantity";
+import { convertForSpec, stockLevel, type FoodStockSpec, type LedgerError, type StockMovement } from "./ledger";
+import { createQuantity, type Quantity, type QuantityError } from "./quantity";
 import { err, ok, type Result } from "./result";
 
 /** PLANNED consumption. It never touches the stock: it only reserves it in a projection. */
@@ -57,7 +57,7 @@ export function projectFood(
   for (const entry of plan) {
     if (entry.foodId !== spec.foodId || entry.fulfilledBy !== undefined) continue;
     if (entry.day < today || entry.day > until) continue;
-    const q = convertQuantity(entry.quantity, spec.baseUnit, spec.conversion);
+    const q = convertForSpec(entry.quantity, spec);
     if (!q.ok) return q;
     perDay.set(entry.day, (perDay.get(entry.day) ?? 0) + q.value.amount);
   }

@@ -52,8 +52,22 @@ describe("stock is a fold over real movements", () => {
     expect(value(stockLevel(m, rice, day("2026-10-25"))).available).toEqual(qty(600, "g"));
   });
 
+  it("one food counted in grams can have both a piece and a pack conversion", () => {
+    const eggs: FoodStockSpec = {
+      foodId: "eggs",
+      baseUnit: "g",
+      conversions: [value(createConversion(qty(1, "piece"), qty(60, "g"))), value(createConversion(qty(1, "pack"), qty(360, "g")))],
+    };
+    const m: StockMovement[] = [
+      { id: "b", foodId: "eggs", day: day("2026-10-20"), kind: "purchase", quantity: qty(2, "pack") },
+      { id: "c", foodId: "eggs", day: day("2026-10-21"), kind: "consumption", quantity: qty(3, "piece") },
+    ];
+    expect(value(stockLevel(m, eggs)).available).toEqual(qty(540, "g"));
+    expect(stockLevel(m, { ...eggs, conversions: [value(createConversion(qty(1, "piece"), qty(60, "g")))] })).toEqual({ ok: false, error: "incompatible-conversion" });
+  });
+
   it("counts packs in pieces only with a declared conversion", () => {
-    const eggs: FoodStockSpec = { foodId: "eggs", baseUnit: "piece", conversion: value(createConversion(qty(1, "pack"), qty(6, "piece"))) };
+    const eggs: FoodStockSpec = { foodId: "eggs", baseUnit: "piece", conversions: [value(createConversion(qty(1, "pack"), qty(6, "piece")))] };
     const m: StockMovement[] = [
       { id: "b", foodId: "eggs", day: day("2026-10-20"), kind: "purchase", quantity: qty(2, "pack") },
       { id: "c", foodId: "eggs", day: day("2026-10-21"), kind: "consumption", quantity: qty(3, "piece") },
@@ -68,6 +82,16 @@ describe("undo is a reversal movement, never an edit", () => {
     const m = [buy("b1", "2026-10-20", 1000), eat("c1", "2026-10-21", 400), reversalMovement("r1", "rice", day("2026-10-23"), "c1")];
     expect(value(stockLevel(m, rice)).available).toEqual(qty(1000, "g"));
     expect(value(stockLevel(m, rice, day("2026-10-22"))).available).toEqual(qty(600, "g"));
+  });
+
+  it("two devices undoing the same purchase do not break the stock: it is undone once, from the earliest reversal", () => {
+    const b = buy("b1", "2026-10-20", 1000);
+    const twice = [b, reversalMovement("r-a", "rice", day("2026-10-22"), "b1"), reversalMovement("r-b", "rice", day("2026-10-23"), "b1")];
+    expect(value(stockLevel(twice, rice)).available).toEqual(qty(0, "g"));
+    expect(value(stockLevel(twice, rice, day("2026-10-21"))).available).toEqual(qty(1000, "g"));
+    expect(value(stockLevel(twice, rice, day("2026-10-22"))).available).toEqual(qty(0, "g"));
+    expect(stockLevel([...twice].reverse(), rice)).toEqual(stockLevel(twice, rice));
+    expect(validateLedger(twice)).toEqual({ ok: false, error: "already-reversed" }); // still reported when authoring a new undo
   });
 
   it("rejects a broken ledger", () => {

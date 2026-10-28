@@ -209,13 +209,12 @@ export const byId = <T extends { readonly id: string }>(items: readonly T[]): Re
 // ---------------------------------------------------------------- glue the app will need (kept here until the domain has it)
 
 /**
- * How one food is counted at home: in its basis unit, with the declared piece size (else the pack size) so that
- * "2 eggs" or "1 pack" and "120 g" are the same stock. The ledger accepts ONE conversion per food, so a food that
- * declares both a piece and a pack cannot be counted in both (see docs/claims/v05-flow.md).
+ * How one food is counted at home: in its basis unit, with its declared piece size and pack size so that
+ * "2 eggs", "1 pack" and "120 g" are the same stock.
  */
 export function stockSpec(food: Food): FoodStockSpec {
-  const conversion = conversionFor(food, "piece") ?? conversionFor(food, "pack");
-  return conversion === undefined ? { foodId: food.id, baseUnit: unitOf(food) } : { foodId: food.id, baseUnit: unitOf(food), conversion };
+  const conversions = [conversionFor(food, "piece"), conversionFor(food, "pack")].flatMap((c) => (c === undefined ? [] : [c]));
+  return conversions.length === 0 ? { foodId: food.id, baseUnit: unitOf(food) } : { foodId: food.id, baseUnit: unitOf(food), conversions };
 }
 
 /** Plan items that have a log entry pointing at them are fulfilled: the plan stops reserving stock for them. */

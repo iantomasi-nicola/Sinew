@@ -240,7 +240,7 @@ describe.each(BACKINGS)("V0.5 flow on $name", (backing) => {
     expect(sortById(world.movements)).toEqual(sortById(flowPantry()));
     // Milk was entered as 0.5 l and is kept as 0.5 l, not silently turned into ml.
     expect((await ctx.store.get({ collection: "stock_movements", id: ID.stockMilk }))?.data).toMatchObject({ quantity: { amount: 0.5, unit: "l" }, kind: "correction-add" });
-    const specs = (id: string, baseUnit: "g" | "ml", conversion?: Parameters<typeof stockLevel>[1]["conversion"]) => ({ foodId: id, baseUnit, ...(conversion === undefined ? {} : { conversion }) });
+    const specs = (id: string, baseUnit: "g" | "ml", conversions?: Parameters<typeof stockLevel>[1]["conversions"]) => ({ foodId: id, baseUnit, ...(conversions === undefined ? {} : { conversions }) });
     expect(must(stockLevel(world.movements, specs(ID.pasta, "g"))).available).toMatchObject({ amount: 100, unit: "g" });
     expect(must(stockLevel(world.movements, specs(ID.milk, "ml"))).available).toMatchObject({ amount: 500, unit: "ml" }); // 0.5 l x 1000
   });

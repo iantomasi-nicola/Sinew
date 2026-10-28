@@ -95,7 +95,7 @@ describe("windows and edges", () => {
   });
 
   it("plans in packs against stock in pieces use the declared conversion", () => {
-    const eggs: FoodStockSpec = { foodId: "eggs", baseUnit: "piece", conversion: value(createConversion(qty(1, "pack"), qty(6, "piece"))) };
+    const eggs: FoodStockSpec = { foodId: "eggs", baseUnit: "piece", conversions: [value(createConversion(qty(1, "pack"), qty(6, "piece")))] };
     const stock: StockMovement[] = [{ id: "b", foodId: "eggs", day: day("2026-10-26"), kind: "purchase", quantity: qty(1, "pack") }];
     const entries: PlannedConsumption[] = [{ id: "p", foodId: "eggs", day: day("2026-10-28"), quantity: qty(8, "piece") }];
     const r = value(projectFood(eggs, stock, entries, today, day("2026-10-30")));
