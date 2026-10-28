@@ -2,7 +2,7 @@ task: V0.5 recap allenamento (story/PDF) e «Share my profile», parte pura (mod
 owner: sessione Claude «01EdSFFM» (secondaria), notte
 branch: agent/recap-night (SOLO LOCALE, non pushato)
 paths: packages/domain/src/workoutrecap.ts, packages/domain/src/workoutrecap.test.ts, docs/claims/v05-recap.md
-status: in-progress
-progress: 5%
+status: review
+progress: 100%
 updated: 2026-10-28
-notes: prenotazione creata; lettura del dominio in corso.
+notes: Fatto (solo dominio puro, senza rendering/rete). workoutrecap.ts: workoutRecapModel/workoutRecapText (sezioni title, date, duration, sets, volume, distance, pace, heartRate, elevation, records; include esplicito, nulla di default; sezioni senza dati assenti; volume = somma kg x rip dei soli set con entrambi i numeri, altrimenti assente; passo = durata/distanza dell attivita (derivato, solo da 100 m); FC solo se presente; record battuti da suggestRecords, i primi risultati non si annunciano) e profileShareModel/profileShareText (name, age, height, weight, sports, bodyweightBests=max-reps, weightedBests=max-load; solo campi spuntati e validati). Formattazione con formatDecimal riusato. Etichette dal chiamante. DECISIONI DA CONFERMARE: (1) PersonalRecord non lega ripetizioni e zavorra: «con zavorra» = record max-load per esercizio (kg), non reps con carico; servirebbe un campo se si vuole il secondo. (2) il giorno del recap viene da options.day o da activity.day (la sessione ha solo istanti). (3) energia kcal dell attivita non inclusa (stima del dispositivo). (4) niente eta dalla data di nascita: ageYears passato dal chiamante. API nuova in coda a index.ts da approvare dalla principale.

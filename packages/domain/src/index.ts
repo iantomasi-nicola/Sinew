@@ -61,3 +61,5 @@ export { MAX_MEDIAN_WINDOW, MAX_SPEND_PERIOD_DAYS, SPEND_GROUPS, observedPrices,
 export type { FoodPriceHistory, ObservedPrice, PlanVsSpend, PriceViews, RecurringExtra, SpendError, SpendGroup, SpendGroupBy, SpendPeriod, SpendReport } from "./spending";
 export { BODY_SITES, MAX_CIRCUMFERENCE_CM, MAX_MEASUREMENT_NOTE, createBodyMeasurement, isBodySite, measurementAverage, measurementChange, measurementChangeBetween, measurementSeries } from "./bodymeasure";
 export type { BodyMeasureError, BodyMeasurement, BodyMeasurementInput, BodySite, MeasurementChange, MeasurementPoint } from "./bodymeasure";
+export { PROFILE_FIELDS, RECAP_SECTIONS, profileShareModel, profileShareText, workoutRecapModel, workoutRecapText } from "./workoutrecap";
+export type { DecimalSeparator, NumberStyle, ProfileBest, ProfileField, ProfileLabels, ProfileShareModel, ProfileShareOptions, RecapDuration, RecapError, RecapLabels, RecapOptions, RecapRecord, RecapSection, RecapSets, RecapSource, RecapVolume, ShareProfile, WorkoutRecapModel } from "./workoutrecap";
