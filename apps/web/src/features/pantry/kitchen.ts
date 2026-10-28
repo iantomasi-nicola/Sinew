@@ -127,9 +127,16 @@ export function stockSpec(food: Food): FoodStockSpec {
   return conversions.length === 0 ? { foodId: food.id, baseUnit: food.basis } : { foodId: food.id, baseUnit: food.basis, conversions };
 }
 
+/** Movements that put stock in come before the ones that take it out. */
+const ADDS: ReadonlySet<StockMovement["kind"]> = new Set(["purchase", "correction-add"]);
+
 /**
  * The ledger as the projections want it. A reversal whose target is missing (not synced yet) or is itself a reversal
- * would make every food fail, so it is set aside and reported; everything else is passed through untouched.
+ * would make every food fail, so it is set aside and reported.
+ * Movements carry a day, not a time, and the projections fold the movements of one day in the order they are given
+ * (which, from the store, is the order of random ids). With a removal ahead of an addition the stock is clamped at zero
+ * before the addition arrives and a phantom «unaccounted» appears («count 250, then count 60» on the same day would read as
+ * 150). So within a day the additions go first: the same movements always give the same stock, whatever their ids.
  */
 export function sanitizeLedger(movements: readonly StockMovement[]): { readonly movements: readonly StockMovement[]; readonly problems: readonly Problem[] } {
   const byId = new Map(movements.map((m) => [m.id, m]));
@@ -149,7 +156,15 @@ export function sanitizeLedger(movements: readonly StockMovement[]): { readonly 
     }
     kept.push(movement);
   }
-  return { movements: kept, problems };
+  const ordered = kept
+    .map((movement, index) => ({ movement, index }))
+    .sort((a, b) => {
+      if (a.movement.day !== b.movement.day) return a.movement.day < b.movement.day ? -1 : 1;
+      const rank = Number(!ADDS.has(a.movement.kind)) - Number(!ADDS.has(b.movement.kind));
+      return rank !== 0 ? rank : a.index - b.index;
+    })
+    .map(({ movement }) => movement);
+  return { movements: ordered, problems };
 }
 
 /** The ids of the movements that have been undone. */

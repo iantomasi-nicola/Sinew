@@ -1,5 +1,5 @@
 import type { Quantity, StockMovement } from "@sinew/domain";
-import { Button, Card, Chip, EmptyState, ErrorState, QuantityField, Skeleton } from "@sinew/ui";
+import { Button, Card, Chip, ErrorState, QuantityField, Skeleton } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { Disclosure } from "../../components/Disclosure";
@@ -53,7 +53,8 @@ function FoodScreen({ runtime, foodId }: { readonly runtime: AppRuntime; readonl
         <Link className={styles["back"]} to="/pantry">
           {t("pantry.back")}
         </Link>
-        <EmptyState title={t("pantry.notFound")}>{t("pantry.notFoundBody")}</EmptyState>
+        <h1 className={styles["title"]}>{t("pantry.notFound")}</h1>
+        <p className={styles["lead"]}>{t("pantry.notFoundBody")}</p>
       </>
     );
   }
