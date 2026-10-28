@@ -38,7 +38,7 @@ import { describeIssues, type CollectionSchemas } from "./record";
 /** Same spelling rule as the record key: one lowercase form per id. */
 export const IdSchema = z.uuid().regex(/^[0-9a-f-]+$/);
 export const QuantityDataSchema = z.object({ amount: z.number(), unit: z.string() });
-const MoneyDataSchema = z.object({ minor: z.number(), currency: z.string() });
+export const MoneyDataSchema = z.object({ minor: z.number(), currency: z.string() });
 
 type QuantityData = z.infer<typeof QuantityDataSchema>;
 type MoneyData = z.infer<typeof MoneyDataSchema>;
@@ -50,20 +50,20 @@ export function parseWith<T>(schema: z.ZodType<T>, input: unknown): Result<T, st
   return parsed.success ? ok(parsed.data) : err(describeIssues(parsed.error));
 }
 
-function quantityFrom(path: string, raw: QuantityData): Result<Quantity, string> {
+export function quantityFrom(path: string, raw: QuantityData): Result<Quantity, string> {
   if (!isUnit(raw.unit)) return fail(path, "invalid-unit");
   const made = createQuantity(raw.amount, raw.unit);
   return made.ok ? made : fail(path, made.error);
 }
 
-function moneyFrom(path: string, raw: MoneyData): Result<Money, string> {
+export function moneyFrom(path: string, raw: MoneyData): Result<Money, string> {
   if (!isCurrency(raw.currency)) return fail(path, "invalid-currency");
   const made = createMoney(raw.minor, raw.currency);
   return made.ok ? made : fail(path, made.error);
 }
 
-const quantityTo = (q: Quantity): Json => ({ amount: q.amount, unit: q.unit });
-const moneyTo = (m: Money): Json => ({ minor: m.minor, currency: m.currency });
+export const quantityTo = (q: Quantity): Json => ({ amount: q.amount, unit: q.unit });
+export const moneyTo = (m: Money): Json => ({ minor: m.minor, currency: m.currency });
 
 export function dayFrom(raw: string): Result<StockMovement["day"], string> {
   return isIsoDate(raw) ? ok(raw) : fail("day", "not a real calendar date (YYYY-MM-DD)");

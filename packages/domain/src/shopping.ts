@@ -11,7 +11,7 @@ import { err, ok, type Result } from "./result";
  * Only a recorded purchase (a ledger movement) changes what is at home.
  */
 
-export type ShoppingError = PriceError | MoneyError | QuantityError | "unknown-food" | "invalid-quantity";
+export type ShoppingError = PriceError | MoneyError | QuantityError | "unknown-food" | "invalid-quantity" | "invalid-id" | "invalid-name" | "invalid-repeat";
 
 /** What is actually bought. With a pack size it is a whole number of packs; otherwise the exact quantity. */
 export type Purchase = Readonly<{
@@ -175,6 +175,23 @@ export type ExtraItem = Readonly<{
   expectedPrice?: Money;
   repeatEveryDays?: number;
 }>;
+
+const MAX_EXTRA_NAME = 120;
+const MAX_REPEAT_DAYS = 3650;
+
+/** A checked extra: a named thing to buy, with an optional expected price and an optional repeat interval in whole days. */
+export function createExtraItem(input: ExtraItem): Result<ExtraItem, ShoppingError> {
+  if (typeof input.id !== "string" || input.id.trim() === "") return err("invalid-id");
+  const name = typeof input.name === "string" ? input.name.trim() : "";
+  if (name === "" || name.length > MAX_EXTRA_NAME) return err("invalid-name");
+  if (input.repeatEveryDays !== undefined && (!Number.isSafeInteger(input.repeatEveryDays) || input.repeatEveryDays < 1 || input.repeatEveryDays > MAX_REPEAT_DAYS)) return err("invalid-repeat");
+  return ok(Object.freeze({
+    id: input.id,
+    name,
+    ...(input.expectedPrice === undefined ? {} : { expectedPrice: input.expectedPrice }),
+    ...(input.repeatEveryDays === undefined ? {} : { repeatEveryDays: input.repeatEveryDays }),
+  }));
+}
 
 /**
  * Due when never bought, or when at least `repeatEveryDays` days have passed since the last purchase

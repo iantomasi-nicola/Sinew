@@ -15,7 +15,7 @@ export { NUTRIENT_KEYS, isNutrientKey, isReliable, perPortion, scaleNutrients, s
 export type { NutrientAmounts, NutrientKey, NutrientTotal, NutrientTotals } from "./nutrition";
 export { AISLES, AISLE_SETTERS, FOOD_SOURCES, MAX_DESCRIPTION, amountInBasis, conversionFor, createFood, nutrientsOf } from "./food";
 export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodSource } from "./food";
-export { buildShoppingList, dueExtras, purchaseMovement, shoppingTotal } from "./shopping";
+export { buildShoppingList, createExtraItem, dueExtras, purchaseMovement, shoppingTotal } from "./shopping";
 export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
 export { clearDay, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, moveItem, planItemCost, planItemNutrients, repeatWeek, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
 export type { DayTotals, NutrientTarget, PlanError, PlanItem, PlanItemCost, PlanItemInput, PlanRef, PlanTotals, TargetOptions, TargetDelta, TargetStatus, WeekTotals } from "./mealplan";

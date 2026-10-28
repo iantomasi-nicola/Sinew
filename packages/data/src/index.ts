@@ -113,3 +113,13 @@ export {
 } from "./activity-records";
 export { aiHttpError, aiNumber, aiRange, findJsonObjects, MAX_ANSWER_CHARS, parseAiCheatMeal, parseAiFoodEstimate, parseAiFoodFill, parseAiPrice, pickAiResult, shouldTryNext } from "./ai-records";
 export type { AiAnswerError, AiAttempt, AiError, AiFailure, AiParsed, AiPick, AiPriceOptions, AiProviderError, AiTried } from "./ai-records";
+export {
+  FoodPriceDataSchema,
+  foodPriceFromData,
+  foodPriceToData,
+  PRICE_COLLECTION_SCHEMAS,
+  ShoppingExtraDataSchema,
+  shoppingExtraFromData,
+  shoppingExtraToData,
+} from "./price-records";
+export type { FoodPrice } from "./price-records";
