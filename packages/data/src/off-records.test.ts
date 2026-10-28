@@ -379,5 +379,6 @@ describe("cache records", () => {
     expect(Object.keys(OFF_COLLECTION_SCHEMAS)).toEqual(["off_cache"]);
     expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).not.toContain("off_cache");
     expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).toHaveLength(16);
+    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).toHaveLength(17);
   });
 });
