@@ -384,6 +384,22 @@ export function moveItem(
   return ok(items.map((i) => (i === target ? Object.freeze({ ...i, day: toDay, slot: toSlot.trim() }) : i)));
 }
 
+/** Moves the unlocked items of `from` to `to`, keeping their slots (what dragging one day onto another does). Locked items stay where they are. */
+export function moveMealDay(items: readonly PlanItem[], from: IsoDate, to: IsoDate): Result<readonly PlanItem[], PlanError> {
+  if (!isIsoDate(from) || !isIsoDate(to)) return err("invalid-day");
+  if (from === to) return err("same-day");
+  return ok(items.map((i) => (i.day === from && i.locked !== true ? Object.freeze({ ...i, day: to }) : i)));
+}
+
+/** Swaps the contents of two days. If any item of either day is locked nothing moves. */
+export function swapMealDays(items: readonly PlanItem[], dayA: IsoDate, dayB: IsoDate): Result<readonly PlanItem[], PlanError> {
+  if (!isIsoDate(dayA) || !isIsoDate(dayB)) return err("invalid-day");
+  if (dayA === dayB) return err("same-day");
+  const involved = items.filter((i) => i.day === dayA || i.day === dayB);
+  if (involved.some((i) => i.locked === true)) return err("locked");
+  return ok(items.map((i) => (i.day === dayA ? Object.freeze({ ...i, day: dayB }) : i.day === dayB ? Object.freeze({ ...i, day: dayA }) : i)));
+}
+
 /** Swaps two meals of the same day. If any involved item is locked nothing moves. */
 export function swapSlots(
   items: readonly PlanItem[],

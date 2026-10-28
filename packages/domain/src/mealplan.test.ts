@@ -8,6 +8,8 @@ import {
   clearRange,
   compareToTargets,
   targetDeltas,
+  moveMealDay,
+  swapMealDays,
   copyDay,
   createPlanItem,
   dayTotals,
@@ -397,5 +399,37 @@ describe("targetDeltas", () => {
     const r = targetDeltas(totals, { fat: { max: 5 } }, { tolerance: 0.2, minimumCoverage: 0.8 });
     expect(r.fat?.status).toBe("ok");
     expect(r.fat?.amount).toBeCloseTo(0.75, 9);
+  });
+});
+
+describe("moveMealDay and swapMealDays", () => {
+  const d2x = d2;
+  const plan = [food("a", d1, "lunch", "rice", 200), food("b", d1, "dinner", "rice", 100), food("c", d2x, "lunch", "rice", 50)];
+  const slotsOn = (items: readonly { day: string; slot: string; id: string }[], d: string): string[] => items.filter((i) => i.day === d).map((i) => i.id).sort();
+
+  it("moveMealDay moves a whole day onto another keeping slots and the other day's items", () => {
+    const r = value(moveMealDay(plan, d1, d2x));
+    expect(slotsOn(r, d1)).toEqual([]);
+    expect(slotsOn(r, d2x)).toEqual(["a", "b", "c"]);
+    expect(r.find((i) => i.id === "a")?.slot).toBe("lunch");
+    expect(plan.find((i) => i.id === "a")?.day).toBe(d1); // the input is untouched
+  });
+  it("moveMealDay leaves locked items where they are", () => {
+    const locked = [{ ...plan[0]!, locked: true as const }, ...plan.slice(1)];
+    const r = value(moveMealDay(locked, d1, d2x));
+    expect(slotsOn(r, d1)).toEqual(["a"]);
+    expect(slotsOn(r, d2x)).toEqual(["b", "c"]);
+  });
+  it("swapMealDays exchanges two days and refuses when anything is locked", () => {
+    const r = value(swapMealDays(plan, d1, d2x));
+    expect(slotsOn(r, d1)).toEqual(["c"]);
+    expect(slotsOn(r, d2x)).toEqual(["a", "b"]);
+    const locked = [{ ...plan[2]!, locked: true as const }, ...plan.slice(0, 2)];
+    expect(swapMealDays(locked, d1, d2x)).toEqual({ ok: false, error: "locked" });
+  });
+  it("refuses the same day and swapping twice gives back the plan", () => {
+    expect(moveMealDay(plan, d1, d1)).toEqual({ ok: false, error: "same-day" });
+    expect(swapMealDays(plan, d1, d1)).toEqual({ ok: false, error: "same-day" });
+    expect(value(swapMealDays(value(swapMealDays(plan, d1, d2x)), d1, d2x))).toEqual(plan);
   });
 });
