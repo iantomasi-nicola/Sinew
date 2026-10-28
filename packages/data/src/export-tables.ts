@@ -16,6 +16,7 @@ import {
 } from "./domain-records";
 import { bodyMeasurementFromData } from "./measure-records";
 import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
+import { profileFromData } from "./profile-records";
 import { personalRecordFromData } from "./record-records";
 import type { StoredRecord } from "./record";
 import { weekTemplateFromData } from "./template-records";
@@ -728,6 +729,36 @@ const SPECS: readonly CollectionSpec[] = [
     dailyStepsFromData,
     () => null,
     (s, id) => ({ daily_steps: [{ sort: dayRow(s.day, [], id), cells: { id: text(id), day: text(s.day), steps: num(s.steps) } }] }),
+  ),
+  spec(
+    "profile",
+    [
+      {
+        name: "profile",
+        columns: [
+          { key: "id", id: true }, { key: "sex" }, { key: "birthDate" }, { key: "declaredAge", unit: "years" }, { key: "declaredAgeOn" },
+          { key: "heightCm", unit: "cm" }, { key: "heightProvenance" }, { key: "activityLevel" }, { key: "energyOffsetKcal", unit: "kcal" },
+        ],
+      },
+    ],
+    profileFromData,
+    () => null,
+    (p, id) => {
+      const birth = p.birth;
+      return {
+        profile: [
+          {
+            sort: [id],
+            cells: {
+              id: text(id), sex: text(p.sex?.value), birthDate: text(birth?.kind === "date" ? birth.date : null),
+              declaredAge: num(birth?.kind === "age" ? birth.years : null), declaredAgeOn: text(birth?.kind === "age" ? birth.on : null),
+              heightCm: num(p.height?.value), heightProvenance: text(p.height?.provenance), activityLevel: text(p.activityLevel?.value),
+              energyOffsetKcal: num(p.energyOffsetKcal),
+            },
+          },
+        ],
+      };
+    },
   ),
 ];
 

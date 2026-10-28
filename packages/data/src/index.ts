@@ -143,3 +143,5 @@ export type { StoreOptions } from "./store";
 export { EXPORT_COLLECTIONS, EXPORT_TABLES, exportTables, toCsv } from "./export-tables";
 export type { Cell, CsvOptions, ExportOptions, ExportResult, ExportTable, SkippedRecord, TableColumn } from "./export-tables";
 export { WELLNESS_COLLECTION_SCHEMAS, DailyWellnessDataSchema, dailyWellnessFromData, dailyWellnessToData } from "./wellness-records";
+export { ATHLETE_PROFILE_ID, AthleteProfileDataSchema, findAthleteProfile, PROFILE_COLLECTION, PROFILE_COLLECTION_SCHEMAS, profileFromData, profileToData } from "./profile-records";
+export type { ProfileLookup } from "./profile-records";
