@@ -13,6 +13,8 @@ export interface CaptureLinks {
   readonly scan: () => void;
   /** Opens the photo screen with the form as it is now. */
   readonly photo: () => void;
+  /** A scan or a photo just gave its result to this form (the «restored draft» message would then be misleading). */
+  readonly justApplied: boolean;
   /** What to show above the form: what the last capture changed, and photos waiting to be sent. */
   readonly notices: ReactNode;
 }
@@ -75,6 +77,7 @@ export function useCapture({ routeKey, id, form, applied }: { readonly routeKey:
   return {
     scan: () => void navigate(SCAN_PATH, { state: { entry } }),
     photo: () => void navigate(PHOTO_PATH, { state: { entry } }),
+    justApplied: shown !== null,
     notices,
   };
 }

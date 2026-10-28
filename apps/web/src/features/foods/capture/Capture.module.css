@@ -142,37 +142,33 @@
     list-style: none;
   }
   .photo {
-    position: relative;
+    display: grid;
+    gap: var(--space-1);
     inline-size: 6rem;
-    block-size: 6rem;
-    border-radius: var(--radius-s);
-    overflow: hidden;
-    background: var(--color-surface-container-high);
   }
   .thumb {
     inline-size: 100%;
-    block-size: 100%;
+    block-size: 6rem;
+    border-radius: var(--radius-s);
     object-fit: cover;
+    background: var(--color-surface-container-high);
   }
   .remove {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-end: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-inline-size: var(--touch-target);
     min-block-size: var(--touch-target);
     border: 0;
     border-radius: var(--radius-full);
-    background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+    background: var(--color-surface-container-high);
     color: var(--color-on-surface);
     font: inherit;
+    font-size: var(--font-size-label);
     cursor: pointer;
   }
   .remove:focus-visible {
     outline: 0.125rem solid var(--color-primary);
-    outline-offset: -0.125rem;
+    outline-offset: 0.125rem;
   }
   .fileInput {
     display: none;

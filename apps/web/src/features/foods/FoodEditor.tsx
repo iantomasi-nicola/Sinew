@@ -147,7 +147,7 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipe
           </div>
         </div>
       )}
-      {restored && origin === null && (
+      {restored && origin === null && !capture.justApplied && (
         <p className={styles["notice"]} role="status">
           <span className={styles["noticeText"]}>{t("draft.restored")}</span>
         </p>

@@ -315,7 +315,7 @@ function Thumbs({ photos, onRemove }: { readonly photos: readonly PreparedPhoto[
           <img className={styles["thumb"]} src={photo.thumb} alt={t("photo.alt").replace("{n}", String(index + 1))} />
           {onRemove !== null && (
             <button type="button" className={styles["remove"]} aria-label={t("photo.remove").replace("{n}", String(index + 1))} onClick={() => onRemove(photo.id)}>
-              <span aria-hidden="true">✕</span>
+              <span aria-hidden="true">{t("photo.removeShort")}</span>
             </button>
           )}
         </li>
