@@ -23,6 +23,7 @@ import {
   type PlanItem,
   type PlanRef,
 } from "./mealplan";
+import { createPlanRef, isMonday } from "./mealplan";
 import { createMoney, createPrice, type Price } from "./money";
 import { projectFood, shoppingNeeds } from "./projection";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
@@ -432,5 +433,29 @@ describe("moveMealDay and swapMealDays", () => {
     expect(moveMealDay(plan, d1, d1)).toEqual({ ok: false, error: "same-day" });
     expect(swapMealDays(plan, d1, d1)).toEqual({ ok: false, error: "same-day" });
     expect(value(swapMealDays(value(swapMealDays(plan, d1, d2x)), d1, d2x))).toEqual(plan);
+  });
+});
+
+describe("createPlanRef and isMonday (shared with the week templates)", () => {
+  it("accepts a food and a recipe and freezes them", () => {
+    const f = value(createPlanRef({ kind: "food", foodId: "rice", quantity: qty(100) }));
+    const r = value(createPlanRef({ kind: "recipe", recipeId: "pilaf", servings: 1 }));
+    expect(Object.isFrozen(f) && Object.isFrozen(r)).toBe(true);
+  });
+
+  it.each([
+    [{ kind: "food", foodId: " ", quantity: qty(1) }, "invalid-ref"],
+    [{ kind: "food", foodId: "rice", quantity: qty(0) }, "invalid-quantity"],
+    [{ kind: "recipe", recipeId: "", servings: 1 }, "invalid-ref"],
+    [{ kind: "recipe", recipeId: "pilaf", servings: Number.NaN }, "invalid-servings"],
+    [{ kind: "drink" } as never, "invalid-ref"],
+  ] as const)("refuses %j", (ref, error) => {
+    expect(createPlanRef(ref)).toEqual({ ok: false, error });
+  });
+
+  it("knows Mondays", () => {
+    expect(isMonday(day("2026-10-26"))).toBe(true);
+    expect(isMonday(day("2026-10-27"))).toBe(false);
+    expect(isMonday(day("2026-11-01"))).toBe(false);
   });
 });

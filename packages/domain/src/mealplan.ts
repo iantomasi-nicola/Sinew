@@ -53,34 +53,39 @@ export type PlanError =
   | "same-week"
   | "not-monday";
 
-function blank(value: unknown): boolean {
+/** Shared with the week templates: one rule for what an empty text is. */
+export function blank(value: unknown): boolean {
   return typeof value !== "string" || value.trim() === "";
+}
+
+/** Checks a reference (a food with a positive quantity, a recipe with positive servings) and returns it frozen. */
+export function createPlanRef(ref: PlanRef): Result<PlanRef, PlanError> {
+  if (ref.kind === "food") {
+    if (blank(ref.foodId)) return err("invalid-ref");
+    if (typeof ref.quantity.amount !== "number" || !Number.isFinite(ref.quantity.amount) || !(ref.quantity.amount > 0)) {
+      return err("invalid-quantity");
+    }
+    return ok(Object.freeze({ kind: "food", foodId: ref.foodId, quantity: ref.quantity }));
+  }
+  if (ref.kind === "recipe") {
+    if (blank(ref.recipeId)) return err("invalid-ref");
+    if (typeof ref.servings !== "number" || !Number.isFinite(ref.servings) || !(ref.servings > 0)) return err("invalid-servings");
+    return ok(Object.freeze({ kind: "recipe", recipeId: ref.recipeId, servings: ref.servings }));
+  }
+  return err("invalid-ref");
 }
 
 export function createPlanItem(input: PlanItemInput): Result<PlanItem, PlanError> {
   if (blank(input.id)) return err("invalid-id");
   if (!isIsoDate(input.day)) return err("invalid-day");
   if (blank(input.slot)) return err("invalid-slot");
-  const ref = input.ref;
-  let frozenRef: PlanRef;
-  if (ref.kind === "food") {
-    if (blank(ref.foodId)) return err("invalid-ref");
-    if (typeof ref.quantity.amount !== "number" || !Number.isFinite(ref.quantity.amount) || !(ref.quantity.amount > 0)) {
-      return err("invalid-quantity");
-    }
-    frozenRef = Object.freeze({ kind: "food", foodId: ref.foodId, quantity: ref.quantity });
-  } else if (ref.kind === "recipe") {
-    if (blank(ref.recipeId)) return err("invalid-ref");
-    if (typeof ref.servings !== "number" || !Number.isFinite(ref.servings) || !(ref.servings > 0)) return err("invalid-servings");
-    frozenRef = Object.freeze({ kind: "recipe", recipeId: ref.recipeId, servings: ref.servings });
-  } else {
-    return err("invalid-ref");
-  }
+  const ref = createPlanRef(input.ref);
+  if (!ref.ok) return ref;
   return ok(Object.freeze({
     id: input.id,
     day: input.day,
     slot: input.slot.trim(),
-    ref: frozenRef,
+    ref: ref.value,
     ...(input.locked === undefined ? {} : { locked: input.locked }),
   }));
 }
@@ -276,7 +281,7 @@ export function dayTotals(
 }
 
 /** 0 on Mondays. 1970-01-01 (day number 0) was a Thursday. */
-function isMonday(day: IsoDate): boolean {
+export function isMonday(day: IsoDate): boolean {
   return (((toDayNumber(day) + 3) % 7) + 7) % 7 === 0;
 }
 
@@ -371,7 +376,8 @@ export function targetDeltas(
 // Operations: always return a new array, never change the input
 // ---------------------------------------------------------------------------------------------
 
-function copiesOf(
+/** Copies `source` (ids from `newIds`, days from `place`, never locked) after `existing`. Shared with the week templates. */
+export function copiesOf(
   source: readonly PlanItem[],
   newIds: readonly string[],
   existing: readonly PlanItem[],
