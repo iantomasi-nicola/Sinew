@@ -36,7 +36,7 @@ describe("navigation", () => {
     await renderAt("/");
     const nav = screen.getByRole("navigation", { name: "Navigazione principale" });
     const destinations = [...nav.querySelectorAll(":scope > ul > li > a")];
-    expect(destinations.map((a) => a.getAttribute("href"))).toEqual(["/", "/foods", "/shopping", "/checkin", "/more"]);
+    expect(destinations.map((a) => a.getAttribute("href"))).toEqual(["/", "/meals", "/shopping", "/checkin", "/more"]);
     expect(destinations.map((a) => a.textContent)).toEqual(["Oggi", "Cibo", "Spesa", "Corpo", "Altro"]);
     expect(nav.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/");
     await userEvent.click(within(nav).getByRole("link", { name: "Altro" }));

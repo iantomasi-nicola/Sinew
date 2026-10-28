@@ -28,10 +28,11 @@ export const DESTINATIONS: readonly Destination[] = [
   { id: "today", to: "/", label: "nav.today", icon: "today", pages: [], tabs: false, also: [] },
   {
     id: "food",
-    to: "/foods",
+    to: "/meals",
     label: "nav.food",
     icon: "food",
     pages: [
+      { to: "/meals", label: "nav.meals" },
       { to: "/foods", label: "nav.foods" },
       { to: "/recipes", label: "nav.recipes" },
       { to: "/pantry", label: "nav.pantry" },

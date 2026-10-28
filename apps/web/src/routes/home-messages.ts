@@ -22,6 +22,7 @@ export type HomeKey =
   | "more.restore"
   | "more.importTitle"
   | "more.import"
+  | "more.intervals"
   | "more.style"
   | "more.search";
 
@@ -47,6 +48,7 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
     "more.restore": "Ripristina o unisci un file di backup",
     "more.importTitle": "Importa da Engine",
     "more.import": "Porta in Sinew i dati di un backup del vecchio Engine",
+    "more.intervals": "Attività, allenamenti pianificati e wellness da intervals.icu, in sola lettura",
     "more.style": "Componenti e colori dell'interfaccia",
     "more.search": "Vai a una schermata o a un'azione (Ctrl K)",
   },
@@ -71,6 +73,7 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
     "more.restore": "Restore or merge a backup file",
     "more.importTitle": "Import from Engine",
     "more.import": "Bring the data of an old Engine backup into Sinew",
+    "more.intervals": "Activities, planned workouts and wellness from intervals.icu, read-only",
     "more.style": "Interface components and colours",
     "more.search": "Go to a screen or an action (Ctrl K)",
   },

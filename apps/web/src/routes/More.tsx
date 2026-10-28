@@ -12,6 +12,7 @@ const ROWS: readonly { readonly to: string; readonly title: MessageKey | "go.res
   { to: "/settings", title: "nav.settings", body: "more.settings", icon: "settings" },
   { to: "/account", title: "nav.account", body: "more.account", icon: "account" },
   { to: "/settings/restore", title: "go.restore", body: "more.restore", icon: "restore" },
+  { to: "/intervals", title: "nav.intervals", body: "more.intervals", icon: "body" },
   { to: "/import", title: "more.importTitle", body: "more.import", icon: "restore" },
   { to: "/style", title: "nav.styleGuide", body: "more.style", icon: "style" },
   { to: "/go", title: "nav.search", body: "more.search", icon: "search" },
