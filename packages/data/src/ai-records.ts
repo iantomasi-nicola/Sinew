@@ -105,7 +105,7 @@ function balancedEnd(text: string, start: number): number {
   return -1;
 }
 
-const isPlainObject = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === "object" && v !== null && !Array.isArray(v);
+export const isPlainObject = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
  * Every top-level JSON object in the text, in order (at most 20). Prose, code fences and broken fragments around them
@@ -162,10 +162,13 @@ function decimal(text: string): number | null {
   return Number.isFinite(n) ? (m[1] === "-" ? -n : n) : null;
 }
 
-type UnitKind = "energy" | "mass" | "money" | "plain";
+type UnitKind = "energy" | "kj" | "mass" | "size" | "money" | "plain";
 const UNITS: Readonly<Record<UnitKind, readonly string[]>> = {
   energy: ["", "kcal", "kcals", "calories", "calorie", "kilocalories"],
+  kj: ["", "kj", "kilojoules", "kilojoule"],
   mass: ["", "g", "gr", "grams", "gram", "grammi", "grammo"],
+  /** A pack or piece size in the food's basis unit (g or ml). */
+  size: ["", "g", "gr", "grams", "gram", "grammi", "grammo", "ml", "millilitres", "milliliters", "millilitri"],
   money: ["", "€", "eur", "euro", "euros", "$", "usd", "£", "gbp", "chf"],
   plain: [""],
 };
@@ -206,14 +209,14 @@ export function aiRange(value: unknown, kind: UnitKind): ValueRange | null {
 
 /** Text a model wrote, kept as text (cut at 2 000 characters; the domain cleans it to one line). Non-strings are "not stated". */
 const MAX_RAW_TEXT = 2_000;
-function aiText(value: unknown): string | null {
+export function aiText(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const t = value.trim();
   return t === "" ? null : t.slice(0, MAX_RAW_TEXT);
 }
 
 const CONFIDENCE_WORDS: Readonly<Record<string, AiConfidence>> = { low: "low", bassa: "low", medium: "medium", media: "medium", moderate: "medium", high: "high", alta: "high" };
-function aiConfidence(value: unknown): AiConfidence | null {
+export function aiConfidence(value: unknown): AiConfidence | null {
   return typeof value === "string" ? CONFIDENCE_WORDS[value.trim().toLowerCase()] ?? null : null;
 }
 
@@ -226,7 +229,7 @@ const keyOf = (k: string): string => k.toLowerCase().replace(/[^a-z0-9]/g, "");
  * The fields of an answer under their canonical names, taken from the first alias present. Only own keys of the
  * object are read, and only the names listed: anything else in the answer (including `__proto__`) is ignored.
  */
-function canonical(raw: Readonly<Record<string, unknown>>, aliases: Readonly<Record<string, readonly string[]>>): Record<string, unknown> {
+export function canonical(raw: Readonly<Record<string, unknown>>, aliases: Readonly<Record<string, readonly string[]>>): Record<string, unknown> {
   const byKey = new Map<string, unknown>();
   for (const key of Object.keys(raw)) {
     const k = keyOf(key);
@@ -241,7 +244,7 @@ function canonical(raw: Readonly<Record<string, unknown>>, aliases: Readonly<Rec
   return out;
 }
 
-const FOOD_ALIASES: Readonly<Record<FoodFillKey, readonly string[]>> = {
+export const FOOD_ALIASES: Readonly<Record<FoodFillKey, readonly string[]>> = {
   kcal: ["kcal", "energykcal", "kcalper100g", "kcal100g", "calories", "energy", "energia"],
   protein: ["protein", "proteins", "proteine", "proteina", "proteinsg", "proteing"],
   carbs: ["carbs", "carbohydrates", "carbohydrate", "carboidrati", "carb", "carbsg"],
@@ -262,7 +265,7 @@ const AnswerObjectSchema = z.record(z.string(), z.unknown());
 
 type Dropped = string[];
 
-function aisleOf(value: unknown, dropped: Dropped): Aisle | null {
+export function aisleOf(value: unknown, dropped: string[]): Aisle | null {
   if (value === null || value === undefined) return null;
   const t = typeof value === "string" ? value.trim().toLowerCase() : "";
   if ((AISLES as readonly string[]).includes(t)) return t as Aisle;
@@ -293,10 +296,10 @@ function noteFields(raw: Readonly<Record<string, unknown>>): { confidence: AiCon
 /** An answer read as data: what the model gave, and the fields it gave in a form that could not be used (dropped, never guessed). */
 export type AiParsed<T> = Readonly<{ answer: T; dropped: readonly string[] }>;
 
-type Reader<T> = (raw: Readonly<Record<string, unknown>>) => Result<AiParsed<T>, AiAnswerError>;
+export type Reader<T> = (raw: Readonly<Record<string, unknown>>) => Result<AiParsed<T>, AiAnswerError>;
 
 /** The first object in the text that reads as an answer; if none does, the error of the first one tried. */
-function readFirst<T>(text: string, read: Reader<T>): Result<AiParsed<T>, AiAnswerError> {
+export function readFirst<T>(text: string, read: Reader<T>): Result<AiParsed<T>, AiAnswerError> {
   const objects = findJsonObjects(text);
   if (!objects.ok) return objects;
   let first: AiAnswerError | null = null;
@@ -310,7 +313,7 @@ function readFirst<T>(text: string, read: Reader<T>): Result<AiParsed<T>, AiAnsw
   return err(first ?? { kind: "invalid-shape", message: "The AI answer has no usable object" });
 }
 
-const noShape = (what: string): Result<never, AiAnswerError> => err({ kind: "invalid-shape", message: `The AI answer has none of the ${what} asked for` });
+export const noShape = (what: string): Result<never, AiAnswerError> => err({ kind: "invalid-shape", message: `The AI answer has none of the ${what} asked for` });
 
 function readCorrections(value: unknown, dropped: Dropped): FoodCorrections {
   if (!isPlainObject(value)) return {};
@@ -343,7 +346,13 @@ export function parseAiFoodFill(text: string): Result<AiParsed<AiFoodFillAnswer>
   });
 }
 
-const IDENTITY_ALIASES = {
+/** "g", "100 g", "ml", "100ml", "l": the basis of the values; anything else is unreadable (`null`). */
+export function basisOf(value: unknown): "g" | "ml" | null {
+  const text = typeof value === "string" ? value.trim().toLowerCase().replace(/^(?:per\s*)?100\s*/, "") : "";
+  return text === "ml" || text === "l" ? "ml" : text === "g" ? "g" : null;
+}
+
+export const IDENTITY_ALIASES = {
   name: ["name", "nome", "productname", "title"],
   brand: ["brand", "marca", "brands"],
   barcode: ["barcode", "ean", "gtin", "code"],
@@ -356,8 +365,7 @@ export function parseAiFoodEstimate(text: string): Result<AiParsed<AiFoodEstimat
     const dropped: Dropped = [];
     const values = foodValues(canonical(raw, FOOD_ALIASES), dropped);
     const id = canonical(raw, IDENTITY_ALIASES);
-    const basisText = typeof id["basis"] === "string" ? id["basis"].trim().toLowerCase().replace(/^100\s*/, "") : "";
-    const basis = basisText === "ml" || basisText === "l" ? "ml" : basisText === "g" || basisText === "" ? "g" : null;
+    const basis = id["basis"] === undefined || id["basis"] === null || id["basis"] === "" ? "g" : basisOf(id["basis"]);
     if (basis === null) dropped.push("basis");
     const code = typeof id["barcode"] === "number" && Number.isSafeInteger(id["barcode"]) ? String(id["barcode"]) : aiText(id["barcode"]);
     if (Object.keys(values).length === 0) return noShape("food values");
