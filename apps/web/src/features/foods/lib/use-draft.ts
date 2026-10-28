@@ -12,6 +12,8 @@ export interface DraftOptions<T> {
   readonly seed?: T | null;
   /** True when two values are the same for the person (then there is nothing to keep). */
   readonly same: (a: T, b: T) => boolean;
+  /** A result handed over by a screen the person went through (a scan, a photo): applied on top of the draft that was there, which it does not replace wholesale. */
+  readonly adopt?: ((previous: T) => T) | null;
 }
 
 export interface DraftState<T> {
@@ -35,9 +37,9 @@ export interface DraftState<T> {
  * Keeps a draft in storage while it differs from the baseline, drops it when it does not, and restores it when the screen
  * opens again. Closing the tab never loses work; only `discard` or `finish` removes it.
  */
-export function useDraft<T>({ routeKey, schema, baseline, seed = null, same }: DraftOptions<T>): DraftState<T> {
+export function useDraft<T>({ routeKey, schema, baseline, seed = null, same, adopt = null }: DraftOptions<T>): DraftState<T> {
   const [stored] = useState(() => readDraft(routeKey, schema));
-  const [opened] = useState<T | null>(() => stored ?? seed);
+  const [opened] = useState<T | null>(() => (adopt === null ? (stored ?? seed) : adopt(stored ?? seed ?? baseline)));
   const [draft, setDraft] = useState<T>(opened ?? baseline);
   const [version, setVersion] = useState(0);
   const finished = useRef(false);

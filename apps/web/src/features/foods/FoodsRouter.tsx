@@ -3,6 +3,9 @@ import { FoodEditPage } from "./FoodEditPage";
 import { FoodsPage } from "./FoodsPage";
 import { OffPreviewPage } from "./off/OffPreviewPage";
 import { OffSearchPage } from "./off/OffSearchPage";
+import { PhotoPage } from "./capture/PhotoPage";
+import { ReviewPage } from "./capture/ReviewPage";
+import { ScanPage } from "./capture/ScanPage";
 import { RecipeEditPage } from "./RecipeEditPage";
 import { RecipesPage } from "./RecipesPage";
 
@@ -18,7 +21,7 @@ function Back() {
 }
 
 /**
- * `/foods`, `/foods/new`, `/foods/off`, `/foods/off/:code`, `/foods/:id`,
+ * `/foods`, `/foods/new`, `/foods/off`, `/foods/off/:code`, `/foods/scan`, `/foods/photo`, `/foods/photo/review`, `/foods/:id`,
  * `/recipes`, `/recipes/new`, `/recipes/:id`.
  */
 export function Component() {
@@ -29,6 +32,12 @@ export function Component() {
     return second === undefined ? <RecipeEditPage id={first === "new" ? null : first} /> : <Back />;
   }
   if (first === undefined) return <FoodsPage />;
-  if (second === undefined) return first === "off" ? <OffSearchPage /> : <FoodEditPage id={first === "new" ? null : first} />;
-  return first === "off" ? <OffPreviewPage code={second} /> : <Back />;
+  if (second === undefined) {
+    if (first === "off") return <OffSearchPage />;
+    if (first === "scan") return <ScanPage />;
+    if (first === "photo") return <PhotoPage />;
+    return <FoodEditPage id={first === "new" ? null : first} />;
+  }
+  if (first === "off") return <OffPreviewPage code={second} />;
+  return first === "photo" && second === "review" ? <ReviewPage /> : <Back />;
 }

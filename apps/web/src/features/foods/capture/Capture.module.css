@@ -1,0 +1,230 @@
+@layer components {
+  .title {
+    margin: 0;
+    font-size: var(--font-size-headline);
+    color: var(--color-primary);
+  }
+  .stack {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  .lead {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+  }
+  .hint {
+    margin: 0;
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+    overflow-wrap: anywhere;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .code {
+    font-family: var(--font-mono);
+    color: var(--color-on-surface);
+    overflow-wrap: anywhere;
+  }
+
+  /* Links that look like the buttons of the kit, for navigation (a button must not be a link). */
+  .linkButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-6);
+    border-radius: var(--radius-full);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: var(--font-size-body);
+    text-decoration: none;
+  }
+  .plainLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+  }
+
+  /* The live camera: the picture, the frame to aim with, and a scrim around it. */
+  .camera {
+    position: relative;
+    inline-size: 100%;
+    max-inline-size: 40rem;
+    aspect-ratio: 4 / 3;
+    max-block-size: 70vh;
+    margin-inline: auto;
+    overflow: hidden;
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container);
+  }
+  .video {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .viewfinder {
+    position: absolute;
+    inset: 22% 8%;
+    border-radius: var(--radius-m);
+    outline: 0.1875rem solid var(--color-primary);
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--color-surface) 55%, transparent);
+    pointer-events: none;
+  }
+  .camera[data-hit="true"] .viewfinder {
+    outline-color: var(--color-tertiary);
+  }
+  .cameraNote {
+    position: absolute;
+    inset-inline: var(--space-3);
+    inset-block-end: var(--space-3);
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-s);
+    background: color-mix(in srgb, var(--color-surface) 80%, transparent);
+    color: var(--color-on-surface);
+    font-size: var(--font-size-label);
+    text-align: center;
+  }
+  .cameraTools {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-2);
+  }
+
+  /* Messages above or beside the content. */
+  .notice {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-m);
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+    overflow-wrap: anywhere;
+  }
+  .warning {
+    background: var(--color-tertiary-container);
+    color: var(--color-on-tertiary-container);
+  }
+  .problem {
+    background: var(--color-error-container);
+    color: var(--color-on-error-container);
+  }
+  .noticeTitle {
+    margin: 0;
+    font-size: var(--font-size-body);
+  }
+  .plain {
+    margin: 0;
+  }
+  .plainList {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding-inline-start: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+
+  /* Photos taken, as small pictures with a way to remove each. */
+  .photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .photo {
+    position: relative;
+    inline-size: 6rem;
+    block-size: 6rem;
+    border-radius: var(--radius-s);
+    overflow: hidden;
+    background: var(--color-surface-container-high);
+  }
+  .thumb {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .remove {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--touch-target);
+    min-block-size: var(--touch-target);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+    color: var(--color-on-surface);
+    font: inherit;
+    cursor: pointer;
+  }
+  .remove:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
+  }
+  .fileInput {
+    display: none;
+  }
+
+  /* Waiting for the AI: movement that says «working», without blocking anything. */
+  .progress {
+    block-size: 0.25rem;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-container-high);
+  }
+  .progress::after {
+    content: "";
+    display: block;
+    inline-size: 40%;
+    block-size: 100%;
+    border-radius: var(--radius-full);
+    background: var(--color-primary);
+    animation: slide var(--motion-slow) var(--easing-standard) infinite alternate;
+  }
+  @keyframes slide {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(150%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .progress::after {
+      inline-size: 100%;
+      animation: none;
+    }
+  }
+
+  /* The review of what was read. */
+  .section {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .sectionTitle {
+    margin: 0;
+    font-size: var(--font-size-title);
+    font-weight: 400;
+  }
+  .tag {
+    display: inline-block;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-s);
+    background: var(--color-tertiary-container);
+    color: var(--color-on-tertiary-container);
+    font-size: var(--font-size-label);
+  }
+}

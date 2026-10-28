@@ -9,6 +9,7 @@ import { CollectionGate } from "./components/controls";
 import { FoodEditor } from "./FoodEditor";
 import styles from "./Foods.module.css";
 import { z } from "zod";
+import { readApplied } from "./capture/nav";
 import { emptyForm, FoodDraftSchema, formFromFood } from "./lib/food-form";
 import { readFoods, readPrices, readRecipes, together } from "./lib/records";
 import { FOODS_MESSAGES } from "./messages";
@@ -37,6 +38,7 @@ function FoodEditLoader({ runtime, id }: { readonly runtime: AppRuntime; readonl
   const barcode = params.get("barcode") ?? "";
   const seeded = SeedStateSchema.safeParse(location.state);
   const seed = seeded.success ? seeded.data.draft : null;
+  const applied = readApplied(location.state);
   const prices = useMemo(() => readPrices(pricesState), [pricesState]);
 
   return (
@@ -66,7 +68,7 @@ function FoodEditLoader({ runtime, id }: { readonly runtime: AppRuntime; readonl
         const price = food === undefined ? undefined : prices.get(food.id);
         const baseline = food === undefined ? { ...emptyForm(), barcode } : formFromFood(food, price);
         const recipesUsing = food === undefined || recipesState.status !== "ready" ? 0 : readRecipes(recipesState.records).items.filter((r) => r.ingredients.some((i) => i.foodId === food.id)).length;
-        return <FoodEditor key={routeKey} runtime={runtime} id={id} baseline={baseline} existingPrice={price} foods={foods.items} recipesUsing={recipesUsing} routeKey={routeKey} seed={seed} />;
+        return <FoodEditor key={routeKey} runtime={runtime} id={id} baseline={baseline} existingPrice={price} foods={foods.items} recipesUsing={recipesUsing} routeKey={routeKey} seed={seed} applied={applied} />;
       }}
     </CollectionGate>
   );

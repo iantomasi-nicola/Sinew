@@ -1,0 +1,80 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
+import { Button } from "@sinew/ui";
+import { useCatalog } from "../../../i18n/catalog";
+import type { FoodForm } from "../lib/food-form";
+import styles from "./Capture.module.css";
+import { useCaptureEnv } from "./env";
+import { CAPTURE_MESSAGES } from "./messages";
+import { PHOTO_PATH, SCAN_PATH, type Applied, type CaptureEntry } from "./nav";
+
+export interface CaptureLinks {
+  /** Opens the scan screen with the form as it is now. */
+  readonly scan: () => void;
+  /** Opens the photo screen with the form as it is now. */
+  readonly photo: () => void;
+  /** What to show above the form: what the last capture changed, and photos waiting to be sent. */
+  readonly notices: ReactNode;
+}
+
+/**
+ * The editor's side of the scan and photo screens: the two buttons, the message about what a capture just did, and the
+ * reminder of photos kept for an offline moment. The form travels with the buttons (router state) so the capture knows
+ * what is already filled in, and comes back through `applied` (read by the editor before it opens).
+ */
+export function useCapture({ routeKey, id, form, applied }: { readonly routeKey: string; readonly id: string | null; readonly form: FoodForm; readonly applied: Applied | null }): CaptureLinks {
+  const t = useCatalog(CAPTURE_MESSAGES);
+  const navigate = useNavigate();
+  const env = useCaptureEnv();
+  const [shown] = useState(applied);
+  const [waiting, setWaiting] = useState(false);
+  const entry: CaptureEntry = { from: routeKey, id, form };
+
+  // The result has been handed to the form: take it out of the address, so a reload does not apply it again.
+  useEffect(() => {
+    if (applied !== null) void navigate(routeKey, { replace: true, state: null });
+  }, [applied, navigate, routeKey]);
+
+  useEffect(() => {
+    let alive = true;
+    void env.pending.load(routeKey).then((kept) => {
+      if (alive) setWaiting(kept.length > 0);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [env, routeKey]);
+
+  const notices = (
+    <>
+      {shown !== null && (
+        <div className={styles["notice"]} role="status">
+          {shown.via === "scan" ? (
+            <p className={styles["plain"]}>{t("applied.scan").replace("{code}", shown.form.barcode)}</p>
+          ) : (
+            <>
+              <p className={styles["plain"]}>{shown.changed > 0 ? t("applied.photo").replace("{n}", String(shown.changed)) : t("applied.photoNone")}</p>
+              {shown.conflicts > 0 && <p className={styles["plain"]}>{t("applied.conflicts").replace("{n}", String(shown.conflicts))}</p>}
+            </>
+          )}
+        </div>
+      )}
+      {waiting && (
+        <div className={`${styles["notice"]} ${styles["warning"]}`} role="status">
+          <p className={styles["plain"]}>{t("photo.pendingBanner")}</p>
+          <div className={styles["row"]}>
+            <Button variant="tonal" onClick={() => void navigate(PHOTO_PATH, { state: { entry } })}>
+              {t("photo.pendingOpen")}
+            </Button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  return {
+    scan: () => void navigate(SCAN_PATH, { state: { entry } }),
+    photo: () => void navigate(PHOTO_PATH, { state: { entry } }),
+    notices,
+  };
+}

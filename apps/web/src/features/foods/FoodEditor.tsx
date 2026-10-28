@@ -10,6 +10,8 @@ import { DuplicateList } from "./components/DuplicateList";
 import { FoodForm, type SizeField } from "./FoodForm";
 import styles from "./Foods.module.css";
 import { buildFood, buildPrice, FoodDraftSchema, missingNutrients, sameForm, type FoodDraft, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
+import { useCapture } from "./capture/links";
+import type { Applied } from "./capture/nav";
 import { deleteRecords } from "./lib/flash";
 import { localIsoDate } from "./lib/numbers";
 import { useDraft } from "./lib/use-draft";
@@ -30,15 +32,14 @@ export interface FoodEditorProps {
   readonly routeKey: string;
   /** A draft handed over by the screen that sent the person here (an import). A draft already stored for this route wins over it. */
   readonly seed?: FoodDraft | null;
-  /** Hook-up points for a camera scan of the barcode and a photo of the label: the buttons exist only when a handler is given. */
-  readonly onScan?: () => void;
-  readonly onPhoto?: () => void;
+  /** What a scan or a photo gave back (read from the address by the page): applied to the form once, when the editor opens. */
+  readonly applied?: Applied | null;
 }
 
 const sameDraft = (a: FoodDraft, b: FoodDraft): boolean => a.origin === null && b.origin === null && sameForm(a.form, b.form);
 
 /** Creates or edits one food. Unsaved changes live in a draft per route until they are saved or explicitly discarded. */
-export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipesUsing, routeKey, seed = null, onScan, onPhoto }: FoodEditorProps) {
+export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipesUsing, routeKey, seed = null, applied = null }: FoodEditorProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const { locale } = useLocale();
   const navigate = useNavigate();
@@ -48,7 +49,9 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipe
     baseline: { form: baseline, origin: null },
     seed,
     same: sameDraft,
+    adopt: applied === null ? null : (previous) => ({ ...previous, form: applied.form }),
   });
+  const capture = useCapture({ routeKey, id, form: draft.form, applied });
   const { form, origin } = draft;
   const [problems, setProblems] = useState<readonly FormProblem[]>([]);
   const [invalidQuantities, setInvalidQuantities] = useState<ReadonlySet<SizeField>>(new Set());
@@ -149,6 +152,7 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipe
           <span className={styles["noticeText"]}>{t("draft.restored")}</span>
         </p>
       )}
+      {capture.notices}
       {duplicates.length > 0 && <DuplicateList matches={duplicates} />}
       <FoodForm
         form={form}
@@ -160,8 +164,8 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipe
         onChange={change}
         onNutrient={setNutrient}
         onQuantityStatus={setQuantityStatus}
-        {...(onScan === undefined ? {} : { onScan })}
-        {...(onPhoto === undefined ? {} : { onPhoto })}
+        onScan={capture.scan}
+        onPhoto={capture.photo}
       />
       {problems.length > 0 && (
         <p className={`${styles["notice"]} ${styles["problem"]}`} role="alert">
