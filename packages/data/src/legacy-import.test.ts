@@ -87,8 +87,7 @@ describe("planLegacyImport: the file", () => {
       expect((r.data as { id: string }).id).toBe(r.id);
     }
     expect(new Set(p.records.map((r) => `${r.collection}/${r.id}`)).size).toBe(p.records.length);
-    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, activities: 6, personal_records: 9, record_dismissals: 1 });
-    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, daily_wellness: 1 });
+    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, activities: 6, personal_records: 9, record_dismissals: 1, daily_wellness: 1 });
   });
 
   it("never lets a key of the file out: settings keys are stripped from every payload", () => {
@@ -280,12 +279,9 @@ describe("planLegacyImport: body, training and the rest", () => {
     expect(settings["player"]).toEqual({ voice: 0.8 });
   });
 
-  it("wellness, done sessions and purchases wait in quarantine with their payload", () => {
-    expect(p.quarantine.find((q) => q.path === "logm/2026-10/2026-10-04#log")?.payload).toEqual({ sleep: 7.2, rhr: 50 });
-    expect(reasonOf(p, "logm/2026-10/2026-10-05/wsess/0")).toContain("old live player");
-  it("done sessions and purchases wait in quarantine with their payload; the readings of the day are not left behind in the log entry", () => {
+  it("the old live player's recordings and past purchases wait in quarantine; the readings of the day are not left behind in the log entry", () => {
     expect(p.quarantine.find((q) => q.path === "logm/2026-10/2026-10-04#log")).toBeUndefined();
-    expect(reasonOf(p, "logm/2026-10/2026-10-04/workouts/0")).toContain("done session");
+    expect(reasonOf(p, "logm/2026-10/2026-10-05/wsess/0")).toContain("old live player");
     expect(reasonOf(p, "shop/buys/0")).toContain("past purchase");
     expect(p.skipped).toContainEqual({ path: "shop/checked", reason: "state of the old shopping screen, not data" });
   });

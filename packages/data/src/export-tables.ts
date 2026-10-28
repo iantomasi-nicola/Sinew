@@ -19,6 +19,7 @@ import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
 import { personalRecordFromData } from "./record-records";
 import type { StoredRecord } from "./record";
 import { weekTemplateFromData } from "./template-records";
+import { dailyWellnessFromData } from "./wellness-records";
 import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData, workoutSessionFromData } from "./training-records";
 
 /**
@@ -693,6 +694,32 @@ const SPECS: readonly CollectionSpec[] = [
     () => null,
     (r, id) => ({
       personal_records: [{ sort: dayRow(r.day, [r.subject, r.kind], id), cells: { id: text(id), day: text(r.day), subject: text(r.subject), kind: text(r.kind), value: num(r.value), unit: text(r.unit), context: text(r.context) } }],
+    }),
+  ),
+  spec(
+    "daily_wellness",
+    [
+      {
+        name: "daily_wellness",
+        columns: [
+          { key: "id", id: true }, { key: "day" }, { key: "restingHeartRate", unit: "bpm" }, { key: "hrv", unit: "ms" }, { key: "sleepMinutes", unit: "min" },
+          { key: "waterMl", unit: "ml" }, { key: "doms" }, { key: "mood" }, { key: "energy" }, { key: "stress" }, { key: "productivity" }, { key: "note" },
+        ],
+      },
+    ],
+    dailyWellnessFromData,
+    () => null,
+    (w, id) => ({
+      daily_wellness: [
+        {
+          sort: dayRow(w.day, [], id),
+          cells: {
+            id: text(id), day: text(w.day), restingHeartRate: num(w.restingHeartRate?.value), hrv: num(w.hrv?.value), sleepMinutes: num(w.sleepMinutes?.value),
+            waterMl: num(w.waterMl?.value), doms: num(w.doms?.value), mood: num(w.mood?.value), energy: num(w.energy?.value), stress: num(w.stress?.value),
+            productivity: num(w.productivity?.value), note: text(w.note),
+          },
+        },
+      ],
     }),
   ),
   spec(

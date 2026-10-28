@@ -7,17 +7,13 @@ import { bodyMeasurementFromData } from "./measure-records";
 import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
 import { personalRecordFromData, recordDismissalFromData } from "./record-records";
 import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
+import { dailyWellnessFromData } from "./wellness-records";
 
 /** The Sinew collections the importer writes. Every one of them has a bridge in `domain-records`, `training-records` or one of the bridges next to them. */
 export const LEGACY_TARGET_COLLECTIONS = [
   "foods", "recipes", "plan_items", "meal_log", "stock_movements", "weigh_ins", "goals", "planned_workouts",
-  "food_prices", "shopping_extras", "body_measurements", "activities", "personal_records", "record_dismissals",
+  "food_prices", "shopping_extras", "body_measurements", "activities", "personal_records", "record_dismissals", "daily_wellness",
 ] as const;
-import { dailyWellnessFromData } from "./wellness-records";
-import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
-
-/** The Sinew collections the importer writes. Every one of them has a bridge in `domain-records` or `training-records`. */
-export const LEGACY_TARGET_COLLECTIONS = ["foods", "recipes", "plan_items", "meal_log", "stock_movements", "weigh_ins", "goals", "planned_workouts", "food_prices", "shopping_extras", "body_measurements", "daily_wellness"] as const;
 export type LegacyTargetCollection = (typeof LEGACY_TARGET_COLLECTIONS)[number];
 
 /** The bridge reader of each target collection: what the store will accept. */
