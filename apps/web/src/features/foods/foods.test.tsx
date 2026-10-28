@@ -247,7 +247,8 @@ describe("Food editor", () => {
     expect(await screen.findByRole("link", { name: /Riso/ })).toBeTruthy();
     expect(await stored(test, "foods")).toHaveLength(1);
     expect(await stored(test, "food_prices")).toHaveLength(1);
-    expect(screen.queryByText(/Eliminato/)).toBeNull();
+    // The glass snackbar leaves with a short exit transition.
+    await vi.waitFor(() => expect(screen.queryByText(/Eliminato/)).toBeNull());
   });
 
   it("says a food is missing when the link points to nothing", async () => {
