@@ -1,0 +1,89 @@
+@layer components {
+  .stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .lead,
+  .note {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
+  .narrow {
+    max-inline-size: var(--layout-content);
+  }
+  .error {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-error);
+  }
+  .points {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    font-size: var(--font-size-body);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface);
+  }
+  .mismatch {
+    color: var(--color-error);
+  }
+  /* A long list of rows in a closed section stays inside its own box instead of stretching the page. */
+  .detail {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-block-size: 24rem;
+    overflow-y: auto;
+    font-family: var(--font-mono);
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+    overflow-wrap: anywhere;
+  }
+  .meter {
+    block-size: var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-container-highest);
+    overflow: hidden;
+  }
+  .meterFill {
+    display: block;
+    block-size: 100%;
+    inline-size: calc(var(--progress, 0) * 1%);
+    border-radius: var(--radius-full);
+    background: var(--color-primary);
+    transition: inline-size var(--motion-fast) var(--easing-standard);
+  }
+  .reportText {
+    margin: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface);
+    max-block-size: 24rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .meterFill {
+      transition: none;
+    }
+  }
+}
+@layer components {
+  .heading {
+    margin: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+}

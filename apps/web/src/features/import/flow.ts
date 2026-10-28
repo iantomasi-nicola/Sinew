@@ -1,0 +1,49 @@
+import type { LegacyApplyError, LegacyApplySummary, LegacyFileError, LegacyImportPlan } from "@sinew/data";
+import { createContext, useContext } from "react";
+import type { AppRuntime } from "../../data/types";
+
+export type WeightChoice = "quarantine" | "manual";
+
+/** The file in memory only for this visit: it is never stored, so a reload starts again at the first step. */
+export interface Source {
+  readonly name: string;
+  readonly size: number;
+  readonly text: string;
+}
+
+export type Check =
+  | { readonly status: "loading" }
+  | { readonly status: "ready"; readonly summary: LegacyApplySummary }
+  | { readonly status: "failed" };
+
+export type Phase =
+  | { readonly kind: "idle" }
+  | { readonly kind: "running"; readonly done: number; readonly total: number }
+  | { readonly kind: "done"; readonly summary: LegacyApplySummary; readonly at: Date }
+  | { readonly kind: "failed"; readonly error: LegacyApplyError };
+
+export type ChooseProblem = { readonly kind: "unreadable" } | { readonly kind: "file"; readonly error: LegacyFileError };
+
+export interface Flow {
+  readonly runtime: AppRuntime;
+  readonly source: Source | null;
+  readonly plan: LegacyImportPlan | null;
+  readonly reading: boolean;
+  readonly problem: ChooseProblem | null;
+  readonly weights: WeightChoice;
+  /** What an import would do against the data on this device (a dry run). */
+  readonly check: Check;
+  readonly phase: Phase;
+  choose(file: File | undefined): Promise<boolean>;
+  setWeights(choice: WeightChoice): void;
+  start(): void;
+  reset(): void;
+}
+
+export const FlowContext = createContext<Flow | null>(null);
+
+export function useFlow(): Flow {
+  const flow = useContext(FlowContext);
+  if (flow === null) throw new Error("useFlow outside the import flow");
+  return flow;
+}

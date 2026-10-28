@@ -2,24 +2,13 @@ import { exportBackup, readStorageStatus, requestPersistentStorage, type Quarant
 import { ActionBar, Button, Disclosure, ErrorState, Facts, List, ListItem } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { download } from "../components/download";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { useCatalog } from "../i18n/catalog";
 import { DATA_MESSAGES } from "../i18n/data-messages";
 import { useLocale } from "../i18n/LocaleProvider";
 import page from "./Page.module.css";
-
-/** Hands a text to the browser as a file the person saves. */
-function download(text: string, name: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-}
 
 const megabytes = (bytes: number, locale: string): string => `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / 1_000_000)} MB`;
 

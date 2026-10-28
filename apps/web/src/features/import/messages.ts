@@ -35,6 +35,7 @@ const it = {
   "preview.recordsTotal": "{count} in totale",
   "preview.parity": "Confronto con il vecchio Engine",
   "preview.parityOk": "Tutti i controlli quadrano.",
+  "preview.parityMatching": "Controlli che quadrano",
   "preview.parityDiff": "{count} controlli non quadrano: di solito la differenza è nella quarantena qui sotto.",
   "preview.parityCheck": "Engine {legacy}, Sinew {imported}",
   "preview.parityDays": "{count} giorni del piano hanno un'energia diversa, per {entries} voci in quarantena.",
@@ -110,7 +111,6 @@ const it = {
 
   "flow.lost": "Per sicurezza il file non viene ricordato: scegli di nuovo il file.",
 
-  "count": "{count}",
   "col.foods": "Alimenti",
   "col.recipes": "Ricette",
   "col.plan_items": "Voci del piano",
@@ -144,6 +144,7 @@ const it = {
   "reason.decision": "Funzione tolta per decisione",
   "reason.weight-estimated": "Peso stimato dal vecchio Engine",
   "reason.weight-origin": "Peso senza origine nota",
+  "reason.weight-assumed": "Peso senza origine, preso come manuale",
   "reason.weight-superseded": "Peso superato dal registro del giorno",
   "reason.photos": "Foto (si migrano a parte)",
   "reason.bin": "Nel cestino e non usato",
@@ -224,6 +225,7 @@ const en: Record<keyof typeof it, string> = {
   "preview.recordsTotal": "{count} in total",
   "preview.parity": "Comparison with the old Engine",
   "preview.parityOk": "Every check adds up.",
+  "preview.parityMatching": "Checks that add up",
   "preview.parityDiff": "{count} checks do not add up: the difference is usually in the quarantine below.",
   "preview.parityCheck": "Engine {legacy}, Sinew {imported}",
   "preview.parityDays": "{count} planned days have a different energy, because of {entries} quarantined entries.",
@@ -299,7 +301,6 @@ const en: Record<keyof typeof it, string> = {
 
   "flow.lost": "For safety the file is not remembered: choose the file again.",
 
-  "count": "{count}",
   "col.foods": "Foods",
   "col.recipes": "Recipes",
   "col.plan_items": "Plan items",
@@ -333,6 +334,7 @@ const en: Record<keyof typeof it, string> = {
   "reason.decision": "Feature removed by decision",
   "reason.weight-estimated": "Weight estimated by the old Engine",
   "reason.weight-origin": "Weight with no known origin",
+  "reason.weight-assumed": "Weight with no origin, taken as typed",
   "reason.weight-superseded": "Weight superseded by the day's log",
   "reason.photos": "Photos (migrated separately)",
   "reason.bin": "In the bin and unused",
@@ -386,4 +388,9 @@ export const IMPORT_MESSAGES: Catalog<ImportKey> = { it, en };
 export function labelOf(t: (key: ImportKey) => string, prefix: "col" | "area" | "reason" | "parity", code: string): string {
   const key = `${prefix}.${code}`;
   return key in it ? t(key as ImportKey) : code;
+}
+
+/** Replaces `{name}` in a text. */
+export function fill(text: string, values: Readonly<Record<string, string | number>>): string {
+  return text.replace(/\{([a-zA-Z]+)\}/g, (whole, name: string) => String(values[name] ?? whole));
 }

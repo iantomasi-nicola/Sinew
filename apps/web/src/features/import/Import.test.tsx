@@ -1,0 +1,170 @@
+import { exportBackup } from "@sinew/data";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { FAKE_KEY, MARKER, syntheticBackup } from "../../test-support/legacy-backup";
+import { open } from "../../test-support/kitchen";
+import { createTestRuntime } from "../../test-support/runtime";
+import { ReportSchema } from "./report";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const file = (text: string, name = "engine-backup-2026-10-05.json"): File => new File([text], name, { type: "application/json" });
+const pick = async (f: File) => userEvent.upload(await screen.findByLabelText("Scegli il file di backup", { selector: "input" }), f);
+const backupText = (): string => JSON.stringify(syntheticBackup());
+
+/** The value shown beside a label in a list of facts. */
+const fact = (label: string): string => (screen.getByText(label).nextElementSibling as HTMLElement).textContent ?? "";
+
+async function toPreview(test: Awaited<ReturnType<typeof createTestRuntime>>) {
+  const router = await open("/import", test);
+  await pick(file(backupText()));
+  await screen.findByRole("heading", { level: 1, name: "Importa da Engine" });
+  await screen.findByText("Record da importare");
+  return router;
+}
+
+describe("Import: choose the file", () => {
+  it("explains that the file stays on the device and never touches the network", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const test = await createTestRuntime();
+    await open("/import", test);
+    expect(screen.getByText(/non viene mai inviato in rete/)).toBeTruthy();
+    await pick(file(backupText()));
+    await screen.findByText("Record da importare");
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects a file that is not JSON, one that is not Engine and one from the future, and writes nothing", async () => {
+    const test = await createTestRuntime();
+    const router = await open("/import", test);
+    await pick(file("this is { not json"));
+    expect(await screen.findByText(/Il file non è un JSON valido\./)).toBeTruthy();
+    expect(screen.getByText(/Non è stato scritto nulla\./)).toBeTruthy();
+    await pick(file(JSON.stringify({ hello: 1 })));
+    expect(await screen.findByText(/Non sembra un backup di Engine\./)).toBeTruthy();
+    await pick(file(JSON.stringify({ ...syntheticBackup(), version: 99 })));
+    expect(await screen.findByText(/Questo backup è più recente delle versioni che so leggere\./)).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/import");
+    expect(await test.store.list("foods")).toEqual([]);
+  });
+
+  it("sends a step opened without a file back to the start, with a reason", async () => {
+    const test = await createTestRuntime();
+    for (const path of ["/import/preview", "/import/confirm", "/import/report"]) {
+      const router = await open(path, test);
+      await waitFor(() => expect(router.state.location.pathname).toBe("/import"));
+      expect(await screen.findByText("Per sicurezza il file non viene ricordato: scegli di nuovo il file.")).toBeTruthy();
+      cleanup();
+    }
+  });
+});
+
+describe("Import: preview", () => {
+  it("counts by collection (worked out by hand), groups the quarantine with reasons and shows the parity", async () => {
+    const test = await createTestRuntime();
+    const router = await toPreview(test);
+    expect(router.state.location.pathname).toBe("/import/preview");
+    // 2 foods, 1 recipe, 3 plan items, 1 meal log, 1 opening stock, 1 weigh-in, 1 goal = 10
+    expect(screen.getByText("10 in totale")).toBeTruthy();
+    const records = screen.getByRole("list", { name: "Record da importare" });
+    expect(within(records).getByText("Alimenti").closest("li")?.textContent).toMatch(/2$/);
+    expect(within(records).getByText("Voci del piano").closest("li")?.textContent).toMatch(/3$/);
+    expect(within(records).queryByText("Prezzi")).toBeNull();
+    // 4 quarantined: half recipe, quick add, weight without origin, settings
+    expect(screen.getByText("Ricetta con porzioni non intere")).toBeTruthy();
+    expect(screen.getByText("Voce rapida solo calorie, senza alimento")).toBeTruthy();
+    expect(screen.getByText("Peso senza origine nota")).toBeTruthy();
+    expect(screen.getByText("Dati senza ancora un posto in Sinew")).toBeTruthy();
+    // recipes visible = 2, imported = 1; eaten = 2, meal log = 1; weights 2 vs 1; energy differs
+    expect(screen.getByText(/controlli non quadrano/)).toBeTruthy();
+    expect(screen.getByText("Ricette visibili = importate").closest("li")?.textContent).toMatch(/Engine 2, Sinew 1/);
+    expect(screen.getByText(/1 giorni del piano hanno un'energia diversa, per 1 voci in quarantena/)).toBeTruthy();
+    expect(await test.store.list("foods")).toEqual([]);
+  });
+
+  it("compares with what the device holds: all new the first time, all already there after an import", async () => {
+    const test = await createTestRuntime();
+    await toPreview(test);
+    await waitFor(() => expect(fact("Nuovi")).toBe("10"));
+    expect(fact("Già presenti")).toBe("0");
+    await userEvent.click(screen.getByRole("link", { name: "Continua" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importa 10 record" }));
+    await screen.findByText("Importazione completata");
+    cleanup();
+    await toPreview(test);
+    await waitFor(() => expect(fact("Già presenti")).toBe("10"));
+    expect(fact("Nuovi")).toBe("0");
+  });
+
+  it("lets the user take weights without an origin as typed by hand, and re-plans", async () => {
+    const test = await createTestRuntime();
+    await toPreview(test);
+    expect(within(screen.getByRole("list", { name: "Record da importare" })).getByText("Pesate").closest("li")?.textContent).toMatch(/1$/);
+    await userEvent.click(screen.getByRole("radio", { name: "Come manuali" }));
+    await waitFor(() => expect(within(screen.getByRole("list", { name: "Record da importare" })).getByText("Pesate").closest("li")?.textContent).toMatch(/2$/));
+    expect(screen.queryByText("Peso senza origine nota")).toBeNull();
+  });
+
+  it("says so when the file is valid but holds nothing to import", async () => {
+    const test = await createTestRuntime();
+    await open("/import", test);
+    await pick(file(JSON.stringify({ app: "Engine", version: 3, exported: "2026-10-05T08:00:00.000Z", foods: {}, recipes: {}, days: {} })));
+    expect(await screen.findByText("Nel file non c'è nulla da importare")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Continua" })).toBeNull();
+  });
+});
+
+describe("Import: confirm and result", () => {
+  it("writes nothing until the explicit confirmation, then shows progress and the result", async () => {
+    const test = await createTestRuntime();
+    await toPreview(test);
+    await userEvent.click(screen.getByRole("link", { name: "Continua" }));
+    expect(await screen.findByRole("heading", { name: "Vuoi importare?" })).toBeTruthy();
+    expect(await test.store.list("foods")).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Importa 10 record" }));
+    expect(await screen.findByText("Importazione completata")).toBeTruthy();
+    expect(fact("Nuovi")).toBe("10");
+    expect((await test.store.list("foods")).length).toBe(2);
+    expect((await test.store.list("recipes")).length).toBe(1);
+    expect((await test.store.listQuarantine()).length).toBe(4);
+  });
+
+  it("importing the same file a second time changes nothing", async () => {
+    const test = await createTestRuntime();
+    const run = async () => {
+      await toPreview(test);
+      await userEvent.click(screen.getByRole("link", { name: "Continua" }));
+      await userEvent.click(await screen.findByRole("button", { name: /^Importa \d+ record$/ }));
+      await screen.findByText("Importazione completata");
+    };
+    await run();
+    const after = await exportBackup(test.runtime.data.ctx);
+    cleanup();
+    await run();
+    expect(fact("Nuovi")).toBe("0");
+    expect(fact("Già presenti")).toBe("10");
+    const second = JSON.parse(await exportBackup(test.runtime.data.ctx)) as { records: unknown[] };
+    expect(second.records.length).toBe((JSON.parse(after) as { records: unknown[] }).records.length);
+  });
+
+  it("offers a report with counts and codes only, which can be copied and downloaded", async () => {
+    const test = await createTestRuntime();
+    const written: string[] = [];
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => void written.push(text) } });
+    await toPreview(test);
+    await userEvent.click(screen.getByRole("link", { name: "Continua" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importa 10 record" }));
+    await screen.findByText("Importazione completata");
+    await userEvent.click(screen.getByRole("button", { name: "Copia il rapporto" }));
+    expect(await screen.findByText("Rapporto copiato.")).toBeTruthy();
+    const report = written[0] ?? "";
+    expect(ReportSchema.safeParse(JSON.parse(report)).success).toBe(true);
+    for (const leak of [MARKER, FAKE_KEY, "t-rice", "2026-10-01", "80.4", "pizza"]) expect(report).not.toContain(leak);
+    expect(JSON.parse(report).apply).toMatchObject({ created: 10, quarantined: 4 });
+    expect(screen.getByRole("button", { name: "Scarica il rapporto" })).toBeTruthy();
+  });
+});

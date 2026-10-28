@@ -23,6 +23,7 @@ const RULES: readonly (readonly [RegExp, string])[] = [
   [/api keys/, "api-keys"],
   [/removed by decision/, "decision"],
   [/estimated weight/, "weight-estimated"],
+  [/taken as typed by hand/, "weight-assumed"],
   [/without a known origin|without weightsrc/, "weight-origin"],
   [/superseded by|same weight as/, "weight-superseded"],
   [/progress photo|photo image|photos are migrated/, "photos"],
