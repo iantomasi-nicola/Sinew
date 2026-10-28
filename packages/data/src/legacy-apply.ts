@@ -13,7 +13,8 @@ import type { QuarantineEntry } from "./store";
  *  - missing → created;
  *  - same data → nothing is written (importing twice leaves the store identical);
  *  - different data, and the store still holds exactly what the last import wrote → updated (the old Engine changed);
- *  - different data that Sinew changed since, or a record deleted in Sinew → left alone and reported as a conflict.
+ *  - changed or deleted in Sinew, while the old row is as last imported → left alone (Sinew owns it now), counted as kept;
+ *  - changed or deleted in Sinew, and the old row changed too → left alone and reported as a conflict.
  * What the last import wrote is remembered in the synced collection `legacy_imports`, one mark per record,
  * holding the fingerprint of the data written. Records go through `putRecord` (validation and the clock),
  * so the import is an ordinary local write that reaches the outbox. Each write is atomic on its own; an
@@ -42,6 +43,8 @@ export interface LegacyApplySummary {
   readonly created: number;
   readonly updated: number;
   readonly unchanged: number;
+  /** Records changed or deleted in Sinew whose old row did not change since the last import: Sinew's version stays, nothing to decide. */
+  readonly keptSinew: number;
   readonly conflicts: readonly LegacyConflict[];
   /** Quarantine entries added now; those already there from an earlier import are not added again. */
   readonly quarantined: number;
@@ -55,16 +58,19 @@ const markId = (collection: string, id: string): string => uuidV5(LEGACY_NAMESPA
 const quarantineId = (path: string): string => uuidV5(LEGACY_NAMESPACE, `quarantine\u0000${path}`);
 const fingerprintOf = (data: Json): string => fingerprint(canonicalJson(data));
 
-type Decision = "create" | "update" | "unchanged" | LegacyConflict["reason"];
+type Decision = "create" | "update" | "unchanged" | "kept" | LegacyConflict["reason"];
 
 async function decide(ctx: DataContext, r: LegacyRecord): Promise<Decision> {
   const current = await ctx.store.get({ collection: r.collection, id: r.id });
   if (current === undefined) return "create";
-  if (current.deleted) return "deleted-in-sinew";
-  if (canonicalJson(current.data) === canonicalJson(r.data)) return "unchanged";
+  if (!current.deleted && canonicalJson(current.data) === canonicalJson(r.data)) return "unchanged";
   const mark = await ctx.store.get({ collection: LEGACY_MARKS_COLLECTION, id: markId(r.collection, r.id) });
   const parsed = mark === undefined || mark.deleted ? undefined : LegacyMarkSchema.safeParse(mark.data);
-  return parsed?.success === true && parsed.data.fingerprint === fingerprintOf(current.data) ? "update" : "edited-in-sinew";
+  const lastImported = parsed?.success === true ? parsed.data.fingerprint : null;
+  // The old row is as it was last imported: whatever Sinew did to the record since is the newer intent.
+  if (lastImported === fingerprintOf(r.data)) return "kept";
+  if (current.deleted) return "deleted-in-sinew";
+  return lastImported === fingerprintOf(current.data) ? "update" : "edited-in-sinew";
 }
 
 /** Writes `plan` into the store, or with `dryRun` only says what it would do. */
@@ -77,6 +83,7 @@ export async function applyLegacyImport(
   let created = 0;
   let updated = 0;
   let unchanged = 0;
+  let keptSinew = 0;
   const conflicts: LegacyConflict[] = [];
   const planned = new Set<string>();
 
@@ -85,6 +92,10 @@ export async function applyLegacyImport(
     const decision = await decide(ctx, r);
     if (decision === "deleted-in-sinew" || decision === "edited-in-sinew") {
       conflicts.push({ collection: r.collection, id: r.id, legacyPath: r.legacyPath, reason: decision });
+      continue;
+    }
+    if (decision === "kept") {
+      keptSinew += 1;
       continue;
     }
     if (decision === "unchanged") unchanged += 1;
@@ -120,5 +131,5 @@ export async function applyLegacyImport(
   }
   if (!dryRun && fresh.length > 0) await ctx.store.quarantine(fresh);
 
-  return ok({ dryRun, created, updated, unchanged, conflicts, quarantined: fresh.length, orphans });
+  return ok({ dryRun, created, updated, unchanged, keptSinew, conflicts, quarantined: fresh.length, orphans });
 }

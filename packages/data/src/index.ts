@@ -96,3 +96,9 @@ export type { CacheLookup, OffCacheEntry, OffCacheValue, OffError, OffHttpRespon
 export { IcuActivitySchema, IcuEventSchema, icuRecordId, icuToRecords, IcuWellnessSchema } from "./icu-records";
 export type { IcuPayloadKind, IcuQuarantined, IcuRecords, IcuRecordsInput, IcuRecordsOptions, RecordDraft } from "./icu-records";
 export { INTERVALS_NAMESPACE, nameUuid } from "./name-uuid";
+export { planLegacyImport } from "./legacy-import";
+export type { LegacyDayParity, LegacyFileError, LegacyImportOptions, LegacyImportPlan, LegacyParityCheck } from "./legacy-import";
+export { applyLegacyImport, LEGACY_MARKS_COLLECTION, LegacyMarkSchema } from "./legacy-apply";
+export type { LegacyApplyError, LegacyApplySummary, LegacyConflict } from "./legacy-apply";
+export { LEGACY_TARGET_COLLECTIONS } from "./legacy-plan";
+export type { LegacyNote, LegacyQuarantined, LegacyRecord, LegacyTargetCollection, LegacyUnmappedField, LegacyWarning } from "./legacy-plan";
