@@ -351,3 +351,80 @@ export function readingToMeasurementInput(reading: S400Reading, context: S400Con
     deviceModel: "Xiaomi Body Composition Scale S400",
   };
 }
+
+// ------------------------------------------------------------------------------------------------ one weighing, many frames
+
+export type TimedReading = Readonly<{ atMs: number; reading: S400Reading }>;
+
+/** What the scale sent for one person stepping on it, frames merged. Values are the LAST ones broadcast, as received. */
+export type Weighing = Readonly<{
+  startedAtMs: number;
+  endedAtMs: number;
+  weightKg?: number;
+  heartRate?: number;
+  impedance50kHzOhm?: number;
+  impedance250kHzOhm?: number;
+  /** Weight and both impedances were received. */
+  complete: boolean;
+}>;
+
+/**
+ * Merges the readings of one weighing: the scale sends the weight (with the 50 kHz impedance) and the 250 kHz impedance in
+ * separate frames and repeats them. Frames closer than `gapMs` to the previous one belong to the same weighing; an «off»
+ * frame closes it. Inside a weighing the latest value of each field wins; nothing is averaged or corrected. Weighings without
+ * any value are dropped. Input order does not matter.
+ */
+export function groupWeighings(frames: readonly TimedReading[], gapMs: number): Result<readonly Weighing[], "invalid-gap"> {
+  if (!Number.isFinite(gapMs) || gapMs <= 0) return err("invalid-gap");
+  const sorted = frames.filter((f) => Number.isFinite(f.atMs)).slice().sort((a, b) => a.atMs - b.atMs);
+  const out: Weighing[] = [];
+  type Acc = { start: number; end: number; weightKg?: number; heartRate?: number; i50?: number; i250?: number };
+  let current: Acc | null = null;
+  const close = (): void => {
+    if (current === null) return;
+    const { start, end, weightKg, heartRate, i50, i250 } = current;
+    if (weightKg !== undefined || i50 !== undefined || i250 !== undefined) {
+      out.push({
+        startedAtMs: start,
+        endedAtMs: end,
+        ...(weightKg === undefined ? {} : { weightKg }),
+        ...(heartRate === undefined ? {} : { heartRate }),
+        ...(i50 === undefined ? {} : { impedance50kHzOhm: i50 }),
+        ...(i250 === undefined ? {} : { impedance250kHzOhm: i250 }),
+        complete: weightKg !== undefined && i50 !== undefined && i250 !== undefined,
+      });
+    }
+    current = null;
+  };
+  for (const { atMs, reading } of sorted) {
+    if (reading.off) {
+      close();
+      continue;
+    }
+    if (current !== null && atMs - current.end > gapMs) close();
+    const c: Acc = current ?? { start: atMs, end: atMs };
+    c.end = atMs;
+    if (reading.weightKg !== undefined) c.weightKg = reading.weightKg;
+    if (reading.heartRate !== undefined) c.heartRate = reading.heartRate;
+    if (reading.impedance50kHzOhm !== undefined) c.i50 = reading.impedance50kHzOhm;
+    if (reading.impedance250kHzOhm !== undefined) c.i250 = reading.impedance250kHzOhm;
+    current = c;
+  }
+  close();
+  return ok(out);
+}
+
+/** A measurement draft from a merged weighing that has a weight; both impedances ride along when received. */
+export function weighingToMeasurementInput(weighing: Weighing, context: S400Context): ScaleMeasurementInput | null {
+  if (weighing.weightKg === undefined) return null;
+  return readingToMeasurementInput(
+    {
+      off: false,
+      weightKg: weighing.weightKg,
+      ...(weighing.heartRate === undefined ? {} : { heartRate: weighing.heartRate }),
+      ...(weighing.impedance50kHzOhm === undefined ? {} : { impedance50kHzOhm: weighing.impedance50kHzOhm }),
+      ...(weighing.impedance250kHzOhm === undefined ? {} : { impedance250kHzOhm: weighing.impedance250kHzOhm }),
+    },
+    context,
+  );
+}

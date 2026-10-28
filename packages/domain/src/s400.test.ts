@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isIsoDate } from "./calendar";
-import { aes128Block, bytesFromHex, ccmDecrypt, ccmEncrypt, decodeBodyObject, hexFromBytes, parseBindKey, parseMac, parseS400Frame, readingToMeasurementInput } from "./s400";
+import { groupWeighings, weighingToMeasurementInput, aes128Block, bytesFromHex, ccmDecrypt, ccmEncrypt, decodeBodyObject, hexFromBytes, parseBindKey, parseMac, parseS400Frame, readingToMeasurementInput } from "./s400";
 import { createScaleMeasurement } from "./scalemeasurement";
 
 const hex = (s: string): Uint8Array => {
@@ -130,5 +130,40 @@ describe("readingToMeasurementInput", () => {
     if (!isIsoDate(day)) throw new Error(day);
     expect(readingToMeasurementInput({ off: true }, { id: "m", day, minuteOfDay: 1, standard: true })).toBeNull();
     expect(readingToMeasurementInput({ off: false, impedance250kHzOhm: 400 }, { id: "m", day, minuteOfDay: 1, standard: true })).toBeNull();
+  });
+});
+
+describe("groupWeighings", () => {
+  const w = (atMs: number, kg: number, i50: number): { atMs: number; reading: import("./s400").S400Reading } => ({ atMs, reading: { off: false, weightKg: kg, impedance50kHzOhm: i50 } });
+  const z = (atMs: number, i250: number): { atMs: number; reading: import("./s400").S400Reading } => ({ atMs, reading: { off: false, impedance250kHzOhm: i250 } });
+  const off = (atMs: number): { atMs: number; reading: import("./s400").S400Reading } => ({ atMs, reading: { off: true } });
+
+  it("merges the weight frame and the 250 kHz frame of one weighing and keeps the latest repeats", () => {
+    const r = groupWeighings([w(1000, 70.1, 500), w(2000, 70.3, 512), z(3000, 401), z(4000, 402)], 30_000);
+    expect(r).toEqual({ ok: true, value: [{ startedAtMs: 1000, endedAtMs: 4000, weightKg: 70.3, impedance50kHzOhm: 512, impedance250kHzOhm: 402, complete: true }] });
+  });
+  it("a long silence or an off frame starts a new weighing; order of input does not matter", () => {
+    const frames = [w(1000, 70, 500), off(5000), w(6000, 71, 510), z(100_000, 400)];
+    const r = groupWeighings(frames, 30_000);
+    expect(r.ok && r.value.map((x) => [x.weightKg, x.impedance250kHzOhm])).toEqual([[70, undefined], [71, undefined], [undefined, 400]]);
+    expect(groupWeighings([...frames].reverse(), 30_000)).toEqual(r);
+  });
+  it("a weight alone is a weighing that is not complete; nothing is invented", () => {
+    const r = groupWeighings([w(1, 80, 450)], 1000);
+    expect(r.ok && r.value[0]).toEqual({ startedAtMs: 1, endedAtMs: 1, weightKg: 80, impedance50kHzOhm: 450, complete: false });
+  });
+  it("rejects a bad gap and drops empty weighings", () => {
+    expect(groupWeighings([], 0)).toEqual({ ok: false, error: "invalid-gap" });
+    expect(groupWeighings([off(1), { atMs: 2, reading: { off: false } }], 1000)).toEqual({ ok: true, value: [] });
+  });
+  it("makes a measurement draft with both impedances and createScaleMeasurement marks it complete", () => {
+    const r = groupWeighings([w(1000, 70.3, 512), z(2000, 401)], 30_000);
+    const weighing = r.ok ? r.value[0] : undefined;
+    const today = "2026-10-28";
+    if (weighing === undefined || !isIsoDate(today)) throw new Error("no weighing");
+    const input = weighingToMeasurementInput(weighing, { id: "m2", day: today, minuteOfDay: 455, standard: true });
+    if (input === null) throw new Error("no input");
+    const made = createScaleMeasurement(input);
+    expect(made.ok && made.value.complete).toBe(true);
   });
 });
