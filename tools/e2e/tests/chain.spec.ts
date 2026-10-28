@@ -371,6 +371,14 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await page.goto("/pantry");
     await expect(rowOf(page, PASTA.name)).toContainText("Riservato dal piano: 260 g");
     await expect(rowOf(page, SUGO.name)).toContainText("Da comprare: 200 g");
+    // And what was eaten has left the pantry (the ledger folds by day, so yesterday's 100 g of pasta, eaten before anything was
+    // counted or bought, are "eaten beyond the recorded stock"; today's 80 g come out of the stock):
+    //   pasta  100 (counted) + 500 (bought) - 80 (today's serving) = 520 g at home, and 100 g (yesterday) beyond the stock;
+    //   grana  never in stock: 0 g at home, 40 g (yesterday) + 40 g (today) = 80 g beyond the stock.
+    await expect(rowOf(page, PASTA.name)).toContainText("520 g");
+    await expect(rowOf(page, PASTA.name)).toContainText("Consumato oltre la scorta registrata: 100 g");
+    await expect(rowOf(page, GRANA.name)).toContainText("0 g");
+    await expect(rowOf(page, GRANA.name)).toContainText("Consumato oltre la scorta registrata: 80 g");
     await page.goto("/shopping");
     await expect(rowOf(page, SUGO.name)).toContainText("Servono 200 g");
     await expect(page.getByRole("button", { name: `Comprato: ${GRANA.name}` })).toHaveCount(0);
@@ -491,7 +499,7 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await page.goto("/progress");
     await expectProgress(page, { average: "72,25 kg", change: "−0,55 kg", days: "9 su 30" });
     await page.goto("/pantry");
-    await expect(rowOf(page, PASTA.name)).toContainText("600 g");
+    await expect(rowOf(page, PASTA.name)).toContainText("520 g");
     await expect(rowOf(page, PASTA.name)).toContainText("Riservato dal piano: 260 g");
     // The rest of the chain read offline too: the foods (the grana's fat still unknown), the recipe, the plan and the list.
     await page.goto("/foods");
@@ -531,14 +539,11 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
 });
 
 /*
-  DEFECT SNW-460 (found by the chain above). «Segna mangiato» writes only the meal log; no stock movement leaves the pantry, so the
-  food that was eaten stays "at home". The chain does not hide it (it checks what the plan still reserves, which is right), and this
-  test says how it should work: the kitchen backup has 2 eggs (120 g) at home and 2 eggs planned for breakfast today; after eating them
-  nothing should be at home. It is marked as an expected failure: when the defect is fixed this test starts passing and Playwright
-  reports it, which is the signal to delete the annotation.
+  SNW-460 (found by the chain above, fixed since): «Segna mangiato» must take the food out of the pantry, and taking it back must put
+  it back. The kitchen backup has 2 eggs (2 x 60 g = 120 g) at home and 2 eggs planned for breakfast today: after eating them nothing
+  is at home (120 - 120 = 0 g); after taking «mangiato» back, 120 g again.
 */
-test("what is marked eaten leaves the pantry", async ({ page }) => {
-  test.fail(true, "SNW-460: marking a meal eaten does not write a consumption movement, the pantry keeps the food that was eaten");
+test("what is marked eaten leaves the pantry, and taking it back puts it back", async ({ page }) => {
   await importBackup(page, kitchenBackup());
   await page.goto(`/pantry/${ids.eggs}`);
   await expect(page.getByText("In casa").locator("+ dd")).toHaveText("120 g");
@@ -547,4 +552,11 @@ test("what is marked eaten leaves the pantry", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Mangiato", exact: true })).toBeVisible();
   await page.goto(`/pantry/${ids.eggs}`);
   await expect(page.getByText("In casa").locator("+ dd")).toHaveText("0 g");
+  await page.reload();
+  await expect(page.getByText("In casa").locator("+ dd")).toHaveText("0 g");
+  await page.goto("/meals?view=day");
+  await page.getByRole("button", { name: "Mangiato", exact: true }).click();
+  await expect(meal(page, "Colazione").getByRole("button", { name: "Segna mangiato" })).toBeVisible();
+  await page.goto(`/pantry/${ids.eggs}`);
+  await expect(page.getByText("In casa").locator("+ dd")).toHaveText("120 g");
 });
