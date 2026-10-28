@@ -2,7 +2,9 @@ import { useMemo, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router";
 import { Field } from "@sinew/ui";
 import { PALETTE_IDS } from "@sinew/tokens/palettes";
+import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
+import { GO_MESSAGES } from "./go-messages";
 import { LOCALES, type MessageKey } from "../i18n/messages";
 import { NAV_ITEMS } from "../shell/AppShell";
 import { usePalette } from "../theme/PaletteProvider";
@@ -19,6 +21,7 @@ interface Command {
 /** Search-and-go screen (Ctrl/Cmd+K). It is a route, so Back and a shared link work like anywhere else. */
 export function Go() {
   const { t, setLocale } = useLocale();
+  const tg = useCatalog(GO_MESSAGES);
   const { setPalette } = usePalette();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -34,7 +37,7 @@ export function Go() {
     const palettes: Command[] = PALETTE_IDS.map((id) => ({
       id: `palette:${id}`,
       group: "go.actions",
-      label: `${t("go.setPalette")}: ${t(`palette.${id}` satisfies MessageKey)}`,
+      label: `${tg("go.setPalette")}: ${t(`palette.${id}` satisfies MessageKey)}`,
       run: () => {
         setPalette(id);
         void navigate(-1);
@@ -43,7 +46,7 @@ export function Go() {
     const languages: Command[] = LOCALES.map((l) => ({
       id: `locale:${l}`,
       group: "go.actions",
-      label: `${t("go.setLanguage")}: ${t(`settings.language.${l}` satisfies MessageKey)}`,
+      label: `${tg("go.setLanguage")}: ${t(`settings.language.${l}` satisfies MessageKey)}`,
       run: () => {
         setLocale(l);
         void navigate(-1);
@@ -74,10 +77,10 @@ export function Go() {
 
   return (
     <div onKeyDown={onKeyDown}>
-      <h1 className={page["title"]}>{t("go.title")}</h1>
+      <h1 className={page["title"]}>{tg("go.title")}</h1>
       <Field
-        label={t("go.placeholder")}
-        hint={t("go.hint")}
+        label={tg("go.placeholder")}
+        hint={tg("go.hint")}
         autoFocus
         autoComplete="off"
         role="combobox"
@@ -91,14 +94,14 @@ export function Go() {
         }}
       />
       {shown.length === 0 ? (
-        <p className={page["lead"]}>{t("go.empty")}</p>
+        <p className={page["lead"]}>{tg("go.empty")}</p>
       ) : (
         <ul id="go-list" role="listbox" className={styles["list"]}>
           {shown.map((c, i) => (
             <li key={c.id}>
               {(i === 0 || shown[i - 1]?.group !== c.group) && (
                 <p className={styles["group"]} role="presentation">
-                  {t(c.group)}
+                  {tg(c.group)}
                 </p>
               )}
               <div

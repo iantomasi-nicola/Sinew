@@ -1,0 +1,388 @@
+@layer components {
+  .title {
+    margin: 0;
+    font-size: var(--font-size-headline);
+    color: var(--color-primary);
+  }
+  .lead {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+  }
+  .stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .section {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .sectionTitle {
+    margin: 0;
+    font-size: var(--font-size-title);
+    font-weight: 400;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .spread {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  /* Links that look like the tonal and filled buttons of the kit, for navigation (a button must not be a link). */
+  .linkButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-6);
+    border-radius: var(--radius-full);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: var(--font-size-body);
+    text-decoration: none;
+  }
+  .linkTonal {
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+  }
+  .plainLink {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+  }
+
+  /* Section switch: foods and recipes. */
+  .tabs {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--touch-target);
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-full);
+    color: var(--color-on-surface-variant);
+    text-decoration: none;
+  }
+  .tab[aria-current="page"] {
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+  }
+
+  /* The list of foods and of recipes. */
+  .list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    min-height: var(--touch-target);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container);
+    color: var(--color-on-surface);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .item:hover {
+    background: var(--color-surface-container-high);
+  }
+  .itemName {
+    font-size: var(--font-size-body);
+  }
+  .itemMeta {
+    grid-column: 1;
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+  .itemSide {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    text-align: end;
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+    font-variant-numeric: tabular-nums;
+  }
+  .tag {
+    display: inline-block;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-s);
+    background: var(--color-tertiary-container);
+    color: var(--color-on-tertiary-container);
+    font-size: var(--font-size-label);
+  }
+
+  /* Messages the screen puts above its content. */
+  .notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-m);
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+  }
+  .warning {
+    background: var(--color-tertiary-container);
+    color: var(--color-on-tertiary-container);
+  }
+  .problem {
+    background: var(--color-error-container);
+    color: var(--color-on-error-container);
+  }
+  .noticeText {
+    flex: 1 1 14rem;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .plain {
+    margin: 0;
+  }
+  .plainList {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding-inline-start: var(--space-4);
+  }
+
+  /* Forms. */
+  .form {
+    display: grid;
+    gap: var(--space-6);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-3);
+  }
+  /* Fields in pairs where there is room, one under the other on a phone. */
+  .pairs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-3);
+  }
+  .wide {
+    grid-column: 1 / -1;
+  }
+  /* A text input is as wide as 20 characters unless told otherwise: without this the columns cannot shrink on a phone. */
+  .grid > *,
+  .pairs > *,
+  .form > *,
+  .inputRow > * {
+    min-inline-size: 0;
+  }
+  .form input,
+  .form select,
+  .form textarea {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .select {
+    min-height: var(--touch-target);
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-s);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+    outline: 0.0625rem solid var(--color-outline);
+    outline-offset: -0.0625rem;
+  }
+  .select:focus-visible,
+  .textarea:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
+  }
+  .textarea {
+    min-height: 6rem;
+    padding: var(--space-3) var(--space-4);
+    border: 0;
+    border-radius: var(--radius-s);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+    outline: 0.0625rem solid var(--color-outline);
+    outline-offset: -0.0625rem;
+    resize: vertical;
+  }
+  .fieldBox {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .fieldLabel {
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+  .fieldHint {
+    margin: 0;
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+  .fieldError {
+    margin: 0;
+    font-size: var(--font-size-label);
+    color: var(--color-error);
+  }
+  .inputRow {
+    display: flex;
+    align-items: end;
+    gap: var(--space-2);
+  }
+  .inputRow > :first-child {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  /* A value the source did not give: said in words and tinted, never by colour alone. */
+  .missing {
+    color: var(--color-on-tertiary-container);
+  }
+  .switchRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-height: var(--touch-target);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  /* Facts: label and value pairs. */
+  .facts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+  }
+  .pair {
+    display: contents;
+  }
+  .facts dt {
+    color: var(--color-on-surface-variant);
+  }
+  .facts dd {
+    margin: 0;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Open Food Facts search. */
+  .searchRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--space-2);
+  }
+  .attribution {
+    margin: 0;
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+
+  /* Recipes. */
+  .ingredient {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container);
+  }
+  .ingredientHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .ingredientName {
+    font-size: var(--font-size-body);
+    overflow-wrap: anywhere;
+  }
+  .pick {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pickButton {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--touch-target);
+    padding: var(--space-2) var(--space-4);
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .totals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+  }
+  .total {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+  }
+  .total dt {
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+  .total dd {
+    margin: 0;
+    font-size: var(--font-size-title);
+    font-variant-numeric: tabular-nums;
+  }
+  .total small {
+    display: block;
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+  }
+
+  /* Tablet and desktop: more columns where there is room (the same breakpoints as the shell). */
+  @media (min-width: 600px) {
+    .pairs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .totals {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .wide {
+      grid-column: span 2;
+    }
+  }
+}

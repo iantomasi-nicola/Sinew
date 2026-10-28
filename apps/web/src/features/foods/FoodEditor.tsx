@@ -1,0 +1,204 @@
+import { foodPriceToData, foodToData, putRecord, removeRecord, type FoodPrice } from "@sinew/data";
+import { findDuplicates, type Food, type NutrientKey } from "@sinew/domain";
+import { Button } from "@sinew/ui";
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import type { AppRuntime } from "../../data/types";
+import { useCatalog } from "../../i18n/catalog";
+import { useLocale } from "../../i18n/LocaleProvider";
+import { DuplicateList } from "./components/DuplicateList";
+import { FoodForm, type SizeField } from "./FoodForm";
+import styles from "./Foods.module.css";
+import { buildFood, buildPrice, FoodDraftSchema, missingNutrients, sameForm, type FoodDraft, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
+import { deleteRecords } from "./lib/flash";
+import { localIsoDate } from "./lib/numbers";
+import { useDraft } from "./lib/use-draft";
+import { FOODS_MESSAGES } from "./messages";
+
+export interface FoodEditorProps {
+  readonly runtime: AppRuntime;
+  /** The id of the food being edited, or `null` for a new one. */
+  readonly id: string | null;
+  /** What the form shows when there is no draft: the stored food, or an empty form. */
+  readonly baseline: FoodFormValue;
+  readonly existingPrice: FoodPrice | undefined;
+  /** The foods already stored, to warn about a possible duplicate of a new one. */
+  readonly foods: readonly Food[];
+  /** How many recipes use this food (their ingredient will be reported missing after a delete). */
+  readonly recipesUsing: number;
+  /** Path and query of this screen: the draft is kept per route. */
+  readonly routeKey: string;
+  /** A draft handed over by the screen that sent the person here (an import). A draft already stored for this route wins over it. */
+  readonly seed?: FoodDraft | null;
+  /** Hook-up points for a camera scan of the barcode and a photo of the label: the buttons exist only when a handler is given. */
+  readonly onScan?: () => void;
+  readonly onPhoto?: () => void;
+}
+
+const sameDraft = (a: FoodDraft, b: FoodDraft): boolean => a.origin === null && b.origin === null && sameForm(a.form, b.form);
+
+/** Creates or edits one food. Unsaved changes live in a draft per route until they are saved or explicitly discarded. */
+export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipesUsing, routeKey, seed = null, onScan, onPhoto }: FoodEditorProps) {
+  const t = useCatalog(FOODS_MESSAGES);
+  const { locale } = useLocale();
+  const navigate = useNavigate();
+  const { draft, setDraft, dirty, restored, opened, version, discard, finish } = useDraft<FoodDraft>({
+    routeKey,
+    schema: FoodDraftSchema,
+    baseline: { form: baseline, origin: null },
+    seed,
+    same: sameDraft,
+  });
+  const { form, origin } = draft;
+  const [problems, setProblems] = useState<readonly FormProblem[]>([]);
+  const [invalidQuantities, setInvalidQuantities] = useState<ReadonlySet<SizeField>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  // What the source did not give, fixed when the draft opens: those fields keep their «missing in the source» note until filled.
+  const [sourceMissing] = useState<readonly NutrientKey[]>(() => (opened === null || opened.origin === null ? [] : missingNutrients(opened.form)));
+
+  const duplicates = useMemo(() => {
+    if (id !== null) return [];
+    const candidate = buildFood(form, "draft");
+    return candidate.ok ? findDuplicates(candidate.value, foods) : [];
+  }, [id, form, foods]);
+
+  const change = (patch: Partial<FoodFormValue>): void => setDraft((current) => ({ ...current, form: { ...current.form, ...patch } }));
+  const setNutrient = (key: NutrientKey, text: string): void => setDraft((current) => ({ ...current, form: { ...current.form, per100: { ...current.form.per100, [key]: text } } }));
+  const setQuantityStatus = (field: SizeField, invalid: boolean): void =>
+    setInvalidQuantities((current) => {
+      if (current.has(field) === invalid) return current;
+      const next = new Set(current);
+      if (invalid) next.add(field);
+      else next.delete(field);
+      return next;
+    });
+
+  function discardChanges(): void {
+    discard();
+    setProblems([]);
+    setInvalidQuantities(new Set());
+  }
+
+  async function save(): Promise<void> {
+    if (busy) return;
+    const ctx = runtime.data.ctx;
+    const foodId = id ?? ctx.newId();
+    const food = buildFood(form, foodId);
+    const price = buildPrice(form, localIsoDate(ctx.now()), existingPrice);
+    const found: FormProblem[] = [...(food.ok ? [] : food.error), ...(price.ok ? [] : price.error)];
+    if (invalidQuantities.size > 0) found.push({ field: "form", code: "quantity" });
+    setProblems(found);
+    if (!food.ok || !price.ok || found.length > 0) return;
+
+    setBusy(true);
+    setFailure(null);
+    const failWith = (reason: string): void => {
+      setFailure(reason);
+      setBusy(false);
+    };
+    const written = await putRecord(ctx, { collection: "foods", id: foodId }, foodToData(food.value));
+    if (!written.ok) return failWith(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
+    if (price.value !== null) {
+      const priceId = existingPrice?.id ?? ctx.newId();
+      const stored = await putRecord(ctx, { collection: "food_prices", id: priceId }, foodPriceToData({ id: priceId, foodId, price: price.value }));
+      if (!stored.ok) return failWith(stored.error.code === "invalid-record" ? stored.error.reason : stored.error.code);
+    } else if (existingPrice !== undefined) {
+      const removed = await removeRecord(ctx, { collection: "food_prices", id: existingPrice.id });
+      if (!removed.ok && removed.error.code !== "not-found") return failWith(removed.error.code);
+    }
+    finish();
+    void navigate("/foods", { state: { kind: "saved", name: food.value.name } });
+  }
+
+  async function remove(): Promise<void> {
+    if (id === null || busy) return;
+    setBusy(true);
+    const keys = [{ collection: "foods", id }, ...(existingPrice === undefined ? [] : [{ collection: "food_prices", id: existingPrice.id }])];
+    const restore = await deleteRecords(runtime, keys);
+    if (restore === "failed") {
+      setFailure(t("edit.deleteFailed"));
+      setBusy(false);
+      return;
+    }
+    finish();
+    void navigate("/foods", { state: { kind: "deleted", name: baseline.name, restore } });
+  }
+
+  const missingNow = missingNutrients(form);
+  const listOf = (keys: readonly NutrientKey[]): string => keys.map((k) => t(`short.${k}`)).join(", ");
+
+  return (
+    <>
+      {origin !== null && (
+        <div className={`${styles["notice"]} ${styles["warning"]}`} role="status">
+          <div className={styles["noticeText"]}>
+            <p className={styles["plain"]}>{t("import.banner").replace("{code}", origin.code)}</p>
+            <ul className={styles["plainList"]}>
+              {origin.derived.map((d) => (
+                <li key={d}>{t(`import.derived.${d}`)}</li>
+              ))}
+              {origin.discarded.length > 0 && <li>{t("import.discarded").replace("{list}", listOf(origin.discarded))}</li>}
+              {missingNow.length > 0 && <li>{t("import.missing").replace("{list}", listOf(missingNow))}</li>}
+            </ul>
+          </div>
+        </div>
+      )}
+      {restored && origin === null && (
+        <p className={styles["notice"]} role="status">
+          <span className={styles["noticeText"]}>{t("draft.restored")}</span>
+        </p>
+      )}
+      {duplicates.length > 0 && <DuplicateList matches={duplicates} />}
+      <FoodForm
+        form={form}
+        version={version}
+        problems={problems}
+        flagMissing={sourceMissing}
+        locale={locale}
+        priceOrigin={existingPrice === undefined ? null : { provenance: existingPrice.price.source === "ai-estimate" ? "estimated" : "measured", source: existingPrice.price.source }}
+        onChange={change}
+        onNutrient={setNutrient}
+        onQuantityStatus={setQuantityStatus}
+        {...(onScan === undefined ? {} : { onScan })}
+        {...(onPhoto === undefined ? {} : { onPhoto })}
+      />
+      {problems.length > 0 && (
+        <p className={`${styles["notice"]} ${styles["problem"]}`} role="alert">
+          <span className={styles["noticeText"]}>{t("edit.fixFields")}</span>
+        </p>
+      )}
+      {failure !== null && (
+        <p className={`${styles["notice"]} ${styles["problem"]}`} role="alert">
+          <span className={styles["noticeText"]}>
+            {t("edit.saveFailed")} {failure}
+          </span>
+        </p>
+      )}
+      <div className={styles["actions"]}>
+        <Button busy={busy} onClick={() => void save()}>
+          {t("edit.save")}
+        </Button>
+        <Link to="/foods" className={styles["plainLink"]}>
+          {t("edit.back")}
+        </Link>
+        {dirty && (
+          <Button variant="text" onClick={discardChanges}>
+            {t("draft.discard")}
+          </Button>
+        )}
+      </div>
+      {id !== null && (
+        <div className={styles["section"]}>
+          {recipesUsing > 0 && <p className={styles["lead"]}>{t("edit.usedIn").replace("{n}", String(recipesUsing))}</p>}
+          <div className={styles["actions"]}>
+            <Button variant="tonal" busy={busy} onClick={() => void remove()}>
+              {t("edit.delete")}
+            </Button>
+          </div>
+          <p className={styles["fieldHint"]}>{t("edit.deleteHint")}</p>
+        </div>
+      )}
+    </>
+  );
+}
