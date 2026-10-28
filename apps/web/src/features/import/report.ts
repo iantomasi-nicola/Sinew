@@ -48,6 +48,9 @@ const RULES: readonly (readonly [RegExp, string])[] = [
   [/no target|no start value/, "goal-incomplete"],
 ];
 
+/** Every code the rules can give, plus «other»: the screen and the tests need a label for each. */
+export const REASON_CODES: readonly string[] = [...new Set([...RULES.map(([, code]) => code), "other"])];
+
 export function reasonCode(text: string): string {
   const lower = text.toLowerCase();
   for (const [pattern, code] of RULES) if (pattern.test(lower)) return code;
