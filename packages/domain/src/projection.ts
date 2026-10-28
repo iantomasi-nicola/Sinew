@@ -1,5 +1,5 @@
-import { addDays, daysBetween, type IsoDate } from "./calendar";
-import { convertForSpec, stockLevel, type FoodStockSpec, type LedgerError, type StockMovement } from "./ledger";
+import type { IsoDate } from "./calendar";
+import { convertForSpec, indexLedger, stockLevel, stockLevelIndexed, type FoodStockSpec, type LedgerError, type LedgerIndex, type StockLevel, type StockMovement } from "./ledger";
 import { createQuantity, type Quantity, type QuantityError } from "./quantity";
 import { err, ok, type Result } from "./result";
 
@@ -52,7 +52,17 @@ export function projectFood(
   if (until < today) return err("invalid-window");
   const level = stockLevel(movements, spec, today);
   if (!level.ok) return level;
+  return projectFromLevel(spec, level.value, plan, today, until);
+}
 
+/** The day-by-day walk, from the stock already known; `plan` may hold other foods or days, they are skipped. */
+function projectFromLevel(
+  spec: FoodStockSpec,
+  level: StockLevel,
+  plan: readonly PlannedConsumption[],
+  today: IsoDate,
+  until: IsoDate,
+): Result<FoodProjection, ProjectionError> {
   const perDay = new Map<IsoDate, number>();
   for (const entry of plan) {
     if (entry.foodId !== spec.foodId || entry.fulfilledBy !== undefined) continue;
@@ -62,16 +72,14 @@ export function projectFood(
     perDay.set(entry.day, (perDay.get(entry.day) ?? 0) + q.value.amount);
   }
 
-  let stock = level.value.available.amount;
+  let stock = level.available.amount;
   let plannedTotal = 0;
   let coveredTotal = 0;
   let firstShortfall: IsoDate | null = null;
   const days: DayProjection[] = [];
-  const span = daysBetween(today, until);
-  for (let i = 0; i <= span; i += 1) {
-    const day = addDays(today, i);
-    const planned = perDay.get(day);
-    if (planned === undefined) continue;
+  // Only the days that have something planned matter, in calendar order (ISO dates sort as text).
+  for (const day of [...perDay.keys()].sort()) {
+    const planned = perDay.get(day) ?? 0;
     const covered = planned < stock ? planned : stock;
     const toBuy = planned - covered;
     stock -= covered;
@@ -87,7 +95,38 @@ export function projectFood(
   const totals = [plannedTotal, coveredTotal, plannedTotal - coveredTotal].map((n) => createQuantity(n, spec.baseUnit));
   for (const t of totals) if (!t.ok) return t;
   const [p, c, b] = totals.map((t) => (t.ok ? t.value : undefined)) as [Quantity, Quantity, Quantity];
-  return ok({ foodId: spec.foodId, startStock: level.value.available, days, planned: p, covered: c, toBuy: b, firstShortfall });
+  return ok({ foodId: spec.foodId, startStock: level.available, days, planned: p, covered: c, toBuy: b, firstShortfall });
+}
+
+/**
+ * One projection per spec, in the order given, from a ledger already checked and split by food (`indexLedger`).
+ * The plan is split by food once too, so a window over thousands of foods reads every movement and every planned entry
+ * once, not once per food. Same results and same first error as `projectFood` called food by food.
+ */
+export function projectEach(
+  specs: readonly FoodStockSpec[],
+  ledger: LedgerIndex,
+  plan: readonly PlannedConsumption[],
+  today: IsoDate,
+  until: IsoDate,
+): Result<readonly FoodProjection[], ProjectionError> {
+  if (until < today) return err("invalid-window");
+  const planByFood = new Map<string, PlannedConsumption[]>();
+  for (const entry of plan) {
+    if (entry.fulfilledBy !== undefined || entry.day < today || entry.day > until) continue;
+    const list = planByFood.get(entry.foodId);
+    if (list === undefined) planByFood.set(entry.foodId, [entry]);
+    else list.push(entry);
+  }
+  const out: FoodProjection[] = [];
+  for (const spec of specs) {
+    const level = stockLevelIndexed(ledger, spec, today);
+    if (!level.ok) return level;
+    const projection = projectFromLevel(spec, level.value, planByFood.get(spec.foodId) ?? [], today, until);
+    if (!projection.ok) return projection;
+    out.push(projection.value);
+  }
+  return ok(out);
 }
 
 /** The shopping list for a window: one projection per food that is planned, sorted by food id. */
@@ -98,12 +137,12 @@ export function shoppingNeeds(
   today: IsoDate,
   until: IsoDate,
 ): Result<readonly FoodProjection[], ProjectionError> {
-  const out: FoodProjection[] = [];
   const sorted = [...specs].sort((a, b) => (a.foodId < b.foodId ? -1 : a.foodId > b.foodId ? 1 : 0));
-  for (const spec of sorted) {
-    const projection = projectFood(spec, movements, plan, today, until);
-    if (!projection.ok) return projection;
-    if (projection.value.days.length > 0) out.push(projection.value);
-  }
-  return ok(out);
+  if (sorted.length === 0) return ok([]);
+  if (until < today) return err("invalid-window");
+  const ledger = indexLedger(movements);
+  if (!ledger.ok) return ledger;
+  const all = projectEach(sorted, ledger.value, plan, today, until);
+  if (!all.ok) return all;
+  return ok(all.value.filter((projection) => projection.days.length > 0));
 }

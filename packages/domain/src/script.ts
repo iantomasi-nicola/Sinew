@@ -709,12 +709,14 @@ const EXACT_ZERO: WorkoutDuration = { seconds: 0, exact: true };
 const sum = (a: WorkoutDuration, b: WorkoutDuration): WorkoutDuration => ({ seconds: a.seconds + b.seconds, exact: a.exact && b.exact });
 const times = (a: WorkoutDuration, n: number): WorkoutDuration => ({ seconds: a.seconds * n, exact: a.exact });
 
-function intervalSeconds(step: IntervalStep, options: ScriptTimeOptions): number | null {
+/** Seconds of one interval; `null` for a distance without `secondsPerKm`. */
+export function intervalSeconds(step: IntervalStep, options: ScriptTimeOptions): number | null {
   if ("seconds" in step.duration) return step.duration.seconds;
   return options.secondsPerKm === undefined ? null : (step.duration.meters / 1000) * options.secondsPerKm;
 }
 
-function setWorkSeconds(step: StrengthStep, options: ScriptTimeOptions): number | null {
+/** Work seconds of one set; `null` for a reps-based set without `secondsPerRep`. */
+export function setWorkSeconds(step: StrengthStep, options: ScriptTimeOptions): number | null {
   if (typeof step.reps !== "number") return step.reps.seconds;
   return options.secondsPerRep === undefined ? null : step.reps * options.secondsPerRep;
 }
@@ -764,6 +766,10 @@ export type PreviewBar = Readonly<{
   height: number;
   zone?: number;
   label?: string;
+  /** The step the bar belongs to, as indexes from `workout.steps` down (see `StepPath` in workoutedit). */
+  path: readonly number[];
+  /** "rest" for a rest step, the rest after a strength set and an EMOM minute given to a rest; everything else is "work". */
+  role: "work" | "rest";
 }>;
 
 export const MAX_PREVIEW_BARS = 5000;
@@ -790,58 +796,70 @@ function stepLabel(step: Step): string | undefined {
 /**
  * The bars of a workout in time order: endurance by time, strength and circuits as one bar per set with the rest after it,
  * EMOM as one bar per minute, AMRAP as one bar. Pieces whose time is unknown (see `workoutDuration`) have no bar.
+ * Every bar carries the path of its step (an EMOM minute the path of the step done in it), so a tap maps back to the script.
  * At most `MAX_PREVIEW_BARS` bars are produced.
  */
 export function previewBars(workout: Workout, options: ScriptTimeOptions = {}): PreviewBar[] {
   const bars: PreviewBar[] = [];
   let cursor = 0;
   const full = (): boolean => bars.length >= MAX_PREVIEW_BARS;
-  const push = (durationSeconds: number, height: number, zone: number | undefined, label: string | undefined): void => {
+  const push = (path: readonly number[], role: "work" | "rest", durationSeconds: number, height: number, zone: number | undefined, label: string | undefined): void => {
     if (full() || durationSeconds <= 0) return;
-    bars.push({ startSeconds: cursor, durationSeconds, height, ...(zone !== undefined ? { zone } : {}), ...(label !== undefined ? { label } : {}) });
+    bars.push({
+      startSeconds: cursor,
+      durationSeconds,
+      height,
+      ...(zone !== undefined ? { zone } : {}),
+      ...(label !== undefined ? { label } : {}),
+      path,
+      role,
+    });
     cursor += durationSeconds;
   };
-  const walk = (steps: readonly Step[]): void => {
-    for (const step of steps) {
+  const walk = (steps: readonly Step[], parent: readonly number[]): void => {
+    for (let index = 0; index < steps.length; index++) {
+      const step = steps[index] as Step;
+      const path = [...parent, index];
       if (full()) return;
       switch (step.kind) {
         case "interval": {
           const s = intervalSeconds(step, options);
-          if (s !== null) push(s, targetHeight(step), step.target !== undefined && "zone" in step.target ? step.target.zone : undefined, step.label);
+          if (s !== null) push(path, "work", s, targetHeight(step), step.target !== undefined && "zone" in step.target ? step.target.zone : undefined, step.label);
           break;
         }
         case "rest":
-          push(step.seconds, REST_HEIGHT, undefined, undefined);
+          push(path, "rest", step.seconds, REST_HEIGHT, undefined, undefined);
           break;
         case "strength": {
           const work = setWorkSeconds(step, options);
           const rest = step.restSeconds ?? options.defaultRestSeconds;
           const height = step.load !== undefined && "percentOf1RM" in step.load ? clamp01(step.load.percentOf1RM / 100) : STRENGTH_HEIGHT;
           for (let i = 0; i < step.sets && !full(); i++) {
-            if (work !== null) push(work, height, undefined, step.exercise);
-            if (rest !== undefined) push(rest, REST_HEIGHT, undefined, undefined);
+            if (work !== null) push(path, "work", work, height, undefined, step.exercise);
+            if (rest !== undefined) push(path, "rest", rest, REST_HEIGHT, undefined, undefined);
           }
           break;
         }
         case "repeat":
-          for (let i = 0; i < step.times && !full(); i++) walk(step.steps);
+          for (let i = 0; i < step.times && !full(); i++) walk(step.steps, path);
           break;
         case "circuit":
-          for (let i = 0; i < step.rounds && !full(); i++) walk(step.steps);
+          for (let i = 0; i < step.rounds && !full(); i++) walk(step.steps, path);
           break;
         case "emom":
           for (let minute = 0; minute < step.minutes && !full(); minute++) {
-            const current = step.steps[minute % step.steps.length];
+            const inner = minute % step.steps.length;
+            const current = step.steps[inner];
             const isRest = current === undefined || current.kind === "rest";
-            push(60, isRest ? REST_HEIGHT : STRENGTH_HEIGHT, undefined, current === undefined ? undefined : stepLabel(current));
+            push([...path, inner], isRest ? "rest" : "work", 60, isRest ? REST_HEIGHT : STRENGTH_HEIGHT, undefined, current === undefined ? undefined : stepLabel(current));
           }
           break;
         case "amrap":
-          push(step.minutes * 60, STRENGTH_HEIGHT, undefined, "AMRAP");
+          push(path, "work", step.minutes * 60, STRENGTH_HEIGHT, undefined, "AMRAP");
           break;
       }
     }
   };
-  walk(workout.steps);
+  walk(workout.steps, []);
   return bars;
 }

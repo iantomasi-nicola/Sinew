@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { compareHlc } from "../hlc";
 import type { StoredRecord } from "../record";
-import type { LocalStore, QuarantineEntry } from "../store";
+import type { LocalStore, QuarantineEntry, StoreOptions } from "../store";
 import { record, stamp, uuid } from "./fixtures";
 
 const KEY = { collection: "weights", id: uuid(1) };
@@ -12,7 +12,8 @@ const KEY = { collection: "weights", id: uuid(1) };
  * store and against IndexedDB, so the sync engine can be proven on the first
  * and shipped on the second. `runs` bounds the property tests (IndexedDB is slower).
  */
-export function runStoreContract(label: string, open: () => Promise<LocalStore>, runs: number): void {
+export function runStoreContract(label: string, openWith: (options?: StoreOptions) => Promise<LocalStore>, runs: number): void {
+  const open = (): Promise<LocalStore> => openWith();
   describe(`LocalStore contract: ${label}`, () => {
     describe("local writes", () => {
       it("updates the archive and the outbox together", async () => {
@@ -303,6 +304,127 @@ export function runStoreContract(label: string, open: () => Promise<LocalStore>,
         expect(JSON.stringify(await store.allRecords())).not.toContain("synthetic-key");
         expect(JSON.stringify(await store.getRestorePoint(uuid(51)))).not.toContain("synthetic-key");
         expect(await store.secrets()).toEqual({ intervals: "synthetic-key" });
+      });
+    });
+    describe("local-only collections", () => {
+      const LOCAL = ["off_cache", "ui_state"] as const;
+      const openLocal = (): Promise<LocalStore> => openWith({ localOnly: LOCAL });
+      const cache = (n: number, wall: number, overrides: Partial<StoredRecord> = {}): StoredRecord => record(n, wall, { collection: "off_cache", ...overrides });
+      const CACHE_KEY = { collection: "off_cache", id: uuid(1) };
+
+      it("declares its set, and refuses an invalid collection name", async () => {
+        expect([...(await openLocal()).localOnly].sort()).toEqual(["off_cache", "ui_state"]);
+        expect((await open()).localOnly.size).toBe(0);
+        await expect((async () => openWith({ localOnly: ["Bad Name"] }))()).rejects.toThrow("not a valid collection name");
+      });
+
+      it("keeps a local write in the archive only: readable, never in the outbox or allRecords", async () => {
+        const store = await openLocal();
+        const r = cache(1, 100);
+        expect(await store.write([r])).toEqual(["written"]);
+        expect(await store.get(CACHE_KEY)).toEqual(r);
+        expect(await store.list("off_cache")).toEqual([r]);
+        expect(await store.maxHlc()).toBe(stamp(100));
+        expect(await store.outbox()).toEqual([]);
+        expect(await store.allRecords()).toEqual([]);
+      });
+
+      it("applies the stamp rule to local rows too", async () => {
+        const store = await openLocal();
+        const newer = cache(1, 200, { data: { v: 2 } });
+        await store.write([newer]);
+        expect(await store.write([cache(1, 100, { data: { v: 1 } }), newer])).toEqual(["stale", "stale"]);
+        expect(await store.get(CACHE_KEY)).toEqual(newer);
+      });
+
+      it("sends only the synced part of a mixed batch to the outbox", async () => {
+        const store = await openLocal();
+        const synced = record(2, 110);
+        await store.write([cache(1, 100), synced, cache(3, 120, { collection: "ui_state" })]);
+        expect(await store.outbox()).toEqual([synced]);
+        expect(await store.allRecords()).toEqual([synced]);
+      });
+
+      it("deletes a local row for good when a tombstone is written: no tombstone, no outbox entry", async () => {
+        const store = await openLocal();
+        await store.write([cache(1, 100)]);
+        expect(await store.write([cache(1, 200, { data: null, deleted: true })])).toEqual(["written"]);
+        expect(await store.get(CACHE_KEY)).toBeUndefined();
+        expect(await store.list("off_cache", { includeDeleted: true })).toEqual([]);
+        expect(await store.outbox()).toEqual([]);
+        // An older tombstone does not delete a newer row.
+        await store.write([cache(2, 300)]);
+        expect(await store.write([cache(2, 250, { data: null, deleted: true })])).toEqual(["stale"]);
+        expect(await store.get({ collection: "off_cache", id: uuid(2) })).toBeDefined();
+      });
+
+      it("ignores local collections in remote rows, but still applies the rest and moves the cursor", async () => {
+        const store = await openLocal();
+        const synced = record(2, 100);
+        expect(await store.applyRemote([cache(1, 900), synced], 4)).toEqual({ applied: 1, ignored: 1 });
+        expect(await store.get(CACHE_KEY)).toBeUndefined();
+        expect(await store.allRecords()).toEqual([synced]);
+        expect(await store.cursor()).toBe(4);
+        // A local row already there is not overwritten by a newer remote one either.
+        const mine = cache(5, 100);
+        await store.write([mine]);
+        await store.applyRemote([cache(5, 900, { data: { evil: true } })]);
+        expect(await store.get({ collection: "off_cache", id: uuid(5) })).toEqual(mine);
+      });
+
+      it("leaves local rows alone in replaceAll and keeps them out of the snapshot and the restore point", async () => {
+        const store = await openLocal();
+        const mine = cache(1, 100);
+        const synced = record(2, 100);
+        await store.write([mine, synced]);
+        const next = record(3, 500);
+        const point = await store.replaceAll({ records: [next, cache(4, 600)], outbox: [next, cache(4, 600)], cursor: 2 }, { id: uuid(70), createdAt: 1, reason: "restore" });
+        expect(point.recordCount).toBe(1);
+        expect(await store.allRecords()).toEqual([next]);
+        expect(await store.outbox()).toEqual([next]);
+        expect(await store.list("off_cache")).toEqual([mine]);
+        expect((await store.getRestorePoint(uuid(70)))?.snapshot).toEqual({ records: [synced], outbox: [synced], cursor: 0 });
+      });
+
+      it("has nothing to acknowledge or restamp for a local row", async () => {
+        const store = await openLocal();
+        await store.write([cache(1, 100)]);
+        expect(await store.markAcknowledged(CACHE_KEY, stamp(100))).toBe(false);
+        expect(await store.restamp([{ ...CACHE_KEY, from: stamp(100), to: stamp(500) }])).toEqual([]);
+        expect((await store.get(CACHE_KEY))?.hlc).toBe(stamp(100));
+      });
+
+      const op = fc.oneof(
+        fc.record({ kind: fc.constant("write" as const), collection: fc.constantFrom("weights", "off_cache", "ui_state"), n: fc.integer({ min: 1, max: 4 }), wall: fc.integer({ min: 1, max: 30 }), deleted: fc.boolean() }),
+        fc.record({ kind: fc.constant("remote" as const), collection: fc.constantFrom("weights", "off_cache", "ui_state"), n: fc.integer({ min: 1, max: 4 }), wall: fc.integer({ min: 1, max: 30 }), deleted: fc.boolean() }),
+        fc.record({ kind: fc.constant("replace" as const), collection: fc.constantFrom("weights", "off_cache", "ui_state"), n: fc.integer({ min: 1, max: 4 }), wall: fc.integer({ min: 1, max: 30 }), deleted: fc.boolean() }),
+        fc.record({ kind: fc.constant("ack" as const), collection: fc.constantFrom("weights", "off_cache", "ui_state"), n: fc.integer({ min: 1, max: 4 }), wall: fc.integer({ min: 1, max: 30 }), deleted: fc.boolean() }),
+      );
+
+      it("never lets a local row into the outbox, allRecords or a restore point, whatever the operations (property)", async () => {
+        await fc.assert(
+          fc.asyncProperty(fc.array(op, { maxLength: 25 }), async (ops) => {
+            const store = await openLocal();
+            let points = 0;
+            for (const o of ops) {
+              const r = record(o.n, o.wall, { collection: o.collection, ...(o.deleted ? { data: null, deleted: true } : {}) });
+              if (o.kind === "write") await store.write([r]);
+              else if (o.kind === "remote") await store.applyRemote([r], o.wall);
+              else if (o.kind === "replace") await store.replaceAll({ records: [r], outbox: [r], cursor: 0 }, { id: uuid(100 + points++), createdAt: points, reason: "restore" });
+              else await store.markAcknowledged({ collection: r.collection, id: r.id }, r.hlc);
+            }
+            const isLocal = (r: { collection: string }): boolean => LOCAL.some((name) => name === r.collection);
+            expect((await store.outbox()).filter(isLocal)).toEqual([]);
+            expect((await store.allRecords()).filter(isLocal)).toEqual([]);
+            for (const summary of await store.listRestorePoints()) {
+              const saved = await store.getRestorePoint(summary.id);
+              expect([...(saved?.snapshot.records ?? []), ...(saved?.snapshot.outbox ?? [])].filter(isLocal)).toEqual([]);
+            }
+            // No tombstone is ever kept for a local collection.
+            for (const name of LOCAL) expect((await store.list(name, { includeDeleted: true })).filter((r) => r.deleted)).toEqual([]);
+          }),
+          { numRuns: runs },
+        );
       });
     });
   });

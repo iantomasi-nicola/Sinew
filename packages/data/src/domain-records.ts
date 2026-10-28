@@ -259,23 +259,34 @@ export function recipeFromData(data: unknown): Result<Recipe, string> {
 
 // ---------------------------------------------------------------- meal plan items
 
+export const PlanRefDataSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("food"), foodId: IdSchema, quantity: QuantityDataSchema }),
+  z.object({ kind: z.literal("recipe"), recipeId: IdSchema, servings: z.number() }),
+]);
+
+export function planRefToData(ref: PlanRef): Json {
+  return ref.kind === "food"
+    ? { kind: "food", foodId: ref.foodId, quantity: { amount: ref.quantity.amount, unit: ref.quantity.unit } }
+    : { kind: "recipe", recipeId: ref.recipeId, servings: ref.servings };
+}
+
+/** Reads a reference; its value rules (positive quantity and servings) are checked by the domain factory that receives it. */
+export function planRefFromData(path: string, raw: z.infer<typeof PlanRefDataSchema>): Result<PlanRef, string> {
+  if (raw.kind === "recipe") return ok({ kind: "recipe", recipeId: raw.recipeId, servings: raw.servings });
+  const quantity = quantityFrom(`${path}.quantity`, raw.quantity);
+  return quantity.ok ? ok({ kind: "food", foodId: raw.foodId, quantity: quantity.value }) : quantity;
+}
+
 export const PlanItemDataSchema = z.object({
   id: IdSchema,
   day: z.string(),
   slot: z.string(),
-  ref: z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("food"), foodId: IdSchema, quantity: QuantityDataSchema }),
-    z.object({ kind: z.literal("recipe"), recipeId: IdSchema, servings: z.number() }),
-  ]),
+  ref: PlanRefDataSchema,
   locked: z.boolean().optional(),
 });
 
 export function planItemToData(item: PlanItem): Json {
-  const ref: Json =
-    item.ref.kind === "food"
-      ? { kind: "food", foodId: item.ref.foodId, quantity: { amount: item.ref.quantity.amount, unit: item.ref.quantity.unit } }
-      : { kind: "recipe", recipeId: item.ref.recipeId, servings: item.ref.servings };
-  return { id: item.id, day: item.day, slot: item.slot, ref, ...(item.locked === undefined ? {} : { locked: item.locked }) };
+  return { id: item.id, day: item.day, slot: item.slot, ref: planRefToData(item.ref), ...(item.locked === undefined ? {} : { locked: item.locked }) };
 }
 
 export function planItemFromData(data: unknown): Result<PlanItem, string> {
@@ -284,15 +295,9 @@ export function planItemFromData(data: unknown): Result<PlanItem, string> {
   const raw = parsed.value;
   const day = dayFrom(raw.day);
   if (!day.ok) return day;
-  let ref: PlanRef;
-  if (raw.ref.kind === "food") {
-    const quantity = quantityFrom("ref.quantity", raw.ref.quantity);
-    if (!quantity.ok) return quantity;
-    ref = { kind: "food", foodId: raw.ref.foodId, quantity: quantity.value };
-  } else {
-    ref = { kind: "recipe", recipeId: raw.ref.recipeId, servings: raw.ref.servings };
-  }
-  const made = createPlanItem({ id: raw.id, day: day.value, slot: raw.slot, ref, ...(raw.locked === undefined ? {} : { locked: raw.locked }) });
+  const ref = planRefFromData("ref", raw.ref);
+  if (!ref.ok) return ref;
+  const made = createPlanItem({ id: raw.id, day: day.value, slot: raw.slot, ref: ref.value, ...(raw.locked === undefined ? {} : { locked: raw.locked }) });
   return made.ok ? made : fail("plan item", made.error);
 }
 

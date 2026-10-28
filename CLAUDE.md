@@ -53,6 +53,9 @@ Se hai dubbi, **chiedi in un blocco di codice da compilare** (una riga per doman
 ## Screenshot all'utente (regola permanente, utente 28/10/2026)
 Quando l'interfaccia cambia in modo sostanziale (nuova schermata, nuovo flusso, cambio di layout o di stile), **invia all'utente gli screenshot** (telefono 390 e, se utile, tablet/desktop) con una riga di spiegazione, senza aspettare che li chieda. Vale a ogni integrazione di una schermata e a ogni release; gli screenshot si guardano prima di inviarli.
 
+## Percentuale di completamento per versione (regola permanente, utente 28/10/2026)
+Si tiene aggiornata in `docs/ROADMAP.md` («Avanzamento per versione») la **percentuale di completamento di ogni versione** (V0 Foundation, V0.5 Alpha, V1 Beta, V1 Stable) e il **totale pesato**, con le stime motivate e la data. **Ogni volta che una versione o il totale attraversa un multiplo del 10%** (10, 20, 30 …) la principale lo comunica all'utente in chat in una riga («V0.5: 60% · Beta: 30% · Stable: 10% · Totale: 40%»), oltre agli aggiornamenti dei sub-agenti. Le percentuali sono stime oneste del lavoro previsto (mai gonfiate), contano una funzione «fatta» solo con test eseguiti e UI verificata; il collaudo dell'utente è un passaggio a parte (`docs/ACCEPTANCE.md`).
+
 ## Comunicazione con l'utente (regola permanente)
 L'utente deve capire **esattamente** cosa succede. Durante il lavoro, **aggiornamento passo passo in chat**, in italiano semplice:
 - **Prima** di ogni blocco di lavoro: cosa sto per fare e perché, in una o due frasi.

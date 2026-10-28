@@ -11,9 +11,14 @@ export const BACKUP_FORMAT = "sinew-backup";
 export const BACKUP_VERSION = 1;
 
 /**
- * Backup file, version 1. It holds the archive (every collection, tombstones
+ * Backup file, version 1. It holds the archive (every synced collection, tombstones
  * included, in key order) and nothing else: no outbox, cursor, quarantine,
  * restore points, and never the device secrets (see `secrets.ts`).
+ *
+ * Local-only collections (caches, UI state) are NOT in a backup by default: they are rebuildable and a cache
+ * restored from an old file is worse than an empty one. A caller that wants some of them says so with
+ * `BackupOptions.includeLocal`, on export and on import/restore alike; without it the rows of local collections
+ * found in a file are skipped and counted (`skippedLocal`).
  * `checksum` is the SHA-256 of the canonical text of `records`.
  */
 interface BackupFile {
@@ -31,9 +36,20 @@ async function sha256Hex(text: string): Promise<string> {
 
 const checksumOf = async (records: readonly Json[]): Promise<string> => `sha256:${await sha256Hex(canonicalJson(records))}`;
 
+export interface BackupOptions {
+  /**
+   * Local-only collections to carry in the file (and to take back from it). A name that is not a local-only
+   * collection of the store is ignored: synced collections are always included.
+   */
+  readonly includeLocal?: readonly string[];
+}
+
+const wantedLocal = (ctx: DataContext, options: BackupOptions | undefined): readonly string[] => (options?.includeLocal ?? []).filter((name) => ctx.store.localOnly.has(name));
+
 /** The whole archive as backup text, ready to be saved to a file. */
-export async function exportBackup(ctx: DataContext): Promise<string> {
-  const records = await ctx.store.allRecords();
+export async function exportBackup(ctx: DataContext, options?: BackupOptions): Promise<string> {
+  const local = await Promise.all(wantedLocal(ctx, options).map((name) => ctx.store.list(name)));
+  const records = [...(await ctx.store.allRecords()), ...local.flat()].sort(compareKeys);
   const file: BackupFile = {
     format: BACKUP_FORMAT,
     version: BACKUP_VERSION,
@@ -82,8 +98,13 @@ async function parseBackup(text: string): Promise<Result<readonly unknown[], Fil
 export type BackupError = FileFailure & { readonly quarantineId: string };
 
 export interface ReadBackup {
+  /** Synced rows: they replace or merge into the archive and reach the outbox. */
   readonly records: readonly StoredRecord[];
+  /** Rows of the local-only collections asked for with `includeLocal`: stored on this device, never sent. */
+  readonly local: readonly StoredRecord[];
   readonly quarantined: number;
+  /** Rows of local-only collections left out because the caller did not ask for them. */
+  readonly skippedLocal: number;
 }
 
 /**
@@ -91,7 +112,7 @@ export interface ReadBackup {
  * (its raw text is kept); in a sound file each invalid row is quarantined on
  * its own and never blocks the valid ones. Repeated keys resolve by stamp.
  */
-async function readBackup(ctx: DataContext, text: string): Promise<Result<ReadBackup, BackupError>> {
+async function readBackup(ctx: DataContext, text: string, options?: BackupOptions): Promise<Result<ReadBackup, BackupError>> {
   const rows = await parseBackup(text);
   if (!rows.ok) {
     const entry = quarantineEntry(ctx, "backup", rows.error.code, rows.error.reason, text);
@@ -111,13 +132,19 @@ async function readBackup(ctx: DataContext, text: string): Promise<Result<ReadBa
     if (current === undefined || compareHlc(checked.value.hlc, current.hlc) > 0) winners.set(key, checked.value);
   });
   if (refused.length > 0) await ctx.store.quarantine(refused);
-  return ok({ records: [...winners.values()].sort(compareKeys), quarantined: refused.length });
+  const wanted = new Set(wantedLocal(ctx, options));
+  const all = [...winners.values()].sort(compareKeys);
+  const isLocal = (r: StoredRecord): boolean => ctx.store.localOnly.has(r.collection);
+  const local = all.filter((r) => isLocal(r) && wanted.has(r.collection));
+  const skippedLocal = all.filter((r) => isLocal(r) && !wanted.has(r.collection)).length;
+  return ok({ records: all.filter((r) => !isLocal(r)), local, quarantined: refused.length, skippedLocal });
 }
 
 export interface ImportSummary {
   readonly written: number;
   readonly stale: number;
   readonly quarantined: number;
+  readonly skippedLocal: number;
 }
 
 /**
@@ -125,19 +152,21 @@ export interface ImportSummary {
  * it is newer than what is stored (last-writer-wins), so nothing newer is ever
  * overwritten and no restore point is needed; written rows reach the outbox.
  */
-export async function importBackup(ctx: DataContext, text: string): Promise<Result<ImportSummary, BackupError>> {
-  const read = await readBackup(ctx, text);
+export async function importBackup(ctx: DataContext, text: string, options?: BackupOptions): Promise<Result<ImportSummary, BackupError>> {
+  const read = await readBackup(ctx, text, options);
   if (!read.ok) return read;
-  const outcomes = await ctx.store.write(read.value.records);
+  // Synced and local rows are separate writes: the store keeps local rows out of the outbox by itself.
+  const outcomes = await ctx.store.write([...read.value.records, ...read.value.local]);
   await seedClock(ctx);
   const written = outcomes.filter((o) => o === "written").length;
-  return ok({ written, stale: outcomes.length - written, quarantined: read.value.quarantined });
+  return ok({ written, stale: outcomes.length - written, quarantined: read.value.quarantined, skippedLocal: read.value.skippedLocal });
 }
 
 export interface RestoreSummary {
   readonly restorePoint: RestorePointSummary;
   readonly restored: number;
   readonly quarantined: number;
+  readonly skippedLocal: number;
 }
 
 /**
@@ -146,15 +175,18 @@ export interface RestoreSummary {
  * the restore can always be undone. Restored rows keep their stamps and all
  * enter the outbox (pushing what the server already has is idempotent); the
  * cursor restarts from 0, so a full pull re-resolves them against the cloud
- * by last-writer-wins.
+ * by last-writer-wins. Local-only collections are not part of the replaced state (the store keeps them as they
+ * are, and the restore point does not hold them); those asked for with `includeLocal` are written afterwards,
+ * outside the restore point and never into the outbox.
  */
-export async function restoreBackup(ctx: DataContext, text: string): Promise<Result<RestoreSummary, BackupError>> {
-  const read = await readBackup(ctx, text);
+export async function restoreBackup(ctx: DataContext, text: string, options?: BackupOptions): Promise<Result<RestoreSummary, BackupError>> {
+  const read = await readBackup(ctx, text, options);
   if (!read.ok) return read;
-  const { records } = read.value;
+  const { records, local } = read.value;
   const restorePoint = await ctx.store.replaceAll({ records, outbox: records, cursor: 0 }, { id: ctx.newId(), createdAt: ctx.now(), reason: "restore" });
+  if (local.length > 0) await ctx.store.write(local);
   await seedClock(ctx);
-  return ok({ restorePoint, restored: records.length, quarantined: read.value.quarantined });
+  return ok({ restorePoint, restored: records.length + local.length, quarantined: read.value.quarantined, skippedLocal: read.value.skippedLocal });
 }
 
 export type UndoError = { readonly code: "not-found" };

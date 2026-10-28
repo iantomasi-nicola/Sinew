@@ -6,6 +6,9 @@ import {
   acceptSuggestion,
   bestBySubject,
   createPersonalRecord,
+  createRecordDismissal,
+  dismissalOf,
+  dismissedKeys,
   dismissSuggestion,
   suggestRecords,
   type PersonalRecord,
@@ -226,5 +229,37 @@ describe("bestBySubject", () => {
     const input = Object.freeze([rec("b", "max-reps", "Dip", 10, "2026-06-01"), rec("a", "max-reps", "Dip", 12, "2026-01-01")]);
     expect(() => bestBySubject(input)).not.toThrow();
     expect(input.map((r) => r.id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("stored refusals", () => {
+  const existing = [rec("r1", "max-reps", "Pull-up", 12)];
+  const suggestion = (): RecordSuggestion => {
+    const s = value(suggestRecords(existing, [res("max-reps", "Pull-up", 13)]))[0];
+    if (s === undefined) throw new Error("no suggestion");
+    return s;
+  };
+  it("make a set that hides the same value and nothing else", () => {
+    const made = value(createRecordDismissal({ id: "d1", subject: " Pull-up ", kind: "max-reps", value: 13 }));
+    expect(made).toEqual({ id: "d1", subject: "Pull-up", kind: "max-reps", value: 13 });
+    const dismissed = dismissedKeys([made]);
+    expect(value(suggestRecords(existing, [res("max-reps", "Pull-up", 13)], dismissed))).toEqual([]);
+    expect(value(suggestRecords(existing, [res("max-reps", "Pull-up", 14)], dismissed))).toHaveLength(1);
+  });
+
+  it("agree with dismissSuggestion: the stored refusal of a suggestion gives the same key", () => {
+    const s = suggestion();
+    const stored = value(dismissalOf("d2", s));
+    expect([...dismissedKeys([stored])]).toEqual([...dismissSuggestion(new Set<string>(), s)]);
+  });
+
+  it.each([
+    ["a blank id", { id: " ", subject: "Pull-up", kind: "max-reps", value: 3 }, "invalid-id"],
+    ["an unknown kind", { id: "d", subject: "Pull-up", kind: "max-speed", value: 3 }, "invalid-kind"],
+    ["a blank subject", { id: "d", subject: "  ", kind: "max-reps", value: 3 }, "invalid-subject"],
+    ["a zero value", { id: "d", subject: "Pull-up", kind: "max-reps", value: 0 }, "invalid-value"],
+    ["a NaN value", { id: "d", subject: "Pull-up", kind: "max-reps", value: Number.NaN }, "invalid-value"],
+  ])("refuses %s", (_name, input, error) => {
+    expect(createRecordDismissal(input as never)).toEqual({ ok: false, error });
   });
 });

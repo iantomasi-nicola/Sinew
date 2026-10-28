@@ -45,7 +45,7 @@ function finite(value: unknown): value is number {
 /** Longest range any series function walks day by day (ten years): a hostile range cannot hang the app. */
 const MAX_RANGE_DAYS = 3660;
 
-function daysOf(from: IsoDate, to: IsoDate): Result<readonly IsoDate[], CheckinError> {
+export function daysOf(from: IsoDate, to: IsoDate): Result<readonly IsoDate[], CheckinError> {
   if (!isIsoDate(from) || !isIsoDate(to)) return err("invalid-day");
   const span = daysBetween(from, to);
   if (span < 0) return err("invalid-range");
@@ -235,8 +235,19 @@ export type IntakeSeries = Readonly<{
   loggedDays: number;
 }>;
 
-export function intakeSeries(
-  entries: readonly MealLogEntry[],
+/** Items by day, each list in input order: one pass, so a range of days never filters the whole list once per day. */
+function groupByDay<T extends Readonly<{ day: IsoDate }>>(items: readonly T[]): ReadonlyMap<IsoDate, readonly T[]> {
+  const groups = new Map<IsoDate, T[]>();
+  for (const item of items) {
+    const list = groups.get(item.day);
+    if (list === undefined) groups.set(item.day, [item]);
+    else list.push(item);
+  }
+  return groups;
+}
+
+function intakeFromGroups(
+  logByDay: ReadonlyMap<IsoDate, readonly MealLogEntry[]>,
   from: IsoDate,
   to: IsoDate,
   foods: ReadonlyMap<string, Food>,
@@ -245,11 +256,11 @@ export function intakeSeries(
 ): Result<IntakeSeries, CheckinError> {
   const range = daysOf(from, to);
   if (!range.ok) return range;
-  const loggedOn = new Set(entries.map((e) => e.day));
   const days: IntakeDay[] = [];
   let loggedDays = 0;
   for (const day of range.value) {
-    if (!loggedOn.has(day)) {
+    const entries = logByDay.get(day);
+    if (entries === undefined) {
       days.push(Object.freeze({ day, logged: false, totals: null }));
       continue;
     }
@@ -259,6 +270,17 @@ export function intakeSeries(
     loggedDays += 1;
   }
   return ok(Object.freeze({ days, loggedDays }));
+}
+
+export function intakeSeries(
+  entries: readonly MealLogEntry[],
+  from: IsoDate,
+  to: IsoDate,
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+  prices?: ReadonlyMap<string, Price>,
+): Result<IntakeSeries, CheckinError> {
+  return intakeFromGroups(groupByDay(entries), from, to, foods, recipes, prices);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -288,15 +310,31 @@ export function adherence(
   recipes: ReadonlyMap<string, Recipe>,
 ): Result<Adherence, CheckinError> {
   if (!isIsoDate(day)) return err("invalid-day");
-  const planned = dayTotals(planItems, day, foods, recipes);
+  return adherenceOf(day, planItems.filter((i) => i.day === day), logEntries.filter((e) => e.day === day), linkedPlanItems(logEntries), foods, recipes);
+}
+
+/** Ids of the plan items some log entry points to, over the whole log (an entry may be logged on another day). */
+function linkedPlanItems(logEntries: readonly MealLogEntry[]): ReadonlySet<string> {
+  const linked = new Set<string>();
+  for (const e of logEntries) if (e.plannedItemId !== undefined) linked.add(e.plannedItemId);
+  return linked;
+}
+
+/** `adherence` for one day from what is already known of it: that day's plan items and log entries, and the linked ids. */
+function adherenceOf(
+  day: IsoDate,
+  dayPlan: readonly PlanItem[],
+  dayLog: readonly MealLogEntry[],
+  linked: ReadonlySet<string>,
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+): Result<Adherence, CheckinError> {
+  const planned = dayTotals(dayPlan, day, foods, recipes);
   if (!planned.ok) return planned;
-  const eaten = logEntries.some((e) => e.day === day) ? logDayTotals(logEntries, day, foods, recipes) : null;
+  const eaten = dayLog.length > 0 ? logDayTotals(dayLog, day, foods, recipes) : null;
   if (eaten !== null && !eaten.ok) return eaten;
   const plannedKcal = planned.value.items === 0 ? null : planned.value.nutrients.kcal;
   const eatenKcal = eaten === null || !eaten.ok ? null : eaten.value.nutrients.kcal;
-  const linked = new Set<string>();
-  for (const e of logEntries) if (e.plannedItemId !== undefined) linked.add(e.plannedItemId);
-  const dayPlan = planItems.filter((i) => i.day === day);
   const eatenPlannedItems = dayPlan.filter((i) => linked.has(i.id)).length;
   return ok(Object.freeze({
     day,
@@ -378,7 +416,8 @@ export function dietReport(
   options: DietReportOptions,
 ): Result<DietReport, CheckinError> {
   if (!finite(options.minimumCoverage) || options.minimumCoverage < 0 || options.minimumCoverage > 1) return err("invalid-coverage");
-  const series = intakeSeries(logEntries, from, to, foods, recipes, prices);
+  const logByDay = groupByDay(logEntries);
+  const series = intakeFromGroups(logByDay, from, to, foods, recipes, prices);
   if (!series.ok) return series;
   const logged = series.value.days.filter((d): d is IntakeDay & { totals: DayTotals } => d.totals !== null);
 
@@ -412,7 +451,7 @@ export function dietReport(
   const energy = new Map<string, number>();
   const appearsOn = new Map<string, Set<IsoDate>>();
   for (const d of logged) {
-    const parts = toPlannedConsumption(logEntries.filter((e) => e.day === d.day), recipes, new Map());
+    const parts = toPlannedConsumption(logByDay.get(d.day) ?? [], recipes, new Map());
     if (!parts.ok) return parts;
     for (const part of parts.value) {
       const food = foods.get(part.foodId);
@@ -438,8 +477,10 @@ export function dietReport(
   // Adherence over the logged days that have a plan.
   const shares: number[] = [];
   const differences: number[] = [];
+  const planByDay = groupByDay(planItems);
+  const linked = linkedPlanItems(logEntries);
   for (const d of logged) {
-    const a = adherence(planItems, logEntries, d.day, foods, recipes);
+    const a = adherenceOf(d.day, planByDay.get(d.day) ?? [], logByDay.get(d.day) ?? [], linked, foods, recipes);
     if (!a.ok) return a;
     if (a.value.itemsShare !== null) shares.push(a.value.itemsShare);
     if (a.value.differenceKcal !== null) differences.push(a.value.differenceKcal);
