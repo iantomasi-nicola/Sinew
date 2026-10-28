@@ -10,7 +10,14 @@ import { applyPalette, PaletteProvider, readStoredPalette } from "./theme/Palett
 import { DEFAULT_PALETTE } from "@sinew/tokens/palettes";
 
 /** The data layer (IndexedDB, sync, Supabase) is a separate chunk that loads after the first paint. */
-const bootData = () => import("./data/runtime").then((runtime) => runtime.startBrowserRuntime(import.meta.env));
+const bootData = () =>
+  import("./data/runtime")
+    .then((runtime) => runtime.startBrowserRuntime(import.meta.env))
+    .then((runtime) => {
+      /* intervals.icu is read when the app opens and every 30 minutes (only if the person connected it): its own chunk, after the first paint. */
+      void import("./features/icu/autosync").then((icu) => icu.startIcuAutoSync(runtime));
+      return runtime;
+    });
 
 /* The service worker registers after the first paint, so an update can be offered on any screen. */
 void import("./pwa/browser");
