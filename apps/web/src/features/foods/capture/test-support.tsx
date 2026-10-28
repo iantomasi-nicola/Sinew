@@ -156,7 +156,8 @@ export interface OpenCapture {
 /** Renders the real route table at an address (with router state if the test needs it) over the test runtime and the fakes. */
 export async function openCapture(path: string, test: TestRuntime, options: OpenCapture = {}) {
   const boot = async (): Promise<AppRuntime> => test.runtime;
-  const router = createMemoryRouter(routes, { initialEntries: [{ pathname: path.split("?")[0] ?? path, search: path.includes("?") ? `?${path.split("?")[1]}` : "", state: options.state ?? null }] });
+  const url = new URL(path, "http://localhost");
+  const router = createMemoryRouter(routes, { initialEntries: [{ pathname: url.pathname, search: url.search, hash: url.hash, state: options.state ?? null }] });
   const env = options.env ?? fakeEnv();
   const ai = options.ai ?? fakeAi();
   const off = options.off ?? fakeOff();

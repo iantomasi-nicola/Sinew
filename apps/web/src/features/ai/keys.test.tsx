@@ -12,8 +12,9 @@ import { fakeAi, openCapture } from "../foods/capture/test-support";
 const KEY = "test-key-not-real-0123456789";
 const field = (): HTMLInputElement => screen.getByLabelText("Chiave") as HTMLInputElement;
 
-async function openKeys(path = "/settings") {
+async function openKeys(path = "/settings", saved?: string) {
   const test = await createTestRuntime();
+  if (saved !== undefined) await test.runtime.data.store.setSecret("ai.gemini.key", saved);
   const ai = fakeAi({ key: false });
   const opened = await openCapture(path, test, { ai });
   return { ...opened, test, ai, user: userEvent.setup() };
@@ -60,8 +61,7 @@ describe("Settings › AI keys", () => {
   });
 
   it("tests the connection and says in a line whether it works", async () => {
-    const { user, test, ai } = await openKeys();
-    await test.runtime.data.store.setSecret("ai.gemini.key", KEY);
+    const { user, ai } = await openKeys("/settings", KEY);
     ai.checks = ["ok", { kind: "auth", status: 401, message: "x" }];
     await user.click(await screen.findByText("Chiavi AI", { selector: "summary" }));
     await user.click(await screen.findByRole("button", { name: "Prova connessione" }));
@@ -72,8 +72,7 @@ describe("Settings › AI keys", () => {
   });
 
   it("replaces a key, and deletes it from the device", async () => {
-    const { user, test } = await openKeys();
-    await test.runtime.data.store.setSecret("ai.gemini.key", KEY);
+    const { user, test } = await openKeys("/settings", KEY);
     await user.click(await screen.findByText("Chiavi AI", { selector: "summary" }));
     await user.click(await screen.findByRole("button", { name: "Sostituisci" }));
     await user.click(await screen.findByLabelText("Chiave"));
