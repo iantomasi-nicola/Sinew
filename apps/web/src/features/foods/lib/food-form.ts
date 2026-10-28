@@ -30,7 +30,8 @@ import { minorToText, parseDecimal, parseMinorUnits } from "./numbers";
 */
 
 const UNITS = ["g", "kg", "ml", "l", "piece", "pack"] as const satisfies readonly Unit[];
-export const SizeSchema = z.object({ amount: z.number().positive(), unit: z.enum(UNITS) });
+/** What the person typed: zero is a legal thing to type on the way to 0,5, and is refused when the food is built. */
+export const SizeSchema = z.object({ amount: z.number().nonnegative(), unit: z.enum(UNITS) });
 export type SizeValue = z.infer<typeof SizeSchema>;
 
 const NutrientTextSchema = z.object({
@@ -143,7 +144,8 @@ export function missingNutrients(form: FoodForm): readonly NutrientKey[] {
 
 /** Two forms are the same when their canonical text is: used to tell a draft from the saved food. */
 export function sameForm(a: FoodForm, b: FoodForm): boolean {
-  return JSON.stringify(FoodFormSchema.parse(a)) === JSON.stringify(FoodFormSchema.parse(b));
+  const canon = (f: FoodForm): string => JSON.stringify([f.name, f.brand, f.barcode, f.basis, f.source, f.confirmed, NUTRIENT_KEYS.map((k) => f.per100[k]), f.piece, f.pack, f.description, f.aisle, f.aisleBy, f.priceAmount, f.pricePer]);
+  return canon(a) === canon(b);
 }
 
 // ---------------------------------------------------------------- turning the text into a food
@@ -166,7 +168,7 @@ export type ProblemCode =
   | "unknown";
 export type FormProblem = Readonly<{ field: FieldKey; code: ProblemCode }>;
 
-const sizeFits = (size: SizeValue | null, basis: "g" | "ml"): boolean => size === null || (basis === "g" ? size.unit === "g" || size.unit === "kg" : size.unit === "ml" || size.unit === "l");
+const sizeFits = (size: SizeValue | null, basis: "g" | "ml"): boolean => size === null || (size.amount > 0 && (basis === "g" ? size.unit === "g" || size.unit === "kg" : size.unit === "ml" || size.unit === "l"));
 
 function quantityOf(size: SizeValue | null): Quantity | null {
   if (size === null) return null;

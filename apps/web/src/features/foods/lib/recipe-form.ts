@@ -42,7 +42,7 @@ export function formFromRecipe(recipe: Recipe, newRowId: () => string): RecipeFo
 
 export function sameRecipeForm(a: RecipeForm, b: RecipeForm): boolean {
   // Row ids are identity on screen, not content: two forms with the same foods and quantities are the same recipe.
-  const content = (form: RecipeForm) => JSON.stringify({ ...RecipeFormSchema.parse(form), ingredients: form.ingredients.map((i) => [i.foodId, i.quantity]) });
+  const content = (f: RecipeForm): string => JSON.stringify([f.name, f.servings, f.method, f.time, f.ingredients.map((i) => [i.foodId, i.quantity])]);
   return content(a) === content(b);
 }
 

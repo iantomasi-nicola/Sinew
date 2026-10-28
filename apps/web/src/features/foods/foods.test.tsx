@@ -132,6 +132,23 @@ describe("Food editor", () => {
     expect(await stored(test, "foods")).toHaveLength(1);
   });
 
+  it("lets a size be typed through «0» on the way to «0,5» (this once broke the screen), and refuses a size of zero only on save", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    await openAt("/foods/new", test);
+    await user.type(await screen.findByLabelText("Nome"), "Uova");
+    await user.click(screen.getByText("Porzione e confezione", { selector: "summary" }));
+    await user.type(screen.getByLabelText("Un pezzo"), "0");
+    expect(screen.getByLabelText("Nome")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText("Scrivi una quantità maggiore di zero, in unità coerente con la base (g o ml)")).toBeTruthy();
+    expect(await stored(test, "foods")).toHaveLength(0);
+    await user.type(screen.getByLabelText("Un pezzo"), ",5");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Uova»");
+    expect((await stored(test, "foods"))[0]?.data).toMatchObject({ pieceSize: { amount: 0.5, unit: "g" } });
+  });
+
   it("keeps what was typed when the screen is left, brings it back, and forgets it only when told to", async () => {
     const test = await createTestRuntime();
     const user = userEvent.setup();
