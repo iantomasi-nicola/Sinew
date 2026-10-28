@@ -32,6 +32,9 @@ importers:
       '@sinew/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@sinew/science':
+        specifier: workspace:*
+        version: link:../../packages/science
       '@sinew/sync':
         specifier: workspace:*
         version: link:../../packages/sync
