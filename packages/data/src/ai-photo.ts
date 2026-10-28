@@ -37,7 +37,7 @@ const SLOT_ALIASES = { value: ["value", "valore", "v", "amount"], state: ["state
  * One field: `{ value, state }`, or a bare value (= estimated). `null` (or a slot whose value is null) is «not seen».
  * A value that cannot be read is dropped (named in `dropped`), never guessed.
  */
-function slotOf<T>(raw: unknown, read: (v: unknown) => T | null, name: string, dropped: string[]): PhotoValue<T> | null {
+export function slotOf<T>(raw: unknown, read: (v: unknown) => T | null, name: string, dropped: string[]): PhotoValue<T> | null {
   if (raw === null || raw === undefined || raw === "") return null;
   let inner: unknown = raw;
   let state: ReadState = "estimated";
