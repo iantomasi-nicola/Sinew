@@ -1,9 +1,8 @@
 import { putRecord, removeRecord, weighInToData } from "@sinew/data";
 import { createWeighIn, isIsoDate, type IsoDate, type WeighInSource } from "@sinew/domain";
-import { Button, Card, ErrorState, Field, ProvenanceBadge, Skeleton } from "@sinew/ui";
+import { Button, Card, Disclosure, ErrorState, Field, ProvenanceBadge, Skeleton } from "@sinew/ui";
 import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";

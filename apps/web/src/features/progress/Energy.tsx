@@ -1,8 +1,7 @@
 import type { IsoDate, Provenance } from "@sinew/domain";
-import { Button, Card, ErrorState, ProvenanceBadge, Skeleton } from "@sinew/ui";
+import { Button, Card, Disclosure, ErrorState, ProvenanceBadge, Skeleton } from "@sinew/ui";
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";

@@ -1,8 +1,7 @@
 import { exportBackup, readStorageStatus, requestPersistentStorage, type QuarantineEntry, type StorageStatus } from "@sinew/data";
-import { Button, ErrorState } from "@sinew/ui";
+import { Button, Disclosure, ErrorState } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { Disclosure } from "../components/Disclosure";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { useCatalog } from "../i18n/catalog";

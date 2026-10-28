@@ -1,9 +1,8 @@
 import type { DataContext } from "@sinew/data";
 import { AISLES, type Aisle, type ExtraItem, type Food, type ShoppingRow, type StockMovement } from "@sinew/domain";
-import { Button, Card, Chip, EmptyState, ErrorState, ProvenanceBadge, Skeleton } from "@sinew/ui";
+import { Button, Card, Chip, Disclosure, EmptyState, ErrorState, ProvenanceBadge, Skeleton } from "@sinew/ui";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";

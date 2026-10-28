@@ -5,13 +5,16 @@
     gap: var(--space-5);
     align-items: start;
   }
-  /* The chevron says the row opens a screen; it is drawn in the action slot so every row ends at the same edge. */
-  .chevron {
-    display: grid;
-    place-items: center;
-    inline-size: var(--touch-target);
-    block-size: var(--touch-target);
+  /* Information without an action: one quiet line, not a panel that asks for attention. */
+  .note {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
+  }
+  .note strong {
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface);
   }
   @media (min-width: 1100px) {
     .groups {

@@ -17,6 +17,7 @@ export { ProvenanceBadge, type ProvenanceBadgeProps } from "./components/Provena
 export { QuantityField, type QuantityAlternative, type QuantityFieldMessages, type QuantityFieldProps, type QuantityStatus } from "./components/QuantityField";
 export { Section, type SectionProps } from "./components/Section";
 export { SegmentedControl, type Segment, type SegmentedControlProps } from "./components/SegmentedControl";
+export { Split, type SplitProps } from "./components/Split";
 export { Skeleton, type SkeletonProps } from "./components/Skeleton";
 export { Snackbar, type SnackbarProps } from "./components/Snackbar";
 export { EmptyState, ErrorState, type StateMessageProps } from "./components/StateMessage";

@@ -1,8 +1,7 @@
 import type { DietReport, IsoDate } from "@sinew/domain";
-import { BarChart, Button, Card, Chip, EmptyState, ErrorState, LineChart, ProvenanceBadge, Skeleton } from "@sinew/ui";
+import { BarChart, Button, Card, Chip, Disclosure, EmptyState, ErrorState, LineChart, ProvenanceBadge, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";

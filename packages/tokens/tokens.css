@@ -56,7 +56,7 @@
     --glass-saturate: 1.6;
     --glass-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur));
     --layout-content: 46rem;
-    --layout-wide: 62rem;
+    --layout-wide: 76rem;
     --layout-rail: 5.5rem;
     --layout-sidebar: 16rem;
     --layout-topbar: 3.5rem;

@@ -112,7 +112,7 @@ export const SCALE = {
   touch: "2.75rem",
   /** Glass: translucent layers over the content with a light hairline; collapsed to opaque where blur is missing or unwanted. */
   glass: { blur: "1.5rem", saturate: "1.6" },
-  layout: { content: "46rem", wide: "62rem", rail: "5.5rem", sidebar: "16rem", topbar: "3.5rem", navbar: "4.25rem", "bottom-inset": "0rem" },
+  layout: { content: "46rem", wide: "76rem", rail: "5.5rem", sidebar: "16rem", topbar: "3.5rem", navbar: "4.25rem", "bottom-inset": "0rem" },
 } as const;
 
 /** Colours derived from the palette roles: they follow the chosen palette because they are computed on the same element. */

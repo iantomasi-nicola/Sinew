@@ -1,8 +1,7 @@
 import type { Food } from "@sinew/domain";
-import { Chip, EmptyState, Field } from "@sinew/ui";
+import { Chip, Disclosure, EmptyState, Field } from "@sinew/ui";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
 import { useCollection } from "../../data/useCollection";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";

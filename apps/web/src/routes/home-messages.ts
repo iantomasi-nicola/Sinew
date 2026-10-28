@@ -26,8 +26,8 @@ export type HomeKey =
 export const HOME_MESSAGES: Catalog<HomeKey> = {
   it: {
     "today.title": "Oggi",
-    "today.diaryTitle": "Il diario di oggi arriva con il piano pasti",
-    "today.diaryBody": "Pasti, allenamenti e check-in del giorno compariranno qui con le prossime versioni. Intanto ogni area è a un tocco.",
+    "today.diaryTitle": "Il diario di oggi arriva con il piano pasti.",
+    "today.diaryBody": "Pasti, allenamenti e check-in del giorno compariranno qui; intanto ogni area è a un tocco.",
     "today.body": "Corpo",
     "today.food": "Cibo",
     "today.shopping": "Spesa",
@@ -48,8 +48,8 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
   },
   en: {
     "today.title": "Today",
-    "today.diaryTitle": "Today's diary comes with the meal plan",
-    "today.diaryBody": "The day's meals, workouts and check-ins will appear here in upcoming versions. Meanwhile every area is one tap away.",
+    "today.diaryTitle": "Today's diary comes with the meal plan.",
+    "today.diaryBody": "The day's meals, workouts and check-ins will appear here; meanwhile every area is one tap away.",
     "today.body": "Body",
     "today.food": "Food",
     "today.shopping": "Shopping",

@@ -3,10 +3,10 @@ import { Link } from "react-router";
 import { useCatalog } from "../i18n/catalog";
 import { useT } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
+import { Chevron } from "../components/Chevron";
 import { Icon, type IconName } from "../icons/Icon";
 import { HOME_MESSAGES, type HomeKey } from "./home-messages";
 import { GO_MESSAGES } from "./go-messages";
-import styles from "./Home.module.css";
 
 const ROWS: readonly { readonly to: string; readonly title: MessageKey | "go.restore"; readonly body: HomeKey; readonly icon: IconName }[] = [
   { to: "/settings", title: "nav.settings", body: "more.settings", icon: "settings" },
@@ -31,11 +31,7 @@ export function More() {
             leading={<Icon name={row.icon} />}
             title={<Link to={row.to}>{row.title === "go.restore" ? go(row.title) : shell(row.title)}</Link>}
             description={t(row.body)}
-            action={
-              <span className={styles["chevron"]} aria-hidden="true">
-                <Icon name="forward" />
-              </span>
-            }
+            action={<Chevron />}
           />
         ))}
       </List>

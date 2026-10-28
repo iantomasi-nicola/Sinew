@@ -1,8 +1,7 @@
 import { requestPersistentStorage } from "@sinew/data";
-import { Button, Card, EmptyState, Field } from "@sinew/ui";
+import { Button, Card, Disclosure, EmptyState, Field } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Disclosure } from "../components/Disclosure";
 import { useSyncSnapshot } from "../data/AppData";
 import { indicatorKind } from "../data/indicator";
 import { WithRuntime } from "../data/Ready";

@@ -1,9 +1,8 @@
 import { putRecord, recipeToData, type FoodPrice } from "@sinew/data";
 import { createQuantity, type Food, type Unit } from "@sinew/domain";
-import { Button, EmptyState, Field, QuantityField } from "@sinew/ui";
+import { Button, Disclosure, EmptyState, Field, QuantityField } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";

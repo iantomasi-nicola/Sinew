@@ -1,8 +1,9 @@
-import { EmptyState, List, ListItem, PageHeader, Section } from "@sinew/ui";
+import { List, ListItem, PageHeader, Section } from "@sinew/ui";
 import { Link } from "react-router";
 import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
+import { Chevron } from "../components/Chevron";
 import { Icon, type IconName } from "../icons/Icon";
 import { HOME_MESSAGES, type HomeKey } from "./home-messages";
 import styles from "./Home.module.css";
@@ -18,7 +19,7 @@ const GROUPS: readonly { readonly title: HomeKey; readonly tiles: readonly Tile[
   {
     title: "today.body",
     tiles: [
-      { to: "/checkin", title: "nav.checkin", body: "today.checkin", icon: "body" },
+      { to: "/checkin", title: "nav.checkin", body: "today.checkin", icon: "scale" },
       { to: "/progress", title: "nav.progress", body: "today.progress", icon: "trend" },
       { to: "/energy", title: "nav.energy", body: "today.energy", icon: "energy" },
     ],
@@ -42,7 +43,9 @@ export function Today() {
   return (
     <>
       <PageHeader title={t("today.title")} subtitle={date} />
-      <EmptyState title={t("today.diaryTitle")}>{t("today.diaryBody")}</EmptyState>
+      <p className={styles["note"]}>
+        <strong>{t("today.diaryTitle")}</strong> {t("today.diaryBody")}
+      </p>
       <div className={styles["groups"]}>
         {GROUPS.map((group) => (
           <Section key={group.title} title={t(group.title)}>
@@ -53,11 +56,7 @@ export function Today() {
                   leading={<Icon name={tile.icon} />}
                   title={<Link to={tile.to}>{shell(tile.title)}</Link>}
                   description={t(tile.body)}
-                  action={
-                    <span className={styles["chevron"]} aria-hidden="true">
-                      <Icon name="forward" />
-                    </span>
-                  }
+                  action={<Chevron />}
                 />
               ))}
             </List>

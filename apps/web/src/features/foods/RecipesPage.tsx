@@ -1,8 +1,7 @@
 import { recipeNutrients, normalizeName, type Food, type Recipe } from "@sinew/domain";
-import { EmptyState, Field } from "@sinew/ui";
+import { Disclosure, EmptyState, Field } from "@sinew/ui";
 import { useState } from "react";
 import { Link } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";

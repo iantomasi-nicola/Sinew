@@ -1,8 +1,8 @@
 import type { Quantity, StockMovement } from "@sinew/domain";
-import { Button, Card, Chip, ErrorState, QuantityField, Skeleton } from "@sinew/ui";
+import { ActionBar, Button, Card, Disclosure, ErrorState, Facts, List, ListItem, Metric, PageHeader, QuantityField, SegmentedControl, Skeleton, Split } from "@sinew/ui";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
-import { Disclosure } from "../../components/Disclosure";
+import { useParams } from "react-router";
+import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
@@ -48,15 +48,7 @@ function FoodScreen({ runtime, foodId }: { readonly runtime: AppRuntime; readonl
   const { kitchen, data } = state;
   const found = kitchen.states.find((s) => s.food.id === foodId);
   if (found === undefined) {
-    return (
-      <>
-        <Link className={styles["back"]} to="/pantry">
-          {t("pantry.back")}
-        </Link>
-        <h1 className={styles["title"]}>{t("pantry.notFound")}</h1>
-        <p className={styles["lead"]}>{t("pantry.notFoundBody")}</p>
-      </>
-    );
+    return <PageHeader back={<BackLink to="/pantry">{t("pantry.back")}</BackLink>} title={t("pantry.notFound")} subtitle={t("pantry.notFoundBody")} />;
   }
   return <FoodDetail runtime={runtime} kitchen={kitchen} movements={data.movements} state={found} format={format} />;
 }
@@ -112,103 +104,81 @@ function FoodDetail({ runtime, kitchen, movements, state, format }: { readonly r
     return `${format.kind("reversal")}: ${fill(t("history.reverses"), { day: target === undefined ? "?" : format.day(target.day) })}`;
   };
 
+  const facts = [
+    ...(state.reserved !== null && state.reserved.amount > 0 ? [{ label: t("pantry.reserved"), value: format.quantity(state.reserved) }] : []),
+    ...(state.toBuy !== null && state.toBuy.amount > 0 ? [{ label: t("pantry.toBuy"), value: format.quantity(state.toBuy) }] : []),
+    ...(state.unaccounted.amount > 0 ? [{ label: t("pantry.unaccounted"), value: <span className={styles["warn"]}>{format.quantity(state.unaccounted)}</span> }] : []),
+  ];
+
   return (
     <>
-      <Link className={styles["back"]} to="/pantry">
-        {t("pantry.back")}
-      </Link>
-      <div>
-        <h1 className={styles["title"]}>{food.name}</h1>
-        {food.brand !== null && <p className={styles["lead"]}>{food.brand}</p>}
-      </div>
-      <Card>
-        <dl className={styles["figures"]}>
-          <div className={styles["figure"]}>
-            <dt>{t("pantry.stock")}</dt>
-            <dd className={styles["big"]}>{format.quantity(state.available)}</dd>
-          </div>
-          {state.reserved !== null && state.reserved.amount > 0 && (
-            <div className={styles["figure"]}>
-              <dt>{t("pantry.reserved")}</dt>
-              <dd>{format.quantity(state.reserved)}</dd>
-            </div>
+      <PageHeader back={<BackLink to="/pantry">{t("pantry.back")}</BackLink>} title={food.name} {...(food.brand === null ? {} : { subtitle: food.brand })} />
+      <Split
+        aside={
+          <Card>
+            <h2 className={styles["eyebrow"]}>{t("entry.title")}</h2>
+            <SegmentedControl label={t("entry.mode")} value={mode} options={MODES.map((m) => ({ value: m, label: t(`entry.${m}`) }))} onChange={setMode} />
+            <QuantityField
+              key={fieldKey}
+              label={t("entry.amount")}
+              unitLabel={t("entry.unit")}
+              units={unitsFor(food)}
+              unitName={(u) => format.unit(u)}
+              messages={{ negative: t("entry.negative"), notANumber: t("entry.notANumber"), incompatible: t("entry.incompatible") }}
+              decimalSeparator={locale === "it" ? "," : "."}
+              hint={t(`entry.${mode}Hint`)}
+              onChange={(value) => setTyped(value)}
+            />
+            <ActionBar
+              primary={
+                <Button busy={saving} onClick={() => void save()}>
+                  {t("entry.save")}
+                </Button>
+              }
+            />
+            {message !== null && (
+              <p className={styles[message.kind]} role={message.kind === "error" ? "alert" : "status"}>
+                {message.text}
+              </p>
+            )}
+          </Card>
+        }
+      >
+        <Card>
+          <Metric size="display" label={t("pantry.stock")} value={format.quantity(state.available)} />
+          {facts.length > 0 && <Facts items={facts} />}
+          {state.unaccounted.amount > 0 && <p className={styles["note"]}>{t("pantry.unaccountedHint")}</p>}
+          {state.reserved !== null && state.reserved.amount === 0 && state.toBuy !== null && state.toBuy.amount === 0 && (
+            <p className={styles["note"]}>{fill(t("pantry.noPlan"), { days: String(DEFAULT_DAYS) })}</p>
           )}
-          {state.toBuy !== null && state.toBuy.amount > 0 && (
-            <div className={styles["figure"]}>
-              <dt>{t("pantry.toBuy")}</dt>
-              <dd>{format.quantity(state.toBuy)}</dd>
-            </div>
+        </Card>
+        <Disclosure title={fill(t("history.title"), { count: String(history.length) })}>
+          {history.length === 0 ? (
+            <p className={styles["note"]}>{t("history.empty")}</p>
+          ) : (
+            <List>
+              {history.map(({ movement, undoneBy }) => (
+                <ListItem
+                  key={movement.id}
+                  muted={undoneBy !== null}
+                  title={describeMovement(movement)}
+                  description={`${format.day(movement.day)}${undoneBy !== null ? ` · ${t("history.undone")}` : ""}`}
+                  {...(movement.kind !== "reversal" && undoneBy === null
+                    ? {
+                        action: (
+                          <Button variant="text" aria-label={fill(t("history.undoLabel"), { what: `${describeMovement(movement)} ${format.day(movement.day)}` })} onClick={() => void undo(movement)}>
+                            {t("history.undo")}
+                          </Button>
+                        ),
+                      }
+                    : {})}
+                />
+              ))}
+            </List>
           )}
-          {state.unaccounted.amount > 0 && (
-            <div className={styles["figure"]}>
-              <dt className={styles["warn"]}>{t("pantry.unaccounted")}</dt>
-              <dd>{format.quantity(state.unaccounted)}</dd>
-            </div>
-          )}
-        </dl>
-        {state.unaccounted.amount > 0 && <p className={styles["note"]}>{t("pantry.unaccountedHint")}</p>}
-        {state.reserved !== null && state.reserved.amount === 0 && state.toBuy !== null && state.toBuy.amount === 0 && (
-          <p className={styles["note"]}>{fill(t("pantry.noPlan"), { days: String(DEFAULT_DAYS) })}</p>
-        )}
-      </Card>
-      <Card>
-        <div className={styles["stack"]}>
-          <h2 className={styles["lead"]}>{t("entry.title")}</h2>
-          <div className={styles["choices"]} role="group" aria-label={t("entry.mode")}>
-            {MODES.map((m) => (
-              <Chip key={m} selected={mode === m} onToggle={() => setMode(m)}>
-                {t(`entry.${m}`)}
-              </Chip>
-            ))}
-          </div>
-          <QuantityField
-            key={fieldKey}
-            label={t("entry.amount")}
-            unitLabel={t("entry.unit")}
-            units={unitsFor(food)}
-            unitName={(u) => format.unit(u)}
-            messages={{ negative: t("entry.negative"), notANumber: t("entry.notANumber"), incompatible: t("entry.incompatible") }}
-            decimalSeparator={locale === "it" ? "," : "."}
-            hint={t(`entry.${mode}Hint`)}
-            onChange={(value) => setTyped(value)}
-          />
-          <div>
-            <Button busy={saving} onClick={() => void save()}>
-              {t("entry.save")}
-            </Button>
-          </div>
-          {message !== null && (
-            <p className={styles[message.kind]} role={message.kind === "error" ? "alert" : "status"}>
-              {message.text}
-            </p>
-          )}
-        </div>
-      </Card>
-      <Disclosure title={fill(t("history.title"), { count: String(history.length) })}>
-        {history.length === 0 ? (
-          <p className={styles["lead"]}>{t("history.empty")}</p>
-        ) : (
-          <ul className={styles["movements"]}>
-            {history.map(({ movement, undoneBy }) => (
-              <li key={movement.id} className={styles["movement"]}>
-                <span className={styles["movementText"]}>
-                  <span className={undoneBy === null ? undefined : styles["undone"]}>{describeMovement(movement)}</span>
-                  <span className={styles["note"]}>
-                    {format.day(movement.day)}
-                    {undoneBy !== null && ` · ${t("history.undone")}`}
-                  </span>
-                </span>
-                {movement.kind !== "reversal" && undoneBy === null && (
-                  <Button variant="text" aria-label={fill(t("history.undoLabel"), { what: `${describeMovement(movement)} ${format.day(movement.day)}` })} onClick={() => void undo(movement)}>
-                    {t("history.undo")}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Disclosure>
-      <Problems problems={kitchen.problems} foods={kitchen.foods} />
+        </Disclosure>
+        <Problems problems={kitchen.problems} foods={kitchen.foods} />
+      </Split>
     </>
   );
 }

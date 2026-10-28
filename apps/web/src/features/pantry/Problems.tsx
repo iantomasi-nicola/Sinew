@@ -1,5 +1,5 @@
+import { Disclosure } from "@sinew/ui";
 import type { Food } from "@sinew/domain";
-import { Disclosure } from "../../components/Disclosure";
 import { fill, useFormat } from "./format";
 import type { Problem } from "./kitchen";
 import styles from "./Problems.module.css";
