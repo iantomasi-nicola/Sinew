@@ -144,6 +144,7 @@ const it = {
   "duplicates.same-barcode": "stesso codice a barre",
   "duplicates.same-name-and-brand": "stesso nome e marca",
   "duplicates.same-values-and-brand": "stessi valori e marca",
+  "duplicates.same-name-brand-missing": "stesso nome, la marca c'è solo da una parte",
 
   "import.banner": "Importato da Open Food Facts (codice {code}). Controlla i valori e salva: non è ancora nel tuo archivio.",
   "import.derived.kcal-from-kj": "Energia calcolata dai kJ (÷ 4,184)",
@@ -396,6 +397,7 @@ const en: Record<keyof typeof it, string> = {
   "duplicates.same-barcode": "same barcode",
   "duplicates.same-name-and-brand": "same name and brand",
   "duplicates.same-values-and-brand": "same values and brand",
+  "duplicates.same-name-brand-missing": "same name, only one side has the brand",
 
   "import.banner": "Imported from Open Food Facts (code {code}). Check the values and save: it is not in your archive yet.",
   "import.derived.kcal-from-kj": "Energy worked out from kJ (÷ 4.184)",

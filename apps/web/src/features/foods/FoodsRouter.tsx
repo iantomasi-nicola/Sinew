@@ -1,5 +1,4 @@
-import { useParams } from "react-router";
-import { NotFound } from "../../routes/NotFound";
+import { Navigate, useLocation } from "react-router";
 import { FoodEditPage } from "./FoodEditPage";
 import { FoodsPage } from "./FoodsPage";
 import { OffPreviewPage } from "./off/OffPreviewPage";
@@ -8,33 +7,28 @@ import { RecipeEditPage } from "./RecipeEditPage";
 import { RecipesPage } from "./RecipesPage";
 
 /*
-  The application's route table holds one entry for `/foods/*` and one for `/recipes/*`, so the first download carries
-  two lines instead of one per screen (nested route components would add about 0.5 KB gzip to it, and the budget has
-  no room). Each screen still has its own URL; this only reads what follows the group's path.
+  The application's route table holds one pair of entries (`/foods/*`, `/recipes/*`) that load this component, so the
+  first download carries two short lines instead of one per screen (nested route components would add about 0.5 KB
+  gzip to it, and the budget has no room). Each screen still has its own URL; this only reads the path.
 */
 
-/** The segments after the group's own path: `/foods/off/123` gives `["off", "123"]`. */
-function useRest(): readonly string[] {
-  const { "*": rest } = useParams();
-  return (rest ?? "").split("/").filter((segment) => segment !== "");
+/** A path that is not one of the screens goes back to the list of its group. */
+function Back() {
+  return <Navigate to={useLocation().pathname.startsWith("/recipes") ? "/recipes" : "/foods"} replace />;
 }
 
-/** `/foods`, `/foods/new`, `/foods/off`, `/foods/off/:code`, `/foods/:id`. */
-export function FoodsRouter() {
-  const [first, second, ...more] = useRest();
-  if (first === undefined) return <FoodsPage />;
-  if (more.length > 0) return <NotFound />;
-  if (second === undefined) {
-    if (first === "off") return <OffSearchPage />;
-    return <FoodEditPage id={first === "new" ? null : first} />;
+/**
+ * `/foods`, `/foods/new`, `/foods/off`, `/foods/off/:code`, `/foods/:id`,
+ * `/recipes`, `/recipes/new`, `/recipes/:id`.
+ */
+export function Component() {
+  const [group, first, second, ...more] = useLocation().pathname.split("/").filter((segment) => segment !== "");
+  if (more.length > 0) return <Back />;
+  if (group === "recipes") {
+    if (first === undefined) return <RecipesPage />;
+    return second === undefined ? <RecipeEditPage id={first === "new" ? null : first} /> : <Back />;
   }
-  return first === "off" ? <OffPreviewPage code={second} /> : <NotFound />;
-}
-
-/** `/recipes`, `/recipes/new`, `/recipes/:id`. */
-export function RecipesRouter() {
-  const [first, second] = useRest();
-  if (first === undefined) return <RecipesPage />;
-  if (second !== undefined) return <NotFound />;
-  return <RecipeEditPage id={first === "new" ? null : first} />;
+  if (first === undefined) return <FoodsPage />;
+  if (second === undefined) return first === "off" ? <OffSearchPage /> : <FoodEditPage id={first === "new" ? null : first} />;
+  return first === "off" ? <OffPreviewPage code={second} /> : <Back />;
 }
