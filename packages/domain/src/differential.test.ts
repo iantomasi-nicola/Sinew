@@ -272,16 +272,17 @@ describe("optional nutrients: unknown is not zero (legacy f09.test.js, foodNut/a
     expect(n.kcal.total).toBe(750);
   });
 
-  it("D-04 documented difference: inside a plan entry a recipe's unknown ingredient makes the whole nutrient unknown", () => {
-    // Engine, executed (dayNut over a plan with that recipe): fib = 10 g, coverage 400/750. Sinew `planItemNutrients` documents the opposite choice:
-    // "a nutrient that any ingredient lacks stays unknown for the whole entry: a partial sum is never passed off as complete".
+  it("D-04 closed (SNW-319): in the day total a recipe's unknown ingredient lowers the coverage, it does not blank the whole nutrient (the entry alone still says «unknown»)", () => {
+    // Engine, executed (dayNut over a plan with that recipe): fib = 10 g, coverage 400/750. The day total now works on the ingredients, like `recipeNutrients`;
+    // `planItemNutrients` (one entry on its own) keeps its contract: a number only when every ingredient has it.
     const mix = value(createRecipe({ id: "mix", name: "Mix", servings: 1, ingredients: [{ foodId: "fA", quantity: qty(100) }, { foodId: "fB", quantity: qty(100) }] }));
     const entry = item("m1", d1, "m", { kind: "recipe", recipeId: "mix", servings: 1 });
     const amounts = value(planItemNutrients(entry, foods, mapOf([mix])));
     expect(amounts.fibre).toBeNull();
     expect(amounts.kcal).toBe(750);
     const day = value(dayTotals([entry], d1, foods, mapOf([mix]))).nutrients;
-    expect(day.fibre).toEqual({ total: 0, coverage: 0 });
+    expect(day.fibre.total).toBe(10);
+    expect(day.fibre.coverage).toBeCloseTo(400 / 750, 12);
   });
 });
 

@@ -19,7 +19,11 @@ import {
   type WorkoutSession,
 } from "@sinew/domain";
 import { ACTIVITY_COLLECTION_SCHEMAS } from "./activity-records";
+import { MEASURE_COLLECTION_SCHEMAS } from "./measure-records";
 import { PRICE_COLLECTION_SCHEMAS } from "./price-records";
+import { RECORD_COLLECTION_SCHEMAS } from "./record-records";
+import { TEMPLATE_COLLECTION_SCHEMAS } from "./template-records";
+import { WELLNESS_COLLECTION_SCHEMAS } from "./wellness-records";
 import { DOMAIN_COLLECTION_SCHEMAS, fail, IdSchema, parseWith, PlanItemDataSchema, planItemFromData, planItemToData, viaFactory } from "./domain-records";
 import { toJson, type Json } from "./json";
 import type { CollectionSchemas } from "./record";
@@ -350,4 +354,8 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...TRAINING_COLLECTION_SCHEMAS,
   ...ACTIVITY_COLLECTION_SCHEMAS,
   ...PRICE_COLLECTION_SCHEMAS,
+  ...TEMPLATE_COLLECTION_SCHEMAS,
+  ...MEASURE_COLLECTION_SCHEMAS,
+  ...RECORD_COLLECTION_SCHEMAS,
+  ...WELLNESS_COLLECTION_SCHEMAS,
 };

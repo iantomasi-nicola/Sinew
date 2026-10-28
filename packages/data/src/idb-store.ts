@@ -1,7 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction, type StoreNames } from "idb";
 import { compareHlc } from "./hlc";
 import type { StoredRecord } from "./record";
-import type { LocalStore, NewRestorePoint, QuarantineEntry, Restamp, RestorePoint, RestorePointSummary, Snapshot, WriteOutcome } from "./store";
+import { localOnlySet, type LocalStore, type NewRestorePoint, type QuarantineEntry, type Restamp, type RestorePoint, type RestorePointSummary, type Snapshot, type StoreOptions, type WriteOutcome } from "./store";
 
 /**
  * The only file that touches IndexedDB. Layout (version 1):
@@ -9,6 +9,9 @@ import type { LocalStore, NewRestorePoint, QuarantineEntry, Restamp, RestorePoin
  * - `outbox`: the latest unconfirmed version per key, same key;
  * - `meta`: the pull cursor;
  * - `quarantine`, `restorePoints`, `secrets`: not synced, not in backups.
+ *
+ * Local-only collections (see `StoreOptions`) live in `records` like the others, so declaring one needs no schema
+ * change and the version stays 1: the store filters them out of everything that is synced, saved or exported.
  */
 interface SinewDb extends DBSchema {
   records: { key: [string, string]; value: StoredRecord; indexes: { byCollection: string; byHlc: string } };
@@ -57,7 +60,9 @@ async function inTransaction<N extends Names, T>(
 const summary = ({ id, createdAt, reason, recordCount }: RestorePointSummary): RestorePointSummary => ({ id, createdAt, reason, recordCount });
 
 /** Open (creating or migrating) the database `name`. Uses the global `indexedDB`. */
-export async function openIndexedDbStore(name: string): Promise<LocalStore> {
+export async function openIndexedDbStore(name: string, options?: StoreOptions): Promise<LocalStore> {
+  const localOnly = localOnlySet(options);
+  const isLocal = (r: { readonly collection: string }): boolean => localOnly.has(r.collection);
   const db = await openDB<SinewDb>(name, 1, {
     upgrade(upgrading, oldVersion) {
       // One block per version, so a database from any older release is migrated in order.
@@ -75,6 +80,8 @@ export async function openIndexedDbStore(name: string): Promise<LocalStore> {
   });
 
   return {
+    localOnly,
+
     write: (input) =>
       inTransaction(db, ["records", "outbox"], async (tx) => {
         const archive = tx.objectStore("records");
@@ -86,8 +93,13 @@ export async function openIndexedDbStore(name: string): Promise<LocalStore> {
             outcomes.push("stale");
             continue;
           }
-          await archive.put(record);
-          await pending.put(record);
+          if (isLocal(record)) {
+            if (record.deleted) await archive.delete(keyOf(record));
+            else await archive.put(record);
+          } else {
+            await archive.put(record);
+            await pending.put(record);
+          }
           outcomes.push("written");
         }
         return outcomes;
@@ -100,14 +112,21 @@ export async function openIndexedDbStore(name: string): Promise<LocalStore> {
       return options?.includeDeleted === true ? rows : rows.filter((r) => !r.deleted);
     },
 
-    allRecords: () => db.getAll("records"),
+    async allRecords() {
+      const rows = await db.getAll("records");
+      return localOnly.size === 0 ? rows : rows.filter((r) => !isLocal(r));
+    },
 
     async maxHlc() {
       const cursor = await db.transaction("records").store.index("byHlc").openCursor(null, "prev");
       return cursor?.value.hlc ?? null;
     },
 
-    outbox: () => db.getAllFromIndex("outbox", "byHlc"),
+    // A collection declared local-only after it was synced may still have entries from before: they are never sent.
+    async outbox() {
+      const rows = await db.getAllFromIndex("outbox", "byHlc");
+      return localOnly.size === 0 ? rows : rows.filter((r) => !isLocal(r));
+    },
 
     markAcknowledged: (key, hlc) =>
       inTransaction(db, ["outbox"], async (tx) => {
@@ -143,6 +162,7 @@ export async function openIndexedDbStore(name: string): Promise<LocalStore> {
         const archive = tx.objectStore("records");
         let applied = 0;
         for (const row of rows) {
+          if (isLocal(row)) continue;
           const current = await archive.get(keyOf(row));
           if (current === undefined || compareHlc(row.hlc, current.hlc) > 0) {
             await archive.put(row);
@@ -171,13 +191,15 @@ export async function openIndexedDbStore(name: string): Promise<LocalStore> {
         const archive = tx.objectStore("records");
         const pending = tx.objectStore("outbox");
         // The current state is read and stored first, inside the same transaction as the overwrite.
-        const before: Snapshot = { records: await archive.getAll(), outbox: await pending.index("byHlc").getAll(), cursor: await cursorOf(tx.objectStore("meta")) };
+        const all = await archive.getAll();
+        const before: Snapshot = { records: localOnly.size === 0 ? all : all.filter((r) => !isLocal(r)), outbox: (await pending.index("byHlc").getAll()).filter((r) => !isLocal(r)), cursor: await cursorOf(tx.objectStore("meta")) };
         const saved: RestorePoint = { ...point, recordCount: before.records.length, snapshot: before };
         await tx.objectStore("restorePoints").put(saved);
-        await archive.clear();
+        if (localOnly.size === 0) await archive.clear();
+        else for (const row of all) if (!isLocal(row)) await archive.delete(keyOf(row));
         await pending.clear();
-        for (const record of next.records) await archive.put(record);
-        for (const record of next.outbox) await pending.put(record);
+        for (const record of next.records) if (!isLocal(record)) await archive.put(record);
+        for (const record of next.outbox) if (!isLocal(record)) await pending.put(record);
         await tx.objectStore("meta").put({ key: CURSOR_KEY, value: next.cursor });
         return summary(saved);
       }),

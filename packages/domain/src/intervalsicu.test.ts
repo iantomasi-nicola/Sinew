@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { IsoDate } from "./calendar";
 import { createWeighIn, type WeighIn } from "./checkin";
+import { createDailyWellness } from "./wellness";
 import {
   buildIcuUpdate,
   fromIntervals,
@@ -354,12 +355,69 @@ describe("wellness", () => {
     expect(read.untranslated.map((n) => `${n.icuId}:${n.reason}`)).toEqual([
       "2026-11-01:body-fat-not-imported",
       "2026-11-01:zero-steps",
-      "2026-11-01:no-domain-type",
       "2026-11-02:invalid-weight",
       "2026-11-02:invalid-steps",
       "nope:invalid-date",
     ]);
-    expect(read.untranslated[2]?.detail).toBe("restingHR, sleepSecs");
+    expect(read.wellness).toEqual([
+      { id: idOf(icuKey("wellness", "2026-11-01", "wellness")), day: "2026-11-01", restingHeartRate: { value: 48, source: "intervals", provenance: "measured" }, sleepMinutes: { value: 450, source: "intervals", provenance: "measured" } },
+    ]);
+  });
+
+  it("maps resting heart rate, HRV and measured sleep to a wellness entry with source intervals, HRV measure unspecified", () => {
+    const read = fromIntervals({ ...EMPTY, wellness: [{ id: "2026-11-01", restingHR: 51, hrv: 62.5, sleepSecs: 26970 }] }, OPTIONS);
+    expect(read.wellness).toEqual([
+      {
+        id: idOf(icuKey("wellness", "2026-11-01", "wellness")),
+        day: "2026-11-01",
+        restingHeartRate: { value: 51, source: "intervals", provenance: "measured" },
+        hrv: { value: 62.5, source: "intervals", provenance: "measured", method: "unspecified" },
+        sleepMinutes: { value: 450, source: "intervals", provenance: "measured" },
+      },
+    ]);
+    expect(read.untranslated).toEqual([]);
+  });
+
+  it("rounds seconds of sleep to the nearest minute", () => {
+    const minutes = (secs: number) => fromIntervals({ ...EMPTY, wellness: [{ id: "2026-11-01", sleepSecs: secs }] }, OPTIONS).wellness[0]?.sleepMinutes?.value;
+    expect([minutes(29), minutes(30), minutes(89), minutes(90), minutes(27000)]).toEqual([undefined, 1, 1, 2, 450]);
+  });
+
+  it("treats zero as not recorded and leaves out an impossible value, keeping the rest of the day", () => {
+    const read = fromIntervals({ ...EMPTY, wellness: [{ id: "2026-11-01", restingHR: 0, hrv: -4, sleepSecs: 99999999, steps: 8000 }, { id: "2026-11-02", restingHR: Number.NaN, hrv: 0 }] }, OPTIONS);
+    expect(read.wellness).toEqual([]);
+    expect(read.steps).toHaveLength(1);
+    expect(read.untranslated.map((n) => `${n.icuId}:${n.reason}:${n.detail}`)).toEqual([
+      "2026-11-01:zero-wellness:restingHR",
+      "2026-11-01:invalid-wellness:hrv",
+      "2026-11-01:invalid-wellness:sleepSecs",
+      "2026-11-02:invalid-wellness:restingHR",
+      "2026-11-02:zero-wellness:hrv",
+    ]);
+  });
+
+  it("merges into the stored day: a typed value stays, the intervals.icu one becomes the alternative, the id is kept", () => {
+    const stored = value(
+      createDailyWellness({ id: "mine", day: "2026-11-01" as IsoDate, restingHeartRate: { value: 55, source: "user" }, sleepMinutes: { value: 400, source: "intervals" }, mood: { value: 4, source: "user" } }),
+    );
+    const read = fromIntervals({ ...EMPTY, wellness: [{ id: "2026-11-01", restingHR: 50, sleepSecs: 27000, hrv: 70 }] }, { ...OPTIONS, storedWellness: [stored] });
+    expect(read.wellness).toHaveLength(1);
+    const merged = read.wellness[0];
+    expect(merged?.id).toBe("mine");
+    expect(merged?.restingHeartRate).toEqual({ value: 55, source: "user", provenance: "user", alternative: { value: 50, source: "intervals", provenance: "measured" } });
+    expect(merged?.sleepMinutes?.value).toBe(450);
+    expect(merged?.hrv?.value).toBe(70);
+    expect(merged?.mood?.value).toBe(4);
+    expect(read.untranslated.map((n) => `${n.reason}:${n.detail}`)).toEqual(["wellness-kept-local:restingHeartRate"]);
+    // Reading the same thing again changes nothing.
+    const again = fromIntervals({ ...EMPTY, wellness: [{ id: "2026-11-01", restingHR: 50, sleepSecs: 27000, hrv: 70 }] }, { ...OPTIONS, storedWellness: read.wellness });
+    expect(again.wellness).toEqual(read.wellness);
+  });
+
+  it("does not touch the weight and steps behaviour when wellness fields are present", () => {
+    const read = fromIntervals({ ...EMPTY, wellness: [day({ restingHR: 50 })] }, { ...OPTIONS, importWeight: true });
+    expect(read.weighIns).toHaveLength(1);
+    expect(read.steps).toHaveLength(1);
   });
 });
 
@@ -391,7 +449,7 @@ describe("whole payload", () => {
     { requiredKeys: ["id", "start_date_local"] },
   );
   const wellnessArb: fc.Arbitrary<IcuWellness> = fc.record(
-    { id: fc.constantFrom("2026-11-01", "2026-11-02", "x"), weight: fc.double(), steps: fc.oneof(fc.integer({ min: -5, max: 30000 }), fc.double()), bodyFat: fc.double() },
+    { id: fc.constantFrom("2026-11-01", "2026-11-02", "x"), weight: fc.double(), steps: fc.oneof(fc.integer({ min: -5, max: 30000 }), fc.double()), bodyFat: fc.double(), restingHR: fc.oneof(fc.integer({ min: -5, max: 320 }), fc.double()), hrv: fc.double(), sleepSecs: fc.oneof(fc.integer({ min: -5, max: 100000 }), fc.double()) },
     { requiredKeys: ["id"] },
   );
   const payloadArb = fc.record({ events: fc.array(eventArb, { maxLength: 6 }), activities: fc.array(activityArb, { maxLength: 6 }), wellness: fc.array(wellnessArb, { maxLength: 6 }) });

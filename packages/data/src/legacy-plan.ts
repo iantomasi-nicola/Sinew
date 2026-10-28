@@ -1,12 +1,19 @@
 import type { Result } from "@sinew/domain";
+import { activityFromData } from "./activity-records";
 import { foodFromData, movementFromData, planItemFromData, recipeFromData } from "./domain-records";
 import { toJson, type Json } from "./json";
-import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
 import { legacyRecordId } from "./legacy-ids";
+import { bodyMeasurementFromData } from "./measure-records";
+import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
+import { personalRecordFromData, recordDismissalFromData } from "./record-records";
 import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
+import { dailyWellnessFromData } from "./wellness-records";
 
-/** The Sinew collections the importer writes. Every one of them has a bridge in `domain-records` or `training-records`. */
-export const LEGACY_TARGET_COLLECTIONS = ["foods", "recipes", "plan_items", "meal_log", "stock_movements", "weigh_ins", "goals", "planned_workouts", "food_prices", "shopping_extras"] as const;
+/** The Sinew collections the importer writes. Every one of them has a bridge in `domain-records`, `training-records` or one of the bridges next to them. */
+export const LEGACY_TARGET_COLLECTIONS = [
+  "foods", "recipes", "plan_items", "meal_log", "stock_movements", "weigh_ins", "goals", "planned_workouts",
+  "food_prices", "shopping_extras", "body_measurements", "activities", "personal_records", "record_dismissals", "daily_wellness",
+] as const;
 export type LegacyTargetCollection = (typeof LEGACY_TARGET_COLLECTIONS)[number];
 
 /** The bridge reader of each target collection: what the store will accept. */
@@ -21,6 +28,11 @@ export const LEGACY_TARGET_READERS: Readonly<Record<LegacyTargetCollection, (dat
   planned_workouts: plannedWorkoutFromData,
   food_prices: foodPriceFromData,
   shopping_extras: shoppingExtraFromData,
+  body_measurements: bodyMeasurementFromData,
+  activities: activityFromData,
+  personal_records: personalRecordFromData,
+  record_dismissals: recordDismissalFromData,
+  daily_wellness: dailyWellnessFromData,
 };
 
 /** A record to create: `data` was produced by the collection's `*ToData` from a value made by the domain factory. */
@@ -79,20 +91,26 @@ export class LegacyPlanBuilder {
    * Adds a record after reading its data back through the collection's bridge, the same gate the store
    * uses. It cannot fail for data made by a domain factory and `*ToData`; if it ever did, the row goes
    * to quarantine instead of producing a record the store would refuse. Returns whether it was added.
+   * `id` is given only when the record must share the id another importer gives the same thing (an intervals.icu activity).
    */
-  add(collection: LegacyTargetCollection, legacyPath: string, data: Json, original: unknown): boolean {
+  add(collection: LegacyTargetCollection, legacyPath: string, data: Json, original: unknown, id?: string): boolean {
     const read = LEGACY_TARGET_READERS[collection](data);
     if (!read.ok) {
       this.quarantined(legacyPath, `${collection}: ${read.error}`, original);
       return false;
     }
-    const id = legacyRecordId(collection, legacyPath);
-    const key = `${collection}\u0000${id}`;
+    const recordId = id ?? legacyRecordId(collection, legacyPath);
+    const key = `${collection}\u0000${recordId}`;
     if (!this.seen.has(key)) {
       this.seen.add(key);
-      this.records.push({ collection, id, data, legacyPath });
+      this.records.push({ collection, id: recordId, data, legacyPath });
     }
     return true;
+  }
+
+  /** Whether a record with this id is already planned in the collection. */
+  has(collection: LegacyTargetCollection, id: string): boolean {
+    return this.seen.has(`${collection}\u0000${id}`);
   }
 
   quarantined(path: string, reason: string, payload: unknown): void {

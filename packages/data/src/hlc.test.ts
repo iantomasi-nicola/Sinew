@@ -39,8 +39,11 @@ describe("HlcClock", () => {
   });
 
   it("orders local events after every stamp it has observed", () => {
+    // A stamp at the very last millisecond with a nearly full counter would roll the clock past the 15-digit wall: that RangeError is
+    // correct (found by a 200 000-run search, seed -812813820), so the walls here stop a few milliseconds short of the limit.
+    const reachable = fc.record({ wall: fc.integer({ min: 0, max: 10 ** 15 - 10 }), counter: fc.integer({ min: 0, max: 999_999 }), node: fc.constantFrom("a", "b", "dev-1", "z9") });
     fc.assert(
-      fc.property(fc.array(parts, { minLength: 1, maxLength: 20 }), (seen) => {
+      fc.property(fc.array(reachable, { minLength: 1, maxLength: 20 }), (seen) => {
         const clock = new HlcClock("dev-a", () => 5);
         let highest = "";
         for (const s of seen) {

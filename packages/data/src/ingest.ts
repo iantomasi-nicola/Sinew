@@ -27,7 +27,7 @@ export type IngestError = { readonly code: "invalid-cursor" };
 /**
  * Rows from a pull. Valid ones are applied (idempotent, last-writer-wins) and
  * the cursor advances in the same transaction; invalid ones go to quarantine.
- * The cursor advances past quarantined rows too: one bad row must not make the
+ * A row of a local-only collection is refused the same way (see `StoreOptions`). The cursor advances past quarantined rows too: one bad row must not make the
  * device pull the same page forever. It stays visible and recoverable.
  */
 export async function ingestRemote(ctx: DataContext, rows: readonly unknown[], cursor?: number): Promise<Result<IngestSummary, IngestError>> {
@@ -36,7 +36,10 @@ export async function ingestRemote(ctx: DataContext, rows: readonly unknown[], c
   const refused: QuarantineEntry[] = [];
   rows.forEach((row, index) => {
     const checked = checkRecord(ctx, row);
-    if (checked.ok) valid.push(checked.value);
+    if (checked.ok && ctx.store.localOnly.has(checked.value.collection)) {
+      // The server is not trusted for data that lives only on this device: the row is kept for inspection, never applied.
+      refused.push(quarantineEntry(ctx, "remote", "invalid-record", `rows[${index}]: collection "${checked.value.collection}" is local-only and is not accepted from the server`, row));
+    } else if (checked.ok) valid.push(checked.value);
     else refused.push(quarantineEntry(ctx, "remote", "invalid-record", `rows[${index}]: ${checked.error}`, row));
   });
   // Quarantine first: if applying fails afterwards the rows are not lost, and the page is simply pulled again.
@@ -66,6 +69,9 @@ export async function recoverQuarantined(ctx: DataContext, id: string, corrected
   if (entry.code !== "invalid-record") return err({ code: "not-recoverable", reason: `${entry.code}: re-import the corrected file` });
   const checked = checkRecord(ctx, corrected === undefined ? entry.payload : corrected);
   if (!checked.ok) return err({ code: "invalid-record", reason: checked.error });
+  if (entry.source === "remote" && ctx.store.localOnly.has(checked.value.collection)) {
+    return err({ code: "not-recoverable", reason: `${checked.value.collection} is local-only: the server cannot write it` });
+  }
   if (entry.source === "remote") await ctx.store.applyRemote([checked.value]);
   else await ctx.store.write([checked.value]);
   ctx.clock.observe(checked.value.hlc);

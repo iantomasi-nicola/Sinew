@@ -1,15 +1,17 @@
 import { compareHlc } from "./hlc";
 import { compareKeys, type RecordKey, type StoredRecord } from "./record";
-import type {
-  ApplyOutcome,
-  LocalStore,
-  NewRestorePoint,
-  QuarantineEntry,
-  RestorePoint,
-  RestorePointSummary,
-  Restamp,
-  Snapshot,
-  WriteOutcome,
+import {
+  localOnlySet,
+  type ApplyOutcome,
+  type LocalStore,
+  type NewRestorePoint,
+  type QuarantineEntry,
+  type RestorePoint,
+  type RestorePointSummary,
+  type Restamp,
+  type Snapshot,
+  type StoreOptions,
+  type WriteOutcome,
 } from "./store";
 
 const keyOf = ({ collection, id }: RecordKey): string => `${collection}\u0000${id}`;
@@ -24,7 +26,9 @@ const summary = ({ id, createdAt, reason, recordCount }: RestorePointSummary): R
  * browser. Every method decides what to change first and only then mutates
  * plain maps, which cannot fail, so each one is atomic.
  */
-export function createMemoryStore(): LocalStore {
+export function createMemoryStore(options?: StoreOptions): LocalStore {
+  const localOnly = localOnlySet(options);
+  const isLocal = (r: RecordKey): boolean => localOnly.has(r.collection);
   const records = new Map<string, StoredRecord>();
   const outbox = new Map<string, StoredRecord>();
   const quarantine = new Map<string, QuarantineEntry>();
@@ -33,12 +37,14 @@ export function createMemoryStore(): LocalStore {
   let cursor = 0;
 
   const snapshot = (): Snapshot => ({
-    records: [...records.values()].sort(compareKeys),
+    records: [...records.values()].filter((r) => !isLocal(r)).sort(compareKeys),
     outbox: [...outbox.values()].sort((a, b) => compareHlc(a.hlc, b.hlc)),
     cursor,
   });
 
   return {
+    localOnly,
+
     write(input) {
       const outcomes: WriteOutcome[] = [];
       const accepted = new Map<string, StoredRecord>();
@@ -52,8 +58,11 @@ export function createMemoryStore(): LocalStore {
         }
       }
       for (const [key, record] of accepted) {
-        records.set(key, record);
-        outbox.set(key, copy(record));
+        if (!isLocal(record)) {
+          records.set(key, record);
+          outbox.set(key, copy(record));
+        } else if (record.deleted) records.delete(key);
+        else records.set(key, record);
       }
       return Promise.resolve(outcomes);
     },
@@ -103,6 +112,7 @@ export function createMemoryStore(): LocalStore {
       let applied = 0;
       const winners = new Map<string, StoredRecord>();
       for (const row of rows) {
+        if (isLocal(row)) continue;
         const current = winners.get(keyOf(row)) ?? records.get(keyOf(row));
         if (current === undefined || compareHlc(row.hlc, current.hlc) > 0) {
           winners.set(keyOf(row), copy(row));
@@ -130,10 +140,10 @@ export function createMemoryStore(): LocalStore {
       const saved: RestorePoint = { ...point, recordCount: before.records.length, snapshot: before };
       const incoming = copy(next);
       points.set(point.id, saved);
-      records.clear();
+      for (const [key, record] of records) if (!isLocal(record)) records.delete(key);
       outbox.clear();
-      for (const record of incoming.records) records.set(keyOf(record), record);
-      for (const record of incoming.outbox) outbox.set(keyOf(record), record);
+      for (const record of incoming.records) if (!isLocal(record)) records.set(keyOf(record), record);
+      for (const record of incoming.outbox) if (!isLocal(record)) outbox.set(keyOf(record), record);
       cursor = incoming.cursor;
       return Promise.resolve(summary(saved));
     },

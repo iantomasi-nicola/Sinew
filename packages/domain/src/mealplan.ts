@@ -53,34 +53,39 @@ export type PlanError =
   | "same-week"
   | "not-monday";
 
-function blank(value: unknown): boolean {
+/** Shared with the week templates: one rule for what an empty text is. */
+export function blank(value: unknown): boolean {
   return typeof value !== "string" || value.trim() === "";
+}
+
+/** Checks a reference (a food with a positive quantity, a recipe with positive servings) and returns it frozen. */
+export function createPlanRef(ref: PlanRef): Result<PlanRef, PlanError> {
+  if (ref.kind === "food") {
+    if (blank(ref.foodId)) return err("invalid-ref");
+    if (typeof ref.quantity.amount !== "number" || !Number.isFinite(ref.quantity.amount) || !(ref.quantity.amount > 0)) {
+      return err("invalid-quantity");
+    }
+    return ok(Object.freeze({ kind: "food", foodId: ref.foodId, quantity: ref.quantity }));
+  }
+  if (ref.kind === "recipe") {
+    if (blank(ref.recipeId)) return err("invalid-ref");
+    if (typeof ref.servings !== "number" || !Number.isFinite(ref.servings) || !(ref.servings > 0)) return err("invalid-servings");
+    return ok(Object.freeze({ kind: "recipe", recipeId: ref.recipeId, servings: ref.servings }));
+  }
+  return err("invalid-ref");
 }
 
 export function createPlanItem(input: PlanItemInput): Result<PlanItem, PlanError> {
   if (blank(input.id)) return err("invalid-id");
   if (!isIsoDate(input.day)) return err("invalid-day");
   if (blank(input.slot)) return err("invalid-slot");
-  const ref = input.ref;
-  let frozenRef: PlanRef;
-  if (ref.kind === "food") {
-    if (blank(ref.foodId)) return err("invalid-ref");
-    if (typeof ref.quantity.amount !== "number" || !Number.isFinite(ref.quantity.amount) || !(ref.quantity.amount > 0)) {
-      return err("invalid-quantity");
-    }
-    frozenRef = Object.freeze({ kind: "food", foodId: ref.foodId, quantity: ref.quantity });
-  } else if (ref.kind === "recipe") {
-    if (blank(ref.recipeId)) return err("invalid-ref");
-    if (typeof ref.servings !== "number" || !Number.isFinite(ref.servings) || !(ref.servings > 0)) return err("invalid-servings");
-    frozenRef = Object.freeze({ kind: "recipe", recipeId: ref.recipeId, servings: ref.servings });
-  } else {
-    return err("invalid-ref");
-  }
+  const ref = createPlanRef(input.ref);
+  if (!ref.ok) return ref;
   return ok(Object.freeze({
     id: input.id,
     day: input.day,
     slot: input.slot.trim(),
-    ref: frozenRef,
+    ref: ref.value,
     ...(input.locked === undefined ? {} : { locked: input.locked }),
   }));
 }
@@ -198,6 +203,40 @@ export type WeekTotals = Readonly<{
   total: PlanTotals;
 }>;
 
+/**
+ * The pieces a plan entry adds to a total: one for a food, one per ingredient (scaled to the servings planned) for a recipe.
+ * Working on the ingredients, like `recipeNutrients`, an ingredient without a datum lowers the coverage of that nutrient
+ * and the known parts still count: the whole entry is not blanked.
+ */
+function planItemParts(
+  item: PlanItem,
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+): Result<readonly NutrientAmounts[], PlanError> {
+  const ref = item.ref;
+  if (ref.kind === "food") {
+    const amounts = planItemNutrients(item, foods, recipes);
+    return amounts.ok ? ok([amounts.value]) : amounts;
+  }
+  const recipe = recipes.get(ref.recipeId);
+  if (recipe === undefined) return err("unknown-recipe");
+  const factor = ref.servings / recipe.servings;
+  const parts: NutrientAmounts[] = [];
+  for (const ingredient of recipe.ingredients) {
+    const food = foods.get(ingredient.foodId);
+    if (food === undefined) return err("unknown-food");
+    const amounts = foodNutrients(food, ingredient.quantity);
+    if (!amounts.ok) return amounts;
+    const scaled = scaleNutrients(amounts.value, factor);
+    for (const key of NUTRIENT_KEYS) {
+      const v = scaled[key];
+      if (v !== null && !Number.isFinite(v)) return err("out-of-range");
+    }
+    parts.push(scaled);
+  }
+  return ok(parts);
+}
+
 function totalsOf(
   items: readonly PlanItem[],
   foods: ReadonlyMap<string, Food>,
@@ -209,9 +248,9 @@ function totalsOf(
   let currency: Currency | null = null;
   let partialCost = false;
   for (const item of items) {
-    const amounts = planItemNutrients(item, foods, recipes);
-    if (!amounts.ok) return amounts;
-    parts.push(amounts.value);
+    const pieces = planItemParts(item, foods, recipes);
+    if (!pieces.ok) return pieces;
+    parts.push(...pieces.value);
     if (prices === undefined) continue;
     const cost = planItemCost(item, foods, recipes, prices);
     if (!cost.ok) return cost;
@@ -241,9 +280,18 @@ export function dayTotals(
   return totals.ok ? ok({ ...totals.value, day }) : totals;
 }
 
-/** 0 on Mondays. 1970-01-01 (day number 0) was a Thursday. */
-function isMonday(day: IsoDate): boolean {
-  return (((toDayNumber(day) + 3) % 7) + 7) % 7 === 0;
+/** Days since the Monday of the week of `day`: 0 on Mondays. 1970-01-01 (day number 0) was a Thursday. */
+function weekdayIndex(day: IsoDate): number {
+  return (((toDayNumber(day) + 3) % 7) + 7) % 7;
+}
+
+export function isMonday(day: IsoDate): boolean {
+  return weekdayIndex(day) === 0;
+}
+
+/** The Monday that starts the week of `day` (the day itself on a Monday). */
+export function mondayOf(day: IsoDate): IsoDate {
+  return addDays(day, -weekdayIndex(day));
 }
 
 export function weekTotals(
@@ -337,7 +385,8 @@ export function targetDeltas(
 // Operations: always return a new array, never change the input
 // ---------------------------------------------------------------------------------------------
 
-function copiesOf(
+/** Copies `source` (ids from `newIds`, days from `place`, never locked) after `existing`. Shared with the week templates. */
+export function copiesOf(
   source: readonly PlanItem[],
   newIds: readonly string[],
   existing: readonly PlanItem[],

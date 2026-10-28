@@ -194,7 +194,7 @@ describe("a sound file with some bad rows: the valid rows go in, the bad ones ar
   it("imports the valid rows", async () => {
     const ctx = makeContext(createMemoryStore());
     const result = await importBackup(ctx, await signedBackup([good, missingField]));
-    expect(result.ok && result.value).toEqual({ written: 1, stale: 0, quarantined: 1 });
+    expect(result.ok && result.value).toEqual({ written: 1, stale: 0, quarantined: 1, skippedLocal: 0 });
     expect(await ctx.store.outbox()).toEqual([good]);
   });
 
@@ -212,7 +212,7 @@ describe("import (merge)", () => {
     const local = record(1, 500, { data: { kg: 99 } });
     await ctx.store.write([local]);
     const result = await importBackup(ctx, await signedBackup([record(1, 100), record(2, 100)]));
-    expect(result.ok && result.value).toEqual({ written: 1, stale: 1, quarantined: 0 });
+    expect(result.ok && result.value).toEqual({ written: 1, stale: 1, quarantined: 0, skippedLocal: 0 });
     expect(await ctx.store.get(KEY)).toEqual(local);
     expect(await ctx.store.get({ collection: "weights", id: uuid(2) })).toEqual(record(2, 100));
     expect((await ctx.store.outbox()).map((r) => r.id)).toEqual([uuid(2), uuid(1)]);

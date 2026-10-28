@@ -1,8 +1,11 @@
-import { createGoal, createPlannedWorkout, createWeighIn, type GoalKind, type IsoDate, type PlannedWorkout, type WeighInSource } from "@sinew/domain";
+import { createBodyMeasurement, createGoal, createPlannedWorkout, createWeighIn, type BodySite, type GoalKind, type IsoDate, type PlannedWorkout, type WeighInSource } from "@sinew/domain";
 import { canonicalJson, toJson } from "./json";
 import { fingerprint } from "./legacy-ids";
 import { dayOf, entriesOf, field, isLegacyId, isObj, listOf, numberOf, textOf, type Obj } from "./legacy-read";
 import type { LegacyPlanBuilder } from "./legacy-plan";
+import { bodyMeasurementToData } from "./measure-records";
+import { importDoneSessions, importResults, RESULT_LISTS } from "./legacy-train";
+import { importWellness, LEGACY_WELLNESS_DAY_KEYS } from "./legacy-wellness";
 import { goalToData, plannedWorkoutToData, weighInToData } from "./training-records";
 
 /**
@@ -58,7 +61,7 @@ export function importBody(
           else fromBody.set(day, { path, kg, payload: v });
         }
       } else if (key === "m") {
-        for (const [d, v] of entriesOf(value)) b.quarantined(`body/m/${String(d).slice(0, 40)}`, "body measurements: no Sinew collection yet", v);
+        importMeasurements(b, value);
       } else if (key === "photos") {
         listOf(value).forEach((p, i) => b.quarantined(`body/photos/${i}`, "progress photo entry: photos are migrated separately (SNW-145)", p));
       } else b.quarantined(`body/${String(key).slice(0, 80)}`, "part of the body document this importer does not know", value);
@@ -102,6 +105,55 @@ export function importBody(
   importShopRest(b, parts.shop);
 }
 
+/**
+ * The old measurement sheet: `body.m[day] = { site: cm }` with ten sites, a site left empty is simply absent
+ * (the old Engine saves only values above 0). One record per site and day, id from the legacy path.
+ * `logm[month].days[day]` has no measurements in the old Engine, so there is nothing to read there.
+ */
+export const LEGACY_MEASURE_SITES: ReadonlyMap<string, BodySite> = new Map([
+  ["neck", "neck"],
+  ["shoulders", "shoulders"],
+  ["chest", "chest"],
+  ["waist", "waist"],
+  ["hips", "hips"],
+  ["armR", "arm-right"],
+  ["armL", "arm-left"],
+  ["thighR", "thigh-right"],
+  ["thighL", "thigh-left"],
+  ["calf", "calf"],
+]);
+
+function importMeasurements(b: LegacyPlanBuilder, measures: unknown): void {
+  for (const [date, row] of entriesOf(measures)) {
+    const rowPath = `body/m/${String(date).slice(0, 40)}`;
+    const day = dayOf(date);
+    if (day === null || !isObj(row)) {
+      b.quarantined(rowPath, day === null ? "the key is not a calendar day" : "not a set of measurements", row);
+      continue;
+    }
+    for (const [key, v] of entriesOf(row)) {
+      const path = `${rowPath}#${String(key).slice(0, 40)}`;
+      const site = LEGACY_MEASURE_SITES.get(key);
+      if (site === undefined) {
+        b.quarantined(path, "a measurement site the old sheet did not offer", v);
+        continue;
+      }
+      const cm = numberOf(v);
+      if (v === null || v === "" || cm === 0) {
+        b.skip(path, "empty value: the old Engine did not show it");
+        continue;
+      }
+      if (cm === null) {
+        b.quarantined(path, "not a number of centimetres", v);
+        continue;
+      }
+      const made = createBodyMeasurement({ id: b.idFor("body_measurements", path), day, site, valueCm: cm });
+      if (made.ok) b.add("body_measurements", path, bodyMeasurementToData(made.value), v);
+      else b.quarantined(path, `body measurement: ${made.error}`, v);
+    }
+  }
+}
+
 function importLogDay(
   b: LegacyPlanBuilder,
   path: string,
@@ -127,6 +179,9 @@ function importLogDay(
     }
   } else if (bf !== null && bf > 0) b.quarantined(`${path}#weight`, "body fat without a weight that day: a Sinew weigh-in needs the weight", weightPayload);
 
+  // Resting heart rate, HRV, measured sleep, water and the journal: one daily_wellness record.
+  importWellness(b, path, day, raw);
+
   // Planned sessions.
   const keys = new Map<string, number>();
   listOf(field(raw, "planned")).forEach((w, index) => {
@@ -138,13 +193,12 @@ function importLogDay(
     importPlanned(b, `${path}/planned/${n === 1 ? base : `${base}~${n}`}`.slice(0, 300), day, w, index, plannedExternal);
   });
   listOf(field(raw, "plannedDel")).forEach((x, i) => b.quarantined(`${path}/plannedDel/${i}`, "a deletion still to be sent to intervals.icu: Sinew does not send it", x));
-  listOf(field(raw, "workouts")).forEach((x, i) => b.quarantined(`${path}/workouts/${i}`, "a done session: Sinew has no activity collection yet", x));
-  listOf(field(raw, "wsess")).forEach((x, i) => b.quarantined(`${path}/wsess/${i}`, "a recording of the old live player: its structure differs from a Sinew session", x));
+  importDoneSessions(b, path, day, raw);
 
   // Everything else of the day: discarded by decision, or kept in quarantine as one entry.
   const rest: (readonly [string, unknown])[] = [];
   for (const [k, v] of entriesOf(raw)) {
-    if (LOG_READ.has(k)) continue;
+    if (LOG_READ.has(k) || LEGACY_WELLNESS_DAY_KEYS.has(k)) continue;
     const decision = DISCARDED_LOG_FIELDS.get(k);
     if (decision !== undefined) b.discard(`${path}.${k}`, decision);
     else rest.push([k, v]);
@@ -238,7 +292,9 @@ function importGoal(b: LegacyPlanBuilder, path: string, g: unknown): void {
 }
 
 function importTrain(b: LegacyPlanBuilder, train: unknown): void {
+  importResults(b, train);
   for (const [key, value] of entriesOf(train)) {
+    if ((RESULT_LISTS as readonly string[]).includes(key) && Array.isArray(value)) continue; // read by importResults: records, skipped or quarantined one by one
     const path = `train/${String(key).slice(0, 80)}`;
     if (key === "goals") {
       const taken = new Set<string>();

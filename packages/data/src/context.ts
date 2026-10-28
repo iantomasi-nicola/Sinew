@@ -44,7 +44,9 @@ export async function seedClock(ctx: DataContext): Promise<void> {
 
 export type WriteError = { readonly code: "invalid-record"; readonly reason: string } | { readonly code: "stale" } | { readonly code: "not-found" };
 
-/** Create or replace a record. The stamp comes from the clock, so the write always wins locally. */
+/**
+ * Create or replace a record. A record of a local-only collection (`store.localOnly`) is stored on this device
+ * only: it never reaches the outbox. The stamp comes from the clock, so the write always wins locally. */
 export async function putRecord(ctx: DataContext, key: RecordKey, data: Json): Promise<Result<StoredRecord, WriteError>> {
   const checked = validateRecord({ ...key, data, hlc: ctx.clock.tick(), deleted: false }, ctx.schemas);
   if (!checked.ok) return err({ code: "invalid-record", reason: checked.error });
@@ -69,7 +71,11 @@ export async function putRecords(ctx: DataContext, items: readonly { readonly ke
   return outcomes.every((o) => o === "written") ? ok(checked) : err({ code: "stale" });
 }
 
-/** Delete by writing a tombstone (a newer version), never by erasing the row: other devices must learn of it. */
+/**
+ * Delete by writing a tombstone (a newer version), never by erasing the row: other devices must learn of it.
+ * In a local-only collection nobody else has to learn of it: the store deletes the row for good, and the returned
+ * tombstone is only the receipt of the deletion.
+ */
 export async function removeRecord(ctx: DataContext, key: RecordKey): Promise<Result<StoredRecord, WriteError>> {
   const current = await ctx.store.get(key);
   if (current === undefined || current.deleted) return err({ code: "not-found" });

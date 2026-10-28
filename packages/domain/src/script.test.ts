@@ -130,7 +130,7 @@ describe("strength and calisthenics scripts", () => {
     expect(bars).toHaveLength(12);
     expect(bars[0]).toMatchObject({ startSeconds: 0, durationSeconds: 60, label: "Muscle-up" });
     expect(bars[1]).toMatchObject({ startSeconds: 60, label: "Push-up" });
-    expect(bars[11]).toMatchObject({ startSeconds: 660, label: "Push-up" });
+    expect(bars[11]).toMatchObject({ startSeconds: 660, label: "Push-up", path: [0, 1], role: "work" });
   });
 
   it("parses an AMRAP of 15 minutes", () => {
@@ -138,7 +138,7 @@ describe("strength and calisthenics scripts", () => {
     expect(w.steps).toHaveLength(1);
     expect(w.steps[0]).toMatchObject({ kind: "amrap", minutes: 15 });
     expect(workoutDuration(w)).toEqual({ seconds: 900, exact: true });
-    expect(previewBars(w)).toEqual([{ startSeconds: 0, durationSeconds: 900, height: 0.7, label: "AMRAP" }]);
+    expect(previewBars(w)).toEqual([{ startSeconds: 0, durationSeconds: 900, height: 0.7, label: "AMRAP", path: [0], role: "work" }]);
   });
 
   it("parses a six-station circuit and a superset as repeats of single sets", () => {
@@ -175,23 +175,24 @@ describe("preview bars", () => {
     expect(bars[0]).toMatchObject({ zone: 1 });
     expect(bars[1]?.zone).toBeUndefined();
     expect(bars[5]?.height).toBe(1);
+    expect(bars.map((b) => b.path)).toEqual([[0], [1, 0], [1, 1], [1, 0], [1, 1], [2]]);
   });
 
   it("draws one bar per set with the rest after it", () => {
     const bars = previewBars(parsed("2x30s Plank rest 45s"));
     expect(bars).toEqual([
-      { startSeconds: 0, durationSeconds: 30, height: 0.7, label: "Plank" },
-      { startSeconds: 30, durationSeconds: 45, height: 0.1 },
-      { startSeconds: 75, durationSeconds: 30, height: 0.7, label: "Plank" },
-      { startSeconds: 105, durationSeconds: 45, height: 0.1 },
+      { startSeconds: 0, durationSeconds: 30, height: 0.7, label: "Plank", path: [0], role: "work" },
+      { startSeconds: 30, durationSeconds: 45, height: 0.1, path: [0], role: "rest" },
+      { startSeconds: 75, durationSeconds: 30, height: 0.7, label: "Plank", path: [0], role: "work" },
+      { startSeconds: 105, durationSeconds: 45, height: 0.1, path: [0], role: "rest" },
     ]);
   });
 
   it("does not draw pieces of unknown duration", () => {
     expect(previewBars(parsed("3x8 Pull-up rest 1m\n400mtr Z4"))).toEqual([
-      { startSeconds: 0, durationSeconds: 60, height: 0.1 },
-      { startSeconds: 60, durationSeconds: 60, height: 0.1 },
-      { startSeconds: 120, durationSeconds: 60, height: 0.1 },
+      { startSeconds: 0, durationSeconds: 60, height: 0.1, path: [0], role: "rest" },
+      { startSeconds: 60, durationSeconds: 60, height: 0.1, path: [0], role: "rest" },
+      { startSeconds: 120, durationSeconds: 60, height: 0.1, path: [0], role: "rest" },
     ]);
   });
 
