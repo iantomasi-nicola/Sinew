@@ -3,6 +3,7 @@ import type { Catalog } from "../../i18n/catalog";
 /** Texts of Progress, Energy and the profile. They load with those screens (lazy routes), not with the app. */
 const it = {
   "progress.title": "Progressi",
+  "progress.lead": "Come si muovono il peso e ciò che mangi.",
   "progress.range": "Periodo",
   "progress.range.7": "7 giorni",
   "progress.range.30": "30 giorni",
@@ -63,6 +64,7 @@ const it = {
   "progress.chart.intakeValue": "Energia (kcal)",
 
   "energy.title": "Energia",
+  "energy.lead": "Quanta energia ti serve, da quali dati e con quale metodo.",
   "energy.editProfile": "Modifica il profilo",
   "energy.rejected": "{count} registrazioni non leggibili sono in quarantena: le trovi in Impostazioni › Dati.",
   "energy.provenance.derived": "Derivato",
@@ -151,6 +153,7 @@ const it = {
 
 const en: Record<keyof typeof it, string> = {
   "progress.title": "Progress",
+  "progress.lead": "How your weight and what you eat are moving.",
   "progress.range": "Period",
   "progress.range.7": "7 days",
   "progress.range.30": "30 days",
@@ -211,6 +214,7 @@ const en: Record<keyof typeof it, string> = {
   "progress.chart.intakeValue": "Energy (kcal)",
 
   "energy.title": "Energy",
+  "energy.lead": "How much energy you need, from which data and with which method.",
   "energy.editProfile": "Edit the profile",
   "energy.rejected": "{count} unreadable records are in quarantine: see Settings › Data.",
   "energy.provenance.derived": "Derived",

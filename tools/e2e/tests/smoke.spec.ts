@@ -45,9 +45,9 @@ test("a deep link and an unknown URL both render inside the shell", async ({ pag
 
 test("palette and language are applied at once and survive a reload", async ({ page }) => {
   await page.goto("/settings");
-  await page.getByRole("button", { name: "Minimal" }).click();
+  await page.getByRole("radio", { name: "Minimal" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-palette", "minimal");
-  await page.getByRole("button", { name: "English" }).click();
+  await page.getByRole("radio", { name: "English" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-palette", "minimal");
@@ -90,7 +90,7 @@ test("choices in Settings are separated and wrap instead of touching or overflow
   await page.goto("/settings");
   await expect(page.getByRole("heading", { level: 1, name: "Impostazioni" })).toBeVisible();
   for (const group of ["Lingua", "Palette"]) {
-    const buttons = page.getByRole("group", { name: group }).getByRole("button");
+    const buttons = page.getByRole("radiogroup", { name: group }).getByRole("radio");
     const boxes = await Promise.all((await buttons.all()).map((b) => b.boundingBox()));
     expect(boxes.length).toBeGreaterThanOrEqual(2);
     for (let i = 1; i < boxes.length; i++) {

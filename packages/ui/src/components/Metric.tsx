@@ -3,8 +3,8 @@ import { cx } from "../cx";
 import styles from "./Metric.module.css";
 
 export interface MetricProps {
-  /** What the number is, as a short label in small capitals. */
-  readonly label: string;
+  /** What the number is, as a short label in small capitals; left out when the panel's own heading already names it. */
+  readonly label?: string;
   /** The number, already formatted for the locale; `null` shows the missing mark, never a zero. */
   readonly value: string | null;
   /** The unit, smaller and in the secondary tone. */
@@ -19,20 +19,26 @@ export interface MetricProps {
   readonly size?: "display" | "figure";
 }
 
-/** A number as the main visual element: label, value with tabular digits, unit, and what it rests on. */
+/** A number as the main visual element: label, value with tabular digits, unit, and what it rests on (a term and its description). */
 export function Metric({ label, value, unit, missing = "–", trend, note, size = "figure" }: MetricProps) {
-  return (
-    <div className={cx(styles["metric"], styles[size])}>
-      <span className={styles["label"]}>{label}</span>
-      <div className={styles["line"]}>
+  const body = (
+    <>
+      <span className={styles["line"]}>
         <span className={styles["value"]}>
           {value ?? missing}
           {value !== null && unit !== undefined && <span className={styles["unit"]}> {unit}</span>}
         </span>
         {trend !== undefined && <span className={styles["trend"]}>{trend}</span>}
-      </div>
-      {note !== undefined && <div className={styles["note"]}>{note}</div>}
-    </div>
+      </span>
+      {note !== undefined && <span className={styles["note"]}>{note}</span>}
+    </>
+  );
+  if (label === undefined) return <div className={cx(styles["metric"], styles["body"], styles[size])}>{body}</div>;
+  return (
+    <dl className={cx(styles["metric"], styles[size])}>
+      <dt className={styles["label"]}>{label}</dt>
+      <dd className={styles["body"]}>{body}</dd>
+    </dl>
   );
 }
 

@@ -1,85 +1,76 @@
 @layer components {
-  .heading {
+  /* The title of a panel: a label in small capitals; the number under it is the visual element. */
+  .heading,
+  .label {
     margin: 0;
-    font-size: var(--font-size-title);
-    color: var(--color-on-surface);
-  }
-  .choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-  .link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target);
-  }
-  /* Label and value pairs: stacked on a phone, side by side when there is room. */
-  .facts {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1) var(--space-4);
-    margin: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
     color: var(--color-on-surface-variant);
-  }
-  .facts dd + dt {
-    margin-top: var(--space-3);
-  }
-  .facts dd {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    margin: 0;
-    color: var(--color-on-surface);
-    font-variant-numeric: tabular-nums;
-  }
-  /* Energy cards: what it is, the one figure, and what it rests on. */
-  .metrics {
-    display: grid;
-    gap: var(--space-4);
-  }
-  .metric {
-    display: grid;
-    gap: var(--space-2);
-  }
-  .figure {
-    margin: 0;
-    font-size: var(--font-size-headline);
-    font-variant-numeric: tabular-nums;
-    color: var(--color-on-surface);
-  }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
   }
   .small {
     margin: 0;
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
   }
+  .error {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-error);
+  }
+  .link {
+    color: var(--color-on-surface);
+  }
+  /* Progress: the two panels stack on a phone and sit side by side on a desktop. */
+  .cards,
+  .metrics {
+    display: grid;
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .form {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .field {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    align-items: start;
+  }
+  /* A method of the registry: a nested panel one tone up. */
   .method {
     display: grid;
     gap: var(--space-2);
-    padding: var(--space-3);
-    border-radius: var(--radius-s);
-    background: var(--color-surface-container-high);
+    padding: var(--space-4);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container);
     overflow-wrap: anywhere;
   }
   .methodTitle {
     margin: 0;
-    font-size: var(--font-size-title);
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
   }
   .terms {
     display: grid;
     gap: var(--space-1);
     margin: 0;
+    font-size: var(--font-size-caption);
   }
   .terms dt {
-    margin-top: var(--space-2);
-    font-size: var(--font-size-label);
+    margin-block-start: var(--space-2);
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
     color: var(--color-on-surface-variant);
   }
   .terms dd {
@@ -87,6 +78,7 @@
   }
   .equation {
     font-family: var(--font-mono);
+    font-size: var(--font-size-caption);
   }
   .references {
     margin: 0;
@@ -94,19 +86,13 @@
   }
 
   @media (min-width: 600px) {
-    .facts {
-      grid-template-columns: auto minmax(0, 1fr);
-      align-items: center;
-    }
-    .facts dd + dt {
-      margin-top: 0;
-    }
-  }
-
-  @media (min-width: 1100px) {
     .metrics {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
+    }
+  }
+  @media (min-width: 1100px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 }

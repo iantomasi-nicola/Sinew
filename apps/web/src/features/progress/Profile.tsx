@@ -1,12 +1,13 @@
 import { putRecord } from "@sinew/data";
-import { Button, Card, Chip, ErrorState, Field, Skeleton } from "@sinew/ui";
+import { ActionBar, Button, Card, ErrorState, Field, PageHeader, SegmentedControl, Skeleton } from "@sinew/ui";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
+import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
-import page from "../../routes/Page.module.css";
+import { useT } from "../../i18n/LocaleProvider";
 import { fill, todayIso } from "../checkin/format";
 import { PROGRESS_MESSAGES } from "./messages";
 import { HEIGHT_MAX_CM, HEIGHT_MIN_CM, OFFSET_LIMIT_KCAL, PROFILE_COLLECTION, PROFILE_ID, profileToData, readProfile, SEXES } from "./profile";
@@ -16,9 +17,10 @@ import styles from "./Progress.module.css";
 /** The few personal values the energy formulas need, and the person's own energy goal. */
 export function Profile() {
   const t = useCatalog(PROGRESS_MESSAGES);
+  const shell = useT();
   return (
     <>
-      <h1 className={page["title"]}>{t("profile.title")}</h1>
+      <PageHeader back={<BackLink to="/energy">{shell("nav.energy")}</BackLink>} title={t("profile.title")} subtitle={t("profile.lead")} />
       <WithRuntime>{(runtime) => <ProfileData runtime={runtime} />}</WithRuntime>
     </>
   );
@@ -78,7 +80,7 @@ function ProfileForm({ runtime, initial }: { readonly runtime: AppRuntime; reado
   return (
     <Card>
       <form
-        className={page["stack"]}
+        className={styles["form"]}
         onSubmit={(event) => event.preventDefault()}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !busy) {
@@ -87,42 +89,37 @@ function ProfileForm({ runtime, initial }: { readonly runtime: AppRuntime; reado
           }
         }}
       >
-        <p className={page["lead"]}>{t("profile.lead")}</p>
-        <div className={page["stack"]} role="group" aria-labelledby="profile-sex">
-          <span id="profile-sex" className={styles["small"]}>
+        <div className={styles["field"]}>
+          <span className={styles["label"]}>
             {t("profile.sex")}
           </span>
-          <div className={styles["choices"]}>
-            {SEXES.map((sex) => (
-              <Chip key={sex} selected={values.sex === sex} onToggle={() => edit({ sex })}>
-                {t(`profile.sex.${sex}`)}
-              </Chip>
-            ))}
-          </div>
+          <SegmentedControl label={t("profile.sex")} value={values.sex} options={SEXES.map((sex) => ({ value: sex, label: t(`profile.sex.${sex}`) }))} onChange={(sex) => edit({ sex })} />
           {errors.sex !== undefined && (
-            <p className={styles["small"]} role="alert">
+            <p className={styles["error"]} role="alert">
               {message(errors.sex)}
             </p>
           )}
         </div>
-        <Field
-          label={t("profile.birthDate")}
-          name="birthDate"
-          type="date"
-          max={today}
-          value={values.birthDate}
-          onChange={(event) => edit({ birthDate: event.target.value })}
-          {...(errors.birthDate === undefined ? {} : { error: message(errors.birthDate) ?? "" })}
-        />
-        <Field
-          label={t("profile.height")}
-          name="height"
-          inputMode="decimal"
-          autoComplete="off"
-          value={values.height}
-          onChange={(event) => edit({ height: event.target.value })}
-          {...(errors.height === undefined ? {} : { error: message(errors.height) ?? "" })}
-        />
+        <div className={styles["pair"]}>
+          <Field
+            label={t("profile.birthDate")}
+            name="birthDate"
+            type="date"
+            max={today}
+            value={values.birthDate}
+            onChange={(event) => edit({ birthDate: event.target.value })}
+            {...(errors.birthDate === undefined ? {} : { error: message(errors.birthDate) ?? "" })}
+          />
+          <Field
+            label={t("profile.height")}
+            name="height"
+            inputMode="decimal"
+            autoComplete="off"
+            value={values.height}
+            onChange={(event) => edit({ height: event.target.value })}
+            {...(errors.height === undefined ? {} : { error: message(errors.height) ?? "" })}
+          />
+        </div>
         <Field
           label={t("profile.offset")}
           name="offset"
@@ -132,19 +129,24 @@ function ProfileForm({ runtime, initial }: { readonly runtime: AppRuntime; reado
           onChange={(event) => edit({ offset: event.target.value })}
           {...(errors.offset === undefined ? { hint: t("profile.offsetHint") } : { error: message(errors.offset) ?? "" })}
         />
-        <div className={styles["row"]}>
-          <Button busy={busy} onClick={() => void submit()}>
-            {t("profile.save")}
-          </Button>
-          <Link to="/energy" className={styles["link"]}>
-            {t("profile.back")}
-          </Link>
-        </div>
         {failed && (
-          <p className={styles["small"]} role="alert">
+          <p className={styles["error"]} role="alert">
             {t("profile.failed")}
           </p>
         )}
+        <ActionBar
+          sticky
+          primary={
+            <Button busy={busy} onClick={() => void submit()}>
+              {t("profile.save")}
+            </Button>
+          }
+          tertiary={
+            <Button variant="text" onClick={() => void navigate("/energy")}>
+              {t("profile.back")}
+            </Button>
+          }
+        />
       </form>
     </Card>
   );

@@ -51,7 +51,7 @@ describe("Energy", () => {
     const test = await createTestRuntime();
     await seedWeighIn(test, today(), 72);
     await openRoute("/energy/profile", test);
-    await userEvent.click(await screen.findByRole("button", { name: "Maschio" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Maschio" }));
     await userEvent.type(screen.getByLabelText("Data di nascita"), thirty());
     await userEvent.type(screen.getByLabelText("Altezza (cm)"), "178");
     await userEvent.click(screen.getByRole("button", { name: "Salva" }));
@@ -161,7 +161,7 @@ describe("Profile", () => {
     expect(screen.getByText("Scrivi una data di nascita valida, nel passato.")).toBeTruthy();
     expect(screen.getByText(/Scrivi l'altezza in cm, tra 100 e 250/)).toBeTruthy();
 
-    await userEvent.click(screen.getByRole("button", { name: "Femmina" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Femmina" }));
     await userEvent.type(screen.getByLabelText("Data di nascita"), `${Number(today().slice(0, 4)) - 12}-05-05`);
     await userEvent.type(screen.getByLabelText("Altezza (cm)"), "1,78");
     await userEvent.type(screen.getByLabelText(/Obiettivo: kcal/), "tanto");
@@ -178,7 +178,7 @@ describe("Profile", () => {
     await openRoute("/energy/profile", test);
     expect((await screen.findByLabelText("Altezza (cm)") as HTMLInputElement).value).toBe("165");
     expect((screen.getByLabelText(/Obiettivo: kcal/) as HTMLInputElement).value).toBe("200");
-    expect(screen.getByRole("button", { name: "Femmina" }).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("radio", { name: "Femmina" }) as HTMLInputElement).checked).toBe(true);
     await userEvent.clear(screen.getByLabelText(/Obiettivo: kcal/));
     await userEvent.type(screen.getByLabelText(/Obiettivo: kcal/), "-300");
     await userEvent.click(screen.getByRole("button", { name: "Salva" }));

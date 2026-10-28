@@ -55,7 +55,7 @@ describe("Progress", () => {
     // Last row: the day is its header; the cells are the weight (72,2) and the 7-day mean (72,2).
     expect(within(todayRow).getAllByRole("cell").map((c) => c.textContent)).toEqual(["72,2", "72,2"]);
 
-    await userEvent.click(screen.getByRole("button", { name: "Settimana" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Settimana" }));
     const weekly = await screen.findByRole("table", { name: /Variazione del peso settimana per settimana/ });
     const last = within(weekly).getAllByRole("row").at(-1) as HTMLElement;
     expect(within(last).getAllByRole("cell").at(-1)?.textContent).toBe("−0,6");
@@ -66,9 +66,9 @@ describe("Progress", () => {
     await seedSeries(test);
     await openRoute("/progress", test);
     await screen.findByText("7 su 30");
-    await userEvent.click(screen.getByRole("button", { name: "7 giorni" }));
+    await userEvent.click(screen.getByRole("radio", { name: "7 giorni" }));
     expect(await screen.findByText("4 su 7")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "7 giorni" }) as HTMLButtonElement).getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("radio", { name: "7 giorni" }) as HTMLInputElement).checked).toBe(true);
   });
 
   it("summarises what was actually eaten: average per logged day, and unlogged days are not zero", async () => {
