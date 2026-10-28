@@ -328,7 +328,7 @@ describe("integration with validateRecord and ingestRemote", () => {
   it("registers exactly the five collections, and the union keeps the existing five", () => {
     expect(Object.keys(TRAINING_COLLECTION_SCHEMAS).sort()).toEqual(["goals", "meal_log", "planned_workouts", "weigh_ins", "workout_sessions"]);
     expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS).sort()).toEqual([
-      "activities", "daily_steps", "food_prices", "foods", "goals", "meal_log", "plan_items", "planned_consumption", "planned_workouts", "recipes", "shopping_extras", "stock_movements", "weigh_ins", "workout_sessions",
+      "activities", "daily_steps", "food_prices", "foods", "goals", "meal_log", "plan_items", "planned_consumption", "planned_workouts", "recipes", "shopping_extras", "stock_movements", "week_templates", "weigh_ins", "workout_sessions",
     ]);
     expect(Object.keys(DOMAIN_COLLECTION_SCHEMAS)).toHaveLength(5);
   });

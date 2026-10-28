@@ -124,3 +124,4 @@ export {
 } from "./price-records";
 export type { FoodPrice } from "./price-records";
 export { parseAiPhotoFood } from "./ai-photo";
+export { TEMPLATE_COLLECTION_SCHEMAS, WeekTemplateDataSchema, weekTemplateFromData, weekTemplateToData } from "./template-records";
