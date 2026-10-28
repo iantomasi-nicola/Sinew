@@ -7,12 +7,12 @@ Regola: **una funzione è «approvata» solo quando l'utente la prova su disposi
 | B1 | Installazione PWA, offline, aggiornamento | su staging, da collaudare | shell, palette, impostazioni, ricerca |
 | B1 | Account, primo accesso sicuro, sync tra dispositivi | su staging, da collaudare | mai provato contro il Supabase dev reale: serve un utente creato nel progetto dev |
 | B1 | Backup, ripristino, importazione | su staging, da collaudare | Impostazioni › Dati |
-| B2 | Alimenti (creazione, AI sui campi vuoti, barcode) | non pronta | |
-| B2 | Ricette | non pronta | |
-| B2 | Dispensa e movimenti di magazzino | non pronta | |
-| B2 | Lista della spesa e costi | non pronta | |
+| B2 | Alimenti (creazione, AI sui campi vuoti, barcode) | su staging, da collaudare | lista/modulo/OFF/scansione/foto: foto AI da provare con la chiave Gemini dell'utente (Pixel 9a) |
+| B2 | Ricette | su staging, da collaudare | |
+| B2 | Dispensa e movimenti di magazzino | su staging, da collaudare | |
+| B2 | Lista della spesa e costi | su staging, da collaudare | |
 | B2 | Piano pasti (giorno e settimana) | non pronta | |
-| B3 | Check-in e conteggio kcal | non pronta | |
+| B3 | Check-in e conteggio kcal | su staging, da collaudare | peso e storico; le kcal arrivano col Piano |
 | B3 | Energia / TDEE con «come è calcolato» | non pronta | |
 | B3 | Bilancia S400 (BLE) e composizione corporea | non pronta | solo Pixel |
 | B3 | Report sull'andamento della dieta, progressi del fisico | non pronta | |
