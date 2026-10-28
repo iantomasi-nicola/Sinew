@@ -198,6 +198,40 @@ export type WeekTotals = Readonly<{
   total: PlanTotals;
 }>;
 
+/**
+ * The pieces a plan entry adds to a total: one for a food, one per ingredient (scaled to the servings planned) for a recipe.
+ * Working on the ingredients, like `recipeNutrients`, an ingredient without a datum lowers the coverage of that nutrient
+ * and the known parts still count: the whole entry is not blanked.
+ */
+function planItemParts(
+  item: PlanItem,
+  foods: ReadonlyMap<string, Food>,
+  recipes: ReadonlyMap<string, Recipe>,
+): Result<readonly NutrientAmounts[], PlanError> {
+  const ref = item.ref;
+  if (ref.kind === "food") {
+    const amounts = planItemNutrients(item, foods, recipes);
+    return amounts.ok ? ok([amounts.value]) : amounts;
+  }
+  const recipe = recipes.get(ref.recipeId);
+  if (recipe === undefined) return err("unknown-recipe");
+  const factor = ref.servings / recipe.servings;
+  const parts: NutrientAmounts[] = [];
+  for (const ingredient of recipe.ingredients) {
+    const food = foods.get(ingredient.foodId);
+    if (food === undefined) return err("unknown-food");
+    const amounts = foodNutrients(food, ingredient.quantity);
+    if (!amounts.ok) return amounts;
+    const scaled = scaleNutrients(amounts.value, factor);
+    for (const key of NUTRIENT_KEYS) {
+      const v = scaled[key];
+      if (v !== null && !Number.isFinite(v)) return err("out-of-range");
+    }
+    parts.push(scaled);
+  }
+  return ok(parts);
+}
+
 function totalsOf(
   items: readonly PlanItem[],
   foods: ReadonlyMap<string, Food>,
@@ -209,9 +243,9 @@ function totalsOf(
   let currency: Currency | null = null;
   let partialCost = false;
   for (const item of items) {
-    const amounts = planItemNutrients(item, foods, recipes);
-    if (!amounts.ok) return amounts;
-    parts.push(amounts.value);
+    const pieces = planItemParts(item, foods, recipes);
+    if (!pieces.ok) return pieces;
+    parts.push(...pieces.value);
     if (prices === undefined) continue;
     const cost = planItemCost(item, foods, recipes, prices);
     if (!cost.ok) return cost;

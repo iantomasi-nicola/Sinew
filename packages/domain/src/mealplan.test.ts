@@ -97,7 +97,8 @@ describe("a day worked out by hand: 200 g rice + 1 of 2 servings of pilaf", () =
   // Rice 200 g: kcal 720, protein 16, carbs 160, fat 2, fibre 4, salt 0.02.
   // Pilaf whole: rice 150 g (540 kcal, 12 P, 120 C, 1.5 F, 3 fibre, 0.015 salt) + chicken 200 g (240 kcal, 44 P, 0 C, 6 F, 0 fibre, salt UNKNOWN)
   //   = 780 kcal, 56 P, 120 C, 7.5 F, 3 fibre, salt unknown. One serving of two = half: 390 kcal, 28 P, 60 C, 3.75 F, 1.5 fibre, salt unknown.
-  // Day: kcal 1110, protein 44, carbs 220, fat 5.75, fibre 5.5; salt 0.02 known only from the rice: coverage 720 / 1110.
+  // Day: kcal 1110, protein 44, carbs 220, fat 5.75, fibre 5.5. Salt is known for the rice (0.02) and for the pilaf's rice (150 g / 2 = 75 g: 0.0075),
+  // unknown for the pilaf's chicken (100 g, 120 kcal): total 0.0275, a lower bound with coverage (720 + 270) / 1110.
   const items = deepFreeze([food("a", d1, "lunch", "rice", 200), meal("b", d1, "dinner", 1)]);
   const totals = value(dayTotals(items, d1, foods, recipes));
 
@@ -111,12 +112,12 @@ describe("a day worked out by hand: 200 g rice + 1 of 2 servings of pilaf", () =
     expect(totals.nutrients.kcal.coverage).toBe(1);
   });
 
-  it("a nutrient missing in one ingredient is unknown for the recipe item and lowers day coverage; it is not zero", () => {
+  it("a nutrient missing in one ingredient makes the entry on its own unknown and only lowers the day's coverage; it is not zero", () => {
     const b = items[1];
     if (b === undefined) throw new Error("fixture");
     expect(value(planItemNutrients(b, foods, recipes)).salt).toBeNull();
-    expect(totals.nutrients.salt.total).toBeCloseTo(0.02, 9);
-    expect(totals.nutrients.salt.coverage).toBeCloseTo(720 / 1110, 9);
+    expect(totals.nutrients.salt.total).toBeCloseTo(0.0275, 9);
+    expect(totals.nutrients.salt.coverage).toBeCloseTo(990 / 1110, 9);
   });
 
   it("without prices there is no cost and the cost is not called partial", () => {
@@ -185,8 +186,8 @@ describe("weekTotals", () => {
 
 describe("compareToTargets", () => {
   const items = [food("a", d1, "lunch", "rice", 200), meal("b", d1, "dinner", 1)];
-  const totals = value(dayTotals(items, d1, foods, recipes)).nutrients; // kcal 1110, protein 44, fat 5.75, salt 0.02 (coverage 0.6486)
-  const options = { tolerance: 0.1, minimumCoverage: 0.8 };
+  const totals = value(dayTotals(items, d1, foods, recipes)).nutrients; // kcal 1110, protein 44, fat 5.75, salt 0.0275 (coverage 0.8919)
+  const options = { tolerance: 0.1, minimumCoverage: 0.9 };
 
   it("under / ok / over, with tolerance only above max", () => {
     const r = compareToTargets(totals, { kcal: { min: 1000, max: 1200 }, protein: { min: 50 }, fat: { max: 5 } }, options);
@@ -195,7 +196,7 @@ describe("compareToTargets", () => {
   });
   it("a poorly covered nutrient is unknown, never ok or over", () => {
     expect(compareToTargets(totals, { salt: { max: 0.01 } }, options)).toEqual({ salt: "unknown" });
-    expect(compareToTargets(totals, { salt: { max: 0.01 } }, { tolerance: 0.1, minimumCoverage: 0.5 })).toEqual({ salt: "over" }); // 0.02 > 0.011
+    expect(compareToTargets(totals, { salt: { max: 0.01 } }, { tolerance: 0.1, minimumCoverage: 0.5 })).toEqual({ salt: "over" }); // 0.0275 > 0.011
   });
   it("only the nutrients with a target are reported", () => {
     expect(Object.keys(compareToTargets(totals, { carbs: { min: 100 } }, options))).toEqual(["carbs"]);
@@ -374,7 +375,7 @@ describe("toPlannedConsumption", () => {
 describe("targetDeltas", () => {
   const items = [food("a", d1, "lunch", "rice", 200), meal("b", d1, "dinner", 1)];
   const totals = value(dayTotals(items, d1, foods, recipes)).nutrients; // kcal 1110, protein 44, fat 5.75
-  const options = { tolerance: 0.1, minimumCoverage: 0.8 };
+  const options = { tolerance: 0.1, minimumCoverage: 0.9 };
 
   it("says how much over a maximum, how much under a minimum, and 0 inside", () => {
     const r = targetDeltas(totals, { kcal: { min: 1000, max: 1200 }, protein: { min: 50 }, fat: { max: 5 } }, options);

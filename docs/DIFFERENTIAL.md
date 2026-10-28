@@ -64,7 +64,7 @@ Stato di verifica: **E+S** = legacy eseguito e Sinew eseguito, con seconda strad
 | D-01 | Ricetta | un quarto della ricetta | 0,5 porzioni, [50; 75; 2,5] | `invalid-servings` | porzioni intere (`recipe.ts`); l'importatore mette in quarantena le porzioni frazionarie; la frazione si esprime nella voce di piano (0,5 porzione = 280 kcal) | E+S |
 | D-02 | Piano | giorno senza nulla mangiato | 0 kcal | «non registrato» (`null`) | null ≠ 0 (CLAUDE.md regola 4, `intakeSeries`) | E+S |
 | D-03 | F-09 | settimana con un giorno sotto 400 kcal | il giorno sparisce, copertura 0,764 | il giorno resta, copertura 0,660 (1700/2575) | il dato mancante abbassa la copertura, non sparisce; nessuna soglia di 400 kcal nel dominio | E+S |
-| D-04 | F-09 | ricetta con un ingrediente senza fibre dentro una voce di piano | fibre 10 g noti, copertura 0,533 | `planItemNutrients`: fibre `null` per tutta la voce (la ricetta da sola, S-11, conserva il limite inferiore) | scelta dichiarata in `mealplan.ts`; **perde il limite inferiore nei totali del piano** (vedi «Dubbi» sotto) | E+S |
+| ~~D-04~~ | F-09 | ricetta con un ingrediente senza fibre dentro una voce di piano | fibre 10 g noti, copertura 0,533 | `planItemNutrients`: fibre `null` per tutta la voce (la ricetta da sola, S-11, conserva il limite inferiore) | scelta dichiarata in `mealplan.ts`; **perde il limite inferiore nei totali del piano** (vedi «Dubbi» sotto) | E+S |
 | D-05 | Costi | quota «da dispensa» per pasto | pranzo 2,40 + 0,20, snack 1,90 + 0,10 | solo giorno (4,30 + 0,30) | la proiezione è per alimento e giorno; non portata (nessuna esigenza dichiarata) | E+S |
 | D-06 | Costi | 3 ingredienti da 100 g a 3,33 €/kg | 0,999 € (somma di decimali) | 0,99 € (33 c × 3) | `Money` in centesimi; arrotondamento per riga (`money.ts`) | E+S |
 | D-07 | Costi | prezzo | mediana degli ultimi 5 acquisti (€ 2/kg con storico 1-2-5) | ultimo prezzo osservato (€ 5/kg) | `FoodPrice` tiene solo il prezzo corrente (`price-records.ts`); storico/mediana non portati | E+S |
@@ -110,3 +110,5 @@ pnpm --filter @sinew/data test      # differential.test.ts
 ```
 
 I test non dipendono da Engine: le costanti `LEGACY` sono quelle stampate dall'oracolo il 28/10/2026. Se Engine cambia, si rilancia l'oracolo e si confrontano i JSON.
+
+> **SNW-319 chiuso (28/10):** il totale del piano ora lavora sugli ingredienti (`planItemParts`), come `recipeNutrients`: un ingrediente senza il dato abbassa la copertura e la parte nota conta (limite inferiore), come Engine (fibre 10 g, copertura 400/750). Resta invariato `planItemNutrients` (una voce da sola: numero solo se tutti gli ingredienti lo hanno). **Numeri dell'utente che cambiano:** nei giorni con ricette con ingredienti senza fibre/sale/saturi/zuccheri noti, il totale di quel nutriente sale (prima la voce intera contava come sconosciuta) e la copertura del giorno sale; i verdetti «sconosciuto» per soglia di copertura possono diventare «ok/over».
