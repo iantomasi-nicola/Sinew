@@ -1,11 +1,12 @@
 import type { OffError } from "@sinew/data";
 import { normalizeBarcode, offToFoodInput, type OffProduct } from "@sinew/domain";
-import { Button, EmptyState, ErrorState, Field, Skeleton, VisuallyHidden } from "@sinew/ui";
+import { Button, buttonClassName, EmptyState, ErrorState, Field, List, ListItem, PageHeader, Skeleton, VisuallyHidden } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
-import { SectionNav } from "../components/controls";
+import { BackLink } from "../../../components/BackLink";
+import { Chevron } from "../../../components/Chevron";
 import styles from "../Foods.module.css";
 import { nutritionLine, pluralOf } from "../lib/numbers";
 import { FOODS_MESSAGES, type FoodsKey } from "../messages";
@@ -46,8 +47,7 @@ export function OffSearchPage() {
 
   return (
     <>
-      <h1 className={styles["title"]}>{t("off.title")}</h1>
-      <SectionNav />
+      <PageHeader back={<BackLink to="/foods">{t("nav.foods")}</BackLink>} title={t("off.title")} />
       <form
         className={styles["searchRow"]}
         onSubmit={(event) => {
@@ -86,7 +86,7 @@ function Results({ query, state, retry }: { readonly query: ReturnType<typeof cl
           title={t("off.notFoundTitle")}
           action={
             query.kind === "barcode" ? (
-              <Link to={`/foods/new?barcode=${query.code}`} className={styles["linkButton"]}>
+              <Link to={`/foods/new?barcode=${query.code}`} className={buttonClassName("tonal")}>
                 {t("off.createByHand")}
               </Link>
             ) : undefined
@@ -127,13 +127,11 @@ function Results({ query, state, retry }: { readonly query: ReturnType<typeof cl
       <p className={styles["lead"]} role="status">
         {t(`off.count.${pluralOf(importable.length, locale)}`).replace("{n}", String(importable.length))}
       </p>
-      <ul className={styles["list"]}>
+      <List>
         {importable.map(({ product, code, per100, complete }) => (
-          <li key={code}>
-            <ResultRow product={product} code={code} per100={per100} complete={complete} locale={locale} />
-          </li>
+          <ResultRow key={code} product={product} code={code} per100={per100} complete={complete} locale={locale} />
         ))}
-      </ul>
+      </List>
       {hidden > 0 && <p className={styles["fieldHint"]}>{t("off.hidden").replace("{n}", String(hidden))}</p>}
     </>
   );
@@ -142,13 +140,16 @@ function Results({ query, state, retry }: { readonly query: ReturnType<typeof cl
 function ResultRow({ product, code, per100, complete, locale }: { readonly product: OffProduct; readonly code: string; readonly per100: Parameters<typeof nutritionLine>[0]; readonly complete: boolean; readonly locale: string }) {
   const t = useCatalog(FOODS_MESSAGES);
   return (
-    <Link to={`/foods/off/${code}`} className={styles["item"]}>
-      <span className={styles["itemName"]}>
-        {product.name}
-        {product.brand !== null && <span className={styles["lead"]}> · {product.brand}</span>}
-      </span>
-      <span className={styles["itemMeta"]}>{nutritionLine(per100, locale, "?")}</span>
-      <span className={styles["itemSide"]}>{complete ? code : <span className={styles["tag"]}>{t("off.incomplete")}</span>}</span>
-    </Link>
+    <ListItem
+      title={<Link to={`/foods/off/${code}`}>{product.name}</Link>}
+      description={
+        <>
+          {product.brand !== null && <span>{product.brand}</span>}
+          <span className={styles["numbers"]}>{nutritionLine(per100, locale, "?")}</span>
+        </>
+      }
+      valueNote={complete ? <span className={styles["numbers"]}>{code}</span> : <span className={styles["tag"]}>{t("off.incomplete")}</span>}
+      action={<Chevron />}
+    />
   );
 }

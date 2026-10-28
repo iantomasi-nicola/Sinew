@@ -1,12 +1,12 @@
-import { EmptyState, ErrorState } from "@sinew/ui";
+import { buttonClassName, EmptyState, ErrorState, PageHeader } from "@sinew/ui";
 import { useMemo } from "react";
 import { Link, useLocation } from "react-router";
+import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { CollectionGate } from "./components/controls";
-import styles from "./Foods.module.css";
 import { emptyRecipeForm, formFromRecipe } from "./lib/recipe-form";
 import { readFoods, readPrices, readRecipes, together } from "./lib/records";
 import { FOODS_MESSAGES } from "./messages";
@@ -17,7 +17,7 @@ export function RecipeEditPage({ id }: { readonly id: string | null }) {
   const t = useCatalog(FOODS_MESSAGES);
   return (
     <>
-      <h1 className={styles["title"]}>{id === null ? t("recipe.titleNew") : t("recipe.title")}</h1>
+      <PageHeader back={<BackLink to="/recipes">{t("nav.recipes")}</BackLink>} title={id === null ? t("recipe.titleNew") : t("recipe.title")} />
       <WithRuntime>{(runtime) => <RecipeEditLoader runtime={runtime} id={id} />}</WithRuntime>
     </>
   );
@@ -44,7 +44,7 @@ function RecipeEditLoader({ runtime, id }: { readonly runtime: AppRuntime; reado
             <EmptyState
               title={t("recipe.notFoundTitle")}
               action={
-                <Link to="/recipes" className={styles["linkButton"]}>
+                <Link to="/recipes" className={buttonClassName("tonal")}>
                   {t("edit.back")}
                 </Link>
               }
@@ -52,7 +52,11 @@ function RecipeEditLoader({ runtime, id }: { readonly runtime: AppRuntime; reado
               {t("edit.notFoundBody")}
             </EmptyState>
           ) : (
-            <ErrorState title={t("edit.unreadableTitle")} action={<Link to="/recipes">{t("edit.back")}</Link>}>
+            <ErrorState title={t("edit.unreadableTitle")} action={
+                <Link to="/recipes" className={buttonClassName("tonal")}>
+                  {t("edit.back")}
+                </Link>
+              }>
               {broken.reason}
             </ErrorState>
           );

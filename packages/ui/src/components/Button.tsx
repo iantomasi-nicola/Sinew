@@ -21,6 +21,14 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   readonly type?: "button" | "submit";
 }
 
+/**
+ * The classes of a button, for a link that navigates (a button must not navigate, a link must not act): the two look the same
+ * and keep the same hierarchy.
+ */
+export function buttonClassName(variant: ButtonVariant = "filled"): string {
+  return cx(styles["button"], styles[variant]);
+}
+
 export function Button({ variant = "filled", busy = false, icon, type = "button", className, onClick, children, ...rest }: ButtonProps) {
   return (
     <button

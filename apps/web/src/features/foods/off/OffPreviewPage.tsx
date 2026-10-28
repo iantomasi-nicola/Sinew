@@ -1,6 +1,7 @@
 import { NUTRIENT_KEYS, findDuplicates, normalizeBarcode, offToFoodInput, type NutrientKey, type OffImport, type OffProduct } from "@sinew/domain";
-import { Button, EmptyState, ErrorState, Skeleton, VisuallyHidden } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, PageHeader, Skeleton, VisuallyHidden } from "@sinew/ui";
 import { Link, useNavigate } from "react-router";
+import { BackLink } from "../../../components/BackLink";
 import { WithRuntime } from "../../../data/Ready";
 import type { AppRuntime } from "../../../data/types";
 import { useCollection } from "../../../data/useCollection";
@@ -24,11 +25,15 @@ export function OffPreviewPage({ code }: { readonly code: string }) {
   const normal = normalizeBarcode(code);
   return (
     <>
-      <h1 className={styles["title"]}>{t("preview.title")}</h1>
+      <PageHeader back={<BackLink to="/foods/off">{t("off.title")}</BackLink>} title={t("preview.title")} />
       {normal.ok ? (
         <WithRuntime>{(runtime) => <Preview runtime={runtime} code={normal.value} />}</WithRuntime>
       ) : (
-        <ErrorState title={t("off.badBarcodeTitle")} action={<Link to="/foods/off">{t("preview.back")}</Link>}>
+        <ErrorState title={t("off.badBarcodeTitle")} action={
+            <Link to="/foods/off" className={buttonClassName("tonal")}>
+              {t("preview.back")}
+            </Link>
+          }>
           {t(`off.bad.${normal.error}`)}
         </ErrorState>
       )}
@@ -56,7 +61,7 @@ function Preview({ runtime, code }: { readonly runtime: AppRuntime; readonly cod
         <EmptyState
           title={t("off.notFoundTitle")}
           action={
-            <Link to={`/foods/new?barcode=${code}`} className={styles["linkButton"]}>
+            <Link to={`/foods/new?barcode=${code}`} className={buttonClassName("tonal")}>
               {t("off.createByHand")}
             </Link>
           }
@@ -81,7 +86,11 @@ function ProductPreview({ product, stale, code, foodsState }: { readonly product
   const mapped = offToFoodInput(product, "off-preview");
   if (!mapped.ok) {
     return (
-      <ErrorState title={t("preview.cannotImport")} action={<Link to="/foods/off">{t("preview.back")}</Link>}>
+      <ErrorState title={t("preview.cannotImport")} action={
+            <Link to="/foods/off" className={buttonClassName("tonal")}>
+              {t("preview.back")}
+            </Link>
+          }>
         {mapped.error === "missing-name" ? t("preview.noName") : t("preview.implausible")}
       </ErrorState>
     );
@@ -146,12 +155,7 @@ function ProductPreview({ product, stale, code, foodsState }: { readonly product
         {input.confirmed !== true && <p className={styles["lead"]}>{t("preview.incomplete")}</p>}
       </section>
       {duplicates.length > 0 && <DuplicateList matches={duplicates} />}
-      <div className={styles["actions"]}>
-        <Button onClick={() => importIt(imported)}>{duplicates.length > 0 ? t("preview.importAnyway") : t("preview.import")}</Button>
-        <Link to="/foods/off" className={styles["plainLink"]}>
-          {t("preview.back")}
-        </Link>
-      </div>
+      <ActionBar sticky primary={<Button onClick={() => importIt(imported)}>{duplicates.length > 0 ? t("preview.importAnyway") : t("preview.import")}</Button>} />
       <p className={styles["fieldHint"]}>{t("preview.importHint")}</p>
     </>
   );

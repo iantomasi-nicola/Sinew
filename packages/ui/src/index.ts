@@ -1,5 +1,5 @@
 export { ActionBar, type ActionBarProps } from "./components/ActionBar";
-export { Button, IconButton, type ButtonProps, type ButtonVariant, type IconButtonProps } from "./components/Button";
+export { Button, buttonClassName, IconButton, type ButtonProps, type ButtonVariant, type IconButtonProps } from "./components/Button";
 export { Card, type CardLevel, type CardProps } from "./components/Card";
 export { BarChart, type Bar, type BarChartProps } from "./components/charts/BarChart";
 export { LineChart, type LineChartProps, type LinePoint, type LineSeries } from "./components/charts/LineChart";

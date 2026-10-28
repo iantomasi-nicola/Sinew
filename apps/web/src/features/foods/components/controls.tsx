@@ -1,26 +1,10 @@
 import { ErrorState, Skeleton, VisuallyHidden } from "@sinew/ui";
 import type { StoredRecord } from "@sinew/data";
 import { useId, type ReactNode, type TextareaHTMLAttributes } from "react";
-import { NavLink } from "react-router";
 import type { CollectionState } from "../../../data/useCollection";
 import { useCatalog } from "../../../i18n/catalog";
 import styles from "../Foods.module.css";
 import { FOODS_MESSAGES } from "../messages";
-
-/** Foods and recipes are two lists of the same kind of thing; this switches between them. */
-export function SectionNav() {
-  const t = useCatalog(FOODS_MESSAGES);
-  return (
-    <nav className={styles["tabs"]} aria-label={t("nav.label")}>
-      <NavLink to="/foods" className={styles["tab"] ?? ""}>
-        {t("nav.foods")}
-      </NavLink>
-      <NavLink to="/recipes" className={styles["tab"] ?? ""}>
-        {t("nav.recipes")}
-      </NavLink>
-    </nav>
-  );
-}
 
 export interface SelectOption {
   readonly value: string;
