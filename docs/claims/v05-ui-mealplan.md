@@ -4,5 +4,5 @@ branch: agent/mealui-night
 paths: apps/web/src/features/mealplan, tools/e2e/tests/mealplan.spec.ts, riga di rotta lazy in apps/web/src/routes.tsx
 status: in-progress
 updated: 2026-10-28
-progress: 0%
+progress: 55%
 notes: partenza. Non tocco packages/ui, shell/destinations.ts, token, stili globali, i18n/messages.ts.
