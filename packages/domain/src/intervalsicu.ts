@@ -4,6 +4,7 @@ import { createWeighIn, type WeighIn } from "./checkin";
 import { err, ok, type Result } from "./result";
 import { parseScript, printScript, SCRIPT_LIMITS, workoutDuration, type IntensityTarget, type IntervalDuration, type IntervalStep, type Step, type Workout } from "./script";
 import type { PlannedWorkout, RemoteWorkout } from "./trainingplan";
+import { createDailyWellness, isWellnessValue, mergeWellness, type DailyWellness, type WellnessReadingInput } from "./wellness";
 
 /**
  * intervals.icu, READ side, as pure conversions. The payloads arrive already parsed and shape-checked by the data
@@ -108,8 +109,12 @@ export type IcuUntranslatedReason =
   /** Zero steps cannot be told apart from "the device sent nothing". */
   | "zero-steps"
   | "invalid-steps"
-  /** The value has no domain type yet. */
-  | "no-domain-type"
+  /** 0 resting heart rate, HRV or sleep cannot be told apart from "the device sent nothing": not recorded. */
+  | "zero-wellness"
+  /** A resting heart rate, HRV or sleep value outside what a reading can be: left out, the rest of the day kept. */
+  | "invalid-wellness"
+  /** The user typed this value: it stays, and the one from intervals.icu is kept next to it as an alternative. */
+  | "wellness-kept-local"
   /** A domain factory refused the converted item. */
   | "rejected";
 
@@ -156,6 +161,8 @@ export type IcuImportOptions = Readonly<{
   ownExternalIds: ReadonlySet<string>;
   /** Weigh-ins already recorded: on a day that has one from the check-in or the scale, intervals.icu does not add another. */
   weighIns: readonly WeighIn[];
+  /** Daily wellness already stored (any source): what intervals.icu brings is merged into it, a typed value is never overwritten. */
+  storedWellness?: readonly DailyWellness[];
 }>;
 
 export type IcuImport = Readonly<{
@@ -164,6 +171,8 @@ export type IcuImport = Readonly<{
   activities: readonly IcuActivityImport[];
   weighIns: readonly WeighIn[];
   steps: readonly DailySteps[];
+  /** Resting heart rate, HRV and measured sleep per day, from source intervals, already merged with `storedWellness`. */
+  wellness: readonly DailyWellness[];
   untranslated: readonly IcuUntranslated[];
 }>;
 
@@ -171,7 +180,7 @@ export type IcuImport = Readonly<{
 
 /** The stable key of an imported item, from which `idOf` makes the record id. */
 export function icuKey(kind: "event" | "activity", icuId: string): string;
-export function icuKey(kind: "wellness", day: string, field: "weight" | "steps"): string;
+export function icuKey(kind: "wellness", day: string, field: "weight" | "steps" | "wellness"): string;
 export function icuKey(kind: IcuItemKind, icuId: string, field?: string): string {
   return field === undefined ? `intervals:${kind}:${icuId}` : `intervals:${kind}:${icuId}:${field}`;
 }
@@ -579,11 +588,48 @@ function icuActivity(a: IcuActivity, options: IcuImportOptions): Converted<IcuAc
 
 // ---------------------------------------------------------------------------------------------- wellness
 
-type WellnessOut = Readonly<{ weighIn: WeighIn | null; steps: DailySteps | null; notes: readonly IcuUntranslated[] }>;
+type WellnessOut = Readonly<{ weighIn: WeighIn | null; steps: DailySteps | null; wellness: DailyWellness | null; notes: readonly IcuUntranslated[] }>;
+
+/** Seconds to whole minutes, to the nearest minute (half up). Only a change of unit: the domain has no Math. */
+function minutesFromSeconds(secs: number): number {
+  const rest = secs % 60;
+  return (secs - rest) / 60 + (rest >= 30 ? 1 : 0);
+}
+
+/**
+ * Resting heart rate, HRV and measured sleep of one day, as a remote entry (source intervals). The HRV measure is not
+ * declared by the payload, so it stays `unspecified` and is never converted. A value of 0 is "not recorded".
+ */
+function icuWellnessEntry(w: IcuWellness, day: IsoDate, id: string, note: (reason: IcuUntranslatedReason, detail: string) => IcuUntranslated, notes: IcuUntranslated[]): DailyWellness | null {
+  const given: { [F in "restingHeartRate" | "hrv" | "sleepMinutes"]?: WellnessReadingInput } = {};
+  const take = (field: "restingHeartRate" | "hrv" | "sleepMinutes", raw: number | undefined, label: string, convert: (n: number) => number, extra: { method?: "unspecified" }): void => {
+    if (raw === undefined) return;
+    if (raw === 0) {
+      notes.push(note("zero-wellness", label));
+      return;
+    }
+    const value = Number.isFinite(raw) ? convert(raw) : raw;
+    if (!isWellnessValue(field, value)) {
+      notes.push(note("invalid-wellness", label));
+      return;
+    }
+    given[field] = { value, source: "intervals", ...extra };
+  };
+  take("restingHeartRate", w.restingHR, "restingHR", (n) => n, {});
+  take("hrv", w.hrv, "hrv", (n) => n, { method: "unspecified" });
+  take("sleepMinutes", w.sleepSecs, "sleepSecs", (n) => (n > 0 ? minutesFromSeconds(n) : n), {});
+  if (Object.keys(given).length === 0) return null;
+  const made = createDailyWellness({ id, day, ...given });
+  if (!made.ok) {
+    notes.push(note("rejected", `wellness: ${made.error}`));
+    return null;
+  }
+  return made.value;
+}
 
 function icuWellness(w: IcuWellness, options: IcuImportOptions, localWeighInDays: ReadonlySet<string>): WellnessOut {
   const note = (reason: IcuUntranslatedReason, detail: string): IcuUntranslated => ({ kind: "wellness", icuId: w.id, reason, detail });
-  if (!isIsoDate(w.id)) return { weighIn: null, steps: null, notes: [note("invalid-date", w.id)] };
+  if (!isIsoDate(w.id)) return { weighIn: null, steps: null, wellness: null, notes: [note("invalid-date", w.id)] };
   const day = w.id;
   const notes: IcuUntranslated[] = [];
   let weighIn: WeighIn | null = null;
@@ -607,9 +653,22 @@ function icuWellness(w: IcuWellness, options: IcuImportOptions, localWeighInDays
       else steps = Object.freeze({ id, day, steps: w.steps, source: "intervals", provenance: "measured", scope: "whole-day" });
     }
   }
-  const unused = (["restingHR", "hrv", "sleepSecs"] as const).filter((k) => w[k] !== undefined);
-  if (unused.length > 0) notes.push(note("no-domain-type", unused.join(", ")));
-  return { weighIn, steps, notes };
+  const stored = options.storedWellness?.find((e) => e.day === day);
+  const remote = icuWellnessEntry(w, day, stored?.id ?? options.idOf(icuKey("wellness", day, "wellness")), note, notes);
+  let wellness: DailyWellness | null = remote;
+  if (remote !== null && stored !== undefined) {
+    const merged = mergeWellness(stored, remote);
+    if (merged.ok) {
+      wellness = merged.value;
+      for (const field of ["restingHeartRate", "hrv", "sleepMinutes"] as const) {
+        if (stored[field]?.source === "user" && remote[field] !== undefined) notes.push(note("wellness-kept-local", field));
+      }
+    } else {
+      wellness = null;
+      notes.push(note("rejected", `wellness: ${merged.error}`));
+    }
+  }
+  return { weighIn, steps, wellness, notes };
 }
 
 // ---------------------------------------------------------------------------------------------- whole payload
@@ -650,17 +709,20 @@ export function fromIntervals(payload: IcuPayload, options: IcuImportOptions): I
   const localDays = new Set<string>(options.weighIns.filter((w) => w.source !== "intervals").map((w) => w.day));
   const weighIns: WeighIn[] = [];
   const steps: DailySteps[] = [];
+  const wellness: DailyWellness[] = [];
   for (const day of firstById(payload.wellness, "wellness", untranslated)) {
     const converted = icuWellness(day, options, localDays);
     untranslated.push(...converted.notes);
     if (converted.weighIn !== null) weighIns.push(converted.weighIn);
     if (converted.steps !== null) steps.push(converted.steps);
+    if (converted.wellness !== null) wellness.push(converted.wellness);
   }
   return Object.freeze({
     remoteWorkouts: Object.freeze(remoteWorkouts),
     activities: Object.freeze(activities),
     weighIns: Object.freeze(weighIns),
     steps: Object.freeze(steps),
+    wellness: Object.freeze(wellness),
     untranslated: Object.freeze(untranslated),
   });
 }

@@ -1,11 +1,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { createWeighIn, icuKey, moveWorkout, type IsoDate, type PlannedWorkout, type WeighIn } from "@sinew/domain";
+import { createDailyWellness, createWeighIn, icuKey, moveWorkout, type IsoDate, type PlannedWorkout, type WeighIn } from "@sinew/domain";
 import { icuRecordId, icuToRecords, type IcuRecords, type IcuRecordsOptions } from "./icu-records";
 import { createMemoryStore } from "./memory-store";
 import { putRecord } from "./context";
-import { makeContext } from "./test-support/fixtures";
+import { makeContext, uuid as uuidOf } from "./test-support/fixtures";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS, plannedWorkoutFromData, weighInFromData } from "./training-records";
+import { dailyWellnessFromData } from "./wellness-records";
 
 // Synthetic payloads only: invented ids, names and numbers, shaped like the intervals.icu API.
 
@@ -142,5 +143,50 @@ describe("icuToRecords", () => {
       }),
       { numRuns: 300 },
     );
+  });
+});
+
+describe("icuToRecords: daily wellness", () => {
+  const day = { id: "2026-11-03", restingHR: 51, hrv: 64.2, sleepSecs: 27000, steps: 5000 };
+  const wellnessId = icuRecordId(icuKey("wellness", "2026-11-03", "wellness"));
+
+  it("turns resting heart rate, HRV and measured sleep into one daily_wellness draft per day", () => {
+    const out = must(icuToRecords({ wellness: [day, { id: "2026-11-04", restingHR: 0 }] }, OPTIONS));
+    expect(out.quarantined).toEqual([]);
+    expect(out.drafts.map((d) => `${d.collection}:${d.id}`)).toEqual([`daily_wellness:${wellnessId}`]);
+    expect(out.drafts[0]?.data).toEqual({
+      id: wellnessId,
+      day: "2026-11-03",
+      restingHeartRate: { value: 51, source: "intervals" },
+      hrv: { value: 64.2, source: "intervals", method: "unspecified" },
+      sleepMinutes: { value: 450, source: "intervals" },
+    });
+    expect(out.untranslated.map((n) => `${n.icuId}:${n.reason}`)).toEqual(["2026-11-04:zero-wellness"]);
+    expect(out.steps.map((s) => s.steps)).toEqual([5000]);
+  });
+
+  it("is idempotent: the second read on top of the stored result gives no drafts", () => {
+    const first = must(icuToRecords({ wellness: [day] }, OPTIONS));
+    const stored = first.drafts.map((d) => must(dailyWellnessFromData(JSON.parse(JSON.stringify(d.data)))));
+    const second = must(icuToRecords({ wellness: [day] }, { ...OPTIONS, wellness: stored }));
+    expect(second.drafts).toEqual([]);
+  });
+
+  it("never overwrites a typed value: the draft keeps it and carries the intervals.icu one as alternative", () => {
+    const typed = must(createDailyWellness({ id: uuidOf(5), day: "2026-11-03" as IsoDate, restingHeartRate: { value: 56, source: "user" }, mood: { value: 4, source: "user" } }));
+    const out = must(icuToRecords({ wellness: [day] }, { ...OPTIONS, wellness: [typed] }));
+    expect(out.drafts).toHaveLength(1);
+    const back = must(dailyWellnessFromData(JSON.parse(JSON.stringify(out.drafts[0]?.data))));
+    expect(back.id).toBe(typed.id);
+    expect(back.restingHeartRate).toEqual({ value: 56, source: "user", provenance: "user", alternative: { value: 51, source: "intervals", provenance: "measured" } });
+    expect(back.mood?.value).toBe(4);
+    expect(back.sleepMinutes?.value).toBe(450);
+    expect(out.untranslated.map((n) => n.reason)).toEqual(["wellness-kept-local"]);
+  });
+
+  it("quarantines a wellness item of the wrong shape and keeps the others", () => {
+    const out = must(icuToRecords({ wellness: [{ id: "2026-11-03", restingHR: "fast" }, day] }, OPTIONS));
+    expect(out.quarantined.map((q) => q.kind)).toEqual(["wellness"]);
+    expect(out.drafts.map((d) => d.collection)).toEqual(["daily_wellness"]);
   });
 });

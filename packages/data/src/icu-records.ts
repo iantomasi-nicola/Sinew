@@ -7,6 +7,7 @@ import {
   mergeRemote,
   ok,
   type DailySteps,
+  type DailyWellness,
   type IcuActivity,
   type IcuActivityImport,
   type IcuEvent,
@@ -22,12 +23,13 @@ import { canonicalJson, toJson, type Json } from "./json";
 import { INTERVALS_NAMESPACE, nameUuid } from "./name-uuid";
 import { describeIssues, type RecordKey } from "./record";
 import { MAX_SCRIPT_LENGTH, plannedWorkoutToData, TRAINING_COLLECTION_SCHEMAS, weighInToData } from "./training-records";
+import { dailyWellnessToData, WELLNESS_COLLECTION_SCHEMAS } from "./wellness-records";
 
 /**
  * intervals.icu, read side, in the data layer. What arrives from the network passes the Zod schemas below, item by
  * item: a bad item goes to `quarantined` with a one-line reason and its payload, and never stops the others. The valid
  * ones go through the domain conversion (`fromIntervals`, `mergeRemote`) and come out as record DRAFTS for the existing
- * bridges (`planned_workouts`, `weigh_ins`), keyed by name-based UUIDs of the intervals.icu ids: importing the same read
+ * bridges (`planned_workouts`, `weigh_ins`, `daily_wellness`), keyed by name-based UUIDs of the intervals.icu ids: importing the same read
  * twice gives the same keys and, the second time, no drafts at all. Nothing here reads the network, the clock or the store.
  */
 
@@ -164,6 +166,8 @@ export type IcuRecordsOptions = Readonly<{
   /** The current plan and weigh-ins, as read from the store. */
   plan: readonly PlannedWorkout[];
   weighIns: readonly WeighIn[];
+  /** The daily wellness already stored: intervals.icu never overwrites a value typed there (the new one is kept as an alternative). */
+  wellness?: readonly DailyWellness[];
   /** The date range the events were read for: local workouts missing remotely are reported only inside it. */
   window?: Readonly<{ from: IsoDate; to: IsoDate }>;
 }>;
@@ -205,16 +209,16 @@ export function icuToRecords(input: IcuRecordsInput, options: IcuRecordsOptions)
 
   const read = fromIntervals(
     { events, activities, wellness },
-    { idOf: icuRecordId, importWeight: options.importWeight, ownExternalIds: options.ownExternalIds, weighIns: options.weighIns },
+    { idOf: icuRecordId, importWeight: options.importWeight, ownExternalIds: options.ownExternalIds, weighIns: options.weighIns, ...(options.wellness === undefined ? {} : { storedWellness: options.wellness }) },
   );
 
   const drafts: RecordDraft[] = [];
   const refuse = (collection: string, data: Json, reason: string): void => {
-    quarantined.push({ kind: collection === "weigh_ins" ? "wellness" : "events", index: null, reason, payload: data });
+    quarantined.push({ kind: collection === "weigh_ins" || collection === "daily_wellness" ? "wellness" : "events", index: null, reason, payload: data });
   };
-  const emit = (collection: "planned_workouts" | "weigh_ins", id: string, data: Json, before: Json | undefined): void => {
+  const emit = (collection: "planned_workouts" | "weigh_ins" | "daily_wellness", id: string, data: Json, before: Json | undefined): void => {
     // The bridge's own schema is the last gate: a draft it would refuse never reaches the store.
-    const check = TRAINING_COLLECTION_SCHEMAS[collection]?.safeParse(data);
+    const check = (collection === "daily_wellness" ? WELLNESS_COLLECTION_SCHEMAS : TRAINING_COLLECTION_SCHEMAS)[collection]?.safeParse(data);
     if (check !== undefined && !check.success) return refuse(collection, data, `${collection}: ${describeIssues(check.error)}`);
     const draft = draftIfChanged(collection, id, data, before);
     if (draft !== null) drafts.push(draft);
@@ -241,6 +245,8 @@ export function icuToRecords(input: IcuRecordsInput, options: IcuRecordsOptions)
 
   const storedWeighIns = new Map(options.weighIns.map((w) => [w.id, weighInToData(w)]));
   for (const w of read.weighIns) emit("weigh_ins", w.id, weighInToData(w), storedWeighIns.get(w.id));
+  const storedWellness = new Map((options.wellness ?? []).map((w) => [w.id, dailyWellnessToData(w)]));
+  for (const w of read.wellness) emit("daily_wellness", w.id, dailyWellnessToData(w), storedWellness.get(w.id));
 
   return ok(
     Object.freeze({
