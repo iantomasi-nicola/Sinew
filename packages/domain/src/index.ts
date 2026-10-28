@@ -55,3 +55,7 @@ export { MAX_TEMPLATE_NAME, applyTemplate, createWeekTemplate, weekToTemplate } 
 export type { ApplyOptions, ApplyResult, TemplateEntry, TemplateError, WeekTemplate, WeekTemplateInput } from "./weektemplate";
 export { AUTOPLAN_DEFAULTS, FOOD_ROLES, autoPlan } from "./autoplan";
 export type { AutoPlanCandidate, AutoPlanDayReport, AutoPlanError, AutoPlanFoodCandidate, AutoPlanInput, AutoPlanPart, AutoPlanPreferences, AutoPlanRecipeCandidate, AutoPlanReport, AutoPlanResult, AutoPlanSlot, AutoPlanSolverOptions, AutoPlanVariety, AutoPlanWeights, FoodRole, UnreachableReason } from "./autoplan";
+export { activeMovements } from "./ledger";
+export type { PlainMovement } from "./ledger";
+export { MAX_MEDIAN_WINDOW, MAX_SPEND_PERIOD_DAYS, SPEND_GROUPS, observedPrices, planCostVsSpend, priceViews, recurringExtras, spendBy } from "./spending";
+export type { FoodPriceHistory, ObservedPrice, PlanVsSpend, PriceViews, RecurringExtra, SpendError, SpendGroup, SpendGroupBy, SpendPeriod, SpendReport } from "./spending";

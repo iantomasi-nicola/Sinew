@@ -73,6 +73,24 @@ function checkLedger(movements: readonly StockMovement[], tolerateRepeatedUndo: 
   return ok(true);
 }
 
+/** A movement that is not an undo. */
+export type PlainMovement = Exclude<StockMovement, { kind: "reversal" }>;
+
+/**
+ * The movements that still stand: not an undo, and not undone by one, whatever day the undo was recorded.
+ * For reports over a period (spending), where an undone purchase never happened. Like the stock, it tolerates a
+ * repeated undo; an undo of something unknown or of another undo is an error. Input order is kept.
+ */
+export function activeMovements(movements: readonly StockMovement[]): Result<readonly PlainMovement[], LedgerError> {
+  const valid = checkLedger(movements, true);
+  if (!valid.ok) return valid;
+  const undone = new Set<string>();
+  for (const m of movements) if (m.kind === "reversal") undone.add(m.reverses);
+  const standing: PlainMovement[] = [];
+  for (const m of movements) if (m.kind !== "reversal" && !undone.has(m.id)) standing.push(m);
+  return ok(standing);
+}
+
 /** Stock of one food as of the end of `asOf` (all movements when omitted). Reversals only count from their own day. */
 export function stockLevel(
   movements: readonly StockMovement[],
