@@ -1,5 +1,5 @@
 import type { WellnessReading } from "@sinew/domain";
-import { EmptyState, List, ListItem, PageHeader, ProvenanceBadge, Section } from "@sinew/ui";
+import { buttonClassName, EmptyState, List, ListItem, PageHeader, ProvenanceBadge, Section } from "@sinew/ui";
 import { Link } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { useCatalog } from "../../i18n/catalog";
@@ -42,9 +42,14 @@ export function Wellness() {
                     ))}
                   </List>
                 ) : (
-                  <p className={styles["note"]}>
-                    {t("wellness.weightOff")} <Link to="/intervals/connect">{t("icu.settings")}</Link>
-                  </p>
+                  <div className={styles["stack"]}>
+                    <p className={styles["note"]}>{t("wellness.weightOff")}</p>
+                    <div className={styles["row"]}>
+                      <Link className={buttonClassName("tonal")} to="/intervals/connect">
+                        {t("icu.settings")}
+                      </Link>
+                    </div>
+                  </div>
                 )}
               </Section>
               {wellness.length > 0 && (
