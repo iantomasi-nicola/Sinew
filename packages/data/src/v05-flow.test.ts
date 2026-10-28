@@ -45,6 +45,7 @@ import { openIndexedDbStore } from "./idb-store";
 import { createMemoryStore } from "./memory-store";
 import { parseOffProduct } from "./off-records";
 import type { LocalStore } from "./store";
+import { ALL_COLLECTION_NAMES } from "./test-support/collections";
 import { makeContext, stamp, uuid, type TestContext } from "./test-support/fixtures";
 import {
   byId,
@@ -698,7 +699,6 @@ function moveOn(ctx: TestContext): void {
 
 describe("what the flow can and cannot persist yet", () => {
   it("lists the collections that have a bridge, so a new one forces this test to be extended", () => {
-    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS).sort()).toEqual(["activities", "body_measurements", "daily_steps", "food_prices", "foods", "goals", "meal_log", "plan_items", "planned_consumption", "planned_workouts", "recipes", "shopping_extras", "stock_movements", "week_templates", "weigh_ins", "workout_sessions"]);
-    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS).sort()).toEqual(["activities", "daily_steps", "food_prices", "foods", "goals", "meal_log", "personal_records", "plan_items", "planned_consumption", "planned_workouts", "recipes", "record_dismissals", "shopping_extras", "stock_movements", "week_templates", "weigh_ins", "workout_sessions"]);
+    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS).sort()).toEqual(ALL_COLLECTION_NAMES);
   });
 });

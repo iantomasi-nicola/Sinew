@@ -86,8 +86,7 @@ describe("planLegacyImport: the file", () => {
       expect((r.data as { id: string }).id).toBe(r.id);
     }
     expect(new Set(p.records.map((r) => `${r.collection}/${r.id}`)).size).toBe(p.records.length);
-    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5 });
-    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, activities: 6, personal_records: 9, record_dismissals: 1 });
+    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, activities: 6, personal_records: 9, record_dismissals: 1 });
   });
 
   it("never lets a key of the file out: settings keys are stripped from every payload", () => {
@@ -344,7 +343,9 @@ describe("planLegacyImport: body measurements", () => {
     expect(p.parity.find((c) => c.name === "measurements: sum of cm")).toMatchObject({ legacy: 325.5, imported: 325.5, matches: true });
     const q = withMeasures({ "2026-10-01": { waist: 80, chest: 9999 } });
     expect(q.parity.find((c) => c.name === "measurements: shown by the old Engine = imported + quarantined")).toMatchObject({ legacy: 2, imported: 2, matches: true });
-    expect(q.parity.find((c) => c.name === "measurements: shown by the old Engine = imported")).toMatchObject({ legacy: 2, imported: 1, matches: false });
+    expect(q.parity.find((c) => c.name === "measurements: shown by the old Engine = imported")).toMatchObject({ legacy: 2, imported: 1, matches: false });  });
+});
+
 describe("planLegacyImport: done sessions", () => {
   const p = plan();
   const activities = p.records.filter((r) => r.collection === "activities").map((r) => {

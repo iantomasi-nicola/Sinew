@@ -26,6 +26,7 @@ import {
 } from "./off-records";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
 import { validateRecord } from "./record";
+import { ALL_COLLECTION_NAMES } from "./test-support/collections";
 import { stamp } from "./test-support/fixtures";
 
 function value<T, E>(r: Result<T, E>): T {
@@ -378,7 +379,7 @@ describe("cache records", () => {
   it("is a separate map: the existing domain collections are unchanged", () => {
     expect(Object.keys(OFF_COLLECTION_SCHEMAS)).toEqual(["off_cache"]);
     expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).not.toContain("off_cache");
-    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).toHaveLength(16);
-    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).toHaveLength(17);
+    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).toHaveLength(ALL_COLLECTION_NAMES.length);
+    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).toHaveLength(ALL_COLLECTION_NAMES.length);
   });
 });
