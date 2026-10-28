@@ -1,0 +1,21 @@
+@layer components {
+  /* Today: the groups stack on a phone and sit side by side when there is room. */
+  .groups {
+    display: grid;
+    gap: var(--space-5);
+    align-items: start;
+  }
+  /* The chevron says the row opens a screen; it is drawn in the action slot so every row ends at the same edge. */
+  .chevron {
+    display: grid;
+    place-items: center;
+    inline-size: var(--touch-target);
+    block-size: var(--touch-target);
+    color: var(--color-on-surface-variant);
+  }
+  @media (min-width: 1100px) {
+    .groups {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}

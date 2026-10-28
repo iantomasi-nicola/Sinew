@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -32,21 +32,35 @@ async function renderAt(path: string, locale: "it" | "en" = "it") {
 }
 
 describe("navigation", () => {
-  it("every screen is a route and the current one is marked", async () => {
+  it("five destinations reach every area, and the current one is marked", async () => {
     await renderAt("/");
     const nav = screen.getByRole("navigation", { name: "Navigazione principale" });
-    const links = nav.querySelectorAll("a");
-    expect([...links].map((a) => a.getAttribute("href"))).toEqual(["/", "/style", "/go", "/settings"]);
+    const destinations = [...nav.querySelectorAll(":scope > ul > li > a")];
+    expect(destinations.map((a) => a.getAttribute("href"))).toEqual(["/", "/foods", "/shopping", "/checkin", "/more"]);
+    expect(destinations.map((a) => a.textContent)).toEqual(["Oggi", "Cibo", "Spesa", "Corpo", "Altro"]);
     expect(nav.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/");
-    await userEvent.click(screen.getByRole("link", { name: "Impostazioni" }));
+    await userEvent.click(within(nav).getByRole("link", { name: "Altro" }));
+    expect((await screen.findByRole("heading", { level: 1, name: "Altro" })).textContent).toBe("Altro");
+    expect(nav.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/more");
+    // The index of «More» reaches the screens that are not daily ones.
+    await userEvent.click(within(screen.getByRole("main")).getByRole("link", { name: "Impostazioni" }));
     expect((await screen.findByRole("heading", { level: 1, name: "Impostazioni" })).textContent).toBe("Impostazioni");
-    expect(nav.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/settings");
+    expect(nav.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/more");
+  });
+
+  it("the pages of a destination are tabs on top, marked like the destination", async () => {
+    await renderAt("/progress");
+    const tabs = screen.getByRole("navigation", { name: "Pagine della sezione" });
+    expect(within(tabs).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/checkin", "/progress", "/energy"]);
+    expect(tabs.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/progress");
+    const nav = screen.getByRole("navigation", { name: "Navigazione principale" });
+    expect(nav.querySelector(':scope > ul > li > a[aria-current="page"]')?.getAttribute("href")).toBe("/checkin");
   });
 
   it("Back is the router's own history, not a simulated one", async () => {
     const router = await renderAt("/");
-    await userEvent.click(screen.getByRole("link", { name: "Stile" }));
-    expect(router.state.location.pathname).toBe("/style");
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Navigazione principale" })).getByRole("link", { name: "Spesa" }));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe("/shopping"));
     await router.navigate(-1);
     expect(router.state.location.pathname).toBe("/");
   });
@@ -85,7 +99,7 @@ describe("language", () => {
         </LocaleProvider>
       </PaletteProvider>,
     );
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today");
+    expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Today");
   });
 });
 

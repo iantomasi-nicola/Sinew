@@ -19,16 +19,16 @@ const GROUPS: readonly { readonly title: HomeKey; readonly tiles: readonly Tile[
     title: "today.body",
     tiles: [
       { to: "/checkin", title: "nav.checkin", body: "today.checkin", icon: "body" },
-      { to: "/progress", title: "nav.progress", body: "today.progress", icon: "today" },
-      { to: "/energy", title: "nav.energy", body: "today.energy", icon: "body" },
+      { to: "/progress", title: "nav.progress", body: "today.progress", icon: "trend" },
+      { to: "/energy", title: "nav.energy", body: "today.energy", icon: "energy" },
     ],
   },
   {
     title: "today.food",
     tiles: [
       { to: "/foods", title: "nav.foods", body: "today.foods", icon: "food" },
-      { to: "/recipes", title: "nav.recipes", body: "today.recipes", icon: "food" },
-      { to: "/pantry", title: "nav.pantry", body: "today.pantry", icon: "food" },
+      { to: "/recipes", title: "nav.recipes", body: "today.recipes", icon: "recipe" },
+      { to: "/pantry", title: "nav.pantry", body: "today.pantry", icon: "pantry" },
     ],
   },
   { title: "today.shopping", tiles: [{ to: "/shopping", title: "nav.shopping", body: "today.list", icon: "cart" }] },

@@ -136,7 +136,7 @@ function ProposalDemo() {
   return (
     <>
       <p className={styles["muted"]}>{t("style.proposalsBody")}</p>
-      <Card level="raised">
+      <Card level="container">
         <ProposalReview proposals={proposals} labels={labels} onConfirm={setConfirmed} onCancel={nothing} />
         {confirmed !== null && (
           <p className={styles["muted"]} role="status">
@@ -145,10 +145,10 @@ function ProposalDemo() {
         )}
       </Card>
       <Sub title={t("style.states")}>
-        <Card level="raised">
+        <Card level="container">
           <ProposalReview proposals={[]} labels={labels} onConfirm={nothing} onCancel={nothing} />
         </Card>
-        <Card level="raised">
+        <Card level="container">
           <ProposalReview proposals={proposals} labels={labels} status="error" onConfirm={nothing} onCancel={nothing} onRetry={nothing} />
         </Card>
       </Sub>
@@ -362,7 +362,7 @@ export function StyleGuide() {
           <Skeleton width="60%" />
           <Skeleton />
         </Card>
-        <Card level="raised">
+        <Card level="container">
           <EmptyState title={t("style.emptyTitle")} action={<Button variant="tonal">{t("style.emptyAction")}</Button>}>
             {t("style.emptyBody")}
           </EmptyState>
