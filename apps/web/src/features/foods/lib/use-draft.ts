@@ -19,7 +19,7 @@ export interface DraftState<T> {
   readonly setDraft: Dispatch<SetStateAction<T>>;
   /** The draft differs from the baseline: it is being kept. */
   readonly dirty: boolean;
-  /** The draft opened from storage (the person left and came back). */
+  /** The draft opened from storage (the person left and came back) and is still being kept. */
   readonly restored: boolean;
   /** What the draft was when the screen opened (restored or seeded), `null` when the screen opened clean. */
   readonly opened: T | null;
@@ -60,5 +60,5 @@ export function useDraft<T>({ routeKey, schema, baseline, seed = null, same }: D
     clearDraft(routeKey);
   }, [routeKey]);
 
-  return { draft, setDraft, dirty, restored: stored !== null && !same(stored, baseline), opened, version, discard, finish };
+  return { draft, setDraft, dirty, restored: stored !== null && dirty, opened, version, discard, finish };
 }

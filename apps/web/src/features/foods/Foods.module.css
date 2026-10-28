@@ -175,6 +175,18 @@
   .wide {
     grid-column: 1 / -1;
   }
+  /* A text input is as wide as 20 characters unless told otherwise: without this the columns cannot shrink on a phone. */
+  .grid > *,
+  .form > *,
+  .inputRow > * {
+    min-inline-size: 0;
+  }
+  .form input,
+  .form select,
+  .form textarea {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
   .select {
     min-height: var(--touch-target);
     padding: 0 var(--space-3);

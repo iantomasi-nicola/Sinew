@@ -1,0 +1,297 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { LocaleProvider } from "../../i18n/LocaleProvider";
+import { createTestRuntime } from "../../test-support/runtime";
+import { FoodForm } from "./FoodForm";
+import { emptyForm } from "./lib/food-form";
+import { food, id, openAt, seedFood, seedFoodAt, seedPrice } from "./test-support";
+
+const stored = async (test: Awaited<ReturnType<typeof createTestRuntime>>, collection: string) => test.runtime.data.store.list(collection);
+const field = (label: string): HTMLInputElement => screen.getByLabelText(label) as HTMLInputElement;
+
+describe("Foods list", () => {
+  it("says there are no foods yet, with a way to create one, instead of a blank page", async () => {
+    await openAt("/foods", await createTestRuntime());
+    expect(await screen.findByText("Nessun alimento")).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Nuovo alimento" }).length).toBeGreaterThan(0);
+  });
+
+  it("lists foods with their values, an unknown value as a question mark and never as 0", async () => {
+    const test = await createTestRuntime();
+    await seedFood(test, food({ name: "Riso", brand: "Marca Finta", per100: { kcal: 350, protein: 7, carbs: 78, fat: null } }));
+    await openAt("/foods", test);
+    const row = (await screen.findByRole("link", { name: /Riso/ })) as HTMLAnchorElement;
+    expect(row.textContent).toContain("350 kcal · P 7 · C 78 · G ?");
+    expect(row.textContent).toContain("Marca Finta");
+    expect(row.getAttribute("href")).toMatch(/^\/foods\//);
+  });
+
+  it("searches by name, brand and typed barcode, every word having to match", async () => {
+    const test = await createTestRuntime();
+    await seedFood(test, food({ name: "Pasta integrale", brand: "Marca Uno", barcode: "8001234567897" }));
+    await seedFood(test, food({ name: "Pasta bianca", brand: "Marca Due" }));
+    await seedFood(test, food({ name: "Latte", brand: "Marca Uno" }));
+    const user = userEvent.setup();
+    await openAt("/foods", test);
+    const search = await screen.findByLabelText("Cerca per nome, marca o codice a barre");
+    expect(screen.getByText("3 alimenti")).toBeTruthy();
+    await user.type(search, "pasta marca uno");
+    expect(await screen.findByText("1 alimenti")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Pasta integrale/ })).toBeTruthy();
+    await user.clear(search);
+    await user.type(search, "80012345");
+    expect(await screen.findByText("1 alimenti")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Pasta integrale/ })).toBeTruthy();
+    await user.clear(search);
+    await user.type(search, "zzz");
+    expect(await screen.findByText("Nessun risultato")).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Cerca su Open Food Facts" }).length).toBeGreaterThan(0);
+  });
+
+  it("orders by name, accents and case aside, or by what was touched last", async () => {
+    const test = await createTestRuntime();
+    const base = Date.now() - 60_000;
+    await seedFoodAt(test, food({ name: "zucchine" }), base);
+    await seedFoodAt(test, food({ name: "Àcqua" }), base + 1);
+    await seedFoodAt(test, food({ name: "mela" }), base + 2);
+    const user = userEvent.setup();
+    await openAt("/foods", test);
+    await screen.findByText("3 alimenti");
+    const names = () => screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/foods/") && !a.getAttribute("href")?.startsWith("/foods/off") && a.getAttribute("href") !== "/foods/new").map((a) => a.textContent?.split(" kcal")[0]?.replace(/\d.*/, "").trim());
+    expect(names()).toEqual(["Àcqua", "mela", "zucchine"]);
+    await user.click(screen.getByRole("button", { name: "Recenti" }));
+    expect(names()).toEqual(["mela", "Àcqua", "zucchine"]);
+  });
+
+  it("sets aside a stored item it cannot read, says so, and still lists the others", async () => {
+    const test = await createTestRuntime();
+    await seedFood(test, food({ name: "Riso" }));
+    await test.store.write([{ collection: "foods", id: id(900), data: { name: "rotto" }, hlc: `${String(Date.now() - 1000).padStart(15, "0")}:000000:other`, deleted: false }]);
+    await openAt("/foods", test);
+    expect(await screen.findByText(/1 elementi salvati non sono leggibili/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Riso/ })).toBeTruthy();
+    expect(document.querySelector("details")?.open).toBe(false);
+  });
+});
+
+describe("Food editor", () => {
+  it("creates a food, keeps unknown values unknown (null, not 0), and goes back to the list with a confirmation", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    const { router } = await openAt("/foods/new", test);
+    await user.type(await screen.findByLabelText("Nome"), "Riso basmati");
+    await user.type(field("Energia (kcal)"), "350");
+    await user.type(field("Proteine (g)"), "8,5");
+    await user.type(field("Carboidrati (g)"), "78");
+    await user.type(field("Grassi (g)"), "0.6");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText("Salvato «Riso basmati»")).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/foods");
+    const records = await stored(test, "foods");
+    expect(records).toHaveLength(1);
+    const data = records[0]?.data as { per100: Record<string, number | null>; source: string; confirmed: boolean; barcode: string | null };
+    expect(data.per100).toEqual({ kcal: 350, protein: 8.5, carbs: 78, fat: 0.6, fibre: null, sugars: null, saturated: null, salt: null });
+    expect(data.source).toBe("user");
+    expect(data.confirmed).toBe(true);
+    expect(data.barcode).toBeNull();
+    expect((await screen.findByRole("link", { name: /Riso basmati/ })).textContent).toContain("350 kcal · P 8,5 · C 78 · G 0,6");
+  });
+
+  it("explains every refusal next to the field and saves nothing", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    await openAt("/foods/new", test);
+    await user.click(await screen.findByRole("button", { name: "Salva" }));
+    expect(await screen.findByText("Questo campo è obbligatorio")).toBeTruthy();
+    expect(screen.getByText("Alcuni campi non sono validi: correggili e salva di nuovo.")).toBeTruthy();
+
+    await user.type(field("Nome"), "Prova");
+    await user.type(field("Energia (kcal)"), "abc");
+    await user.type(field("Codice a barre"), "8001234567890");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText("L'ultima cifra non torna: controlla di aver scritto bene il codice")).toBeTruthy();
+    expect(screen.getAllByText("Scrivi un numero, ad esempio 12,5").length).toBeGreaterThan(0);
+
+    await user.clear(field("Energia (kcal)"));
+    await user.clear(field("Codice a barre"));
+    await user.type(field("Proteine (g)"), "60");
+    await user.type(field("Carboidrati (g)"), "60");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText("Proteine, carboidrati e grassi insieme superano 100 g")).toBeTruthy();
+
+    await user.clear(field("Proteine (g)"));
+    await user.clear(field("Carboidrati (g)"));
+    await user.type(field("Energia (kcal)"), "1000");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText(/fuori scala/)).toBeTruthy();
+    expect(await stored(test, "foods")).toHaveLength(0);
+    await user.type(field("Energia (kcal)"), "{Backspace}");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Prova»");
+    expect(await stored(test, "foods")).toHaveLength(1);
+  });
+
+  it("keeps what was typed when the screen is left, brings it back, and forgets it only when told to", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    const first = await openAt("/foods/new", test);
+    await user.type(await screen.findByLabelText("Nome"), "Bozza di pasta");
+    await user.type(field("Energia (kcal)"), "355");
+    first.unmount();
+    expect(localStorage.getItem("sinew.draft./foods/new")).not.toBeNull();
+
+    await openAt("/foods/new", test);
+    await screen.findByLabelText("Nome");
+    expect(field("Nome").value).toBe("Bozza di pasta");
+    expect(field("Energia (kcal)").value).toBe("355");
+    expect(screen.getByText(/Bozza ripristinata/)).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Scarta le modifiche" }));
+    expect(field("Nome").value).toBe("");
+    expect(localStorage.getItem("sinew.draft./foods/new")).toBeNull();
+    expect(screen.queryByText(/Bozza ripristinata/)).toBeNull();
+  });
+
+  it("drops the draft once the food is saved", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    await openAt("/foods/new", test);
+    await user.type(await screen.findByLabelText("Nome"), "Mela");
+    expect(localStorage.getItem("sinew.draft./foods/new")).not.toBeNull();
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Mela»");
+    expect(localStorage.getItem("sinew.draft./foods/new")).toBeNull();
+  });
+
+  it("ignores a draft that is not valid instead of breaking the screen", async () => {
+    localStorage.setItem("sinew.draft./foods/new", "{not json");
+    const first = await openAt("/foods/new", await createTestRuntime());
+    expect(((await screen.findByLabelText("Nome")) as HTMLInputElement).value).toBe("");
+    first.unmount();
+    localStorage.setItem("sinew.draft./foods/new", JSON.stringify({ form: { name: 5 }, origin: null }));
+    await openAt("/foods/new", await createTestRuntime());
+    expect(((await screen.findByLabelText("Nome")) as HTMLInputElement).value).toBe("");
+    expect(localStorage.getItem("sinew.draft./foods/new")).toBeNull();
+  });
+
+  it("edits a stored food and its price, which is marked as typed by the person", async () => {
+    const test = await createTestRuntime();
+    const riso = food({ name: "Riso", per100: { kcal: 350, protein: 7, carbs: 78, fat: 0.6 } });
+    await seedFood(test, riso);
+    const user = userEvent.setup();
+    await openAt(`/foods/${riso.id}`, test);
+    expect((await screen.findByLabelText("Nome") as HTMLInputElement).value).toBe("Riso");
+    expect(field("Energia (kcal)").value).toBe("350");
+    await user.clear(field("Energia (kcal)"));
+    await user.type(field("Energia (kcal)"), "360");
+    await user.click(screen.getByText("Prezzo", { selector: "summary" }));
+    await user.type(field("Prezzo (EUR)"), "2,30");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Riso»");
+    const foodRecord = (await stored(test, "foods"))[0]?.data as { per100: { kcal: number } };
+    expect(foodRecord.per100.kcal).toBe(360);
+    const prices = await stored(test, "food_prices");
+    expect(prices).toHaveLength(1);
+    expect(prices[0]?.data).toMatchObject({ foodId: riso.id, money: { minor: 230, currency: "EUR" }, per: { amount: 1, unit: "kg" }, source: "user", confirmed: true });
+  });
+
+  it("shows a stored price with its origin and keeps it unchanged when only something else is edited", async () => {
+    const test = await createTestRuntime();
+    const riso = food({ name: "Riso" });
+    await seedFood(test, riso);
+    await seedPrice(test, riso.id, 199, { amount: 1, unit: "kg" }, 500);
+    const user = userEvent.setup();
+    await openAt(`/foods/${riso.id}`, test);
+    await user.click(await screen.findByText("Prezzo", { selector: "summary" }));
+    expect(field("Prezzo (EUR)").value).toBe("1.99");
+    expect(screen.getByText("Inserito da te")).toBeTruthy();
+    await user.type(field("Marca"), "Marca Finta");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Riso»");
+    expect((await stored(test, "food_prices"))[0]?.data).toMatchObject({ money: { minor: 199 }, asOf: "2026-10-01" });
+  });
+
+  it("deletes with an undo that brings the food and its price back", async () => {
+    const test = await createTestRuntime();
+    const riso = food({ name: "Riso" });
+    await seedFood(test, riso);
+    await seedPrice(test, riso.id, 199, { amount: 1, unit: "kg" }, 500);
+    const user = userEvent.setup();
+    const { router } = await openAt(`/foods/${riso.id}`, test);
+    await user.click(await screen.findByRole("button", { name: "Elimina" }));
+    expect(await screen.findByText("Eliminato «Riso»")).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/foods");
+    expect(await stored(test, "foods")).toHaveLength(0);
+    expect(await stored(test, "food_prices")).toHaveLength(0);
+    expect(screen.queryByRole("link", { name: /Riso/ })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Annulla" }));
+    expect(await screen.findByRole("link", { name: /Riso/ })).toBeTruthy();
+    expect(await stored(test, "foods")).toHaveLength(1);
+    expect(await stored(test, "food_prices")).toHaveLength(1);
+    expect(screen.queryByText(/Eliminato/)).toBeNull();
+  });
+
+  it("says a food is missing when the link points to nothing", async () => {
+    await openAt(`/foods/${id(999)}`, await createTestRuntime());
+    expect(await screen.findByText("Alimento non trovato")).toBeTruthy();
+  });
+
+  it("warns about a possible duplicate while a new food is typed, without blocking it", async () => {
+    const test = await createTestRuntime();
+    await seedFood(test, food({ name: "Pasta integrale", brand: "Marca Uno" }));
+    const user = userEvent.setup();
+    await openAt("/foods/new", test);
+    await user.type(await screen.findByLabelText("Nome"), "integrale pasta");
+    await user.type(field("Marca"), "marca uno");
+    expect(await screen.findByText("Potrebbe esistere già:")).toBeTruthy();
+    expect(screen.getByText(/stesso nome e marca/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Salva" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("speaks English when the language is English", async () => {
+    await openAt("/foods/new", await createTestRuntime(), { locale: "en" });
+    expect(await screen.findByLabelText("Name")).toBeTruthy();
+    expect(screen.getByLabelText("Energy (kcal)")).toBeTruthy();
+    expect(screen.getByText("Values per 100 g")).toBeTruthy();
+  });
+});
+
+describe("FoodForm hook-up points", () => {
+  const props = {
+    form: emptyForm(),
+    version: 0,
+    problems: [],
+    flagMissing: [],
+    locale: "it" as const,
+    priceOrigin: null,
+    onChange: () => undefined,
+    onNutrient: () => undefined,
+    onQuantityStatus: () => undefined,
+  };
+
+  it("has no Scan and no Photo button until a handler is given: no handler, no dead button", () => {
+    render(
+      <LocaleProvider initial="it">
+        <FoodForm {...props} />
+      </LocaleProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Scansiona" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Foto" })).toBeNull();
+  });
+
+  it("shows them next to the barcode and the nutrition table once handlers exist, and calls them", async () => {
+    const onScan = vi.fn();
+    const onPhoto = vi.fn();
+    render(
+      <LocaleProvider initial="it">
+        <FoodForm {...props} onScan={onScan} onPhoto={onPhoto} />
+      </LocaleProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Scansiona" }));
+    await userEvent.click(screen.getByRole("button", { name: "Foto" }));
+    expect(onScan).toHaveBeenCalledTimes(1);
+    expect(onPhoto).toHaveBeenCalledTimes(1);
+  });
+});
