@@ -18,6 +18,7 @@ export const routes: RouteObject[] = [
       { path: "/pantry", lazy: async () => ({ Component: (await import("./features/pantry/Pantry")).Pantry }) },
       { path: "/pantry/:foodId", lazy: async () => ({ Component: (await import("./features/pantry/PantryFood")).PantryFood }) },
       { path: "/shopping", lazy: async () => ({ Component: (await import("./features/shopping/Shopping")).Shopping }) },
+      { path: "/checkin", lazy: async () => ({ Component: (await import("./features/checkin/Checkin")).Checkin }) },
       { path: "*", element: <NotFound /> },
     ],
   },

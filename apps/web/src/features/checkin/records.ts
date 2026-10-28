@@ -34,11 +34,20 @@ export function editableOn(rows: readonly WeighInRow[], day: IsoDate): WeighInRo
 }
 
 /**
- * Whether the day counts with another weight than this row's. The domain decides (`weightSeries`: a typed or scale
- * weight is never replaced by one from intervals.icu, and among equals the latest write wins); this only asks it.
+ * The ids of the weigh-ins that their day does not count with. The domain decides (`weightSeries`: a typed or scale
+ * weight is never replaced by one from intervals.icu, and among the rest the latest write wins); this only asks it,
+ * one day at a time, and compares the weights.
  */
-export function isReplaced(rows: readonly WeighInRow[], row: WeighInRow): boolean {
-  const day = row.weighIn.day;
-  const series = weightSeries(rows.map((r) => r.weighIn), day, day);
-  return series.ok && series.value[0]?.weightKg !== row.weighIn.weightKg;
+export function replacedIds(rows: readonly WeighInRow[]): ReadonlySet<string> {
+  const byDay = new Map<IsoDate, WeighInRow[]>();
+  for (const row of rows) byDay.set(row.weighIn.day, [...(byDay.get(row.weighIn.day) ?? []), row]);
+  const replaced = new Set<string>();
+  for (const [day, group] of byDay) {
+    if (group.length < 2) continue;
+    const series = weightSeries(group.map((r) => r.weighIn), day, day);
+    if (!series.ok) continue;
+    const counted = series.value[0]?.weightKg;
+    for (const row of group) if (row.weighIn.weightKg !== counted) replaced.add(row.weighIn.id);
+  }
+  return replaced;
 }
