@@ -30,7 +30,7 @@ import { minorToText, parseDecimal, parseMinorUnits } from "./numbers";
 */
 
 const UNITS = ["g", "kg", "ml", "l", "piece", "pack"] as const satisfies readonly Unit[];
-const SizeSchema = z.object({ amount: z.number().positive(), unit: z.enum(UNITS) });
+export const SizeSchema = z.object({ amount: z.number().positive(), unit: z.enum(UNITS) });
 export type SizeValue = z.infer<typeof SizeSchema>;
 
 const NutrientTextSchema = z.object({
@@ -159,6 +159,7 @@ export type ProblemCode =
   | "barcode-check"
   | "size"
   | "price"
+  | "quantity"
   | "description-long"
   | "macros-exceed"
   | "nutrient-range"

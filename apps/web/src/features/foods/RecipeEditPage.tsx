@@ -1,0 +1,66 @@
+import { EmptyState, ErrorState } from "@sinew/ui";
+import { useMemo } from "react";
+import { Link, useLocation, useParams } from "react-router";
+import { WithRuntime } from "../../data/Ready";
+import type { AppRuntime } from "../../data/types";
+import { useCollection } from "../../data/useCollection";
+import { useCatalog } from "../../i18n/catalog";
+import { CollectionGate } from "./components/controls";
+import styles from "./Foods.module.css";
+import { emptyRecipeForm, formFromRecipe } from "./lib/recipe-form";
+import { readFoods, readPrices, readRecipes, together } from "./lib/records";
+import { FOODS_MESSAGES } from "./messages";
+import { RecipeEditor } from "./RecipeEditor";
+
+/** `/recipes/new` and `/recipes/:id`. */
+export function RecipeEditPage() {
+  const t = useCatalog(FOODS_MESSAGES);
+  const { id } = useParams();
+  return (
+    <>
+      <h1 className={styles["title"]}>{id === undefined ? t("recipe.titleNew") : t("recipe.title")}</h1>
+      <WithRuntime>{(runtime) => <RecipeEditLoader runtime={runtime} id={id ?? null} />}</WithRuntime>
+    </>
+  );
+}
+
+function RecipeEditLoader({ runtime, id }: { readonly runtime: AppRuntime; readonly id: string | null }) {
+  const t = useCatalog(FOODS_MESSAGES);
+  const location = useLocation();
+  const recipesState = useCollection(runtime, "recipes");
+  const foodsState = useCollection(runtime, "foods");
+  const pricesState = useCollection(runtime, "food_prices");
+  const routeKey = `${location.pathname}${location.search}`;
+  const prices = useMemo(() => readPrices(pricesState), [pricesState]);
+
+  return (
+    <CollectionGate state={together(recipesState, foodsState, pricesState)}>
+      {() => {
+        const recipes = readRecipes(recipesState.status === "ready" ? recipesState.records : []);
+        const foods = readFoods(foodsState.status === "ready" ? foodsState.records : []);
+        const recipe = id === null ? undefined : recipes.items.find((r) => r.id === id);
+        if (id !== null && recipe === undefined) {
+          const broken = recipes.unreadable.find((u) => u.id === id);
+          return broken === undefined ? (
+            <EmptyState
+              title={t("recipe.notFoundTitle")}
+              action={
+                <Link to="/recipes" className={styles["linkButton"]}>
+                  {t("edit.back")}
+                </Link>
+              }
+            >
+              {t("edit.notFoundBody")}
+            </EmptyState>
+          ) : (
+            <ErrorState title={t("edit.unreadableTitle")} action={<Link to="/recipes">{t("edit.back")}</Link>}>
+              {broken.reason}
+            </ErrorState>
+          );
+        }
+        const baseline = recipe === undefined ? emptyRecipeForm() : formFromRecipe(recipe, () => runtime.data.ctx.newId());
+        return <RecipeEditor key={routeKey} runtime={runtime} id={id} baseline={baseline} foods={foods.items} prices={prices} routeKey={routeKey} />;
+      }}
+    </CollectionGate>
+  );
+}

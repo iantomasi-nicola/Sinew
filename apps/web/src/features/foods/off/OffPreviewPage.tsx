@@ -1,0 +1,159 @@
+import { NUTRIENT_KEYS, findDuplicates, normalizeBarcode, offToFoodInput, type NutrientKey, type OffImport, type OffProduct } from "@sinew/domain";
+import { Button, EmptyState, ErrorState, Skeleton, VisuallyHidden } from "@sinew/ui";
+import { Link, useNavigate, useParams } from "react-router";
+import { WithRuntime } from "../../../data/Ready";
+import type { AppRuntime } from "../../../data/types";
+import { useCollection } from "../../../data/useCollection";
+import { useCatalog } from "../../../i18n/catalog";
+import { useLocale } from "../../../i18n/LocaleProvider";
+import { DuplicateList } from "../components/DuplicateList";
+import styles from "../Foods.module.css";
+import { formFromFoodInput, type FoodDraft } from "../lib/food-form";
+import { formatAmount } from "../lib/numbers";
+import { readFoods } from "../lib/records";
+import { FOODS_MESSAGES } from "../messages";
+import { useOffProduct } from "./hooks";
+import { OffAttribution } from "./OffSearchPage";
+
+/**
+ * `/foods/off/:code`: what Open Food Facts says about one product, before anything is saved. A result of the search opens
+ * here, and so will a camera scan: both only need the barcode in the URL.
+ */
+export function OffPreviewPage() {
+  const t = useCatalog(FOODS_MESSAGES);
+  const { code = "" } = useParams();
+  const normal = normalizeBarcode(code);
+  return (
+    <>
+      <h1 className={styles["title"]}>{t("preview.title")}</h1>
+      {normal.ok ? (
+        <WithRuntime>{(runtime) => <Preview runtime={runtime} code={normal.value} />}</WithRuntime>
+      ) : (
+        <ErrorState title={t("off.badBarcodeTitle")} action={<Link to="/foods/off">{t("preview.back")}</Link>}>
+          {t(`off.bad.${normal.error}`)}
+        </ErrorState>
+      )}
+      <OffAttribution />
+    </>
+  );
+}
+
+function Preview({ runtime, code }: { readonly runtime: AppRuntime; readonly code: string }) {
+  const t = useCatalog(FOODS_MESSAGES);
+  const { state, retry } = useOffProduct(code);
+  const foodsState = useCollection(runtime, "foods");
+
+  if (state.status === "idle" || state.status === "loading") {
+    return (
+      <div className={styles["stack"]} role="status">
+        <Skeleton height="6rem" />
+        <VisuallyHidden>{t("off.loading")}</VisuallyHidden>
+      </div>
+    );
+  }
+  if (state.status === "failed") {
+    if (state.error.kind === "not-found") {
+      return (
+        <EmptyState
+          title={t("off.notFoundTitle")}
+          action={
+            <Link to={`/foods/new?barcode=${code}`} className={styles["linkButton"]}>
+              {t("off.createByHand")}
+            </Link>
+          }
+        >
+          {t("off.notFoundBody")}
+        </EmptyState>
+      );
+    }
+    return (
+      <ErrorState title={t("off.error.network")} action={<Button onClick={retry}>{t("off.retry")}</Button>}>
+        {state.error.kind === "network" ? t("off.error.networkBody") : state.error.message}
+      </ErrorState>
+    );
+  }
+  return <ProductPreview product={state.value} stale={state.stale} code={code} foodsState={foodsState} />;
+}
+
+function ProductPreview({ product, stale, code, foodsState }: { readonly product: OffProduct; readonly stale: boolean; readonly code: string; readonly foodsState: ReturnType<typeof useCollection> }) {
+  const t = useCatalog(FOODS_MESSAGES);
+  const { locale } = useLocale();
+  const navigate = useNavigate();
+  const mapped = offToFoodInput(product, "off-preview");
+  if (!mapped.ok) {
+    return (
+      <ErrorState title={t("preview.cannotImport")} action={<Link to="/foods/off">{t("preview.back")}</Link>}>
+        {mapped.error === "missing-name" ? t("preview.noName") : t("preview.implausible")}
+      </ErrorState>
+    );
+  }
+  const imported = mapped.value;
+  const { input } = imported;
+  const foods = foodsState.status === "ready" ? readFoods(foodsState.records).items : [];
+  const duplicates = findDuplicates(
+    { id: input.id, name: input.name, brand: input.brand ?? null, barcode: input.barcode ?? null, basis: input.basis, per100: Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, input.per100[k] ?? null])) as Record<NutrientKey, number | null> },
+    foods,
+  );
+
+  function importIt(imp: OffImport): void {
+    const draft: FoodDraft = { form: formFromFoodInput(imp.input), origin: { code, derived: [...imp.derived], discarded: [...imp.discarded] } };
+    void navigate(`/foods/new?off=${code}`, { state: { draft } });
+  }
+
+  return (
+    <>
+      {stale && (
+        <p className={`${styles["notice"]} ${styles["warning"]}`} role="status">
+          <span className={styles["noticeText"]}>{t("off.stale")}</span>
+        </p>
+      )}
+      <section className={styles["section"]} aria-labelledby="preview-name">
+        <h2 id="preview-name" className={styles["sectionTitle"]}>
+          {input.name}
+          {input.brand !== null && input.brand !== undefined && <span className={styles["lead"]}> · {input.brand}</span>}
+        </h2>
+        <p className={styles["lead"]}>
+          {t("form.barcode")}: {code} · {t(`basis.${input.basis}`)}
+        </p>
+        <dl className={styles["facts"]}>
+          {NUTRIENT_KEYS.map((key) => {
+            const value = input.per100[key] ?? null;
+            return (
+              <div key={key} className={styles["pair"]}>
+                <dt>{t(`nutrient.${key}`)}</dt>
+                <dd>{value === null ? <span className={styles["missing"]}>{t("preview.missing")}</span> : `${formatAmount(value, locale, 2)} ${key === "kcal" ? "kcal" : "g"}`}</dd>
+              </div>
+            );
+          })}
+        </dl>
+        {imported.derived.length > 0 && (
+          <ul className={styles["plainList"]}>
+            {imported.derived.map((d) => (
+              <li key={d}>{t(`import.derived.${d}`)}</li>
+            ))}
+          </ul>
+        )}
+        {imported.discarded.length > 0 && <p className={styles["lead"]}>{t("import.discarded").replace("{list}", imported.discarded.map((k) => t(`nutrient.${k}`)).join(", "))}</p>}
+        {input.packSize !== null && input.packSize !== undefined && (
+          <p className={styles["lead"]}>
+            {t("form.pack")}: {formatAmount(input.packSize.amount, locale, 2)} {t(`unit.${input.packSize.unit}`)}
+          </p>
+        )}
+        {imported.servingSize !== null && (
+          <p className={styles["lead"]}>
+            {t("preview.serving").replace("{amount}", `${formatAmount(imported.servingSize.amount, locale, 2)} ${t(`unit.${imported.servingSize.unit}`)}`)}
+          </p>
+        )}
+        {input.confirmed !== true && <p className={styles["lead"]}>{t("preview.incomplete")}</p>}
+      </section>
+      {duplicates.length > 0 && <DuplicateList matches={duplicates} />}
+      <div className={styles["actions"]}>
+        <Button onClick={() => importIt(imported)}>{duplicates.length > 0 ? t("preview.importAnyway") : t("preview.import")}</Button>
+        <Link to="/foods/off" className={styles["plainLink"]}>
+          {t("preview.back")}
+        </Link>
+      </div>
+      <p className={styles["fieldHint"]}>{t("preview.importHint")}</p>
+    </>
+  );
+}

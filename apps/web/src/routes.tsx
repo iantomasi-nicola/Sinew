@@ -1,4 +1,5 @@
 import type { RouteObject } from "react-router";
+import { foodsRoutes } from "./features/foods/routes";
 import { AppShell } from "./shell/AppShell";
 import { NotFound } from "./routes/NotFound";
 import { Today } from "./routes/Today";
@@ -15,6 +16,7 @@ export const routes: RouteObject[] = [
       { path: "/settings/restore", lazy: async () => ({ Component: (await import("./routes/Restore")).Restore }) },
       { path: "/account", lazy: async () => ({ Component: (await import("./routes/Account")).Account }) },
       { path: "/account/link", lazy: async () => ({ Component: (await import("./routes/AccountLink")).AccountLink }) },
+      ...foodsRoutes,
       { path: "*", element: <NotFound /> },
     ],
   },

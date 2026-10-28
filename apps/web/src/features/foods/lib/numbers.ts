@@ -1,4 +1,4 @@
-import type { Currency } from "@sinew/domain";
+import type { Currency, NutrientKey } from "@sinew/domain";
 
 /** What a typed number is: nothing (a real answer, `null`), a number, or text that cannot be one. */
 export type ParsedDecimal =
@@ -46,4 +46,17 @@ export function formatMoney(minor: number, currency: Currency, locale: string): 
 /** At most `maximumFractionDigits` decimals, trailing zeros dropped: 12.0 gives "12", 12.34 gives "12.3". */
 export function formatAmount(value: number, locale: string, maximumFractionDigits = 1): string {
   return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value);
+}
+
+/** The calendar day of a moment on this device, as YYYY-MM-DD. */
+export function localIsoDate(epochMs: number): string {
+  const day = new Date(epochMs);
+  const two = (n: number): string => String(n).padStart(2, "0");
+  return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`;
+}
+
+/** One line of nutrition: an unknown value is a question mark, never 0. */
+export function nutritionLine(p: Partial<Record<NutrientKey, number | null>>, locale: string, unknown: string): string {
+  const show = (value: number | null | undefined): string => (value === null || value === undefined ? unknown : formatAmount(value, locale));
+  return `${show(p.kcal)} kcal · P ${show(p.protein)} · C ${show(p.carbs)} · G ${show(p.fat)}`;
 }
