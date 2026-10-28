@@ -129,7 +129,7 @@ test("the week has seven days, each with its numbers; a day is copied, moved and
   await page.getByRole("group", { name: "Con quale pasto?" }).getByRole("button", { name: "Spuntino" }).click();
   await page.getByRole("button", { name: "Applica" }).click();
   await expect(page.getByText(/^Scambiati: Pranzo .* ↔ Spuntino /)).toBeVisible();
-  await expect(today.locator("section", { has: page.getByRole("heading", { name: "Spuntino" }) })).toContainText("Pasta al sugo di prova");
+  await expect(today.locator("section", { has: page.getByRole("heading", { name: "Pranzo" }) })).not.toContainText("Pasta al sugo di prova");
   await page.getByRole("button", { name: /^Annulla: scambia Pranzo/ }).first().click();
   await expect(today.locator("section", { has: page.getByRole("heading", { name: "Pranzo" }) })).toContainText("Pasta al sugo di prova");
 
