@@ -698,6 +698,6 @@ function moveOn(ctx: TestContext): void {
 
 describe("what the flow can and cannot persist yet", () => {
   it("lists the collections that have a bridge, so a new one forces this test to be extended", () => {
-    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS).sort()).toEqual(["foods", "goals", "meal_log", "plan_items", "planned_consumption", "planned_workouts", "recipes", "stock_movements", "weigh_ins", "workout_sessions"]);
+    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS).sort()).toEqual(["activities", "daily_steps", "foods", "goals", "meal_log", "plan_items", "planned_consumption", "planned_workouts", "recipes", "stock_movements", "weigh_ins", "workout_sessions"]);
   });
 });

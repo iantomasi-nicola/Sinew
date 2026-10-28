@@ -41,3 +41,5 @@ Catena eseguita su memory store **e** su IndexedDB (fake-indexeddb), con numeri 
 
 # Cosa manca
 Nessuna UI, scanner, rete reale; nessuna formula di energia/NEAT (quindi il «doppio conteggio» è verificato solo come scope dei passi, eco, fusione sessioni e priorità del peso); nessun test di concorrenza reale tra due dispositivi online; extra non alimentari della spesa (`dueExtras`) non entrano nel flusso (manca il ponte, D2).
+
+Nota 2026-10-28 (integrazione): D2 è chiuso per attività e passi (collezioni `activities` e `daily_steps`, claim r9-activity-bridges); restano aperti i ponti per prezzi e per gli extra non alimentari della spesa, e D3, D4, D5 per la principale (conversioni multiple per alimento, id derivati per acquisto/annullamento, scrittura a batch).
