@@ -1,0 +1,383 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { importOffProduct, type OffProduct, type Result } from "@sinew/domain";
+import {
+  cacheLookup,
+  cachePut,
+  cacheRecordId,
+  looseNumber,
+  OFF_CACHE_COLLECTION,
+  OFF_COLLECTION_SCHEMAS,
+  OFF_TTL_MS,
+  offCacheFromData,
+  offCacheToData,
+  offHttpError,
+  offNetworkError,
+  offProductKey,
+  offSearchKey,
+  oneLine,
+  isTransientOffError,
+  parseOffJson,
+  parseOffProduct,
+  parseOffSearch,
+  readOffProductResponse,
+  readOffSearchResponse,
+  type OffCacheEntry,
+} from "./off-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { validateRecord } from "./record";
+import { stamp } from "./test-support/fixtures";
+
+function value<T, E>(r: Result<T, E>): T {
+  if (!r.ok) throw new Error(`unexpected error: ${JSON.stringify(r.error)}`);
+  return r.value;
+}
+const errorOf = <T, E>(r: Result<T, E>): E => {
+  if (r.ok) throw new Error("expected an error");
+  return r.error;
+};
+
+// Synthetic payloads in the shape OFF uses; nothing here comes from the real database.
+const PASTA = {
+  code: "8000000000019",
+  status: 1,
+  product: {
+    code: "8000000000019",
+    product_name: "Pasta test",
+    product_name_it: "Pasta di prova",
+    product_name_en: "Test pasta",
+    brands: "Acme, Acme Bio",
+    quantity: "500 g",
+    product_quantity: "500",
+    product_quantity_unit: "g",
+    serving_quantity: 80,
+    nutriments: { "energy-kcal_100g": 350, "energy_100g": 1464, proteins_100g: "12.5", carbohydrates_100g: "70,5", fat_100g: 2, fiber_100g: 0, sodium_100g: "0.004", unknown_field: "x" },
+    some_future_field: { a: 1 },
+  },
+};
+
+describe("looseNumber", () => {
+  it.each([
+    [12, 12], ["12.5", 12.5], [" 12,5 ", 12.5], ["1e2", 100], ["-3", -3], [".5", 0.5], [0, 0], ["0", 0],
+  ])("reads %j as %j", (input, expected) => expect(looseNumber(input)).toBe(expected));
+
+  it.each([[""], ["  "], ["abc"], ["12 g"], [Number.NaN], [Number.POSITIVE_INFINITY], [null], [undefined], [true], [[1]], [{}], ["1.2.3"], ["Infinity"], ["1e999"]])("reads %j as not stated", (input) => expect(looseNumber(input)).toBeNull());
+});
+
+describe("parseOffProduct", () => {
+  it("reads a product: numeric strings, comma decimals, the first brand, the pack and the serving; ignores unknown fields", () => {
+    const p = value(parseOffProduct(PASTA));
+    expect(p).toEqual({
+      code: "8000000000019", name: "Pasta di prova", brand: "Acme", basis: "g", servingAmount: 80, packAmount: 500,
+      nutrients: { energyKcal: 350, energyKj: 1464, protein: 12.5, carbs: 70.5, fat: 2, fibre: 0, sugars: null, saturated: null, salt: null, sodium: 0.004 },
+    });
+  });
+
+  it("chooses the name by language, then falls back", () => {
+    expect(value(parseOffProduct(PASTA, { language: "en" })).name).toBe("Test pasta");
+    const only = { status: 1, product: { code: "8000000000019", product_name: "Solo base" } };
+    expect(value(parseOffProduct(only, { language: "en" })).name).toBe("Solo base");
+    expect(value(parseOffProduct({ status: 1, product: { code: "8000000000019" } })).name).toBeNull();
+  });
+
+  it("uses the top-level code when the product has none, and refuses a product with no code at all", () => {
+    expect(value(parseOffProduct({ status: 1, code: 8000000000019, product: { product_name: "A" } })).code).toBe("8000000000019");
+    expect(errorOf(parseOffProduct({ status: 1, product: { product_name: "A" } })).kind).toBe("invalid-payload");
+  });
+
+  it("a drink is per 100 ml; units and multipacks are converted into the basis unit", () => {
+    const drink = (extra: Record<string, unknown>) => value(parseOffProduct({ status: 1, product: { code: "1", product_name: "D", ...extra } }));
+    expect(drink({ quantity: "33 cl" })).toMatchObject({ basis: "ml", packAmount: 330 });
+    expect(drink({ quantity: "6 x 33 cl" })).toMatchObject({ basis: "ml", packAmount: 1980 });
+    expect(drink({ product_quantity: 1, product_quantity_unit: "l" })).toMatchObject({ basis: "ml", packAmount: 1000 });
+    expect(drink({ product_quantity: "0.5", product_quantity_unit: "kg" })).toMatchObject({ basis: "g", packAmount: 500 });
+    expect(drink({ quantity: "about a litre" })).toMatchObject({ basis: "g", packAmount: null });
+    expect(drink({ product_quantity: 5e9, product_quantity_unit: "g" }).packAmount).toBeNull();
+    expect(drink({ product_quantity: -5 }).packAmount).toBeNull();
+  });
+
+  it("status 0 is not-found; a missing product with status 1 is an unexpected answer", () => {
+    expect(errorOf(parseOffProduct({ status: 0, status_verbose: "product not found", code: "1" })).kind).toBe("not-found");
+    expect(errorOf(parseOffProduct({ status: "0" })).kind).toBe("not-found");
+    expect(errorOf(parseOffProduct({ status: 1 })).kind).toBe("invalid-payload");
+    expect(errorOf(parseOffProduct({ status_verbose: "product not found" })).kind).toBe("not-found");
+  });
+
+  it.each([[null], [undefined], [42], ["text"], [[]], [{ status: 1, product: "x" }], [{ status: 1, product: [] }]])("an answer of %j is an unexpected answer with a one-line message", (raw) => {
+    const e = errorOf(parseOffProduct(raw));
+    expect(e.kind).toBe("invalid-payload");
+    expect(e.message).not.toMatch(/\n/);
+  });
+
+  it("a nutriments field of the wrong type leaves every nutrient unknown instead of failing", () => {
+    for (const nutriments of ["none", [], 7, null]) {
+      const p = value(parseOffProduct({ status: 1, product: { code: "1", product_name: "X", nutriments } }));
+      expect(Object.values(p.nutrients).every((v) => v === null)).toBe(true);
+    }
+  });
+
+  it("feeds the domain: the parsed product becomes a food, salt from sodium", () => {
+    const imported = value(importOffProduct(value(parseOffProduct(PASTA)), "id-1"));
+    expect(imported.food.name).toBe("Pasta di prova");
+    expect(imported.food.per100.salt).toBe(0.01);
+    expect(imported.food.per100.sugars).toBeNull();
+    expect(imported.derived).toEqual(["salt-from-sodium"]);
+  });
+
+  it("keeps hostile text as text and does not pollute prototypes", () => {
+    const text = '{"status":1,"product":{"code":"1","product_name":"<img src=x onerror=alert(1)>","__proto__":{"polluted":true},"nutriments":{"__proto__":{"x":1}}}}';
+    const p = value(parseOffProduct(value(parseOffJson(text))));
+    expect(p.name).toBe("<img src=x onerror=alert(1)>");
+    expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+  });
+});
+
+describe("parseOffSearch", () => {
+  const hit = (code: string, name: string | null) => ({ code, product_name: name, nutriments: { "energy-kcal_100g": "300" } });
+
+  it("reads classic `products` and search-a-licious `hits`, skipping entries that cannot be used", () => {
+    const list = [hit("1", "Uno"), hit("2", null), { product_name: "No code" }, "junk", null, hit("3", "Tre")];
+    for (const key of ["products", "hits"]) {
+      const r = value(parseOffSearch({ [key]: list, count: 6 }));
+      expect(r.products.map((p) => p.code)).toEqual(["1", "3"]);
+      expect(r.skipped).toBe(4);
+      expect(r.products[0]?.nutrients.energyKcal).toBe(300);
+    }
+  });
+
+  it("an empty list is an answer", () => {
+    expect(value(parseOffSearch({ products: [] }))).toEqual({ products: [], skipped: 0 });
+  });
+
+  it("no list is an unexpected answer", () => {
+    expect(errorOf(parseOffSearch({ count: 0 })).kind).toBe("invalid-payload");
+    expect(errorOf(parseOffSearch({ products: "x" })).kind).toBe("invalid-payload");
+    expect(errorOf(parseOffSearch(null)).kind).toBe("invalid-payload");
+  });
+
+  it("returns at most 100 products and counts the rest as skipped", () => {
+    const r = value(parseOffSearch({ products: Array.from({ length: 150 }, (_, i) => hit(String(i + 1), `P${i}`)) }));
+    expect(r.products).toHaveLength(100);
+    expect(r.skipped).toBe(50);
+  });
+});
+
+describe("errors", () => {
+  it("classifies HTTP statuses", () => {
+    expect(offHttpError(404).kind).toBe("not-found");
+    expect(offHttpError(429, "30")).toMatchObject({ kind: "rate-limited", retryAfterSeconds: 30 });
+    expect(offHttpError(429, "Wed, 21 Oct 2026 07:28:00 GMT")).toMatchObject({ kind: "rate-limited", retryAfterSeconds: null });
+    expect(offHttpError(429)).toMatchObject({ retryAfterSeconds: null });
+    expect(offHttpError(429, "999999999")).toMatchObject({ retryAfterSeconds: 86_400 });
+    expect(offHttpError(503)).toMatchObject({ kind: "server", status: 503 });
+    expect(offHttpError(403)).toMatchObject({ kind: "http", status: 403 });
+  });
+
+  it("only network, rate limit and server errors are worth retrying later", () => {
+    expect([offNetworkError(), offHttpError(429), offHttpError(500), offHttpError(404), offHttpError(400)].map(isTransientOffError)).toEqual([true, true, true, false, false]);
+  });
+
+  it("every message is one line", () => {
+    expect(offNetworkError("line one\nline two").message).not.toMatch(/\n/);
+    expect(oneLine("a\r\n  b\t\tc")).toBe("a b c");
+    expect(oneLine("x".repeat(500))).toHaveLength(200);
+  });
+
+  it("invalid JSON is a value", () => {
+    expect(errorOf(parseOffJson("<html>502</html>")).kind).toBe("invalid-json");
+    expect(errorOf(parseOffJson("")).kind).toBe("invalid-json");
+  });
+
+  it("reads whole responses: success, 404 with a JSON body, 429, 500, a non-JSON success", () => {
+    expect(value(readOffProductResponse({ status: 200, text: JSON.stringify(PASTA) })).code).toBe("8000000000019");
+    expect(errorOf(readOffProductResponse({ status: 404, text: '{"status":0}' })).kind).toBe("not-found");
+    expect(errorOf(readOffProductResponse({ status: 200, text: '{"status":0}' })).kind).toBe("not-found");
+    expect(errorOf(readOffProductResponse({ status: 429, text: "", retryAfter: "12" }))).toMatchObject({ kind: "rate-limited", retryAfterSeconds: 12 });
+    expect(errorOf(readOffProductResponse({ status: 500, text: "boom" })).kind).toBe("server");
+    expect(errorOf(readOffProductResponse({ status: 200, text: "not json" })).kind).toBe("invalid-json");
+    expect(value(readOffSearchResponse({ status: 200, text: '{"hits":[]}' })).products).toEqual([]);
+    expect(errorOf(readOffSearchResponse({ status: 429, text: "" })).kind).toBe("rate-limited");
+    expect(errorOf(readOffSearchResponse({ status: 200, text: "[1]" })).kind).toBe("invalid-payload");
+  });
+});
+
+describe("hostile payloads (property)", () => {
+  const RUNS = { numRuns: 400 };
+  const oneLineMsg = (m: string) => !/[\n\r]/.test(m) && m.length <= 200;
+  const check = (r: Result<unknown, { message: string }>) => { if (!r.ok) expect(oneLineMsg(r.error.message)).toBe(true); };
+  const finiteOrNull = (v: number | null) => v === null || Number.isFinite(v);
+
+  it("any JSON never throws and always gives a value or a one-line error", () => {
+    fc.assert(fc.property(fc.jsonValue(), (raw) => {
+      check(parseOffProduct(raw));
+      check(parseOffSearch(raw));
+    }), RUNS);
+  });
+
+  it("any arbitrary value (undefined, NaN, bigint, nested) never throws", () => {
+    fc.assert(fc.property(fc.anything({ withBigInt: true, withNullPrototype: true, withBoxedValues: true, withTypedArray: true }), (raw) => {
+      check(parseOffProduct(raw));
+      check(parseOffSearch(raw));
+    }), RUNS);
+  });
+
+  it("a product with any junk in its fields gives finite numbers or null, bounded texts and a bounded pack", () => {
+    const junk = fc.oneof(fc.string(), fc.double(), fc.integer(), fc.boolean(), fc.constant(null), fc.array(fc.string(), { maxLength: 2 }), fc.dictionary(fc.string({ maxLength: 4 }), fc.string({ maxLength: 4 }), { maxKeys: 2 }));
+    const keys = ["code", "product_name", "product_name_it", "product_name_en", "brands", "serving_quantity", "product_quantity", "product_quantity_unit", "quantity"] as const;
+    const nutriKeys = ["energy-kcal_100g", "energy_100g", "energy-kj_100g", "proteins_100g", "carbohydrates_100g", "fat_100g", "fiber_100g", "sugars_100g", "saturated-fat_100g", "salt_100g", "sodium_100g"] as const;
+    fc.assert(fc.property(
+      fc.record(Object.fromEntries(keys.map((k) => [k, junk])) as Record<(typeof keys)[number], fc.Arbitrary<unknown>>, { requiredKeys: [] }),
+      fc.record(Object.fromEntries(nutriKeys.map((k) => [k, junk])) as Record<(typeof nutriKeys)[number], fc.Arbitrary<unknown>>, { requiredKeys: [] }),
+      fc.constantFrom("it" as const, "en" as const),
+      (product, nutriments, language) => {
+        const r = parseOffProduct({ status: 1, code: "1", product: { ...product, nutriments } }, { language });
+        check(r);
+        if (r.ok) {
+          const p = r.value;
+          expect(Object.values(p.nutrients).every(finiteOrNull)).toBe(true);
+          expect(finiteOrNull(p.servingAmount) && finiteOrNull(p.packAmount)).toBe(true);
+          expect(p.packAmount === null || (p.packAmount > 0 && p.packAmount <= 100_000)).toBe(true);
+          expect(p.code.length <= 32 && (p.name ?? "").length <= 200 && (p.brand ?? "").length <= 200).toBe(true);
+          // and the domain never throws on it either
+          importOffProduct(p, "x");
+        }
+      },
+    ), RUNS);
+  });
+
+  it("any text through the response readers never throws", () => {
+    fc.assert(fc.property(fc.integer({ min: 0, max: 700 }), fc.string(), fc.option(fc.string(), { nil: null }), (status, text, retryAfter) => {
+      check(readOffProductResponse({ status, text, retryAfter }));
+      check(readOffSearchResponse({ status, text, retryAfter }));
+    }), RUNS);
+  });
+});
+
+describe("cache keys", () => {
+  it("one key per product whatever the spelling of the barcode, none for an invalid one", () => {
+    expect(value(offProductKey("036000291452"))).toBe("product:0036000291452");
+    expect(value(offProductKey("0036000291452"))).toBe("product:0036000291452");
+    expect(errorOf(offProductKey("123"))).toBe("bad-length");
+  });
+
+  it("one key per search: case, accents, punctuation and spaces do not matter; word order does; empty is none", () => {
+    expect(offSearchKey("  Caffè   D'Orzo! ")).toBe("search:caffe d orzo");
+    expect(offSearchKey("CAFFE d orzo")).toBe(offSearchKey("caffè d'orzo"));
+    expect(offSearchKey("orzo caffe")).not.toBe(offSearchKey("caffe orzo"));
+    expect(offSearchKey(" ?! ")).toBeNull();
+    expect(offSearchKey("")).toBeNull();
+    expect((offSearchKey("a".repeat(1000)) ?? "").length).toBeLessThanOrEqual(7 + 120);
+  });
+});
+
+describe("cacheLookup and cachePut", () => {
+  const product: OffProduct = value(parseOffProduct(PASTA));
+  const entry = (key: string, fetchedAt: number): OffCacheEntry => ({ key, fetchedAt, value: { kind: "product", product } });
+  const TTL = OFF_TTL_MS.search;
+
+  it("fresh inside the time to live, stale at and after it, miss for an unknown key", () => {
+    const list = [entry("product:1", 1_000)];
+    expect(cacheLookup(list, "product:1", 1_000 + TTL - 1, TTL).state).toBe("fresh");
+    expect(cacheLookup(list, "product:1", 1_000 + TTL, TTL).state).toBe("stale");
+    expect(cacheLookup(list, "product:2", 1_000, TTL).state).toBe("miss");
+    expect(cacheLookup([], "product:1", 1_000, TTL).state).toBe("miss");
+  });
+
+  it("an entry from the future (the clock went back) is stale, never fresh; a zero ttl is always stale", () => {
+    expect(cacheLookup([entry("k", 5_000)], "k", 1_000, TTL).state).toBe("stale");
+    expect(cacheLookup([entry("k", 1_000)], "k", 1_000, 0).state).toBe("stale");
+  });
+
+  it("with duplicates of a key the newest wins", () => {
+    const r = cacheLookup([entry("k", 1_000), entry("k", 3_000), entry("k", 2_000)], "k", 3_500, TTL);
+    expect(r.state === "fresh" && r.entry.fetchedAt).toBe(3_000);
+  });
+
+  it("put replaces the same key, keeps the others and does not touch the input", () => {
+    const before: readonly OffCacheEntry[] = [entry("a", 1), entry("b", 2)];
+    const snapshot = JSON.stringify(before);
+    const after = cachePut(before, entry("a", 9));
+    expect(after.entries.map((e) => [e.key, e.fetchedAt])).toEqual([["b", 2], ["a", 9]]);
+    expect(after.evicted).toEqual([]);
+    expect(JSON.stringify(before)).toBe(snapshot);
+  });
+
+  it("put drops the oldest beyond the limit and says which, even for a limit below 1", () => {
+    const full = Array.from({ length: 5 }, (_, i) => entry(`k${i}`, i + 1));
+    const r = cachePut(full, entry("new", 100), 3);
+    expect(r.entries.map((e) => e.key)).toEqual(["k3", "k4", "new"]);
+    expect(r.evicted).toEqual(["k0", "k1", "k2"]);
+    expect(cachePut(full, entry("only", 1), 0).entries.map((e) => e.key)).toEqual(["only"]);
+  });
+
+  it("put never evicts the entry just written, even if its time is the oldest", () => {
+    const r = cachePut([entry("x", 50), entry("y", 60)], entry("old", 1), 2);
+    expect(r.entries.map((e) => e.key)).toContain("old");
+    expect(r.entries).toHaveLength(2);
+  });
+
+  it("property: size is bounded, keys are unique, the new entry is found", () => {
+    fc.assert(fc.property(
+      fc.array(fc.tuple(fc.constantFrom("a", "b", "c", "d", "e", "f"), fc.integer({ min: 0, max: 1000 })), { maxLength: 30 }),
+      fc.integer({ min: 1, max: 4 }),
+      (puts, max) => {
+        let entries: readonly OffCacheEntry[] = [];
+        for (const [key, at] of puts) {
+          const r = cachePut(entries, entry(key, at), max);
+          entries = r.entries;
+          expect(entries.length).toBeLessThanOrEqual(max);
+          expect(new Set(entries.map((e) => e.key)).size).toBe(entries.length);
+          expect(cacheLookup(entries, key, at, 10).state).toBe("fresh");
+        }
+      },
+    ), { numRuns: 200 });
+  });
+});
+
+describe("cache records", () => {
+  const product = value(parseOffProduct(PASTA));
+  const values: OffCacheEntry[] = [
+    { key: "product:8000000000019", fetchedAt: 1_700_000_000_000, value: { kind: "product", product } },
+    { key: "product:8000000000026", fetchedAt: 5, value: { kind: "not-found" } },
+    { key: "search:pasta", fetchedAt: 6, value: { kind: "search", products: [product, { ...product, code: "2", name: null }] } },
+  ];
+
+  it("round-trips every kind of entry through its JSON", () => {
+    for (const e of values) {
+      expect(value(offCacheFromData(JSON.parse(JSON.stringify(offCacheToData(e))) as unknown))).toEqual(e);
+    }
+  });
+
+  it("the record id is a valid lower-case UUID, the same for the same key and different for different keys", () => {
+    const a = cacheRecordId("product:8000000000019");
+    expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(cacheRecordId("product:8000000000019")).toBe(a);
+    expect(cacheRecordId("product:8000000000026")).not.toBe(a);
+    expect(cacheRecordId("")).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it("property: ids are valid records ids and rarely collide", () => {
+    fc.assert(fc.property(fc.string({ maxLength: 80 }), (key) => {
+      const row = { collection: OFF_CACHE_COLLECTION, id: cacheRecordId(key), data: offCacheToData({ key: key === "" ? "k" : key, fetchedAt: 1, value: { kind: "not-found" } }), hlc: stamp(1_700_000_000_000), deleted: false };
+      expect(validateRecord(row, OFF_COLLECTION_SCHEMAS).ok).toBe(true);
+    }), { numRuns: 300 });
+    const ids = new Set(Array.from({ length: 5_000 }, (_, i) => cacheRecordId(`product:${i}`)));
+    expect(ids.size).toBe(5_000);
+  });
+
+  it("the schema accepts an entry with an extra field and refuses a bad one with a reason", () => {
+    const row = (data: unknown) => ({ collection: OFF_CACHE_COLLECTION, id: cacheRecordId("k"), data, hlc: stamp(1_700_000_000_000), deleted: false });
+    const good = offCacheToData(values[0] as OffCacheEntry) as Record<string, unknown>;
+    expect(validateRecord(row({ ...good, future: 1 }), OFF_COLLECTION_SCHEMAS).ok).toBe(true);
+    const bad = validateRecord(row({ ...good, fetchedAt: -1 }), OFF_COLLECTION_SCHEMAS);
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.error.startsWith("data:")).toBe(true);
+    expect(validateRecord(row({ key: "k", fetchedAt: 1, value: { kind: "search", products: [{}] } }), OFF_COLLECTION_SCHEMAS).ok).toBe(false);
+  });
+
+  it("is a separate map: the existing domain collections are unchanged", () => {
+    expect(Object.keys(OFF_COLLECTION_SCHEMAS)).toEqual(["off_cache"]);
+    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).not.toContain("off_cache");
+    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).toHaveLength(10);
+  });
+});
