@@ -67,3 +67,5 @@ export { createRecordDismissal, dismissalOf, dismissedKeys } from "./records";
 export type { RecordDismissal, RecordDismissalInput } from "./records";
 export { MATCH_RULES, MAX_INGREDIENT_BASIS, MAX_INGREDIENT_COUNT, RECIPE_READING_LIMITS, acceptRecipeImport, matchIngredients, proposeRecipe, readIngredientAmount, recipeSourceFromUrl } from "./recipeimport";
 export type { FoodCandidate, ImportLine, IngredientAmount, IngredientChoice, IngredientMatch, LineQuantityStatus, LineUse, MatchStatus, OtherUnitReason, RecipeBlocker, RecipeDraft, RecipeImportError, RecipeImportErrorCode, RecipeImportOptions, RecipeImportProposal, RecipeIngredientReading, RecipeNewFood, RecipeReading, RecipeSource, RecipeUrlError } from "./recipeimport";
+export { DEFAULT_SEARCH_LIMIT, ENDING_MIN_LENGTH, EXACT_NAME_BONUS, MATCH_SCORES, TYPO_MIN_LENGTH, buildFoodIndex, filterFoods, searchFoods, searchRecipes } from "./foodsearch";
+export type { FoodFilter, FoodFilterContext, FoodHit, FoodIndex, FoodSearchOptions, FoodSearchResult, MatchKind, RecipeHit, RecipeSearchOptions, RecipeSearchResult, SearchMode, SearchOptions, TextRange, TokenMatch } from "./foodsearch";
