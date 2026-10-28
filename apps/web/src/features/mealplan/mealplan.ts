@@ -1,6 +1,7 @@
 import {
   addDays,
   createPlanItem,
+  createQuantity,
   dayTotals,
   err,
   logDayTotals,
@@ -15,6 +16,7 @@ import {
   type PlanError,
   type PlanItem,
   type PlanRef,
+  type Quantity,
   type Recipe,
   type Result,
   type TargetDelta,
@@ -237,4 +239,29 @@ export function changesBetween(from: readonly PlanItem[], to: readonly PlanItem[
 
 export function isEmpty(changes: Changes): boolean {
   return changes.put.length === 0 && changes.remove.length === 0;
+}
+
+/**
+ * A first quantity for a food, so adding it takes one tap («aprirla meno»): what the person planned of it last, otherwise 100 of its
+ * own basis (g or ml). Only a suggestion: the field is editable.
+ */
+export function suggestedQuantity(food: Food, plan: readonly PlanItem[]): Quantity {
+  let last: PlanItem | null = null;
+  for (const item of plan) {
+    if (item.ref.kind === "food" && item.ref.foodId === food.id && (last === null || item.day >= last.day)) last = item;
+  }
+  if (last !== null && last.ref.kind === "food") return last.ref.quantity;
+  const made = createQuantity(100, food.basis);
+  if (!made.ok) throw new Error("100 g and 100 ml are valid quantities");
+  return made.value;
+}
+
+/** How often each food was planned or eaten: the search puts the usual ones first among equal matches. */
+export function habitsOf(plan: readonly PlanItem[], log: readonly MealLogEntry[]): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+  for (const entry of [...plan, ...log]) {
+    const ids = entry.ref.kind === "food" ? [entry.ref.foodId] : [];
+    for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return counts;
 }

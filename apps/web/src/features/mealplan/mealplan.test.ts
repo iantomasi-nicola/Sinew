@@ -169,3 +169,14 @@ describe("edits and history", () => {
     expect(perform(second.history, PLAN, { kind: "remove", name: "z" }, (items) => removeItem(items, uuid(998)))).toEqual({ ok: false, error: "unknown-item" });
   });
 });
+
+describe("suggestedQuantity and habitsOf", () => {
+  it("suggests what was planned last, otherwise 100 of the basis", async () => {
+    const { suggestedQuantity, habitsOf } = await import("./mealplan");
+    expect(suggestedQuantity(RICE, PLAN)).toEqual(qty(200, "g"));
+    expect(suggestedQuantity(RICE, [...PLAN, item(11, day("2026-11-09"), "lunch", { kind: "food", foodId: RICE.id, quantity: qty(90, "g") })])).toEqual(qty(90, "g"));
+    expect(suggestedQuantity(must(createFood({ id: uuid(9), name: "Latte di prova", basis: "ml", per100: { kcal: 40 }, source: "user" })), PLAN)).toEqual(qty(100, "ml"));
+    // Rice is planned once, chicken once, the mystery food once; the recipe is not a food.
+    expect([...habitsOf(PLAN, [])]).toEqual([[RICE.id, 1], [CHICKEN.id, 1], [MYSTERY.id, 1]]);
+  });
+});

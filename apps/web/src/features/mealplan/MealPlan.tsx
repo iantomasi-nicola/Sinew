@@ -1,0 +1,217 @@
+import { type PlanError, type PlanItem, type Result } from "@sinew/domain";
+import { addDays } from "@sinew/domain";
+import { Button, buttonClassName, EmptyState, ErrorState, IconButton, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { WithRuntime } from "../../data/Ready";
+import type { AppRuntime } from "../../data/types";
+import { Icon } from "../../icons/Icon";
+import { fill } from "../pantry/format";
+import { Problems } from "../pantry/Problems";
+import type { Problem } from "../pantry/kitchen";
+import { useToday } from "../pantry/useKitchen";
+import { commit, markEaten, unmarkEaten } from "./actions";
+import type { Controls } from "./controls";
+import { DayView } from "./DayView";
+import { useMealFormat } from "./format";
+import { mondayOf, type Action, type Line } from "./mealplan";
+import styles from "./MealPlan.module.css";
+import { perform as performStep, redoStep, undoStep, type PlanHistory, type Step } from "./planHistory";
+import { Sheet } from "./Sheet";
+import { WeekView } from "./WeekView";
+import { useMealPlan } from "./useMealPlan";
+import { parsePlace, toSearch, type Place } from "./url";
+
+/** `/meals` — the meal plan: one day, or the seven days of a week on a desktop. */
+export function MealPlan() {
+  return <WithRuntime>{(runtime) => <MealPlanScreen runtime={runtime} />}</WithRuntime>;
+}
+
+const WIDE = "(min-width: 1024px)";
+
+/** True on a desktop-sized window; read again when the window changes. Without `matchMedia` (a test) it is false. */
+function useWide(): boolean {
+  const query = typeof window.matchMedia === "function" ? window.matchMedia(WIDE) : null;
+  const [wide, setWide] = useState(query?.matches ?? false);
+  useEffect(() => {
+    if (query === null) return;
+    const update = (): void => setWide(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, [query]);
+  return wide;
+}
+
+type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean };
+
+function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
+  const format = useMealFormat();
+  const { t, fmt } = format;
+  const today = useToday(runtime);
+  const wide = useWide();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const state = useMealPlan(runtime);
+  const place = useMemo(() => parsePlace(params, today, wide), [params, today, wide]);
+  const [history, setHistory] = useState<PlanHistory | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  // The latest plan, readable inside handlers without making them change on every write.
+  const live = useRef<readonly PlanItem[]>([]);
+  if (state.status === "ready") live.current = state.data.plan;
+  const ctx = runtime.data.ctx;
+
+  const say = useCallback((text: string, error = false) => setNotice({ text, ...(error ? { error } : {}) }), []);
+
+  const write = useCallback(
+    async (step: Step, text: string, undoable: boolean): Promise<boolean> => {
+      const written = await commit(ctx, step.changes);
+      if (!written.ok) {
+        say(fill(t("mp.failed"), { reason: written.error }), true);
+        return false;
+      }
+      setHistory(step.history);
+      setNotice({ text, ...(undoable ? { undoable } : {}) });
+      return true;
+    },
+    [ctx, say, t],
+  );
+
+  const perform = useCallback(
+    async (action: Action, edit: (items: readonly PlanItem[]) => Result<readonly PlanItem[], PlanError>, done: string): Promise<boolean> => {
+      const step = performStep(history, live.current, action, edit);
+      if (!step.ok) {
+        say(fill(t("mp.failed"), { reason: step.error }), true);
+        return false;
+      }
+      return write(step.value, done, true);
+    },
+    [history, say, t, write],
+  );
+
+  const undo = useCallback(async (): Promise<void> => {
+    const step = undoStep(history);
+    if (step !== null) await write(step, "", false);
+    setNotice(null);
+  }, [history, write]);
+  const redo = useCallback(async (): Promise<void> => {
+    const step = redoStep(history);
+    if (step !== null) await write(step, "", false);
+    setNotice(null);
+  }, [history, write]);
+
+  // Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z, except while typing in a field.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z") return;
+      event.preventDefault();
+      void (event.shiftKey ? redo() : undo());
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
+
+  if (state.status === "loading") return <Skeleton />;
+  if (state.status === "failed") return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+
+  const { data } = state;
+  const targets = state.targets.status === "ok" ? state.targets.targets : {};
+  const href = (change: Partial<Place>): string => `/meals${toSearch({ view: place.view, date: place.date, ...change }, today, wide)}`;
+
+  const toggleEaten = async (line: Line): Promise<void> => {
+    if (line.eaten) {
+      const entries = data.log.filter((e) => e.plannedItemId === line.item.id);
+      const removed = await unmarkEaten(ctx, entries);
+      say(removed.ok ? fill(t("eat.undone"), { name: line.name }) : fill(t("mp.failed"), { reason: removed.error }), !removed.ok);
+      return;
+    }
+    const marked = await markEaten(ctx, line.item);
+    say(marked.ok ? fill(t("eat.done"), { name: line.name }) : fill(t("mp.failed"), { reason: marked.error }), !marked.ok);
+  };
+
+  const controls: Controls = { format, data, targets, place, today, href, perform, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null }), say };
+
+  const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
+  const size = place.view === "week" ? 7 : 1;
+  const monday = mondayOf(place.date);
+  const undoText = history !== null && undoStep(history) !== null ? fill(t("mp.undoLabel"), { action: format.action(history.present.label ?? { kind: "add", name: "" }) }) : t("mp.undo");
+  const nextRedo = history?.future[0]?.label;
+  const redoText = nextRedo !== undefined ? fill(t("mp.redoLabel"), { action: format.action(nextRedo) }) : t("mp.redo");
+
+  const problems: Problem[] = state.unreadable.map((row) => ({ kind: "unreadable", row }));
+
+  return (
+    <>
+      <PageHeader title={t("mp.title")} subtitle={t("mp.lead")} />
+      <div className={styles["toolbar"]} role="toolbar" aria-label={t("mp.view")}>
+        <SegmentedControl
+          label={t("mp.view")}
+          value={place.view}
+          options={[
+            { value: "day", label: t("mp.view.day") },
+            { value: "week", label: t("mp.view.week") },
+          ]}
+          onChange={(view) => void navigate(href({ view, sheet: null, slot: null, item: null }), { replace: true })}
+        />
+        <div className={styles["nav"]}>
+          <IconButton label={t("mp.prev")} onClick={() => void navigate(step(-size))}>
+            <Icon name="back" />
+          </IconButton>
+          <Link className={buttonClassName("text")} to={href({ date: today, sheet: null, slot: null, item: null })}>
+            {t("mp.today")}
+          </Link>
+          <IconButton label={t("mp.next")} onClick={() => void navigate(step(size))}>
+            <Icon name="forward" />
+          </IconButton>
+          <span className={styles["range"]} aria-live="polite">
+            {place.view === "week" ? fill(t("mp.weekOf"), { from: fmt.day(monday), to: fmt.day(addDays(monday, 6)) }) : `${format.weekday(place.date, "long")} ${fmt.day(place.date)}`}
+          </span>
+        </div>
+        <div className={styles["history"]}>
+          <Button variant="text" disabled={undoStep(history) === null} onClick={() => void undo()}>
+            {undoText}
+          </Button>
+          <Button variant="text" disabled={redoStep(history) === null} onClick={() => void redo()}>
+            {redoText}
+          </Button>
+        </div>
+      </div>
+
+      <Sheet controls={controls} targetsRead={state.targets} />
+
+      {state.targets.status !== "ok" && place.sheet !== "targets" && (
+        <p className={styles["note"]}>
+          {t("mp.noLimits")} <Link to={href({ sheet: "targets" })}>{t("mp.setLimits")}</Link>
+        </p>
+      )}
+      {state.targets.status === "ok" && place.sheet !== "targets" && (
+        <p className={styles["note"]}>
+          <Link to={href({ sheet: "targets" })}>{t("mp.editLimits")}</Link>
+        </p>
+      )}
+
+      {place.view === "week" ? <WeekView controls={controls} /> : <DayView controls={controls} />}
+
+      {data.plan.length === 0 && place.view === "week" && (
+        <EmptyState title={t("mp.emptyDay")}>{t("mp.emptyDayBody")}</EmptyState>
+      )}
+      <Problems problems={problems} foods={data.foods} />
+
+      {notice !== null && (
+        <Snackbar
+          {...(notice.error ? { error: true } : {})}
+          action={
+            notice.undoable && history !== null ? (
+              <Button variant="text" onClick={() => void undo()}>
+                {t("mp.undo")}
+              </Button>
+            ) : undefined
+          }
+        >
+          {notice.text}
+        </Snackbar>
+      )}
+    </>
+  );
+}

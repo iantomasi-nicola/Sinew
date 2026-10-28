@@ -1,0 +1,47 @@
+import { isIsoDate, type IsoDate } from "@sinew/domain";
+
+/*
+  Where the person is in the Meal Plan lives in the URL, so every view and every sheet is a route: Back closes a sheet, a link
+  can be shared, and a reload lands in the same place. `view` and `date` are always read tolerantly: a bad value is the default.
+*/
+
+export type ViewKind = "day" | "week";
+export type SheetKind = "add" | "item" | "day" | "targets";
+
+export interface Place {
+  readonly view: ViewKind;
+  readonly date: IsoDate;
+  readonly sheet: SheetKind | null;
+  /** The meal an «add» sheet is for. */
+  readonly slot: string | null;
+  /** The plan item an «item» sheet edits. */
+  readonly item: string | null;
+}
+
+const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets"];
+
+/** `wide` is the default view when none is chosen: the week on a desktop, one day on a phone or tablet. */
+export function parsePlace(params: URLSearchParams, today: IsoDate, wide: boolean): Place {
+  const view = params.get("view");
+  const date = params.get("date");
+  const sheet = params.get("sheet");
+  return {
+    view: view === "day" || view === "week" ? view : wide ? "week" : "day",
+    date: date !== null && isIsoDate(date) ? date : today,
+    sheet: SHEETS.find((s) => s === sheet) ?? null,
+    slot: params.get("slot"),
+    item: params.get("item"),
+  };
+}
+
+/** The query string for a place; the defaults are left out so the plain `/meals` stays short. */
+export function toSearch(place: Partial<Place> & Pick<Place, "view" | "date">, today: IsoDate, wide: boolean): string {
+  const params = new URLSearchParams();
+  if (place.view !== (wide ? "week" : "day")) params.set("view", place.view);
+  if (place.date !== today) params.set("date", place.date);
+  if (place.sheet !== undefined && place.sheet !== null) params.set("sheet", place.sheet);
+  if (place.slot !== undefined && place.slot !== null) params.set("slot", place.slot);
+  if (place.item !== undefined && place.item !== null) params.set("item", place.item);
+  const text = params.toString();
+  return text === "" ? "" : `?${text}`;
+}
