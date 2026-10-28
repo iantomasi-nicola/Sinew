@@ -92,6 +92,8 @@ function dataLimitIssue(data: unknown): string | null {
   return null;
 }
 
+const isIdentified = (data: Json): data is { readonly id: Json } => data !== null && typeof data === "object" && !Array.isArray(data) && Object.hasOwn(data, "id");
+
 /** Every record that enters the store (network, backup, import, local write) goes through here. */
 export function validateRecord(input: unknown, schemas: CollectionSchemas = {}): Result<StoredRecord, string> {
   if (input !== null && typeof input === "object") {
@@ -103,6 +105,12 @@ export function validateRecord(input: unknown, schemas: CollectionSchemas = {}):
   // z.json() validates but drops a `__proto__` key (Zod's own pollution guard): keep the original data, as the schemas above promise.
   const record: StoredRecord = { ...envelope.data, data: (input as { readonly data: Json }).data };
   const dataSchema = schemas[record.collection];
+  // In a collection with a schema, data is an entity whose identity is the key: data naming another id (audit M4)
+  // would show as a second item with that id, and saving it would write over the record under that other key.
+  // Collections without a schema (for example `legacy_imports`, whose data.id names the record it marks) are free.
+  if (dataSchema !== undefined && !record.deleted && isIdentified(record.data) && record.data.id !== record.id) {
+    return err(`data.id: ${JSON.stringify(record.data.id)} differs from the record id "${record.id}"`);
+  }
   // A tombstone's data is irrelevant (usually null): only live records answer to their collection schema.
   if (dataSchema !== undefined && !record.deleted) {
     const data = dataSchema.safeParse(record.data);

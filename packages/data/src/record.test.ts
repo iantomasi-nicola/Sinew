@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_RECORD_DATA_DEPTH, MAX_RECORD_DATA_LENGTH, validateRecord } from "./record";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
 
 const input = (data: unknown) => ({ collection: "weights", id: "00000000-0000-4000-8000-000000000001", data, hlc: "000000000000001:000000:aaaa", deleted: false });
 
@@ -50,5 +51,25 @@ describe("validateRecord limits (audit A1)", () => {
     let shared: unknown = "x".repeat(1000);
     for (let i = 0; i < 60; i++) shared = [shared, shared];
     expect(validateRecord(input(shared)).ok).toBe(false);
+  });
+});
+
+describe("the record key and data.id agree (audit M4)", () => {
+  const key = "aaaaaaaa-0000-4000-8000-000000000001";
+  const other = "bbbbbbbb-0000-4000-8000-000000000002";
+  const food = (id: string) => ({ id, name: "Rice", basis: "g", per100: { kcal: 350 }, source: "user" });
+  const row = (data: unknown, deleted = false) => ({ collection: "foods", id: key, data, hlc: "001800000000000:000000:dev-b", deleted });
+
+  it("refuses a record whose data.id is another id, with a one-line reason", () => {
+    const result = validateRecord(row(food(other)), ALL_DOMAIN_COLLECTION_SCHEMAS);
+    expect(result).toEqual({ ok: false, error: `data.id: "${other}" differs from the record id "${key}"` });
+    // Without a collection schema the data is not an entity of the domain: its id may name something else.
+    expect(validateRecord(row(food(other))).ok).toBe(true);
+  });
+
+  it("accepts data.id equal to the key, data without an id, and a tombstone", () => {
+    expect(validateRecord(row(food(key)), ALL_DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
+    expect(validateRecord(row({ kg: 70 })).ok).toBe(true);
+    expect(validateRecord(row(null, true)).ok).toBe(true);
   });
 });
