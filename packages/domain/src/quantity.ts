@@ -65,19 +65,22 @@ function computedQuantity<U extends Unit>(amount: number, unit: U, positiveExpec
   return createQuantity(amount, unit);
 }
 
-export function convertQuantity<U extends Unit>(
-  source: Quantity,
-  target: U,
+/**
+ * The factor that turns an amount in `source` into one in `target`, as the ratios `[numerator, denominator]` whose
+ * product it is. Floating point multiplies them in this order (`convertQuantity`); a caller that must not lose
+ * precision, such as money, reads them as exact decimals instead (`costOf`).
+ */
+export function conversionRatios(
+  source: Unit,
+  target: Unit,
   conversion?: Conversion,
-): Result<Quantity<U>, QuantityError> {
+): Result<readonly (readonly [number, number])[], QuantityError> {
   if (typeof target !== 'string' || !Object.hasOwn(units, target)) {
     return { ok: false, error: 'invalid-unit' };
   }
-  const sourceUnit = units[source.unit];
+  const sourceUnit = units[source];
   const targetUnit = units[target];
-  if (sourceUnit.dimension === targetUnit.dimension) {
-    return computedQuantity(source.amount * (sourceUnit.scale / targetUnit.scale), target, source.amount > 0);
-  }
+  if (sourceUnit.dimension === targetUnit.dimension) return { ok: true, value: [[sourceUnit.scale, targetUnit.scale]] };
   if (conversion === undefined) return { ok: false, error: 'conversion-required' };
 
   let from = conversion.from;
@@ -88,13 +91,21 @@ export function convertQuantity<U extends Unit>(
   if (units[from.unit].dimension !== sourceUnit.dimension || units[to.unit].dimension !== targetUnit.dimension) {
     return { ok: false, error: 'incompatible-conversion' };
   }
-  if (source.amount === 0) return createQuantity(0, target);
+  return { ok: true, value: [[to.amount, from.amount], [sourceUnit.scale, units[from.unit].scale], [units[to.unit].scale, targetUnit.scale]] };
+}
 
-  const factor = (to.amount / from.amount)
-    * (sourceUnit.scale / units[from.unit].scale)
-    * (units[to.unit].scale / targetUnit.scale);
-  if (!Number.isFinite(factor) || factor === 0) return { ok: false, error: 'out-of-range' };
-  return computedQuantity(source.amount * factor, target, true);
+export function convertQuantity<U extends Unit>(
+  source: Quantity,
+  target: U,
+  conversion?: Conversion,
+): Result<Quantity<U>, QuantityError> {
+  const ratios = conversionRatios(source.unit, target, conversion);
+  if (!ratios.ok) return ratios;
+  const sameDimension = units[source.unit].dimension === units[target].dimension;
+  if (!sameDimension && source.amount === 0) return createQuantity(0, target);
+  const factor = ratios.value.reduce((product, [numerator, denominator]) => product * (numerator / denominator), 1);
+  if (!sameDimension && (!Number.isFinite(factor) || factor === 0)) return { ok: false, error: 'out-of-range' };
+  return computedQuantity(source.amount * factor, target, source.amount > 0);
 }
 
 /** No implicit cross-dimension conversion: convert explicitly before adding. */

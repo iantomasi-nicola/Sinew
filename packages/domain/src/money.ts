@@ -1,6 +1,6 @@
 import type { IsoDate } from "./calendar";
 import { addDays } from "./calendar";
-import { convertQuantity, type Conversion, type Quantity, type QuantityError } from "./quantity";
+import { conversionRatios, type Conversion, type Quantity, type QuantityError } from "./quantity";
 import { err, ok, type Result } from "./result";
 
 /** Decimal places of each supported currency. Money is always whole minor units (cents). */
@@ -26,10 +26,42 @@ export function createMoney(minor: number, currency: Currency): Result<Money, Mo
   return ok(Object.freeze({ minor: minor === 0 ? 0 : minor, currency }) as Money);
 }
 
-/** Round half up for a non-negative finite number (no Math: the domain is pure). */
-function roundHalfUp(x: number): number {
-  const whole = x - (x % 1);
-  return x - whole >= 0.5 ? whole + 1 : whole;
+/** An exact non-negative fraction. */
+type Fraction = { readonly num: bigint; readonly den: bigint };
+
+/**
+ * The exact value of a finite non-negative number, read as the shortest decimal that prints it (`String`): the
+ * number a person typed or a file stored (0.285 is 285/1000, not the binary double just below it). No Math: the
+ * domain is pure.
+ */
+function exactDecimal(x: number): Fraction {
+  const [mantissa = "0", exponentText = "0"] = String(x).split("e");
+  const [whole = "0", fraction = ""] = mantissa.split(".");
+  const exponent = Number(exponentText) - fraction.length;
+  const digits = BigInt(`${whole}${fraction}`);
+  return exponent >= 0 ? { num: digits * 10n ** BigInt(exponent), den: 1n } : { num: digits, den: 10n ** BigInt(-exponent) };
+}
+
+/**
+ * `minor × Π times ÷ Π over`, computed as an exact fraction and rounded half up once, at the end. Every
+ * factor must be finite and non-negative, every divisor finite and positive.
+ */
+function scaleExactly(money: Money, times: readonly number[], over: readonly number[]): Result<Money, MoneyError> {
+  if (!times.every((f) => typeof f === "number" && Number.isFinite(f) && f >= 0)) return err("invalid-factor");
+  if (!over.every((d) => typeof d === "number" && Number.isFinite(d) && d > 0)) return err("invalid-factor");
+  let num = BigInt(money.minor);
+  let den = 1n;
+  for (const f of times.map(exactDecimal)) {
+    num *= f.num;
+    den *= f.den;
+  }
+  for (const d of over.map(exactDecimal)) {
+    num *= d.den;
+    den *= d.num;
+  }
+  // Half up: floor((2·num + den) / (2·den)).
+  const rounded = (2n * num + den) / (2n * den);
+  return rounded <= BigInt(Number.MAX_SAFE_INTEGER) ? createMoney(Number(rounded), money.currency) : err("out-of-range");
 }
 
 export function addMoney(a: Money, b: Money): Result<Money, MoneyError> {
@@ -38,11 +70,13 @@ export function addMoney(a: Money, b: Money): Result<Money, MoneyError> {
   return Number.isSafeInteger(sum) ? createMoney(sum, a.currency) : err("out-of-range");
 }
 
-/** Scale by a non-negative factor and round half up to a whole minor unit. */
-export function scaleMoney(money: Money, factor: number): Result<Money, MoneyError> {
-  if (typeof factor !== "number" || !Number.isFinite(factor) || factor < 0) return err("invalid-factor");
-  const scaled = roundHalfUp(money.minor * factor);
-  return Number.isSafeInteger(scaled) ? createMoney(scaled, money.currency) : err("out-of-range");
+/**
+ * Scale by `factor / divisor` (a non-negative factor, a positive divisor, 1 by default) and round half up to a
+ * whole minor unit. The fraction is exact: give a share as `scaleMoney(m, 1, servings)`, not `1 / servings`, and
+ * no half cent is lost to floating point.
+ */
+export function scaleMoney(money: Money, factor: number, divisor = 1): Result<Money, MoneyError> {
+  return scaleExactly(money, [factor], [divisor]);
 }
 
 export function compareMoney(a: Money, b: Money): Result<-1 | 0 | 1, MoneyError> {
@@ -91,9 +125,10 @@ export function confirmPrice(price: Price): Price {
 export type Cost = Readonly<{ money: Money; estimated: boolean }>;
 
 export function costOf(price: Price, quantity: Quantity, conversion?: Conversion): Result<Cost, PriceError> {
-  const inReference = convertQuantity(quantity, price.per.unit, conversion);
-  if (!inReference.ok) return inReference;
-  const money = scaleMoney(price.money, inReference.value.amount / price.per.amount);
+  const ratios = conversionRatios(quantity.unit, price.per.unit, conversion);
+  if (!ratios.ok) return ratios;
+  // money × quantity (in the reference unit) ÷ reference amount, as one exact fraction: no float in between.
+  const money = scaleExactly(price.money, [quantity.amount, ...ratios.value.map(([n]) => n)], [price.per.amount, ...ratios.value.map(([, d]) => d)]);
   if (!money.ok) return money;
   return ok({ money: money.value, estimated: price.source === "ai-estimate" || !price.confirmed });
 }

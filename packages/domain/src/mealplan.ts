@@ -177,7 +177,7 @@ export function planItemCost(
     return err("out-of-range");
   }
   if (whole.value.cost === null) return ok({ cost: null, missingPrice: whole.value.missingPrice });
-  const money = scaleMoney(whole.value.cost.money, ref.servings / recipe.servings);
+  const money = scaleMoney(whole.value.cost.money, ref.servings, recipe.servings);
   if (!money.ok) return err("out-of-range");
   return ok({ cost: { money: money.value, estimated: whole.value.cost.estimated }, missingPrice: whole.value.missingPrice });
 }

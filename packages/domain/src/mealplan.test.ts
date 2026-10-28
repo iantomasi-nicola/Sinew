@@ -94,6 +94,14 @@ describe("createPlanItem", () => {
   });
 });
 
+describe("recipe share cost is rounded once, on the exact fraction (audit M1)", () => {
+  it("7 of 10 servings of a 0.45 EUR recipe cost 31.5 cents: 32", () => {
+    const soup = value(createRecipe({ id: "soup", name: "Soup", servings: 10, ingredients: [{ foodId: "rice", quantity: qty(225) }] }));
+    const item = value(createPlanItem({ id: "s", day: d1, slot: "lunch", ref: { kind: "recipe", recipeId: "soup", servings: 7 } }));
+    expect(value(planItemCost(item, foods, new Map([[soup.id, soup]]), prices)).cost?.money.minor).toBe(32);
+  });
+});
+
 describe("a day worked out by hand: 200 g rice + 1 of 2 servings of pilaf", () => {
   // Rice 200 g: kcal 720, protein 16, carbs 160, fat 2, fibre 4, salt 0.02.
   // Pilaf whole: rice 150 g (540 kcal, 12 P, 120 C, 1.5 F, 3 fibre, 0.015 salt) + chicken 200 g (240 kcal, 44 P, 0 C, 6 F, 0 fibre, salt UNKNOWN)
