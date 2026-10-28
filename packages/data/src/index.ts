@@ -93,3 +93,6 @@ export {
   readOffSearchResponse,
 } from "./off-records";
 export type { CacheLookup, OffCacheEntry, OffCacheValue, OffError, OffHttpResponse, OffParseOptions, OffSearchResult } from "./off-records";
+export { IcuActivitySchema, IcuEventSchema, icuRecordId, icuToRecords, IcuWellnessSchema } from "./icu-records";
+export type { IcuPayloadKind, IcuQuarantined, IcuRecords, IcuRecordsInput, IcuRecordsOptions, RecordDraft } from "./icu-records";
+export { INTERVALS_NAMESPACE, nameUuid } from "./name-uuid";
