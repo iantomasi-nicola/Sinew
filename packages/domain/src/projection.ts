@@ -1,5 +1,5 @@
 import type { IsoDate } from "./calendar";
-import { convertForSpec, indexLedger, stockLevel, stockLevelIndexed, type FoodStockSpec, type LedgerError, type LedgerIndex, type StockLevel, type StockMovement } from "./ledger";
+import { convertForSpec, indexLedger, takeAmount, stockLevel, stockLevelIndexed, type FoodStockSpec, type LedgerError, type LedgerIndex, type StockLevel, type StockMovement } from "./ledger";
 import { createQuantity, type Quantity, type QuantityError } from "./quantity";
 import { err, ok, type Result } from "./result";
 
@@ -80,9 +80,9 @@ function projectFromLevel(
   // Only the days that have something planned matter, in calendar order (ISO dates sort as text).
   for (const day of [...perDay.keys()].sort()) {
     const planned = perDay.get(day) ?? 0;
-    const covered = planned < stock ? planned : stock;
+    const { taken: covered, left } = takeAmount(stock, planned);
     const toBuy = planned - covered;
-    stock -= covered;
+    stock = left;
     plannedTotal += planned;
     coveredTotal += covered;
     if (toBuy > 0 && firstShortfall === null) firstShortfall = day;

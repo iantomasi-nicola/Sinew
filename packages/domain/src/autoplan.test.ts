@@ -184,6 +184,16 @@ describe("autoPlan", () => {
     expect(r.report.days[0]?.kept).toEqual(["lunch"]);
   });
 
+  it("a locked «Lunch» is never replanned over by a «lunch» slot (audit suspect 3: not confirmed)", () => {
+    // Plan slots are free labels compared exactly, everywhere in the plan (moveItem, swapSlots): «Lunch» and «lunch»
+    // are two meals. The locked item is kept untouched and nothing is removed; the «lunch» slot is planned beside it.
+    const d = DAYS[0] as IsoDate;
+    const locked = item("x1", d, "Lunch", { kind: "food", foodId: "pasta", quantity: qty(123) }, true);
+    const r = run(baseInput({ existing: [locked], mode: "replace", days: [d] }));
+    expect(r.items).toContain(locked);
+    expect(r.report.removed).toEqual([]);
+  });
+
   it("fill leaves a meal that has something; replace keeps what was eaten and plans around it", () => {
     const d = DAYS[0] as IsoDate;
     const had = item("x1", d, "dinner", { kind: "food", foodId: "chicken", quantity: qty(150) });

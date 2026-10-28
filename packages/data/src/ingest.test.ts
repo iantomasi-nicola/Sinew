@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { putRecord } from "./context";
 import { compareHlc } from "./hlc";
 import { ingestRemote, recoverQuarantined } from "./ingest";
@@ -103,5 +104,39 @@ describe("recoverQuarantined", () => {
     expect(await recoverQuarantined(ctx, uuid(77))).toEqual({ ok: false, error: { code: "not-found" } });
     await store.quarantine([{ id: uuid(41), source: "backup", code: "checksum-mismatch", reason: "x", payload: "{}", quarantinedAt: 1 }]);
     expect(await recoverQuarantined(ctx, uuid(41))).toMatchObject({ ok: false, error: { code: "not-recoverable" } });
+  });
+});
+
+describe("ingestRemote never throws on a hostile row (audit A1)", () => {
+  const deep = (levels: number): unknown => {
+    let value: unknown = 1;
+    for (let i = 0; i < levels; i++) value = { a: value };
+    return value;
+  };
+
+  it("quarantines a row nested 5000 levels deep, applies the others and advances the cursor", async () => {
+    const store = createMemoryStore();
+    const ctx = makeContext(store);
+    const hostile = { ...record(2, 100), data: deep(5000) };
+    const summary = await ingestRemote(ctx, [record(1, 100), hostile, record(3, 100)], 7);
+    expect(summary).toEqual({ ok: true, value: { applied: 2, ignored: 0, quarantined: 1 } });
+    expect(await store.cursor()).toBe(7);
+    const [entry] = await store.listQuarantine();
+    expect(entry).toMatchObject({ source: "remote", code: "invalid-record" });
+    expect(entry?.reason).toMatch(/^rows\[1\]: data: nested deeper than 64/);
+    // Too deep to store as an object: the payload is kept whole as its JSON text.
+    expect(typeof entry?.payload === "string" && entry.payload.startsWith('{"collection":"weights","data":{"a":{"a":')).toBe(true);
+  });
+
+  it("turns any exception thrown while checking a row into a quarantine entry", async () => {
+    const store = createMemoryStore();
+    const throwing = z.unknown().transform(() => {
+      throw new Error("schema exploded");
+    });
+    const ctx = makeContext(store, { schemas: { notes: throwing } });
+    const summary = await ingestRemote(ctx, [record(1, 100), record(2, 100, { collection: "notes" })], 3);
+    expect(summary).toEqual({ ok: true, value: { applied: 1, ignored: 0, quarantined: 1 } });
+    expect(await store.cursor()).toBe(3);
+    expect((await store.listQuarantine())[0]?.reason).toBe("rows[1]: validation failed: schema exploded");
   });
 });

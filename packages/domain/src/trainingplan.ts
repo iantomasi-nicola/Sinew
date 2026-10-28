@@ -1,4 +1,4 @@
-import { addDays, isIsoDate, toDayNumber, type IsoDate } from "./calendar";
+import { addDays, isIsoDate, isMonday, type IsoDate } from "./calendar";
 import { err, ok, type Result } from "./result";
 
 /**
@@ -308,9 +308,6 @@ export function removeWorkout(
   return ok(Object.freeze({ plan: Object.freeze(plan.filter((_, i) => i !== index)), pendingDeletion }));
 }
 
-function isMonday(day: IsoDate): boolean {
-  return (((toDayNumber(day) + 3) % 7) + 7) % 7 === 0;
-}
 
 function byTime(a: PlannedWorkout, b: PlannedWorkout): number {
   if (a.day !== b.day) return a.day < b.day ? -1 : 1;

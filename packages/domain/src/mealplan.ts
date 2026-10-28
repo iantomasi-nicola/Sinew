@@ -1,4 +1,4 @@
-import { addDays, isIsoDate, toDayNumber, type IsoDate } from "./calendar";
+import { addDays, isIsoDate, isMonday, toDayNumber, type IsoDate } from "./calendar";
 import { conversionFor, nutrientsOf, type Food } from "./food";
 import { costOf, scaleMoney, sumCosts, type Cost, type Currency, type Price } from "./money";
 import { NUTRIENT_KEYS, scaleNutrients, sumNutrients, type NutrientAmounts, type NutrientKey, type NutrientTotals } from "./nutrition";
@@ -177,7 +177,7 @@ export function planItemCost(
     return err("out-of-range");
   }
   if (whole.value.cost === null) return ok({ cost: null, missingPrice: whole.value.missingPrice });
-  const money = scaleMoney(whole.value.cost.money, ref.servings / recipe.servings);
+  const money = scaleMoney(whole.value.cost.money, ref.servings, recipe.servings);
   if (!money.ok) return err("out-of-range");
   return ok({ cost: { money: money.value, estimated: whole.value.cost.estimated }, missingPrice: whole.value.missingPrice });
 }
@@ -278,20 +278,6 @@ export function dayTotals(
 ): Result<DayTotals, PlanError> {
   const totals = totalsOf(items.filter((i) => i.day === day), foods, recipes, prices);
   return totals.ok ? ok({ ...totals.value, day }) : totals;
-}
-
-/** Days since the Monday of the week of `day`: 0 on Mondays. 1970-01-01 (day number 0) was a Thursday. */
-function weekdayIndex(day: IsoDate): number {
-  return (((toDayNumber(day) + 3) % 7) + 7) % 7;
-}
-
-export function isMonday(day: IsoDate): boolean {
-  return weekdayIndex(day) === 0;
-}
-
-/** The Monday that starts the week of `day` (the day itself on a Monday). */
-export function mondayOf(day: IsoDate): IsoDate {
-  return addDays(day, -weekdayIndex(day));
 }
 
 export function weekTotals(

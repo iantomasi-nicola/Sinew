@@ -42,6 +42,7 @@ import {
 } from "./legacy-plan";
 import { RESULT_LISTS } from "./legacy-train";
 import { dayOf, entriesOf, field, isObj, listOf, numberOf, readLegacyState, sub, type LegacyFileError, type LegacyState } from "./legacy-read";
+import { pathKey } from "./legacy-ids";
 
 export interface LegacyImportOptions {
   /** Day of the opening stock; by default the export day of the file. */
@@ -107,7 +108,7 @@ export function planLegacyImport(rawBackup: unknown, options: LegacyImportOption
     { body: part("body"), logm: part("logm"), train: part("train"), settings: part("settings"), shop: part("shop"), photos: part("photos") },
     { unknownWeightSource: options.unknownWeightSource ?? "quarantine" },
   );
-  for (const [key, value] of s.unknown) b.quarantined(String(key).slice(0, 80), "a part this importer does not know", value);
+  for (const [key, value] of s.unknown) b.quarantined(pathKey(key, 80), "a part this importer does not know", value);
 
   const records = [...b.records].sort((x, y) => (x.collection === y.collection ? (x.id < y.id ? -1 : 1) : x.collection < y.collection ? -1 : 1));
   const counts = Object.fromEntries(LEGACY_TARGET_COLLECTIONS.map((c) => [c, b.count(c)])) as Record<LegacyTargetCollection, number>;
@@ -142,7 +143,7 @@ function compareParity(s: LegacyState, b: LegacyPlanBuilder, referenceFoods: unk
 
   // Foods and recipes: every visible one is a record or is in quarantine.
   for (const [partName, collection] of [["foods", "foods"], ["recipes", "recipes"]] as const) {
-    const visible = entriesOf(s.parts.get(partName)).filter(([, v]) => !(isObj(v) && field(v, "hidden") === true)).map(([k]) => `${partName}/${String(k).slice(0, 80)}`);
+    const visible = entriesOf(s.parts.get(partName)).filter(([, v]) => !(isObj(v) && field(v, "hidden") === true)).map(([k]) => `${partName}/${pathKey(k, 80)}`);
     const made = new Set(imported(collection).map((r) => r.legacyPath));
     const accounted = visible.filter((p) => made.has(p) || quarantined.has(p)).length;
     parity.push(check(`${partName}: visible in the old Engine = imported + quarantined`, visible.length, accounted, "some rows are neither imported nor in quarantine"));
@@ -187,7 +188,7 @@ function compareParity(s: LegacyState, b: LegacyPlanBuilder, referenceFoods: unk
     if (dayOf(d) === null) continue;
     for (const [k, v] of entriesOf(row)) {
       const cm = numberOf(v);
-      if (LEGACY_MEASURE_SITES.has(k) && cm !== null && cm > 0) shown.push(`body/m/${String(d).slice(0, 40)}#${String(k).slice(0, 40)}`);
+      if (LEGACY_MEASURE_SITES.has(k) && cm !== null && cm > 0) shown.push(`body/m/${pathKey(d, 40)}#${pathKey(k, 40)}`);
     }
   }
   const measured = new Set(imported("body_measurements").map((r) => r.legacyPath));

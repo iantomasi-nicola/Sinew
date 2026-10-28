@@ -61,3 +61,17 @@ export function addDays(day: IsoDate, days: number): IsoDate {
 export function daysBetween(from: IsoDate, to: IsoDate): number {
   return toDayNumber(to) - toDayNumber(from);
 }
+
+/** Days since the Monday of the week of `day`: 0 on Mondays, 6 on Sundays. 1970-01-01 (day number 0) was a Thursday. */
+export function weekdayIndex(day: IsoDate): number {
+  return (((toDayNumber(day) + 3) % 7) + 7) % 7;
+}
+
+export function isMonday(day: IsoDate): boolean {
+  return weekdayIndex(day) === 0;
+}
+
+/** The Monday that starts the week of `day` (the day itself on a Monday). */
+export function mondayOf(day: IsoDate): IsoDate {
+  return addDays(day, -weekdayIndex(day));
+}

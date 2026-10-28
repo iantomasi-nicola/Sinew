@@ -9,7 +9,12 @@ import { err, ok, type Result } from "./result";
  */
 export type MovementKind = "purchase" | "consumption" | "correction-add" | "correction-remove" | "waste";
 
-type MovementBase = Readonly<{ id: string; foodId: string; day: IsoDate }>;
+/**
+ * `recordedAt`: when the movement was recorded (epoch ms, a non-negative integer), supplied by the caller and
+ * never read from a clock by the domain. It orders movements inside one day (see `compareMovements`); movements
+ * recorded before the field existed simply lack it.
+ */
+type MovementBase = Readonly<{ id: string; foodId: string; day: IsoDate; recordedAt?: number }>;
 
 export type StockMovement =
   | (MovementBase & Readonly<{ kind: MovementKind; quantity: Quantity; paid?: Money }>)
@@ -73,6 +78,25 @@ function checkLedger(movements: readonly StockMovement[], tolerateRepeatedUndo: 
   return ok(true);
 }
 
+/**
+ * Two amounts closer than this, relative to the larger, are the same amount (audit B1): floating point leaves
+ * residues such as 0.1 + 0.2 − 0.3 = 5.6·10⁻¹⁷ that are no food at all. One part in a billion is far below what
+ * any kitchen scale or label states, and far above the double rounding error (~10⁻¹⁶).
+ */
+export const SAME_AMOUNT_TOLERANCE = 1e-9;
+
+/**
+ * Take `need` from `have`: how much is taken and how much is left. When the two are the same amount within
+ * `SAME_AMOUNT_TOLERANCE`, everything is taken and nothing is left or missing, so no phantom residue or shortfall
+ * appears. Shared by the stock (`stockLevel`) and the projection (`projectFood`).
+ */
+export function takeAmount(have: number, need: number): Readonly<{ taken: number; left: number }> {
+  const larger = have > need ? have : need;
+  const gap = have > need ? have - need : need - have;
+  if (gap <= SAME_AMOUNT_TOLERANCE * larger) return { taken: need, left: 0 };
+  return need < have ? { taken: need, left: have - need } : { taken: have, left: 0 };
+}
+
 /** A movement that is not an undo. */
 export type PlainMovement = Exclude<StockMovement, { kind: "reversal" }>;
 
@@ -91,8 +115,28 @@ export function activeMovements(movements: readonly StockMovement[]): Result<rea
   return ok(standing);
 }
 
-/** A movement of one food with its place in the input: ties on the same day keep input order. */
-type Entry = Readonly<{ m: PlainMovement; index: number }>;
+const isAddition = (m: PlainMovement): boolean => m.kind === "purchase" || m.kind === "correction-add";
+
+/**
+ * The order in which movements are applied (audit M5): a total order that never depends on the input order.
+ *  1. by day;
+ *  2. inside a day, by `recordedAt`; a movement without it (recorded before the field existed) comes before
+ *     every movement that has it;
+ *  3. at equal `recordedAt` (or both without it), additions (purchase, correction-add) before removals, so a
+ *     purchase and a meal of the same day never report food eaten before it was bought;
+ *  4. then by id (ids are unique in a ledger).
+ * So the last count of the day wins when the caller records `recordedAt`, and old data keeps a fixed order.
+ */
+function compareMovements(a: PlainMovement, b: PlainMovement): number {
+  if (a.day !== b.day) return a.day < b.day ? -1 : 1;
+  if (a.recordedAt !== b.recordedAt) {
+    if (a.recordedAt === undefined) return -1;
+    if (b.recordedAt === undefined) return 1;
+    return a.recordedAt - b.recordedAt;
+  }
+  if (isAddition(a) !== isAddition(b)) return isAddition(a) ? -1 : 1;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
 
 /** Day of the earliest undo of each movement. A repeated undo (data merged from several devices) is tolerated. */
 function reversalDays(movements: readonly StockMovement[]): Map<string, IsoDate> {
@@ -105,31 +149,31 @@ function reversalDays(movements: readonly StockMovement[]): Map<string, IsoDate>
   return reversedFrom;
 }
 
-/** The fold over the movements of one food, already picked from the ledger (`entries` in input order). */
+/** The fold over the movements of one food, already picked from the ledger (in any order: `compareMovements` sorts). */
 function foldStock(
-  entries: readonly Entry[],
+  entries: readonly PlainMovement[],
   reversedFrom: ReadonlyMap<string, IsoDate>,
   spec: FoodStockSpec,
   asOf: IsoDate | undefined,
 ): Result<StockLevel, LedgerError | QuantityError> {
   const effective = entries
-    .filter(({ m }) => asOf === undefined || m.day <= asOf)
-    .filter(({ m }) => {
+    .filter((m) => asOf === undefined || m.day <= asOf)
+    .filter((m) => {
       const undone = reversedFrom.get(m.id);
       return undone === undefined || (asOf !== undefined && undone > asOf);
     })
-    .sort((a, b) => (a.m.day < b.m.day ? -1 : a.m.day > b.m.day ? 1 : a.index - b.index));
+    .sort(compareMovements);
 
   let available = 0;
   let unaccounted = 0;
-  for (const { m } of effective) {
+  for (const m of effective) {
     const q = convertForSpec(m.quantity, spec);
     if (!q.ok) return q;
-    if (m.kind === "purchase" || m.kind === "correction-add") {
+    if (isAddition(m)) {
       available += q.value.amount;
     } else {
-      const taken = q.value.amount < available ? q.value.amount : available;
-      available -= taken;
+      const { taken, left } = takeAmount(available, q.value.amount);
+      available = left;
       unaccounted += q.value.amount - taken;
     }
   }
@@ -150,10 +194,8 @@ export function stockLevel(
   // repeated undo is tolerated here and the earliest one counts.
   const valid = checkLedger(movements, true);
   if (!valid.ok) return valid;
-  const entries: Entry[] = [];
-  movements.forEach((m, index) => {
-    if (m.kind !== "reversal" && m.foodId === spec.foodId) entries.push({ m, index });
-  });
+  const entries: PlainMovement[] = [];
+  for (const m of movements) if (m.kind !== "reversal" && m.foodId === spec.foodId) entries.push(m);
   return foldStock(entries, reversalDays(movements), spec, asOf);
 }
 
@@ -163,19 +205,19 @@ export function stockLevel(
  */
 export type LedgerIndex = Readonly<{
   reversedFrom: ReadonlyMap<string, IsoDate>;
-  byFood: ReadonlyMap<string, readonly Entry[]>;
+  byFood: ReadonlyMap<string, readonly PlainMovement[]>;
 }>;
 
 export function indexLedger(movements: readonly StockMovement[]): Result<LedgerIndex, LedgerError> {
   const valid = checkLedger(movements, true);
   if (!valid.ok) return valid;
-  const byFood = new Map<string, Entry[]>();
-  movements.forEach((m, index) => {
-    if (m.kind === "reversal") return;
+  const byFood = new Map<string, PlainMovement[]>();
+  for (const m of movements) {
+    if (m.kind === "reversal") continue;
     const list = byFood.get(m.foodId);
-    if (list === undefined) byFood.set(m.foodId, [{ m, index }]);
-    else list.push({ m, index });
-  });
+    if (list === undefined) byFood.set(m.foodId, [m]);
+    else list.push(m);
+  }
   return ok({ reversedFrom: reversalDays(movements), byFood });
 }
 

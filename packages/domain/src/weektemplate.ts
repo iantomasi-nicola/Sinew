@@ -1,5 +1,5 @@
-import { addDays, toDayNumber, type IsoDate } from "./calendar";
-import { blank, copiesOf, createPlanRef, isMonday, type PlanError, type PlanItem, type PlanRef } from "./mealplan";
+import { addDays, isMonday, toDayNumber, type IsoDate } from "./calendar";
+import { blank, copiesOf, createPlanRef, type PlanError, type PlanItem, type PlanRef } from "./mealplan";
 import { err, ok, type Result } from "./result";
 
 /**

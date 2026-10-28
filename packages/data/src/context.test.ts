@@ -92,6 +92,20 @@ describe("local writes", () => {
     expect(await putRecords(ctx, [])).toEqual({ ok: true, value: [] });
   });
 
+  it("putRecords writes nothing when one record is stale (audit, suspect 1: confirmed)", async () => {
+    const store = createMemoryStore();
+    const ctx = makeContext(store);
+    // A row stamped ahead of this device's clock (another device a few minutes ahead, or a clock moved back): a
+    // write stamped now loses to it.
+    const ahead = record(21, NOW + 60_000);
+    await store.write([ahead]);
+    const result = await putRecords(ctx, [{ key: { collection: "weights", id: uuid(20) }, data: { kg: 70 } }, { key: { collection: "weights", id: uuid(21) }, data: { kg: 71 } }]);
+    expect(result).toEqual({ ok: false, error: { code: "stale" } });
+    // One operation: the first record (a meal log entry, say) is not written without the second (its stock movement).
+    expect(await store.get({ collection: "weights", id: uuid(20) })).toBeUndefined();
+    expect(await store.get({ collection: "weights", id: uuid(21) })).toEqual(ahead);
+  });
+
   it("deletes with a newer tombstone that reaches the outbox, and hides it from lists", async () => {
     const store = createMemoryStore();
     const ctx = makeContext(store);

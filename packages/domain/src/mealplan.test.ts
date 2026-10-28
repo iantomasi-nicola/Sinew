@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { isIsoDate, type IsoDate } from "./calendar";
+import { isIsoDate, isMonday, type IsoDate } from "./calendar";
 import { createFood, type Food } from "./food";
 import { consumptionMovement } from "./ledger";
 import {
@@ -23,7 +23,7 @@ import {
   type PlanItem,
   type PlanRef,
 } from "./mealplan";
-import { createPlanRef, isMonday } from "./mealplan";
+import { createPlanRef } from "./mealplan";
 import { createMoney, createPrice, type Price } from "./money";
 import { projectFood, shoppingNeeds } from "./projection";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
@@ -91,6 +91,14 @@ describe("createPlanItem", () => {
   });
   it("accepts fractional servings", () => {
     expect(createPlanItem({ id: "a", day: d1, slot: "lunch", ref: { kind: "recipe", recipeId: "pilaf", servings: 0.5 } }).ok).toBe(true);
+  });
+});
+
+describe("recipe share cost is rounded once, on the exact fraction (audit M1)", () => {
+  it("7 of 10 servings of a 0.45 EUR recipe cost 31.5 cents: 32", () => {
+    const soup = value(createRecipe({ id: "soup", name: "Soup", servings: 10, ingredients: [{ foodId: "rice", quantity: qty(225) }] }));
+    const item = value(createPlanItem({ id: "s", day: d1, slot: "lunch", ref: { kind: "recipe", recipeId: "soup", servings: 7 } }));
+    expect(value(planItemCost(item, foods, new Map([[soup.id, soup]]), prices)).cost?.money.minor).toBe(32);
   });
 });
 

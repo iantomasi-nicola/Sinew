@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { foodFromData, planItemFromData, recipeFromData } from "./domain-records";
 import { canonicalJson } from "./json";
-import { LEGACY_NAMESPACE, legacyRecordId, sha1, uuidV5 } from "./legacy-ids";
+import { LEGACY_NAMESPACE, legacyRecordId, pathKey, sha1, uuidV5 } from "./legacy-ids";
 import { planLegacyImport, type LegacyImportPlan } from "./legacy-import";
 import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
 import type { LegacyRecord } from "./legacy-plan";
@@ -685,5 +685,51 @@ describe("planLegacyImport: daily wellness", () => {
   it("importing twice gives the same ids", () => {
     const again = plan();
     expect(again.records.filter((r) => r.collection === "daily_wellness").map((r) => r.id)).toEqual(p.records.filter((r) => r.collection === "daily_wellness").map((r) => r.id));
+  });
+});
+
+describe("long legacy keys never collide (audit suspect 5: confirmed)", () => {
+  /** The first object in the backup that holds a `planned` list (a day of the training log). */
+  const dayWithPlanned = (node: unknown): Record<string, unknown> | undefined => {
+    const pending: unknown[] = [node];
+    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+      if (next === null || typeof next !== "object") continue;
+      if (!Array.isArray(next) && Array.isArray((next as Record<string, unknown>)["planned"])) return next as Record<string, unknown>;
+      pending.push(...Object.values(next));
+    }
+    return undefined;
+  };
+
+  it("pathKey keeps a key that fits and bounds a longer one without collisions", () => {
+    expect(pathKey("t-rice", 80)).toBe("t-rice");
+    expect(pathKey("x".repeat(80), 80)).toBe("x".repeat(80));
+    const a = pathKey(`${"x".repeat(90)}A`, 80);
+    const b = pathKey(`${"x".repeat(90)}B`, 80);
+    expect(a).toHaveLength(80);
+    expect(a).not.toBe(b);
+    expect(pathKey(`${"x".repeat(90)}A`, 80)).toBe(a); // deterministic: the same key, the same path, on every import
+  });
+
+  it("two unknown body keys sharing their first 80 characters keep two quarantine paths", () => {
+    const backup = legacyBackup();
+    const prefix = "x".repeat(85);
+    (backup["body"] as Record<string, unknown>)[`${prefix}A`] = { kept: "A" };
+    (backup["body"] as Record<string, unknown>)[`${prefix}B`] = { kept: "B" };
+    const paths = plan(backup).quarantine.filter((q) => q.path.startsWith(`body/${prefix.slice(0, 10)}`)).map((q) => q.path);
+    expect(paths).toHaveLength(2);
+    expect(new Set(paths).size).toBe(2);
+  });
+
+  it("two planned sessions whose ids share their first 300 characters stay two sessions", () => {
+    const backup = legacyBackup();
+    const day = dayWithPlanned(backup);
+    if (day === undefined) throw new Error("the fixture has a day with planned sessions");
+    const id = "s".repeat(320);
+    day["planned"] = [{ id: `${id}1`, sport: "Run", note: "Long A", min: 30 }, { id: `${id}2`, sport: "Run", note: "Long B", min: 40 }];
+    const titles = plan(backup)
+      .records.filter((r) => r.collection === "planned_workouts")
+      .map((r) => (r.data as { title?: unknown }).title)
+      .filter((t) => t === "Long A" || t === "Long B");
+    expect(titles.sort()).toEqual(["Long A", "Long B"]);
   });
 });

@@ -1,4 +1,4 @@
-import { addDays, daysBetween, isIsoDate, toDayNumber, type IsoDate } from "./calendar";
+import { addDays, daysBetween, isIsoDate, isMonday, type IsoDate } from "./calendar";
 import { err, ok, type Result } from "./result";
 
 /**
@@ -170,9 +170,6 @@ export type SportVolume = Readonly<{
 
 export type WeekVolume = Readonly<{ monday: IsoDate; sports: readonly SportVolume[] }>;
 
-function isMonday(day: IsoDate): boolean {
-  return (((toDayNumber(day) + 3) % 7) + 7) % 7 === 0;
-}
 
 function volumeOf(activities: readonly Activity[], monday: IsoDate, sport: string | undefined): readonly SportVolume[] {
   const end = addDays(monday, 6);
