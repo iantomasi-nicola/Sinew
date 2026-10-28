@@ -1,119 +1,347 @@
 @layer components {
+  /*
+   * Phone: glass top bar, content, and a floating glass capsule with the five destinations at the bottom.
+   * Tablet: a glass rail on the left (icon and label). Desktop: a glass sidebar with the pages of the open destination.
+   * Breakpoints are checked against @sinew/tokens in a test.
+   */
   .shell {
-    display: grid;
-    min-height: 100dvh;
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr auto;
-    grid-template-areas: "main" "nav";
+    --layout-bottom-inset: calc(var(--layout-navbar) + var(--space-3) + env(safe-area-inset-bottom));
+    min-block-size: 100dvh;
   }
+
+  /* ---------- top bar: transparent over the page at rest, glass once content scrolls under it ---------- */
+  .top {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--layout-topbar);
+    padding: env(safe-area-inset-top) var(--space-2) 0 var(--space-4);
+    background: var(--color-glass-header);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+  }
+  .brand,
+  .navBrand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--touch-target);
+    color: var(--color-on-surface);
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-tight);
+    text-decoration: none;
+  }
+  .mark {
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--space-6);
+    block-size: var(--space-6);
+    border-radius: var(--radius-s);
+    background: var(--color-on-surface);
+    color: var(--color-surface-container-lowest);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: 0;
+  }
+  .navBrand {
+    display: none;
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-inline-start: auto;
+  }
+  .search {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-inline-size: var(--touch-target);
+    min-block-size: var(--touch-target);
+    border-radius: var(--radius-m);
+    color: var(--color-on-surface-variant);
+    text-decoration: none;
+  }
+  .search:hover {
+    background: var(--color-fill);
+    color: var(--color-on-surface);
+  }
+  .kbd {
+    display: none;
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-xs);
+    background: var(--color-fill);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+  }
+
+  /* ---------- content ---------- */
   .main {
-    grid-area: main;
-    min-width: 0;
-    padding: var(--space-6) var(--space-4);
+    min-inline-size: 0;
+    padding: var(--space-2) var(--space-4) calc(var(--layout-bottom-inset) + var(--space-8));
+    outline: none;
   }
   .content {
     display: grid;
-    gap: var(--space-6);
-    max-width: 46rem;
+    gap: var(--space-5);
+    max-inline-size: var(--layout-content);
     margin: 0 auto;
   }
-  /* The «data safe» indicator sits at the same corner of every screen. */
-  .status {
+
+  /* Pages of the open destination, as tabs on top (phone and tablet). The active one is marked by weight and a bar. */
+  .tabs {
     display: flex;
-    justify-content: flex-end;
-    min-height: var(--touch-target);
-    margin-bottom: calc(var(--space-4) * -1);
-  }
-  .nav {
-    grid-area: nav;
-    position: sticky;
-    bottom: 0;
-    z-index: var(--z-sticky);
-    background: var(--color-surface-container);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .list {
-    display: flex;
-    justify-content: space-around;
-    margin: 0;
-    padding: var(--space-2) 0;
-    list-style: none;
-  }
-  .link {
-    display: grid;
-    justify-items: center;
     gap: var(--space-1);
-    min-width: var(--touch-target);
-    min-height: var(--touch-target);
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-l);
+    margin-inline: calc(var(--space-2) * -1);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--touch-target);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-m);
     color: var(--color-on-surface-variant);
     font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
     text-decoration: none;
   }
-  .link[aria-current="page"] {
-    background: var(--color-secondary-container);
-    color: var(--color-on-secondary-container);
+  .tab:hover {
+    color: var(--color-on-surface);
   }
+  .tab[aria-current="page"] {
+    color: var(--color-on-surface);
+    font-weight: var(--font-weight-strong);
+  }
+  .tab[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--space-3);
+    inset-block-end: var(--space-1);
+    block-size: 0.125rem;
+    border-radius: var(--radius-xs);
+    background: var(--color-primary);
+  }
+
+  /* ---------- navigation: a floating glass capsule on the phone ---------- */
+  .nav {
+    position: fixed;
+    inset-inline: var(--space-3);
+    inset-block-end: calc(var(--space-3) + env(safe-area-inset-bottom));
+    z-index: var(--z-sticky);
+    border-radius: var(--radius-xl);
+    background: var(--color-glass-bar);
+    box-shadow: var(--elevation-float);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+  }
+  .list {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    min-block-size: var(--layout-navbar);
+    margin: 0;
+    padding: var(--space-1);
+    list-style: none;
+  }
+  .entry {
+    display: grid;
+  }
+  .destination {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.125rem;
+    min-block-size: var(--touch-target);
+    padding: var(--space-1) 0;
+    border-radius: var(--radius-l);
+    color: var(--color-on-surface-variant);
+    text-decoration: none;
+  }
+  .indicator {
+    display: grid;
+    place-items: center;
+    inline-size: var(--space-12);
+    block-size: var(--space-8);
+    border-radius: var(--radius-m);
+    transition: background-color var(--motion-fast) var(--easing-standard);
+  }
+  .label {
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: 0.01em;
+  }
+  .destination:hover {
+    color: var(--color-on-surface);
+  }
+  .destination[aria-current="page"] {
+    color: var(--color-on-surface);
+  }
+  .destination[aria-current="page"] .indicator {
+    background: var(--color-accent-fill);
+    color: var(--color-primary);
+  }
+  /* The pages under the open destination are a desktop affordance: on smaller screens the tabs do this job. */
+  .pages {
+    display: none;
+  }
+
   .skip {
     position: absolute;
-    left: var(--space-2);
-    top: -4rem;
+    inset-inline-start: var(--space-2);
+    inset-block-start: calc(var(--space-16) * -1);
     z-index: var(--z-toast);
     padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-s);
+    border-radius: var(--radius-m);
     background: var(--color-primary);
     color: var(--color-on-primary);
   }
   .skip:focus {
-    top: var(--space-2);
+    inset-block-start: var(--space-2);
   }
 
-  /* Tablet: the bar moves to the side. Breakpoints are checked against @sinew/tokens in a test. */
+  /* ---------- tablet: a glass rail on the left ---------- */
   @media (min-width: 600px) {
     .shell {
-      grid-template-columns: 6.25rem 1fr;
-      grid-template-rows: 1fr;
-      grid-template-areas: "nav main";
+      --layout-bottom-inset: 0rem;
+      display: grid;
+      grid-template-columns: calc(var(--layout-rail) + var(--space-3)) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "nav top" "nav main";
+    }
+    .top {
+      grid-area: top;
+      padding-inline: var(--space-6) var(--space-4);
+    }
+    .brand {
+      display: none;
     }
     .main {
-      padding: var(--space-8);
+      grid-area: main;
+      padding: var(--space-2) var(--space-6) var(--space-12);
     }
     .nav {
+      grid-area: nav;
       position: sticky;
-      top: 0;
-      bottom: auto;
-      height: 100dvh;
-      padding: var(--space-6) 0 0;
-    }
-    .list {
+      inset: var(--space-3) auto auto;
+      align-self: start;
+      margin: var(--space-3) 0 0 var(--space-3);
+      display: flex;
       flex-direction: column;
       align-items: center;
       gap: var(--space-4);
-      padding: 0;
+      block-size: calc(100dvh - var(--space-6));
+      padding: var(--space-4) 0;
+    }
+    .navBrand {
+      display: inline-flex;
+    }
+    .wordmark {
+      display: none;
+    }
+    .list {
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+      align-content: start;
+      gap: var(--space-2);
+      inline-size: 100%;
+      padding: 0 var(--space-2);
+    }
+    .destination {
+      padding: var(--space-2) 0;
     }
   }
 
-  /* Desktop: wider rail with labels beside the icons, and a wider reading column. */
+  /* ---------- desktop: a glass sidebar with labels and the pages of the open destination ---------- */
   @media (min-width: 1100px) {
     .shell {
-      grid-template-columns: 15rem 1fr;
+      grid-template-columns: calc(var(--layout-sidebar) + var(--space-3)) minmax(0, 1fr);
     }
     .nav {
-      padding: var(--space-8) var(--space-4) 0;
+      align-items: stretch;
+      padding: var(--space-5) var(--space-3);
+    }
+    .navBrand {
+      padding-inline: var(--space-3);
+    }
+    .wordmark {
+      display: inline;
     }
     .list {
-      align-items: stretch;
+      gap: var(--space-1);
+      padding: 0;
     }
-    .link {
+    .entry {
+      gap: var(--space-1);
+    }
+    .destination {
       grid-auto-flow: column;
       justify-content: start;
-      gap: var(--space-3);
-      font-size: var(--font-size-body);
-      padding: var(--space-2) var(--space-4);
+      align-items: center;
+      gap: var(--space-2);
+      padding: 0 var(--space-2) 0 0;
+      border-radius: var(--radius-m);
+    }
+    .indicator {
+      inline-size: var(--space-10);
+      block-size: var(--space-10);
+    }
+    .destination[aria-current="page"] {
+      background: var(--color-fill);
+    }
+    .destination[aria-current="page"] .indicator {
+      background: transparent;
+    }
+    .label {
+      font-size: var(--font-size-label);
+      font-weight: var(--font-weight-medium);
+      letter-spacing: 0;
+    }
+    .pages {
+      display: grid;
+      gap: 0.125rem;
+      margin: 0;
+      padding: 0 0 var(--space-2) var(--space-12);
+      list-style: none;
+    }
+    .page {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--touch-target);
+      padding: 0 var(--space-2);
+      border-radius: var(--radius-s);
+      color: var(--color-on-surface-variant);
+      font-size: var(--font-size-label);
+      text-decoration: none;
+    }
+    .page:hover {
+      color: var(--color-on-surface);
+    }
+    .page[aria-current="page"] {
+      color: var(--color-primary);
+      font-weight: var(--font-weight-strong);
+    }
+    .tabs {
+      display: none;
+    }
+    .kbd {
+      display: inline;
+    }
+    .search {
+      padding-inline: var(--space-3);
     }
     .content {
-      max-width: 60rem;
+      max-inline-size: var(--layout-wide);
     }
   }
 }

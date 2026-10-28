@@ -5,7 +5,7 @@ import styles from "./UpdateButton.module.css";
 import type { UpdateStore } from "./update-store";
 
 /** Drawn here, not in the shared icon set, so the initial bundle does not carry it. */
-const REFRESH = "M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z";
+const REFRESH = "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4";
 
 /** A refresh button. It checks for a new version; when one is waiting it expands to "Update" in the accent colour. */
 export function UpdateButton({ store }: { readonly store: UpdateStore }) {
@@ -22,7 +22,7 @@ export function UpdateButton({ store }: { readonly store: UpdateStore }) {
       onClick={() => void (ready ? store.apply() : store.check())}
     >
       <span className={state === "checking" ? styles["spin"] : undefined}>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
           <path d={REFRESH} />
         </svg>
       </span>

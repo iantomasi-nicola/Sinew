@@ -1,38 +1,43 @@
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useT } from "../i18n/LocaleProvider";
-import type { MessageKey } from "../i18n/messages";
-import { Icon, type IconName } from "../icons/Icon";
+import { Icon } from "../icons/Icon";
 import styles from "./AppShell.module.css";
+import { DESTINATIONS, destinationOf, isUnder, type Destination } from "./destinations";
 
-interface NavItem {
-  readonly to: string;
-  readonly label: MessageKey;
-  readonly icon: IconName;
+/** A chunk that cannot be fetched (the network dropped in that moment) leaves its slot empty instead of an error screen. */
+const optional = (load: () => Promise<{ default: ComponentType }>) => lazy(() => load().catch((): { default: ComponentType } => ({ default: () => null })));
+
+/** The «data safe» indicator and the update button load right after the first paint, in the space the bar keeps for them. */
+const SyncIndicator = optional(() => import("./SyncIndicator").then((m) => ({ default: m.SyncIndicator })));
+const UpdateControl = optional(() => import("../pwa/UpdateControl"));
+
+function Mark() {
+  return (
+    <span className={styles["mark"]} aria-hidden="true">
+      S
+    </span>
+  );
 }
 
-/**
- * The «data safe» indicator loads right after the first paint, in the space the shell already keeps for it. If its chunk
- * cannot be fetched (the network dropped in that moment) the shell goes on without it instead of showing an error screen.
- */
-const SyncIndicator = lazy(() =>
-  import("./SyncIndicator").then(
-    (m) => ({ default: m.SyncIndicator }),
-    (): { default: ComponentType } => ({ default: () => null }),
-  ),
-);
-
-export const NAV_ITEMS: readonly NavItem[] = [
-  { to: "/", label: "nav.today", icon: "today" },
-  { to: "/style", label: "nav.styleGuide", icon: "style" },
-  { to: "/go", label: "nav.search", icon: "search" },
-  { to: "/settings", label: "nav.settings", icon: "settings" },
-];
+function DestinationLink({ destination, current }: { readonly destination: Destination; readonly current: boolean }) {
+  const t = useT();
+  return (
+    <Link to={destination.to} className={styles["destination"] ?? ""} aria-current={current ? "page" : undefined}>
+      <span className={styles["indicator"]}>
+        <Icon name={destination.icon} />
+      </span>
+      <span className={styles["label"]}>{t(destination.label)}</span>
+    </Link>
+  );
+}
 
 export function AppShell() {
   const t = useT();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const active = destinationOf(pathname);
+  const tabs = active !== null && active.tabs ? active.pages : [];
 
   /** Ctrl/Cmd+K opens the search-and-go screen from anywhere. */
   useEffect(() => {
@@ -51,25 +56,64 @@ export function AppShell() {
       <a className={styles["skip"]} href="#main">
         {t("skip")}
       </a>
+      <header className={styles["top"]}>
+        <Link to="/" className={styles["brand"] ?? ""}>
+          <Mark />
+          <span>Sinew</span>
+        </Link>
+        <div className={styles["tools"]}>
+          <Suspense fallback={null}>
+            <SyncIndicator />
+          </Suspense>
+          <Suspense fallback={null}>
+            <UpdateControl />
+          </Suspense>
+          <Link to="/go" className={styles["search"] ?? ""} aria-label={t("nav.search")} title={`${t("nav.search")} (Ctrl K)`}>
+            <Icon name="search" />
+            <kbd className={styles["kbd"]} aria-hidden="true">
+              Ctrl K
+            </kbd>
+          </Link>
+        </div>
+      </header>
       <nav className={styles["nav"]} aria-label={t("nav.label")}>
+        <span className={styles["navBrand"]} aria-hidden="true">
+          <Mark />
+          <span className={styles["wordmark"]}>Sinew</span>
+        </span>
         <ul className={styles["list"]}>
-          {NAV_ITEMS.map((item) => (
-            <li key={item.to}>
-              <NavLink to={item.to} end={item.to === "/"} className={styles["link"] ?? ""}>
-                <Icon name={item.icon} />
-                <span>{t(item.label)}</span>
-              </NavLink>
-            </li>
-          ))}
+          {DESTINATIONS.map((destination) => {
+            const current = active?.id === destination.id;
+            return (
+              <li key={destination.id} className={styles["entry"]}>
+                <DestinationLink destination={destination} current={current} />
+                {current && destination.pages.length > 1 && (
+                  <ul className={styles["pages"]}>
+                    {destination.pages.map((page) => (
+                      <li key={page.to}>
+                        <Link to={page.to} className={styles["page"] ?? ""} aria-current={isUnder(pathname, page.to) ? "page" : undefined}>
+                          {t(page.label)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </nav>
       <main id="main" className={styles["main"]} tabIndex={-1}>
         <div className={styles["content"]}>
-          <div className={styles["status"]}>
-            <Suspense fallback={null}>
-              <SyncIndicator />
-            </Suspense>
-          </div>
+          {tabs.length > 1 && (
+            <nav className={styles["tabs"]} aria-label={t("nav.pages")}>
+              {tabs.map((page) => (
+                <Link key={page.to} to={page.to} className={styles["tab"] ?? ""} aria-current={isUnder(pathname, page.to) ? "page" : undefined}>
+                  {t(page.label)}
+                </Link>
+              ))}
+            </nav>
+          )}
           <Outlet />
         </div>
       </main>
