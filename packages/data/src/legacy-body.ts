@@ -1,0 +1,323 @@
+import { createGoal, createPlannedWorkout, createWeighIn, type GoalKind, type IsoDate, type PlannedWorkout, type WeighInSource } from "@sinew/domain";
+import { canonicalJson, toJson } from "./json";
+import { fingerprint } from "./legacy-ids";
+import { dayOf, entriesOf, field, isLegacyId, isObj, listOf, numberOf, textOf, type Obj } from "./legacy-read";
+import type { LegacyPlanBuilder } from "./legacy-plan";
+import { goalToData, plannedWorkoutToData, weighInToData } from "./training-records";
+
+/**
+ * Weigh-ins, the daily log, goals and the planned sessions of the old Engine, plus the parts that have
+ * no Sinew collection yet (quarantined) and those the user removed from the product (discarded).
+ */
+
+export interface BodyOptions {
+  /** A logged weight without `weightSrc` (older data): quarantined by default, since its origin is not known. */
+  readonly unknownWeightSource: "quarantine" | "manual";
+}
+
+/** Fields of a log day removed from the product by the user's decision (27/10, G3): energy battery and naps. */
+const DISCARDED_LOG_FIELDS: ReadonlyMap<string, string> = new Map([
+  ["nap", "energy battery and naps: removed by decision (G3, 27/10)"],
+  ["naps", "energy battery and naps: removed by decision (G3, 27/10)"],
+  ["napAt", "energy battery and naps: removed by decision (G3, 27/10)"],
+]);
+/** Fields of a log day read here. */
+const LOG_READ = new Set(["weight", "weightSrc", "estW", "bf", "bfSrc", "planned", "workouts", "wsess", "plannedDel"]);
+const PLANNED_FIELDS = new Set(["ext", "sport", "note", "name", "script", "min", "dirty", "pushNew"]);
+const GOAL_FIELDS = new Set(["id", "kind", "target", "startVal", "start", "due", "doneOn"]);
+
+/** Parts of the shop document: interface state (not data) and the receipt reader (removed by decision). */
+const SHOP_UI_STATE = new Set(["checked", "range", "mode", "cFrom", "cTo", "mig", "store"]);
+const SHOP_DISCARDED = new Set(["receipts", "rcMap", "rcTodo"]);
+
+interface WeightCandidate {
+  readonly path: string;
+  readonly kg: number;
+  readonly source: WeighInSource;
+  readonly bodyFat: number | null;
+  readonly payload: unknown;
+}
+
+export function importBody(
+  b: LegacyPlanBuilder,
+  parts: { readonly body: unknown; readonly logm: unknown; readonly train: unknown; readonly settings: unknown; readonly shop: unknown; readonly photos: unknown },
+  options: BodyOptions,
+): void {
+  const weights = new Map<IsoDate, WeightCandidate>();
+  const fromBody = new Map<IsoDate, { path: string; kg: number; payload: unknown }>();
+
+  // ---------------------------------------------------------------- body: weights typed at setup, measurements, photos
+  if (isObj(parts.body)) {
+    for (const [key, value] of entriesOf(parts.body)) {
+      if (key === "w") {
+        for (const [d, v] of entriesOf(value)) {
+          const path = `body/w/${String(d).slice(0, 40)}`;
+          const day = dayOf(d);
+          const kg = numberOf(v);
+          if (day === null || kg === null || !(kg > 0)) b.quarantined(path, day === null ? "the key is not a calendar day" : "not a weight greater than 0", v);
+          else fromBody.set(day, { path, kg, payload: v });
+        }
+      } else if (key === "m") {
+        for (const [d, v] of entriesOf(value)) b.quarantined(`body/m/${String(d).slice(0, 40)}`, "body measurements: no Sinew collection yet", v);
+      } else if (key === "photos") {
+        listOf(value).forEach((p, i) => b.quarantined(`body/photos/${i}`, "progress photo entry: photos are migrated separately (SNW-145)", p));
+      } else b.quarantined(`body/${String(key).slice(0, 80)}`, "part of the body document this importer does not know", value);
+    }
+  }
+  if (isObj(parts.photos)) for (const [id] of entriesOf(parts.photos)) b.skip(`photos/${String(id).slice(0, 80)}`, "photo image: migrated separately (SNW-145), not by this importer");
+
+  // ---------------------------------------------------------------- the daily log
+  const plannedExternal = new Set<string>();
+  for (const [month, doc] of entriesOf(parts.logm)) {
+    const monthPath = `logm/${String(month).slice(0, 40)}`;
+    if (!/^\d{4}-\d{2}$/.test(month) || !isObj(doc)) {
+      b.quarantined(monthPath, "not a month of the daily log", doc);
+      continue;
+    }
+    for (const [date, day] of entriesOf(field(doc, "days"))) {
+      const path = `${monthPath}/${String(date).slice(0, 40)}`;
+      const iso = dayOf(date);
+      if (iso === null || !isObj(day) || date.slice(0, 7) !== month) {
+        b.quarantined(path, "not a day of this month of the daily log", day);
+        continue;
+      }
+      importLogDay(b, path, iso, day, weights, plannedExternal, options);
+    }
+  }
+  for (const [day, w] of fromBody) {
+    const logged = weights.get(day);
+    if (logged === undefined) weights.set(day, { path: w.path, kg: w.kg, source: "manual", bodyFat: null, payload: w.payload });
+    // The old Engine shows the logged weight of a day over the one in `body.w` (`weightsSeries`): the same choice here.
+    else b.skip(w.path, logged.kg === w.kg ? "same weight as the daily log of that day" : `superseded by the daily log of that day (${logged.kg} kg instead of ${w.kg} kg)`);
+  }
+  for (const [day, w] of [...weights.entries()].sort(([a], [c]) => (a < c ? -1 : 1))) {
+    const id = b.idFor("weigh_ins", `weigh_ins/${day}`);
+    const made = createWeighIn({ id, day, weightKg: w.kg, source: w.source, ...(w.bodyFat === null ? {} : { bodyFatPercent: w.bodyFat }) });
+    if (made.ok) b.add("weigh_ins", `weigh_ins/${day}`, weighInToData(made.value), w.payload);
+    else b.quarantined(w.path, `weigh-in: ${made.error}`, w.payload);
+  }
+
+  importTrain(b, parts.train);
+  importSettings(b, parts.settings);
+  importShopRest(b, parts.shop);
+}
+
+function importLogDay(
+  b: LegacyPlanBuilder,
+  path: string,
+  day: IsoDate,
+  raw: Obj,
+  weights: Map<IsoDate, WeightCandidate>,
+  plannedExternal: Set<string>,
+  options: BodyOptions,
+): void {
+  // Weight and body fat: one weigh-in a day.
+  const kg = numberOf(field(raw, "weight"));
+  const bf = numberOf(field(raw, "bf"));
+  const weightPayload = Object.fromEntries(entriesOf(raw).filter(([k]) => ["weight", "weightSrc", "estW", "bf", "bfSrc"].includes(k)));
+  if (kg !== null && kg > 0) {
+    const src = field(raw, "weightSrc");
+    const source: WeighInSource | null = src === "man" ? "manual" : src === "icu" ? "intervals" : src === undefined || src === null ? (options.unknownWeightSource === "manual" ? "manual" : null) : null;
+    if (field(raw, "estW") === true) b.quarantined(`${path}#weight`, "estimated weight (filled in by the old Engine): Sinew keeps only readings", weightPayload);
+    else if (source === null) b.quarantined(`${path}#weight`, `weight without a known origin (weightSrc ${JSON.stringify(src ?? null)})`, weightPayload);
+    else {
+      if (src === undefined || src === null) b.warn(`${path}#weight`, "weight without weightSrc: taken as typed by hand (option unknownWeightSource)");
+      const bodyFat = bf !== null && bf > 0 ? bf : null;
+      weights.set(day, { path: `${path}#weight`, kg, source, bodyFat, payload: weightPayload });
+    }
+  } else if (bf !== null && bf > 0) b.quarantined(`${path}#weight`, "body fat without a weight that day: a Sinew weigh-in needs the weight", weightPayload);
+
+  // Planned sessions.
+  const keys = new Map<string, number>();
+  listOf(field(raw, "planned")).forEach((w, index) => {
+    const own = isObj(w) ? [field(w, "ext"), field(w, "id"), field(w, "wid")].find((v): v is string => typeof v === "string" && v.trim() !== "") : undefined;
+    // Without an id the content names it, as the old Engine's `ensureKeys` did: the same session gets the same id every time.
+    const base = own ?? fingerprint(canonicalJson(toJson(w))).slice(5, 21);
+    const n = (keys.get(base) ?? 0) + 1;
+    keys.set(base, n);
+    importPlanned(b, `${path}/planned/${n === 1 ? base : `${base}~${n}`}`.slice(0, 300), day, w, index, plannedExternal);
+  });
+  listOf(field(raw, "plannedDel")).forEach((x, i) => b.quarantined(`${path}/plannedDel/${i}`, "a deletion still to be sent to intervals.icu: Sinew does not send it", x));
+  listOf(field(raw, "workouts")).forEach((x, i) => b.quarantined(`${path}/workouts/${i}`, "a done session: Sinew has no activity collection yet", x));
+  listOf(field(raw, "wsess")).forEach((x, i) => b.quarantined(`${path}/wsess/${i}`, "a recording of the old live player: its structure differs from a Sinew session", x));
+
+  // Everything else of the day: discarded by decision, or kept in quarantine as one entry.
+  const rest: (readonly [string, unknown])[] = [];
+  for (const [k, v] of entriesOf(raw)) {
+    if (LOG_READ.has(k)) continue;
+    const decision = DISCARDED_LOG_FIELDS.get(k);
+    if (decision !== undefined) b.discard(`${path}.${k}`, decision);
+    else rest.push([k, v]);
+  }
+  if (rest.length > 0) b.quarantined(`${path}#log`, `daily log without a Sinew collection yet: ${rest.map(([k]) => k).join(", ")}`, Object.fromEntries(rest));
+}
+
+function importPlanned(b: LegacyPlanBuilder, path: string, day: IsoDate, w: unknown, index: number, externals: Set<string>): void {
+  if (!isObj(w)) {
+    b.quarantined(path, `planned.${index}: not an object`, w);
+    return;
+  }
+  b.unmappedFields("logm.planned", w, PLANNED_FIELDS);
+  const sport = textOf(field(w, "sport"))?.trim() ?? "";
+  if (sport === "Rest") {
+    b.skip(path, "rest day marker, not a session");
+    return;
+  }
+  const title = [field(w, "note"), field(w, "name"), sport].map((v) => (typeof v === "string" ? v.trim() : "")).find((v) => v !== "") ?? "";
+  const minutes = numberOf(field(w, "min"));
+  const ext = textOf(field(w, "ext")) ?? "";
+  const fromIntervals = ext.startsWith("icu-") && ext.length > 4;
+  const externalId = fromIntervals ? ext.slice(4) : undefined;
+  if (externalId !== undefined && externals.has(externalId)) {
+    b.quarantined(path, `the same intervals.icu event (${externalId.slice(0, 40)}) is planned twice`, w);
+    return;
+  }
+  const sync: PlannedWorkout["sync"] = fromIntervals ? (field(w, "dirty") === true ? "needs-send" : "in-sync") : field(w, "pushNew") === true ? "needs-send" : "local-only";
+  const made = createPlannedWorkout({
+    id: b.idFor("planned_workouts", path),
+    day,
+    title,
+    sport,
+    script: textOf(field(w, "script")) ?? "",
+    ...(minutes !== null && minutes > 0 ? { durationSeconds: Math.round(minutes * 60) } : {}),
+    source: fromIntervals ? "intervals" : "local",
+    ...(externalId === undefined ? {} : { externalId }),
+    sync,
+  });
+  if (!made.ok) {
+    b.quarantined(path, `planned workout: ${made.error}`, w);
+    return;
+  }
+  if (b.add("planned_workouts", path, plannedWorkoutToData(made.value), w) && externalId !== undefined) externals.add(externalId);
+}
+
+/** Old goal kinds that fit a Sinew goal: the body ones. The others name an exercise or a distance, which a Sinew goal cannot hold. */
+const GOAL_KINDS: ReadonlyMap<string, { kind: GoalKind; unit: string }> = new Map([
+  ["weight", { kind: "weight", unit: "kg" }],
+  ["bf", { kind: "body-fat", unit: "%" }],
+]);
+
+function importGoal(b: LegacyPlanBuilder, path: string, g: unknown): void {
+  if (!isObj(g)) {
+    b.quarantined(path, "not an object", g);
+    return;
+  }
+  b.unmappedFields("train.goals", g, GOAL_FIELDS);
+  const kind = field(g, "kind");
+  const mapped = typeof kind === "string" ? GOAL_KINDS.get(kind) : undefined;
+  if (mapped === undefined) {
+    const why =
+      kind === "run"
+        ? "running goal: its start is a VDOT, which needs the race-prediction formula of R-SCI to become a time"
+        : `goal kind "${String(kind).slice(0, 20)}": a Sinew goal has no exercise, distance or name field yet`;
+    b.quarantined(path, why, g);
+    return;
+  }
+  const target = numberOf(field(g, "target"));
+  const start = numberOf(field(g, "startVal"));
+  const startDay = dayOf(field(g, "start"));
+  if (target === null || start === null || startDay === null) {
+    b.quarantined(path, target === null ? "no target" : start === null ? "no start value (the old Engine had no data when it was set)" : "no start day", g);
+    return;
+  }
+  const deadline = dayOf(field(g, "due"));
+  const achievedOn = dayOf(field(g, "doneOn"));
+  const made = createGoal({
+    id: b.idFor("goals", path),
+    kind: mapped.kind,
+    direction: start > target ? "decrease" : "increase",
+    target,
+    unit: mapped.unit,
+    startValue: start,
+    startDay,
+    ...(deadline === null ? {} : { deadline }),
+    ...(achievedOn === null ? {} : { achievedOn }),
+  });
+  if (made.ok) b.add("goals", path, goalToData(made.value), g);
+  else b.quarantined(path, `goal: ${made.error}`, g);
+}
+
+function importTrain(b: LegacyPlanBuilder, train: unknown): void {
+  for (const [key, value] of entriesOf(train)) {
+    const path = `train/${String(key).slice(0, 80)}`;
+    if (key === "goals") {
+      const taken = new Set<string>();
+      listOf(value).forEach((g, i) => {
+        const own = isObj(g) && isLegacyId(field(g, "id")) ? (field(g, "id") as string) : `#${i}`;
+        const id = taken.has(own) ? `${own}~${i}` : own;
+        taken.add(id);
+        importGoal(b, `${path}/${id}`, g);
+      });
+    } else if (Array.isArray(value)) value.forEach((x, i) => b.quarantined(`${path}/${i}`, `training data (${key}): no Sinew collection yet`, x));
+    else b.quarantined(path, `training data (${key}): no Sinew collection yet`, value);
+  }
+}
+
+/** Removes the device secrets from a settings copy (they never enter a payload) and says whether any was there. */
+function withoutSecrets(settings: Obj): { readonly clean: Record<string, unknown>; readonly hadKeys: boolean } {
+  const clean: Record<string, unknown> = Object.fromEntries(entriesOf(settings));
+  let hadKeys = false;
+  if ("mapKey" in clean) {
+    hadKeys = true;
+    delete clean["mapKey"];
+  }
+  const intervals = field(settings, "intervals");
+  if (isObj(intervals) && "key" in intervals) {
+    hadKeys = true;
+    clean["intervals"] = Object.fromEntries(entriesOf(intervals).filter(([k]) => k !== "key"));
+  }
+  const ai = field(settings, "ai");
+  if (isObj(ai)) {
+    const services = listOf(field(ai, "services")).map((s) => {
+      if (!isObj(s)) return s;
+      if ("key" in s) hadKeys = true;
+      return Object.fromEntries(entriesOf(s).filter(([k]) => k !== "key" && k !== "check"));
+    });
+    if ("key" in ai) hadKeys = true;
+    clean["ai"] = { ...Object.fromEntries(entriesOf(ai).filter(([k]) => k !== "key" && k !== "hidden" && k !== "services")), services };
+  }
+  return { clean, hadKeys };
+}
+
+function importSettings(b: LegacyPlanBuilder, settings: unknown): void {
+  if (settings === undefined || settings === null) return;
+  if (!isObj(settings)) {
+    b.quarantined("settings", "not an object", settings);
+    return;
+  }
+  const { clean, hadKeys } = withoutSecrets(settings);
+  if (hadKeys) b.warn("settings", "the file holds API keys: they are not imported nor kept in the quarantine (bringing them to the device is SNW-242)");
+  if ("sleep" in clean) {
+    b.discard("settings.sleep", "sleep estimate: removed by decision (G3, 27/10)");
+    delete clean["sleep"];
+  }
+  const feat = field(settings, "feat");
+  if (isObj(feat) && "battery" in feat) {
+    b.discard("settings.feat.battery", "energy battery: removed by decision (G3, 27/10)");
+    clean["feat"] = Object.fromEntries(entriesOf(feat).filter(([k]) => k !== "battery"));
+  }
+  const player = field(settings, "player");
+  if (isObj(player) && "pushCount" in player) {
+    b.discard("settings.player.pushCount", "push-up counter: removed by decision (G3, 27/10)");
+    clean["player"] = Object.fromEntries(entriesOf(player).filter(([k]) => k !== "pushCount"));
+  }
+  b.quarantined("settings", "profile, targets and preferences: no Sinew collection yet", clean);
+}
+
+function importShopRest(b: LegacyPlanBuilder, shop: unknown): void {
+  if (shop === undefined || shop === null) return;
+  if (!isObj(shop)) {
+    b.quarantined("shop", "not an object", shop);
+    return;
+  }
+  for (const [key, value] of entriesOf(shop)) {
+    const path = `shop/${String(key).slice(0, 80)}`;
+    if (key === "pantry") continue;
+    if (SHOP_DISCARDED.has(key)) b.discard(path, "receipt from a photo: removed by decision (G3, 27/10)");
+    else if (SHOP_UI_STATE.has(key)) b.skip(path, "state of the old shopping screen, not data");
+    else if (key === "buys") listOf(value).forEach((x, i) => b.quarantined(`${path}/${i}`, "a past purchase: spending history comes with V1.1 (L215)", x));
+    else if (key === "prices") for (const [id, p] of entriesOf(value)) b.quarantined(`${path}/${String(id).slice(0, 80)}`, "a price of a food: Sinew has no price collection yet", p);
+    else if (key === "extras") listOf(value).forEach((x, i) => b.quarantined(`${path}/${i}`, "a non-food shopping item: no Sinew collection yet", x));
+    else b.quarantined(path, `shopping data (${key}): no Sinew collection yet`, value);
+  }
+}
