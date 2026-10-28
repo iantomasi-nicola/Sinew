@@ -456,3 +456,4 @@ SNW-365,NEW,"Menu laterale compatto: il pulsante per compattare/espandere ha lo 
 SNW-366,NEW,"Fogli, dialoghi e menu in vetro (Sheet/Dialog/Menu come rotte) non ancora costruiti perché nessuna schermata li usa: farli con i token vetro quando serve il primo",K,V1,packages/ui,n/a
 SNW-367,NEW,"Regressione visiva: confrontare in CI gli screenshot di design-shots.spec.ts con una base approvata (soglia per pixel), così un cambio di layout non passa inosservato",K,V1,tools/e2e,n/a
 SNW-368,NEW,"Meal Plan: scambio di due pasti nello stesso giorno e scambio di tutti i pasti tra due giorni e scambio del singolo pasto del giorno X con un singolo pasto a scelta del giorno Y, integrati con design minimale (richiesta utente)",K,V0.5,apps/web/src/features/mealplan,n/a
+SNW-369,NEW,"apps/web sync/auth.test.ts fails to load: @supabase/functions-js cannot resolve tslib (pnpm strictness); declare tslib or fix resolution",K,V0.5,apps/web,n/a
