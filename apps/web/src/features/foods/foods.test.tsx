@@ -267,6 +267,21 @@ describe("Food editor", () => {
     expect((screen.getByRole("button", { name: "Salva" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it("serves every screen of the group at its own URL, and sends a path that is none of them back to the list", async () => {
+    const test = await createTestRuntime();
+    const view = await openAt("/foods/a/b/c", test);
+    expect(await screen.findByText("Nessun alimento")).toBeTruthy();
+    expect(view.router.state.location.pathname).toBe("/foods");
+    view.unmount();
+    const recipes = await openAt("/recipes/a/b", test);
+    expect(await screen.findByText("Nessuna ricetta")).toBeTruthy();
+    expect(recipes.router.state.location.pathname).toBe("/recipes");
+    recipes.unmount();
+    const off = await openAt("/foods/other/xyz", test);
+    expect(await screen.findByText("Nessun alimento")).toBeTruthy();
+    expect(off.router.state.location.pathname).toBe("/foods");
+  });
+
   it("speaks English when the language is English", async () => {
     await openAt("/foods/new", await createTestRuntime(), { locale: "en" });
     expect(await screen.findByLabelText("Name")).toBeTruthy();
