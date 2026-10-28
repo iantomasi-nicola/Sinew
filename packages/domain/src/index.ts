@@ -51,3 +51,5 @@ export { MAX_QUANTITY_TEXT, formatQuantityText, parseQuantityText, suggestUnits 
 export type { QuantityTextContext, QuantityTextError, QuantityTextErrorCode } from "./quantitytext";
 export { DEFAULT_HISTORY_LIMIT, batch, canRedo, canUndo, createHistory, currentState, push, redo, redoLabel, undo, undoLabel } from "./history";
 export type { Edit, History, HistoryError, HistoryStep } from "./history";
+export { MAX_TEMPLATE_NAME, applyTemplate, createWeekTemplate, weekToTemplate } from "./weektemplate";
+export type { ApplyOptions, ApplyResult, TemplateEntry, TemplateError, WeekTemplate, WeekTemplateInput } from "./weektemplate";
