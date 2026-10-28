@@ -106,7 +106,13 @@ export type ProposalSubject = Readonly<{ kind: "food" | "food-price"; id: string
 const AI_ELIGIBLE: Readonly<Record<string, readonly string[]>> = Object.freeze({
   food: Object.freeze([...NUTRIENT_KEYS, "pieceSize", "packSize", "aisle"]),
   "food-price": Object.freeze(["price"]),
+  // Photos of the product: what is printed on the pack (name, brand, barcode) may also be proposed, but only to fill
+  // an EMPTY field (`PHOTO_FILL_ONLY_FIELDS`); the description stays the user's.
+  "food-photo": Object.freeze([...NUTRIENT_KEYS, "pieceSize", "packSize", "aisle", "name", "brand", "barcode"]),
 });
+
+/** Fields a product photo may fill but never correct: what the user already wrote there stays. */
+export const PHOTO_FILL_ONLY_FIELDS = ["name", "brand", "barcode"] as const;
 
 export function isAiEligibleField(record: string, field: string): boolean {
   return Object.hasOwn(AI_ELIGIBLE, record) && (AI_ELIGIBLE[record] ?? []).includes(field);
@@ -143,7 +149,7 @@ export type FoodFillField = FoodFillProposal["field"];
 export const FOOD_FILL_FIELDS: readonly FoodFillField[] = [...NUTRIENT_KEYS, "pieceSize", "packSize", "aisle"];
 export type PriceProposal = Proposal<"price", Price>;
 
-const proposalId = (subject: ProposalSubject, field: string): string => `${subject.kind}:${subject.id}:${field}`;
+export const proposalId = (subject: ProposalSubject, field: string): string => `${subject.kind}:${subject.id}:${field}`;
 
 // ---------------------------------------------------------------- food values
 

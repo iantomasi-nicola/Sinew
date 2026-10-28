@@ -88,6 +88,11 @@ const SALT_PER_SODIUM = 2.5;
 const MAX_NAME_LENGTH = 120;
 
 const roundTo = (value: number, digits: number): number => Number(value.toFixed(digits));
+
+/** kcal from kJ (1 kcal = 4.184 kJ), to one decimal: the only way Sinew turns a stated kJ value into kcal. */
+export function kcalFromKj(kj: number): number {
+  return roundTo(kj / KJ_PER_KCAL, 1);
+}
 const isUsable = (v: number | null): v is number => v !== null && Number.isFinite(v) && v >= 0;
 
 function sizeOf(amount: number | null, basis: "g" | "ml"): Quantity | null {
@@ -120,7 +125,7 @@ export function offToFoodInput(product: OffProduct, id: string): Result<OffImpor
   if (kcal === null) {
     const kj = isUsable(n.energyKj) ? n.energyKj : null;
     if (kj !== null) {
-      kcal = roundTo(kj / KJ_PER_KCAL, 1);
+      kcal = kcalFromKj(kj);
       derived.push("kcal-from-kj");
     } else if (n.energyKj !== null && !discarded.includes("kcal")) {
       discarded.push("kcal");
