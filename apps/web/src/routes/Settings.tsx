@@ -6,6 +6,7 @@ import { LOCALES, type MessageKey } from "../i18n/messages";
 import { usePalette } from "../theme/PaletteProvider";
 import styles from "./Page.module.css";
 import { SETTINGS_MESSAGES } from "./settings-messages";
+import { AiKeys } from "../features/ai/AiKeys";
 import { SettingsData } from "./SettingsData";
 
 export function Settings() {
@@ -51,6 +52,7 @@ export function Settings() {
           <p className={styles["lead"]}>{ts("settings.motionBody")}</p>
         </div>
       </Card>
+      <AiKeys />
       <SettingsData />
     </>
   );
