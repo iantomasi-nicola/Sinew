@@ -1,4 +1,4 @@
-import { hlcWall, type Clock } from "./hlc";
+import { compareHlc, hlcWall, type Clock } from "./hlc";
 import { err, ok, type Result } from "@sinew/domain";
 import { validateRecord, type CollectionSchemas, type RecordKey, type StoredRecord } from "./record";
 import type { Json } from "./json";
@@ -76,6 +76,10 @@ export async function putRecords(ctx: DataContext, items: readonly { readonly ke
     checked.push(one.value);
   }
   if (checked.length === 0) return ok([]);
+  // All or nothing for staleness too: a record whose stored version is newer (stamped ahead of this clock) would be
+  // skipped by the store while the others are written. Look first, write only if every record wins.
+  const current = await Promise.all(checked.map((r) => ctx.store.get(r)));
+  if (current.some((stored, i) => stored !== undefined && compareHlc((checked[i] as StoredRecord).hlc, stored.hlc) <= 0)) return err({ code: "stale" });
   const outcomes = await ctx.store.write(checked);
   return outcomes.every((o) => o === "written") ? ok(checked) : err({ code: "stale" });
 }
