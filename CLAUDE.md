@@ -50,6 +50,9 @@ Prima di ogni nuovo task significativo valuta quale modello Claude e quale effor
 ## Domande all'utente (regola permanente, utente 28/10/2026)
 Se hai dubbi, **chiedi in un blocco di codice da compilare** (una riga per domanda, con la tua raccomandazione e il valore predefinito che userai se non risponde) e **chiedi solo ciò che serve davvero all'utente**: decisioni di prodotto, segreti/credenziali, produzione, azioni su servizi reali. Tutto il resto lo decidi tu e lo annoti. Non fermarti ad aspettare: procedi sul resto del lavoro.
 
+## Screenshot all'utente (regola permanente, utente 28/10/2026)
+Quando l'interfaccia cambia in modo sostanziale (nuova schermata, nuovo flusso, cambio di layout o di stile), **invia all'utente gli screenshot** (telefono 390 e, se utile, tablet/desktop) con una riga di spiegazione, senza aspettare che li chieda. Vale a ogni integrazione di una schermata e a ogni release; gli screenshot si guardano prima di inviarli.
+
 ## Comunicazione con l'utente (regola permanente)
 L'utente deve capire **esattamente** cosa succede. Durante il lavoro, **aggiornamento passo passo in chat**, in italiano semplice:
 - **Prima** di ogni blocco di lavoro: cosa sto per fare e perché, in una o due frasi.
