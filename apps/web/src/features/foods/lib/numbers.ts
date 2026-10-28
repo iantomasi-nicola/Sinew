@@ -48,6 +48,11 @@ export function formatAmount(value: number, locale: string, maximumFractionDigit
   return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value);
 }
 
+/** `one` or `other`, by the rules of the language: the key of the message that fits a count. */
+export function pluralOf(n: number, locale: string): "one" | "other" {
+  return new Intl.PluralRules(locale).select(n) === "one" ? "one" : "other";
+}
+
 /** The calendar day of a moment on this device, as YYYY-MM-DD. */
 export function localIsoDate(epochMs: number): string {
   const day = new Date(epochMs);

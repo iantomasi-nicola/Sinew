@@ -7,7 +7,7 @@ import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
 import { SectionNav } from "../components/controls";
 import styles from "../Foods.module.css";
-import { nutritionLine } from "../lib/numbers";
+import { nutritionLine, pluralOf } from "../lib/numbers";
 import { FOODS_MESSAGES, type FoodsKey } from "../messages";
 import { useOffSearch } from "./hooks";
 import { classifyOffQuery } from "./query";
@@ -125,7 +125,7 @@ function Results({ query, state, retry }: { readonly query: ReturnType<typeof cl
         </p>
       )}
       <p className={styles["lead"]} role="status">
-        {t("off.count").replace("{n}", String(importable.length))}
+        {t(`off.count.${pluralOf(importable.length, locale)}`).replace("{n}", String(importable.length))}
       </p>
       <ul className={styles["list"]}>
         {importable.map(({ product, code, per100, complete }) => (

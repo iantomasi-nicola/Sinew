@@ -11,7 +11,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { CollectionGate, SectionNav } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
-import { nutritionLine } from "./lib/numbers";
+import { nutritionLine, pluralOf } from "./lib/numbers";
 import { readFoods, type Loaded } from "./lib/records";
 import { orderFoods, type Sort } from "./lib/search";
 import { FOODS_MESSAGES } from "./messages";
@@ -118,7 +118,7 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
       />
       <div className={styles["spread"]}>
         <p className={styles["lead"]} role="status">
-          {t("foods.count").replace("{n}", String(shown.length))}
+          {t(`foods.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}
         </p>
         <div className={styles["row"]} role="group" aria-label={t("foods.sort")}>
           <Chip selected={sort === "name"} onToggle={() => onSort("name")}>

@@ -179,7 +179,7 @@ test("imports a product found on Open Food Facts: preview, missing data, one tap
   await expect(page.getByLabel("Codice a barre")).toHaveValue("8001234567897");
   await expect(page.getByLabel("Energia (kcal)")).toHaveValue("349.9");
   await expect(page.getByLabel("Fibre (g)")).toHaveValue("");
-  await expect(page.getByText("Mancante nella fonte: resta vuoto, non zero.").first()).toBeVisible();
+  await expect(page.getByText("Mancante nella fonte", { exact: true }).first()).toBeVisible();
 
   // The draft survives a reload before it is saved.
   await page.reload();
@@ -252,7 +252,7 @@ test("a recipe counts nutrients with an independent calculation and survives a r
   await expect(page.getByText("Salvato «Pasta all'olio finta»")).toBeVisible();
   await expect(page.getByRole("link", { name: /Pasta all'olio finta/ })).toContainText(`${it0.format(kcal)} kcal`);
   await page.reload();
-  await expect(page.getByRole("link", { name: /Pasta all'olio finta/ })).toContainText("2 porzioni · 2 ingredienti");
+  await expect(page.getByRole("link", { name: /Pasta all'olio finta/ })).toContainText("Porzioni: 2 · ingredienti: 2");
 
   await page.getByRole("link", { name: /Pasta all'olio finta/ }).click();
   await expect(page.getByLabel("Porzioni")).toHaveValue("2");

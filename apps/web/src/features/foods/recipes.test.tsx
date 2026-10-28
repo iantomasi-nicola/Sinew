@@ -33,7 +33,7 @@ describe("Recipes list", () => {
     await seedRecipe(test, "Solo mistero", 1, [{ foodId: mistero.id, quantity: quantity(100, "g") }], 701);
     await seedRecipe(test, "Con mistero", 1, [{ foodId: PASTA.id, quantity: quantity(100, "g") }, { foodId: mistero.id, quantity: quantity(100, "g") }], 702);
     await openAt("/recipes", test);
-    expect((await screen.findByRole("link", { name: /Pasta all'olio/ })).textContent).toContain("2 porzioni · 2 ingredienti");
+    expect((await screen.findByRole("link", { name: /Pasta all'olio/ })).textContent).toContain("Porzioni: 2 · ingredienti: 2");
     // (200 x 350 + 10 x 884) / 100 / 2 = 394.2
     expect(screen.getByRole("link", { name: /Pasta all'olio/ }).textContent).toContain("394 kcal");
     expect(screen.getByRole("link", { name: /Pasta all'olio/ }).textContent).not.toContain("≥");
@@ -47,7 +47,7 @@ describe("Recipes list", () => {
     await seedRecipe(test, "Buona", 1, [{ foodId: PASTA.id, quantity: quantity(100, "g") }], 700);
     await test.store.write([{ collection: "recipes", id: id(901), data: { name: "rotta", servings: 0, ingredients: [] }, hlc: `${String(Date.now() - 1000).padStart(15, "0")}:000000:other`, deleted: false }]);
     await openAt("/recipes", test);
-    expect(await screen.findByText(/1 ricette salvate non sono leggibili/)).toBeTruthy();
+    expect(await screen.findByText(/Ricette non leggibili e ignorate: 1/)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Buona/ })).toBeTruthy();
   });
 });
@@ -234,7 +234,7 @@ describe("Recipe editor", () => {
     const recipe = await seedRecipe(test, "Orfana", 1, [{ foodId: PASTA.id, quantity: quantity(100, "g") }, { foodId: gone.id, quantity: quantity(100, "g") }], 700);
     await openAt(`/recipes/${recipe.id}`, test);
     expect(await screen.findByText("Alimento eliminato")).toBeTruthy();
-    expect(screen.getByText(/1 ingredienti senza quantità valida non sono nei totali/)).toBeTruthy();
+    expect(screen.getByText(/Ingredienti non contati nei totali \(quantità non valida\): 1/)).toBeTruthy();
     expect(await perServing("Energia")).toContain("350 kcal");
   });
 
@@ -281,6 +281,6 @@ describe("Recipe editor", () => {
     await seedRecipe(test, "Uno", 1, [{ foodId: PASTA.id, quantity: quantity(100, "g") }], 700);
     await seedRecipe(test, "Due", 1, [{ foodId: PASTA.id, quantity: quantity(50, "g") }], 701);
     await openAt(`/foods/${PASTA.id}`, test);
-    expect(await screen.findByText(/Usato in 2 ricette/)).toBeTruthy();
+    expect(await screen.findByText(/Ricette che lo usano: 2/)).toBeTruthy();
   });
 });

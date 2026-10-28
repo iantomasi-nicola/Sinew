@@ -11,7 +11,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { CollectionGate, SectionNav } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
-import { formatAmount } from "./lib/numbers";
+import { formatAmount, pluralOf } from "./lib/numbers";
 import { readFoods, readRecipes, together, type Loaded } from "./lib/records";
 import { FOODS_MESSAGES } from "./messages";
 
@@ -97,7 +97,7 @@ function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recip
       {warning}
       <Field label={t("recipes.search")} type="search" name="q" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} />
       <p className={styles["lead"]} role="status">
-        {t("recipes.count").replace("{n}", String(shown.length))}
+        {t(`recipes.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}
       </p>
       {shown.length === 0 ? (
         <EmptyState title={t("foods.noMatchTitle")}>{t("recipes.noMatchBody")}</EmptyState>

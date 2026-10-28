@@ -37,11 +37,11 @@ describe("Foods list", () => {
     const search = await screen.findByLabelText("Cerca per nome, marca o codice a barre");
     expect(screen.getByText("3 alimenti")).toBeTruthy();
     await user.type(search, "pasta marca uno");
-    expect(await screen.findByText("1 alimenti")).toBeTruthy();
+    expect(await screen.findByText("1 alimento")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Pasta integrale/ })).toBeTruthy();
     await user.clear(search);
     await user.type(search, "80012345");
-    expect(await screen.findByText("1 alimenti")).toBeTruthy();
+    expect(await screen.findByText("1 alimento")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Pasta integrale/ })).toBeTruthy();
     await user.clear(search);
     await user.type(search, "zzz");
@@ -69,7 +69,7 @@ describe("Foods list", () => {
     await seedFood(test, food({ name: "Riso" }));
     await test.store.write([{ collection: "foods", id: id(900), data: { name: "rotto" }, hlc: `${String(Date.now() - 1000).padStart(15, "0")}:000000:other`, deleted: false }]);
     await openAt("/foods", test);
-    expect(await screen.findByText(/1 elementi salvati non sono leggibili/)).toBeTruthy();
+    expect(await screen.findByText(/Elementi non leggibili e ignorati: 1/)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Riso/ })).toBeTruthy();
     expect(document.querySelector("details")?.open).toBe(false);
   });
