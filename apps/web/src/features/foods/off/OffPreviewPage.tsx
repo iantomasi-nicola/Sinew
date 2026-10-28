@@ -1,6 +1,6 @@
 import { NUTRIENT_KEYS, findDuplicates, normalizeBarcode, offToFoodInput, type NutrientKey, type OffImport, type OffProduct } from "@sinew/domain";
 import { Button, EmptyState, ErrorState, Skeleton, VisuallyHidden } from "@sinew/ui";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { WithRuntime } from "../../../data/Ready";
 import type { AppRuntime } from "../../../data/types";
 import { useCollection } from "../../../data/useCollection";
@@ -19,9 +19,8 @@ import { OffAttribution } from "./OffSearchPage";
  * `/foods/off/:code`: what Open Food Facts says about one product, before anything is saved. A result of the search opens
  * here, and so will a camera scan: both only need the barcode in the URL.
  */
-export function OffPreviewPage() {
+export function OffPreviewPage({ code }: { readonly code: string }) {
   const t = useCatalog(FOODS_MESSAGES);
-  const { code = "" } = useParams();
   const normal = normalizeBarcode(code);
   return (
     <>

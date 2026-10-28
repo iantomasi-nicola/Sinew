@@ -1,6 +1,6 @@
 import { EmptyState, ErrorState } from "@sinew/ui";
 import { useMemo } from "react";
-import { Link, useLocation, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
@@ -15,14 +15,13 @@ import { FOODS_MESSAGES } from "./messages";
 
 const SeedStateSchema = z.object({ draft: FoodDraftSchema });
 
-/** `/foods/new` and `/foods/:id`: the same screen, empty or filled with the stored food. */
-export function FoodEditPage() {
+/** `/foods/new` (`id` is `null`) and `/foods/:id`: the same screen, empty or filled with the stored food. */
+export function FoodEditPage({ id }: { readonly id: string | null }) {
   const t = useCatalog(FOODS_MESSAGES);
-  const { id } = useParams();
   return (
     <>
-      <h1 className={styles["title"]}>{id === undefined ? t("edit.titleNew") : t("edit.title")}</h1>
-      <WithRuntime>{(runtime) => <FoodEditLoader runtime={runtime} id={id ?? null} />}</WithRuntime>
+      <h1 className={styles["title"]}>{id === null ? t("edit.titleNew") : t("edit.title")}</h1>
+      <WithRuntime>{(runtime) => <FoodEditLoader runtime={runtime} id={id} />}</WithRuntime>
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { EmptyState, ErrorState } from "@sinew/ui";
 import { useMemo } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { Link, useLocation } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
@@ -12,14 +12,13 @@ import { readFoods, readPrices, readRecipes, together } from "./lib/records";
 import { FOODS_MESSAGES } from "./messages";
 import { RecipeEditor } from "./RecipeEditor";
 
-/** `/recipes/new` and `/recipes/:id`. */
-export function RecipeEditPage() {
+/** `/recipes/new` (`id` is `null`) and `/recipes/:id`. */
+export function RecipeEditPage({ id }: { readonly id: string | null }) {
   const t = useCatalog(FOODS_MESSAGES);
-  const { id } = useParams();
   return (
     <>
-      <h1 className={styles["title"]}>{id === undefined ? t("recipe.titleNew") : t("recipe.title")}</h1>
-      <WithRuntime>{(runtime) => <RecipeEditLoader runtime={runtime} id={id ?? null} />}</WithRuntime>
+      <h1 className={styles["title"]}>{id === null ? t("recipe.titleNew") : t("recipe.title")}</h1>
+      <WithRuntime>{(runtime) => <RecipeEditLoader runtime={runtime} id={id} />}</WithRuntime>
     </>
   );
 }
