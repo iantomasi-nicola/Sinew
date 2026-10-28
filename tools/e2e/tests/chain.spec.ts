@@ -230,5 +230,86 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await page.goto(`/meals?view=day&date=${dayAt(2)}`);
     await expect(meal(page, "Cena")).toContainText("100 g");
   });
+  // ================================================================ 5. Pantry: "I counted 100 g of pasta"
+  await test.step("Pantry: a count of 100 g of pasta is the stock; the plan reserves it and shows what is missing", async () => {
+    await page.goto("/pantry");
+    await expect(page.getByRole("heading", { level: 1, name: "Dispensa" })).toBeVisible();
+    // Nothing is at home yet, but the plan already asks for pasta: the food is there with what to buy (340 g in 7 days).
+    await expect(rowOf(page, PASTA.name)).toContainText("Da comprare: 340 g");
+    await rowOf(page, PASTA.name).getByRole("link").click();
+    await expect(page.getByText("In casa").locator("+ dd")).toHaveText("0 g");
+    await page.getByLabel("Quantità").fill("100");
+    await page.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(page.getByText("Scorta corretta.")).toBeVisible();
+    await expect(page.getByText("In casa").locator("+ dd")).toHaveText("100 g");
+    await page.goto("/pantry");
+    // At home 100 g; the plan takes 340 g in the week: 100 g are reserved from the stock, 240 g are missing.
+    await expect(rowOf(page, PASTA.name)).toContainText("100 g");
+    await expect(rowOf(page, PASTA.name)).toContainText("Riservato dal piano: 100 g");
+    await expect(rowOf(page, PASTA.name)).toContainText("Da comprare: 240 g");
+    await expect(rowOf(page, SUGO.name)).toContainText("Da comprare: 300 g");
+    await expect(rowOf(page, GRANA.name)).toContainText("Da comprare: 40 g");
+  });
+
+  // ================================================================ 6. Shopping list
+  await test.step("Shopping list: built from the plan minus the pantry, in packs and with the cost; a purchase moves into the pantry, is undone and done again", async () => {
+    await page.goto("/shopping");
+    await expect(page.getByRole("heading", { level: 1, name: "Lista della spesa" })).toBeVisible();
+    await expect(rowOf(page, PASTA.name)).toContainText("1 confezione (500 g)");
+    await expect(rowOf(page, PASTA.name)).toContainText("Servono 340 g, la dispensa ne copre 100 g");
+    await expect(rowOf(page, SUGO.name)).toContainText("1 confezione (400 g)");
+    await expect(rowOf(page, SUGO.name)).toContainText("Servono 300 g");
+    await expect(rowOf(page, GRANA.name)).toContainText("1 confezione (150 g)");
+    await expect(rowOf(page, GRANA.name)).toContainText("Servono 40 g");
+    await expect(page.getByText("Costo non noto: aggiungi i prezzi.")).toBeVisible();
+
+    // A price typed by hand: 1,20 a pack of pasta. The total is that, and says two prices are missing.
+    await rowOf(page, PASTA.name).getByText("Prezzo e dettagli").click();
+    await rowOf(page, PASTA.name).getByLabel("Prezzo in euro").fill("1,20");
+    await rowOf(page, PASTA.name).getByLabel("Per").selectOption("pack");
+    await rowOf(page, PASTA.name).getByRole("button", { name: "Salva il prezzo" }).click();
+    await expect(rowOf(page, PASTA.name)).toContainText("1,20");
+    await expect(page.getByText("Totale", { exact: true }).locator("..")).toContainText("1,20");
+    await expect(page.getByText("Mancano 2 prezzi: il totale è un minimo.")).toBeVisible();
+    await shot(page, "chain-shopping");
+
+    // Tick the pasta and undo it at once from the snackbar: the row is back, still 100 g at home.
+    await page.getByRole("button", { name: `Comprato: ${PASTA.name}` }).click();
+    await expect(page.getByText(`Comprato: ${PASTA.name}. È in dispensa.`)).toBeVisible();
+    await expect(page.getByRole("button", { name: `Comprato: ${PASTA.name}` })).toHaveCount(0);
+    await page.getByRole("button", { name: "Annulla", exact: true }).click();
+    await expect(page.getByRole("button", { name: `Comprato: ${PASTA.name}` })).toBeVisible();
+    await expect(rowOf(page, PASTA.name)).toContainText("Servono 340 g, la dispensa ne copre 100 g");
+    // Tick it again: it is at home (100 + 500 = 600 g) and leaves the list.
+    await page.getByRole("button", { name: `Comprato: ${PASTA.name}` }).click();
+    await expect(page.getByRole("button", { name: `Comprato: ${PASTA.name}` })).toHaveCount(0);
+    await page.goto("/pantry");
+    await expect(rowOf(page, PASTA.name)).toContainText("600 g");
+    // Undo (from the history of the food, as a person who left the list would): 100 g again.
+    await rowOf(page, PASTA.name).getByRole("link").click();
+    await expect(page.getByText("In casa").locator("+ dd")).toHaveText("600 g");
+    await page.getByText(/^Storico \(/).click();
+    await page.getByRole("button", { name: /^Annulla Acquisto/ }).click();
+    await expect(page.getByText("In casa").locator("+ dd")).toHaveText("100 g");
+    await page.goto("/shopping");
+    await expect(rowOf(page, PASTA.name)).toContainText("1 confezione (500 g)");
+    // And done again.
+    await page.getByRole("button", { name: `Comprato: ${PASTA.name}` }).click();
+    await expect(page.getByRole("button", { name: `Comprato: ${PASTA.name}` })).toHaveCount(0);
+    await page.goto("/pantry");
+    await expect(rowOf(page, PASTA.name)).toContainText("600 g");
+    // 600 g at home against 340 g planned: all reserved, nothing to buy. The other two are still to buy.
+    await expect(rowOf(page, PASTA.name)).toContainText("Riservato dal piano: 340 g");
+    await expect(rowOf(page, PASTA.name)).not.toContainText("Da comprare");
+
+    // A reload in the middle of the chain: the purchase is still there.
+    await page.reload();
+    await expect(rowOf(page, PASTA.name)).toContainText("600 g");
+    await page.goto("/shopping");
+    await expect(page.getByRole("button", { name: `Comprato: ${PASTA.name}` })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: `Comprato: ${SUGO.name}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Comprato: ${GRANA.name}` })).toBeVisible();
+    await expect(page.getByText("Comprati oggi (1)")).toBeVisible();
+  });
   void [SERVINGS, TYPED_BEFORE, rowOf, dayAt, shot, noSidewaysScroll, axeViolations, errors, strangers, warmUp, info];
 });
