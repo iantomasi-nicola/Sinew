@@ -3,7 +3,7 @@ owner: sessione Claude «sinew-b5» (principale) — sub-agente Sonnet High in w
 branch: claude/sinew-engine2-setup-0xhk4t
 paths: apps/web/src/features/{mealplan,icu,import,ai}, apps/web/src/features/foods/capture, tools/e2e/tests/{mealplan,icu,import,capture}.spec.ts
 status: review
-progress: 95%
+progress: 100%
 updated: 2026-10-28
 notes: segue docs/UI_PLAYBOOK.md e i pattern di packages/ui (docs/DESIGN_SYSTEM.md «Pattern»). Può aggiungere UNA voce di navigazione in shell/destinations.ts e le chiavi nav.* corrispondenti (nient'altro in shell).
 
