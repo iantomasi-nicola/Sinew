@@ -150,7 +150,7 @@ describe("Meal plan — week and days", () => {
     const test = await createTestRuntime();
     await seed(test);
     await open(`/meals?view=day&date=${MON}&sheet=day`, test);
-    await userEvent.click(await screen.findByRole("radio", { name: "Scambia" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Scambia giorno" }));
     await userEvent.click(screen.getByRole("button", { name: /^mar/ }));
     await userEvent.click(screen.getByRole("button", { name: "Applica" }));
     await waitFor(async () => expect((await planIds(test))[ID.monLunch]).toBe(TUE));
@@ -158,6 +158,60 @@ describe("Meal plan — week and days", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Annulla: scambia/ }));
     await waitFor(async () => expect((await planIds(test))[ID.monLunch]).toBe(MON));
     expect((await planIds(test))[ID.tueSnack]).toBe(TUE);
+  });
+});
+
+describe("Meal plan — swap meals of one day", () => {
+  it("swaps two meals of the same day, undoes and redoes it, and leaves the other days alone", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open(`/meals?view=day&date=${MON}&sheet=day`, test);
+    await userEvent.click(await screen.findByText("Scambia pasti"));
+    await userEvent.click(within(screen.getByRole("group", { name: "Questo pasto" })).getByRole("button", { name: "Colazione" }));
+    await userEvent.click(within(screen.getByRole("group", { name: "Con quale pasto?" })).getByRole("button", { name: "Pranzo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Applica" }));
+    const slotOf = async (id: string): Promise<string> => ((await test.runtime.data.store.list("plan_items")).find((r) => r.id === id)?.data as { slot: string }).slot;
+    await waitFor(async () => expect(await slotOf(ID.monBreakfast)).toBe("lunch"));
+    expect(await slotOf(ID.monLunch)).toBe("breakfast");
+    expect(await slotOf(ID.tueBreakfast)).toBe("breakfast");
+    for (let round = 0; round < 2; round += 1) {
+      await userEvent.click(screen.getByRole("button", { name: /^Annulla: scambia Colazione ↔ Pranzo/ }));
+      await waitFor(async () => expect(await slotOf(ID.monBreakfast)).toBe("breakfast"));
+      await userEvent.click(screen.getByRole("button", { name: /^Ripeti: scambia Colazione ↔ Pranzo/ }));
+      await waitFor(async () => expect(await slotOf(ID.monBreakfast)).toBe("lunch"));
+    }
+  });
+
+  it("swaps one meal of a day with one meal of another day, whatever the labels, and undoes it", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open(`/meals?view=day&date=${MON}&sheet=day`, test);
+    await userEvent.click(await screen.findByText("Scambia pasti"));
+    await userEvent.click(within(screen.getByRole("group", { name: "Questo pasto" })).getByRole("button", { name: "Pranzo" }));
+    await userEvent.click(within(screen.getByRole("group", { name: "Con quale giorno?" })).getByRole("button", { name: /^mar/ }));
+    await userEvent.click(within(screen.getByRole("group", { name: "Con quale pasto?" })).getByRole("button", { name: "Spuntino" }));
+    await userEvent.click(screen.getByRole("button", { name: "Applica" }));
+    const place = async (id: string): Promise<string> => {
+      const d = ((await test.runtime.data.store.list("plan_items")).find((r) => r.id === id)?.data as { day: string; slot: string });
+      return `${d.day}/${d.slot}`;
+    };
+    // Monday lunch (the recipe) goes to Tuesday snack; Tuesday snack (the milk) comes to Monday lunch. Nothing else moves.
+    await waitFor(async () => expect(await place(ID.monLunch)).toBe(`${TUE}/snack`));
+    expect(await place(ID.tueSnack)).toBe(`${MON}/lunch`);
+    expect(await place(ID.monBreakfast)).toBe(`${MON}/breakfast`);
+    expect(await place(ID.tueBreakfast)).toBe(`${TUE}/breakfast`);
+    await userEvent.click(screen.getByRole("button", { name: /^Annulla: scambia Pranzo lun 2 nov ↔ Spuntino mar 3 nov/ }));
+    await waitFor(async () => expect(await place(ID.monLunch)).toBe(`${MON}/lunch`));
+    expect(await place(ID.tueSnack)).toBe(`${TUE}/snack`);
+  });
+
+  it("asks for two different meals", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open(`/meals?view=day&date=${MON}&sheet=day`, test);
+    await userEvent.click(await screen.findByText("Scambia pasti"));
+    await userEvent.click(screen.getByRole("button", { name: "Applica" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/due pasti diversi/);
   });
 });
 

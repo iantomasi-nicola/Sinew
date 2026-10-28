@@ -186,6 +186,7 @@ export function isNutrientKey(key: NutrientKey): key is TargetKey {
 export type Action =
   | { readonly kind: "move-day"; readonly from: IsoDate; readonly to: IsoDate }
   | { readonly kind: "swap-days"; readonly a: IsoDate; readonly b: IsoDate }
+  | { readonly kind: "swap-meals"; readonly a: { readonly day: IsoDate; readonly slot: string }; readonly b: { readonly day: IsoDate; readonly slot: string } }
   | { readonly kind: "copy-day"; readonly from: IsoDate; readonly to: IsoDate }
   | { readonly kind: "add"; readonly name: string }
   | { readonly kind: "remove"; readonly name: string }

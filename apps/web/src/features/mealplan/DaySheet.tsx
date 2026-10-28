@@ -1,13 +1,13 @@
-import { addDays, copyDay, isIsoDate, moveMealDay, swapMealDays, type IsoDate } from "@sinew/domain";
+import { addDays, copyDay, isIsoDate, moveMealDay, swapMealDays, swapMeals, type IsoDate } from "@sinew/domain";
 import { ActionBar, Button, Chip, Field, SegmentedControl } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
-import { mondayOf } from "./mealplan";
+import { mondayOf, slotsOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
 
-type Mode = "copy" | "move" | "swap";
+type Mode = "copy" | "move" | "swap" | "meals";
 
 /**
  * Copy, move or swap one day with another. This is the way to do it without dragging: pick the action, pick the destination
@@ -21,12 +21,30 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
   const [mode, setMode] = useState<Mode>("copy");
   const [to, setTo] = useState<IsoDate | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const slots = slotsOf(data.plan.filter((i) => i.day === place.date));
+  const [first, setFirst] = useState<string>(place.slot ?? slots[0] ?? "breakfast");
+  const [second, setSecond] = useState<string | null>(null);
+  const [secondDay, setSecondDay] = useState<IsoDate>(place.date);
 
   const monday = mondayOf(from);
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((d) => d !== from);
   const count = data.plan.filter((i) => i.day === from).length;
 
   const apply = async (): Promise<void> => {
+    if (mode === "meals") {
+      if (second === null || (secondDay === from && second === first)) {
+        setError(t("da.mealsNeed"));
+        return;
+      }
+      const other = second;
+      const here = { day: from, slot: first };
+      const there = { day: secondDay, slot: other };
+      const action = { kind: "swap-meals", a: here, b: there } as const;
+      const done = await controls.perform(action, (items) => swapMeals(items, here, there), fill(t("da.mealsSwapped"), { a: format.meal(here, from !== secondDay), b: format.meal(there, from !== secondDay) }));
+      if (done) void navigate(controls.closeHref);
+      else setError(t("da.locked"));
+      return;
+    }
     if (to === null || to === from) {
       setError(t("da.need"));
       return;
@@ -49,7 +67,7 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
     else setError(mode === "swap" ? t("da.locked") : t("da.need"));
   };
 
-  const hint = to === null ? null : fill(t(mode === "copy" ? "da.hintCopy" : mode === "move" ? "da.hintMove" : "da.hintSwap"), { from: format.dayLabel(from), to: format.dayLabel(to) });
+  const hint = mode === "meals" ? (second === null ? null : fill(t("da.hintSwapMeals"), { a: format.meal({ day: from, slot: first }, from !== secondDay), b: format.meal({ day: secondDay, slot: second }, from !== secondDay) })) : to === null ? null : fill(t(mode === "copy" ? "da.hintCopy" : mode === "move" ? "da.hintMove" : "da.hintSwap"), { from: format.dayLabel(from), to: format.dayLabel(to) });
 
   return (
     <div className={styles["form"]} role="group" aria-label={fill(t("da.title"), { day: format.dayLabel(from) })}>
@@ -61,20 +79,50 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
           { value: "copy", label: t("da.copy") },
           { value: "move", label: t("da.move") },
           { value: "swap", label: t("da.swap") },
+          { value: "meals", label: t("da.swapMeals") },
         ]}
         onChange={(value) => {
           setMode(value);
           setError(null);
         }}
       />
-      <div className={styles["choices"]} role="group" aria-label={t("da.to")}>
-        {week.map((d) => (
-          <Chip key={d} selected={to === d} onToggle={(selected) => setTo(selected ? d : null)}>
-            {format.dayLabel(d)}
-          </Chip>
-        ))}
-      </div>
-      <Field label={t("da.other")} type="date" value={to !== null && !week.includes(to) ? to : ""} onChange={(event) => setTo(isIsoDate(event.target.value) ? event.target.value : null)} />
+      {mode === "meals" ? (
+        <>
+          <div className={styles["choices"]} role="group" aria-label={t("da.firstMeal")}>
+            {slots.map((slot) => (
+              <Chip key={slot} selected={first === slot} onToggle={() => setFirst(slot)}>
+                {format.slot(slot)}
+              </Chip>
+            ))}
+          </div>
+          <div className={styles["choices"]} role="group" aria-label={t("da.secondDay")}>
+            {[from, ...week].map((d) => (
+              <Chip key={d} selected={secondDay === d} onToggle={() => { setSecondDay(d); setSecond(null); }}>
+                {d === from ? `${format.dayLabel(d)} · ${t("da.sameDay")}` : format.dayLabel(d)}
+              </Chip>
+            ))}
+          </div>
+          <Field label={t("da.other")} type="date" value={[from, ...week].includes(secondDay) ? "" : secondDay} onChange={(event) => { if (isIsoDate(event.target.value)) { setSecondDay(event.target.value); setSecond(null); } }} />
+          <div className={styles["choices"]} role="group" aria-label={t("da.secondMeal")}>
+            {slotsOf(data.plan.filter((i) => i.day === secondDay)).map((slot) => (
+              <Chip key={slot} selected={second === slot} onToggle={(selected) => setSecond(selected ? slot : null)}>
+                {format.slot(slot)}
+              </Chip>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className={styles["choices"]} role="group" aria-label={t("da.to")}>
+            {week.map((d) => (
+              <Chip key={d} selected={to === d} onToggle={(selected) => setTo(selected ? d : null)}>
+                {format.dayLabel(d)}
+              </Chip>
+            ))}
+          </div>
+          <Field label={t("da.other")} type="date" value={to !== null && !week.includes(to) ? to : ""} onChange={(event) => setTo(isIsoDate(event.target.value) ? event.target.value : null)} />
+        </>
+      )}
       {hint !== null && <p className={styles["muted"]}>{hint}</p>}
       <ActionBar primary={<Button onClick={() => void apply()}>{t("da.apply")}</Button>} />
       {error !== null && (

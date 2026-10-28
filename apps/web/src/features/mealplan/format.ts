@@ -24,6 +24,8 @@ export interface MealFormat {
   readonly signed: (key: TargetKey, amount: number) => string;
   readonly deltaWord: (delta: TargetDelta) => string;
   readonly quantity: (ref: PlanRef) => string;
+  /** «Cena» on its own, or «Cena lun 2 nov» when the day must be said. */
+  readonly meal: (place: { readonly day: IsoDate; readonly slot: string }, withDay: boolean) => string;
   readonly action: (action: Action) => string;
 }
 
@@ -55,17 +57,21 @@ export function useMealFormat(): MealFormat {
       return key in MEALPLAN_MESSAGES.it ? t(key) : name;
     };
     const quantity = (ref: PlanRef): string => (ref.kind === "food" ? fmt.quantity(ref.quantity) : fill(t("mp.servings"), { count: fmt.number(ref.servings) }));
+    const meal = (place: { readonly day: IsoDate; readonly slot: string }, withDay: boolean): string => (withDay ? `${slot(place.slot)} ${dayLabel(place.day)}` : slot(place.slot));
     const action = (a: Action): string => {
       switch (a.kind) {
         case "move-day":
         case "copy-day":
           return fill(t(`act.${a.kind}`), { from: dayLabel(a.from), to: dayLabel(a.to) });
+        case "swap-meals":
+          // On the same day the day is understood; across days each meal says where it is.
+          return fill(t("act.swap-meals"), { a: meal(a.a, a.a.day !== a.b.day), b: meal(a.b, a.a.day !== a.b.day) });
         case "swap-days":
           return fill(t("act.swap-days"), { a: dayLabel(a.a), b: dayLabel(a.b) });
         default:
           return fill(t(`act.${a.kind}`), { name: a.name });
       }
     };
-    return { t, fmt, slot, weekday, dayLabel, dayNumber: (day) => String(Number(day.slice(8))), figure, unit, signed, deltaWord, quantity, action };
+    return { t, fmt, slot, weekday, dayLabel, dayNumber: (day) => String(Number(day.slice(8))), figure, unit, signed, deltaWord, quantity, meal, action };
   }, [t, fmt, locale]);
 }

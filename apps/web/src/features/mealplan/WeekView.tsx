@@ -96,10 +96,12 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
                 setOver(null);
               }}
             >
-              <Link className={styles["dayName"]} to={controls.href({ view: "day", date: day.day, sheet: null, slot: null, item: null })} aria-label={fill(t("mp.openDay"), { day: format.dayLabel(day.day) })}>
-                <span className={styles["weekday"]}>{format.weekday(day.day)}</span>
-                <span className={styles["dayNumber"]}>{format.dayNumber(day.day)}</span>
-              </Link>
+              <h2 className={styles["dayHeading"]}>
+                <Link className={styles["dayName"]} to={controls.href({ view: "day", date: day.day, sheet: null, slot: null, item: null })}>
+                  <span className={styles["weekday"]}>{format.weekday(day.day)}</span>
+                  <span className={styles["dayNumber"]}>{format.dayNumber(day.day)}</span>
+                </Link>
+              </h2>
               {day.items === 0 ? (
                 <p className={styles["muted"]}>{t("mp.emptySlot")}</p>
               ) : (

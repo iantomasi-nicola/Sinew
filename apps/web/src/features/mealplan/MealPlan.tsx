@@ -180,15 +180,13 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
 
       <Sheet controls={controls} targetsRead={state.targets} />
 
-      {state.targets.status !== "ok" && place.sheet !== "targets" && (
-        <p className={styles["note"]}>
-          {t("mp.noLimits")} <Link to={href({ sheet: "targets" })}>{t("mp.setLimits")}</Link>
-        </p>
-      )}
-      {state.targets.status === "ok" && place.sheet !== "targets" && (
-        <p className={styles["note"]}>
-          <Link to={href({ sheet: "targets" })}>{t("mp.editLimits")}</Link>
-        </p>
+      {place.sheet !== "targets" && (
+        <div className={styles["limits"]}>
+          {state.targets.status !== "ok" && <p className={styles["note"]}>{t("mp.noLimits")}</p>}
+          <Link className={buttonClassName("text")} to={href({ sheet: "targets" })}>
+            {state.targets.status === "ok" ? t("mp.editLimits") : t("mp.setLimits")}
+          </Link>
+        </div>
       )}
 
       {place.view === "week" ? <WeekView controls={controls} /> : <DayView controls={controls} />}

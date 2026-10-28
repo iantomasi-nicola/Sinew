@@ -48,6 +48,14 @@
     padding-inline-start: var(--space-2);
   }
 
+  .limits {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-block-end: var(--space-3);
+  }
+
   /* Sheets: forms that open in the page, above the plan. */
   .sheet {
     display: grid;
@@ -197,6 +205,10 @@
     gap: var(--space-1);
     min-inline-size: 0;
     cursor: grab;
+  }
+  .dayHeading {
+    margin: 0;
+    font: inherit;
   }
   .dayName {
     display: flex;

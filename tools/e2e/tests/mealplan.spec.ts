@@ -1,0 +1,159 @@
+import { expect, test } from "@playwright/test";
+import { axeViolations } from "./support/axe";
+import { kitchenBackup } from "./support/kitchen-backup";
+import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
+
+/*
+  The Meal Plan in a real browser, on the synthetic week of support/kitchen-backup.ts (day 0 is today). Worked out by hand:
+    today  2 eggs of 60 g = 120 g -> 120 kcal, 6 P; pasta al sugo for 2 = the whole recipe (160 g + 200 g) = 360 g -> 360 kcal, 18 P
+    today  total 480 kcal, 24 P. With the limits energy max 400 and protein min 30: 480 > 400 * 1.05 = 420 -> +80 kcal; 24 < 30 -> -6 g.
+  Every food has 100 kcal, 5 P, 10 C, 3 F per 100 g, so 100 g added = 100 kcal.
+*/
+
+async function setLimits(page: import("@playwright/test").Page): Promise<void> {
+  await page.goto("/meals?view=day&sheet=targets");
+  await page.getByRole("textbox", { name: "Energia (kcal) · Massimo" }).fill("400");
+  await page.getByRole("textbox", { name: "Proteine (g) · Minimo" }).fill("30");
+  await page.getByRole("button", { name: "Salva i limiti" }).click();
+  await expect(page.getByText("Limiti salvati.")).toBeVisible();
+}
+
+test("the day shows quantities, kcal and macros and the gap from the limits as numbers; it survives a reload and works offline", async ({ page, context }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await setLimits(page);
+
+  await page.goto("/meals?view=day");
+  await expect(page.getByRole("heading", { level: 1, name: "Piano pasti" })).toBeVisible();
+  const lunch = page.locator("section", { has: page.getByRole("heading", { name: "Pranzo" }) });
+  await expect(lunch).toContainText("Pasta al sugo di prova");
+  await expect(lunch).toContainText("360 kcal");
+  const gaps = page.getByRole("list", { name: "Scarto" });
+  await expect(gaps).toContainText("+80 kcal");
+  await expect(gaps).toContainText("sopra");
+  await expect(gaps).toContainText("−6 g");
+  await expect(gaps).toContainText("sotto");
+  expect(await noSidewaysScroll(page)).toBe(true);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await shot(page, "mealplan-day");
+
+  // Adding at dinner: search, one tap on the food, the quantity is already there (the last one planned), Add.
+  await page.getByRole("link", { name: "Aggiungi a Cena" }).click();
+  await page.getByRole("searchbox", { name: "Cerca un alimento o una ricetta" }).fill("latte");
+  await page.getByRole("button", { name: "Latte di prova" }).click();
+  await shot(page, "mealplan-add");
+  await page.getByRole("button", { name: "Aggiungi", exact: true }).click();
+  const dinner = page.locator("section", { has: page.getByRole("heading", { name: "Cena" }) });
+  await expect(dinner).toContainText("Latte di prova");
+  // The milk was planned at 250 ml before, so 250 ml is suggested (not 100). 480 + 250 = 730 kcal now: over by 330.
+  await expect(dinner).toContainText("250 ml");
+  await expect(gaps).toContainText("+330 kcal");
+
+  // Undo, then it is gone; reload keeps the state; redo brings it back.
+  await page.getByRole("button", { name: /^Annulla: aggiungi Latte di prova/ }).first().click();
+  await expect(dinner).not.toContainText("Latte di prova");
+  await expect(gaps).toContainText("+80 kcal");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Pranzo" })).toBeVisible();
+  await expect(gaps).toContainText("+80 kcal");
+
+  // Offline: the screen opens from the installed app and a change is saved on the device.
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  await page.goto("/meals?view=day");
+  await page.getByRole("button", { name: "Segna mangiato" }).first().click();
+  await expect(page.getByRole("button", { name: "Mangiato", exact: true })).toBeVisible();
+  await context.setOffline(false);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Mangiato", exact: true })).toBeVisible();
+
+  expect(errors.filter((e) => !e.includes("net::ERR_INTERNET_DISCONNECTED") && !e.includes("Failed to load resource"))).toEqual([]);
+});
+
+test("the week has seven days, each with its numbers; a day is copied, moved and swapped with undo, and a reload keeps it", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await setLimits(page);
+
+  await page.goto("/meals?view=week");
+  await expect(page.getByRole("article")).toHaveCount(7);
+  const today = page.locator("article[data-today]");
+  await expect(today).toContainText("480");
+  await expect(today).toContainText("+80 kcal");
+  await expect(today).toContainText("−6 g");
+  expect(await noSidewaysScroll(page)).toBe(true);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await shot(page, "mealplan-week");
+
+  // Copy today onto another day of the week with the day sheet (no dragging).
+  await today.getByRole("link", { name: /Copia, sposta, scambia/ }).click();
+  const chips = page.getByRole("group", { name: "Verso quale giorno?" }).getByRole("button");
+  await chips.first().click();
+  await shot(page, "mealplan-day-sheet");
+  await page.getByRole("button", { name: "Applica" }).click();
+  await expect(page.getByText(/^Copiato: /)).toBeVisible();
+  // The copy has the same 480 kcal and the same gaps.
+  await expect(page.getByText("+80 kcal")).toHaveCount(2);
+
+  // Undo and redo, again and again.
+  for (let round = 0; round < 2; round += 1) {
+    await page.getByRole("button", { name: /^Annulla: copia/ }).click();
+    await expect(page.getByText("+80 kcal")).toHaveCount(1);
+    await page.getByRole("button", { name: /^Ripeti: copia/ }).click();
+    await expect(page.getByText("+80 kcal")).toHaveCount(2);
+  }
+  await page.reload();
+  await expect(page.getByText("+80 kcal")).toHaveCount(2);
+
+  // Swap two meals of the same day (breakfast and lunch of today), then the whole day with another.
+  await today.getByRole("link", { name: /Copia, sposta, scambia/ }).click();
+  await page.getByRole("radio", { name: "Scambia pasti" }).check({ force: true });
+  await page.getByRole("group", { name: "Questo pasto" }).getByRole("button", { name: "Colazione" }).click();
+  await page.getByRole("group", { name: "Con quale pasto?" }).getByRole("button", { name: "Pranzo" }).click();
+  await shot(page, "mealplan-swap-meals");
+  await page.getByRole("button", { name: "Applica" }).click();
+  await expect(page.getByText("Scambiati: Colazione ↔ Pranzo.")).toBeVisible();
+  await expect(today.locator("section", { has: page.getByRole("heading", { name: "Colazione" }) })).toContainText("Pasta al sugo di prova");
+  await page.getByRole("button", { name: /^Annulla: scambia Colazione/ }).first().click();
+  await expect(today.locator("section", { has: page.getByRole("heading", { name: "Colazione" }) })).toContainText("Uova di prova");
+
+  // One meal of today with one meal of another day (lunch of today with the snack of a neighbouring day): any label on either side.
+  await today.getByRole("link", { name: /Copia, sposta, scambia/ }).click();
+  await page.getByRole("radio", { name: "Scambia pasti" }).check({ force: true });
+  await page.getByRole("group", { name: "Questo pasto" }).getByRole("button", { name: "Pranzo" }).click();
+  await page.getByRole("group", { name: "Con quale giorno?" }).getByRole("button").nth(1).click();
+  await page.getByRole("group", { name: "Con quale pasto?" }).getByRole("button", { name: "Spuntino" }).click();
+  await page.getByRole("button", { name: "Applica" }).click();
+  await expect(page.getByText(/^Scambiati: Pranzo .* ↔ Spuntino /)).toBeVisible();
+  await expect(today.locator("section", { has: page.getByRole("heading", { name: "Spuntino" }) })).toContainText("Pasta al sugo di prova");
+  await page.getByRole("button", { name: /^Annulla: scambia Pranzo/ }).first().click();
+  await expect(today.locator("section", { has: page.getByRole("heading", { name: "Pranzo" }) })).toContainText("Pasta al sugo di prova");
+
+  expect(errors.filter((e) => !e.includes("Failed to load resource"))).toEqual([]);
+});
+
+test("a day dragged onto another moves its meals, and Undo takes them back", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "dragging is a desktop interaction; phone and tablet use the day sheet");
+  await importBackup(page, kitchenBackup());
+  await page.goto("/meals?view=week");
+  const today = page.locator("article[data-today]");
+  await expect(today).toContainText("480");
+  // The neighbouring row (above, or below on a Monday): both rows are on screen, so the page does not have to scroll.
+  const above = await today.locator("xpath=preceding-sibling::article").count();
+  const target = above > 0 ? today.locator("xpath=preceding-sibling::article[1]") : today.locator("xpath=following-sibling::article[1]");
+  const from = (await today.locator("header").boundingBox())!;
+  const to = (await target.boundingBox())!;
+  await page.mouse.move(from.x + 20, from.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + 40, { steps: 5 });
+  await page.mouse.move(to.x + 60, to.y + 20, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.getByText(/^Spostato: /)).toBeVisible();
+  await expect(today).not.toContainText("480");
+  await page.getByRole("button", { name: /^Annulla: sposta/ }).first().click();
+  await expect(today).toContainText("480");
+});
