@@ -49,3 +49,5 @@ export { PHOTO_NUTRIENT_KEYS, READ_STATES, acceptPhotoProposals, foodFromPhotoSu
 export type { MergedPhotoReading, PhotoAcceptOutcome, PhotoConflict, PhotoField, PhotoFieldStatus, PhotoFoodOptions, PhotoFoodOutcome, PhotoFoodProposal, PhotoFoodSummary, PhotoIdentityChange, PhotoIdentityConflict, PhotoIdentityField, PhotoIdentityProposal, PhotoNutrientKey, PhotoNutrients, PhotoReading, PhotoServing, PhotoSource, PhotoValue, PhotoValueProposal, PhotoVisibility, PhotoWarning, PhotoWarningCode, ReadState, ScanError } from "./photofood";
 export { MAX_QUANTITY_TEXT, formatQuantityText, parseQuantityText, suggestUnits } from "./quantitytext";
 export type { QuantityTextContext, QuantityTextError, QuantityTextErrorCode } from "./quantitytext";
+export { DEFAULT_HISTORY_LIMIT, batch, canRedo, canUndo, createHistory, currentState, push, redo, redoLabel, undo, undoLabel } from "./history";
+export type { Edit, History, HistoryError, HistoryStep } from "./history";
