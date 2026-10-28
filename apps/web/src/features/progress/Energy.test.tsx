@@ -121,8 +121,11 @@ describe("Energy", () => {
 
   it("says in words when the saved profile cannot be read", async () => {
     const test = await createTestRuntime();
-    const put = await putRecord(test.runtime.data.ctx, { collection: PROFILE_COLLECTION, id: PROFILE_ID }, { sex: "x", heightCm: 12 });
-    expect(put.ok).toBe(true);
+    // Written straight into the store, as a record saved before the write gate knew the profile schema: the gate itself refuses it.
+    const ctx = test.runtime.data.ctx;
+    const refused = await putRecord(ctx, { collection: PROFILE_COLLECTION, id: PROFILE_ID }, { sex: "x", heightCm: 12 });
+    expect(refused.ok).toBe(false);
+    await ctx.store.write([{ collection: PROFILE_COLLECTION, id: PROFILE_ID, data: { sex: "x", heightCm: 12 }, hlc: ctx.clock.tick(), deleted: false }]);
     await openRoute("/energy", test);
     expect(await screen.findByText(/Il profilo salvato non è leggibile/)).toBeTruthy();
   });

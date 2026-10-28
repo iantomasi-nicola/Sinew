@@ -68,6 +68,7 @@ const fixture = (): StoredRecord[] => [
   live("personal_records", 49, { id: uuid(49), kind: "max-reps", subject: "Pull-up", value: 12, unit: "reps", day: "2026-10-02" }),
   live("body_measurements", 48, { id: uuid(48), day: "2026-10-01", site: "waist", valueCm: 80.5 }),
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
+  live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
 ];
 
 describe("exportTables: coverage", () => {
@@ -98,6 +99,19 @@ describe("exportTables: examples by hand", () => {
     expect(foods.columns.find((c) => c.key === "protein")?.unit).toBe("g");
     expect(column(foods, "packAmount")).toEqual([null, N("500")]);
     expect(column(foods, "pieceUnit")).toEqual([T("g"), null]);
+  });
+
+  it("profile: one row, unknown is empty (not 0), a chosen 0 stays 0, units on the columns", () => {
+    const profile = table(result, "profile");
+    expect(column(profile, "sex")).toEqual([T("female")]);
+    expect(column(profile, "birthDate")).toEqual([null]);
+    expect(column(profile, "declaredAge")).toEqual([N("31")]);
+    expect(column(profile, "declaredAgeOn")).toEqual([T("2026-10-01")]);
+    expect(column(profile, "heightCm")).toEqual([N("167.5")]);
+    expect(column(profile, "heightProvenance")).toEqual([T("measured")]);
+    expect(column(profile, "activityLevel")).toEqual([null]);
+    expect(column(profile, "energyOffsetKcal")).toEqual([N("0")]);
+    expect(profile.columns.find((c) => c.key === "heightCm")?.unit).toBe("cm");
   });
 
   it("headers come from the caller, never from the module", () => {

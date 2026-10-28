@@ -5,6 +5,7 @@ import { dayOf, entriesOf, field, isLegacyId, isObj, listOf, numberOf, textOf, t
 import type { LegacyPlanBuilder } from "./legacy-plan";
 import { bodyMeasurementToData } from "./measure-records";
 import { importDoneSessions, importResults, RESULT_LISTS } from "./legacy-train";
+import { importProfile, LEGACY_PROFILE_FIELDS, legacyProfileOf } from "./legacy-profile";
 import { importWellness, LEGACY_WELLNESS_DAY_KEYS } from "./legacy-wellness";
 import { goalToData, plannedWorkoutToData, weighInToData } from "./training-records";
 
@@ -357,7 +358,15 @@ function importSettings(b: LegacyPlanBuilder, settings: unknown): void {
     b.discard("settings.player.pushCount", "push-up counter: removed by decision (G3, 27/10)");
     clean["player"] = Object.fromEntries(entriesOf(player).filter(([k]) => k !== "pushCount"));
   }
-  b.quarantined("settings", "profile, targets and preferences: no Sinew collection yet", clean);
+  importProfile(b, settings);
+  const profile = legacyProfileOf(settings);
+  const fit = field(settings, "fit");
+  if (profile !== undefined && isObj(fit)) {
+    // Sex, birth date and height are read into the Sinew profile (or skipped/quarantined there): not here twice.
+    const rest = Object.fromEntries(entriesOf(profile).filter(([k]) => !(LEGACY_PROFILE_FIELDS as readonly string[]).includes(k)));
+    clean["fit"] = { ...Object.fromEntries(entriesOf(fit)), profile: rest };
+  }
+  b.quarantined("settings", "targets and preferences (and the profile fields Sinew does not keep): no Sinew collection yet", clean);
 }
 
 function importShopRest(b: LegacyPlanBuilder, shop: unknown): void {

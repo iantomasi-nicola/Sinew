@@ -28,6 +28,7 @@
 import { dayTotals, isIsoDate, type Food, type FoodSource, type IsoDate, type PlanItem, type Recipe, type Result, ok } from "@sinew/domain";
 import { foodFromData, planItemFromData, recipeFromData } from "./domain-records";
 import { importBody, LEGACY_MEASURE_SITES } from "./legacy-body";
+import { LEGACY_PROFILE_DATA_FIELDS, legacyProfileShown } from "./legacy-profile";
 import { legacyWellnessCount, legacyWellnessValues } from "./legacy-wellness";
 import { importNutrition } from "./legacy-nutrition";
 import {
@@ -216,6 +217,12 @@ function compareParity(s: LegacyState, b: LegacyPlanBuilder, referenceFoods: unk
   parity.push(check("wellness: values shown by the old Engine = fields imported + quarantined", shownValues, fieldsImported + fieldsQuarantined, "some values are neither imported nor in quarantine"));
   parity.push(check("wellness: sum of water (ml)", waterShown, wellness.reduce((a, r) => a + (numberOf(sub(sub(r.data, "waterMl"), "value")) ?? 0), 0), "water in quarantine"));
   parity.push(check("wellness: sum of resting heart rate (bpm)", rhrShown, wellness.reduce((a, r) => a + (numberOf(sub(sub(r.data, "restingHeartRate"), "value")) ?? 0), 0), "resting heart rate in quarantine"));
+
+  // Profile: every typed field of the old profile (sex, birth date, height) is a field of the profile record or in quarantine.
+  const profileShown = legacyProfileShown(s.parts.get("settings"));
+  const profileImported = imported("profile").reduce((a, r) => a + LEGACY_PROFILE_DATA_FIELDS.filter((k) => sub(r.data, k) !== undefined).length, 0);
+  const profileQuarantined = b.quarantine.filter((q) => /^settings\/fit\/profile#(sex|dob|height)$/.test(q.path)).length;
+  parity.push(check("profile: fields typed in the old Engine = imported + quarantined", profileShown, profileImported + profileQuarantined, "some profile fields are neither imported nor in quarantine"));
 
   // Pantry: the level in stock against the opening movements.
   const pantry = entriesOf(sub(s.parts.get("shop"), "pantry"))

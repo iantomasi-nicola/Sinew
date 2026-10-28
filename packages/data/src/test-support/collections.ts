@@ -4,6 +4,6 @@
  */
 export const ALL_COLLECTION_NAMES: readonly string[] = [
   "activities", "body_measurements", "daily_steps", "daily_wellness", "food_prices", "foods", "goals", "meal_log", "personal_records", "plan_items",
-  "planned_consumption", "planned_workouts", "recipes", "record_dismissals", "shopping_extras", "stock_movements", "week_templates",
+  "planned_consumption", "planned_workouts", "profile", "recipes", "record_dismissals", "shopping_extras", "stock_movements", "week_templates",
   "weigh_ins", "workout_sessions",
 ];
