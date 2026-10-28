@@ -142,3 +142,4 @@ export type { BackupOptions } from "./backup";
 export type { StoreOptions } from "./store";
 export { EXPORT_COLLECTIONS, EXPORT_TABLES, exportTables, toCsv } from "./export-tables";
 export type { Cell, CsvOptions, ExportOptions, ExportResult, ExportTable, SkippedRecord, TableColumn } from "./export-tables";
+export { WELLNESS_COLLECTION_SCHEMAS, DailyWellnessDataSchema, dailyWellnessFromData, dailyWellnessToData } from "./wellness-records";
