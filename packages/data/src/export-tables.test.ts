@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { EXPORT_COLLECTIONS, EXPORT_TABLES, exportTables, toCsv, type Cell, type CsvOptions, type ExportOptions, type ExportTable } from "./export-tables";
+import { EXPORT_COLLECTIONS, EXPORT_EXCLUDED_COLLECTIONS, EXPORT_TABLES, exportTables, toCsv, type Cell, type CsvOptions, type ExportOptions, type ExportTable } from "./export-tables";
 import type { StoredRecord } from "./record";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
 import { stamp, uuid } from "./test-support/fixtures";
@@ -64,13 +64,14 @@ const fixture = (): StoredRecord[] => [
   live("food_prices", 45, { id: uuid(45), foodId: FOOD_A, money: { minor: 5, currency: "EUR" }, per: { amount: 1, unit: "kg" }, source: "user", asOf: "2026-10-01", confirmed: true }),
   live("shopping_extras", 46, { id: uuid(46), name: "Soap", expectedPrice: { minor: 250, currency: "EUR" } }),
   live("week_templates", 47, { id: uuid(47), name: "Base week", entries: [{ offset: 0, slot: "breakfast", ref: { kind: "recipe", recipeId: RECIPE, servings: 1 } }] }),
+  live("personal_records", 49, { id: uuid(49), kind: "max-reps", subject: "Pull-up", value: 12, unit: "reps", day: "2026-10-02" }),
   live("body_measurements", 48, { id: uuid(48), day: "2026-10-01", site: "waist", valueCm: 80.5 }),
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
 ];
 
 describe("exportTables: coverage", () => {
   it("has tables for exactly the collections of the domain", () => {
-    expect([...EXPORT_COLLECTIONS].sort()).toEqual(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS).sort());
+    expect([...EXPORT_COLLECTIONS, ...EXPORT_EXCLUDED_COLLECTIONS].sort()).toEqual(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS).sort());
   });
 
   it("exports every fixture record with no skip, in the announced table order", () => {

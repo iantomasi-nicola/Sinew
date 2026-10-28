@@ -16,6 +16,7 @@ import {
 } from "./domain-records";
 import { bodyMeasurementFromData } from "./measure-records";
 import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
+import { personalRecordFromData } from "./record-records";
 import type { StoredRecord } from "./record";
 import { weekTemplateFromData } from "./template-records";
 import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData, workoutSessionFromData } from "./training-records";
@@ -686,6 +687,15 @@ const SPECS: readonly CollectionSpec[] = [
     }),
   ),
   spec(
+    "personal_records",
+    [{ name: "personal_records", columns: [{ key: "id", id: true }, { key: "day" }, { key: "subject" }, { key: "kind" }, { key: "value" }, { key: "unit" }, { key: "context" }] }],
+    personalRecordFromData,
+    () => null,
+    (r, id) => ({
+      personal_records: [{ sort: dayRow(r.day, [r.subject, r.kind], id), cells: { id: text(id), day: text(r.day), subject: text(r.subject), kind: text(r.kind), value: num(r.value), unit: text(r.unit), context: text(r.context) } }],
+    }),
+  ),
+  spec(
     "daily_steps",
     [{ name: "daily_steps", columns: [{ key: "id", id: true }, { key: "day" }, { key: "steps" }] }],
     dailyStepsFromData,
@@ -693,6 +703,9 @@ const SPECS: readonly CollectionSpec[] = [
     (s, id) => ({ daily_steps: [{ sort: dayRow(s.day, [], id), cells: { id: text(id), day: text(s.day), steps: num(s.steps) } }] }),
   ),
 ];
+
+/** Collections that are bookkeeping, not data the person would open in a spreadsheet: they have no table on purpose (the coverage test lists them). */
+export const EXPORT_EXCLUDED_COLLECTIONS: readonly string[] = ["record_dismissals"];
 
 /** The collections that have tables, in the order of the output. */
 export const EXPORT_COLLECTIONS: readonly string[] = SPECS.map((s) => s.collection);
