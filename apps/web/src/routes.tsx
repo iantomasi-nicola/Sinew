@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 import { foodsRoutes } from "./features/foods/routes";
+import { icuRoutes } from "./features/icu/routes";
 import { AppShell } from "./shell/AppShell";
 
 /** Every screen loads on demand, so the initial bundle is the shell alone. Every screen is a route with its own URL; the browser's Back button is the only history. */
@@ -18,11 +19,13 @@ export const routes: RouteObject[] = [
       { path: "/pantry", lazy: async () => ({ Component: (await import("./features/pantry/Pantry")).Pantry }) },
       { path: "/pantry/:foodId", lazy: async () => ({ Component: (await import("./features/pantry/PantryFood")).PantryFood }) },
       { path: "/shopping", lazy: async () => ({ Component: (await import("./features/shopping/Shopping")).Shopping }) },
+      { path: "/meals", lazy: async () => ({ Component: (await import("./features/mealplan/MealPlan")).MealPlan }) },
       { path: "/checkin", lazy: async () => ({ Component: (await import("./features/checkin/Checkin")).Checkin }) },
       { path: "/progress", lazy: async () => ({ Component: (await import("./features/progress/Progress")).Progress }) },
       { path: "/energy", lazy: async () => ({ Component: (await import("./features/progress/Energy")).Energy }) },
       { path: "/energy/profile", lazy: async () => ({ Component: (await import("./features/progress/Profile")).Profile }) },
       ...foodsRoutes,
+      ...icuRoutes,
       { path: "*", lazy: async () => ({ Component: (await import("./routes/NotFound")).NotFound }) },
     ],
   },

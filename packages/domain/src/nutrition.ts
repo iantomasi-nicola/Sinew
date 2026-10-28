@@ -23,7 +23,7 @@ export function scaleNutrients(amounts: NutrientAmounts, factor: number): Nutrie
 export type NutrientTotal = Readonly<{
   /** Sum of the KNOWN parts only: a lower bound when `coverage` is below 1. */
   total: number;
-  /** Share of the energy of the parts that have this datum, from 0 to 1. With no energy at all, the share of parts that have it. */
+  /** How much of the whole has this datum, from 0 to 1: see `sumNutrients`. Below 1 whenever a part that weighs lacks it. */
   coverage: number;
 }>;
 export type NutrientTotals = Readonly<Record<NutrientKey, NutrientTotal>>;
@@ -31,22 +31,38 @@ export type NutrientTotals = Readonly<Record<NutrientKey, NutrientTotal>>;
 /**
  * Adds parts without ever turning unknown into zero: an unknown part adds nothing to `total` and lowers `coverage`.
  * An empty list is complete: nothing is missing from nothing.
+ *
+ * Coverage weighs parts by energy, since a nutrient missing from a big part matters more than from a small one.
+ * A part whose energy is UNKNOWN cannot be weighed by energy, and unknown is not zero (audit M2): such parts weigh
+ * 1/n each, the share of a part in a list of n, and the parts with known energy share the rest by energy:
+ *
+ *   coverage = (E/n) × (energy of known-energy parts that have the datum ÷ their energy)
+ *            + (number of unknown-energy parts that have the datum) / n
+ *
+ * where n counts all parts and E those with known energy. So kcal coverage is the share of parts that have kcal
+ * (0 if none has), and with every energy known it is the plain energy share as before. Among known-energy parts
+ * whose energy totals 0, the share is by number of parts. A part with known zero energy weighs nothing.
  */
 export function sumNutrients(parts: readonly NutrientAmounts[]): NutrientTotals {
-  const energy = parts.map((p) => p.kcal ?? 0);
-  const energyTotal = energy.reduce((s, e) => s + e, 0);
+  const withEnergy = parts.filter((p) => p.kcal !== null);
+  const energyTotal = withEnergy.reduce((s, p) => s + (p.kcal ?? 0), 0);
   const entries = NUTRIENT_KEYS.map((key) => {
     let total = 0;
-    let known = 0;
     let knownEnergy = 0;
-    parts.forEach((part, i) => {
+    let knownWithEnergy = 0;
+    let knownWithoutEnergy = 0;
+    for (const part of parts) {
       const v = part[key];
-      if (v === null) return;
+      if (v === null) continue;
       total += v;
-      known += 1;
-      knownEnergy += energy[i] ?? 0;
-    });
-    const coverage = parts.length === 0 ? 1 : energyTotal > 0 ? knownEnergy / energyTotal : known / parts.length;
+      if (part.kcal === null) knownWithoutEnergy += 1;
+      else {
+        knownWithEnergy += 1;
+        knownEnergy += part.kcal;
+      }
+    }
+    const shareWithEnergy = withEnergy.length === 0 ? 0 : energyTotal > 0 ? knownEnergy / energyTotal : knownWithEnergy / withEnergy.length;
+    const coverage = parts.length === 0 ? 1 : (withEnergy.length / parts.length) * shareWithEnergy + knownWithoutEnergy / parts.length;
     return [key, Object.freeze({ total, coverage })] as const;
   });
   return Object.freeze(Object.fromEntries(entries)) as NutrientTotals;

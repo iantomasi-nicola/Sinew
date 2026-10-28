@@ -1,0 +1,77 @@
+import type { IsoDate, PlanRef, TargetDelta } from "@sinew/domain";
+import { useMemo } from "react";
+import { useCatalog } from "../../i18n/catalog";
+import { useLocale } from "../../i18n/LocaleProvider";
+import { fill, useFormat, type Format } from "../pantry/format";
+import { MEALPLAN_MESSAGES, type MealPlanKey } from "./messages";
+import type { Action, Figure } from "./mealplan";
+import type { TargetKey } from "./targets";
+
+const BCP47 = { it: "it-IT", en: "en-GB" } as const;
+const MINUS = "−";
+
+export interface MealFormat {
+  readonly t: (key: MealPlanKey) => string;
+  readonly fmt: Format;
+  readonly slot: (slot: string) => string;
+  readonly weekday: (day: IsoDate, style?: "short" | "long") => string;
+  readonly dayLabel: (day: IsoDate) => string;
+  readonly dayNumber: (day: IsoDate) => string;
+  /** «1.250» or «almeno 1.250» when part of the data is unknown. */
+  readonly figure: (figure: Figure | null) => string;
+  readonly unit: (key: TargetKey) => string;
+  /** «+230 kcal», «−6 g». */
+  readonly signed: (key: TargetKey, amount: number) => string;
+  readonly deltaWord: (delta: TargetDelta) => string;
+  readonly quantity: (ref: PlanRef) => string;
+  /** «Cena» on its own, or «Cena lun 2 nov» when the day must be said. */
+  readonly meal: (place: { readonly day: IsoDate; readonly slot: string }, withDay: boolean) => string;
+  readonly action: (action: Action) => string;
+}
+
+/** Whole numbers, except a small one that would round to nothing. */
+function rounded(value: number): number {
+  const whole = Math.round(value);
+  return whole === 0 && value !== 0 ? Math.round(value * 10) / 10 : whole;
+}
+
+export function useMealFormat(): MealFormat {
+  const t = useCatalog(MEALPLAN_MESSAGES);
+  const fmt = useFormat();
+  const { locale } = useLocale();
+  return useMemo<MealFormat>(() => {
+    const tag = BCP47[locale];
+    const date = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
+    const weekday = (day: IsoDate, style: "short" | "long" = "short"): string => new Intl.DateTimeFormat(tag, { weekday: style, timeZone: "UTC" }).format(date(day));
+    const dayLabel = (day: IsoDate): string => `${weekday(day)} ${fmt.day(day)}`;
+    const unit = (key: TargetKey): string => (key === "kcal" ? "kcal" : "g");
+    const figure = (f: Figure | null): string => {
+      if (f === null) return "–";
+      const text = fmt.number(rounded(f.amount), 1);
+      return f.partial ? fill(t("mp.atLeast"), { value: text }) : text;
+    };
+    const signed = (key: TargetKey, amount: number): string => `${amount > 0 ? "+" : amount < 0 ? MINUS : ""}${fmt.number(Math.abs(rounded(amount)), 1)} ${unit(key)}`;
+    const deltaWord = (delta: TargetDelta): string => t(delta.status === "over" ? "d.over" : delta.status === "under" ? "d.under" : delta.status === "ok" ? "d.ok" : "d.unknown");
+    const slot = (name: string): string => {
+      const key = `slot.${name}` as MealPlanKey;
+      return key in MEALPLAN_MESSAGES.it ? t(key) : name;
+    };
+    const quantity = (ref: PlanRef): string => (ref.kind === "food" ? fmt.quantity(ref.quantity) : fill(t("mp.servings"), { count: fmt.number(ref.servings) }));
+    const meal = (place: { readonly day: IsoDate; readonly slot: string }, withDay: boolean): string => (withDay ? `${slot(place.slot)} ${dayLabel(place.day)}` : slot(place.slot));
+    const action = (a: Action): string => {
+      switch (a.kind) {
+        case "move-day":
+        case "copy-day":
+          return fill(t(`act.${a.kind}`), { from: dayLabel(a.from), to: dayLabel(a.to) });
+        case "swap-meals":
+          // On the same day the day is understood; across days each meal says where it is.
+          return fill(t("act.swap-meals"), { a: meal(a.a, a.a.day !== a.b.day), b: meal(a.b, a.a.day !== a.b.day) });
+        case "swap-days":
+          return fill(t("act.swap-days"), { a: dayLabel(a.a), b: dayLabel(a.b) });
+        default:
+          return fill(t(`act.${a.kind}`), { name: a.name });
+      }
+    };
+    return { t, fmt, slot, weekday, dayLabel, dayNumber: (day) => String(Number(day.slice(8))), figure, unit, signed, deltaWord, quantity, meal, action };
+  }, [t, fmt, locale]);
+}

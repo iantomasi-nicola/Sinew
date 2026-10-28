@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { BACKUP_FORMAT, exportBackup, importBackup, restoreBackup, undoRestore } from "./backup";
 import { putRecord, removeRecord } from "./context";
 import { canonicalJson } from "./json";
@@ -13,7 +14,8 @@ const KEY = { collection: "weights", id: uuid(1) };
 async function signedBackup(rows: readonly unknown[], version = 1): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalJson(rows as never)));
   const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  return JSON.stringify({ format: BACKUP_FORMAT, version, exportedAt: NOW, checksum: `sha256:${hex}`, records: rows });
+  // canonicalJson, not JSON.stringify, writes the rows: it also writes rows too deep for JSON.stringify (audit A1).
+  return `{"format":${JSON.stringify(BACKUP_FORMAT)},"version":${version},"exportedAt":${NOW},"checksum":"sha256:${hex}","records":${canonicalJson(rows as never)}}`;
 }
 
 async function populated(): Promise<ReturnType<typeof makeContext>> {
@@ -217,5 +219,39 @@ describe("import (merge)", () => {
     expect(await ctx.store.get({ collection: "weights", id: uuid(2) })).toEqual(record(2, 100));
     expect((await ctx.store.outbox()).map((r) => r.id)).toEqual([uuid(2), uuid(1)]);
     expect(await ctx.store.listRestorePoints()).toEqual([]);
+  });
+});
+
+describe("a hostile row never makes reading a backup throw (audit A1)", () => {
+  const deep = (levels: number): unknown => {
+    let value: unknown = 1;
+    for (let i = 0; i < levels; i++) value = { a: value };
+    return value;
+  };
+
+  it("quarantines a row nested 5000 levels deep and imports the others", async () => {
+    const ctx = makeContext(createMemoryStore());
+    const hostile = { ...record(2, 100), data: deep(5000) };
+    const result = await importBackup(ctx, await signedBackup([record(1, 100), hostile]));
+    expect(result.ok && result.value).toEqual({ written: 1, stale: 0, quarantined: 1, skippedLocal: 0 });
+    const [entry] = await ctx.store.listQuarantine();
+    expect(entry).toMatchObject({ source: "backup", code: "invalid-record" });
+    expect(entry?.reason).toMatch(/^records\[1\]: data: nested deeper than 64/);
+  });
+
+  it("restores the valid rows of the same file", async () => {
+    const ctx = makeContext(createMemoryStore());
+    const result = await restoreBackup(ctx, await signedBackup([record(1, 100), { ...record(2, 100), data: deep(5000) }]));
+    expect(result.ok && result.value).toMatchObject({ restored: 1, quarantined: 1 });
+  });
+
+  it("turns any exception thrown while checking a row into a quarantine entry", async () => {
+    const throwing = z.unknown().transform(() => {
+      throw new Error("schema exploded");
+    });
+    const ctx = makeContext(createMemoryStore(), { schemas: { notes: throwing } });
+    const result = await importBackup(ctx, await signedBackup([record(1, 100), record(2, 100, { collection: "notes" })]));
+    expect(result.ok && result.value).toEqual({ written: 1, stale: 0, quarantined: 1, skippedLocal: 0 });
+    expect((await ctx.store.listQuarantine())[0]?.reason).toBe("records[1]: validation failed: schema exploded");
   });
 });

@@ -1,4 +1,4 @@
-import { addDays, isIsoDate, toDayNumber, type IsoDate } from "./calendar";
+import { addDays, isIsoDate, isMonday, toDayNumber, type IsoDate } from "./calendar";
 import { conversionFor, nutrientsOf, type Food } from "./food";
 import { costOf, scaleMoney, sumCosts, type Cost, type Currency, type Price } from "./money";
 import { NUTRIENT_KEYS, scaleNutrients, sumNutrients, type NutrientAmounts, type NutrientKey, type NutrientTotals } from "./nutrition";
@@ -50,6 +50,7 @@ export type PlanError =
   | "missing-ids"
   | "duplicate-id"
   | "same-day"
+  | "same-meal"
   | "same-week"
   | "not-monday";
 
@@ -177,7 +178,7 @@ export function planItemCost(
     return err("out-of-range");
   }
   if (whole.value.cost === null) return ok({ cost: null, missingPrice: whole.value.missingPrice });
-  const money = scaleMoney(whole.value.cost.money, ref.servings / recipe.servings);
+  const money = scaleMoney(whole.value.cost.money, ref.servings, recipe.servings);
   if (!money.ok) return err("out-of-range");
   return ok({ cost: { money: money.value, estimated: whole.value.cost.estimated }, missingPrice: whole.value.missingPrice });
 }
@@ -278,20 +279,6 @@ export function dayTotals(
 ): Result<DayTotals, PlanError> {
   const totals = totalsOf(items.filter((i) => i.day === day), foods, recipes, prices);
   return totals.ok ? ok({ ...totals.value, day }) : totals;
-}
-
-/** Days since the Monday of the week of `day`: 0 on Mondays. 1970-01-01 (day number 0) was a Thursday. */
-function weekdayIndex(day: IsoDate): number {
-  return (((toDayNumber(day) + 3) % 7) + 7) % 7;
-}
-
-export function isMonday(day: IsoDate): boolean {
-  return weekdayIndex(day) === 0;
-}
-
-/** The Monday that starts the week of `day` (the day itself on a Monday). */
-export function mondayOf(day: IsoDate): IsoDate {
-  return addDays(day, -weekdayIndex(day));
 }
 
 export function weekTotals(
@@ -463,6 +450,26 @@ export function swapSlots(
     if (!involved.includes(i)) return i;
     return Object.freeze({ ...i, slot: i.slot === slotA ? slotB : slotA });
   }));
+}
+
+/** One meal of the plan: a day and the label of the meal. */
+export type MealPlace = Readonly<{ day: IsoDate; slot: string }>;
+
+/**
+ * Swaps the contents of two meals, on the same day or on different days and with any two labels (dinner on Monday with lunch on
+ * Thursday). Items keep their ids; only their day and meal change. An empty meal is a valid side: its partner just moves.
+ * If any item of either meal is locked nothing moves.
+ */
+export function swapMeals(items: readonly PlanItem[], a: MealPlace, b: MealPlace): Result<readonly PlanItem[], PlanError> {
+  if (!isIsoDate(a.day) || !isIsoDate(b.day)) return err("invalid-day");
+  if (blank(a.slot) || blank(b.slot)) return err("invalid-slot");
+  const slotA = a.slot.trim();
+  const slotB = b.slot.trim();
+  if (a.day === b.day && slotA === slotB) return err("same-meal");
+  const inA = (i: PlanItem): boolean => i.day === a.day && i.slot === slotA;
+  const inB = (i: PlanItem): boolean => i.day === b.day && i.slot === slotB;
+  if (items.some((i) => (inA(i) || inB(i)) && i.locked === true)) return err("locked");
+  return ok(items.map((i) => (inA(i) ? Object.freeze({ ...i, day: b.day, slot: slotB }) : inB(i) ? Object.freeze({ ...i, day: a.day, slot: slotA }) : i)));
 }
 
 /** Removes the unlocked items of one day. */

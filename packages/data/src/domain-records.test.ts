@@ -203,7 +203,7 @@ describe("round trip through the domain factories", () => {
 
   it("every generated value passes the collection schema that validateRecord uses", () => {
     const check = (collection: string, data: unknown): boolean =>
-      validateRecord({ collection, id: uuid(9), data, hlc: stamp(100), deleted: false }, DOMAIN_COLLECTION_SCHEMAS).ok;
+      validateRecord({ collection, id: (data as { readonly id: string }).id, data, hlc: stamp(100), deleted: false }, DOMAIN_COLLECTION_SCHEMAS).ok;
     fc.assert(
       fc.property(foodArb, movementArb, plannedArb, (food, movement, planned) => {
         expect(check("foods", foodToData(food))).toBe(true);
@@ -260,7 +260,7 @@ describe("fields from a newer app version", () => {
   });
 
   it("also pass the collection schemas", () => {
-    const row = (collection: string, data: unknown) => ({ collection, id: uuid(3), data, hlc: stamp(100), deleted: false });
+    const row = (collection: string, data: Record<string, unknown>) => ({ collection, id: String(data["id"]), data, hlc: stamp(100), deleted: false });
     expect(validateRecord(row("foods", { ...validFoodData(), extra: 1 }), DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
     expect(validateRecord(row("stock_movements", { ...validMovementData(), extra: 1 }), DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
     expect(validateRecord(row("planned_consumption", { ...validPlannedData(), extra: 1 }), DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
@@ -437,7 +437,8 @@ describe("foods: factory rules reach the reader", () => {
 // ---------------------------------------------------------------- integration with the data layer
 
 describe("integration with validateRecord and ingestRemote", () => {
-  const foodRow = (id: string, data: unknown, deleted = false) => ({ collection: "foods", id, data, hlc: stamp(100), deleted });
+  // The key and data.id agree (audit M4): the row takes its key from the data.
+  const foodRow = (id: string, data: object | null, deleted = false) => ({ collection: "foods", id, data: data === null ? null : { ...data, id }, hlc: stamp(100), deleted });
 
   it("validateRecord refuses a foods record with per100.kcal = -1 and says why", () => {
     const bad = { ...validFoodData(), per100: { kcal: -1 } };
@@ -454,8 +455,8 @@ describe("integration with validateRecord and ingestRemote", () => {
     const ctx = makeContext(store, { schemas: DOMAIN_COLLECTION_SCHEMAS });
     const bad = foodRow(uuid(10), { ...validFoodData(), per100: { kcal: -1 } });
     const good = foodRow(uuid(11), validFoodData());
-    const movement = { collection: "stock_movements", id: uuid(12), data: validMovementData(), hlc: stamp(100), deleted: false };
-    const badMovement = { collection: "stock_movements", id: uuid(13), data: { ...validMovementData(), day: "2026-02-30" }, hlc: stamp(100), deleted: false };
+    const movement = { collection: "stock_movements", id: uuid(12), data: { ...validMovementData(), id: uuid(12) }, hlc: stamp(100), deleted: false };
+    const badMovement = { collection: "stock_movements", id: uuid(13), data: { ...validMovementData(), id: uuid(13), day: "2026-02-30" }, hlc: stamp(100), deleted: false };
 
     const summary = await ingestRemote(ctx, [bad, good, movement, badMovement], 4);
     expect(summary).toEqual({ ok: true, value: { applied: 2, ignored: 0, quarantined: 2 } });
@@ -488,5 +489,27 @@ describe("food aisle through the bridge", () => {
     expect(Object.keys(foodToData(plain.value) as object)).not.toContain("description");
     expect(foodFromData(JSON.parse(JSON.stringify(foodToData(withAisle.value))))).toEqual({ ok: true, value: withAisle.value });
     expect(foodFromData({ ...(foodToData(withAisle.value) as object), aisle: "garage" }).ok).toBe(false);
+  });
+});
+
+describe("stock movements carry the moment they were recorded (audit M5)", () => {
+  it("recordedAt survives a round trip, on movements and on undos", () => {
+    const purchase = { ...validMovementData(), recordedAt: 1_761_640_000_000 };
+    const read = movementFromData(purchase);
+    expect(read.ok && read.value.recordedAt).toBe(1_761_640_000_000);
+    expect(read.ok && movementToData(read.value)).toEqual(purchase);
+    const undo = { id: uuid(5), foodId: OTHER_ID, day: "2026-03-02", kind: "reversal", reverses: uuid(0xc6), recordedAt: 7 };
+    const readUndo = movementFromData(undo);
+    expect(readUndo.ok && movementToData(readUndo.value)).toEqual(undo);
+  });
+
+  it("old data without recordedAt stays valid and is written back without it", () => {
+    const read = movementFromData(validMovementData());
+    expect(read.ok && "recordedAt" in read.value).toBe(false);
+    expect(read.ok && movementToData(read.value)).toEqual(validMovementData());
+  });
+
+  it("refuses a recordedAt that is not a non-negative whole number of ms", () => {
+    for (const bad of [-1, 1.5, "2026-10-01", Number.MAX_SAFE_INTEGER + 2]) expect(movementFromData({ ...validMovementData(), recordedAt: bad }).ok).toBe(false);
   });
 });

@@ -50,7 +50,14 @@ const expectOneLine = (read: { ok: boolean; error?: string }): void => {
   expect(read.error).toBeTypeOf("string");
   expect(read.error?.includes("\n")).toBe(false);
 };
-const row = (collection: string, id: string, data: unknown) => ({ collection, id, data, hlc: stamp(100), deleted: false });
+/** A live row whose data.id, if the data has one, is the key (audit M4: they must agree). */
+const row = (collection: string, id: string, data: unknown) => ({
+  collection,
+  id,
+  data: data !== null && typeof data === "object" && "id" in data ? { ...data, id } : data,
+  hlc: stamp(100),
+  deleted: false,
+});
 
 // ---------------------------------------------------------------- weigh-ins
 

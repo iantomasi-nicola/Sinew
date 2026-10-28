@@ -114,3 +114,48 @@ describe("Price: provenance, unit and confirmation", () => {
     expect(isPriceStale(p, day("2026-11-20"), 30)).toBe(true);
   });
 });
+
+/** Half up of the exact fraction num/den, in integers only: the independent second way for the tests below. */
+const halfUpOf = (num: number, den: number): number => (2 * num + den - ((2 * num + den) % (2 * den))) / (2 * den);
+
+describe("half-up on exact half cents (audit M1)", () => {
+  const per = (minor: number, amount: number, unit: Unit): Price => value(createPrice(eur(minor), qty(amount, unit), "user", day("2026-10-20"), true));
+
+  it("rounds the reproduced cases up, as the exact fraction says", () => {
+    expect(value(scaleMoney(eur(100), 0.285)).minor).toBe(29); // 28.5 exactly
+    expect(value(costOf(per(25, 100, "g"), qty(58, "g"))).money.minor).toBe(15); // 14.5
+    expect(value(costOf(per(15, 100, "g"), qty(410, "g"))).money.minor).toBe(62); // 61.5
+    expect(value(costOf(per(25, 1, "kg"), qty(580, "g"))).money.minor).toBe(15); // 14.5
+    expect(value(costOf(per(25, 1, "kg"), qty(1.005, "kg"))).money.minor).toBe(25); // 25.125
+    expect(value(costOf(per(200, 1, "kg"), qty(1.0025, "kg"))).money.minor).toBe(201); // 200.5
+  });
+
+  it("scales by a fraction without first rounding it to a float", () => {
+    expect(value(scaleMoney(eur(3), 1, 6)).minor).toBe(1); // 0.5
+    expect(value(scaleMoney(eur(15), 1, 30)).minor).toBe(1); // 0.5
+    expect(value(scaleMoney(eur(7), 3, 2)).minor).toBe(11); // 10.5
+    expect(scaleMoney(eur(7), 1, 0)).toEqual({ ok: false, error: "invalid-factor" });
+    expect(scaleMoney(eur(7), 1, -2)).toEqual({ ok: false, error: "invalid-factor" });
+  });
+
+  it("costOf equals the exact fraction rounded half up, per 100 g and per kg", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 500 }), fc.integer({ min: 1, max: 1000 }), fc.boolean(), (minor, grams, perKg) => {
+        const price = perKg ? per(minor, 1, "kg") : per(minor, 100, "g");
+        expect(value(costOf(price, qty(grams, "g"))).money.minor).toBe(halfUpOf(minor * grams, perKg ? 1000 : 100));
+      }),
+      { seed: 20261030, numRuns: 2000 },
+    );
+  });
+
+  it("scaleMoney by a decimal factor equals the exact fraction rounded half up", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 100_000 }), fc.integer({ min: 0, max: 100_000 }), fc.integer({ min: 0, max: 4 }), (minor, digits, places) => {
+        const den = 10 ** places;
+        expect(value(scaleMoney(eur(minor), digits / den)).minor).toBe(halfUpOf(minor * digits, den));
+        expect(value(scaleMoney(eur(minor), digits, den)).minor).toBe(halfUpOf(minor * digits, den));
+      }),
+      { seed: 20261031, numRuns: 2000 },
+    );
+  });
+});

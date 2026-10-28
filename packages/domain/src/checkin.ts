@@ -442,7 +442,7 @@ export function dietReport(
   if (currency !== null && logged.length > 0) {
     const sum = sumCosts(costs, currency);
     if (!sum.ok) return err(sum.error === "currency-mismatch" ? "currency-mismatch" : "out-of-range");
-    const each = scaleMoney(sum.value.money, 1 / logged.length);
+    const each = scaleMoney(sum.value.money, 1, logged.length);
     if (!each.ok) return err("out-of-range");
     averageCost = { money: each.value, estimated: sum.value.estimated };
   }

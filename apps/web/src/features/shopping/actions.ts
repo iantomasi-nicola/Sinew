@@ -55,7 +55,7 @@ export async function buyRow(
   const paid = row.cost !== null && !row.cost.estimated ? row.cost.money : undefined;
   const movement = purchaseMovement(id, row, row.purchase.quantity, today, paid);
   if (!movement.ok) return err(movement.error);
-  const items: Item[] = [{ collection: "stock_movements", id, data: movementToData(movement.value) }];
+  const items: Item[] = [{ collection: "stock_movements", id, data: movementToData({ ...movement.value, recordedAt: ctx.now() }) }];
   for (const wish of kitchen.openWishes.get(row.foodId) ?? []) {
     items.push({ collection: "planned_consumption", id: wish.id, data: plannedToData({ ...wish, fulfilledBy: id }) });
   }

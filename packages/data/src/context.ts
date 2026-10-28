@@ -1,4 +1,4 @@
-import { hlcWall, type Clock } from "./hlc";
+import { compareHlc, hlcWall, type Clock } from "./hlc";
 import { err, ok, type Result } from "@sinew/domain";
 import { validateRecord, type CollectionSchemas, type RecordKey, type StoredRecord } from "./record";
 import type { Json } from "./json";
@@ -28,9 +28,18 @@ export interface DataContext {
  */
 export const MAX_FUTURE_STAMP_MS = 24 * 60 * 60 * 1000;
 
-/** Schema validation plus the clock-poisoning guard: the single gate for records from outside. */
+/**
+ * Schema validation plus the clock-poisoning guard: the single gate for records from outside. It never throws:
+ * an exception raised while checking (a collection schema that throws, a limit missed) is an invalid record
+ * like any other, so the caller quarantines the row and goes on with the others.
+ */
 export function checkRecord(ctx: DataContext, input: unknown): Result<StoredRecord, string> {
-  const checked = validateRecord(input, ctx.schemas);
+  let checked: Result<StoredRecord, string>;
+  try {
+    checked = validateRecord(input, ctx.schemas);
+  } catch (cause) {
+    return err(`validation failed: ${cause instanceof Error ? cause.message : String(cause)}`);
+  }
   if (!checked.ok) return checked;
   if (hlcWall(checked.value.hlc) > ctx.now() + MAX_FUTURE_STAMP_MS) return err("hlc: stamp is more than 24 hours in the future");
   return checked;
@@ -67,6 +76,10 @@ export async function putRecords(ctx: DataContext, items: readonly { readonly ke
     checked.push(one.value);
   }
   if (checked.length === 0) return ok([]);
+  // All or nothing for staleness too: a record whose stored version is newer (stamped ahead of this clock) would be
+  // skipped by the store while the others are written. Look first, write only if every record wins.
+  const current = await Promise.all(checked.map((r) => ctx.store.get(r)));
+  if (current.some((stored, i) => stored !== undefined && compareHlc((checked[i] as StoredRecord).hlc, stored.hlc) <= 0)) return err({ code: "stale" });
   const outcomes = await ctx.store.write(checked);
   return outcomes.every((o) => o === "written") ? ok(checked) : err({ code: "stale" });
 }

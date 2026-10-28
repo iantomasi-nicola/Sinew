@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { isIsoDate, type IsoDate } from "./calendar";
+import { isIsoDate, isMonday, type IsoDate } from "./calendar";
 import { createFood, type Food } from "./food";
 import { consumptionMovement } from "./ledger";
 import {
@@ -17,13 +17,14 @@ import {
   planItemCost,
   planItemNutrients,
   repeatWeek,
+  swapMeals,
   swapSlots,
   toPlannedConsumption,
   weekTotals,
   type PlanItem,
   type PlanRef,
 } from "./mealplan";
-import { createPlanRef, isMonday } from "./mealplan";
+import { createPlanRef } from "./mealplan";
 import { createMoney, createPrice, type Price } from "./money";
 import { projectFood, shoppingNeeds } from "./projection";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
@@ -91,6 +92,14 @@ describe("createPlanItem", () => {
   });
   it("accepts fractional servings", () => {
     expect(createPlanItem({ id: "a", day: d1, slot: "lunch", ref: { kind: "recipe", recipeId: "pilaf", servings: 0.5 } }).ok).toBe(true);
+  });
+});
+
+describe("recipe share cost is rounded once, on the exact fraction (audit M1)", () => {
+  it("7 of 10 servings of a 0.45 EUR recipe cost 31.5 cents: 32", () => {
+    const soup = value(createRecipe({ id: "soup", name: "Soup", servings: 10, ingredients: [{ foodId: "rice", quantity: qty(225) }] }));
+    const item = value(createPlanItem({ id: "s", day: d1, slot: "lunch", ref: { kind: "recipe", recipeId: "soup", servings: 7 } }));
+    expect(value(planItemCost(item, foods, new Map([[soup.id, soup]]), prices)).cost?.money.minor).toBe(32);
   });
 });
 
@@ -457,5 +466,50 @@ describe("createPlanRef and isMonday (shared with the week templates)", () => {
     expect(isMonday(day("2026-10-26"))).toBe(true);
     expect(isMonday(day("2026-10-27"))).toBe(false);
     expect(isMonday(day("2026-11-01"))).toBe(false);
+  });
+});
+
+describe("swapMeals", () => {
+  const mk = (id: string, d: IsoDate, slot: string, locked = false): PlanItem =>
+    value(createPlanItem({ id, day: d, slot, ref: { kind: "food", foodId: "rice", quantity: qty(100) }, ...(locked ? { locked } : {}) }));
+  const mon = day("2026-11-02");
+  const thu = day("2026-11-05");
+  const base = [mk("a", mon, "dinner"), mk("b", mon, "dinner"), mk("c", thu, "lunch"), mk("d", mon, "lunch"), mk("e", thu, "dinner")];
+
+  it("exchanges one meal of a day with one meal of another day, any labels, the rest untouched (written by hand)", () => {
+    const out = value(swapMeals(base, { day: mon, slot: "dinner" }, { day: thu, slot: "lunch" }));
+    expect(out.map((i) => [i.id, i.day, i.slot])).toEqual([
+      ["a", thu, "lunch"],
+      ["b", thu, "lunch"],
+      ["c", mon, "dinner"],
+      ["d", mon, "lunch"],
+      ["e", thu, "dinner"],
+    ]);
+    expect(base[0]).toMatchObject({ day: mon, slot: "dinner" });
+  });
+
+  it("works on the same day like swapSlots (second way)", () => {
+    const viaMeals = value(swapMeals(base, { day: mon, slot: "dinner" }, { day: mon, slot: "lunch" }));
+    expect(viaMeals).toEqual(value(swapSlots(base, mon, "dinner", "lunch")));
+  });
+
+  it("moves a meal into an empty one, and refuses the same meal, a lock and bad input", () => {
+    const out = value(swapMeals(base, { day: mon, slot: "dinner" }, { day: thu, slot: "snack" }));
+    expect(out.filter((i) => i.slot === "snack").map((i) => [i.id, i.day])).toEqual([["a", thu], ["b", thu]]);
+    expect(swapMeals(base, { day: mon, slot: "dinner" }, { day: mon, slot: " dinner " })).toEqual({ ok: false, error: "same-meal" });
+    expect(swapMeals([mk("x", mon, "dinner", true)], { day: mon, slot: "dinner" }, { day: thu, slot: "lunch" })).toEqual({ ok: false, error: "locked" });
+    expect(swapMeals(base, { day: mon, slot: "" }, { day: thu, slot: "lunch" })).toEqual({ ok: false, error: "invalid-slot" });
+  });
+
+  it("twice is the identity and the number of items per place is conserved (property)", () => {
+    const places = [mon, thu].flatMap((d) => ["breakfast", "lunch", "dinner"].map((slot) => ({ day: d, slot })));
+    fc.assert(fc.property(fc.constantFrom(...places), fc.constantFrom(...places), (a, b) => {
+      fc.pre(a.day !== b.day || a.slot !== b.slot);
+      const items = deepFreeze([...base]);
+      const once = value(swapMeals(items, a, b));
+      expect(value(swapMeals(once, b, a))).toEqual(items);
+      expect(once.filter((i) => i.day === b.day && i.slot === b.slot).length).toBe(items.filter((i) => i.day === a.day && i.slot === a.slot).length);
+      expect(once.map((i) => i.id)).toEqual(items.map((i) => i.id));
+    }));
   });
 });

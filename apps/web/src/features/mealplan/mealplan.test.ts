@@ -1,0 +1,182 @@
+import { createFood, createMealLogEntry, createPlanItem, createRecipe, type Food, type MealLogEntry, type PlanItem, type Recipe } from "@sinew/domain";
+import { describe, expect, it } from "vitest";
+import { day, must, qty, uuid } from "../../test-support/kitchen";
+import { addItem, buildDay, buildWeek, changesBetween, mondayOf, removeItem, setRef, slotsOf, type Data } from "./mealplan";
+import { perform, redoStep, undoStep, type PlanHistory } from "./planHistory";
+
+/*
+  Synthetic week. Expected numbers are worked out by hand:
+    rice    350 kcal, 7 P, 78 C, 1 F per 100 g     200 g -> 700 kcal, 14 P, 156 C, 2 F
+    chicken 120 kcal, 23 P, 0 C, 2.5 F per 100 g   150 g -> 180 kcal, 34.5 P, 0 C, 3.75 F
+    mystery 100 kcal per 100 g, the macros unknown 100 g -> 100 kcal, macros unknown
+  Monday lunch = rice + chicken = 880 kcal, 48.5 P, 156 C, 5.75 F. Monday dinner = mystery 100 g.
+  Monday plan = 980 kcal; protein is known for 880 of 980 kcal -> coverage 0.898 (enough for a verdict) and partial.
+*/
+const food = (n: number, name: string, per100: Parameters<typeof createFood>[0]["per100"]): Food => must(createFood({ id: uuid(n), name, basis: "g", per100, source: "user" }));
+const RICE = food(1, "Riso di prova", { kcal: 350, protein: 7, carbs: 78, fat: 1 });
+const CHICKEN = food(2, "Pollo di prova", { kcal: 120, protein: 23, carbs: 0, fat: 2.5 });
+const MYSTERY = food(3, "Misterioso di prova", { kcal: 100, protein: null, carbs: null, fat: null });
+const BOWL: Recipe = must(createRecipe({ id: uuid(20), name: "Bowl di prova", servings: 2, ingredients: [{ foodId: RICE.id, quantity: qty(200, "g") }, { foodId: CHICKEN.id, quantity: qty(150, "g") }] }));
+const MON = day("2026-11-02");
+const TUE = day("2026-11-03");
+
+const item = (n: number, d: typeof MON, slot: string, ref: PlanItem["ref"]): PlanItem => must(createPlanItem({ id: uuid(100 + n), day: d, slot, ref }));
+const PLAN = [
+  item(1, MON, "lunch", { kind: "food", foodId: RICE.id, quantity: qty(200, "g") }),
+  item(2, MON, "lunch", { kind: "food", foodId: CHICKEN.id, quantity: qty(150, "g") }),
+  item(3, MON, "dinner", { kind: "food", foodId: MYSTERY.id, quantity: qty(100, "g") }),
+  item(4, TUE, "breakfast", { kind: "recipe", recipeId: BOWL.id, servings: 1 }),
+];
+const data = (over: Partial<Data> = {}): Data => ({
+  foods: new Map([RICE, CHICKEN, MYSTERY].map((f) => [f.id, f])),
+  recipes: new Map([[BOWL.id, BOWL]]),
+  plan: PLAN,
+  log: [],
+  ...over,
+});
+
+describe("buildDay", () => {
+  it("adds up kcal and macros per meal and per day, and keeps unknown apart from zero", () => {
+    const model = buildDay(MON, data(), {});
+    const lunch = model.slots.find((s) => s.slot === "lunch");
+    expect(lunch?.totals.kcal).toEqual({ amount: 880, partial: false });
+    expect(lunch?.totals.protein?.amount).toBeCloseTo(48.5, 6);
+    expect(lunch?.totals.carbs).toEqual({ amount: 156, partial: false });
+    expect(lunch?.totals.fat?.amount).toBeCloseTo(5.75, 6);
+    expect(model.planned.kcal).toEqual({ amount: 980, partial: false });
+    // The macros of the mystery food are unknown: the day total is a lower bound, not a complete number.
+    expect(model.planned.protein?.partial).toBe(true);
+    expect(model.planned.protein?.amount).toBeCloseTo(48.5, 6);
+    // A meal with nothing planned has no figure (not 0 kcal).
+    expect(model.slots.find((s) => s.slot === "breakfast")?.totals.kcal).toBeNull();
+    expect(model.slots.find((s) => s.slot === "snack")?.lines).toEqual([]);
+  });
+
+  it("scales a recipe by the servings planned", () => {
+    // 1 of 2 servings: half of 880 kcal.
+    const model = buildDay(TUE, data(), {});
+    expect(model.planned.kcal?.amount).toBeCloseTo(440, 6);
+    expect(model.slots[0]?.lines[0]?.name).toBe("Bowl di prova");
+    expect(model.slots[0]?.lines[0]?.kcal).toBeCloseTo(440, 6);
+  });
+
+  it("states how far the plan is from the limits, with the amount", () => {
+    const model = buildDay(MON, data(), { kcal: { max: 900 }, protein: { min: 60 }, carbs: { max: 200 } });
+    // 980 > 900 * 1.05 = 945: over by 80. Protein 48.5 < 60: under by 11.5. Carbs: unknown macros -> coverage 0.898 >= 0.8, 156 <= 200: ok.
+    expect(model.deltas.kcal?.status).toBe("over");
+    expect(model.deltas.kcal?.amount).toBeCloseTo(80, 6);
+    expect(model.deltas.protein?.status).toBe("under");
+    expect(model.deltas.protein?.amount).toBeCloseTo(-11.5, 6);
+    expect(model.deltas.carbs?.status).toBe("ok");
+    expect(model.deltas.fat).toBeUndefined();
+  });
+
+  it("gives no verdict when the data is too thin, and none for an empty day", () => {
+    const thin = data({ plan: [item(5, MON, "dinner", { kind: "food", foodId: MYSTERY.id, quantity: qty(100, "g") }), item(6, MON, "lunch", { kind: "food", foodId: RICE.id, quantity: qty(10, "g") })] });
+    // Protein is known only for 35 of 135 kcal: coverage 0.26 < 0.8.
+    expect(buildDay(MON, thin, { protein: { min: 60 } }).deltas.protein).toEqual({ status: "unknown", amount: null, percent: null });
+    expect(buildDay(day("2026-11-05"), data(), { kcal: { max: 100 } }).deltas).toEqual({});
+  });
+
+  it("shows what was eaten only when something was logged, and marks eaten items", () => {
+    const log: MealLogEntry[] = [must(createMealLogEntry({ id: uuid(200), day: MON, slot: "lunch", ref: { kind: "food", foodId: RICE.id, quantity: qty(100, "g") }, plannedItemId: PLAN[0]?.id ?? "" }))];
+    const model = buildDay(MON, data({ log }), {});
+    expect(model.consumed?.kcal?.amount).toBeCloseTo(350, 6);
+    expect(model.slots.find((s) => s.slot === "lunch")?.lines.map((l) => l.eaten)).toEqual([true, false]);
+    expect(buildDay(TUE, data({ log }), {}).consumed).toBeNull();
+  });
+
+  it("sets a broken line aside and still counts the others", () => {
+    const broken = item(7, MON, "snack", { kind: "food", foodId: uuid(999), quantity: qty(50, "g") });
+    const model = buildDay(MON, data({ plan: [...PLAN, broken] }), {});
+    expect(model.problems.map((l) => [l.item.id, l.problem])).toEqual([[broken.id, "unknown-food"]]);
+    expect(model.planned.kcal?.amount).toBe(980);
+  });
+});
+
+describe("buildWeek", () => {
+  it("covers Monday to Sunday with the same meals on every row", () => {
+    const week = buildWeek(day("2026-11-04"), data({ plan: [...PLAN, item(8, day("2026-11-08"), "pre-bed", { kind: "food", foodId: RICE.id, quantity: qty(50, "g") })] }), {});
+    expect(week.map((d) => d.day)).toEqual(["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08"]);
+    for (const d of week) expect(d.slots.map((s) => s.slot)).toEqual(["breakfast", "lunch", "dinner", "snack", "pre-bed"]);
+    expect(week[6]?.planned.kcal?.amount).toBe(175);
+  });
+});
+
+describe("mondayOf", () => {
+  it("returns the Monday of the week, the day itself on a Monday, across a month and a year", () => {
+    expect(mondayOf(day("2026-11-02"))).toBe("2026-11-02");
+    expect(mondayOf(day("2026-11-08"))).toBe("2026-11-02");
+    expect(mondayOf(day("2026-11-01"))).toBe("2026-10-26");
+    expect(mondayOf(day("2027-01-01"))).toBe("2026-12-28");
+  });
+});
+
+describe("slotsOf", () => {
+  it("lists the usual meals first and any other label after them, once", () => {
+    const extra = [item(9, MON, "brunch", PLAN[0]?.ref as PlanItem["ref"]), item(10, TUE, "brunch", PLAN[0]?.ref as PlanItem["ref"])];
+    expect(slotsOf(extra)).toEqual(["breakfast", "lunch", "dinner", "snack", "brunch"]);
+  });
+});
+
+describe("edits and history", () => {
+  const ref = { kind: "food", foodId: RICE.id, quantity: qty(80, "g") } as const;
+
+  it("adds, changes and removes an item without touching the input", () => {
+    const added = must(addItem(PLAN, { id: uuid(300), day: TUE, slot: "snack", ref }));
+    expect(added).toHaveLength(5);
+    expect(PLAN).toHaveLength(4);
+    expect(addItem(added, { id: uuid(300), day: TUE, slot: "snack", ref })).toEqual({ ok: false, error: "duplicate-id" });
+    const changed = must(setRef(added, uuid(300), { ...ref, quantity: qty(120, "g") }));
+    expect(changed.find((i) => i.id === uuid(300))?.ref).toEqual({ kind: "food", foodId: RICE.id, quantity: qty(120, "g") });
+    expect(setRef(added, uuid(300), { ...ref, quantity: qty(0, "g") })).toEqual({ ok: false, error: "invalid-quantity" });
+    expect(must(removeItem(changed, uuid(300)))).toHaveLength(4);
+    expect(removeItem(changed, uuid(998))).toEqual({ ok: false, error: "unknown-item" });
+  });
+
+  it("reports only the items that differ", () => {
+    const moved = PLAN.map((i, k) => (k === 0 ? { ...i, day: TUE } : i));
+    const changes = changesBetween(PLAN, moved);
+    expect(changes.put.map((i) => i.id)).toEqual([PLAN[0]?.id]);
+    expect(changes.remove).toEqual([]);
+    expect(changesBetween(PLAN, PLAN.slice(1)).remove).toEqual([PLAN[0]?.id]);
+  });
+
+  it("undoes and redoes a move of a day, again and again, writing only what that step changed", () => {
+    const move = (items: readonly PlanItem[]) => ({ ok: true as const, value: items.map((i) => (i.day === MON ? { ...i, day: day("2026-11-08") } : i)) });
+    const step = must(perform(null, PLAN, { kind: "move-day", from: MON, to: day("2026-11-08") }, move));
+    expect(step.changes.put.map((i) => i.day)).toEqual(["2026-11-08", "2026-11-08", "2026-11-08"]);
+    let history: PlanHistory = step.history;
+    // Undo takes the three items back to Monday, and the Tuesday item is not part of it.
+    for (let round = 0; round < 3; round += 1) {
+      const back = undoStep(history);
+      expect(back?.changes.put.map((i) => i.day)).toEqual([MON, MON, MON]);
+      expect(back?.changes.put.map((i) => i.id)).toEqual([PLAN[0]?.id, PLAN[1]?.id, PLAN[2]?.id]);
+      history = back?.history ?? history;
+      expect(undoStep(history)).toBeNull();
+      const forward = redoStep(history);
+      expect(forward?.changes.put.map((i) => i.day)).toEqual(["2026-11-08", "2026-11-08", "2026-11-08"]);
+      history = forward?.history ?? history;
+      expect(redoStep(history)).toBeNull();
+    }
+  });
+
+  it("a new action after an undo drops what could be redone, and a refusal changes nothing", () => {
+    const first = must(perform(null, PLAN, { kind: "remove", name: "x" }, (items) => removeItem(items, PLAN[0]?.id ?? "")));
+    const back = undoStep(first.history);
+    const second = must(perform(back?.history ?? null, PLAN, { kind: "remove", name: "y" }, (items) => removeItem(items, PLAN[1]?.id ?? "")));
+    expect(redoStep(second.history)).toBeNull();
+    expect(perform(second.history, PLAN, { kind: "remove", name: "z" }, (items) => removeItem(items, uuid(998)))).toEqual({ ok: false, error: "unknown-item" });
+  });
+});
+
+describe("suggestedQuantity and habitsOf", () => {
+  it("suggests what was planned last, otherwise 100 of the basis", async () => {
+    const { suggestedQuantity, habitsOf } = await import("./mealplan");
+    expect(suggestedQuantity(RICE, PLAN)).toEqual(qty(200, "g"));
+    expect(suggestedQuantity(RICE, [...PLAN, item(11, day("2026-11-09"), "lunch", { kind: "food", foodId: RICE.id, quantity: qty(90, "g") })])).toEqual(qty(90, "g"));
+    expect(suggestedQuantity(must(createFood({ id: uuid(9), name: "Latte di prova", basis: "ml", per100: { kcal: 40 }, source: "user" })), PLAN)).toEqual(qty(100, "ml"));
+    // Rice is planned once, chicken once, the mystery food once; the recipe is not a food.
+    expect([...habitsOf(PLAN, [])]).toEqual([[RICE.id, 1], [CHICKEN.id, 1], [MYSTERY.id, 1]]);
+  });
+});

@@ -17,8 +17,8 @@ export { AISLES, AISLE_SETTERS, FOOD_SOURCES, MAX_DESCRIPTION, amountInBasis, co
 export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodSource } from "./food";
 export { buildShoppingList, createExtraItem, dueExtras, purchaseMovement, shoppingTotal, stockSpecOf } from "./shopping";
 export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
-export { clearDay, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, moveItem, planItemCost, planItemNutrients, repeatWeek, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
-export type { DayTotals, NutrientTarget, PlanError, PlanItem, PlanItemCost, PlanItemInput, PlanRef, PlanTotals, TargetOptions, TargetDelta, TargetStatus, WeekTotals } from "./mealplan";
+export { clearDay, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, moveItem, planItemCost, planItemNutrients, repeatWeek, swapMeals, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
+export type { DayTotals, MealPlace, NutrientTarget, PlanError, PlanItem, PlanItemCost, PlanItemInput, PlanRef, PlanTotals, TargetOptions, TargetDelta, TargetStatus, WeekTotals } from "./mealplan";
 export { changeWorkout, copyWorkout, createPlannedWorkout, loadByDay, markDeleted, markSent, mergeRemote, moveWorkout, pendingSend, queueForSend, removeWorkout, swapDays, weekOf } from "./trainingplan";
 export type { DayLoad, MergeConflict, MergeResult, PendingDeletion, PlannedWorkout, PlannedWorkoutInput, RemoteWorkout, SendPlan, SyncState, TrainingPlanError, WorkoutPatch, WorkoutSource } from "./trainingplan";
 export { GOAL_KINDS, WEIGH_IN_SOURCES, adherence, consumptionFromLog, fulfilledByLog, createGoal, createMealLogEntry, createWeighIn, dietReport, goalProgress, intakeSeries, logDayTotals, movingAverage, weeklyChange, weightSeries } from "./checkin";
@@ -47,7 +47,7 @@ export { kcalFromKj } from "./offmap";
 export { PHOTO_FILL_ONLY_FIELDS, proposalId } from "./proposal";
 export { PHOTO_NUTRIENT_KEYS, READ_STATES, acceptPhotoProposals, foodFromPhotoSummary, gtinFromScan, mergePhotoReadings, proposeFoodFromPhotos } from "./photofood";
 export type { MergedPhotoReading, PhotoAcceptOutcome, PhotoConflict, PhotoField, PhotoFieldStatus, PhotoFoodOptions, PhotoFoodOutcome, PhotoFoodProposal, PhotoFoodSummary, PhotoIdentityChange, PhotoIdentityConflict, PhotoIdentityField, PhotoIdentityProposal, PhotoNutrientKey, PhotoNutrients, PhotoReading, PhotoServing, PhotoSource, PhotoValue, PhotoValueProposal, PhotoVisibility, PhotoWarning, PhotoWarningCode, ReadState, ScanError } from "./photofood";
-export { MAX_QUANTITY_TEXT, formatQuantityText, parseQuantityText, suggestUnits } from "./quantitytext";
+export { MAX_QUANTITY_TEXT, MAX_TYPED_QUANTITY, formatQuantityText, parseQuantityText, suggestUnits } from "./quantitytext";
 export type { QuantityTextContext, QuantityTextError, QuantityTextErrorCode } from "./quantitytext";
 export { DEFAULT_HISTORY_LIMIT, batch, canRedo, canUndo, createHistory, currentState, push, redo, redoLabel, undo, undoLabel } from "./history";
 export type { Edit, History, HistoryError, HistoryStep } from "./history";
@@ -73,3 +73,5 @@ export { DOMS_SCALE, HRV_METHODS, JOURNAL_SCALE, MAX_WELLNESS_NOTE, WELLNESS_FIE
 export type { DailyWellness, DailyWellnessInput, HrvMethod, WellnessAlternative, WellnessError, WellnessField, WellnessPoint, WellnessProvenance, WellnessReading, WellnessReadingInput, WellnessSeriesOptions, WellnessSource } from "./wellness";
 export { duplicateStep, explainWorkout, insertStep, isWithin, movedPath, moveStep, pathKey, previewSegmentAt, removeStep, scaleWorkout, setBlockCount, setIntensity, setStepLength, stepAt, stepPaths, unwrapRepeat, workoutToScript, wrapInRepeat } from "./workoutedit";
 export type { BlockExplanation, ConcreteTarget, EditError, EditErrorCode, ExplainOptions, Intensity, IntensityClass, IntensityTime, PhaseExplanation, WorkoutPhase, PreviewSegment, PreviewSelection, ReferenceValues, ScaleOptions, StepExplanation, StepPath, TimeSummary, TimeTotal, UnknownPiece, UnknownReason, WorkoutExplanation } from "./workoutedit";
+export { ACTIVITY_LEVELS, ATHLETE_SEXES, PROFILE_AGE_MAX_YEARS, PROFILE_ENERGY_OFFSET_LIMIT_KCAL, PROFILE_HEIGHT_MAX_CM, PROFILE_HEIGHT_MIN_CM, PROFILE_PROVENANCES, athleteAgeOn, completedYears, createAthleteProfile, isProfileProvenance, restingInputsOn } from "./profile";
+export type { ActivityLevel, AthleteAge, AthleteBirth, AthleteProfile, AthleteProfileInput, AthleteSex, ProfileError, ProfileProvenance, ProfileReading, RestingInputs, RestingInputsError } from "./profile";

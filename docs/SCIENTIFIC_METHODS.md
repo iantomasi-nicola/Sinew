@@ -256,6 +256,7 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 | Partizione grasso/magro di Forbes con coefficienti | Coefficienti non leggibili | Testo di Forbes 1987 / Hall 2007 |
 | Forma H²/R di Matias 2021 | Abstract ambiguo (vedi SCI-BC-01) | Testo primario prima dell'attivazione |
 | Tabella MET per codice (Compendium 2024) | Valori sul sito, da importare | Import in R9 con codice e versione |
+| Fattore di attività (PAL) per il livello dichiarato del profilo | Il profilo conserva il livello solo come etichetta dichiarata; NEAT fissa per livello già scartata (SCI-EN-05) e nessuna tabella di fattori letta | Revisione dedicata (fonte primaria su PAL da acqua doppiamente marcata) prima di dare un numero al livello |
 | kcal da FC; score di sforzo/recupero | Non rivisti; gli score sono in V1.4 «solo se validati» | Revisione dedicata |
 
 ## Rendiconto «prima/dopo»

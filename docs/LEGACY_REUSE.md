@@ -164,3 +164,4 @@ Fonti: `docs/review/AUDIT_2026-10-26.md` (A=sync, B=Fuel/Spesa/Foods, C=navigazi
 - `supabase/functions/recipe-proxy` ed `engine-push`, `tests/m11c.test.js` per intero e `docs/NEAT.md`, `docs/BIA_PROPOSAL.md` non sono stati letti: ogni decisione che li riguarda va ripresa dopo la lettura.
 
 > **Decisione 28/10:** `food.stores` (negozi in cui si compra un alimento) è DISCARD: nessun campo in Food, scartato dall'import (SNW-293).
+- **Profilo di Engine (`settings.fit.profile`, 28/10):** ADAPT per sesso, data di nascita e altezza (→ collezione `profile`, dichiarati); DISCARD come dato del profilo di default mai digitato (Male, 175 cm); nome, cognome, peso iniziale, % grasso e FC max restano in quarantena con le impostazioni.

@@ -51,7 +51,7 @@ export async function putRecords(ctx: DataContext, items: readonly Item[]): Prom
 }
 
 export async function recordMovement(ctx: DataContext, movement: StockMovement): Promise<Result<true, string>> {
-  const written = await putRecord(ctx, { collection: "stock_movements", id: movement.id }, movementToData(movement));
+  const written = await putRecord(ctx, { collection: "stock_movements", id: movement.id }, movementToData({ ...movement, recordedAt: movement.recordedAt ?? ctx.now() }));
   if (written.ok) return ok(true);
   return err(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
 }

@@ -161,3 +161,31 @@ describe("properties of the projection", () => {
     );
   });
 });
+
+describe("no phantom shortfall from floating point (audit B1)", () => {
+  const kg: FoodStockSpec = { foodId: "rice", baseUnit: "kg" };
+  const kgPlan = (id: string, amount: number): PlannedConsumption => ({ id, foodId: "rice", day: day("2026-10-28"), quantity: qty(amount, "kg") });
+
+  it("0.3 kg at home covers 0.1 kg + 0.2 kg planned on the same day", () => {
+    const stock: StockMovement = { id: "b1", foodId: "rice", day: day("2026-10-26"), kind: "purchase", quantity: qty(0.3, "kg") };
+    const p = value(projectFood(kg, [stock], [kgPlan("p1", 0.1), kgPlan("p2", 0.2)], today, day("2026-10-30")));
+    expect(p.toBuy.amount).toBe(0);
+    expect(p.firstShortfall).toBeNull();
+    expect(p.days[0]?.stockAfter.amount).toBe(0);
+  });
+
+  it("the stock itself shows nothing unaccounted after eating 0.1 kg + 0.2 kg of 0.3 kg", () => {
+    const moves: StockMovement[] = [
+      { id: "b1", foodId: "rice", day: day("2026-10-26"), kind: "purchase", quantity: qty(0.1, "kg") },
+      { id: "b2", foodId: "rice", day: day("2026-10-26"), kind: "purchase", quantity: qty(0.2, "kg") },
+      { id: "e1", foodId: "rice", day: day("2026-10-27"), kind: "consumption", quantity: qty(0.3, "kg") },
+    ];
+    expect(value(stockLevel(moves, kg))).toEqual({ available: qty(0, "kg"), unaccounted: qty(0, "kg") });
+  });
+
+  it("a real shortfall, however small in practice (1 g of 1 kg), is still reported", () => {
+    const stock: StockMovement = { id: "b1", foodId: "rice", day: day("2026-10-26"), kind: "purchase", quantity: qty(0.999, "kg") };
+    const p = value(projectFood(kg, [stock], [kgPlan("p1", 1)], today, day("2026-10-30")));
+    expect(p.toBuy.amount).toBeCloseTo(0.001, 12);
+  });
+});

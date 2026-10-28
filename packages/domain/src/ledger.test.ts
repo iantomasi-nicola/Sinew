@@ -152,3 +152,55 @@ describe("properties", () => {
     );
   });
 });
+
+describe("the order inside a day is the domain's, not the input's (audit M5)", () => {
+  const at = (m: StockMovement, recordedAt: number): StockMovement => ({ ...m, recordedAt });
+
+  it("a purchase and a consumption on the same day give the same stock in either order", () => {
+    // Recorded before the field existed (no recordedAt): additions come first, then removals.
+    const b = buy("zz-buy", "2026-10-01", 500);
+    const e = eat("aa-eat", "2026-10-01", 100);
+    const expected = { available: qty(400, "g"), unaccounted: qty(0, "g") };
+    expect(value(stockLevel([e, b], rice))).toEqual(expected);
+    expect(value(stockLevel([b, e], rice))).toEqual(expected);
+  });
+
+  it("with recordedAt, the moment of recording decides: the last count wins whatever the ids", () => {
+    // Shelf count 250 at 09:00, then 60 at 18:00 (corrections relative to what was at home: -0 then -190).
+    const morning = at({ id: "zz-1", foodId: "rice", day: day("2026-10-01"), kind: "correction-add", quantity: qty(250, "g") }, 1_000);
+    const evening = at({ id: "aa-2", foodId: "rice", day: day("2026-10-01"), kind: "correction-remove", quantity: qty(190, "g") }, 2_000);
+    expect(value(stockLevel([evening, morning], rice))).toEqual({ available: qty(60, "g"), unaccounted: qty(0, "g") });
+    // A removal recorded BEFORE the addition is applied first: it finds nothing at home.
+    const early = at(eat("aa-3", "2026-10-01", 100), 500);
+    expect(value(stockLevel([morning, early], rice))).toEqual({ available: qty(250, "g"), unaccounted: qty(100, "g") });
+  });
+
+  it("property: any permutation of the movements gives the same stock", () => {
+    const kinds = ["purchase", "consumption", "waste", "correction-add", "correction-remove"] as const;
+    const rows = fc.uniqueArray(
+      fc.record({
+        id: fc.string({ minLength: 1, maxLength: 4 }),
+        kind: fc.constantFrom(...kinds),
+        amount: fc.integer({ min: 1, max: 900 }),
+        offset: fc.integer({ min: 0, max: 2 }),
+        recordedAt: fc.option(fc.integer({ min: 0, max: 5 }), { nil: undefined }),
+      }),
+      { selector: (r) => r.id, maxLength: 25 },
+    );
+    fc.assert(
+      fc.property(rows.chain((list) => fc.tuple(fc.constant(list), fc.shuffledSubarray(list, { minLength: list.length, maxLength: list.length }))), ([list, shuffled]) => {
+        const ledger = (l: typeof list): StockMovement[] =>
+          l.map((r) => ({
+            id: r.id,
+            foodId: "rice",
+            day: day(`2026-10-0${1 + r.offset}`),
+            kind: r.kind,
+            quantity: qty(r.amount, "g"),
+            ...(r.recordedAt === undefined ? {} : { recordedAt: r.recordedAt }),
+          }));
+        expect(value(stockLevel(ledger(shuffled), rice))).toEqual(value(stockLevel(ledger(list), rice)));
+      }),
+      { seed: 20261101, numRuns: 400 },
+    );
+  });
+});

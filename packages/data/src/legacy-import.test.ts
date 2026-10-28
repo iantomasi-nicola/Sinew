@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { foodFromData, planItemFromData, recipeFromData } from "./domain-records";
 import { canonicalJson } from "./json";
-import { LEGACY_NAMESPACE, legacyRecordId, sha1, uuidV5 } from "./legacy-ids";
+import { LEGACY_NAMESPACE, legacyRecordId, pathKey, sha1, uuidV5 } from "./legacy-ids";
 import { planLegacyImport, type LegacyImportPlan } from "./legacy-import";
 import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
 import type { LegacyRecord } from "./legacy-plan";
@@ -14,6 +14,7 @@ import { activityFromData } from "./activity-records";
 import { icuRecordId, icuToRecords } from "./icu-records";
 import { personalRecordFromData, recordDismissalFromData } from "./record-records";
 import { dailyWellnessFromData } from "./wellness-records";
+import { ATHLETE_PROFILE_ID, profileFromData } from "./profile-records";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS, goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
 
 const plan = (raw: unknown = legacyBackup(), options = {}): LegacyImportPlan => {
@@ -82,12 +83,14 @@ describe("planLegacyImport: the file", () => {
     for (const r of p.records) {
       const checked = validateRecord({ collection: r.collection, id: r.id, data: r.data, hlc: stamp(1), deleted: false }, ALL_DOMAIN_COLLECTION_SCHEMAS);
       expect(checked.ok, `${r.collection} ${r.legacyPath}`).toBe(true);
-      // Every id is the UUID v5 of the legacy path, except an activity recorded by intervals.icu: it takes the id the intervals.icu import gives it.
-      if (!(r.collection === "activities" && (r.data as { source: string }).source === "intervals")) expect(r.id).toBe(legacyRecordId(r.collection, r.legacyPath));
+      // Every id is the UUID v5 of the legacy path, except an activity recorded by intervals.icu (it takes the id the
+      // intervals.icu import gives it) and the profile (one per user, under its fixed id).
+      if (r.collection === "profile") expect(r.id).toBe(ATHLETE_PROFILE_ID);
+      else if (!(r.collection === "activities" && (r.data as { source: string }).source === "intervals")) expect(r.id).toBe(legacyRecordId(r.collection, r.legacyPath));
       expect((r.data as { id: string }).id).toBe(r.id);
     }
     expect(new Set(p.records.map((r) => `${r.collection}/${r.id}`)).size).toBe(p.records.length);
-    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, activities: 6, personal_records: 9, record_dismissals: 1, daily_wellness: 1 });
+    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, activities: 6, personal_records: 9, record_dismissals: 1, daily_wellness: 1, profile: 1 });
   });
 
   it("never lets a key of the file out: settings keys are stripped from every payload", () => {
@@ -685,5 +688,99 @@ describe("planLegacyImport: daily wellness", () => {
   it("importing twice gives the same ids", () => {
     const again = plan();
     expect(again.records.filter((r) => r.collection === "daily_wellness").map((r) => r.id)).toEqual(p.records.filter((r) => r.collection === "daily_wellness").map((r) => r.id));
+  });
+});
+
+describe("long legacy keys never collide (audit suspect 5: confirmed)", () => {
+  /** The first object in the backup that holds a `planned` list (a day of the training log). */
+  const dayWithPlanned = (node: unknown): Record<string, unknown> | undefined => {
+    const pending: unknown[] = [node];
+    for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
+      if (next === null || typeof next !== "object") continue;
+      if (!Array.isArray(next) && Array.isArray((next as Record<string, unknown>)["planned"])) return next as Record<string, unknown>;
+      pending.push(...Object.values(next));
+    }
+    return undefined;
+  };
+
+  it("pathKey keeps a key that fits and bounds a longer one without collisions", () => {
+    expect(pathKey("t-rice", 80)).toBe("t-rice");
+    expect(pathKey("x".repeat(80), 80)).toBe("x".repeat(80));
+    const a = pathKey(`${"x".repeat(90)}A`, 80);
+    const b = pathKey(`${"x".repeat(90)}B`, 80);
+    expect(a).toHaveLength(80);
+    expect(a).not.toBe(b);
+    expect(pathKey(`${"x".repeat(90)}A`, 80)).toBe(a); // deterministic: the same key, the same path, on every import
+  });
+
+  it("two unknown body keys sharing their first 80 characters keep two quarantine paths", () => {
+    const backup = legacyBackup();
+    const prefix = "x".repeat(85);
+    (backup["body"] as Record<string, unknown>)[`${prefix}A`] = { kept: "A" };
+    (backup["body"] as Record<string, unknown>)[`${prefix}B`] = { kept: "B" };
+    const paths = plan(backup).quarantine.filter((q) => q.path.startsWith(`body/${prefix.slice(0, 10)}`)).map((q) => q.path);
+    expect(paths).toHaveLength(2);
+    expect(new Set(paths).size).toBe(2);
+  });
+
+  it("two planned sessions whose ids share their first 300 characters stay two sessions", () => {
+    const backup = legacyBackup();
+    const day = dayWithPlanned(backup);
+    if (day === undefined) throw new Error("the fixture has a day with planned sessions");
+    const id = "s".repeat(320);
+    day["planned"] = [{ id: `${id}1`, sport: "Run", note: "Long A", min: 30 }, { id: `${id}2`, sport: "Run", note: "Long B", min: 40 }];
+    const titles = plan(backup)
+      .records.filter((r) => r.collection === "planned_workouts")
+      .map((r) => (r.data as { title?: unknown }).title)
+      .filter((t) => t === "Long A" || t === "Long B");
+    expect(titles.sort()).toEqual(["Long A", "Long B"]);
+  });
+});
+
+describe("planLegacyImport: athlete profile", () => {
+  const withProfile = (profile: unknown): Record<string, unknown> => {
+    const raw = legacyBackup();
+    const settings = raw["settings"] as Record<string, unknown>;
+    return { ...raw, settings: { ...settings, fit: { ...(settings["fit"] as object), profile } } };
+  };
+  const profileOf = (p: LegacyImportPlan): LegacyRecord | undefined => byPath(p, "profile", "settings/fit/profile");
+
+  it("sex and height of the synthetic file become the one profile, declared, under its fixed id", () => {
+    const r = profileOf(plan());
+    expect(r?.id).toBe(ATHLETE_PROFILE_ID);
+    expect(data(r)).toEqual({ id: ATHLETE_PROFILE_ID, sex: "male", heightCm: 180, heightProvenance: "declared" });
+    expect(profileFromData(data(r)).ok).toBe(true);
+  });
+
+  it("a birth date comes too; the other profile fields stay in the settings quarantine, the read ones do not", () => {
+    const p = plan(withProfile({ name: "N", sex: "Female", dob: "1994-03-02", height: "165,5", startWeight: 60, bf: null, maxHr: 190 }));
+    expect(data(profileOf(p))).toEqual({ id: ATHLETE_PROFILE_ID, sex: "female", birthDate: "1994-03-02", heightCm: 165.5, heightProvenance: "declared" });
+    const settings = p.quarantine.find((q) => q.path === "settings")?.payload as { fit: { profile: Record<string, unknown> } };
+    expect(settings.fit.profile).toEqual({ name: "N", startWeight: 60, bf: null, maxHr: 190 });
+  });
+
+  it("the old Engine's untouched default profile is not a declaration: skipped, no record", () => {
+    const p = plan(withProfile({ name: "", surname: "", sex: "Male", dob: "", height: 175, startWeight: 75, bf: null, maxHr: null }));
+    expect(profileOf(p)).toBeUndefined();
+    expect(p.skipped.find((s) => s.path === "settings/fit/profile")?.reason).toContain("default");
+    expect(p.counts["profile"] ?? 0).toBe(0);
+  });
+
+  it("an unreadable field goes to the quarantine alone; blank fields are unknown, not 0", () => {
+    const p = plan(withProfile({ sex: "X", dob: "1994-02-30", height: 0 }));
+    expect(profileOf(p)).toBeUndefined();
+    expect(reasonOf(p, "settings/fit/profile#sex")).toBe("not Male or Female");
+    expect(reasonOf(p, "settings/fit/profile#dob")).toContain("calendar day");
+    expect(reasonOf(p, "settings/fit/profile#height")).toBeUndefined();
+    const q = plan(withProfile({ sex: "Female", height: 1.65 }));
+    expect(data(profileOf(q))).toEqual({ id: ATHLETE_PROFILE_ID, sex: "female" });
+    expect(reasonOf(q, "settings/fit/profile#height")).toContain("cm");
+  });
+
+  it("parity: every typed field is imported or quarantined", () => {
+    const check = (p: LegacyImportPlan) => p.parity.find((c) => c.name === "profile: fields typed in the old Engine = imported + quarantined");
+    expect(check(plan())).toMatchObject({ legacy: 2, imported: 2, matches: true });
+    expect(check(plan(withProfile({ sex: "X", dob: "1994-03-02", height: 1.65 })))).toMatchObject({ legacy: 3, imported: 3, matches: true });
+    expect(check(plan(withProfile({ sex: "Male", dob: "", height: 175 })))).toMatchObject({ legacy: 0, imported: 0, matches: true });
   });
 });

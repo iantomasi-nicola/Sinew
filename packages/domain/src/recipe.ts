@@ -149,7 +149,7 @@ export function recipeCost(
   }
   const sum = sumCosts(costs, currency);
   if (!sum.ok) return err(sum.error === "currency-mismatch" ? "currency-mismatch" : "out-of-range");
-  const share = scaleMoney(sum.value.money, 1 / recipe.servings);
+  const share = scaleMoney(sum.value.money, 1, recipe.servings);
   if (!share.ok) return err("out-of-range");
   return ok({
     cost: sum.value,

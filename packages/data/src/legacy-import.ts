@@ -28,6 +28,7 @@
 import { dayTotals, isIsoDate, type Food, type FoodSource, type IsoDate, type PlanItem, type Recipe, type Result, ok } from "@sinew/domain";
 import { foodFromData, planItemFromData, recipeFromData } from "./domain-records";
 import { importBody, LEGACY_MEASURE_SITES } from "./legacy-body";
+import { LEGACY_PROFILE_DATA_FIELDS, legacyProfileShown } from "./legacy-profile";
 import { legacyWellnessCount, legacyWellnessValues } from "./legacy-wellness";
 import { importNutrition } from "./legacy-nutrition";
 import {
@@ -42,6 +43,7 @@ import {
 } from "./legacy-plan";
 import { RESULT_LISTS } from "./legacy-train";
 import { dayOf, entriesOf, field, isObj, listOf, numberOf, readLegacyState, sub, type LegacyFileError, type LegacyState } from "./legacy-read";
+import { pathKey } from "./legacy-ids";
 
 export interface LegacyImportOptions {
   /** Day of the opening stock; by default the export day of the file. */
@@ -107,7 +109,7 @@ export function planLegacyImport(rawBackup: unknown, options: LegacyImportOption
     { body: part("body"), logm: part("logm"), train: part("train"), settings: part("settings"), shop: part("shop"), photos: part("photos") },
     { unknownWeightSource: options.unknownWeightSource ?? "quarantine" },
   );
-  for (const [key, value] of s.unknown) b.quarantined(String(key).slice(0, 80), "a part this importer does not know", value);
+  for (const [key, value] of s.unknown) b.quarantined(pathKey(key, 80), "a part this importer does not know", value);
 
   const records = [...b.records].sort((x, y) => (x.collection === y.collection ? (x.id < y.id ? -1 : 1) : x.collection < y.collection ? -1 : 1));
   const counts = Object.fromEntries(LEGACY_TARGET_COLLECTIONS.map((c) => [c, b.count(c)])) as Record<LegacyTargetCollection, number>;
@@ -142,7 +144,7 @@ function compareParity(s: LegacyState, b: LegacyPlanBuilder, referenceFoods: unk
 
   // Foods and recipes: every visible one is a record or is in quarantine.
   for (const [partName, collection] of [["foods", "foods"], ["recipes", "recipes"]] as const) {
-    const visible = entriesOf(s.parts.get(partName)).filter(([, v]) => !(isObj(v) && field(v, "hidden") === true)).map(([k]) => `${partName}/${String(k).slice(0, 80)}`);
+    const visible = entriesOf(s.parts.get(partName)).filter(([, v]) => !(isObj(v) && field(v, "hidden") === true)).map(([k]) => `${partName}/${pathKey(k, 80)}`);
     const made = new Set(imported(collection).map((r) => r.legacyPath));
     const accounted = visible.filter((p) => made.has(p) || quarantined.has(p)).length;
     parity.push(check(`${partName}: visible in the old Engine = imported + quarantined`, visible.length, accounted, "some rows are neither imported nor in quarantine"));
@@ -187,7 +189,7 @@ function compareParity(s: LegacyState, b: LegacyPlanBuilder, referenceFoods: unk
     if (dayOf(d) === null) continue;
     for (const [k, v] of entriesOf(row)) {
       const cm = numberOf(v);
-      if (LEGACY_MEASURE_SITES.has(k) && cm !== null && cm > 0) shown.push(`body/m/${String(d).slice(0, 40)}#${String(k).slice(0, 40)}`);
+      if (LEGACY_MEASURE_SITES.has(k) && cm !== null && cm > 0) shown.push(`body/m/${pathKey(d, 40)}#${pathKey(k, 40)}`);
     }
   }
   const measured = new Set(imported("body_measurements").map((r) => r.legacyPath));
@@ -215,6 +217,12 @@ function compareParity(s: LegacyState, b: LegacyPlanBuilder, referenceFoods: unk
   parity.push(check("wellness: values shown by the old Engine = fields imported + quarantined", shownValues, fieldsImported + fieldsQuarantined, "some values are neither imported nor in quarantine"));
   parity.push(check("wellness: sum of water (ml)", waterShown, wellness.reduce((a, r) => a + (numberOf(sub(sub(r.data, "waterMl"), "value")) ?? 0), 0), "water in quarantine"));
   parity.push(check("wellness: sum of resting heart rate (bpm)", rhrShown, wellness.reduce((a, r) => a + (numberOf(sub(sub(r.data, "restingHeartRate"), "value")) ?? 0), 0), "resting heart rate in quarantine"));
+
+  // Profile: every typed field of the old profile (sex, birth date, height) is a field of the profile record or in quarantine.
+  const profileShown = legacyProfileShown(s.parts.get("settings"));
+  const profileImported = imported("profile").reduce((a, r) => a + LEGACY_PROFILE_DATA_FIELDS.filter((k) => sub(r.data, k) !== undefined).length, 0);
+  const profileQuarantined = b.quarantine.filter((q) => /^settings\/fit\/profile#(sex|dob|height)$/.test(q.path)).length;
+  parity.push(check("profile: fields typed in the old Engine = imported + quarantined", profileShown, profileImported + profileQuarantined, "some profile fields are neither imported nor in quarantine"));
 
   // Pantry: the level in stock against the opening movements.
   const pantry = entriesOf(sub(s.parts.get("shop"), "pantry"))

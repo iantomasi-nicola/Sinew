@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createFood, type Food } from "./food";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
-import { formatQuantityText, parseQuantityText, suggestUnits } from "./quantitytext";
+import { formatQuantityText, MAX_TYPED_QUANTITY, parseQuantityText, suggestUnits } from "./quantitytext";
 import type { Result } from "./result";
 
 function value<T, E>(r: Result<T, E>): T {
@@ -185,16 +185,46 @@ describe("properties", () => {
 
   it("format then parse returns the same quantity", () => {
     const unit = fc.constantFrom<Unit>("g", "kg", "ml", "l", "piece", "pack");
-    const amount = fc.double({ min: 0, max: 1e9, noNaN: true }).filter((x) => /^\d+(\.\d+)?$/.test(String(x)));
-    // Plain-decimal strings with exactly 3 decimals and a non-zero whole part are refused as ambiguous: that is by design.
-    const readable = amount.filter((x) => !/^[1-9]\d*\.\d{3}$/.test(String(x)));
+    // Up to the typed-quantity limit in every unit (1000 is the largest unit scale: kg and l). Three decimals included
+    // (audit B2): the formatter disambiguates them, the property no longer leaves them out.
+    const amount = fc.double({ min: 0, max: MAX_TYPED_QUANTITY / 1000, noNaN: true }).filter((x) => /^\d+(\.\d+)?$/.test(String(x)));
+    const threeDecimals = fc.integer({ min: 1000, max: 999_999 }).map((n) => n / 1000);
     fc.assert(
-      fc.property(readable, unit, fc.constantFrom<"," | ".">(",", "."), (a, u, sep) => {
+      fc.property(fc.oneof(amount, threeDecimals), unit, fc.constantFrom<"," | ".">(",", "."), (a, u, sep) => {
         const q = qty(a, u);
         const text = value(formatQuantityText(q, sep));
         expect(value(parseQuantityText(text))).toEqual(q);
       }),
       { numRuns: 1000 },
     );
+  });
+});
+
+describe("format writes what parse reads back (audit B2)", () => {
+  it("three decimals get a fourth zero, so they never read as a thousands separator", () => {
+    expect(formatQuantityText(qty(1.125, "kg"))).toEqual({ ok: true, value: "1,1250 kg" });
+    expect(formatQuantityText(qty(2.375, "l"), ".")).toEqual({ ok: true, value: "2.3750 l" });
+    expect(value(parseQuantityText("1,1250 kg"))).toEqual(qty(1.125, "kg"));
+    // Below 1 there is no ambiguity, and other lengths are left as they are.
+    expect(formatQuantityText(qty(0.125, "kg"))).toEqual({ ok: true, value: "0,125 kg" });
+    expect(formatQuantityText(qty(1.25, "kg"))).toEqual({ ok: true, value: "1,25 kg" });
+  });
+});
+
+describe("an upper limit on typed quantities (audit B6)", () => {
+  it("refuses an amount above the limit in the unit's base, in one line", () => {
+    const huge = parseQuantityText("999999999999999999999999 g");
+    expect(huge.ok).toBe(false);
+    expect(!huge.ok && huge.error.code).toBe("out-of-range");
+    expect(!huge.ok && huge.error.message).not.toContain("\n");
+    expect(parseQuantityText(`${MAX_TYPED_QUANTITY + 1} g`).ok).toBe(false);
+    expect(parseQuantityText("1001 kg").ok).toBe(false);
+    expect(parseQuantityText("3 x 400 kg").ok).toBe(false);
+  });
+
+  it("accepts the limit itself: 1000 kg, 1000 l, a million pieces", () => {
+    expect(value(parseQuantityText("1000 kg"))).toEqual(qty(1000, "kg"));
+    expect(value(parseQuantityText("1000 l"))).toEqual(qty(1000, "l"));
+    expect(value(parseQuantityText(`${MAX_TYPED_QUANTITY} pz`))).toEqual(qty(MAX_TYPED_QUANTITY, "piece"));
   });
 });

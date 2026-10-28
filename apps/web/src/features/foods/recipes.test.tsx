@@ -118,7 +118,7 @@ describe("Recipe editor", () => {
     expect(await screen.findByText(/Dati mancanti, non contati come zero: Mistero finto \(Energia, Carboidrati, Grassi\)/)).toBeTruthy();
     const kcal = await perServing("Energia");
     expect(kcal).toContain("≥ 350 kcal");
-    expect(kcal).toContain("dato incompleto");
+    expect(kcal).toContain("copertura 50%");
     // Protein is stated by both foods: it is counted in full, with no lower-bound mark.
     expect(await perServing("Proteine")).toBe("Proteine22 g");
   });

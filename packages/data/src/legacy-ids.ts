@@ -80,3 +80,14 @@ export const legacyRecordId = (collection: string, legacyPath: string): string =
 
 /** A short fingerprint of a text (the canonical JSON of a record's data). */
 export const fingerprint = (text: string): string => `sha1:${hex(sha1(new TextEncoder().encode(text)))}`;
+
+/**
+ * A legacy key as a path segment of at most `max` characters. A key that fits is kept as it is (so the ids of every
+ * ordinary row stay what they were); a longer one keeps its first characters and ends with `~` and 16 hex digits of
+ * its SHA-1, so two long keys that share a prefix never become the same path, record id or quarantine id.
+ */
+export function pathKey(key: unknown, max: number): string {
+  const text = String(key);
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 17)}~${fingerprint(text).slice(5, 21)}`;
+}

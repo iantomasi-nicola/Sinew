@@ -1,9 +1,9 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { addDays, isIsoDate, type IsoDate } from "./calendar";
+import { addDays, isIsoDate, mondayOf, type IsoDate } from "./calendar";
 import { createFood, type Aisle, type Food } from "./food";
 import { activeMovements, reversalMovement, type StockMovement } from "./ledger";
-import { createPlanItem, mondayOf, weekTotals, type PlanItem } from "./mealplan";
+import { createPlanItem, weekTotals, type PlanItem } from "./mealplan";
 import { createMoney, createPrice, type Money, type Price } from "./money";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
 import type { Recipe } from "./recipe";

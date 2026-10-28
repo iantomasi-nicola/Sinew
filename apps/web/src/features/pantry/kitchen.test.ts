@@ -11,21 +11,20 @@ const move = (n: number, kind: "purchase" | "correction-add" | "correction-remov
 const undo = (n: number, reverses: string): StockMovement => ({ id: uuid(n), foodId: ID.pasta, day: TODAY, kind: "reversal", reverses });
 
 describe("the ledger order inside one day", () => {
-  it("DOMAIN LIMIT, reproduced: the same movements give a different stock depending on the order they are listed in", () => {
-    // 100 g at home, then on the same day «+150 g» and «-190 g». Worked out by hand: 100 + 150 - 190 = 60 g.
+  it("gives the same stock whatever order the same movements are listed in", () => {
+    // 100 g at home, then on the same day «+150 g» and «-190 g»: 100 + 150 - 190 = 60 g, worked out by hand.
     const start = move(1, "correction-add", 100, "2026-11-01");
     const add = move(2, "correction-add", 150);
     const remove = move(3, "correction-remove", 190);
     const spec = stockSpec(pasta);
-    const inOrder = stockLevel([start, add, remove], spec, TODAY);
-    const reversed = stockLevel([start, remove, add], spec, TODAY);
-    expect(inOrder.ok && inOrder.value.available.amount).toBe(60);
-    // The removal reaches the stock first, takes the 100 g that is there, and the rest is «unaccounted»: 150 g and 90 g unaccounted.
-    expect(reversed.ok && reversed.value.available.amount).toBe(150);
-    expect(reversed.ok && reversed.value.unaccounted.amount).toBe(90);
+    for (const listed of [[start, add, remove], [start, remove, add]]) {
+      const level = stockLevel(listed, spec, TODAY);
+      expect(level.ok && level.value.available.amount).toBe(60);
+      expect(level.ok && level.value.unaccounted.amount).toBe(0);
+    }
   });
 
-  it("the screens put the additions of a day first, so the stock does not depend on the ids", () => {
+  it("a sanitized ledger keeps the stock independent of the listing order", () => {
     const start = move(1, "correction-add", 100, "2026-11-01");
     const add = move(2, "correction-add", 150);
     const remove = move(3, "correction-remove", 190);

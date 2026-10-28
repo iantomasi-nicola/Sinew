@@ -1,10 +1,11 @@
 import { createBodyMeasurement, createGoal, createPlannedWorkout, createWeighIn, type BodySite, type GoalKind, type IsoDate, type PlannedWorkout, type WeighInSource } from "@sinew/domain";
 import { canonicalJson, toJson } from "./json";
-import { fingerprint } from "./legacy-ids";
+import { fingerprint, pathKey } from "./legacy-ids";
 import { dayOf, entriesOf, field, isLegacyId, isObj, listOf, numberOf, textOf, type Obj } from "./legacy-read";
 import type { LegacyPlanBuilder } from "./legacy-plan";
 import { bodyMeasurementToData } from "./measure-records";
 import { importDoneSessions, importResults, RESULT_LISTS } from "./legacy-train";
+import { importProfile, LEGACY_PROFILE_FIELDS, legacyProfileOf } from "./legacy-profile";
 import { importWellness, LEGACY_WELLNESS_DAY_KEYS } from "./legacy-wellness";
 import { goalToData, plannedWorkoutToData, weighInToData } from "./training-records";
 
@@ -54,7 +55,7 @@ export function importBody(
     for (const [key, value] of entriesOf(parts.body)) {
       if (key === "w") {
         for (const [d, v] of entriesOf(value)) {
-          const path = `body/w/${String(d).slice(0, 40)}`;
+          const path = `body/w/${pathKey(d, 40)}`;
           const day = dayOf(d);
           const kg = numberOf(v);
           if (day === null || kg === null || !(kg > 0)) b.quarantined(path, day === null ? "the key is not a calendar day" : "not a weight greater than 0", v);
@@ -64,21 +65,21 @@ export function importBody(
         importMeasurements(b, value);
       } else if (key === "photos") {
         listOf(value).forEach((p, i) => b.quarantined(`body/photos/${i}`, "progress photo entry: photos are migrated separately (SNW-145)", p));
-      } else b.quarantined(`body/${String(key).slice(0, 80)}`, "part of the body document this importer does not know", value);
+      } else b.quarantined(`body/${pathKey(key, 80)}`, "part of the body document this importer does not know", value);
     }
   }
-  if (isObj(parts.photos)) for (const [id] of entriesOf(parts.photos)) b.skip(`photos/${String(id).slice(0, 80)}`, "photo image: migrated separately (SNW-145), not by this importer");
+  if (isObj(parts.photos)) for (const [id] of entriesOf(parts.photos)) b.skip(`photos/${pathKey(id, 80)}`, "photo image: migrated separately (SNW-145), not by this importer");
 
   // ---------------------------------------------------------------- the daily log
   const plannedExternal = new Set<string>();
   for (const [month, doc] of entriesOf(parts.logm)) {
-    const monthPath = `logm/${String(month).slice(0, 40)}`;
+    const monthPath = `logm/${pathKey(month, 40)}`;
     if (!/^\d{4}-\d{2}$/.test(month) || !isObj(doc)) {
       b.quarantined(monthPath, "not a month of the daily log", doc);
       continue;
     }
     for (const [date, day] of entriesOf(field(doc, "days"))) {
-      const path = `${monthPath}/${String(date).slice(0, 40)}`;
+      const path = `${monthPath}/${pathKey(date, 40)}`;
       const iso = dayOf(date);
       if (iso === null || !isObj(day) || date.slice(0, 7) !== month) {
         b.quarantined(path, "not a day of this month of the daily log", day);
@@ -125,14 +126,14 @@ export const LEGACY_MEASURE_SITES: ReadonlyMap<string, BodySite> = new Map([
 
 function importMeasurements(b: LegacyPlanBuilder, measures: unknown): void {
   for (const [date, row] of entriesOf(measures)) {
-    const rowPath = `body/m/${String(date).slice(0, 40)}`;
+    const rowPath = `body/m/${pathKey(date, 40)}`;
     const day = dayOf(date);
     if (day === null || !isObj(row)) {
       b.quarantined(rowPath, day === null ? "the key is not a calendar day" : "not a set of measurements", row);
       continue;
     }
     for (const [key, v] of entriesOf(row)) {
-      const path = `${rowPath}#${String(key).slice(0, 40)}`;
+      const path = `${rowPath}#${pathKey(key, 40)}`;
       const site = LEGACY_MEASURE_SITES.get(key);
       if (site === undefined) {
         b.quarantined(path, "a measurement site the old sheet did not offer", v);
@@ -190,7 +191,7 @@ function importLogDay(
     const base = own ?? fingerprint(canonicalJson(toJson(w))).slice(5, 21);
     const n = (keys.get(base) ?? 0) + 1;
     keys.set(base, n);
-    importPlanned(b, `${path}/planned/${n === 1 ? base : `${base}~${n}`}`.slice(0, 300), day, w, index, plannedExternal);
+    importPlanned(b, pathKey(`${path}/planned/${n === 1 ? base : `${base}~${n}`}`, 300), day, w, index, plannedExternal);
   });
   listOf(field(raw, "plannedDel")).forEach((x, i) => b.quarantined(`${path}/plannedDel/${i}`, "a deletion still to be sent to intervals.icu: Sinew does not send it", x));
   importDoneSessions(b, path, day, raw);
@@ -295,7 +296,7 @@ function importTrain(b: LegacyPlanBuilder, train: unknown): void {
   importResults(b, train);
   for (const [key, value] of entriesOf(train)) {
     if ((RESULT_LISTS as readonly string[]).includes(key) && Array.isArray(value)) continue; // read by importResults: records, skipped or quarantined one by one
-    const path = `train/${String(key).slice(0, 80)}`;
+    const path = `train/${pathKey(key, 80)}`;
     if (key === "goals") {
       const taken = new Set<string>();
       listOf(value).forEach((g, i) => {
@@ -357,7 +358,15 @@ function importSettings(b: LegacyPlanBuilder, settings: unknown): void {
     b.discard("settings.player.pushCount", "push-up counter: removed by decision (G3, 27/10)");
     clean["player"] = Object.fromEntries(entriesOf(player).filter(([k]) => k !== "pushCount"));
   }
-  b.quarantined("settings", "profile, targets and preferences: no Sinew collection yet", clean);
+  importProfile(b, settings);
+  const profile = legacyProfileOf(settings);
+  const fit = field(settings, "fit");
+  if (profile !== undefined && isObj(fit)) {
+    // Sex, birth date and height are read into the Sinew profile (or skipped/quarantined there): not here twice.
+    const rest = Object.fromEntries(entriesOf(profile).filter(([k]) => !(LEGACY_PROFILE_FIELDS as readonly string[]).includes(k)));
+    clean["fit"] = { ...Object.fromEntries(entriesOf(fit)), profile: rest };
+  }
+  b.quarantined("settings", "targets and preferences (and the profile fields Sinew does not keep): no Sinew collection yet", clean);
 }
 
 function importShopRest(b: LegacyPlanBuilder, shop: unknown): void {
@@ -367,7 +376,7 @@ function importShopRest(b: LegacyPlanBuilder, shop: unknown): void {
     return;
   }
   for (const [key, value] of entriesOf(shop)) {
-    const path = `shop/${String(key).slice(0, 80)}`;
+    const path = `shop/${pathKey(key, 80)}`;
     if (key === "pantry") continue;
     if (SHOP_DISCARDED.has(key)) b.discard(path, "receipt from a photo: removed by decision (G3, 27/10)");
     else if (SHOP_UI_STATE.has(key)) b.skip(path, "state of the old shopping screen, not data");
