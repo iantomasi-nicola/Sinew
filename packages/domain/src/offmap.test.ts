@@ -216,8 +216,10 @@ describe("findDuplicates", () => {
     const c = make({ id: "c", name: "Pasta test", brand: "Other" });
     const d = make({ id: "d", name: "Pasta test", brand: null });
     const r = findDuplicates({ ...candidate, barcode: null }, [a, b, c, d]);
-    expect(r.map((m) => m.food.id)).toEqual(["a", "b"]);
-    expect(r.every((m) => m.reasons.includes("same-name-and-brand"))).toBe(true);
+    expect(r.map((m) => m.food.id)).toEqual(["a", "b", "d"]);
+    expect(r.filter((m) => m.food.id !== "d").every((m) => m.reasons.includes("same-name-and-brand"))).toBe(true);
+    // The same name where only one side has a brand is reported, with its own reason (a different brand is not).
+    expect(r.find((m) => m.food.id === "d")?.reasons).toEqual(["same-name-brand-missing"]);
   });
 
   it("a food without brand matches another without brand", () => {

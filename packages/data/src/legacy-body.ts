@@ -316,8 +316,7 @@ function importShopRest(b: LegacyPlanBuilder, shop: unknown): void {
     if (SHOP_DISCARDED.has(key)) b.discard(path, "receipt from a photo: removed by decision (G3, 27/10)");
     else if (SHOP_UI_STATE.has(key)) b.skip(path, "state of the old shopping screen, not data");
     else if (key === "buys") listOf(value).forEach((x, i) => b.quarantined(`${path}/${i}`, "a past purchase: spending history comes with V1.1 (L215)", x));
-    else if (key === "prices") for (const [id, p] of entriesOf(value)) b.quarantined(`${path}/${String(id).slice(0, 80)}`, "a price of a food: Sinew has no price collection yet", p);
-    else if (key === "extras") listOf(value).forEach((x, i) => b.quarantined(`${path}/${i}`, "a non-food shopping item: no Sinew collection yet", x));
+    else if (key === "prices" || key === "extras") continue; // read with the foods and the pantry (importPrices, importExtras)
     else b.quarantined(path, `shopping data (${key}): no Sinew collection yet`, value);
   }
 }

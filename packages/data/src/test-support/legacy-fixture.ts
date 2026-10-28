@@ -115,6 +115,8 @@ export function legacyBackup(): Record<string, unknown> {
       buys: [{ d: "2026-10-01", id: "t-rice", g: 1000, eur: 2.1, bid: "b1" }],
       receipts: [{ at: "2026-10-01", lines: [] }],
       checked: { "t-rice": true },
+      prices: { "t-rice": { eur: 2.1, g: 1000, at: "2026-10-01", hist: [{ eur: 2, g: 1000, at: "2026-09-01" }, { eur: 2.1, g: 1000, at: "2026-10-01" }], st: { s1: { eur: 1.9, g: 1000, at: "2026-10-01" } } }, "t-oil": { eur: -1, g: 500, at: "2026-10-01" }, "t-chicken": { eur: 7.5, g: 500 } },
+      extras: [{ id: "x1", text: "Bin bags", done: false, eur: 3.99 }, { id: "x2", text: "Detergent", done: true, eur: 5, est: true }],
       range: 7,
     },
   };

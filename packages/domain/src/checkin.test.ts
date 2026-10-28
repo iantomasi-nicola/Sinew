@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { addDays, isIsoDate, type IsoDate } from "./calendar";
 import {
   adherence,
+  consumptionFromLog,
+  fulfilledByLog,
   createGoal,
   createMealLogEntry,
   createWeighIn,
@@ -490,5 +492,28 @@ describe("goalProgress", () => {
         expect(second.fraction).toBe(1);
       }
     }));
+  });
+});
+
+describe("fulfilledByLog and consumptionFromLog", () => {
+  it("maps the plan items that have a log entry to that entry", () => {
+    const log = [entry("l1", "2026-10-26", food("rice", 100), "p1"), entry("l2", "2026-10-26", food("oil", 10))];
+    expect([...fulfilledByLog(log)]).toEqual([["p1", "l1"]]);
+  });
+
+  it("eating a recipe is one consumption per ingredient, scaled by the servings eaten, with the ids the caller derives", () => {
+    const e = entry("l3", "2026-10-27", { kind: "recipe", recipeId: "pilaf", servings: 1 });
+    const moves = value(consumptionFromLog(e, recipes, (foodId) => `c:${e.id}:${foodId}`));
+    expect(moves).toEqual([
+      { id: "c:l3:rice", foodId: "rice", day: "2026-10-27", kind: "consumption", quantity: qty(75) },
+      { id: "c:l3:chicken", foodId: "chicken", day: "2026-10-27", kind: "consumption", quantity: qty(100) },
+    ]);
+    expect(value(consumptionFromLog(e, recipes, (foodId) => `c:${e.id}:${foodId}`))).toEqual(moves); // same meal, same movements
+  });
+
+  it("a plain food is one movement; an unknown recipe is an error, never a silent drop", () => {
+    const plain = value(consumptionFromLog(entry("l4", "2026-10-27", food("oil", 15)), recipes, (f) => `c:${f}`));
+    expect(plain).toEqual([{ id: "c:oil", foodId: "oil", day: "2026-10-27", kind: "consumption", quantity: qty(15) }]);
+    expect(consumptionFromLog(entry("l5", "2026-10-27", { kind: "recipe", recipeId: "ghost", servings: 1 }), recipes, (f) => f)).toEqual({ ok: false, error: "unknown-recipe" });
   });
 });

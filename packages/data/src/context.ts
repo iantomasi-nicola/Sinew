@@ -52,6 +52,23 @@ export async function putRecord(ctx: DataContext, key: RecordKey, data: Json): P
   return outcome === "written" ? ok(checked.value) : err({ code: "stale" });
 }
 
+/**
+ * Create or replace several records as ONE operation (for example a meal log entry and the stock movements it causes):
+ * every record is checked first and, if any is invalid, nothing is written; otherwise the store writes them together.
+ * Each record gets its own, increasing stamp. Order is kept.
+ */
+export async function putRecords(ctx: DataContext, items: readonly { readonly key: RecordKey; readonly data: Json }[]): Promise<Result<StoredRecord[], WriteError>> {
+  const checked: StoredRecord[] = [];
+  for (const [i, item] of items.entries()) {
+    const one = validateRecord({ ...item.key, data: item.data, hlc: ctx.clock.tick(), deleted: false }, ctx.schemas);
+    if (!one.ok) return err({ code: "invalid-record", reason: `#${i + 1}: ${one.error}` });
+    checked.push(one.value);
+  }
+  if (checked.length === 0) return ok([]);
+  const outcomes = await ctx.store.write(checked);
+  return outcomes.every((o) => o === "written") ? ok(checked) : err({ code: "stale" });
+}
+
 /** Delete by writing a tombstone (a newer version), never by erasing the row: other devices must learn of it. */
 export async function removeRecord(ctx: DataContext, key: RecordKey): Promise<Result<StoredRecord, WriteError>> {
   const current = await ctx.store.get(key);

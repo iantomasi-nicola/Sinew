@@ -88,6 +88,11 @@ const SALT_PER_SODIUM = 2.5;
 const MAX_NAME_LENGTH = 120;
 
 const roundTo = (value: number, digits: number): number => Number(value.toFixed(digits));
+
+/** kcal from kJ (1 kcal = 4.184 kJ), to one decimal: the only way Sinew turns a stated kJ value into kcal. */
+export function kcalFromKj(kj: number): number {
+  return roundTo(kj / KJ_PER_KCAL, 1);
+}
 const isUsable = (v: number | null): v is number => v !== null && Number.isFinite(v) && v >= 0;
 
 function sizeOf(amount: number | null, basis: "g" | "ml"): Quantity | null {
@@ -120,7 +125,7 @@ export function offToFoodInput(product: OffProduct, id: string): Result<OffImpor
   if (kcal === null) {
     const kj = isUsable(n.energyKj) ? n.energyKj : null;
     if (kj !== null) {
-      kcal = roundTo(kj / KJ_PER_KCAL, 1);
+      kcal = kcalFromKj(kj);
       derived.push("kcal-from-kj");
     } else if (n.energyKj !== null && !discarded.includes("kcal")) {
       discarded.push("kcal");
@@ -185,7 +190,7 @@ export function normalizeName(text: string): string {
 /** The same words in any order give the same key ("Pasta integrale" and "integrale, pasta"). */
 const nameKey = (text: string): string => normalizeName(text).split(" ").filter((w) => w !== "").sort().join(" ");
 
-export type DuplicateReason = "same-barcode" | "same-name-and-brand" | "same-values-and-brand";
+export type DuplicateReason = "same-barcode" | "same-name-and-brand" | "same-values-and-brand" | "same-name-brand-missing";
 
 export type DuplicateCandidate = Pick<Food, "id" | "name" | "brand" | "barcode" | "basis" | "per100">;
 
@@ -216,6 +221,8 @@ export function findDuplicates(candidate: DuplicateCandidate, existing: readonly
     if (sameBarcode(candidate.barcode, food.barcode)) reasons.push("same-barcode");
     const foodBrand = food.brand === null ? "" : normalizeName(food.brand);
     if (key !== "" && nameKey(food.name) === key && foodBrand === brand) reasons.push("same-name-and-brand");
+    // The same name where only one side knows the brand (a typed «Pasta» and an imported «Barilla Pasta»): likely the same food.
+    else if (key !== "" && nameKey(food.name) === key && (foodBrand === "") !== (brand === "")) reasons.push("same-name-brand-missing");
     const a = candidate.per100;
     const b = food.per100;
     if (

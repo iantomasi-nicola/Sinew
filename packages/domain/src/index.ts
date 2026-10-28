@@ -15,13 +15,13 @@ export { NUTRIENT_KEYS, isNutrientKey, isReliable, perPortion, scaleNutrients, s
 export type { NutrientAmounts, NutrientKey, NutrientTotal, NutrientTotals } from "./nutrition";
 export { AISLES, AISLE_SETTERS, FOOD_SOURCES, MAX_DESCRIPTION, amountInBasis, conversionFor, createFood, nutrientsOf } from "./food";
 export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodSource } from "./food";
-export { buildShoppingList, createExtraItem, dueExtras, purchaseMovement, shoppingTotal } from "./shopping";
+export { buildShoppingList, createExtraItem, dueExtras, purchaseMovement, shoppingTotal, stockSpecOf } from "./shopping";
 export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
 export { clearDay, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, moveItem, planItemCost, planItemNutrients, repeatWeek, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
 export type { DayTotals, NutrientTarget, PlanError, PlanItem, PlanItemCost, PlanItemInput, PlanRef, PlanTotals, TargetOptions, TargetDelta, TargetStatus, WeekTotals } from "./mealplan";
 export { changeWorkout, copyWorkout, createPlannedWorkout, loadByDay, markDeleted, markSent, mergeRemote, moveWorkout, pendingSend, queueForSend, removeWorkout, swapDays, weekOf } from "./trainingplan";
 export type { DayLoad, MergeConflict, MergeResult, PendingDeletion, PlannedWorkout, PlannedWorkoutInput, RemoteWorkout, SendPlan, SyncState, TrainingPlanError, WorkoutPatch, WorkoutSource } from "./trainingplan";
-export { GOAL_KINDS, WEIGH_IN_SOURCES, adherence, createGoal, createMealLogEntry, createWeighIn, dietReport, goalProgress, intakeSeries, logDayTotals, movingAverage, weeklyChange, weightSeries } from "./checkin";
+export { GOAL_KINDS, WEIGH_IN_SOURCES, adherence, consumptionFromLog, fulfilledByLog, createGoal, createMealLogEntry, createWeighIn, dietReport, goalProgress, intakeSeries, logDayTotals, movingAverage, weeklyChange, weightSeries } from "./checkin";
 export type { Adherence, AveragePoint, CheckinError, DietReport, DietReportOptions, FoodShare, Goal, GoalDirection, GoalInput, GoalKind, GoalProgress, IntakeDay, IntakeSeries, MealLogEntry, MealLogEntryInput, NutrientAverage, WeeklyChangeOptions, WeighIn, WeighInInput, WeighInSource, WeightPoint } from "./checkin";
 export { MAX_PREVIEW_BARS, SCRIPT_LIMITS, parseScript, previewBars, printScript, workoutDuration } from "./script";
 export type { CircuitStep, IntensityTarget, IntervalDuration, IntervalStep, ParseIssue, PreviewBar, RepeatStep, RestStep, ScriptTimeOptions, Step, StrengthLoad, StrengthStep, TimedBlockStep, Workout, WorkoutDuration, Zone } from "./script";
@@ -43,3 +43,7 @@ export { aes128Block, bytesFromHex, ccmDecrypt, ccmEncrypt, decodeBodyObject, gr
 export type { S400Context, S400Error, S400Frame, S400Object, S400Reading, S400Secrets, TimedReading, Weighing } from "./s400";
 export { AI_CONFIDENCES, CHEAT_MEAL_KEYS, FOOD_FILL_FIELDS, MAX_ESTIMATED_PRICE_MINOR, MAX_MEAL_GRAMS, MAX_MEAL_KCAL, acceptPriceProposal, acceptProposals, createAiOrigin, foodAiContext, isAiConfidence, isAiEligibleField, oneLineText, proposeCheatMeal, proposeFoodFill, proposeFoodFromLabel, proposeFoodFromText, proposePrice, validateCheatMeal, validateFoodEstimate, validateFoodFillAnswer, validatePriceEstimate } from "./proposal";
 export type { AcceptOutcome, AiCheatMeal, AiConfidence, AiFoodEstimate, AiFoodFillAnswer, AiNote, AiOrigin, AiPriceEstimate, CheatMealKey, CheatMealOptions, CheatMealProposal, FieldChange, FoodAiContext, FoodCorrections, FoodEstimateOptions, FoodFill, FoodFillField, FoodFillKey, FoodFillOutcome, FoodFillProposal, FoodSizeField, KnownFoodField, NewFoodProposal, PriceEstimateOptions, PriceProposal, Proposal, ProposalConflict, ProposalError, ProposalErrorCode, ProposalKind, ProposalSubject, ValueRange } from "./proposal";
+export { kcalFromKj } from "./offmap";
+export { PHOTO_FILL_ONLY_FIELDS, proposalId } from "./proposal";
+export { PHOTO_NUTRIENT_KEYS, READ_STATES, acceptPhotoProposals, foodFromPhotoSummary, gtinFromScan, mergePhotoReadings, proposeFoodFromPhotos } from "./photofood";
+export type { MergedPhotoReading, PhotoAcceptOutcome, PhotoConflict, PhotoField, PhotoFieldStatus, PhotoFoodOptions, PhotoFoodOutcome, PhotoFoodProposal, PhotoFoodSummary, PhotoIdentityChange, PhotoIdentityConflict, PhotoIdentityField, PhotoIdentityProposal, PhotoNutrientKey, PhotoNutrients, PhotoReading, PhotoServing, PhotoSource, PhotoValue, PhotoValueProposal, PhotoVisibility, PhotoWarning, PhotoWarningCode, ReadState, ScanError } from "./photofood";
