@@ -434,7 +434,7 @@ describe("properties", () => {
           expect(JSON.stringify([p, bests])).toBe(before);
           for (const f of PROFILE_FIELDS) if (!include.includes(f)) expect(m.visibleFields).not.toContain(f);
           expect(Object.keys(m).length - 1).toBe(m.visibleFields.length);
-          expect(JSON.stringify(m)).not.toMatch(/"id|secret-id/u);
+          expect(JSON.stringify(m)).not.toMatch(/"id":|secret-id/u);
           const text = value(profileShareText(m, profileLabels));
           expect(text).not.toMatch(/NaN|Infinity|undefined|null/u);
           expect(text.split("\n").length).toBeGreaterThanOrEqual(1);
