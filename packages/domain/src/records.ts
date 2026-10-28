@@ -190,6 +190,39 @@ export function dismissSuggestion(dismissed: Dismissed, suggestion: RecordSugges
 }
 
 // ---------------------------------------------------------------------------------------------
+// Refused suggestions, kept across sessions
+// ---------------------------------------------------------------------------------------------
+
+/** One refused suggestion as a stored fact: what was proposed (subject, kind, value) and that it was refused. */
+export type RecordDismissal = Readonly<{
+  id: string;
+  subject: string;
+  kind: RecordKind;
+  value: number;
+}>;
+
+export type RecordDismissalInput = RecordDismissal;
+
+/** The same rules as a record: a known kind, a subject, a value above zero. */
+export function createRecordDismissal(input: RecordDismissalInput): Result<RecordDismissal, RecordError> {
+  if (blank(input.id)) return err("invalid-id");
+  if (!(RECORD_KINDS as readonly unknown[]).includes(input.kind)) return err("invalid-kind");
+  if (blank(input.subject)) return err("invalid-subject");
+  if (typeof input.value !== "number" || !Number.isFinite(input.value) || !(input.value > 0)) return err("invalid-value");
+  return ok(Object.freeze({ id: input.id, subject: input.subject.trim(), kind: input.kind, value: input.value }));
+}
+
+/** The stored refusals of a suggestion, to hand to `suggestRecords`. */
+export function dismissedKeys(dismissals: readonly RecordDismissal[]): Dismissed {
+  return new Set(dismissals.map((d) => suggestionKey(d.subject, d.kind, d.value)));
+}
+
+/** The refusal to store for a suggestion the user said no to, under `id`. */
+export function dismissalOf(id: string, suggestion: RecordSuggestion): Result<RecordDismissal, RecordError> {
+  return createRecordDismissal({ id, subject: suggestion.record.subject, kind: suggestion.record.kind, value: suggestion.record.value });
+}
+
+// ---------------------------------------------------------------------------------------------
 // Best per subject
 // ---------------------------------------------------------------------------------------------
 

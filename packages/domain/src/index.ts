@@ -63,3 +63,5 @@ export { BODY_SITES, MAX_CIRCUMFERENCE_CM, MAX_MEASUREMENT_NOTE, createBodyMeasu
 export type { BodyMeasureError, BodyMeasurement, BodyMeasurementInput, BodySite, MeasurementChange, MeasurementPoint } from "./bodymeasure";
 export { PROFILE_FIELDS, RECAP_SECTIONS, profileShareModel, profileShareText, workoutRecapModel, workoutRecapText } from "./workoutrecap";
 export type { DecimalSeparator, NumberStyle, ProfileBest, ProfileField, ProfileLabels, ProfileShareModel, ProfileShareOptions, RecapDuration, RecapError, RecapLabels, RecapOptions, RecapRecord, RecapSection, RecapSets, RecapSource, RecapVolume, ShareProfile, WorkoutRecapModel } from "./workoutrecap";
+export { createRecordDismissal, dismissalOf, dismissedKeys } from "./records";
+export type { RecordDismissal, RecordDismissalInput } from "./records";
