@@ -260,7 +260,7 @@ describe("fields from a newer app version", () => {
   });
 
   it("also pass the collection schemas", () => {
-    const row = (collection: string, data: { readonly id: unknown }) => ({ collection, id: String(data.id), data, hlc: stamp(100), deleted: false });
+    const row = (collection: string, data: Record<string, unknown>) => ({ collection, id: String(data["id"]), data, hlc: stamp(100), deleted: false });
     expect(validateRecord(row("foods", { ...validFoodData(), extra: 1 }), DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
     expect(validateRecord(row("stock_movements", { ...validMovementData(), extra: 1 }), DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
     expect(validateRecord(row("planned_consumption", { ...validPlannedData(), extra: 1 }), DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
