@@ -82,7 +82,7 @@ describe("Import: preview", () => {
     // recipes visible = 2, imported = 1; eaten = 2, meal log = 1; weights 2 vs 1; energy differs
     expect(screen.getByText(/controlli non quadrano/)).toBeTruthy();
     expect(screen.getByText("Ricette visibili = importate").closest("li")?.textContent).toMatch(/Engine 2, Sinew 1/);
-    expect(screen.getByText(/1 giorni del piano hanno un'energia diversa, per 1 voci in quarantena/)).toBeTruthy();
+    expect(screen.getByText(/Giorni del piano con energia diversa: 1\. Voci in quarantena in quei giorni: 1\./)).toBeTruthy();
     expect(await test.store.list("foods")).toEqual([]);
   });
 

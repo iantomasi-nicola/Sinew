@@ -53,7 +53,7 @@ function ConfirmBody({ total, quarantined }: { readonly total: number; readonly 
           description={backup === "done" ? t("confirm.backupDone") : t("confirm.backupHint")}
           action={
             <Button variant="tonal" busy={backup === "busy"} onClick={() => void saveBackup()}>
-              {t("confirm.backup")}
+              {t("confirm.backupButton")}
             </Button>
           }
         />

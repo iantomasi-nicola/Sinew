@@ -80,10 +80,8 @@ function Done({ summary, at, onRestart }: { readonly summary: LegacyApplySummary
 
   return (
     <div className={styles["stack"]}>
-      <div className={styles["narrow"]}>
-        <h2 className={styles["heading"]} role="status">
-          {t("report.done")}
-        </h2>
+      <div className={styles["narrow"]} role="status">
+        <h2 className={styles["heading"]}>{t("report.done")}</h2>
         <p className={styles["lead"]}>{t("report.doneBody")}</p>
       </div>
       <Card>
@@ -124,10 +122,17 @@ function Done({ summary, at, onRestart }: { readonly summary: LegacyApplySummary
         </Disclosure>
       </Section>
       <ActionBar
-        secondary={
-          <Link className={buttonClassName("tonal")} to="/foods">
+        primary={
+          <Link className={buttonClassName("filled")} to="/foods">
             {t("report.openFoods")}
           </Link>
+        }
+        secondary={
+          summary.quarantined > 0 ? (
+            <Link className={buttonClassName("tonal")} to="/settings">
+              {t("report.openQuarantine")}
+            </Link>
+          ) : undefined
         }
         tertiary={
           <Button variant="text" onClick={onRestart}>
@@ -135,11 +140,6 @@ function Done({ summary, at, onRestart }: { readonly summary: LegacyApplySummary
           </Button>
         }
       />
-      {summary.quarantined > 0 && (
-        <p className={styles["note"]}>
-          <Link to="/settings">{t("report.openQuarantine")}</Link>
-        </p>
-      )}
     </div>
   );
 }
