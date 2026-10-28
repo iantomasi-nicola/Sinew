@@ -4,5 +4,5 @@ branch: agent/icuui-night
 paths: apps/web/src/features/icu/ (nuovo), una riga di rotta lazy in apps/web/src/routes.tsx, tools/e2e/tests/icu.spec.ts
 status: active
 updated: 2026-10-28
-progress: 0%
+progress: 25%
 notes: nessuna rete reale nei test (fetch finto, dati sintetici). Non tocca packages/ui, shell/destinations.ts, token, stili globali, i18n/messages.ts.
