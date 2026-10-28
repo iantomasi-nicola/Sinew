@@ -102,7 +102,7 @@ export function legacyBackup(): Record<string, unknown> {
         },
       },
     },
-    body: { w: { "2026-09-30": 81, "2026-10-01": 80.5 }, m: { "2026-10-01": { waist: 80 } }, photos: [] },
+    body: { w: { "2026-09-30": 81, "2026-10-01": 80.5 }, m: { "2026-10-01": { waist: 80, hips: 95, armR: 33.5, calf: 0 }, "2026-10-08": { waist: 79.5, neck: "37,5" } }, photos: [] },
     train: {
       goals: [
         { id: "gl-1", kind: "weight", target: 76, startVal: 81, start: "2026-09-30", due: "2026-12-31", name: "Cut" },

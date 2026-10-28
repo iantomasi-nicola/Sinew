@@ -27,7 +27,7 @@
  */
 import { dayTotals, isIsoDate, type Food, type FoodSource, type IsoDate, type PlanItem, type Recipe, type Result, ok } from "@sinew/domain";
 import { foodFromData, planItemFromData, recipeFromData } from "./domain-records";
-import { importBody } from "./legacy-body";
+import { importBody, LEGACY_MEASURE_SITES } from "./legacy-body";
 import { importNutrition } from "./legacy-nutrition";
 import {
   LEGACY_TARGET_COLLECTIONS,
@@ -178,6 +178,21 @@ function compareParity(s: LegacyState, b: LegacyPlanBuilder, referenceFoods: unk
   const weighIns = imported("weigh_ins").map((r) => numberOf(sub(r.data, "weightKg")) ?? 0);
   parity.push(check("weigh-ins: days with a weight", series.size, weighIns.length, "weights without a known origin are in quarantine (option unknownWeightSource)"));
   parity.push(check("weigh-ins: sum of kg", [...series.values()].reduce((a, x) => a + x, 0), weighIns.reduce((a, x) => a + x, 0), "see the count above"));
+
+  // Body measurements: every value the old sheet would show (a site above 0 on a real day) is a record or in quarantine.
+  const shown: string[] = [];
+  for (const [d, row] of entriesOf(sub(s.parts.get("body"), "m"))) {
+    if (dayOf(d) === null) continue;
+    for (const [k, v] of entriesOf(row)) {
+      const cm = numberOf(v);
+      if (LEGACY_MEASURE_SITES.has(k) && cm !== null && cm > 0) shown.push(`body/m/${String(d).slice(0, 40)}#${String(k).slice(0, 40)}`);
+    }
+  }
+  const measured = new Set(imported("body_measurements").map((r) => r.legacyPath));
+  parity.push(check("measurements: shown by the old Engine = imported + quarantined", shown.length, shown.filter((p) => measured.has(p) || quarantined.has(p)).length, "some values are neither imported nor in quarantine"));
+  parity.push(check("measurements: shown by the old Engine = imported", shown.length, shown.filter((p) => measured.has(p)).length, "the difference is in the quarantine"));
+  const cmShown = entriesOf(sub(s.parts.get("body"), "m")).reduce((a, [d, row]) => a + (dayOf(d) === null ? 0 : entriesOf(row).reduce((x, [k, v]) => x + (LEGACY_MEASURE_SITES.has(k) ? Math.max(numberOf(v) ?? 0, 0) : 0), 0)), 0);
+  parity.push(check("measurements: sum of cm", cmShown, imported("body_measurements").reduce((a, r) => a + (numberOf(sub(r.data, "valueCm")) ?? 0), 0), "see the count above"));
 
   // Pantry: the level in stock against the opening movements.
   const pantry = entriesOf(sub(s.parts.get("shop"), "pantry"))

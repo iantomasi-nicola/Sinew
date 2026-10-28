@@ -9,6 +9,7 @@ import type { LegacyRecord } from "./legacy-plan";
 import { validateRecord } from "./record";
 import { FAKE_KEY, legacyBackup, legacyDocs } from "./test-support/legacy-fixture";
 import { stamp } from "./test-support/fixtures";
+import { bodyMeasurementFromData } from "./measure-records";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS, goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
 
 const plan = (raw: unknown = legacyBackup(), options = {}): LegacyImportPlan => {
@@ -81,7 +82,7 @@ describe("planLegacyImport: the file", () => {
       expect((r.data as { id: string }).id).toBe(r.id);
     }
     expect(new Set(p.records.map((r) => `${r.collection}/${r.id}`)).size).toBe(p.records.length);
-    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2 });
+    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5 });
   });
 
   it("never lets a key of the file out: settings keys are stripped from every payload", () => {
@@ -273,12 +274,72 @@ describe("planLegacyImport: body, training and the rest", () => {
     expect(settings["player"]).toEqual({ voice: 0.8 });
   });
 
-  it("wellness, done sessions, purchases and measurements wait in quarantine with their payload", () => {
+  it("wellness, done sessions and purchases wait in quarantine with their payload", () => {
     expect(p.quarantine.find((q) => q.path === "logm/2026-10/2026-10-04#log")?.payload).toEqual({ sleep: 7.2, rhr: 50 });
     expect(reasonOf(p, "logm/2026-10/2026-10-04/workouts/0")).toContain("done session");
     expect(reasonOf(p, "shop/buys/0")).toContain("past purchase");
-    expect(reasonOf(p, "body/m/2026-10-01")).toContain("measurements");
     expect(p.skipped).toContainEqual({ path: "shop/checked", reason: "state of the old shopping screen, not data" });
+  });
+});
+
+describe("planLegacyImport: body measurements", () => {
+  const p = plan();
+  const measure = (path: string) => {
+    const read = bodyMeasurementFromData(data(byPath(p, "body_measurements", path)));
+    if (!read.ok) throw new Error(read.error);
+    return read.value;
+  };
+  const withMeasures = (m: unknown) => plan({ ...legacyBackup(), body: { m } });
+
+  it("one record per site and day, in cm, with the site names of Sinew and a deterministic id", () => {
+    expect(measure("body/m/2026-10-01#waist")).toMatchObject({ day: "2026-10-01", site: "waist", value: 80, unit: "cm", provenance: "measured", source: "user" });
+    expect(measure("body/m/2026-10-01#armR")).toMatchObject({ site: "arm-right", value: 33.5 });
+    expect(measure("body/m/2026-10-08#neck")).toMatchObject({ site: "neck", value: 37.5 });
+    expect(byPath(p, "body_measurements", "body/m/2026-10-01#hips")?.id).toBe(legacyRecordId("body_measurements", "body/m/2026-10-01#hips"));
+    expect(p.quarantine.filter((q) => q.path.startsWith("body/m/"))).toEqual([]);
+  });
+
+  it("an empty site is left out as the old sheet left it out, not imported as 0", () => {
+    expect(p.skipped).toContainEqual({ path: "body/m/2026-10-01#calf", reason: "empty value: the old Engine did not show it" });
+    expect(p.records.some((r) => r.legacyPath === "body/m/2026-10-01#calf")).toBe(false);
+  });
+
+  it("what does not map stays in quarantine with its payload and a reason", () => {
+    const q = withMeasures({
+      "2026-10-01": { waist: 80, biceps: 35, hips: "wide", chest: 9999, neck: -4, calf: null, thighR: "" },
+      "not-a-day": { waist: 70 },
+      "2026-10-02": 5,
+      "2026-02-30": { waist: 70 },
+    });
+    expect(q.records.filter((r) => r.collection === "body_measurements").map((r) => r.legacyPath)).toEqual(["body/m/2026-10-01#waist"]);
+    expect(reasonOf(q, "body/m/2026-10-01#biceps")).toContain("did not offer");
+    expect(reasonOf(q, "body/m/2026-10-01#hips")).toContain("not a number");
+    expect(reasonOf(q, "body/m/2026-10-01#chest")).toContain("invalid-value");
+    expect(reasonOf(q, "body/m/2026-10-01#neck")).toContain("invalid-value");
+    expect(reasonOf(q, "body/m/not-a-day")).toContain("not a calendar day");
+    expect(reasonOf(q, "body/m/2026-02-30")).toContain("not a calendar day");
+    expect(reasonOf(q, "body/m/2026-10-02")).toContain("not a set");
+    expect(q.quarantine.find((x) => x.path === "body/m/2026-10-01#chest")?.payload).toBe(9999);
+    expect(q.skipped.map((x) => x.path).filter((x) => x.startsWith("body/m/")).sort()).toEqual(["body/m/2026-10-01#calf", "body/m/2026-10-01#thighR"]);
+  });
+
+  it("a body document with junk instead of measurements imports none and throws nothing", () => {
+    expect(withMeasures("junk").counts.body_measurements).toBe(0);
+    expect(withMeasures([1, 2]).counts.body_measurements).toBe(0);
+  });
+
+  it("the ids are the same on every plan, so importing again finds the same records", () => {
+    const ids = (x: LegacyImportPlan) => x.records.filter((r) => r.collection === "body_measurements").map((r) => r.id);
+    expect(ids(plan())).toEqual(ids(plan()));
+    expect(new Set(ids(p)).size).toBe(5);
+  });
+
+  it("parity: every value the old sheet shows is imported, and the cm add up (80+95+33.5+79.5+37.5)", () => {
+    expect(p.parity.find((c) => c.name === "measurements: shown by the old Engine = imported")).toMatchObject({ legacy: 5, imported: 5, matches: true });
+    expect(p.parity.find((c) => c.name === "measurements: sum of cm")).toMatchObject({ legacy: 325.5, imported: 325.5, matches: true });
+    const q = withMeasures({ "2026-10-01": { waist: 80, chest: 9999 } });
+    expect(q.parity.find((c) => c.name === "measurements: shown by the old Engine = imported + quarantined")).toMatchObject({ legacy: 2, imported: 2, matches: true });
+    expect(q.parity.find((c) => c.name === "measurements: shown by the old Engine = imported")).toMatchObject({ legacy: 2, imported: 1, matches: false });
   });
 });
 
