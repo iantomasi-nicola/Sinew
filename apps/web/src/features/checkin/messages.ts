@@ -3,6 +3,7 @@ import type { Catalog } from "../../i18n/catalog";
 /** Texts of the check-in screen. They load with the screen (a lazy route), not with the app. */
 const it = {
   "checkin.title": "Check-in",
+  "checkin.lead": "Il peso del giorno in un tocco: se non è cambiato niente basta Salva.",
   "checkin.day": "Giorno",
   "checkin.weight": "Peso (kg)",
   "checkin.bodyFat": "Grasso corporeo (%)",
@@ -40,11 +41,11 @@ const it = {
   "checkin.rejected": "{count} registrazioni non leggibili sono in quarantena: le trovi in Impostazioni › Dati.",
   "checkin.failedLoad": "Le pesate non si sono aperte",
   "checkin.failedLoadBody": "Ricarica la pagina. I dati sul dispositivo non sono stati toccati.",
-  "checkin.toProgress": "Vedi l'andamento",
 } as const;
 
 const en: Record<keyof typeof it, string> = {
   "checkin.title": "Check-in",
+  "checkin.lead": "The day's weight in one tap: if nothing changed, just Save.",
   "checkin.day": "Day",
   "checkin.weight": "Weight (kg)",
   "checkin.bodyFat": "Body fat (%)",
@@ -82,7 +83,6 @@ const en: Record<keyof typeof it, string> = {
   "checkin.rejected": "{count} unreadable records are in quarantine: see Settings › Data.",
   "checkin.failedLoad": "The weigh-ins did not open",
   "checkin.failedLoadBody": "Reload the page. The data on this device has not been touched.",
-  "checkin.toProgress": "See the trend",
 };
 
 export const CHECKIN_MESSAGES: Catalog<keyof typeof it> = { it, en };

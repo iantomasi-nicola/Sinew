@@ -44,7 +44,8 @@ async function recordAll(page: Page): Promise<void> {
   for (const [offset, weight] of SERIES) await record(page, offset, weight);
 }
 
-const historyRows = (page: Page) => page.locator("section[aria-labelledby='checkin-history'] > ul > li");
+/** The recent weigh-ins: the rows of the first list in the «previous weigh-ins» section (older ones fold into a closed section). */
+const historyRows = (page: Page) => page.getByRole("region", { name: "Pesate precedenti" }).getByRole("list").first().locator(":scope > li");
 
 async function noSidewaysScroll(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false);
