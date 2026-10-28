@@ -98,6 +98,20 @@ describe("weightSeries", () => {
     expect(s.map((p) => p.day)).toEqual(["2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04"]);
   });
 
+  it("a weigh-in read from intervals.icu never sits on top of one typed or taken on the scale, whatever the order", () => {
+    const fromIcu = value(createWeighIn({ id: "icu", day: day("2026-03-03"), weightKg: 79.4, source: "intervals" }));
+    const typed = weigh("typed", "2026-03-03", 78.9);
+    const scale = value(createWeighIn({ id: "scale", day: day("2026-03-03"), weightKg: 78.7, source: "scale" }));
+    const on = (list: readonly WeighIn[]): (number | null)[] => value(weightSeries(list, day("2026-03-03"), day("2026-03-03"))).map((p) => p.weightKg);
+    expect(on([fromIcu, typed])).toEqual([78.9]);
+    expect(on([typed, fromIcu])).toEqual([78.9]);
+    // Between the person's own sources the last in input order still wins, as before.
+    expect(on([typed, scale, fromIcu])).toEqual([78.7]);
+    expect(on([scale, typed, fromIcu])).toEqual([78.9]);
+    // intervals.icu alone is used.
+    expect(on([fromIcu])).toEqual([79.4]);
+  });
+
   it("ignores weigh-ins out of range and rejects bad ranges", () => {
     expect(value(weightSeries([weigh("a", "2026-02-01", 80)], day("2026-03-01"), day("2026-03-02"))).every((p) => p.weightKg === null)).toBe(true);
     expect(errorOf(weightSeries([], day("2026-03-05"), day("2026-03-01")))).toBe("invalid-range");

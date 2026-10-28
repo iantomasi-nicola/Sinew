@@ -102,13 +102,20 @@ export function createWeighIn(input: WeighInInput): Result<WeighIn, CheckinError
 /** One calendar day of the series: `weightKg` is `null` when nothing was recorded that day. */
 export type WeightPoint = Readonly<{ day: IsoDate; weightKg: number | null }>;
 
-/** One point per day from `from` to `to`. With several weigh-ins on a day the LAST one in input order wins. */
+/**
+ * One point per day from `from` to `to`. With several weigh-ins on a day the LAST one in input order wins, except that
+ * a weigh-in read from intervals.icu never takes the place of one typed or taken on the scale (the check-in wins),
+ * so the number does not depend on the order the records happen to be listed in.
+ */
 export function weightSeries(weighIns: readonly WeighIn[], from: IsoDate, to: IsoDate): Result<readonly WeightPoint[], CheckinError> {
   const days = daysOf(from, to);
   if (!days.ok) return days;
-  const byDay = new Map<IsoDate, number>();
-  for (const w of weighIns) byDay.set(w.day, w.weightKg);
-  return ok(days.value.map((day) => Object.freeze({ day, weightKg: byDay.get(day) ?? null })));
+  const byDay = new Map<IsoDate, WeighIn>();
+  for (const w of weighIns) {
+    const kept = byDay.get(w.day);
+    if (kept === undefined || w.source !== "intervals" || kept.source === "intervals") byDay.set(w.day, w);
+  }
+  return ok(days.value.map((day) => Object.freeze({ day, weightKg: byDay.get(day)?.weightKg ?? null })));
 }
 
 export type AveragePoint = Readonly<{
