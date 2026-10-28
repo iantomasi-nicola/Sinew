@@ -26,7 +26,7 @@ Non distruttiva, **ripetibile e idempotente, reversibile**, validazione profonda
 Offline e dati locali prima di tutto. Se la sync non è pronta: **modalità locale dichiarata** con backup/export verificati e avviso. Nessuna sync insicura/temporanea. Prima del multi-dispositivo verificare: primo accesso, merge/conflitti, perdita/ritorno rete, scritture concorrenti, ripetizione richieste, dati malformati, restore, nessuna perdita locale, idempotenza/convergenza. **L'integrità dei dati prevale sulla velocità.**
 
 ## Identità e design
-**Il planner di Engine (utente, 28/10): «mi va quasi bene tutto così com'è».** Non ridisegnarlo: stesse funzioni, stesse interazioni e stessa disposizione (SNW-286; righe legacy L184–L210 in `docs/LEGACY_MAP.csv`), riscritte sopra il dominio pulito e con i token di Sinew; ogni cambio di comportamento va chiesto all'utente.
+**Il planner di Engine (utente, 28/10): «mi va quasi bene tutto così com'è».** Per il planner pasti si intende **soprattutto la vista settimanale a 7 giorni da PC** (è quella da preservare con più cura; telefono e tablet restano adattamenti); vale anche per il planner allenamenti. Non ridisegnarlo: stesse funzioni, stesse interazioni e stessa disposizione (SNW-286; righe legacy L184–L210 in `docs/LEGACY_MAP.csv`), riscritte sopra il dominio pulito e con i token di Sinew; ogni cambio di comportamento va chiesto all'utente.
 Dark, token del progetto, componenti coerenti, responsive telefono/tablet/desktop, poche azioni per le operazioni quotidiane. Recuperare da Engine le intuizioni d'uso, non la UI. Per la V0.5: chiarezza, velocità, correttezza prima di microanimazioni; il redesign non è una scusa per ritardare l'Alpha.
 
 ## Esecuzione e costi AI
