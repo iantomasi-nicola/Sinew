@@ -16,6 +16,9 @@ Vale per ogni AI che non è l'**AI principale** del progetto (oggi Claude, orche
 - La principale rilegge i suoi commit e può chiederne la correzione; i conflitti si risolvono con `git pull --rebase`, mai con force-push.
 - Il controllo automatico di CI sui path riservati scatta solo sui rami `ai/**`; sul ramo di integrazione l'unico presidio è questo accordo e la revisione.
 
+### Interfaccia anche per la secondaria (utente, 28/10/2026)
+L'utente chiede di **allineare codice, UI e UX** tra le due AI: **la sessione secondaria può costruire schermate** in `apps/web/src/features/<area>/` (area prenotata in `docs/claims/`), **seguendo alla lettera `docs/UI_PLAYBOOK.md`** (pattern di `@sinew/ui`, cataloghi testi, `useCollection`, test, e2e su porta propria, screenshot guardati e mostrati all'utente). Restano vietati a chi è secondaria: `packages/ui` (nuovi pattern si propongono), shell e navigazione (`shell/destinations.ts`), token e stili globali, `i18n/messages.ts`; la principale integra e può chiedere correzioni.
+
 **Perché esiste:** un'AI secondaria è utile per compiti delimitati e verificabili da test; non deve decidere architettura, scienza, sicurezza o regole del progetto. Il controllo è in tre livelli: questo documento, il file `.github/restricted-paths.txt` e un controllo in CI (`guard-restricted-paths.yml`) che diventa rosso se un ramo `ai/**` modifica un file riservato.
 
 ## 1. Non puoi mai (nemmeno «per sistemare una cosa piccola»)
