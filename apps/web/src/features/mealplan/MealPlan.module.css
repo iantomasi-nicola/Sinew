@@ -48,14 +48,6 @@
     padding-inline-start: var(--space-2);
   }
 
-  .limits {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-4);
-    margin-block-end: var(--space-3);
-  }
-
   /* Sheets: forms that open in the page, above the plan. */
   .sheet {
     display: grid;
@@ -137,6 +129,9 @@
     font-size: var(--font-size-body);
     font-weight: var(--font-weight-regular);
   }
+  .summary thead th:first-child {
+    text-align: start;
+  }
   .summary thead th {
     font-size: var(--font-size-eyebrow);
     font-weight: var(--font-weight-strong);
@@ -186,17 +181,70 @@
     color: var(--color-on-surface-variant);
   }
 
-  /* The week: a row per day on a desktop, a card per day on smaller screens. */
+  /* A link that is only a glyph (the «+» of a meal, the «⋯» of a day): a 44 px target, quiet until it is wanted. */
+  .iconLink {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--touch-target);
+    block-size: var(--touch-target);
+    border-radius: var(--radius-m);
+    color: var(--color-on-surface-variant);
+    text-decoration: none;
+  }
+  .iconLink:hover {
+    background-color: var(--color-fill);
+    color: var(--color-on-surface);
+  }
+  .iconLink > svg,
+  .quickLink > svg,
+  .emptyAdd > svg {
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+  }
+  /* With a pointer that hovers, the glyph shows up when its day or meal is hovered or holds the focus; touch always sees it. */
+  @media (hover: hover) and (pointer: fine) {
+    .iconLink[data-reveal] {
+      opacity: 0;
+    }
+    .weekDay:hover .dayTop > .iconLink[data-reveal],
+    .weekDay:focus-within .dayTop > .iconLink[data-reveal],
+    .cell:hover .cellHead > .iconLink[data-reveal],
+    .cell:focus-within .cellHead > .iconLink[data-reveal],
+    .slotGroup:hover .iconLink[data-reveal],
+    .slotGroup:focus-within .iconLink[data-reveal],
+    .iconLink[data-reveal]:focus-visible {
+      opacity: 1;
+    }
+  }
+
+  /* No limits yet: what they are for and one button. */
+  .invite {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+    margin-block-end: var(--space-3);
+  }
+  .inviteTitle {
+    margin: 0;
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
+  }
+
+  /* The week: a row per day on a desktop, a card per day on smaller screens. An empty day is one thin row. */
   .week {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
   .weekDay {
     display: grid;
-    gap: var(--space-3);
-    padding: var(--space-3);
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-3) var(--space-3);
     border-radius: var(--radius-l);
     background: var(--color-surface-container-low);
+  }
+  .weekDay[data-empty] {
+    padding-block-end: var(--space-1);
   }
   .weekDay[data-today] {
     background: var(--color-surface-container);
@@ -208,9 +256,14 @@
   .dayHead {
     display: grid;
     align-content: start;
-    gap: var(--space-1);
     min-inline-size: 0;
     cursor: grab;
+  }
+  .dayTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
   }
   .dayHeading {
     margin: 0;
@@ -218,7 +271,7 @@
   }
   .dayName {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: var(--space-2);
     min-block-size: var(--touch-target);
     color: var(--color-on-surface);
@@ -238,6 +291,11 @@
   .weekDay[data-today] .weekday,
   .weekDay[data-today] .dayNumber {
     color: var(--color-primary);
+  }
+  .dayFigures {
+    display: grid;
+    gap: var(--space-1);
+    padding-block-end: var(--space-1);
   }
   .dayKcal,
   .dayMacros,
@@ -259,19 +317,49 @@
     font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }
+  .quickAdd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-1);
+    min-inline-size: 0;
+  }
+  .quickAdd > .muted {
+    flex-basis: 100%;
+  }
+  .quickLink {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--touch-target);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-m);
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface-variant);
+    text-decoration: none;
+  }
+  .quickLink:hover {
+    background-color: var(--color-fill);
+    color: var(--color-on-surface);
+  }
   .cells {
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
     gap: var(--space-2);
     min-inline-size: 0;
   }
   .cell {
     display: grid;
     align-content: start;
-    gap: var(--space-2);
+    gap: 0;
     min-inline-size: 0;
-    padding: var(--space-3);
+    padding: 0 var(--space-1) var(--space-3) var(--space-3);
     border-radius: var(--radius-m);
     background: var(--color-surface-container-high);
+  }
+  .cell[data-empty] {
+    padding-block-end: 0;
+    background: transparent;
   }
   .cell[data-drop] {
     outline: 0.125rem dashed var(--color-primary);
@@ -279,12 +367,12 @@
   }
   .cellHead {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-1) var(--space-2);
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--touch-target);
   }
   .cellTitle {
+    flex: 1 1 auto;
     margin: 0;
     font-size: var(--font-size-eyebrow);
     font-weight: var(--font-weight-strong);
@@ -301,7 +389,7 @@
     display: grid;
     gap: var(--space-1);
     margin: 0;
-    padding: 0;
+    padding: 0 var(--space-2) 0 0;
     list-style: none;
   }
   .cellLine {
@@ -330,19 +418,36 @@
     font-variant-numeric: tabular-nums;
     color: var(--color-on-surface-variant);
   }
+
+  /* In the day view an empty meal is one row to tap, in the place where its entries will be. */
   .emptyAdd {
     display: flex;
     align-items: center;
+    gap: var(--space-2);
     min-block-size: var(--touch-target);
-    font-size: var(--font-size-caption);
+    padding-inline: var(--space-3);
+    border-radius: var(--radius-m);
+    font-size: var(--font-size-label);
     color: var(--color-on-surface-variant);
     text-decoration: none;
+  }
+  .emptyAdd:hover {
+    background-color: var(--color-fill);
+    color: var(--color-on-surface);
   }
 
   @media (min-width: 64rem) {
     .weekDay {
-      grid-template-columns: 12rem minmax(0, 1fr);
+      grid-template-columns: 11rem minmax(0, 1fr);
       align-items: start;
+      gap: var(--space-3);
+    }
+    .weekDay[data-empty] {
+      align-items: center;
+    }
+    .quickAdd > .muted {
+      flex-basis: auto;
+      margin-inline-end: var(--space-3);
     }
     .cells {
       grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
@@ -353,6 +458,9 @@
     .weekDay,
     .cell {
       transition: outline-color var(--motion-fast) var(--easing-standard);
+    }
+    .iconLink {
+      transition: opacity var(--motion-fast) var(--easing-standard), background-color var(--motion-fast) var(--easing-standard);
     }
   }
 }

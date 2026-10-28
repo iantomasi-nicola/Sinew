@@ -14,6 +14,7 @@ import { commit, markEaten, unmarkEaten } from "./actions";
 import type { Controls } from "./controls";
 import { DayView } from "./DayView";
 import { useMealFormat } from "./format";
+import { LimitsInvite } from "./LimitsInvite";
 import { mondayOf, type Action, type Line } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { perform as performStep, redoStep, undoStep, type PlanHistory, type Step } from "./planHistory";
@@ -130,7 +131,8 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     say(marked.ok ? fill(t("eat.done"), { name: line.name }) : fill(t("mp.failed"), { reason: marked.error }), !marked.ok);
   };
 
-  const controls: Controls = { format, data, targets, place, today, href, perform, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null }), say };
+  const limitsSet = state.targets.status === "ok";
+  const controls: Controls = { format, data, targets, limitsSet, place, today, href, perform, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;
@@ -169,25 +171,23 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           </span>
         </div>
         <div className={styles["history"]}>
-          <Button variant="text" disabled={undoStep(history) === null} onClick={() => void undo()}>
-            {undoText}
+          <Button variant="text" disabled={undoStep(history) === null} onClick={() => void undo()} aria-label={undoText} title={undoText}>
+            {t("mp.undo")}
           </Button>
-          <Button variant="text" disabled={redoStep(history) === null} onClick={() => void redo()}>
-            {redoText}
+          <Button variant="text" disabled={redoStep(history) === null} onClick={() => void redo()} aria-label={redoText} title={redoText}>
+            {t("mp.redo")}
           </Button>
+          {limitsSet && place.sheet !== "targets" && (
+            <Link className={buttonClassName("text")} to={href({ sheet: "targets" })}>
+              {t("mp.editLimits")}
+            </Link>
+          )}
         </div>
       </div>
 
       <Sheet controls={controls} targetsRead={state.targets} />
 
-      {place.sheet !== "targets" && (
-        <div className={styles["limits"]}>
-          {state.targets.status !== "ok" && <p className={styles["note"]}>{t("mp.noLimits")}</p>}
-          <Link className={buttonClassName("text")} to={href({ sheet: "targets" })}>
-            {state.targets.status === "ok" ? t("mp.editLimits") : t("mp.setLimits")}
-          </Link>
-        </div>
-      )}
+      {place.view === "week" && !limitsSet && place.sheet !== "targets" && <LimitsInvite controls={controls} />}
 
       {place.view === "week" ? <WeekView controls={controls} /> : <DayView controls={controls} />}
 

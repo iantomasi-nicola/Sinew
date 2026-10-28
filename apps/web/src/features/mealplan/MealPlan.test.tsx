@@ -43,7 +43,8 @@ describe("Meal plan — day", () => {
     const breakfast = (await screen.findByRole("heading", { name: "Colazione" })).closest("section") as HTMLElement;
     expect(within(breakfast).getByText("Uova di prova")).toBeTruthy();
     expect(breakfast.textContent).toMatch(/2\spezzi/);
-    expect(breakfast.textContent).toMatch(/120\skcal/);
+    // One entry in the meal: its kcal appear once, on the row, not again on the meal's heading.
+    expect(breakfast.textContent?.match(/120\skcal/g)).toHaveLength(1);
     expect(breakfast.textContent).toMatch(/P 6 g · C 12 g · G 4 g/);
     const lunch = screen.getByRole("heading", { name: "Pranzo" }).closest("section") as HTMLElement;
     expect(lunch.textContent).toMatch(/Pasta al sugo di prova/);
@@ -124,10 +125,40 @@ describe("Meal plan — week and days", () => {
     expect(within(monday).getByText("+80 kcal")).toBeTruthy();
     expect(within(monday).getByText("−6 g")).toBeTruthy();
     expect(screen.getAllByRole("article")).toHaveLength(7);
-    // A day with nothing planned says so; it has no verdict and no zero.
+    // A day with nothing planned says so once; it has no verdict and no zero.
     const friday = screen.getByLabelText("ven 6 nov");
-    expect(friday.textContent).toMatch(/Vuoto/);
-    expect(friday.textContent).not.toMatch(/kcal sopra|0 kcal/);
+    expect(friday.textContent).toMatch(/Niente in programma/);
+    expect(friday.textContent).not.toMatch(/Vuoto|kcal sopra|0 kcal/);
+    // It is one compact row: the four meals are links to add to, named with the day, and the day menu is one link.
+    expect(within(friday).getAllByRole("link", { name: /^ven 6 nov: Aggiungi a / })).toHaveLength(4);
+    expect(within(friday).getAllByRole("link", { name: /Copia, sposta, scambia/ })).toHaveLength(1);
+  });
+
+  it("offers adding and the day actions as quiet icon links, not as a button repeated on every meal and day", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=week", test);
+    const monday = (await screen.findByLabelText("lun 2 nov")).closest("article") as HTMLElement;
+    // Breakfast and lunch have entries: one add link each, with no visible words; dinner and snack are empty and are the link.
+    expect(within(monday).getAllByRole("link", { name: /^lun 2 nov: Aggiungi a / })).toHaveLength(4);
+    expect(within(monday).queryByText("Aggiungi")).toBeNull();
+    expect(within(monday).queryByText("Copia, sposta, scambia")).toBeNull();
+    expect(within(monday).getByRole("link", { name: /Copia, sposta, scambia/ }).getAttribute("href")).toMatch(/sheet=day/);
+    // The numbers of the day are not repeated on its meals: 120 kcal for the breakfast is on its heading and not on the entry.
+    const breakfast = within(monday).getByRole("heading", { name: "Colazione" }).closest("section") as HTMLElement;
+    expect(breakfast.textContent?.match(/120\skcal/g)).toHaveLength(1);
+  });
+
+  it("offers adding in the day as an icon link next to the meal, and the empty meals as one row to tap", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day", test);
+    await screen.findByRole("heading", { name: "Colazione" });
+    expect(screen.queryByText("Aggiungi")).toBeNull();
+    expect(screen.getAllByRole("link", { name: /^Aggiungi a / })).toHaveLength(4);
+    const dinner = screen.getByRole("heading", { name: "Cena" }).closest("section") as HTMLElement;
+    expect(within(dinner).getAllByRole("link", { name: "Aggiungi a Cena" })).toHaveLength(1);
+    expect(screen.queryByText("Vuoto")).toBeNull();
   });
 
   it("copies, moves and swaps a day with undo, redo and a locked meal refusing the swap", async () => {
@@ -220,7 +251,20 @@ describe("Meal plan — limits and states", () => {
     const test = await createTestRuntime();
     await seed(test);
     await open("/meals?view=day", test);
-    expect(await screen.findByText("Imposta i tuoi limiti per vedere di quanto sei sopra o sotto.")).toBeTruthy();
+    // The empty state invites: what the limits do, and one clear button to the sheet.
+    expect(await screen.findByRole("heading", { name: "Nessun limite impostato" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Imposta i limiti" })).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Imposta i limiti" }).getAttribute("href")).toMatch(/sheet=targets/);
+  });
+
+  it("shows no invitation once the limits are set, only a quiet link to edit them", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await withLimits(test);
+    await open("/meals?view=week", test);
+    await screen.findByLabelText("lun 2 nov");
+    expect(screen.queryByRole("heading", { name: "Nessun limite impostato" })).toBeNull();
+    expect(screen.getAllByRole("link", { name: "I tuoi limiti" })).toHaveLength(1);
   });
 
   it("saves the person's limits as a record and shows the gap", async () => {

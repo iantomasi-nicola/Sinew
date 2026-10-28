@@ -10,6 +10,8 @@ export interface Controls {
   readonly format: MealFormat;
   readonly data: Data;
   readonly targets: NutrientTargets;
+  /** Whether the person has saved limits (an empty set of limits is not «set»). */
+  readonly limitsSet: boolean;
   readonly place: Place;
   readonly today: IsoDate;
   /** The link to a place (the current one with the changes given), always a real URL. */

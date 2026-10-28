@@ -1,12 +1,13 @@
-import { buttonClassName, VisuallyHidden } from "@sinew/ui";
 import { useEffect, useState, type DragEvent } from "react";
 import { Link } from "react-router";
 import { moveItem, moveMealDay } from "@sinew/domain";
+import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { Deltas } from "./Deltas";
 import { buildWeek, type DayModel, type SlotModel } from "./mealplan";
 import styles from "./MealPlan.module.css";
+import { QuietLink } from "./QuietLink";
 import { TARGET_KEYS } from "./targets";
 
 const DAY_TYPE = "application/x-sinew-day";
@@ -72,6 +73,7 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
             key={day.day}
             className={styles["weekDay"]}
             data-today={isToday || undefined}
+            data-empty={day.items === 0 || undefined}
             data-drop={over === day.day || undefined}
             aria-label={format.dayLabel(day.day)}
             onDragOver={(event) => {
@@ -96,16 +98,17 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
                 setOver(null);
               }}
             >
-              <h2 className={styles["dayHeading"]}>
-                <Link className={styles["dayName"]} to={controls.href({ view: "day", date: day.day, sheet: null, slot: null, item: null })}>
-                  <span className={styles["weekday"]}>{format.weekday(day.day)}</span>
-                  <span className={styles["dayNumber"]}>{format.dayNumber(day.day)}</span>
-                </Link>
-              </h2>
-              {day.items === 0 ? (
-                <p className={styles["muted"]}>{t("mp.emptySlot")}</p>
-              ) : (
-                <>
+              <div className={styles["dayTop"]}>
+                <h2 className={styles["dayHeading"]}>
+                  <Link className={styles["dayName"]} to={controls.href({ view: "day", date: day.day, sheet: null, slot: null, item: null })}>
+                    <span className={styles["weekday"]}>{format.weekday(day.day)}</span>
+                    <span className={styles["dayNumber"]}>{format.dayNumber(day.day)}</span>
+                  </Link>
+                </h2>
+                <QuietLink reveal icon="more" label={`${format.dayLabel(day.day)}: ${t("mp.dayActions")}`} to={controls.href({ sheet: "day", date: day.day })} />
+              </div>
+              {day.items > 0 && (
+                <div className={styles["dayFigures"]}>
                   <p className={styles["dayKcal"]}>
                     <strong>{format.figure(day.planned.kcal)}</strong> <span className={styles["unit"]}>kcal</span>
                   </p>
@@ -122,17 +125,26 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
                     </p>
                   )}
                   <Deltas model={day} format={format} compact />
-                </>
+                </div>
               )}
-              <Link className={buttonClassName("text")} to={controls.href({ sheet: "day", date: day.day })} aria-label={`${format.dayLabel(day.day)}: ${t("mp.dayActions")}`}>
-                {t("mp.dayActions")}
-              </Link>
             </header>
-            <div className={styles["cells"]}>
-              {day.slots.map((slot) => (
-                <Cell key={slot.slot} controls={controls} day={day} slot={slot} over={over === `${day.day}/${slot.slot}`} onOver={setOver} onDropCell={onDropCell} onDragging={setDragging} accepts={accepts} />
-              ))}
-            </div>
+            {day.items === 0 ? (
+              <div className={styles["quickAdd"]}>
+                <p className={styles["muted"]}>{t("mp.emptyDay")}</p>
+                {day.slots.map((slot) => (
+                  <Link key={slot.slot} className={styles["quickLink"]} to={controls.href({ sheet: "add", date: day.day, slot: slot.slot })} aria-label={`${format.dayLabel(day.day)}: ${fill(t("mp.addTo"), { slot: format.slot(slot.slot) })}`}>
+                    <Icon name="plus" />
+                    <span aria-hidden="true">{format.slot(slot.slot)}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <div className={styles["cells"]}>
+                {day.slots.map((slot) => (
+                  <Cell key={slot.slot} controls={controls} day={day} slot={slot} over={over === `${day.day}/${slot.slot}`} onOver={setOver} onDropCell={onDropCell} onDragging={setDragging} accepts={accepts} />
+                ))}
+              </div>
+            )}
           </article>
         );
       })}
@@ -159,6 +171,7 @@ function Cell({ controls, day, slot, over, onOver, onDropCell, onDragging, accep
   return (
     <section
       className={styles["cell"]}
+      data-empty={slot.lines.length === 0 || undefined}
       data-drop={over || undefined}
       aria-label={`${format.dayLabel(day.day)}, ${format.slot(slot.slot)}`}
       onDragOver={(event) => {
@@ -178,42 +191,34 @@ function Cell({ controls, day, slot, over, onOver, onDropCell, onDragging, accep
       <div className={styles["cellHead"]}>
         <h3 className={styles["cellTitle"]}>{format.slot(slot.slot)}</h3>
         {slot.totals.kcal !== null && <span className={styles["cellKcal"]}>{format.figure(slot.totals.kcal)} kcal</span>}
+        <QuietLink reveal={slot.lines.length > 0} icon="plus" label={`${format.dayLabel(day.day)}: ${fill(t("mp.addTo"), { slot: format.slot(slot.slot) })}`} to={controls.href({ sheet: "add", date: day.day, slot: slot.slot })} />
       </div>
-      {slot.lines.length === 0 ? (
-        <Link className={styles["emptyAdd"]} to={controls.href({ sheet: "add", date: day.day, slot: slot.slot })}>
-          <VisuallyHidden>{`${format.dayLabel(day.day)}: ${fill(t("mp.addTo"), { slot: format.slot(slot.slot) })}`}</VisuallyHidden>
-          <span aria-hidden="true">+ {t("mp.emptySlot")}</span>
-        </Link>
-      ) : (
-        <>
-          <ul className={styles["cellLines"]}>
-            {slot.lines.map((line) => (
-              <li
-                key={line.item.id}
-                className={styles["cellLine"]}
-                data-eaten={line.eaten || undefined}
-                draggable={line.item.locked !== true}
-                onDragStart={(event) => {
-                  event.dataTransfer.setData(ITEM_TYPE, line.item.id);
-                  event.dataTransfer.effectAllowed = "move";
-                  onDragging("item");
-                }}
-                onDragEnd={() => onDragging(null)}
-              >
-                <Link to={controls.href({ sheet: "item", item: line.item.id, date: day.day })} className={styles["lineLink"]}>
-                  <span className={styles["lineName"]}>{line.name === "" ? t("mp.unknownFood") : line.name}</span>
-                  <span className={styles["lineQty"]}>
-                    {format.quantity(line.ref)}
-                    {line.kcal !== null && ` · ${format.fmt.number(Math.round(line.kcal))} kcal`}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Link className={buttonClassName("text")} to={controls.href({ sheet: "add", date: day.day, slot: slot.slot })} aria-label={`${format.dayLabel(day.day)}: ${fill(t("mp.addTo"), { slot: format.slot(slot.slot) })}`}>
-            {t("mp.add")}
-          </Link>
-        </>
+      {slot.lines.length > 0 && (
+        <ul className={styles["cellLines"]}>
+          {slot.lines.map((line) => (
+            <li
+              key={line.item.id}
+              className={styles["cellLine"]}
+              data-eaten={line.eaten || undefined}
+              draggable={line.item.locked !== true}
+              onDragStart={(event) => {
+                event.dataTransfer.setData(ITEM_TYPE, line.item.id);
+                event.dataTransfer.effectAllowed = "move";
+                onDragging("item");
+              }}
+              onDragEnd={() => onDragging(null)}
+            >
+              <Link to={controls.href({ sheet: "item", item: line.item.id, date: day.day })} className={styles["lineLink"]}>
+                <span className={styles["lineName"]}>{line.name === "" ? t("mp.unknownFood") : line.name}</span>
+                {/* A meal with one entry already shows its kcal on its heading: the entry gives only the quantity. */}
+                <span className={styles["lineQty"]}>
+                  {format.quantity(line.ref)}
+                  {slot.lines.length > 1 && line.kcal !== null && ` · ${format.fmt.number(Math.round(line.kcal))} kcal`}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
