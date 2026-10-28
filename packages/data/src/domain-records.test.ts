@@ -477,3 +477,15 @@ describe("integration with validateRecord and ingestRemote", () => {
     expect(Object.keys(DOMAIN_COLLECTION_SCHEMAS).sort()).toEqual(["foods", "plan_items", "planned_consumption", "recipes", "stock_movements"]);
   });
 });
+
+describe("food aisle through the bridge", () => {
+  it("is written only when set, survives the round trip with who set it, and a bad value is refused", () => {
+    const base = { id: uuid(40), name: "Chicken", basis: "g" as const, per100: { kcal: 110 }, source: "user" as const };
+    const plain = createFood(base);
+    const withAisle = createFood({ ...base, aisle: "meat", aisleBy: "ai" });
+    if (!plain.ok || !withAisle.ok) throw new Error("food");
+    expect(Object.keys(foodToData(plain.value) as object)).not.toContain("aisle");
+    expect(foodFromData(JSON.parse(JSON.stringify(foodToData(withAisle.value))))).toEqual({ ok: true, value: withAisle.value });
+    expect(foodFromData({ ...(foodToData(withAisle.value) as object), aisle: "garage" }).ok).toBe(false);
+  });
+});

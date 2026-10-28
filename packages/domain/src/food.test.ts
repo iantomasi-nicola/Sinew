@@ -92,3 +92,17 @@ describe("nutrients of a quantity, by hand", () => {
     expect(conversionFor(egg(), "g")).toBeUndefined();
   });
 });
+
+describe("aisle", () => {
+  const base = { id: "f1", name: "Chicken breast", basis: "g" as const, per100: { kcal: 110, protein: 23 }, source: "user" as const };
+  it("is null by default, set by the user when given alone, and keeps who set it", () => {
+    expect(value(createFood(base))).toMatchObject({ aisle: null, aisleBy: null });
+    expect(value(createFood({ ...base, aisle: "meat" }))).toMatchObject({ aisle: "meat", aisleBy: "user" });
+    expect(value(createFood({ ...base, aisle: "meat", aisleBy: "ai" }))).toMatchObject({ aisle: "meat", aisleBy: "ai" });
+  });
+  it("refuses an unknown aisle and a setter without an aisle", () => {
+    expect(createFood({ ...base, aisle: "garage" as never })).toEqual({ ok: false, error: "invalid-aisle" });
+    expect(createFood({ ...base, aisleBy: "ai" })).toEqual({ ok: false, error: "invalid-aisle" });
+    expect(createFood({ ...base, aisle: "meat", aisleBy: "robot" as never })).toEqual({ ok: false, error: "invalid-aisle" });
+  });
+});

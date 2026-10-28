@@ -1,9 +1,11 @@
 import {
+  AISLES,
   createFood,
   createMealLogEntry,
   createPlanItem,
   createQuantity,
   createRecipe,
+  type Aisle,
   type Food,
   type FoodSource,
   type IsoDate,
@@ -118,7 +120,10 @@ function mapFood(id: string, raw: Obj, options: NutritionOptions, warn: (message
   const pieceSize = field(raw, "countable") === true && isObj(first) ? sizeOf(numberOf(field(first, "g")), "piece size") : null;
   const packSize = sizeOf(numberOf(field(raw, "pack")), "pack size");
   const brand = textOf(field(raw, "brand"));
-  const made = createFood({ id, name, brand, basis, per100: values, barcode, source, pieceSize, packSize });
+  // The old Engine guessed an aisle for foods nobody had classified; only an aisle the athlete chose (`catUser`) is kept.
+  const cat = textOf(field(raw, "cat"));
+  const aisle: Aisle | null = field(raw, "catUser") === true ? (AISLES.find((a) => a === cat) ?? null) : null;
+  const made = createFood({ id, name, brand, basis, per100: values, barcode, source, pieceSize, packSize, ...(aisle === null ? {} : { aisle, aisleBy: "user" as const }) });
   return made.ok ? made : err(`food: ${made.error}`);
 }
 

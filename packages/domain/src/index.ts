@@ -13,8 +13,8 @@ export { createRecipe, recipeCost, recipeNutrients, scaleRecipe } from "./recipe
 export type { Recipe, RecipeCost, RecipeError, RecipeIngredient, RecipeInput, RecipeNutrients } from "./recipe";
 export { NUTRIENT_KEYS, isNutrientKey, isReliable, perPortion, scaleNutrients, sumNutrients, unknownNutrients } from "./nutrition";
 export type { NutrientAmounts, NutrientKey, NutrientTotal, NutrientTotals } from "./nutrition";
-export { FOOD_SOURCES, amountInBasis, conversionFor, createFood, nutrientsOf } from "./food";
-export type { Food, FoodError, FoodInput, FoodSource } from "./food";
+export { AISLES, AISLE_SETTERS, FOOD_SOURCES, amountInBasis, conversionFor, createFood, nutrientsOf } from "./food";
+export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodSource } from "./food";
 export { buildShoppingList, dueExtras, purchaseMovement, shoppingTotal } from "./shopping";
 export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
 export { clearDay, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, moveItem, planItemCost, planItemNutrients, repeatWeek, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";

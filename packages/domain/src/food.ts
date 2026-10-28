@@ -6,6 +6,13 @@ import { err, ok, type Result } from "./result";
 export const FOOD_SOURCES = ["user", "open-food-facts", "label", "ai-estimate"] as const;
 export type FoodSource = (typeof FOOD_SOURCES)[number];
 
+/** Supermarket aisles, the same ten as the old Engine; a food belongs to at most one. */
+export const AISLES = ["produce", "meat", "fish", "dairy", "bakery", "pantry", "frozen", "snacks", "drinks", "other"] as const;
+export type Aisle = (typeof AISLES)[number];
+/** Who set the aisle: the athlete (never replaced silently) or a suggestion accepted from the AI. */
+export const AISLE_SETTERS = ["user", "ai"] as const;
+export type AisleSetter = (typeof AISLE_SETTERS)[number];
+
 declare const foodBrand: unique symbol;
 
 /** Values are per 100 g (basis `g`) or per 100 ml (basis `ml`). */
@@ -23,6 +30,10 @@ export type Food = Readonly<{
   pieceSize: Quantity | null;
   /** What one pack holds; null if the food has no usual pack. */
   packSize: Quantity | null;
+  /** The supermarket aisle; null if not set. */
+  aisle: Aisle | null;
+  /** Who set `aisle`; null exactly when `aisle` is null. */
+  aisleBy: AisleSetter | null;
   [foodBrand]: true;
 }>;
 
@@ -37,6 +48,9 @@ export type FoodInput = Readonly<{
   confirmed?: boolean;
   pieceSize?: Quantity | null;
   packSize?: Quantity | null;
+  aisle?: Aisle | null;
+  /** Defaults to `user` when an aisle is given. */
+  aisleBy?: AisleSetter | null;
 }>;
 
 export type FoodError =
@@ -48,6 +62,7 @@ export type FoodError =
   | "macros-exceed-100"
   | "invalid-barcode"
   | "invalid-size"
+  | "invalid-aisle"
   | "conversion-required"
   | "invalid-amount"
   | "out-of-range";
@@ -89,6 +104,12 @@ export function createFood(input: FoodInput): Result<Food, FoodError> {
   if (barcode !== null && !BARCODE.test(barcode)) return err("invalid-barcode");
   if (!sizeOk(input.pieceSize, input.basis) || !sizeOk(input.packSize, input.basis)) return err("invalid-size");
 
+  const aisle = input.aisle ?? null;
+  if (aisle !== null && !(AISLES as readonly string[]).includes(aisle)) return err("invalid-aisle");
+  const aisleBy = aisle === null ? null : (input.aisleBy ?? "user");
+  if (aisle === null && input.aisleBy !== undefined && input.aisleBy !== null) return err("invalid-aisle");
+  if (aisleBy !== null && !(AISLE_SETTERS as readonly string[]).includes(aisleBy)) return err("invalid-aisle");
+
   return ok(Object.freeze({
     id: input.id,
     name,
@@ -100,6 +121,8 @@ export function createFood(input: FoodInput): Result<Food, FoodError> {
     confirmed: input.confirmed ?? (input.source !== "ai-estimate"),
     pieceSize: input.pieceSize ?? null,
     packSize: input.packSize ?? null,
+    aisle,
+    aisleBy,
   }) as Food);
 }
 

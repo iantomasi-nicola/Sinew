@@ -98,6 +98,11 @@ describe("planLegacyImport: foods", () => {
     return read.value;
   };
 
+  it("keeps an aisle the athlete chose and drops the one the old Engine only guessed", () => {
+    expect(food("t-chicken")).toMatchObject({ aisle: "meat", aisleBy: "user" });
+    expect(food("t-oil")).toMatchObject({ aisle: null, aisleBy: null });
+  });
+
   it("maps the nutrients per 100, keeping unknown as null and a typed 0 as 0", () => {
     const rice = food("t-rice");
     expect(rice.per100).toEqual({ kcal: 350, protein: 7, carbs: 78, fat: 1, fibre: 1.4, sugars: null, saturated: 0.2, salt: 0 });
