@@ -1,6 +1,6 @@
 task: V0.5 editor degli script allenamento, parte pura: operazioni di modifica immutabili sull'AST, indirizzamento stabile dei passi, «comprensione» come dati (explainWorkout), mappatura barra↔passo dell'anteprima, compatibilità con intervals.icu
 owner: sessione Claude «01EdSFFM» (secondaria), sub-agente notturno in worktree locale
-branch: agent/wedit-night (SOLO LOCALE, non pushato)
+branch: agent/wedit-night (integrato); correzione dei test instabili su agent/wfix-night (SOLO LOCALE, non pushato)
 paths: packages/domain/src/workoutedit.ts, packages/domain/src/workoutedit.test.ts, docs/claims/v05-script-editor.md; estensione additiva di previewBars (campi path e role) ed export interni intervalSeconds/setWorkSeconds in packages/domain/src/script.ts e script.test.ts (R15, stessa sessione, in review); in index.ts si appendono solo export
 status: review
 progress: 100%
@@ -19,3 +19,9 @@ Decisioni da confermare (principale)
 1. «% pace» = percentuale della VELOCITÀ di riferimento (come intervals.icu): s/km = riferimento × 100 / %. È una definizione d'unità, non una formula fisiologica; da confermare sulla documentazione di intervals.icu.
 2. Nuova API pubblica in coda a index.ts (funzioni e tipi sopra; il tipo fase si chiama `WorkoutPhase` perché `Phase` esiste già in liveworkout). `PreviewBar` ha due campi obbligatori in più (`path`, `role`): chi costruisce barre a mano nei test va aggiornato (oggi nessuno fuori da script.test.ts).
 3. Una distanza a % pace con riferimento noto NON diventa tempo da sola: il tempo delle distanze usa solo `secondsPerKm`, come `workoutDuration`/`previewBars`.
+
+Correzione test instabili (agent/wfix-night, 28/10)
+- «translates the edited workout back…» (semi 362342306, 2076256711, -227359636): difetto del CODICE. `workoutToIcuDescription` accettava un'etichetta vuota `""`: stampata come niente, tornava senza etichetta. Ora è rifiutata («would be read back differently») in `intervalsicu.ts`; controesempio ridotto come test deterministico.
+- «agrees with workoutDuration…» (seme -57200954): difetto del TEST. 3286 barre da mezzo secondo per ~1,15e8 s in tutto si sommano con ~5e-7 s di arrotondamento, oltre la tolleranza fissa a 6 decimali: ora la tolleranza è relativa (1e-12); controesempio ridotto come test. Non era un timeout: 3,2 s erano lo shrinking. La proprietà barra↔segmenti (1,6 s) ora controlla 50 barre per caso invece di 200.
+- Verifica: le proprietà rieseguite 40 volte, e i file workoutedit/intervalsicu/script 30 volte, con semi casuali: 0 fallimenti. pnpm lint, pnpm -r typecheck, pnpm --filter @sinew/domain test (1060) verdi.
+
