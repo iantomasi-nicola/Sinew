@@ -190,7 +190,7 @@ export function normalizeName(text: string): string {
 /** The same words in any order give the same key ("Pasta integrale" and "integrale, pasta"). */
 const nameKey = (text: string): string => normalizeName(text).split(" ").filter((w) => w !== "").sort().join(" ");
 
-export type DuplicateReason = "same-barcode" | "same-name-and-brand" | "same-values-and-brand";
+export type DuplicateReason = "same-barcode" | "same-name-and-brand" | "same-values-and-brand" | "same-name-brand-missing";
 
 export type DuplicateCandidate = Pick<Food, "id" | "name" | "brand" | "barcode" | "basis" | "per100">;
 
@@ -221,6 +221,8 @@ export function findDuplicates(candidate: DuplicateCandidate, existing: readonly
     if (sameBarcode(candidate.barcode, food.barcode)) reasons.push("same-barcode");
     const foodBrand = food.brand === null ? "" : normalizeName(food.brand);
     if (key !== "" && nameKey(food.name) === key && foodBrand === brand) reasons.push("same-name-and-brand");
+    // The same name where only one side knows the brand (a typed «Pasta» and an imported «Barilla Pasta»): likely the same food.
+    else if (key !== "" && nameKey(food.name) === key && (foodBrand === "") !== (brand === "")) reasons.push("same-name-brand-missing");
     const a = candidate.per100;
     const b = food.per100;
     if (

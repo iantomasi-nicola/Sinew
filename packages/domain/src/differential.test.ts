@@ -751,13 +751,12 @@ describe("duplicate foods (legacy foodDupes, foods-m8a.test.js, scan-clarity.tes
     expect(names(candidate({ name: "complètes  pates" }))).toEqual(["Pâtes complètes"]);
   });
 
-  it("D-13 documented difference: a candidate without a brand does not match a food that has one by name (legacy: empty brand = any brand)", () => {
+  it("D-13 closed (SNW-320): the same name where only one side has a brand is reported with its own reason, as in Engine (but a different brand is not)", () => {
     // Engine, executed: "rice  TEST" (no brand) vs "Test rice" (Acme) -> ["Test rice"]; "Pates complètes" brand Zeta vs the brandless "Pâtes complètes" -> ["Pâtes complètes"]
     const LEGACY = { noBrandVsBrand: ["Test rice"], brandVsNoBrand: ["Pâtes complètes"] };
-    expect(names(candidate({ name: "rice  TEST" }))).toEqual([]);
-    expect(names(candidate({ name: "Pates complètes", brand: "Zeta" }))).toEqual([]);
-    expect(LEGACY.noBrandVsBrand).toHaveLength(1);
-    expect(LEGACY.brandVsNoBrand).toHaveLength(1);
+    expect(names(candidate({ name: "rice  TEST" }))).toEqual(LEGACY.noBrandVsBrand);
+    expect(names(candidate({ name: "Pates complètes", brand: "Zeta" }))).toEqual(LEGACY.brandVsNoBrand);
+    expect(findDuplicates(candidate({ name: "rice  TEST" }), existing).find((m) => m.food.name === "Test rice")?.reasons).toEqual(["same-name-brand-missing"]);
   });
 
   it("D-14 documented difference: the same values with no brand on either side are not flagged (legacy: '' = '' counts), and the pack size is not compared", () => {
