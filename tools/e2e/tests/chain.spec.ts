@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { ATHLETE, dayAt, GRANA, installFakeIcu, installFakeOff, KEY, PASTA, SUGO, type OffProduct } from "./support/chain-fakes";
-import { noSidewaysScroll, shot, watchErrors } from "./support/page-checks";
+import { ids, kitchenBackup } from "./support/kitchen-backup";
+import { importBackup, noSidewaysScroll, shot, watchErrors } from "./support/page-checks";
 
 /*
   THE CHAIN of the person who uses the app every day, through the real screens and nothing seeded between the steps:
@@ -50,19 +51,6 @@ function watchHosts(page: Page): string[] {
     strangers.push(`${request.method()} ${request.url()}`);
   });
   return strangers;
-}
-
-/** Once the app is installed and every screen of the chain has been opened once, the service worker can serve them offline. */
-async function warmUp(page: Page, paths: readonly string[]): Promise<void> {
-  await page.goto("/");
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  await page.reload();
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  for (const path of paths) {
-    await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.waitForLoadState("networkidle");
-  }
 }
 
 type Slot = "Colazione" | "Pranzo" | "Cena" | "Spuntino";
@@ -144,7 +132,7 @@ async function importFromOff(page: Page, product: OffProduct): Promise<void> {
   await expect(page.getByText(`Salvato «${product.name}»`)).toBeVisible();
 }
 
-test("the whole chain, from Open Food Facts to Progress, keeps every quantity and survives reloads and the lack of a network", async ({ page, context }, info) => {
+test("the whole chain, from Open Food Facts to Progress, keeps every quantity and survives reloads and the lack of a network", async ({ page, context }) => {
   test.setTimeout(300_000);
   const errors = watchErrors(page);
   const strangers = watchHosts(page);
@@ -423,12 +411,17 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await expect(page.getByRole("heading", { level: 1, name: "intervals.icu" })).toBeVisible();
     await expect(page.getByText(/Ultimo aggiornamento/)).toBeVisible();
     await expect(rowOf(page, "Attività")).toContainText("1");
+    // One read is three GETs (workouts, activities, wellness). Wait until it is over: leaving the page would stop it.
+    await expect.poll(() => icu.length).toBe(3);
+    await expect(page.getByRole("button", { name: "Aggiorna ora" })).toBeVisible();
 
     // Weight import is off by default: no weight came in. Switch it on and read again.
     await page.goto("/intervals/connect");
     await page.getByRole("switch", { name: "Importa il peso da intervals.icu" }).click();
     await page.goto("/intervals");
     await page.getByRole("button", { name: "Aggiorna ora" }).click();
+    await expect.poll(() => icu.length).toBe(6);
+    await expect(page.getByRole("button", { name: "Aggiorna ora" })).toBeVisible();
     await expect(page.getByText(/^Nuovi o cambiati: \d+\.$/)).toBeVisible();
 
     // Two weights came in (D-2 and D-4). D-1 had a typed weight: intervals.icu's 71 did not replace the typed 72.
@@ -524,5 +517,23 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
   expect(off.every((line) => line.startsWith("GET ") || line.startsWith("OPTIONS "))).toBe(true);
   expect(strangers).toEqual([]);
   expect(errors.filter((e) => !/net::ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e))).toEqual([]);
-  void [info, warmUp];
+});
+
+/*
+  DEFECT SNW-460 (found by the chain above). «Segna mangiato» writes only the meal log; no stock movement leaves the pantry, so the
+  food that was eaten stays "at home". The chain does not hide it (it checks what the plan still reserves, which is right), and this
+  test says how it should work: the kitchen backup has 2 eggs (120 g) at home and 2 eggs planned for breakfast today; after eating them
+  nothing should be at home. It is marked as an expected failure: when the defect is fixed this test starts passing and Playwright
+  reports it, which is the signal to delete the annotation.
+*/
+test("what is marked eaten leaves the pantry", async ({ page }) => {
+  test.fail(true, "SNW-460: marking a meal eaten does not write a consumption movement, the pantry keeps the food that was eaten");
+  await importBackup(page, kitchenBackup());
+  await page.goto(`/pantry/${ids.eggs}`);
+  await expect(page.getByText("In casa").locator("+ dd")).toHaveText("120 g");
+  await page.goto("/meals?view=day");
+  await meal(page, "Colazione").getByRole("button", { name: "Segna mangiato" }).click();
+  await expect(page.getByRole("button", { name: "Mangiato", exact: true })).toBeVisible();
+  await page.goto(`/pantry/${ids.eggs}`);
+  await expect(page.getByText("In casa").locator("+ dd")).toHaveText("0 g");
 });
