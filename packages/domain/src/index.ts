@@ -17,8 +17,8 @@ export { FOOD_SOURCES, amountInBasis, conversionFor, createFood, nutrientsOf } f
 export type { Food, FoodError, FoodInput, FoodSource } from "./food";
 export { buildShoppingList, dueExtras, purchaseMovement, shoppingTotal } from "./shopping";
 export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
-export { clearDay, clearRange, compareToTargets, copyDay, createPlanItem, dayTotals, moveItem, planItemCost, planItemNutrients, repeatWeek, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
-export type { DayTotals, NutrientTarget, PlanError, PlanItem, PlanItemCost, PlanItemInput, PlanRef, PlanTotals, TargetOptions, TargetStatus, WeekTotals } from "./mealplan";
+export { clearDay, clearRange, compareToTargets, targetDeltas, copyDay, createPlanItem, dayTotals, moveItem, planItemCost, planItemNutrients, repeatWeek, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
+export type { DayTotals, NutrientTarget, PlanError, PlanItem, PlanItemCost, PlanItemInput, PlanRef, PlanTotals, TargetOptions, TargetDelta, TargetStatus, WeekTotals } from "./mealplan";
 export { changeWorkout, copyWorkout, createPlannedWorkout, loadByDay, markDeleted, markSent, mergeRemote, moveWorkout, pendingSend, queueForSend, removeWorkout, swapDays, weekOf } from "./trainingplan";
 export type { DayLoad, MergeConflict, MergeResult, PendingDeletion, PlannedWorkout, PlannedWorkoutInput, RemoteWorkout, SendPlan, SyncState, TrainingPlanError, WorkoutPatch, WorkoutSource } from "./trainingplan";
 export { GOAL_KINDS, WEIGH_IN_SOURCES, adherence, createGoal, createMealLogEntry, createWeighIn, dietReport, goalProgress, intakeSeries, logDayTotals, movingAverage, weeklyChange, weightSeries } from "./checkin";

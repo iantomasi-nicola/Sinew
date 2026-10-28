@@ -306,6 +306,33 @@ export function compareToTargets(
   return out;
 }
 
+/** How far a nutrient is from its target, for showing it: `amount` is positive above `max`, negative below `min`, 0 when inside, `null` when unknown. */
+export type TargetDelta = Readonly<{ status: TargetStatus; amount: number | null; percent: number | null }>;
+
+/**
+ * The verdict of `compareToTargets` plus how much over or under, so the planner can say «+230 kcal» and not only paint a day red.
+ * `percent` is relative to the bound that was crossed (fraction, 0.1 = 10%). The verdict itself is never recomputed here.
+ */
+export function targetDeltas(
+  totals: NutrientTotals,
+  targets: Partial<Record<NutrientKey, NutrientTarget>>,
+  options: TargetOptions,
+): Partial<Record<NutrientKey, TargetDelta>> {
+  const verdicts = compareToTargets(totals, targets, options);
+  const out: Partial<Record<NutrientKey, TargetDelta>> = {};
+  for (const key of NUTRIENT_KEYS) {
+    const status = verdicts[key];
+    const target = targets[key];
+    if (status === undefined || target === undefined) continue;
+    const total = totals[key].total;
+    if (status === "unknown") out[key] = { status, amount: null, percent: null };
+    else if (target.max !== undefined && total > target.max) out[key] = { status, amount: total - target.max, percent: target.max > 0 ? (total - target.max) / target.max : null };
+    else if (target.min !== undefined && total < target.min) out[key] = { status, amount: total - target.min, percent: target.min > 0 ? (total - target.min) / target.min : null };
+    else out[key] = { status, amount: 0, percent: 0 };
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Operations: always return a new array, never change the input
 // ---------------------------------------------------------------------------------------------

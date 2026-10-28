@@ -7,6 +7,7 @@ import {
   clearDay,
   clearRange,
   compareToTargets,
+  targetDeltas,
   copyDay,
   createPlanItem,
   dayTotals,
@@ -365,5 +366,36 @@ describe("toPlannedConsumption", () => {
   it("works with shoppingNeeds: chicken 100 + 200 = 300 g to buy, rice 125 g, sorted by food", () => {
     const needs = value(shoppingNeeds([{ foodId: "rice", baseUnit: "g" }, { foodId: "chicken", baseUnit: "g" }], ledger, planned, today, until));
     expect(needs.map((n) => [n.foodId, n.toBuy.amount])).toEqual([["chicken", 300], ["rice", 125]]);
+  });
+});
+
+describe("targetDeltas", () => {
+  const items = [food("a", d1, "lunch", "rice", 200), meal("b", d1, "dinner", 1)];
+  const totals = value(dayTotals(items, d1, foods, recipes)).nutrients; // kcal 1110, protein 44, fat 5.75
+  const options = { tolerance: 0.1, minimumCoverage: 0.8 };
+
+  it("says how much over a maximum, how much under a minimum, and 0 inside", () => {
+    const r = targetDeltas(totals, { kcal: { min: 1000, max: 1200 }, protein: { min: 50 }, fat: { max: 5 } }, options);
+    expect(r.kcal).toEqual({ status: "ok", amount: 0, percent: 0 });
+    expect(r.protein?.status).toBe("under");
+    expect(r.protein?.amount).toBeCloseTo(-6, 9);
+    expect(r.protein?.percent).toBeCloseTo(-6 / 50, 9);
+    expect(r.fat?.status).toBe("over");
+    expect(r.fat?.amount).toBeCloseTo(0.75, 9);
+    expect(r.fat?.percent).toBeCloseTo(0.15, 9);
+  });
+  it("agrees with compareToTargets on every verdict", () => {
+    const targets = { kcal: { max: 1000 }, protein: { min: 50 }, fat: { max: 5 }, salt: { max: 0.01 } };
+    const verdicts = compareToTargets(totals, targets, options);
+    const deltas = targetDeltas(totals, targets, options);
+    for (const key of Object.keys(verdicts) as (keyof typeof verdicts)[]) expect(deltas[key]?.status).toBe(verdicts[key]);
+  });
+  it("an unknown nutrient has no amount: missing data is not a good or a bad day", () => {
+    expect(targetDeltas(totals, { salt: { max: 0.01 } }, options)).toEqual({ salt: { status: "unknown", amount: null, percent: null } });
+  });
+  it("above the maximum but inside the tolerance still shows the excess while the verdict stays ok", () => {
+    const r = targetDeltas(totals, { fat: { max: 5 } }, { tolerance: 0.2, minimumCoverage: 0.8 });
+    expect(r.fat?.status).toBe("ok");
+    expect(r.fat?.amount).toBeCloseTo(0.75, 9);
   });
 });
