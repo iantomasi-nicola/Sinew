@@ -167,9 +167,11 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
                     <span className={styles["name"]}>{extra.name}</span>
                     <span className={styles["why"]}>{extra.expectedPrice === undefined ? t("shop.noPrice") : format.money(extra.expectedPrice)}</span>
                   </div>
-                  <Button variant="tonal" aria-label={fill(t("shop.extraLabel"), { name: extra.name })} onClick={() => void buyExtraItem(extra)}>
-                    {t("shop.bought")}
-                  </Button>
+                  <div className={styles["side"]}>
+                    <Button variant="tonal" aria-label={fill(t("shop.extraLabel"), { name: extra.name })} onClick={() => void buyExtraItem(extra)}>
+                      {t("shop.bought")}
+                    </Button>
+                  </div>
                 </li>
               ))}
           </ul>
@@ -180,10 +182,8 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <AddToList ctx={ctx} foods={kitchen.foods} today={kitchen.today} onDone={(text) => say(text)} />
       </Disclosure>
 
-      <Disclosure title={fill(t("shop.today"), { count: String(boughtToday.length) })}>
-        {boughtToday.length === 0 ? (
-          <p className={styles["note"]}>{t("shop.todayEmpty")}</p>
-        ) : (
+      {boughtToday.length > 0 && (
+        <Disclosure title={fill(t("shop.today"), { count: String(boughtToday.length) })}>
           <ul className={styles["list"]}>
             {boughtToday.map(({ movement, food }) => (
               <li key={movement.id} className={styles["item"]}>
@@ -191,15 +191,18 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
                   <span className={styles["name"]}>{food.name}</span>
                   <span className={styles["why"]}>{format.quantity(movement.quantity)}</span>
                 </div>
-                <Button variant="text" aria-label={fill(t("shop.undoLabel"), { name: food.name })} onClick={() => void undoPurchase(movement.id, food.id, food.name)}>
-                  {t("shop.undo")}
-                </Button>
+                <div className={styles["side"]}>
+                  <Button variant="text" aria-label={fill(t("shop.undoLabel"), { name: food.name })} onClick={() => void undoPurchase(movement.id, food.id, food.name)}>
+                    {t("shop.undo")}
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
-        )}
-      </Disclosure>
+        </Disclosure>
+      )}
 
+      {kitchen.list.coveredByHome.length > 0 && (
       <Disclosure title={fill(t("shop.covered"), { count: String(kitchen.list.coveredByHome.length) })}>
         <ul className={styles["list"]}>
           {kitchen.list.coveredByHome.map((covered) => (
@@ -212,6 +215,7 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
           ))}
         </ul>
       </Disclosure>
+      )}
 
       <Problems problems={kitchen.problems} foods={kitchen.foods} />
     </>
@@ -256,11 +260,13 @@ function RowItem({ row, food, kitchen, ctx, format, onBuy, onRemoved }: RowProps
     <li className={styles["item"]}>
       <div className={styles["main"]}>
         <span className={styles["name"]}>
-          {food.name}
+          <span>{food.name}</span>
           {wishes.length > 0 && <span className={styles["tag"]}>{t("shop.manual")}</span>}
         </span>
         <span className={styles["amount"]}>{amount}</span>
-        <span className={styles["why"]}>{fill(t("shop.why"), { needed: format.quantity(row.needed), covered: format.quantity(row.covered) })}</span>
+        <span className={styles["why"]}>
+          {row.covered.amount > 0 ? fill(t("shop.why"), { needed: format.quantity(row.needed), covered: format.quantity(row.covered) }) : fill(t("shop.whyNone"), { needed: format.quantity(row.needed) })}
+        </span>
       </div>
       <div className={styles["side"]}>
         {row.cost === null ? (
@@ -275,23 +281,26 @@ function RowItem({ row, food, kitchen, ctx, format, onBuy, onRemoved }: RowProps
         </Button>
       </div>
       <div className={styles["detail"]}>
-        <Disclosure title={t("shop.priceSection")}>
-          <PriceEditor ctx={ctx} food={food} price={price} today={kitchen.today} />
-          {wishes.length > 0 && (
-            <div>
-              <Button
-                variant="text"
-                onClick={() =>
-                  void removeWishes(ctx, wishes).then((removed) => {
-                    if (removed.ok) onRemoved();
-                  })
-                }
-              >
-                {t("shop.removeManual")}
-              </Button>
-            </div>
-          )}
-        </Disclosure>
+        <details className={styles["more"]}>
+          <summary>{t("shop.priceSection")}</summary>
+          <div className={styles["moreBody"]}>
+            <PriceEditor ctx={ctx} food={food} price={price} today={kitchen.today} />
+            {wishes.length > 0 && (
+              <div>
+                <Button
+                  variant="text"
+                  onClick={() =>
+                    void removeWishes(ctx, wishes).then((removed) => {
+                      if (removed.ok) onRemoved();
+                    })
+                  }
+                >
+                  {t("shop.removeManual")}
+                </Button>
+              </div>
+            )}
+          </div>
+        </details>
       </div>
     </li>
   );

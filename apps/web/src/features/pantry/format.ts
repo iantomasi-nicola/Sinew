@@ -25,6 +25,7 @@ export interface Format {
   readonly unit: (unit: Unit, amount?: number) => string;
   readonly quantity: (quantity: Quantity) => string;
   readonly money: (money: Money) => string;
+  readonly day: (day: string) => string;
   readonly aisle: (aisle: Aisle | null) => string;
   readonly kind: (kind: MovementKind | "reversal") => string;
   readonly problem: (problem: Problem, foods: ReadonlyMap<string, Food>) => string;
@@ -47,6 +48,11 @@ export function useFormat(): Format {
       return `${number(shown.amount, shown.unit === "g" || shown.unit === "ml" ? 1 : 2)} ${unit(shown.unit, shown.amount)}`;
     };
     const money = (m: Money): string => new Intl.NumberFormat(tag, { style: "currency", currency: m.currency }).format(m.minor / minorUnitsPerMajor(m.currency));
+    const dayFormat = new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", timeZone: "UTC" });
+    const day = (iso: string): string => {
+      const date = new Date(`${iso}T00:00:00Z`);
+      return Number.isNaN(date.getTime()) ? iso : dayFormat.format(date);
+    };
     const nameOf = (foods: ReadonlyMap<string, Food>, id: string): string => foods.get(id)?.name ?? id;
     const problem = (p: Problem, foods: ReadonlyMap<string, Food>): string => {
       switch (p.kind) {
@@ -72,6 +78,7 @@ export function useFormat(): Format {
       unit,
       quantity,
       money,
+      day,
       aisle: (a) => t(a === null ? "aisle.none" : `aisle.${a}`),
       kind: (k) => t(`kind.${k}`),
       problem,

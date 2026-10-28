@@ -109,7 +109,7 @@ function FoodDetail({ runtime, kitchen, movements, state, format }: { readonly r
   const describeMovement = (m: StockMovement): string => {
     if (m.kind !== "reversal") return `${format.kind(m.kind)} ${format.quantity(m.quantity)}`;
     const target = byId.get(m.reverses);
-    return `${format.kind("reversal")}: ${fill(t("history.reverses"), { day: target?.day ?? "?" })}`;
+    return `${format.kind("reversal")}: ${fill(t("history.reverses"), { day: target === undefined ? "?" : format.day(target.day) })}`;
   };
 
   return (
@@ -194,12 +194,12 @@ function FoodDetail({ runtime, kitchen, movements, state, format }: { readonly r
                 <span className={styles["movementText"]}>
                   <span className={undoneBy === null ? undefined : styles["undone"]}>{describeMovement(movement)}</span>
                   <span className={styles["note"]}>
-                    {movement.day}
+                    {format.day(movement.day)}
                     {undoneBy !== null && ` · ${t("history.undone")}`}
                   </span>
                 </span>
                 {movement.kind !== "reversal" && undoneBy === null && (
-                  <Button variant="text" aria-label={fill(t("history.undoLabel"), { what: `${describeMovement(movement)} ${movement.day}` })} onClick={() => void undo(movement)}>
+                  <Button variant="text" aria-label={fill(t("history.undoLabel"), { what: `${describeMovement(movement)} ${format.day(movement.day)}` })} onClick={() => void undo(movement)}>
                     {t("history.undo")}
                   </Button>
                 )}
