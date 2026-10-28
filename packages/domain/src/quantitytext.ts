@@ -1,5 +1,5 @@
 import { amountInBasis, type Food } from "./food";
-import { createQuantity, scaleQuantity, type Quantity, type Unit } from "./quantity";
+import { convertQuantity, createQuantity, scaleQuantity, type Quantity, type Unit } from "./quantity";
 import { err, ok, type Result } from "./result";
 
 export type QuantityTextErrorCode =
@@ -29,6 +29,21 @@ export type QuantityTextContext = Readonly<{
 /** Longest text looked at; anything longer is not a quantity. */
 export const MAX_QUANTITY_TEXT = 100;
 
+/**
+ * Largest quantity a person can type, in the base of its unit (g, ml, piece, pack): 1000 kg, 1000 l, a million
+ * pieces or packs (audit B6). Far above any pantry or recipe, far below amounts that only a typo produces
+ * («999999999999999999999999 g»). It bounds what is TYPED only: `createQuantity` keeps accepting any finite
+ * amount, since totals computed over years of data and records already stored must stay representable.
+ */
+export const MAX_TYPED_QUANTITY = 1_000_000;
+
+/** The base each unit is measured in for `MAX_TYPED_QUANTITY`. */
+const BASE_OF: Readonly<Record<Unit, Unit>> = { g: "g", kg: "g", ml: "ml", l: "ml", piece: "piece", pack: "pack" };
+
+function withinTypedLimit(quantity: Quantity): boolean {
+  const base = convertQuantity(quantity, BASE_OF[quantity.unit]);
+  return base.ok && base.value.amount <= MAX_TYPED_QUANTITY;
+}
 
 const fail = (code: QuantityTextErrorCode, message: string): Result<never, QuantityTextError> => err({ code, message });
 
@@ -152,6 +167,7 @@ export function parseQuantityText(text: string, context: QuantityTextContext = {
   } else {
     result = parseTerm(s, context);
   }
+  if (result.ok && !withinTypedLimit(result.value)) return fail("out-of-range", "This amount is too large: at most 1000 kg, 1000 l or 1000000 pieces.");
   if (!result.ok || context.food === undefined) return result;
   return amountInBasis(context.food, result.value).ok
     ? result
