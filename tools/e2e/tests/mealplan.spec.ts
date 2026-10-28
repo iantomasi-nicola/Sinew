@@ -157,3 +157,46 @@ test("a day dragged onto another moves its meals, and Undo takes them back", asy
   await page.getByRole("button", { name: /^Annulla: sposta/ }).first().click();
   await expect(today).toContainText("480");
 });
+
+test("an empty day of the week is one thin row, and the add and day actions are quiet links that keyboard and touch can reach", async ({ page }, info) => {
+  await importBackup(page, kitchenBackup());
+  await page.goto("/meals?view=week");
+  const empty = page.locator("article[data-empty]").first();
+  const filled = page.locator("article[data-today]");
+  await expect(empty).toBeVisible();
+  const emptyBox = (await empty.boundingBox())!;
+  const filledBox = (await filled.boundingBox())!;
+  // Desktop: about one touch target tall; smaller screens stack the four meals under the day but stay well under a filled day.
+  if (info.project.name === "desktop") expect(emptyBox.height).toBeLessThan(80);
+  expect(emptyBox.height).toBeLessThan(filledBox.height);
+
+  // The day menu is always reachable by keyboard: focusing it shows it, and it is a real link to the day sheet.
+  const menu = empty.getByRole("link", { name: /Copia, sposta, scambia/ });
+  await menu.focus();
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveCSS("opacity", "1");
+  const box = (await menu.boundingBox())!;
+  expect(box.width).toBeGreaterThanOrEqual(43.5);
+  expect(box.height).toBeGreaterThanOrEqual(43.5);
+  await expect(empty.getByRole("link", { name: /Aggiungi a Colazione/ })).toBeVisible();
+  expect(await noSidewaysScroll(page)).toBe(true);
+  expect(await smallTargets(page)).toEqual([]);
+  expect(await axeViolations(page)).toEqual([]);
+});
+
+test("the bottom bar of the phone never covers the end of the plan, in the day and in the week", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "the bottom bar exists only on the phone");
+  await importBackup(page, kitchenBackup());
+  for (const view of ["day", "week"]) {
+    await page.goto(`/meals?view=${view}`);
+    await expect(page.getByRole("heading", { name: "Piano pasti" })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const navTop = (await page.getByRole("navigation", { name: "Navigazione principale" }).boundingBox())!.y;
+    // The last thing on the page ends above the bar once the page is scrolled to the end.
+    const bottom = await page.evaluate(() => {
+      const last = Array.from(document.querySelectorAll("main *")).filter((el) => el.getBoundingClientRect().height > 0).at(-1)!;
+      return last.getBoundingClientRect().bottom;
+    });
+    expect(bottom, `the end of the ${view} view is under the bar`).toBeLessThanOrEqual(navTop);
+  }
+});

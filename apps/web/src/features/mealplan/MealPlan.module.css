@@ -28,8 +28,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3) var(--space-5);
-    margin-block-end: var(--space-4);
+    gap: var(--space-1) var(--space-5);
+    margin-block-end: var(--space-3);
   }
   .nav,
   .history {
@@ -344,7 +344,6 @@
   }
   .cells {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
     gap: var(--space-2);
     min-inline-size: 0;
   }
@@ -381,6 +380,7 @@
     color: var(--color-on-surface-variant);
   }
   .cellKcal {
+    white-space: nowrap;
     font-size: var(--font-size-caption);
     font-variant-numeric: tabular-nums;
     color: var(--color-on-surface-variant);
@@ -434,6 +434,22 @@
   .emptyAdd:hover {
     background-color: var(--color-fill);
     color: var(--color-on-surface);
+  }
+
+  /* Below a desktop the history sits beside the view switch and the date line goes under both. */
+  @media (max-width: 63.99rem) {
+    .history {
+      order: 1;
+    }
+    .nav {
+      order: 2;
+      flex-basis: 100%;
+    }
+  }
+  @media (min-width: 40rem) {
+    .cells {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   @media (min-width: 64rem) {

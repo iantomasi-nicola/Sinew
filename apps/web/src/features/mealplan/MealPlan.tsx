@@ -18,6 +18,7 @@ import { LimitsInvite } from "./LimitsInvite";
 import { mondayOf, type Action, type Line } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { perform as performStep, redoStep, undoStep, type PlanHistory, type Step } from "./planHistory";
+import { QuietLink } from "./QuietLink";
 import { Sheet } from "./Sheet";
 import { WeekView } from "./WeekView";
 import { useMealPlan } from "./useMealPlan";
@@ -169,6 +170,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           <span className={styles["range"]} aria-live="polite">
             {place.view === "week" ? fill(t("mp.weekOf"), { from: fmt.day(monday), to: fmt.day(addDays(monday, 6)) }) : `${format.weekday(place.date, "long")} ${fmt.day(place.date)}`}
           </span>
+          {place.view === "day" && <QuietLink icon="more" label={`${format.dayLabel(place.date)}: ${t("mp.dayActions")}`} to={href({ sheet: "day" })} />}
         </div>
         <div className={styles["history"]}>
           <Button variant="text" disabled={undoStep(history) === null} onClick={() => void undo()} aria-label={undoText} title={undoText}>

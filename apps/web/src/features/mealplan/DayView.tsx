@@ -23,7 +23,7 @@ export function DayView({ controls }: { readonly controls: Controls }) {
         <thead>
           <tr>
             <th scope="col">
-              <QuietLink icon="more" label={`${format.dayLabel(place.date)}: ${t("mp.dayActions")}`} to={controls.href({ sheet: "day" })} />
+              <span className={styles["srOnly"]}>{format.dayLabel(place.date)}</span>
             </th>
             <th scope="col">{t("mp.planned")}</th>
             {eaten !== null && <th scope="col">{t("mp.eaten")}</th>}
