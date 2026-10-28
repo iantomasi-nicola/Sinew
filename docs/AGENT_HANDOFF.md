@@ -14,6 +14,7 @@ Trovate dal client di sincronizzazione (R4b). **Annunciate prima di cambiare i c
 3. ✅ *Fatto per dati nulli e nodo HLC; resta da decidere la regola dei nomi collection (il SQL controlla solo 1–64 caratteri: va stretto lato server a `^[a-z][a-z0-9_]{0,63}$`). `packages/sync/test/supabase.test.ts` fallisce con «Cannot find module 'tslib'» (dipendenza di supabase-js non risolta in questo ambiente).* — **Allineare la validazione dei record a `push_records`**: un record vivo con `data: null` è valido in locale ma il server rifiuta l'intero lotto; un nodo HLC > 64 caratteri idem; i nomi delle collection sono più severi in `data` (`^[a-z][a-z0-9_]{0,63}$`) che nel SQL (1–64 caratteri qualsiasi): decidere una sola regola.
 
 ## V0.5 Alpha (utente, 28/10/2026) — priorità sopra la Beta
+**Leggi `docs/V05_BRIEF.md`: contiene tutto ciò che l'utente ha chiesto (due prompt + integrazione).**
 Perimetro, Must Have (Shopping+Pantry, Open Food Facts, intervals.icu in lettura, oltre a Foods/Recipes/Plan/Check-in/Energy/Progress) e percorso critico: `docs/ROADMAP.md` «V0.5 Alpha»; regola Smart Legacy Reuse in `CLAUDE.md`; inventario in `docs/LEGACY_REUSE.md`. Backlog SNW-281..285. **Sessione secondaria** (domain/data, in corso): `offmap`+`off-records`, `intervalsicu`+`icu-records`, importatore R12 (`legacy-import`), inventario di riuso. **Principale** (da fare): schermate Foods→Recipes→Plan→Pantry/Shopping→Check-in/Progress, scanner barcode, Energy da `packages/science`, collegamento rete di OFF/intervals.icu, e2e SNW-284.
 
 ## Stato in una frase (27/10/2026, sera)
