@@ -7,6 +7,7 @@ import { usePalette } from "../theme/PaletteProvider";
 import styles from "./Page.module.css";
 import { SETTINGS_MESSAGES } from "./settings-messages";
 import { AiKeys } from "../features/ai/AiKeys";
+import { IcuSettingsLink } from "../features/icu/SettingsLink";
 import { SettingsData } from "./SettingsData";
 
 export function Settings() {
@@ -34,6 +35,7 @@ export function Settings() {
           </Card>
         </div>
         <AiKeys />
+        <IcuSettingsLink />
         <SettingsData />
       </div>
     </>
