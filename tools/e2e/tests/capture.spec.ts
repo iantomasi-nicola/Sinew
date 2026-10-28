@@ -105,7 +105,7 @@ async function expectNoSidewaysScroll(page: Page, where: string): Promise<void> 
 /** Every button and link that is visible is at least 44 px high and wide (hidden file inputs are not buttons). */
 async function expectTouchTargets(page: Page, where: string): Promise<void> {
   const small = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>("main button, main a[href], main summary")]
+    Array.from(document.querySelectorAll<HTMLElement>("main button, main a[href], main summary"))
       .filter((el) => {
         const box = el.getBoundingClientRect();
         return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== "hidden";
