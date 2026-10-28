@@ -127,6 +127,7 @@ const it = {
   "col.personal_records": "Record personali",
   "col.record_dismissals": "Suggerimenti scartati",
   "col.daily_wellness": "Benessere giornaliero",
+  "col.profile": "Profilo",
 
   "area.foods": "Alimenti",
   "area.recipes": "Ricette",
@@ -170,6 +171,7 @@ const it = {
   "reason.goal-incomplete": "Obiettivo incompleto",
   "reason.other": "Altro motivo",
 
+  "parity.profile-fields-typed-in-the-old-engine-imported-quarantined": "Campi del profilo = importati + quarantena",
   "parity.foods-visible-in-the-old-engine-imported-quarantined": "Alimenti visibili = importati + quarantena",
   "parity.foods-visible-in-the-old-engine-imported": "Alimenti visibili = importati",
   "parity.recipes-visible-in-the-old-engine-imported-quarantined": "Ricette visibili = importate + quarantena",
@@ -318,6 +320,7 @@ const en: Record<keyof typeof it, string> = {
   "col.personal_records": "Personal records",
   "col.record_dismissals": "Dismissed suggestions",
   "col.daily_wellness": "Daily wellness",
+  "col.profile": "Profile",
 
   "area.foods": "Foods",
   "area.recipes": "Recipes",
@@ -379,6 +382,7 @@ const en: Record<keyof typeof it, string> = {
   "parity.pantry-total-amount-g-ml": "Total pantry amount",
   "parity.done-sessions-old-sessions-activities-quarantined-rest-markers": "Done sessions = activities + quarantine + rest days",
   "parity.done-sessions-total-minutes": "Total session minutes",
+  "parity.profile-fields-typed-in-the-old-engine-imported-quarantined": "Profile fields = imported + quarantine",
   "parity.train-results-old-rows-records-not-a-record-quarantined": "Results = records + non-records + quarantine",
   "parity.plan-energy-of-every-planned-day-kcal": "Energy of the planned days",
 };
