@@ -153,7 +153,7 @@ export type AutoPlanInput = Readonly<{
 
 export const AUTOPLAN_DEFAULTS: Readonly<{ weights: AutoPlanWeights; solver: AutoPlanSolverOptions }> = Object.freeze({
   weights: Object.freeze({ favourite: 2, habitSlot: 2, habitAny: 0.5, pantry: 2, previous: 0.1 }),
-  solver: Object.freeze({ iterations: 60, tolerance: 1e-6, regularization: 0.015, trials: 12, nutrientWeights: Object.freeze({}) }),
+  solver: Object.freeze({ iterations: 200, tolerance: 1e-6, regularization: 0.015, trials: 12, nutrientWeights: Object.freeze({}) }),
 });
 
 export type AutoPlanError =
@@ -200,6 +200,8 @@ export type AutoPlanDayReport = Readonly<{
   unreachable: readonly Readonly<{ nutrient: NutrientKey; reason: UnreachableReason }>[];
   /** Parts no food could fill (no candidate left after exclusions and variety, or no habit for the meal). */
   unfilled: readonly Readonly<{ slot: string; roles: readonly FoodRole[]; reason: "no-candidate" | "no-habit" }>[];
+  /** Variety rules that had to give way because nothing else fitted a part. */
+  relaxed: readonly Readonly<{ slot: string; roles: readonly FoodRole[]; rule: "consecutive-days" | "per-day" }>[];
   /** The day-level solve; null when nothing was calculated (habits, or nothing to plan). */
   solver: Readonly<{ iterations: number; converged: boolean; error: number }> | null;
 }>;
@@ -584,7 +586,8 @@ function slotTerms(terms: readonly Term[], fixed: Readonly<Record<NutrientKey, n
   return terms.map((t) => ({ ...t, value: fraction * (t.value - fixed[t.key]), weight: t.weight / (fraction * fraction) }));
 }
 
-type Trial = { picks: Prepared[]; vars: Variable[]; unfilled: { roles: readonly FoodRole[] }[]; score: number };
+type Relaxation = Readonly<{ roles: readonly FoodRole[]; rule: "consecutive-days" | "per-day" }>;
+type Trial = { picks: Prepared[]; vars: Variable[]; unfilled: { roles: readonly FoodRole[] }[]; relaxed: Relaxation[]; score: number };
 
 /**
  * Plans `days` meal by meal, in the order of `slots`. For each meal to plan: several deterministic weighted picks
@@ -674,11 +677,13 @@ export function autoPlan(input: AutoPlanInput): Result<AutoPlanResult, AutoPlanE
   const reports: AutoPlanDayReport[] = [];
 
   /** May `p` go on `day` given what the day (and `extra`, the picks of the current trial) already uses? */
-  const varietyOk = (p: Prepared, day: IsoDate, extra: readonly Prepared[]): boolean => {
+  const varietyOk = (p: Prepared, day: IsoDate, extra: readonly Prepared[], level: number): boolean => {
+    if (level >= 2) return true;
     const extraUses = (key: string): number =>
       extra.filter((e) => e.key === key || e.foodIds.some((id) => `food:${id}` === key)).length;
     if (p.candidate.kind === "recipe" && plan.usesOn(day, p.key) + extraUses(p.key) + 1 > v.maxPerDay) return false;
     for (const id of p.foodIds) if (plan.usesOn(day, `food:${id}`) + extraUses(`food:${id}`) + 1 > limitFor(id)) return false;
+    if (level >= 1) return true;
     for (const key of [p.key, ...p.foodIds.map((id) => `food:${id}`)]) {
       let run = 1;
       for (let d = addDays(day, -1); plan.usesOn(d, key) > 0; d = addDays(d, -1)) run += 1;
@@ -710,6 +715,7 @@ export function autoPlan(input: AutoPlanInput): Result<AutoPlanResult, AutoPlanE
     const kept: string[] = [];
     const previous = new Map<string, Set<string>>();
     const unfilled: { slot: string; roles: readonly FoodRole[]; reason: "no-candidate" | "no-habit" }[] = [];
+    const relaxed: (Relaxation & Readonly<{ slot: string }>)[] = [];
 
     // which meals to plan; what `replace` takes away
     for (const s of input.slots) {
@@ -797,13 +803,19 @@ export function autoPlan(input: AutoPlanInput): Result<AutoPlanResult, AutoPlanE
 
         let best: Trial | null = null;
         for (let t = 0; t < solver.trials; t += 1) {
-          const trial: Trial = { picks: [], vars: [], unfilled: [], score: Number.POSITIVE_INFINITY };
+          const trial: Trial = { picks: [], vars: [], unfilled: [], relaxed: [], score: Number.POSITIVE_INFINITY };
           const covered = new Set<FoodRole>(keptRoles);
           for (const part of s.parts) {
             if (part.roles.some((r) => covered.has(r))) continue;
             if (part.chance !== undefined && part.chance < 1 && next() >= part.chance) continue;
-            const pool = usable.filter((p) =>
-              p.candidate.roles.some((r) => part.roles.includes(r)) && !trial.picks.includes(p) && varietyOk(p, day, trial.picks));
+            const fitting = usable.filter((p) => p.candidate.roles.some((r) => part.roles.includes(r)) && !trial.picks.includes(p));
+            // The variety rules give way only when nothing else fits, first the run of days, then the day limit; the report says so.
+            let level = 0;
+            let pool = fitting.filter((p) => varietyOk(p, day, trial.picks, 0));
+            while (pool.length === 0 && level < 2 && fitting.length > 0) {
+              level += 1;
+              pool = fitting.filter((p) => varietyOk(p, day, trial.picks, level));
+            }
             // Data first: a candidate missing a targeted nutrient is used only when nothing complete fits.
             const complete = pool.filter((p) => goal.targeted.every((k) => p.coefficients[k] !== null));
             const choice = pick(complete.length > 0 ? complete : pool, weightOf, next);
@@ -812,6 +824,7 @@ export function autoPlan(input: AutoPlanInput): Result<AutoPlanResult, AutoPlanE
               continue;
             }
             trial.picks.push(choice);
+            if (level > 0) trial.relaxed.push({ roles: part.roles, rule: level === 1 ? "consecutive-days" : "per-day" });
             for (const r of choice.candidate.roles) covered.add(r);
           }
           if (trial.picks.length === 0) {
@@ -834,6 +847,7 @@ export function autoPlan(input: AutoPlanInput): Result<AutoPlanResult, AutoPlanE
         }
         if (best === null) continue;
         for (const u of best.unfilled) unfilled.push({ slot: label, roles: u.roles, reason: "no-candidate" });
+        for (const x of best.relaxed) relaxed.push({ slot: label, ...x });
         for (let i = 0; i < best.picks.length; i += 1) {
           const p = best.picks[i] as Prepared;
           const x = best.vars[i] as Variable;
@@ -889,7 +903,7 @@ export function autoPlan(input: AutoPlanInput): Result<AutoPlanResult, AutoPlanE
       const bounds = d.status === "under" ? t.min !== undefined && atLimit("hi") < t.min : t.max !== undefined && atLimit("lo") > t.max;
       unreachable.push({ nutrient: key, reason: bounds ? "bounds" : "trade-off" });
     }
-    reports.push({ day, planned, kept, totals: totals.value, deltas, fitted, notFitted, unreachable, unfilled, solver: solverReport });
+    reports.push({ day, planned, kept, totals: totals.value, deltas, fitted, notFitted, unreachable, unfilled, relaxed, solver: solverReport });
   }
 
   return ok({ items: plan.items, report: { days: reports, added, removed } });

@@ -53,3 +53,5 @@ export { DEFAULT_HISTORY_LIMIT, batch, canRedo, canUndo, createHistory, currentS
 export type { Edit, History, HistoryError, HistoryStep } from "./history";
 export { MAX_TEMPLATE_NAME, applyTemplate, createWeekTemplate, weekToTemplate } from "./weektemplate";
 export type { ApplyOptions, ApplyResult, TemplateEntry, TemplateError, WeekTemplate, WeekTemplateInput } from "./weektemplate";
+export { AUTOPLAN_DEFAULTS, FOOD_ROLES, autoPlan } from "./autoplan";
+export type { AutoPlanCandidate, AutoPlanDayReport, AutoPlanError, AutoPlanFoodCandidate, AutoPlanInput, AutoPlanPart, AutoPlanPreferences, AutoPlanRecipeCandidate, AutoPlanReport, AutoPlanResult, AutoPlanSlot, AutoPlanSolverOptions, AutoPlanVariety, AutoPlanWeights, FoodRole, UnreachableReason } from "./autoplan";
