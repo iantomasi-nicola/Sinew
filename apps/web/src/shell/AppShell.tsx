@@ -70,7 +70,7 @@ export function AppShell() {
           <Suspense fallback={null}>
             <UpdateControl />
           </Suspense>
-          <Link to="/go" className={styles["search"] ?? ""} aria-label={t("nav.search")} title={`${t("nav.search")} (Ctrl K)`}>
+          <Link to="/go" className={styles["search"] ?? ""} aria-label={`${t("nav.search")}, Ctrl K`} title={`${t("nav.search")} (Ctrl K)`}>
             <Icon name="search" />
             <kbd className={styles["kbd"]} aria-hidden="true">
               Ctrl K

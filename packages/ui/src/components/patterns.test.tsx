@@ -16,12 +16,11 @@ describe("PageHeader", () => {
 });
 
 describe("ActionBar", () => {
-  it("keeps the same order whatever the order of the props: destructive, then tertiary, secondary, primary", () => {
+  it("keeps the same order whatever the order of the props: tertiary, secondary, primary, and the removal last for the keyboard", () => {
     render(<ActionBar label="Azioni" primary={<Button>Salva</Button>} destructive={<Button variant="danger">Elimina</Button>} secondary={<Button variant="tonal">Duplica</Button>} tertiary={<Button variant="text">Annulla</Button>} />);
     const names = within(screen.getByRole("group", { name: "Azioni" })).getAllByRole("button").map((b) => b.textContent);
-    expect(names).toEqual(["Elimina", "Annulla", "Duplica", "Salva"]);
+    expect(names).toEqual(["Annulla", "Duplica", "Salva", "Elimina"]);
   });
-
   it("is reachable with Tab in the visual order", async () => {
     render(<ActionBar primary={<Button>Salva</Button>} tertiary={<Button variant="text">Annulla</Button>} />);
     await userEvent.tab();

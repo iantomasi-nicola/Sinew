@@ -18,18 +18,20 @@ export interface ActionBarProps {
 }
 
 /**
- * Where the actions of a view live. The order never changes: destructive at the start; tertiary, secondary and primary
- * at the end, the primary last (closest to the thumb and to the reading end). On a phone the buttons share the full width.
+ * Where the actions of a view live. The order never changes. On screen: destructive at the start; tertiary, secondary and
+ * primary at the end, the primary last (closest to the thumb and to the reading end). With the keyboard: tertiary, secondary,
+ * primary, then destructive, so Tab from the last field reaches the primary action and a removal is never the next stop by
+ * accident. On a phone the buttons share the full width.
  */
 export function ActionBar({ primary, secondary, tertiary, destructive, sticky = false, label }: ActionBarProps) {
   return (
     <div className={cx(styles["bar"], sticky && styles["sticky"])} role="group" aria-label={label}>
-      {destructive !== undefined && <div className={styles["destructive"]}>{destructive}</div>}
       <div className={styles["main"]}>
         {tertiary}
         {secondary}
         {primary}
       </div>
+      {destructive !== undefined && <div className={styles["destructive"]}>{destructive}</div>}
     </div>
   );
 }
