@@ -1,8 +1,7 @@
 import { normalizeBarcode, type ScanError } from "@sinew/domain";
-import { Button, EmptyState, ErrorState, Field } from "@sinew/ui";
+import { Button, Disclosure, EmptyState, ErrorState, Field } from "@sinew/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { Disclosure } from "../../../components/Disclosure";
 import { useCatalog } from "../../../i18n/catalog";
 import { FOODS_MESSAGES } from "../messages";
 import { useOffProduct } from "../off/hooks";

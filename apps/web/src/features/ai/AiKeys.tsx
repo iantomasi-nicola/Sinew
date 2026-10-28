@@ -1,7 +1,6 @@
-import { Button, Field } from "@sinew/ui";
+import { Button, Disclosure, Field } from "@sinew/ui";
 import { useLocation } from "react-router";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Disclosure } from "../../components/Disclosure";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";

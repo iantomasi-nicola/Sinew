@@ -1,8 +1,7 @@
 import { acceptPhotoProposals, type Aisle, type PhotoField, type PhotoFoodProposal, type PhotoWarning, type Provenance } from "@sinew/domain";
-import { ProposalReview, ErrorState, EmptyState, type Proposal, type ProposalReviewLabels } from "@sinew/ui";
+import { Disclosure, ProposalReview, ErrorState, EmptyState, type Proposal, type ProposalReviewLabels } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { Disclosure } from "../../../components/Disclosure";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
 import { formatAmount } from "../lib/numbers";
