@@ -12,6 +12,7 @@ import type { LocalStore } from "./store";
 import { legacyBackup } from "./test-support/legacy-fixture";
 import { makeContext, NOW, type TestContext } from "./test-support/fixtures";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ATHLETE_PROFILE_ID, PROFILE_COLLECTION } from "./profile-records";
 
 const plan = (raw: unknown = legacyBackup(), options: LegacyImportOptions = {}): LegacyImportPlan => {
   const p = planLegacyImport(raw, options);
@@ -160,5 +161,17 @@ describe("applyLegacyImport", () => {
       }),
       { numRuns: 25 },
     );
+  });
+});
+
+describe("applyLegacyImport: the profile already typed in Sinew", () => {
+  it("is never overwritten by the old Engine's profile: it is reported as a conflict and stays as typed", async () => {
+    const ctx = context();
+    const key = { collection: PROFILE_COLLECTION, id: ATHLETE_PROFILE_ID };
+    const typed = { sex: "male", birthDate: "1996-10-28", heightCm: 181 };
+    expect((await putRecord(ctx, key, typed)).ok).toBe(true);
+    const summary = await apply(ctx, plan());
+    expect(summary.conflicts).toEqual([{ collection: PROFILE_COLLECTION, id: ATHLETE_PROFILE_ID, legacyPath: "settings/fit/profile", reason: "edited-in-sinew" }]);
+    expect((await ctx.store.get(key))?.data).toEqual(typed);
   });
 });
