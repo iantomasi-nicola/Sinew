@@ -20,6 +20,7 @@ const it = {
   "nav.settings": "Impostazioni",
   "nav.account": "Account",
   "nav.search": "Cerca",
+  "nav.menu": "Menu laterale con le etichette",
 
   "settings.language.it": "Italiano",
   "settings.language.en": "English",
@@ -53,6 +54,7 @@ const en: Record<MessageKey, string> = {
   "nav.settings": "Settings",
   "nav.account": "Account",
   "nav.search": "Search",
+  "nav.menu": "Side menu with labels",
 
   "settings.language.it": "Italiano",
   "settings.language.en": "English",

@@ -4,6 +4,7 @@ import { useT } from "../i18n/LocaleProvider";
 import { Icon } from "../icons/Icon";
 import styles from "./AppShell.module.css";
 import { DESTINATIONS, destinationOf, isUnder, type Destination } from "./destinations";
+import { useNavWidth } from "./nav-width";
 
 /** A chunk that cannot be fetched (the network dropped in that moment) leaves its slot empty instead of an error screen. */
 const optional = (load: () => Promise<{ default: ComponentType }>) => lazy(() => load().catch((): { default: ComponentType } => ({ default: () => null })));
@@ -23,7 +24,7 @@ function Mark() {
 function DestinationLink({ destination, current }: { readonly destination: Destination; readonly current: boolean }) {
   const t = useT();
   return (
-    <Link to={destination.to} className={styles["destination"] ?? ""} aria-current={current ? "page" : undefined}>
+    <Link to={destination.to} className={styles["destination"] ?? ""} aria-current={current ? "page" : undefined} title={t(destination.label)}>
       <span className={styles["indicator"]}>
         <Icon name={destination.icon} />
       </span>
@@ -38,6 +39,7 @@ export function AppShell() {
   const { pathname } = useLocation();
   const active = destinationOf(pathname);
   const tabs = active !== null && active.tabs ? active.pages : [];
+  const { width, toggle } = useNavWidth();
 
   /** Ctrl/Cmd+K opens the search-and-go screen from anywhere. */
   useEffect(() => {
@@ -52,7 +54,7 @@ export function AppShell() {
   }, [navigate, pathname]);
 
   return (
-    <div className={styles["shell"]}>
+    <div className={styles["shell"]} data-nav={width}>
       <a className={styles["skip"]} href="#main">
         {t("skip")}
       </a>
@@ -77,11 +79,17 @@ export function AppShell() {
         </div>
       </header>
       <nav className={styles["nav"]} aria-label={t("nav.label")}>
-        <span className={styles["navBrand"]} aria-hidden="true">
-          <Mark />
-          <span className={styles["wordmark"]}>Sinew</span>
-        </span>
-        <ul className={styles["list"]}>
+        <div className={styles["navHead"]}>
+          <span className={styles["navBrand"]} aria-hidden="true">
+            <Mark />
+            <span className={styles["wordmark"]}>Sinew</span>
+          </span>
+          {/* Tablets and desktops only: icons alone, or icons with their labels. The choice is kept on the device. */}
+          <button type="button" className={styles["collapse"]} aria-label={t("nav.menu")} title={t("nav.menu")} aria-expanded={width === "expanded"} aria-controls="nav-destinations" onClick={toggle}>
+            <Icon name="panel" />
+          </button>
+        </div>
+        <ul id="nav-destinations" className={styles["list"]}>
           {DESTINATIONS.map((destination) => {
             const current = active?.id === destination.id;
             return (
