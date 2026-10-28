@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { Button } from "@sinew/ui";
 import { useCatalog } from "../../../i18n/catalog";
 import type { FoodForm } from "../lib/food-form";
-import styles from "./Capture.module.css";
+import styles from "../Foods.module.css";
 import { useCaptureEnv } from "./env";
 import { CAPTURE_MESSAGES } from "./messages";
 import { PHOTO_PATH, SCAN_PATH, type Applied, type CaptureEntry } from "./nav";
@@ -51,24 +51,24 @@ export function useCapture({ routeKey, id, form, applied }: { readonly routeKey:
     <>
       {shown !== null && (
         <div className={styles["notice"]} role="status">
-          {shown.via === "scan" ? (
-            <p className={styles["plain"]}>{t("applied.scan").replace("{code}", shown.form.barcode)}</p>
-          ) : (
-            <>
-              <p className={styles["plain"]}>{shown.changed > 0 ? t("applied.photo").replace("{n}", String(shown.changed)) : t("applied.photoNone")}</p>
-              {shown.conflicts > 0 && <p className={styles["plain"]}>{t("applied.conflicts").replace("{n}", String(shown.conflicts))}</p>}
-            </>
-          )}
+          <div className={styles["noticeText"]}>
+            {shown.via === "scan" ? (
+              <p className={styles["plain"]}>{t("applied.scan").replace("{code}", shown.form.barcode)}</p>
+            ) : (
+              <>
+                <p className={styles["plain"]}>{shown.changed > 0 ? t("applied.photo").replace("{n}", String(shown.changed)) : t("applied.photoNone")}</p>
+                {shown.conflicts > 0 && <p className={styles["plain"]}>{t("applied.conflicts").replace("{n}", String(shown.conflicts))}</p>}
+              </>
+            )}
+          </div>
         </div>
       )}
       {waiting && (
         <div className={`${styles["notice"]} ${styles["warning"]}`} role="status">
-          <p className={styles["plain"]}>{t("photo.pendingBanner")}</p>
-          <div className={styles["row"]}>
-            <Button variant="tonal" onClick={() => void navigate(PHOTO_PATH, { state: { entry } })}>
-              {t("photo.pendingOpen")}
-            </Button>
-          </div>
+          <p className={`${styles["plain"]} ${styles["noticeText"]}`}>{t("photo.pendingBanner")}</p>
+          <Button variant="tonal" onClick={() => void navigate(PHOTO_PATH, { state: { entry } })}>
+            {t("photo.pendingOpen")}
+          </Button>
         </div>
       )}
     </>

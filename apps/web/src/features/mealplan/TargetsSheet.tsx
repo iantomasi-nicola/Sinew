@@ -6,6 +6,7 @@ import { saveTargets } from "./actions";
 import type { Controls } from "./controls";
 import { MIN_COVERAGE, TOLERANCE } from "./mealplan";
 import styles from "./MealPlan.module.css";
+import { CloseLink } from "./CloseLink";
 import { checkTargets, TARGET_KEYS, TARGET_LIMIT, type TargetKey, type TargetsRead } from "./targets";
 
 type Texts = Record<TargetKey, { min: string; max: string }>;
@@ -56,7 +57,7 @@ export function TargetsSheet({ controls, read }: { readonly controls: Controls; 
         </div>
       ))}
       <p className={styles["muted"]}>{fill(t("tg.method"), { tolerance: fmt.number(TOLERANCE * 100), coverage: fmt.number(MIN_COVERAGE * 100) })}</p>
-      <ActionBar primary={<Button onClick={() => void save()}>{t("tg.save")}</Button>} />
+      <ActionBar tertiary={<CloseLink controls={controls} />} primary={<Button onClick={() => void save()}>{t("tg.save")}</Button>} />
       {error !== null && (
         <p className={styles["error"]} role="alert">
           {error}

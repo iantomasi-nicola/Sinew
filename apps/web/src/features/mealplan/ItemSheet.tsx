@@ -1,5 +1,5 @@
 import { moveItem, type Quantity } from "@sinew/domain";
-import { ActionBar, Button, Field, QuantityField } from "@sinew/ui";
+import { ActionBar, Button, Disclosure, Field, QuantityField } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -8,6 +8,7 @@ import { unitsFor } from "../pantry/units";
 import type { Controls } from "./controls";
 import { removeItem, setRef, slotsOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
+import { CloseLink } from "./CloseLink";
 
 /** Change the quantity (or the servings) of one entry, move it to another meal, or take it off the plan. Each is one undoable step. */
 export function ItemSheet({ controls }: { readonly controls: Controls }) {
@@ -68,8 +69,7 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
       )}
       {ref.kind === "recipe" && <Field label={t("add.servings")} inputMode="decimal" autoComplete="off" value={servings} onChange={(event) => setServings(event.target.value)} />}
       {locked && <p className={styles["muted"]}>{t("item.locked")}</p>}
-      <details className={styles["more"]}>
-        <summary>{t("item.move")}</summary>
+      <Disclosure title={t("item.move")}>
         <div className={styles["form"]}>
           <Field label={t("add.day")} type="date" value={day} onChange={(event) => setDay(event.target.value as typeof day)} />
           <label className={styles["selectRow"]}>
@@ -84,8 +84,9 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
           </label>
           <ActionBar secondary={<Button variant="tonal" disabled={locked} onClick={() => void move()}>{t("item.moveButton")}</Button>} />
         </div>
-      </details>
+      </Disclosure>
       <ActionBar
+        tertiary={<CloseLink controls={controls} />}
         primary={<Button onClick={() => void save()}>{t("item.save")}</Button>}
         destructive={<Button variant="danger" disabled={locked} onClick={() => void remove()}>{t("item.remove")}</Button>}
       />

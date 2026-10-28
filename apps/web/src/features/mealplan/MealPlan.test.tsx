@@ -74,6 +74,31 @@ describe("Meal plan — day", () => {
     await waitFor(async () => expect(await test.runtime.data.store.list("meal_log")).toHaveLength(0));
   });
 
+  it("eating an item takes it out of the pantry (one consumption per ingredient, the 2 eggs of the plan), and taking it back puts it in again", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day", test);
+    const movements = async () => test.runtime.data.store.list("stock_movements");
+    const before = (await movements()).length;
+    const breakfast = (await screen.findByRole("heading", { name: "Colazione" })).closest("section") as HTMLElement;
+    await userEvent.click(within(breakfast).getByRole("button", { name: "Segna mangiato" }));
+    await waitFor(async () => expect(await movements()).toHaveLength(before + 1));
+    const consumption = (await movements()).find((r) => (r.data as { kind: string }).kind === "consumption");
+    const movement = consumption?.data as { kind: string; foodId: string; quantity: { amount: number; unit: string } };
+    // Monday breakfast: 2 eggs, the quantity of the plan; the pantry turns it into 120 g through the food's 60 g piece.
+    expect(movement.kind).toBe("consumption");
+    expect(movement.foodId).toBe(ID.eggs);
+    expect(movement.quantity).toEqual({ amount: 2, unit: "piece" });
+    // Taking «eaten» back writes the undo of that consumption (never erases the movement), once.
+    await userEvent.click(within(breakfast).getByRole("button", { name: "Mangiato" }));
+    await waitFor(async () => expect(await movements()).toHaveLength(before + 2));
+    const reversal = (await movements()).find((r) => (r.data as { kind: string }).kind === "reversal");
+    expect((reversal?.data as { reverses?: string }).reverses).toBe(consumption?.id);
+    // Eating it again after the undo is a new consumption derived from the new log entry: stock goes down again.
+    await userEvent.click(within(breakfast).getByRole("button", { name: "Segna mangiato" }));
+    await waitFor(async () => expect(await movements()).toHaveLength(before + 3));
+  });
+
   it("adds a food found by search, with a suggested quantity, and undoes and redoes it again and again", async () => {
     const test = await createTestRuntime();
     await seed(test, { foods: FOODS, recipes: [RECIPE], plan: PLAN });

@@ -8,6 +8,7 @@ import { unitsFor } from "../pantry/units";
 import type { Controls } from "./controls";
 import { addItem, habitsOf, slotsOf, suggestedQuantity } from "./mealplan";
 import styles from "./MealPlan.module.css";
+import { CloseLink } from "./CloseLink";
 
 type Picked = { readonly kind: "food"; readonly food: Food } | { readonly kind: "recipe"; readonly recipe: Recipe };
 
@@ -120,7 +121,7 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
           ))}
         </select>
       </label>
-      <ActionBar primary={<Button busy={saving} onClick={() => void add()}>{t("add.button")}</Button>} />
+      <ActionBar tertiary={<CloseLink controls={controls} />} primary={<Button busy={saving} onClick={() => void add()}>{t("add.button")}</Button>} />
       {error !== null && (
         <p className={styles["error"]} role="alert">
           {error}

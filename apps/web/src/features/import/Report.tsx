@@ -99,17 +99,21 @@ function Done({ summary, at, onRestart }: { readonly summary: LegacyApplySummary
       </Card>
       <Section title={t("report.share")} description={t("report.shareBody")}>
         <ActionBar
-          primary={<Button onClick={() => void copy()}>{t("report.copy")}</Button>}
           secondary={
-            <Button
-              variant="tonal"
-              onClick={() => {
-                download(text, `sinew-import-report-${at.toISOString().slice(0, 10)}.json`);
-                setNote("downloaded");
-              }}
-            >
-              {t("report.download")}
-            </Button>
+            <>
+              <Button
+                variant="tonal"
+                onClick={() => {
+                  download(text, `sinew-import-report-${at.toISOString().slice(0, 10)}.json`);
+                  setNote("downloaded");
+                }}
+              >
+                {t("report.download")}
+              </Button>
+              <Button variant="tonal" onClick={() => void copy()}>
+                {t("report.copy")}
+              </Button>
+            </>
           }
         />
         {note !== null && (

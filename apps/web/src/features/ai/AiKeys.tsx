@@ -1,6 +1,6 @@
-import { Button, Disclosure, Field } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Disclosure, Facts, Field, Section, Snackbar } from "@sinew/ui";
 import { useLocation } from "react-router";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
@@ -38,8 +38,8 @@ function KeysBody({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(AI_MESSAGES);
   return (
     <div className={styles["stack"]}>
-      <p className={styles["lead"]}>{t("keys.lead")}</p>
-      <p className={styles["hint"]}>{t("keys.privacy")}</p>
+      <p className={styles["note"]}>{t("keys.lead")}</p>
+      <p className={styles["note"]}>{t("keys.privacy")}</p>
       <ProviderKey runtime={runtime} provider="gemini" />
     </div>
   );
@@ -51,7 +51,6 @@ function ProviderKey({ runtime, provider }: { readonly runtime: AppRuntime; read
   const t = useCatalog(AI_MESSAGES);
   const client = useAiClient(runtime);
   const info = AI_PROVIDER_INFO[provider];
-  const headingId = useId();
   const [saved, setSaved] = useState<string | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -118,67 +117,101 @@ function ProviderKey({ runtime, provider }: { readonly runtime: AppRuntime; read
     setCheck(result.ok ? { state: "ok" } : { state: "failed", text: t(aiErrorKey(result.error)) });
   }
 
-  if (!loaded) return <p className={styles["lead"]}>{t("keys.testing")}</p>;
+  if (!loaded) return <p className={styles["note"]}>{t("keys.testing")}</p>;
   const hasKey = saved !== null;
   const showForm = !hasKey || replacing;
+  const status = notice ?? (check.state === "ok" ? t("keys.testOk") : null);
 
   return (
-    <section className={styles["stack"]} aria-labelledby={headingId}>
-      <h3 id={headingId} className={styles["heading"]}>
-        {t("keys.gemini")}
-      </h3>
-      <p className={styles["hint"]}>{t("keys.geminiHint")}</p>
-      <a className={styles["linkButton"]} href={info.keyPage} target="_blank" rel="noreferrer noopener">
-        {t("keys.getKey")}
-      </a>
-      {unreadable && (
-        <p className={styles["problem"]} role="alert">
-          {t("keys.loadFailed")}
-        </p>
-      )}
-      {saved === null ? (
-        <p className={styles["lead"]}>{t("keys.none")}</p>
-      ) : (
-        <p className={styles["lead"]}>
-          {t("keys.current")}: <span className={styles["key"]}>{maskKey(saved)}</span>
-        </p>
-      )}
-      {showForm && (
-        <div className={styles["stack"]}>
-          <Field
-            label={t("keys.field")}
-            name={`${provider}-key`}
-            type="password"
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-            {...(problem === null ? {} : { error: problem })}
+    <Section title={t("keys.gemini")} description={t("keys.geminiHint")}>
+      <div className={styles["stack"]}>
+        <a className={`${buttonClassName("text")} ${styles["link"]}`} href={info.keyPage} target="_blank" rel="noreferrer noopener">
+          {t("keys.getKey")}
+        </a>
+        {unreadable && (
+          <p className={styles["problem"]} role="alert">
+            {t("keys.loadFailed")}
+          </p>
+        )}
+        {saved === null ? <p className={styles["note"]}>{t("keys.none")}</p> : <Facts items={[{ label: t("keys.current"), value: <span className={styles["key"]}>{maskKey(saved)}</span> }]} />}
+        {showForm && (
+          <form
+            className={styles["stack"]}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+          >
+            <Field
+              label={t("keys.field")}
+              name={`${provider}-key`}
+              type="password"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+              {...(problem === null ? {} : { error: problem })}
+            />
+            <ActionBar
+              primary={<Button type="submit">{t("keys.save")}</Button>}
+              {...(hasKey
+                ? {
+                    tertiary: (
+                      <Button
+                        variant="text"
+                        onClick={() => {
+                          setReplacing(false);
+                          setTyped("");
+                          setProblem(null);
+                        }}
+                      >
+                        {t("keys.cancel")}
+                      </Button>
+                    ),
+                  }
+                : {})}
+            />
+          </form>
+        )}
+        {hasKey && !showForm && (
+          <ActionBar
+            primary={
+              <Button busy={check.state === "testing"} onClick={() => void test()}>
+                {check.state === "testing" ? t("keys.testing") : t("keys.test")}
+              </Button>
+            }
+            secondary={
+              <Button variant="tonal" onClick={() => setReplacing(true)}>
+                {t("keys.replace")}
+              </Button>
+            }
+            destructive={
+              <Button variant="danger" onClick={() => void remove()}>
+                {t("keys.delete")}
+              </Button>
+            }
           />
-          <div className={styles["row"]}>
-            <Button onClick={() => void save()}>{t("keys.save")}</Button>
-          </div>
-        </div>
-      )}
-      {hasKey && !showForm && (
-        <div className={styles["row"]}>
-          <Button variant="tonal" busy={check.state === "testing"} onClick={() => void test()}>
-            {check.state === "testing" ? t("keys.testing") : t("keys.test")}
-          </Button>
-          <Button variant="tonal" onClick={() => setReplacing(true)}>
-            {t("keys.replace")}
-          </Button>
-          <Button variant="text" onClick={() => void remove()}>
-            {t("keys.delete")}
-          </Button>
-        </div>
-      )}
-      <div role="status" aria-live="polite">
-        {notice !== null && <p className={styles["ok"]}>{notice}</p>}
-        {check.state === "ok" && <p className={styles["ok"]}>{t("keys.testOk")}</p>}
-        {check.state === "failed" && <p className={styles["problem"]}>{check.text}</p>}
+        )}
+        {(status !== null || check.state === "failed") && (
+          <Snackbar
+            error={check.state === "failed"}
+            action={
+              <Button
+                variant="text"
+                onClick={() => {
+                  setNotice(null);
+                  setCheck({ state: "idle" });
+                }}
+              >
+                {t("keys.dismiss")}
+              </Button>
+            }
+          >
+            {check.state === "failed" ? check.text : status}
+          </Snackbar>
+        )}
       </div>
-    </section>
+    </Section>
   );
 }
