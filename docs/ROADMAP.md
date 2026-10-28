@@ -108,16 +108,16 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 | 12 | Giudizio visivo soggettivo | Style guide presentato all'utente su staging *prima* delle schermate di dominio; design review a ogni PR UI |
 | 13 | Dipendenza da Open Food Facts/Prices (disponibilità, ODbL) | Cache, attribuzione, degradazione elegante |
 
-## Avanzamento per versione (stima della principale, aggiornata il 28/10/2026 ~11:30 UTC)
+## Avanzamento per versione (stima della principale, aggiornata il 28/10/2026 ~17:30 UTC)
 Regola: `CLAUDE.md` «Percentuale di completamento per versione». Pesi del totale: V0 10% · V0.5 25% · Beta 40% · Stable 25%. Ogni riga conta «fatto» solo con codice + test eseguiti + UI verificata; il collaudo dell'utente è a parte.
 
 | Versione | % | Cosa c'è / cosa manca |
 |---|---|---|
-| **V0 Foundation** (peso 10) | **92%** | Monorepo, CI, token e 3 palette, shell, PWA, sync (server + client), account, backup/ripristino, audit Lighthouse: fatti. Mancano: collaudo reale della sync con un utente su Supabase dev, protezione di `main` (serve una PR), azioni Node 24 |
-| **V0.5 Alpha** (peso 25) | **58%** | Fatti con UI: Foods, Recipes, Open Food Facts (ricerca/import), Dispensa, Spesa, Check-in, Progress, Energia (RMR e TDEE osservato). In corso: Scan/Foto/AI (~45%), passata di design glass (~65%). Mancano: **Meal Plan (UI)**, intervals.icu (rete, credenziali, schermata), importatore Engine (schermata), e2e della catena completa, differenziali Engine→Sinew, prova reale di 7 giorni |
-| **V1 Beta** (peso 40) | **22%** | Domini già pronti (allenamenti, script, piano, Workout Live, S400 decoder, abitudini) ma **senza UI**: Workout Live, planner, editor script, record/zone/goal, S400 BLE, report, abitudini, migrazione completa (foto incluse), TDEE fattoriale (tabella MET) |
-| **V1 Stable** (peso 25) | **5%** | Audit Lighthouse e budget in CI fatti; mancano hardening, matrice dispositivi, revisione di sicurezza, rifiniture, logo e icone definitivi, approvazione |
-| **Totale pesato** | **34%** | 0,10·92 + 0,25·58 + 0,40·22 + 0,25·5 |
+| **V0 Foundation** (peso 10) | **95%** | Monorepo, CI, token e 3 palette, design in vetro, shell adattiva, PWA con aggiornamento, sync (server su Supabase dev + client), account, backup/ripristino, audit Lighthouse: fatti. Mancano: collaudo reale della sync con un utente su dev, protezione di `main` (serve una PR) |
+| **V0.5 Alpha** (peso 25) | **82%** | Con interfaccia: Foods, Recipes, Open Food Facts, Scansiona/Foto/AI (da provare con chiave reale), Dispensa, Spesa, **Meal Plan**, Check-in, Progress, Energia + profilo, **intervals.icu in lettura**, **importazione dal backup Engine**. Mancano: riconciliare le schermate notturne col nuovo design e 20 e2e rossi (in corso), e2e della catena completa, confronti Engine→Sinew, collaudo su dispositivi reali e prova di 7 giorni |
+| **V1 Beta** (peso 40) | **30%** | Domini pronti (allenamenti, script e editor, piano, Workout Live, S400, abitudini, profilo). In corso (agenti): UI Workout Live, UI planner/editor di script/registro/massimali. Mancano: S400 (BLE e schermata), report e abitudini, migrazione completa con foto, TDEE fattoriale (tabella MET), obiettivi |
+| **V1 Stable** (peso 25) | **6%** | Audit Lighthouse e budget in CI; mancano hardening, matrice dispositivi, revisione di sicurezza, rifiniture, logo e icone definitivi, approvazione |
+| **Totale pesato** | **44%** | 0,10·95 + 0,25·82 + 0,40·30 + 0,25·6 |
 
 Comunicato all'utente a ogni multiplo del 10% (di una versione o del totale).
 
