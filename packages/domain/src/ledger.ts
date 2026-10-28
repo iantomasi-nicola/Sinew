@@ -91,27 +91,29 @@ export function activeMovements(movements: readonly StockMovement[]): Result<rea
   return ok(standing);
 }
 
-/** Stock of one food as of the end of `asOf` (all movements when omitted). Reversals only count from their own day. */
-export function stockLevel(
-  movements: readonly StockMovement[],
-  spec: FoodStockSpec,
-  asOf?: IsoDate,
-): Result<StockLevel, LedgerError | QuantityError> {
-  // Data merged from several devices can hold two undos of the same movement: the stock must still be computable, so a
-  // repeated undo is tolerated here and the earliest one counts.
-  const valid = checkLedger(movements, true);
-  if (!valid.ok) return valid;
+/** A movement of one food with its place in the input: ties on the same day keep input order. */
+type Entry = Readonly<{ m: PlainMovement; index: number }>;
 
+/** Day of the earliest undo of each movement. A repeated undo (data merged from several devices) is tolerated. */
+function reversalDays(movements: readonly StockMovement[]): Map<string, IsoDate> {
   const reversedFrom = new Map<string, IsoDate>();
   for (const m of movements) {
     if (m.kind !== "reversal") continue;
     const earlier = reversedFrom.get(m.reverses);
     if (earlier === undefined || m.day < earlier) reversedFrom.set(m.reverses, m.day);
   }
+  return reversedFrom;
+}
 
-  const effective = movements
-    .map((m, index) => ({ m, index }))
-    .filter(({ m }) => m.kind !== "reversal" && m.foodId === spec.foodId && (asOf === undefined || m.day <= asOf))
+/** The fold over the movements of one food, already picked from the ledger (`entries` in input order). */
+function foldStock(
+  entries: readonly Entry[],
+  reversedFrom: ReadonlyMap<string, IsoDate>,
+  spec: FoodStockSpec,
+  asOf: IsoDate | undefined,
+): Result<StockLevel, LedgerError | QuantityError> {
+  const effective = entries
+    .filter(({ m }) => asOf === undefined || m.day <= asOf)
     .filter(({ m }) => {
       const undone = reversedFrom.get(m.id);
       return undone === undefined || (asOf !== undefined && undone > asOf);
@@ -121,7 +123,6 @@ export function stockLevel(
   let available = 0;
   let unaccounted = 0;
   for (const { m } of effective) {
-    if (m.kind === "reversal") continue;
     const q = convertForSpec(m.quantity, spec);
     if (!q.ok) return q;
     if (m.kind === "purchase" || m.kind === "correction-add") {
@@ -137,6 +138,54 @@ export function stockLevel(
   const u = createQuantity(unaccounted, spec.baseUnit);
   if (!u.ok) return u;
   return ok({ available: a.value, unaccounted: u.value });
+}
+
+/** Stock of one food as of the end of `asOf` (all movements when omitted). Reversals only count from their own day. */
+export function stockLevel(
+  movements: readonly StockMovement[],
+  spec: FoodStockSpec,
+  asOf?: IsoDate,
+): Result<StockLevel, LedgerError | QuantityError> {
+  // Data merged from several devices can hold two undos of the same movement: the stock must still be computable, so a
+  // repeated undo is tolerated here and the earliest one counts.
+  const valid = checkLedger(movements, true);
+  if (!valid.ok) return valid;
+  const entries: Entry[] = [];
+  movements.forEach((m, index) => {
+    if (m.kind !== "reversal" && m.foodId === spec.foodId) entries.push({ m, index });
+  });
+  return foldStock(entries, reversalDays(movements), spec, asOf);
+}
+
+/**
+ * The ledger checked once and split by food, so that the stock of many foods costs one pass over the movements plus
+ * one fold per food, instead of one pass per food. Internal: `stockLevel` stays the public entry point.
+ */
+export type LedgerIndex = Readonly<{
+  reversedFrom: ReadonlyMap<string, IsoDate>;
+  byFood: ReadonlyMap<string, readonly Entry[]>;
+}>;
+
+export function indexLedger(movements: readonly StockMovement[]): Result<LedgerIndex, LedgerError> {
+  const valid = checkLedger(movements, true);
+  if (!valid.ok) return valid;
+  const byFood = new Map<string, Entry[]>();
+  movements.forEach((m, index) => {
+    if (m.kind === "reversal") return;
+    const list = byFood.get(m.foodId);
+    if (list === undefined) byFood.set(m.foodId, [{ m, index }]);
+    else list.push({ m, index });
+  });
+  return ok({ reversedFrom: reversalDays(movements), byFood });
+}
+
+/** Same result as `stockLevel` over the movements the index was built from. */
+export function stockLevelIndexed(
+  index: LedgerIndex,
+  spec: FoodStockSpec,
+  asOf?: IsoDate,
+): Result<StockLevel, LedgerError | QuantityError> {
+  return foldStock(index.byFood.get(spec.foodId) ?? [], index.reversedFrom, spec, asOf);
 }
 
 /** The movement that records eating something for real. It is the only way a plan entry becomes consumption. */

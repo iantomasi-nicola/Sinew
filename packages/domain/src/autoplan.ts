@@ -2,7 +2,7 @@ import { isIsoDate, toDayNumber, addDays, type IsoDate } from "./calendar";
 import type { MealLogEntry } from "./checkin";
 import { nutrientsOf, type Food } from "./food";
 import { habitFrequencies, habitsForSlot, type HabitWindow } from "./habits";
-import type { FoodStockSpec, StockMovement } from "./ledger";
+import { indexLedger, type FoodStockSpec, type LedgerIndex, type StockMovement } from "./ledger";
 import {
   createPlanItem,
   dayTotals,
@@ -18,7 +18,7 @@ import {
   type TargetOptions,
 } from "./mealplan";
 import { NUTRIENT_KEYS, type NutrientAmounts, type NutrientKey } from "./nutrition";
-import { projectFood } from "./projection";
+import { projectEach } from "./projection";
 import { createQuantity, type Unit } from "./quantity";
 import type { Recipe } from "./recipe";
 import { err, ok, type Result } from "./result";
@@ -693,6 +693,9 @@ export function autoPlan(input: AutoPlanInput): Result<AutoPlanResult, AutoPlanE
     return true;
   };
 
+  /** The pantry ledger checked and split by food once for the whole run (the movements never change while planning). */
+  let pantryLedger: Result<LedgerIndex, AutoPlanError> | undefined;
+
   /** Share of what is at home for each food on `day`, after what the plan so far takes. */
   const pantryShare = (day: IsoDate): Result<(p: Prepared) => number, AutoPlanError> => {
     const pantry = input.pantry;
@@ -700,10 +703,15 @@ export function autoPlan(input: AutoPlanInput): Result<AutoPlanResult, AutoPlanE
     const planned = toPlannedConsumption(plan.items, input.recipes, pantry.fulfilled ?? new Map());
     if (!planned.ok) return planned;
     const atHome = new Map<string, boolean>();
-    for (const spec of pantry.specs) {
-      const projection = projectFood(spec, pantry.movements, planned.value, pantry.today, day);
-      if (!projection.ok) return err("pantry-error");
-      atHome.set(spec.foodId, projection.value.startStock.amount - projection.value.covered.amount > 0);
+    if (pantry.specs.length > 0) {
+      if (pantryLedger === undefined) {
+        const indexed = indexLedger(pantry.movements);
+        pantryLedger = indexed.ok ? indexed : err("pantry-error");
+      }
+      if (!pantryLedger.ok) return pantryLedger;
+      const projections = projectEach(pantry.specs, pantryLedger.value, planned.value, pantry.today, day);
+      if (!projections.ok) return err("pantry-error");
+      for (const projection of projections.value) atHome.set(projection.foodId, projection.startStock.amount - projection.covered.amount > 0);
     }
     return ok((p) => p.foodIds.filter((id) => atHome.get(id) === true).length / p.foodIds.length);
   };
