@@ -4,6 +4,7 @@ branch: agent/flow-night (SOLO LOCALE, non pushato)
 paths: packages/data/src/v05-flow.test.ts, packages/data/src/test-support/v05-flow.ts, docs/claims/v05-flow.md, packages/domain/src/checkin.ts (solo weightSeries) e checkin.test.ts
 status: review
 updated: 2026-10-28
+progress: 100%
 notes: vedi sotto. Verificato: pnpm lint, typecheck e test di domain (529) e data (493) verdi. Nessuna API pubblica cambiata; nessuna formula fisiologica; nessuna rete (spy su fetch che fa fallire il test).
 
 # Cosa copre il flusso (`packages/data/src/v05-flow.test.ts`, 39 test)
