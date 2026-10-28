@@ -418,7 +418,8 @@ function icuStepLine(step: Step, power: boolean): Result<string, string> {
   const parts: string[] = [];
   if (step.label !== undefined) {
     const words = wordsOf(step.label);
-    if (words.join(" ") !== step.label || !words.every((w) => LABEL_WORD.test(w))) return err(`the label '${step.label}' would be read back differently`);
+    // An empty label writes nothing and reads back as no label: it has no certain form.
+    if (words.length === 0 || words.join(" ") !== step.label || !words.every((w) => LABEL_WORD.test(w))) return err(`the label '${step.label}' would be read back differently`);
     parts.push(step.label);
   }
   if ("seconds" in step.duration) {

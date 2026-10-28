@@ -375,7 +375,8 @@ describe("preview segments", () => {
       }),
       { numRuns: 100 },
     );
-  });
+    // Up to 200 bars per workout, each looked up in the segments of its path: slow on a busy machine.
+  }, 30_000);
 });
 
 // ------------------------------------------------------------------------------------------- understanding

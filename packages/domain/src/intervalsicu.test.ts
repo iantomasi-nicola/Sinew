@@ -564,3 +564,10 @@ describe("buildIcuUpdate (body only, never sent)", () => {
   });
 });
 
+
+describe("an empty step label", () => {
+  it("has no intervals.icu form, because it would be read back as no label at all", () => {
+    const r = workoutToIcuDescription({ steps: [{ kind: "interval", duration: { seconds: 1 }, label: "" }] }, "Run");
+    expect(r.ok).toBe(false);
+  });
+});
