@@ -24,6 +24,7 @@ export const routes: RouteObject[] = [
       { path: "/progress", lazy: async () => ({ Component: (await import("./features/progress/Progress")).Progress }) },
       { path: "/energy", lazy: async () => ({ Component: (await import("./features/progress/Energy")).Energy }) },
       { path: "/energy/profile", lazy: async () => ({ Component: (await import("./features/progress/Profile")).Profile }) },
+      { path: "/import/*", lazy: () => import("./features/import/ImportRouter") },
       ...foodsRoutes,
       ...icuRoutes,
       { path: "*", lazy: async () => ({ Component: (await import("./routes/NotFound")).NotFound }) },

@@ -20,6 +20,8 @@ export type HomeKey =
   | "more.settings"
   | "more.account"
   | "more.restore"
+  | "more.importTitle"
+  | "more.import"
   | "more.style"
   | "more.search";
 
@@ -43,6 +45,8 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
     "more.settings": "Lingua, palette e dati su questo dispositivo",
     "more.account": "Accesso e sincronizzazione tra dispositivi",
     "more.restore": "Ripristina o unisci un file di backup",
+    "more.importTitle": "Importa da Engine",
+    "more.import": "Porta in Sinew i dati di un backup del vecchio Engine",
     "more.style": "Componenti e colori dell'interfaccia",
     "more.search": "Vai a una schermata o a un'azione (Ctrl K)",
   },
@@ -65,6 +69,8 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
     "more.settings": "Language, palette and data on this device",
     "more.account": "Sign-in and sync across devices",
     "more.restore": "Restore or merge a backup file",
+    "more.importTitle": "Import from Engine",
+    "more.import": "Bring the data of an old Engine backup into Sinew",
     "more.style": "Interface components and colours",
     "more.search": "Go to a screen or an action (Ctrl K)",
   },
