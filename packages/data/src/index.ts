@@ -140,3 +140,5 @@ export { APP_COLLECTION_SCHEMAS, LOCAL_ONLY_COLLECTIONS } from "./local-collecti
 export { localOnlySet } from "./store";
 export type { BackupOptions } from "./backup";
 export type { StoreOptions } from "./store";
+export { EXPORT_COLLECTIONS, EXPORT_TABLES, exportTables, toCsv } from "./export-tables";
+export type { Cell, CsvOptions, ExportOptions, ExportResult, ExportTable, SkippedRecord, TableColumn } from "./export-tables";

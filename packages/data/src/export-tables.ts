@@ -1,0 +1,821 @@
+import {
+  fromDayNumber,
+  minorUnitsPerMajor,
+  NUTRIENT_KEYS,
+  type Money,
+  type PlanRef,
+  type Result,
+} from "@sinew/domain";
+import { activityFromData, dailyStepsFromData } from "./activity-records";
+import {
+  foodFromData,
+  movementFromData,
+  plannedFromData,
+  planItemFromData,
+  recipeFromData,
+} from "./domain-records";
+import { bodyMeasurementFromData } from "./measure-records";
+import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
+import type { StoredRecord } from "./record";
+import { weekTemplateFromData } from "./template-records";
+import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData, workoutSessionFromData } from "./training-records";
+
+/**
+ * Export to tables, to open the data in a spreadsheet. Pure: no clock, no network, no libraries.
+ *
+ * `exportTables` turns the stored records into one table per kind of data (a recipe and its ingredients are two tables,
+ * because a recipe has many ingredients). The tables are neutral about language and locale: the headers come from the
+ * caller, numbers are canonical decimal text with a dot, dates are ISO. `toCsv` writes one table as RFC 4180 text and is
+ * where the decimal separator, the delimiter and the protection against formula injection are applied.
+ *
+ * Rules that hold for every table:
+ *  - a deleted record (tombstone) is not exported, and a live record that the domain refuses to read is not exported
+ *    either: it goes to `skipped` with a one-line reason and never stops the rest;
+ *  - unknown is an empty cell, never 0; money is written from whole cents with integer arithmetic;
+ *  - what the user sees is names, not internal ids; ids appear only with `includeIds`;
+ *  - the secrets of the device live outside the records and are not part of any table; collections without a table
+ *    here (caches, import marks) are not exported at all;
+ *  - rows are sorted by their content with the final tie broken by id, so the same data gives the same tables whatever
+ *    the order of the input.
+ */
+
+// ---------------------------------------------------------------- cells
+
+/**
+ * A cell is empty (`null`), text, or a number. A number carries canonical decimal text (`-12.5`, a dot, no exponent):
+ * the CSV writer decides how it looks. The two kinds exist because the injection rule treats them differently.
+ */
+export type Cell = null | Readonly<{ kind: "text"; value: string }> | Readonly<{ kind: "number"; value: string }>;
+
+export interface TableColumn {
+  /** Stable identifier of the column, the same in every release; headers are looked up by it. */
+  readonly key: string;
+  /** The header written by the caller (translated), or the key when the caller has none. */
+  readonly header: string;
+  /** Unit of the values (`g`, `kcal`, `s`, `kg`, `cm`, `%`), or null when the column has none or the unit is in another column. */
+  readonly unit: string | null;
+}
+
+export interface ExportTable {
+  /** Stable identifier: `foods`, `recipes`, `recipe_ingredients`, `plan_items`, ... */
+  readonly name: string;
+  readonly columns: readonly TableColumn[];
+  readonly rows: readonly (readonly Cell[])[];
+}
+
+export interface SkippedRecord {
+  readonly collection: string;
+  readonly id: string;
+  /** One line, no line breaks. */
+  readonly reason: string;
+}
+
+export interface ExportResult {
+  readonly tables: readonly ExportTable[];
+  readonly skipped: readonly SkippedRecord[];
+}
+
+export interface ExportOptions {
+  /** The text of a column header, in the language of the person. Called with the table name and the column key. */
+  readonly header: (table: string, column: string) => string;
+  /** Add the internal ids (record ids, references to other records). Off by default: they mean nothing to a person. */
+  readonly includeIds?: boolean;
+}
+
+const text = (value: string | null | undefined): Cell => (value === null || value === undefined ? null : { kind: "text", value });
+
+const NUMBER_PATTERN = /^-?\d+(\.\d+)?$/;
+
+/**
+ * The plain decimal text of a finite number below 1e21 in size (JavaScript writes an exponent only for very small
+ * numbers, below 1e-6, and from 1e21 up): never an exponent, never `-0`. Larger numbers have no plain text here.
+ */
+function decimalText(n: number): string | null {
+  const shown = String(n);
+  const match = /^(-?)(\d+)(?:\.(\d+))?e([+-]\d+)$/.exec(shown);
+  if (match === null) return shown;
+  const [, sign = "", whole = "", fraction = "", exponent = "0"] = match;
+  const point = whole.length + Number(exponent);
+  return point > 0 ? null : `${sign}0.${"0".repeat(-point)}${whole}${fraction}`;
+}
+
+/** A number cell; a missing, non-finite or unrepresentable (1e21 and up) value is an empty cell, never 0. */
+const num = (value: number | null | undefined): Cell => {
+  if (value === null || value === undefined || !Number.isFinite(value)) return null;
+  const shown = decimalText(value);
+  return shown === null ? null : { kind: "number", value: shown };
+};
+
+const bool = (value: boolean | undefined): Cell => (value === undefined ? null : text(value ? "true" : "false"));
+
+/** Whole cents to the amount in major units, with all the decimals of the currency: no floating point involved. */
+function moneyText(money: Money): string {
+  const per = minorUnitsPerMajor(money.currency);
+  const rest = money.minor % per;
+  const decimals = String(per).length - 1;
+  return `${(money.minor - rest) / per}.${String(rest).padStart(decimals, "0")}`;
+}
+
+const moneyCells = (money: Money | undefined): readonly [Cell, Cell] => (money === undefined ? [null, null] : [{ kind: "number", value: moneyText(money) }, text(money.currency)]);
+
+const pad = (n: number, width: number): string => String(n).padStart(width, "0");
+
+/** `YYYY-MM-DDTHH:MM:SSZ` (UTC) from epoch milliseconds, by integer arithmetic. */
+function isoInstant(ms: number): Cell {
+  if (!Number.isFinite(ms)) return null;
+  const seconds = (ms - (((ms % 1000) + 1000) % 1000)) / 1000;
+  const rest = ((seconds % 86400) + 86400) % 86400;
+  const days = (seconds - rest) / 86400;
+  const hours = (rest - (rest % 3600)) / 3600;
+  const minutes = ((rest % 3600) - (rest % 60)) / 60;
+  return text(`${fromDayNumber(days)}T${pad(hours, 2)}:${pad(minutes, 2)}:${pad(rest % 60, 2)}Z`);
+}
+
+const clock = (minuteOfDay: number | undefined): Cell => {
+  if (minuteOfDay === undefined || !Number.isInteger(minuteOfDay) || minuteOfDay < 0 || minuteOfDay > 1439) return null;
+  const minutes = minuteOfDay % 60;
+  return text(`${pad((minuteOfDay - minutes) / 60, 2)}:${pad(minutes, 2)}`);
+};
+
+// ---------------------------------------------------------------- specs
+
+interface ColumnSpec {
+  readonly key: string;
+  readonly unit?: string;
+  /** An internal id: written only with `includeIds`. */
+  readonly id?: true;
+}
+
+interface TableSpec {
+  readonly name: string;
+  readonly columns: readonly ColumnSpec[];
+}
+
+/** One row before sorting: the sort key (compared by code unit, field by field) and the cells by column key. */
+interface DraftRow {
+  readonly sort: readonly string[];
+  readonly cells: Readonly<Record<string, Cell>>;
+}
+
+type Labels = ReadonlyMap<string, string>;
+
+interface ReadOk {
+  /** Name shown when other records point at this one. */
+  readonly label: string | null;
+  readonly rows: (labels: Labels) => Readonly<Record<string, readonly DraftRow[]>>;
+}
+
+interface CollectionSpec {
+  readonly collection: string;
+  readonly tables: readonly TableSpec[];
+  readonly read: (data: unknown, id: string) => Result<ReadOk, string>;
+}
+
+const labelKey = (collection: string, id: string): string => `${collection}\u0000${id}`;
+const nameOf = (labels: Labels, collection: string, id: string): Cell => text(labels.get(labelKey(collection, id)));
+
+/** Sort field for text: case-insensitive first (locale independent), then exact, so the order never depends on the machine. */
+const sortText = (value: string | null | undefined): readonly string[] => [(value ?? "").toLowerCase(), value ?? ""];
+const sortNumber = (n: number): string => pad(n, 8);
+
+function spec<T>(
+  collection: string,
+  tables: readonly TableSpec[],
+  read: (data: unknown) => Result<T, string>,
+  label: (value: T) => string | null,
+  rows: (value: T, id: string, labels: Labels) => Readonly<Record<string, readonly DraftRow[]>>,
+): CollectionSpec {
+  return {
+    collection,
+    tables,
+    read: (data, id) => {
+      const made = read(data);
+      return made.ok ? { ok: true, value: { label: label(made.value), rows: (labels) => rows(made.value, id, labels) } } : made;
+    },
+  };
+}
+
+const refCells = (ref: PlanRef, labels: Labels): Readonly<Record<string, Cell>> =>
+  ref.kind === "food"
+    ? { kind: text("food"), foodId: text(ref.foodId), item: nameOf(labels, "foods", ref.foodId), amount: num(ref.quantity.amount), unit: text(ref.quantity.unit), servings: null }
+    : { kind: text("recipe"), recipeId: text(ref.recipeId), item: nameOf(labels, "recipes", ref.recipeId), amount: null, unit: null, servings: num(ref.servings) };
+
+const refColumns: readonly ColumnSpec[] = [
+  { key: "kind" },
+  { key: "foodId", id: true },
+  { key: "recipeId", id: true },
+  { key: "item" },
+  { key: "amount" },
+  { key: "unit" },
+  { key: "servings" },
+];
+
+const dayRow = (day: string, rest: readonly string[], id: string): readonly string[] => [day, ...rest, id];
+
+const SPECS: readonly CollectionSpec[] = [
+  spec(
+    "foods",
+    [
+      {
+        name: "foods",
+        columns: [
+          { key: "id", id: true },
+          { key: "name" },
+          { key: "brand" },
+          // Every nutrient is per 100 of the basis (`g` or `ml`).
+          { key: "basis" },
+          ...NUTRIENT_KEYS.map((key): ColumnSpec => ({ key, unit: key === "kcal" ? "kcal" : "g" })),
+          { key: "barcode" },
+          { key: "source" },
+          { key: "confirmed" },
+          { key: "pieceAmount" },
+          { key: "pieceUnit" },
+          { key: "packAmount" },
+          { key: "packUnit" },
+          { key: "aisle" },
+          { key: "description" },
+        ],
+      },
+    ],
+    foodFromData,
+    (food) => food.name,
+    (food, id) => ({
+      foods: [
+        {
+          sort: [...sortText(food.name), id],
+          cells: {
+            id: text(id),
+            name: text(food.name),
+            brand: text(food.brand),
+            basis: text(food.basis),
+            ...Object.fromEntries(NUTRIENT_KEYS.map((key) => [key, num(food.per100[key])])),
+            barcode: text(food.barcode),
+            source: text(food.source),
+            confirmed: bool(food.confirmed),
+            pieceAmount: num(food.pieceSize?.amount),
+            pieceUnit: text(food.pieceSize?.unit),
+            packAmount: num(food.packSize?.amount),
+            packUnit: text(food.packSize?.unit),
+            aisle: text(food.aisle),
+            description: text(food.description),
+          },
+        },
+      ],
+    }),
+  ),
+  spec(
+    "recipes",
+    [
+      { name: "recipes", columns: [{ key: "id", id: true }, { key: "name" }, { key: "servings" }, { key: "timeMinutes", unit: "min" }, { key: "ingredientCount" }, { key: "method" }] },
+      {
+        name: "recipe_ingredients",
+        columns: [{ key: "recipeId", id: true }, { key: "recipe" }, { key: "position" }, { key: "foodId", id: true }, { key: "food" }, { key: "amount" }, { key: "unit" }],
+      },
+    ],
+    recipeFromData,
+    (recipe) => recipe.name,
+    (recipe, id, labels) => ({
+      recipes: [
+        {
+          sort: [...sortText(recipe.name), id],
+          cells: {
+            id: text(id),
+            name: text(recipe.name),
+            servings: num(recipe.servings),
+            timeMinutes: num(recipe.timeMinutes),
+            ingredientCount: num(recipe.ingredients.length),
+            method: text(recipe.method),
+          },
+        },
+      ],
+      recipe_ingredients: recipe.ingredients.map((ingredient, index) => ({
+        sort: [...sortText(recipe.name), id, sortNumber(index)],
+        cells: {
+          recipeId: text(id),
+          recipe: text(recipe.name),
+          position: num(index + 1),
+          foodId: text(ingredient.foodId),
+          food: nameOf(labels, "foods", ingredient.foodId),
+          amount: num(ingredient.quantity.amount),
+          unit: text(ingredient.quantity.unit),
+        },
+      })),
+    }),
+  ),
+  spec(
+    "plan_items",
+    [{ name: "plan_items", columns: [{ key: "id", id: true }, { key: "day" }, { key: "slot" }, ...refColumns, { key: "locked" }] }],
+    planItemFromData,
+    () => null,
+    (item, id, labels) => ({
+      plan_items: [{ sort: dayRow(item.day, [item.slot], id), cells: { id: text(id), day: text(item.day), slot: text(item.slot), ...refCells(item.ref, labels), locked: bool(item.locked) } }],
+    }),
+  ),
+  spec(
+    "planned_consumption",
+    [
+      {
+        name: "planned_consumption",
+        columns: [{ key: "id", id: true }, { key: "day" }, { key: "foodId", id: true }, { key: "food" }, { key: "amount" }, { key: "unit" }, { key: "fulfilledBy", id: true }, { key: "fulfilled" }],
+      },
+    ],
+    plannedFromData,
+    () => null,
+    (planned, id, labels) => ({
+      planned_consumption: [
+        {
+          sort: dayRow(planned.day, sortText(nameOf(labels, "foods", planned.foodId)?.value), id),
+          cells: {
+            id: text(id),
+            day: text(planned.day),
+            foodId: text(planned.foodId),
+            food: nameOf(labels, "foods", planned.foodId),
+            amount: num(planned.quantity.amount),
+            unit: text(planned.quantity.unit),
+            fulfilledBy: text(planned.fulfilledBy),
+            fulfilled: bool(planned.fulfilledBy !== undefined),
+          },
+        },
+      ],
+    }),
+  ),
+  spec(
+    "meal_log",
+    [{ name: "meal_log", columns: [{ key: "id", id: true }, { key: "day" }, { key: "slot" }, ...refColumns, { key: "plannedItemId", id: true }] }],
+    mealLogFromData,
+    () => null,
+    (entry, id, labels) => ({
+      meal_log: [{ sort: dayRow(entry.day, [entry.slot], id), cells: { id: text(id), day: text(entry.day), slot: text(entry.slot), ...refCells(entry.ref, labels), plannedItemId: text(entry.plannedItemId) } }],
+    }),
+  ),
+  spec(
+    "stock_movements",
+    [
+      {
+        name: "stock_movements",
+        columns: [
+          { key: "id", id: true },
+          { key: "day" },
+          { key: "kind" },
+          { key: "foodId", id: true },
+          { key: "food" },
+          { key: "amount" },
+          { key: "unit" },
+          { key: "paid" },
+          { key: "currency" },
+          { key: "reverses", id: true },
+        ],
+      },
+    ],
+    movementFromData,
+    () => null,
+    (movement, id, labels) => {
+      const [paid, currency] = movement.kind === "reversal" ? [null, null] : moneyCells(movement.paid);
+      return {
+        stock_movements: [
+          {
+            sort: dayRow(movement.day, [movement.kind], id),
+            cells: {
+              id: text(id),
+              day: text(movement.day),
+              kind: text(movement.kind),
+              foodId: text(movement.foodId),
+              food: nameOf(labels, "foods", movement.foodId),
+              amount: movement.kind === "reversal" ? null : num(movement.quantity.amount),
+              unit: movement.kind === "reversal" ? null : text(movement.quantity.unit),
+              paid,
+              currency,
+              reverses: movement.kind === "reversal" ? text(movement.reverses) : null,
+            },
+          },
+        ],
+      };
+    },
+  ),
+  spec(
+    "weigh_ins",
+    [{ name: "weigh_ins", columns: [{ key: "id", id: true }, { key: "day" }, { key: "weightKg", unit: "kg" }, { key: "bodyFatPercent", unit: "%" }, { key: "source" }, { key: "note" }] }],
+    weighInFromData,
+    () => null,
+    (w, id) => ({
+      weigh_ins: [{ sort: dayRow(w.day, [], id), cells: { id: text(id), day: text(w.day), weightKg: num(w.weightKg), bodyFatPercent: num(w.bodyFatPercent), source: text(w.source), note: text(w.note) } }],
+    }),
+  ),
+  spec(
+    "goals",
+    [
+      {
+        name: "goals",
+        columns: [{ key: "id", id: true }, { key: "kind" }, { key: "direction" }, { key: "target" }, { key: "unit" }, { key: "startValue" }, { key: "startDay" }, { key: "deadline" }, { key: "achievedOn" }],
+      },
+    ],
+    goalFromData,
+    () => null,
+    (g, id) => ({
+      goals: [
+        {
+          sort: dayRow(g.startDay, [g.kind], id),
+          cells: {
+            id: text(id),
+            kind: text(g.kind),
+            direction: text(g.direction),
+            target: num(g.target),
+            unit: text(g.unit),
+            startValue: num(g.startValue),
+            startDay: text(g.startDay),
+            deadline: text(g.deadline),
+            achievedOn: text(g.achievedOn),
+          },
+        },
+      ],
+    }),
+  ),
+  spec(
+    "planned_workouts",
+    [
+      {
+        name: "planned_workouts",
+        columns: [
+          { key: "id", id: true },
+          { key: "day" },
+          { key: "startTime" },
+          { key: "title" },
+          { key: "sport" },
+          { key: "durationSeconds", unit: "s" },
+          { key: "locked" },
+          { key: "source" },
+          { key: "sync" },
+          { key: "externalId", id: true },
+          { key: "script" },
+        ],
+      },
+    ],
+    plannedWorkoutFromData,
+    () => null,
+    (w, id) => ({
+      planned_workouts: [
+        {
+          sort: dayRow(w.day, [w.startTime ?? "", ...sortText(w.title)], id),
+          cells: {
+            id: text(id),
+            day: text(w.day),
+            startTime: text(w.startTime),
+            title: text(w.title),
+            sport: text(w.sport),
+            durationSeconds: num(w.durationSeconds),
+            locked: bool(w.locked),
+            source: text(w.source),
+            sync: text(w.sync),
+            externalId: text(w.externalId),
+            script: text(w.script),
+          },
+        },
+      ],
+    }),
+  ),
+  spec(
+    "activities",
+    [
+      {
+        name: "activities",
+        columns: [
+          { key: "id", id: true },
+          { key: "day" },
+          { key: "startTime" },
+          { key: "sport" },
+          { key: "source" },
+          { key: "durationSeconds", unit: "s" },
+          { key: "distanceMeters", unit: "m" },
+          { key: "elevationGainMeters", unit: "m" },
+          { key: "avgHeartRate", unit: "bpm" },
+          { key: "energyKcal", unit: "kcal" },
+        ],
+      },
+    ],
+    activityFromData,
+    () => null,
+    (a, id) => ({
+      activities: [
+        {
+          sort: dayRow(a.day, [sortNumber(a.startMinute ?? 0), ...sortText(a.sport)], id),
+          cells: {
+            id: text(id),
+            day: text(a.day),
+            startTime: clock(a.startMinute),
+            sport: text(a.sport),
+            source: text(a.source),
+            durationSeconds: num(a.durationSeconds),
+            distanceMeters: num(a.distanceMeters),
+            elevationGainMeters: num(a.elevationGainMeters),
+            avgHeartRate: num(a.avgHeartRate),
+            energyKcal: num(a.energyKcal),
+          },
+        },
+      ],
+    }),
+  ),
+  spec(
+    "workout_sessions",
+    [
+      {
+        name: "workout_sessions",
+        columns: [
+          { key: "id", id: true },
+          { key: "title" },
+          { key: "started" },
+          { key: "finished" },
+          { key: "activeSeconds", unit: "s" },
+          { key: "totalSeconds", unit: "s" },
+          { key: "pausedSeconds", unit: "s" },
+          { key: "restSeconds", unit: "s" },
+          { key: "closeReason" },
+          { key: "setsDone" },
+          { key: "setsSkipped" },
+          { key: "setsPartial" },
+          { key: "setsNotDone" },
+        ],
+      },
+      {
+        name: "workout_sets",
+        columns: [
+          { key: "sessionId", id: true },
+          { key: "session" },
+          { key: "started" },
+          { key: "position" },
+          { key: "phaseKind" },
+          { key: "label" },
+          { key: "outcome" },
+          { key: "reps" },
+          { key: "loadKg", unit: "kg" },
+          { key: "rir" },
+          { key: "rpe" },
+          { key: "seconds", unit: "s" },
+          { key: "rounds" },
+        ],
+      },
+    ],
+    workoutSessionFromData,
+    () => null,
+    (s, id) => {
+      const started = isoInstant(s.startedAtMs);
+      const startedSort = started === null ? "" : started.value;
+      return {
+        workout_sessions: [
+          {
+            sort: [startedSort, id],
+            cells: {
+              id: text(id),
+              title: text(s.title),
+              started,
+              finished: isoInstant(s.finishedAtMs),
+              activeSeconds: num(s.activeSeconds),
+              totalSeconds: num(s.totalSeconds),
+              pausedSeconds: num(s.pausedSeconds),
+              restSeconds: num(s.restSeconds),
+              closeReason: text(s.closeReason),
+              setsDone: num(s.counts.done),
+              setsSkipped: num(s.counts.skipped),
+              setsPartial: num(s.counts.partial),
+              setsNotDone: num(s.counts.notDone),
+            },
+          },
+        ],
+        workout_sets: s.sets.map((set, index) => ({
+          sort: [startedSort, id, sortNumber(index)],
+          cells: {
+            sessionId: text(id),
+            session: text(s.title),
+            started,
+            position: num(index + 1),
+            phaseKind: text(set.phase.kind),
+            label: text(set.phase.label),
+            outcome: text(set.outcome),
+            reps: num(set.result?.reps),
+            loadKg: num(set.result?.loadKg),
+            rir: num(set.result?.rir),
+            rpe: num(set.result?.rpe),
+            seconds: num(set.result?.seconds),
+            rounds: num(set.result?.rounds),
+          },
+        })),
+      };
+    },
+  ),
+  spec(
+    "food_prices",
+    [
+      {
+        name: "food_prices",
+        columns: [
+          { key: "id", id: true },
+          { key: "foodId", id: true },
+          { key: "food" },
+          { key: "price" },
+          { key: "currency" },
+          { key: "perAmount" },
+          { key: "perUnit" },
+          { key: "source" },
+          { key: "asOf" },
+          { key: "confirmed" },
+        ],
+      },
+    ],
+    foodPriceFromData,
+    () => null,
+    (p, id, labels) => {
+      const [price, currency] = moneyCells(p.price.money);
+      return {
+        food_prices: [
+          {
+            sort: [...sortText(nameOf(labels, "foods", p.foodId)?.value), id],
+            cells: {
+              id: text(id),
+              foodId: text(p.foodId),
+              food: nameOf(labels, "foods", p.foodId),
+              price,
+              currency,
+              perAmount: num(p.price.per.amount),
+              perUnit: text(p.price.per.unit),
+              source: text(p.price.source),
+              asOf: text(p.price.asOf),
+              confirmed: bool(p.price.confirmed),
+            },
+          },
+        ],
+      };
+    },
+  ),
+  spec(
+    "shopping_extras",
+    [{ name: "shopping_extras", columns: [{ key: "id", id: true }, { key: "name" }, { key: "expectedPrice" }, { key: "currency" }, { key: "repeatEveryDays", unit: "d" }] }],
+    shoppingExtraFromData,
+    () => null,
+    (e, id) => {
+      const [price, currency] = moneyCells(e.expectedPrice);
+      return {
+        shopping_extras: [{ sort: [...sortText(e.name), id], cells: { id: text(id), name: text(e.name), expectedPrice: price, currency, repeatEveryDays: num(e.repeatEveryDays) } }],
+      };
+    },
+  ),
+  spec(
+    "week_templates",
+    [
+      { name: "week_templates", columns: [{ key: "id", id: true }, { key: "name" }, { key: "entryCount" }] },
+      {
+        name: "week_template_entries",
+        columns: [{ key: "templateId", id: true }, { key: "template" }, { key: "position" }, { key: "dayOffset" }, { key: "slot" }, ...refColumns],
+      },
+    ],
+    weekTemplateFromData,
+    (t) => t.name,
+    (t, id, labels) => ({
+      week_templates: [{ sort: [...sortText(t.name), id], cells: { id: text(id), name: text(t.name), entryCount: num(t.entries.length) } }],
+      week_template_entries: t.entries.map((entry, index) => ({
+        sort: [...sortText(t.name), id, sortNumber(index)],
+        cells: { templateId: text(id), template: text(t.name), position: num(index + 1), dayOffset: num(entry.offset), slot: text(entry.slot), ...refCells(entry.ref, labels) },
+      })),
+    }),
+  ),
+  spec(
+    "body_measurements",
+    [{ name: "body_measurements", columns: [{ key: "id", id: true }, { key: "day" }, { key: "site" }, { key: "valueCm", unit: "cm" }, { key: "note" }] }],
+    bodyMeasurementFromData,
+    () => null,
+    (m, id) => ({
+      body_measurements: [{ sort: dayRow(m.day, [m.site], id), cells: { id: text(id), day: text(m.day), site: text(m.site), valueCm: num(m.value), note: text(m.note) } }],
+    }),
+  ),
+  spec(
+    "daily_steps",
+    [{ name: "daily_steps", columns: [{ key: "id", id: true }, { key: "day" }, { key: "steps" }] }],
+    dailyStepsFromData,
+    () => null,
+    (s, id) => ({ daily_steps: [{ sort: dayRow(s.day, [], id), cells: { id: text(id), day: text(s.day), steps: num(s.steps) } }] }),
+  ),
+];
+
+/** The collections that have tables, in the order of the output. */
+export const EXPORT_COLLECTIONS: readonly string[] = SPECS.map((s) => s.collection);
+
+/** Every table name, in the order of the output. */
+export const EXPORT_TABLES: readonly string[] = SPECS.flatMap((s) => s.tables.map((t) => t.name));
+
+// ---------------------------------------------------------------- exportTables
+
+const oneLine = (reason: string): string => reason.replace(/\s+/g, " ").trim();
+
+/** By code unit: the same order on every machine and in every locale. */
+function compareSort(a: readonly string[], b: readonly string[]): number {
+  const length = a.length < b.length ? a.length : b.length;
+  for (let i = 0; i < length; i += 1) {
+    const x = a[i] as string;
+    const y = b[i] as string;
+    if (x !== y) return x < y ? -1 : 1;
+  }
+  return a.length - b.length;
+}
+
+/**
+ * Tables for every collection of the domain, from the records of the store (live and deleted alike: tombstones are
+ * dropped here). The input is not changed. Records of collections without a table are ignored.
+ */
+export function exportTables(records: readonly StoredRecord[], options: ExportOptions): ExportResult {
+  const includeIds = options.includeIds === true;
+  const skipped: SkippedRecord[] = [];
+  const labels = new Map<string, string>();
+  const read = new Map<string, { id: string; value: ReadOk }[]>();
+
+  // Records in a fixed order, so that `skipped` and the labels do not depend on the order of the input.
+  const live = records
+    .filter((record) => !record.deleted)
+    .slice()
+    .sort((a, b) => (a.collection !== b.collection ? (a.collection < b.collection ? -1 : 1) : a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+
+  for (const collectionSpec of SPECS) {
+    const items: { id: string; value: ReadOk }[] = [];
+    for (const record of live) {
+      if (record.collection !== collectionSpec.collection) continue;
+      let made: Result<ReadOk, string>;
+      try {
+        made = collectionSpec.read(record.data, record.id);
+      } catch (cause) {
+        made = { ok: false, error: cause instanceof Error ? cause.message : "unreadable record" };
+      }
+      if (!made.ok) {
+        skipped.push({ collection: record.collection, id: record.id, reason: oneLine(made.error) });
+        continue;
+      }
+      if (made.value.label !== null) labels.set(labelKey(record.collection, record.id), made.value.label);
+      items.push({ id: record.id, value: made.value });
+    }
+    read.set(collectionSpec.collection, items);
+  }
+
+  const tables: ExportTable[] = [];
+  for (const collectionSpec of SPECS) {
+    const drafts = new Map<string, DraftRow[]>(collectionSpec.tables.map((t) => [t.name, []]));
+    for (const item of read.get(collectionSpec.collection) ?? []) {
+      for (const [table, rows] of Object.entries(item.value.rows(labels))) drafts.get(table)?.push(...rows);
+    }
+    for (const table of collectionSpec.tables) {
+      const shown = table.columns.filter((column) => includeIds || column.id !== true);
+      const rows = (drafts.get(table.name) ?? []).slice().sort((a, b) => compareSort(a.sort, b.sort));
+      tables.push({
+        name: table.name,
+        columns: shown.map((column) => ({ key: column.key, header: options.header(table.name, column.key), unit: column.unit ?? null })),
+        rows: rows.map((row) => shown.map((column) => row.cells[column.key] ?? null)),
+      });
+    }
+  }
+  return { tables, skipped };
+}
+
+// ---------------------------------------------------------------- toCsv
+
+export interface CsvOptions {
+  /** Field delimiter: `;` for an Excel set to Italian (decimal comma), `,` otherwise. */
+  readonly delimiter: "," | ";";
+  /** Decimal separator of the number cells. */
+  readonly decimal: "." | ",";
+  /** Write the UTF-8 byte order mark first, which Excel needs to read accents. */
+  readonly bom?: boolean;
+}
+
+/**
+ * Characters that make a spreadsheet read a text cell as a formula (OWASP, CSV injection): `=` `+` `-` `@`, tab and
+ * carriage return. A text cell that starts with one of them is written with a leading apostrophe, which Excel,
+ * LibreOffice and Google Sheets show as plain text.
+ */
+const FORMULA_STARTS = new Set(["=", "+", "-", "@", "\t", "\r"]);
+
+/**
+ * The exact rule:
+ *  - an empty cell is an empty field;
+ *  - a NUMBER cell (canonical decimal text, `-?digits[.digits]`, produced from a real number or from cents) is
+ *    written as it is, with the decimal separator of the options: a legitimate negative number keeps its minus sign
+ *    and is a number to the spreadsheet;
+ *  - a TEXT cell is written as text; if it starts with `= + - @ TAB CR` it gets a leading apostrophe, so `-5` typed as
+ *    text, `=SUM(A1)` and `@cmd` are never a number or a formula;
+ *  - a "number" cell whose text is not canonical is not trusted: it is treated as text.
+ * Every field is then quoted when it holds the delimiter, a double quote, a line break; quotes are doubled.
+ */
+function field(cell: Cell, options: CsvOptions): string {
+  if (cell === null) return "";
+  let value: string;
+  if (cell.kind === "number" && NUMBER_PATTERN.test(cell.value)) {
+    value = options.decimal === "." ? cell.value : cell.value.replace(".", options.decimal);
+  } else {
+    value = FORMULA_STARTS.has(cell.value.charAt(0)) ? `'${cell.value}` : cell.value;
+  }
+  return value.includes(options.delimiter) || /["\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+}
+
+/** One table as CSV (RFC 4180: CRLF between records, one header row, no trailing blank record). */
+export function toCsv(table: ExportTable, options: CsvOptions): string {
+  const records: string[] = [];
+  records.push(table.columns.map((column) => field(text(column.header), options)).join(options.delimiter));
+  for (const row of table.rows) records.push(row.map((cell) => field(cell, options)).join(options.delimiter));
+  // A record that would be a single empty field would be read as a blank line: RFC 4180 writes it as "".
+  const lines = table.columns.length === 1 ? records.map((line) => (line === "" ? '""' : line)) : records;
+  return `${options.bom === true ? "﻿" : ""}${lines.join("\r\n")}\r\n`;
+}
