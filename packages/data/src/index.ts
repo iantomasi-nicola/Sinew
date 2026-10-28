@@ -123,3 +123,4 @@ export {
   shoppingExtraToData,
 } from "./price-records";
 export type { FoodPrice } from "./price-records";
+export { parseAiPhotoFood } from "./ai-photo";
