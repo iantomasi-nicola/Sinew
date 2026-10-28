@@ -45,6 +45,19 @@ describe("LineChart", () => {
     ]);
   });
 
+  it("joins the measured points of a series that asks to connect gaps, still never drawing a zero", () => {
+    const base = lineProps();
+    const [only] = base.series;
+    if (only === undefined) throw new Error("fixture has no series");
+    const { container } = render(<LineChart {...base} series={[{ ...only, connectGaps: true }]} />);
+    expect(container.querySelectorAll("path")).toHaveLength(1);
+    const ys = [...(container.querySelector("path")?.getAttribute("d") ?? "").matchAll(/[ML][\d.-]+ ([\d.-]+)/g)].map((m) => Number(m[1]));
+    expect(ys).toHaveLength(4);
+    expect(Math.max(...ys)).toBeLessThan(172);
+    // The table still says that nothing was measured on the 22nd.
+    expect(tableRows(container)[2]).toEqual(["2026-10-22", MISSING]);
+  });
+
   it("breaks the line at a missing value instead of dropping to zero", () => {
     const { container } = render(<LineChart {...lineProps()} />);
     expect(container.querySelectorAll("path")).toHaveLength(2);

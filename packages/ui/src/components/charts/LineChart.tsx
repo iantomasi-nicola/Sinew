@@ -13,6 +13,11 @@ export interface LineSeries {
   readonly id: string;
   readonly label: string;
   readonly points: readonly LinePoint[];
+  /**
+   * Draw one line through the measured points, skipping the days without a measurement (a weight taken every few days).
+   * The table still lists those days as missing and nothing is ever drawn as 0. Default: a missing value breaks the line.
+   */
+  readonly connectGaps?: boolean;
 }
 
 export interface LineChartProps extends ChartStateProps {
@@ -43,6 +48,7 @@ interface Prepared {
   readonly id: string;
   readonly label: string;
   readonly byDay: ReadonlyMap<number, { readonly x: string; readonly value: number | null }>;
+  readonly connect: boolean;
 }
 
 const identity = (v: number) => String(v);
@@ -55,7 +61,7 @@ export function LineChart({ series, label, xHeader, missingLabel, formatX = isoT
       const day = isoDayNumber(p.x);
       if (day !== null) byDay.set(day, { x: p.x, value: p.y !== null && Number.isFinite(p.y) ? p.y : null });
     }
-    return { id: s.id, label: s.label, byDay };
+    return { id: s.id, label: s.label, byDay, connect: s.connectGaps === true };
   });
   const days = [...new Set(prepared.flatMap((s) => [...s.byDay.keys()]))].sort((a, b) => a - b);
   const values = prepared.flatMap((s) => [...s.byDay.values()].flatMap((p) => (p.value === null ? [] : [p.value])));
@@ -102,7 +108,8 @@ export function LineChart({ series, label, xHeader, missingLabel, formatX = isoT
           {prepared.map((s, index) => {
             const style = SERIES_STYLES[index];
             if (style === undefined) return null;
-            const items = [...s.byDay.entries()].sort(([a], [b]) => a - b).map(([day, p]) => ({ at: day, value: p.value }));
+            const all = [...s.byDay.entries()].sort(([a], [b]) => a - b).map(([day, p]) => ({ at: day, value: p.value }));
+            const items = s.connect ? all.filter((p) => p.value !== null) : all;
             return (
               <g key={s.id} className={seriesClass(index)}>
                 <SeriesRuns items={items} px={px} py={py} shape={style.shape} dash={style.dash} allMarkers={items.length <= MARKERS_UP_TO} />

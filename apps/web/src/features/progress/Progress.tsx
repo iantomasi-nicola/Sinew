@@ -130,7 +130,7 @@ function WeightCard({ trend, locale }: { readonly trend: WeightTrend; readonly l
           formatX={(iso) => formatShortDay(iso as IsoDate, locale)}
           formatY={(v) => formatNumber(v, locale, 1)}
           series={[
-            { id: "weight", label: t("progress.series.weight"), points: trend.daily.map((p) => ({ x: p.day, y: p.weightKg })) },
+            { id: "weight", label: t("progress.series.weight"), connectGaps: true, points: trend.daily.map((p) => ({ x: p.day, y: p.weightKg })) },
             { id: "average", label: t("progress.series.average"), points: trend.average.map((p) => ({ x: p.day, y: p.average })) },
           ]}
         />
