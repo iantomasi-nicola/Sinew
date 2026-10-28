@@ -124,11 +124,11 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const toggleEaten = async (line: Line): Promise<void> => {
     if (line.eaten) {
       const entries = data.log.filter((e) => e.plannedItemId === line.item.id);
-      const removed = await unmarkEaten(ctx, entries);
+      const removed = await unmarkEaten(ctx, entries, data.recipes, today);
       say(removed.ok ? fill(t("eat.undone"), { name: line.name }) : fill(t("mp.failed"), { reason: removed.error }), !removed.ok);
       return;
     }
-    const marked = await markEaten(ctx, line.item);
+    const marked = await markEaten(ctx, line.item, data.recipes);
     say(marked.ok ? fill(t("eat.done"), { name: line.name }) : fill(t("mp.failed"), { reason: marked.error }), !marked.ok);
   };
 
