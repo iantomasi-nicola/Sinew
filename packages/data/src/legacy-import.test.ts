@@ -377,7 +377,8 @@ describe("planLegacyImport: hostile input (property tests)", () => {
       }),
       { numRuns: 500 },
     );
-  });
+    // 500 plans, each planned twice: about 3 s alone, more on a busy machine, so the default 5 s limit is too tight.
+  }, 60_000);
 
   it("parts of the wrong type, missing fields and __proto__ keys are quarantined or skipped, never thrown", () => {
     const parts = ["foods", "recipes", "days", "logm", "train", "body", "shop", "settings", "photos"];
