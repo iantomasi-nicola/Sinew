@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
-const PORT = 4180;
+/** E2E_PORT lets two worktrees run the suite at once; a busy port fails loudly instead of testing another build. */
+const PORT = Number(process.env["E2E_PORT"] ?? 4180);
 
 /** Runs against the production build served by `vite preview`: what users get, service worker included. */
 export default defineConfig({
@@ -17,7 +18,7 @@ export default defineConfig({
   webServer: {
     command: `pnpm --filter @sinew/web exec vite preview --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env["CI"],
+    reuseExistingServer: process.env["E2E_REUSE"] === "1",
     timeout: 60_000,
   },
 });
