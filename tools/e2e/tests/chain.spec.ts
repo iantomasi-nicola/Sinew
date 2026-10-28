@@ -93,6 +93,27 @@ async function addToPlan(page: Page, what: { readonly offset: number; readonly s
 /** The meal (section) of the day view with this name. */
 const meal = (page: Page, slot: Slot) => page.locator("section", { has: page.getByRole("heading", { name: slot, exact: true }) });
 
+/** Types weigh-ins in the Check-in form, one by one, like a person: [days from today, weight as typed]. */
+async function typeWeights(page: Page, weights: readonly (readonly [number, string])[]): Promise<void> {
+  await page.goto("/checkin");
+  await expect(page.getByRole("heading", { level: 1, name: "Check-in" })).toBeVisible();
+  const history = page.getByRole("region", { name: "Pesate precedenti" });
+  /** Every weigh-in the history holds: the recent rows, or the total the folded section announces when there are older ones. */
+  const stored = async (): Promise<number> => {
+    const all = await history.getByText(/^Tutte le pesate \(\d+\)$/).allInnerTexts();
+    if (all.length > 0) return Number(/\((\d+)\)/.exec(all[0] ?? "")?.[1]);
+    return history.getByRole("list").first().locator(":scope > li").count();
+  };
+  for (const [offset, text] of weights) {
+    const before = await stored();
+    await page.getByLabel("Giorno").fill(dayAt(offset));
+    await page.getByLabel("Peso (kg)").fill(text);
+    await page.locator("form").getByRole("button", { name: "Salva", exact: true }).click();
+    // Each weigh-in is on a new day, so the history grows by one: that, and not a message that may still be on screen, says it was written.
+    await expect.poll(stored).toBe(before + 1);
+  }
+}
+
 /** Finds a product on Open Food Facts (by name, like a person), looks at the preview and imports it. Returns after the save. */
 async function importFromOff(page: Page, product: OffProduct): Promise<void> {
   await page.goto("/foods/off");
@@ -310,6 +331,59 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await expect(page.getByRole("button", { name: `Comprato: ${SUGO.name}` })).toBeVisible();
     await expect(page.getByRole("button", { name: `Comprato: ${GRANA.name}` })).toBeVisible();
     await expect(page.getByText("Comprati oggi (1)")).toBeVisible();
+  });
+  // ================================================================ 7. What was actually eaten (written OFFLINE)
+  await test.step("Eaten: with no network, yesterday is planned and today and yesterday are marked eaten; the numbers are the hand-worked ones", async () => {
+    // Every screen used here has been opened once online, so the installed app can serve it.
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await page.reload();
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await context.setOffline(true);
+
+    // Yesterday: pasta 100 g for dinner (350 kcal) and grana 40 g as a snack (160 kcal) = 510 kcal.
+    await addToPlan(page, { offset: -1, slot: "Cena", name: PASTA.name, grams: "100" });
+    await addToPlan(page, { offset: -1, slot: "Spuntino", name: GRANA.name, grams: "40" });
+    await meal(page, "Cena").getByRole("button", { name: "Segna mangiato" }).click();
+    await meal(page, "Spuntino").getByRole("button", { name: "Segna mangiato" }).click();
+    await expect(page.getByRole("button", { name: "Mangiato", exact: true })).toHaveCount(2);
+    const cell = (label: string, column: 0 | 1) => page.getByRole("row", { name: new RegExp(`^${label}`) }).getByRole("cell").nth(column);
+    await expect(cell("Energia", 1)).toContainText("510 kcal");
+    await expect(cell("Grassi", 1)).toContainText("almeno 2 g");
+
+    // Today: the recipe's serving and the grana are marked eaten: 330 + 160 = 490 kcal, P 24,3, C 65,8, F at least 2,7.
+    await page.goto("/meals?view=day");
+    await meal(page, "Pranzo").getByRole("button", { name: "Segna mangiato" }).click();
+    await meal(page, "Spuntino").getByRole("button", { name: "Segna mangiato" }).click();
+    await expect(page.getByRole("button", { name: "Mangiato", exact: true })).toHaveCount(2);
+    await expect(cell("Energia", 1)).toContainText("490 kcal");
+    await expect(cell("Proteine", 1)).toContainText("24 g");
+    await expect(cell("Carboidrati", 1)).toContainText("66 g");
+    await expect(cell("Grassi", 1)).toContainText("almeno 3 g");
+
+    // The plan now says what is STILL to eat: the pasta of D+1 (160 g) and D+2 (100 g) = 260 g reserved (the 80 g and the 100 g
+    // eaten are no longer planned), and the sauce of D+1 (200 g) is to buy. The grana was eaten, so nothing of it is planned.
+    await page.goto("/pantry");
+    await expect(rowOf(page, PASTA.name)).toContainText("Riservato dal piano: 260 g");
+    await expect(rowOf(page, SUGO.name)).toContainText("Da comprare: 200 g");
+    await page.goto("/shopping");
+    await expect(rowOf(page, SUGO.name)).toContainText("Servono 200 g");
+    await expect(page.getByRole("button", { name: `Comprato: ${GRANA.name}` })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: `Comprato: ${PASTA.name}` })).toHaveCount(0);
+
+    // Two weigh-ins typed with no network: yesterday 72 and today 72,2.
+    await typeWeights(page, [[-1, "72"], [0, "72,2"]]);
+    await expect(page.getByRole("region", { name: "Pesate precedenti" })).toContainText("72 kg");
+
+    // Back online: a reload keeps everything that was written while offline.
+    await context.setOffline(false);
+    await page.goto("/meals?view=day");
+    await expect(page.getByRole("button", { name: "Mangiato", exact: true })).toHaveCount(2);
+    await expect(cell("Energia", 1)).toContainText("490 kcal");
+    await page.goto(`/meals?view=day&date=${dayAt(-1)}`);
+    await expect(page.getByRole("button", { name: "Mangiato", exact: true })).toHaveCount(2);
+    await expect(cell("Energia", 1)).toContainText("510 kcal");
+    await page.goto("/checkin");
+    await expect(page.getByRole("region", { name: "Pesate precedenti" })).toContainText("72,2 kg");
   });
   void [SERVINGS, TYPED_BEFORE, rowOf, dayAt, shot, noSidewaysScroll, axeViolations, errors, strangers, warmUp, info];
 });
