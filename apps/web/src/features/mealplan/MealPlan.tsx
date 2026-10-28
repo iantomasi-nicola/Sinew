@@ -146,7 +146,19 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
 
   return (
     <>
-      <PageHeader title={t("mp.title")} subtitle={t("mp.lead")} />
+      <PageHeader
+        title={t("mp.title")}
+        subtitle={t("mp.lead")}
+        {...(limitsSet && place.sheet !== "targets"
+          ? {
+              action: (
+                <Link className={buttonClassName("text")} to={href({ sheet: "targets" })}>
+                  {t("mp.editLimits")}
+                </Link>
+              ),
+            }
+          : {})}
+      />
       <div className={styles["toolbar"]} role="toolbar" aria-label={t("mp.view")}>
         <SegmentedControl
           label={t("mp.view")}
@@ -179,11 +191,6 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           <Button variant="text" disabled={redoStep(history) === null} onClick={() => void redo()} aria-label={redoText} title={redoText}>
             {t("mp.redo")}
           </Button>
-          {limitsSet && place.sheet !== "targets" && (
-            <Link className={buttonClassName("text")} to={href({ sheet: "targets" })}>
-              {t("mp.editLimits")}
-            </Link>
-          )}
         </div>
       </div>
 

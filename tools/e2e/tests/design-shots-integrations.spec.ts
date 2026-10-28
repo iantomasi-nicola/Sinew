@@ -100,3 +100,27 @@ test("design screenshots of the integrated screens", async ({ page, context }, i
   }
   expect(ai.bodies.length).toBeGreaterThan(0);
 });
+
+test("design screenshots of the scan screen before and without the camera", async ({ page, context }, info) => {
+  test.skip(DIR === undefined, "set E2E_SHOTS to take the design screenshots");
+  await installFakeOff(context, true);
+  // The camera never answers: the frame is on screen with «opening the camera».
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => new Promise(() => undefined);
+  });
+  for (const palette of PALETTES) {
+    await page.goto("/foods/scan");
+    await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
+    await page.reload();
+    await look(page, "scan-starting", palette, info.project.name);
+  }
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
+  });
+  for (const palette of PALETTES) {
+    await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
+    await page.goto("/foods/scan");
+    await expect(page.getByText("Permesso per la fotocamera negato")).toBeVisible();
+    await look(page, "scan-denied", palette, info.project.name);
+  }
+});

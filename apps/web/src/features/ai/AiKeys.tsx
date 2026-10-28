@@ -125,7 +125,7 @@ function ProviderKey({ runtime, provider }: { readonly runtime: AppRuntime; read
   return (
     <Section title={t("keys.gemini")} description={t("keys.geminiHint")}>
       <div className={styles["stack"]}>
-        <a className={buttonClassName("text")} href={info.keyPage} target="_blank" rel="noreferrer noopener">
+        <a className={`${buttonClassName("text")} ${styles["link"]}`} href={info.keyPage} target="_blank" rel="noreferrer noopener">
           {t("keys.getKey")}
         </a>
         {unreadable && (
