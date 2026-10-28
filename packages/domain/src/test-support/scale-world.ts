@@ -65,8 +65,8 @@ function must<T, E>(result: Result<T, E>): T {
   return result.value;
 }
 
-/** xorshift32: only shifts and xors, so it needs no Math. */
-function stream(seed: number): () => number {
+/** xorshift32 (a number in [0, 1) per call): only shifts and xors, so it needs no Math. */
+export function stream(seed: number): () => number {
   let x = (seed >>> 0) || 1;
   return () => {
     x ^= x << 13;
@@ -79,7 +79,10 @@ function stream(seed: number): () => number {
 }
 
 const qty = (amount: number, unit: Unit): Quantity => must(createQuantity(amount, unit));
-const pad = (n: number, width: number): string => String(n).padStart(width, "0");
+
+/** Ids are UUID-shaped, so the same world can be stored as records; the first group names the kind. */
+const KIND = { food: "f0000001", recipe: "ec100001", plan: "a0000001", movement: "b0000001", log: "c0000001", weight: "d0000001" } as const;
+const idOf = (kind: keyof typeof KIND, n: number): string => `${KIND[kind]}-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 
 export function scaleWorld(overrides: Partial<ScaleOptions> = {}): ScaleWorld {
   const o: ScaleOptions = { ...SCALE_DEFAULTS, ...overrides };
@@ -98,7 +101,7 @@ export function scaleWorld(overrides: Partial<ScaleOptions> = {}): ScaleWorld {
   const foods = new Map<string, Food>();
   const prices = new Map<string, Price>();
   for (let i = 0; i < o.foods; i += 1) {
-    const id = `food-${pad(i, 5)}`;
+    const id = idOf("food", i);
     const kcal = 20 + below(600);
     const food = must(createFood({
       id,
@@ -118,7 +121,7 @@ export function scaleWorld(overrides: Partial<ScaleOptions> = {}): ScaleWorld {
 
   const recipes = new Map<string, Recipe>();
   for (let i = 0; i < o.recipes; i += 1) {
-    const id = `recipe-${pad(i, 4)}`;
+    const id = idOf("recipe", i);
     const base = below(foodIds.length);
     const ingredients = [0, 1, 2, 3].map((k) => ({ foodId: foodAt(base + k * 7), quantity: qty(50 + below(300), "g") }));
     recipes.set(id, must(createRecipe({ id, name: `Synthetic recipe ${i}`, servings: 1 + below(4), ingredients })));
@@ -135,7 +138,7 @@ export function scaleWorld(overrides: Partial<ScaleOptions> = {}): ScaleWorld {
   for (let d = 0; d < o.days; d += 1) {
     const day = addDays(START, d);
     for (let k = 0; k < o.planPerDay; k += 1) {
-      plan.push(must(createPlanItem({ id: `plan-${pad(d, 4)}-${k}`, day, slot: SLOTS[k % SLOTS.length] ?? "snack", ref: ref() })));
+      plan.push(must(createPlanItem({ id: idOf("plan", d * o.planPerDay + k), day, slot: SLOTS[k % SLOTS.length] ?? "snack", ref: ref() })));
     }
   }
 
@@ -145,7 +148,7 @@ export function scaleWorld(overrides: Partial<ScaleOptions> = {}): ScaleWorld {
     const planned = plan[d * o.planPerDay + below(o.planPerDay)];
     const linked = random() < 0.6 && planned !== undefined;
     log.push(Object.freeze({
-      id: `log-${pad(i, 5)}`,
+      id: idOf("log", i),
       day: addDays(START, d),
       slot: SLOTS[below(SLOTS.length)] ?? "snack",
       ref: ref(),
@@ -156,7 +159,7 @@ export function scaleWorld(overrides: Partial<ScaleOptions> = {}): ScaleWorld {
   const movements: StockMovement[] = [];
   const plain: string[] = [];
   for (let i = 0; i < o.movements; i += 1) {
-    const id = `mov-${pad(i, 6)}`;
+    const id = idOf("movement", i);
     const day = addDays(START, below(o.days));
     const roll = random();
     if (roll < 0.02 && plain.length > 0) {
@@ -176,7 +179,7 @@ export function scaleWorld(overrides: Partial<ScaleOptions> = {}): ScaleWorld {
 
   const weighIns: WeighIn[] = [];
   for (let i = 0; i < o.weighIns; i += 1) {
-    weighIns.push(must(createWeighIn({ id: `weight-${pad(i, 4)}`, day: addDays(START, i), weightKg: 70 + below(100) / 10, source: i % 3 === 0 ? "scale" : "manual" })));
+    weighIns.push(must(createWeighIn({ id: idOf("weight", i), day: addDays(START, i), weightKg: 70 + below(100) / 10, source: i % 3 === 0 ? "scale" : "manual" })));
   }
 
   return Object.freeze({
