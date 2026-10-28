@@ -50,6 +50,7 @@ export type PlanError =
   | "missing-ids"
   | "duplicate-id"
   | "same-day"
+  | "same-meal"
   | "same-week"
   | "not-monday";
 
@@ -449,6 +450,26 @@ export function swapSlots(
     if (!involved.includes(i)) return i;
     return Object.freeze({ ...i, slot: i.slot === slotA ? slotB : slotA });
   }));
+}
+
+/** One meal of the plan: a day and the label of the meal. */
+export type MealPlace = Readonly<{ day: IsoDate; slot: string }>;
+
+/**
+ * Swaps the contents of two meals, on the same day or on different days and with any two labels (dinner on Monday with lunch on
+ * Thursday). Items keep their ids; only their day and meal change. An empty meal is a valid side: its partner just moves.
+ * If any item of either meal is locked nothing moves.
+ */
+export function swapMeals(items: readonly PlanItem[], a: MealPlace, b: MealPlace): Result<readonly PlanItem[], PlanError> {
+  if (!isIsoDate(a.day) || !isIsoDate(b.day)) return err("invalid-day");
+  if (blank(a.slot) || blank(b.slot)) return err("invalid-slot");
+  const slotA = a.slot.trim();
+  const slotB = b.slot.trim();
+  if (a.day === b.day && slotA === slotB) return err("same-meal");
+  const inA = (i: PlanItem): boolean => i.day === a.day && i.slot === slotA;
+  const inB = (i: PlanItem): boolean => i.day === b.day && i.slot === slotB;
+  if (items.some((i) => (inA(i) || inB(i)) && i.locked === true)) return err("locked");
+  return ok(items.map((i) => (inA(i) ? Object.freeze({ ...i, day: b.day, slot: slotB }) : inB(i) ? Object.freeze({ ...i, day: a.day, slot: slotA }) : i)));
 }
 
 /** Removes the unlocked items of one day. */

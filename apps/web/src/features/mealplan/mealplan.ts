@@ -1,0 +1,268 @@
+import {
+  addDays,
+  createPlanItem,
+  createQuantity,
+  dayTotals,
+  err,
+  logDayTotals,
+  ok,
+  planItemNutrients,
+  targetDeltas,
+  type Food,
+  type IsoDate,
+  type MealLogEntry,
+  type NutrientKey,
+  type NutrientTotal,
+  type PlanError,
+  type PlanItem,
+  type PlanRef,
+  type Quantity,
+  type Recipe,
+  type Result,
+  type TargetDelta,
+  type TargetOptions,
+} from "@sinew/domain";
+import type { NutrientTargets, TargetKey } from "./targets";
+import { TARGET_KEYS } from "./targets";
+
+/*
+  The model of the Meal Plan screen. It is a PURE view: it reads the plan, the meal log, the foods and the recipes and works out,
+  for each day, what is planned, what was eaten and how far the plan is from the person's limits, by calling the functions of
+  `@sinew/domain`. It never writes and nothing it returns is stored. A row that cannot be calculated becomes a flag on its line
+  and is left out of the totals; every other row still counts.
+*/
+
+/** Below this share of known data a total gets no verdict («dato mancante»). An engineering choice, stated on screen. */
+export const MIN_COVERAGE = 0.8;
+/** How far above a maximum a day may go before it counts as over (5 %). A parameter, not a physiological coefficient. */
+export const TOLERANCE = 0.05;
+export const TARGET_OPTIONS: TargetOptions = { tolerance: TOLERANCE, minimumCoverage: MIN_COVERAGE };
+
+/** The meals offered when a day is empty. A plan may use other labels: they are listed after these. */
+export const DEFAULT_SLOTS = ["breakfast", "lunch", "dinner", "snack"] as const;
+
+export interface Data {
+  readonly foods: ReadonlyMap<string, Food>;
+  readonly recipes: ReadonlyMap<string, Recipe>;
+  readonly plan: readonly PlanItem[];
+  readonly log: readonly MealLogEntry[];
+}
+
+/** One amount of a nutrient: `partial` when some of what is planned has no datum, so the number is a lower bound. */
+export interface Figure {
+  readonly amount: number;
+  readonly partial: boolean;
+}
+export type Figures = Readonly<Record<TargetKey, Figure | null>>;
+
+const NONE: Figures = { kcal: null, protein: null, carbs: null, fat: null };
+
+/** `null` when nothing is planned (not zero), and a lower bound when the data is incomplete. */
+function figureOf(total: NutrientTotal, items: number): Figure | null {
+  if (items === 0) return null;
+  return { amount: total.total, partial: total.coverage < 1 };
+}
+
+export interface Line {
+  readonly item: PlanItem;
+  readonly name: string;
+  readonly ref: PlanRef;
+  /** Unknown is `null`, never 0. */
+  readonly kcal: number | null;
+  readonly protein: number | null;
+  readonly carbs: number | null;
+  readonly fat: number | null;
+  readonly eaten: boolean;
+  /** Why this line is not in the totals; `null` when it is. */
+  readonly problem: PlanError | null;
+}
+
+export interface SlotModel {
+  readonly slot: string;
+  readonly lines: readonly Line[];
+  readonly totals: Figures;
+}
+
+export interface DayModel {
+  readonly day: IsoDate;
+  readonly slots: readonly SlotModel[];
+  readonly items: number;
+  readonly planned: Figures;
+  /** What was eaten; `null` when nothing was logged that day (not a day of zero). */
+  readonly consumed: Figures | null;
+  /** How far the PLAN is from the limits; empty when nothing is planned or there are no limits. */
+  readonly deltas: Partial<Record<TargetKey, TargetDelta>>;
+  /** Lines that could not be calculated. */
+  readonly problems: readonly Line[];
+}
+
+function lineOf(item: PlanItem, data: Data, eaten: ReadonlySet<string>): Line {
+  const ref = item.ref;
+  const name = ref.kind === "food" ? (data.foods.get(ref.foodId)?.name ?? "") : (data.recipes.get(ref.recipeId)?.name ?? "");
+  const nutrients = planItemNutrients(item, data.foods, data.recipes);
+  if (!nutrients.ok) return { item, name, ref, kcal: null, protein: null, carbs: null, fat: null, eaten: eaten.has(item.id), problem: nutrients.error };
+  const n = nutrients.value;
+  return { item, name, ref, kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, eaten: eaten.has(item.id), problem: null };
+}
+
+function figuresOf(items: readonly PlanItem[], day: IsoDate, data: Data): Figures {
+  const totals = dayTotals(items, day, data.foods, data.recipes);
+  if (!totals.ok) return NONE;
+  const n = totals.value.nutrients;
+  return { kcal: figureOf(n.kcal, items.length), protein: figureOf(n.protein, items.length), carbs: figureOf(n.carbs, items.length), fat: figureOf(n.fat, items.length) };
+}
+
+/** The meals of a day in a fixed order: the usual ones first (shown even when empty), then any other label in the order found. */
+export function slotsOf(items: readonly PlanItem[]): readonly string[] {
+  const extra: string[] = [];
+  for (const item of items) if (!(DEFAULT_SLOTS as readonly string[]).includes(item.slot) && !extra.includes(item.slot)) extra.push(item.slot);
+  return [...DEFAULT_SLOTS, ...extra];
+}
+
+export function buildDay(day: IsoDate, data: Data, targets: NutrientTargets, extraSlots: readonly string[] = []): DayModel {
+  const eaten = new Set(data.log.flatMap((e) => (e.plannedItemId === undefined ? [] : [e.plannedItemId])));
+  const ofDay = data.plan.filter((i) => i.day === day);
+  const lines = ofDay.map((item) => lineOf(item, data, eaten));
+  const usable = ofDay.filter((item) => lines.find((l) => l.item === item)?.problem === null);
+  const names = [...slotsOf(data.plan.filter((i) => i.day === day)), ...extraSlots.filter((s) => !slotsOf(ofDay).includes(s))];
+  const slots: SlotModel[] = names.map((slot) => ({
+    slot,
+    lines: lines.filter((l) => l.item.slot === slot),
+    totals: figuresOf(usable.filter((i) => i.slot === slot), day, data),
+  }));
+  const planned = figuresOf(usable, day, data);
+  const logged = data.log.filter((e) => e.day === day);
+  let consumed: Figures | null = null;
+  if (logged.length > 0) {
+    const totals = logDayTotals(logged, day, data.foods, data.recipes);
+    if (totals.ok) {
+      const n = totals.value.nutrients;
+      consumed = { kcal: figureOf(n.kcal, logged.length), protein: figureOf(n.protein, logged.length), carbs: figureOf(n.carbs, logged.length), fat: figureOf(n.fat, logged.length) };
+    }
+  }
+  let deltas: Partial<Record<TargetKey, TargetDelta>> = {};
+  if (usable.length > 0 && Object.keys(targets).length > 0) {
+    const totals = dayTotals(usable, day, data.foods, data.recipes);
+    if (totals.ok) deltas = targetDeltas(totals.value.nutrients, targets, TARGET_OPTIONS) as Partial<Record<TargetKey, TargetDelta>>;
+  }
+  return { day, slots, items: ofDay.length, planned, consumed, deltas, problems: lines.filter((l) => l.problem !== null) };
+}
+
+export function buildWeek(start: IsoDate, data: Data, targets: NutrientTargets): readonly DayModel[] {
+  const monday = mondayOf(start);
+  // The same meals on every row of the week, so the columns line up.
+  const used = slotsOf(data.plan.filter((i) => i.day >= monday && i.day <= addDays(monday, 6)));
+  return Array.from({ length: 7 }, (_, i) => buildDay(addDays(monday, i), data, targets, used));
+}
+
+/**
+ * The Monday that starts the week of `day`. `mondayOf` of the domain is not exported from the package index (request in
+ * AGENT_HANDOFF), so the weekday is read from the calendar here; the test compares it with known dates.
+ */
+export function mondayOf(day: IsoDate): IsoDate {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  return addDays(day, -((weekday + 6) % 7));
+}
+
+/** A day's limits that were crossed or not reachable, in the order of `TARGET_KEYS`, for showing as numbers and words. */
+export function deltaList(model: DayModel): readonly { readonly key: TargetKey; readonly delta: TargetDelta }[] {
+  const out: { key: TargetKey; delta: TargetDelta }[] = [];
+  for (const key of TARGET_KEYS) {
+    const delta = model.deltas[key];
+    if (delta !== undefined) out.push({ key, delta });
+  }
+  return out;
+}
+
+export function isNutrientKey(key: NutrientKey): key is TargetKey {
+  return (TARGET_KEYS as readonly string[]).includes(key);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Editing: pure functions over the list of plan items, and the difference between two lists
+// ---------------------------------------------------------------------------------------------
+
+/** What the person did, as data: the screen words it («Annulla: sposta lun → dom») from this, in the chosen language. */
+export type Action =
+  | { readonly kind: "move-day"; readonly from: IsoDate; readonly to: IsoDate }
+  | { readonly kind: "swap-days"; readonly a: IsoDate; readonly b: IsoDate }
+  | { readonly kind: "swap-meals"; readonly a: { readonly day: IsoDate; readonly slot: string }; readonly b: { readonly day: IsoDate; readonly slot: string } }
+  | { readonly kind: "copy-day"; readonly from: IsoDate; readonly to: IsoDate }
+  | { readonly kind: "add"; readonly name: string }
+  | { readonly kind: "remove"; readonly name: string }
+  | { readonly kind: "quantity"; readonly name: string }
+  | { readonly kind: "move-item"; readonly name: string; readonly day: IsoDate; readonly slot: string };
+
+export function addItem(items: readonly PlanItem[], input: { readonly id: string; readonly day: IsoDate; readonly slot: string; readonly ref: PlanRef }): Result<readonly PlanItem[], PlanError> {
+  if (items.some((i) => i.id === input.id)) return err("duplicate-id");
+  const made = createPlanItem(input);
+  return made.ok ? ok([...items, made.value]) : made;
+}
+
+export function removeItem(items: readonly PlanItem[], id: string): Result<readonly PlanItem[], PlanError> {
+  const target = items.find((i) => i.id === id);
+  if (target === undefined) return err("unknown-item");
+  if (target.locked === true) return err("locked");
+  return ok(items.filter((i) => i !== target));
+}
+
+export function setRef(items: readonly PlanItem[], id: string, ref: PlanRef): Result<readonly PlanItem[], PlanError> {
+  const target = items.find((i) => i.id === id);
+  if (target === undefined) return err("unknown-item");
+  // `createPlanRef` is not exported by the domain index: the item factory applies the same checks to the reference.
+  const checked = createPlanItem({ id: target.id, day: target.day, slot: target.slot, ref });
+  if (!checked.ok) return checked;
+  return ok(items.map((i) => (i === target ? Object.freeze({ ...i, ref: checked.value.ref }) : i)));
+}
+
+function same(a: PlanItem, b: PlanItem): boolean {
+  return a.day === b.day && a.slot === b.slot && a.locked === b.locked && JSON.stringify(a.ref) === JSON.stringify(b.ref);
+}
+
+export interface Changes {
+  /** Items to write: new or changed. */
+  readonly put: readonly PlanItem[];
+  /** Ids to delete. */
+  readonly remove: readonly string[];
+}
+
+/** What it takes to turn `from` into `to`: only the items that differ, so an undo never touches what it did not change. */
+export function changesBetween(from: readonly PlanItem[], to: readonly PlanItem[]): Changes {
+  const before = new Map(from.map((i) => [i.id, i]));
+  const after = new Map(to.map((i) => [i.id, i]));
+  const put = to.filter((i) => {
+    const old = before.get(i.id);
+    return old === undefined || !same(old, i);
+  });
+  const remove = from.filter((i) => !after.has(i.id)).map((i) => i.id);
+  return { put, remove };
+}
+
+export function isEmpty(changes: Changes): boolean {
+  return changes.put.length === 0 && changes.remove.length === 0;
+}
+
+/**
+ * A first quantity for a food, so adding it takes one tap («aprirla meno»): what the person planned of it last, otherwise 100 of its
+ * own basis (g or ml). Only a suggestion: the field is editable.
+ */
+export function suggestedQuantity(food: Food, plan: readonly PlanItem[]): Quantity {
+  let last: PlanItem | null = null;
+  for (const item of plan) {
+    if (item.ref.kind === "food" && item.ref.foodId === food.id && (last === null || item.day >= last.day)) last = item;
+  }
+  if (last !== null && last.ref.kind === "food") return last.ref.quantity;
+  const made = createQuantity(100, food.basis);
+  if (!made.ok) throw new Error("100 g and 100 ml are valid quantities");
+  return made.value;
+}
+
+/** How often each food was planned or eaten: the search puts the usual ones first among equal matches. */
+export function habitsOf(plan: readonly PlanItem[], log: readonly MealLogEntry[]): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+  for (const entry of [...plan, ...log]) {
+    const ids = entry.ref.kind === "food" ? [entry.ref.foodId] : [];
+    for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return counts;
+}

@@ -1,0 +1,358 @@
+@layer components {
+  .note,
+  .muted {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+  .error {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-error);
+  }
+  .srOnly {
+    position: absolute;
+    inline-size: 0.0625rem;
+    block-size: 0.0625rem;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .unit {
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+
+  /* View, navigation and history: one row on a wide screen, wrapping on a phone. */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+    margin-block-end: var(--space-4);
+  }
+  .nav,
+  .history {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .history {
+    margin-inline-start: auto;
+  }
+  .range {
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface-variant);
+    padding-inline-start: var(--space-2);
+  }
+
+  .limits {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-block-end: var(--space-3);
+  }
+
+  /* Sheets: forms that open in the page, above the plan. */
+  .sheet {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-end: var(--space-5);
+  }
+  .sheetClose {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .form {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: 36rem;
+  }
+  .formTitle {
+    margin: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .caption {
+    flex-basis: 100%;
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface-variant);
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .selectRow {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface-variant);
+  }
+  .select {
+    min-block-size: var(--touch-target);
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+    font-size: var(--font-size-input);
+    outline: 0.0625rem solid var(--color-hairline);
+    outline-offset: -0.0625rem;
+  }
+  .more > summary {
+    min-block-size: var(--touch-target);
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface-variant);
+  }
+
+  /* The summary of a day: planned against eaten, in two columns of figures. */
+  .summary {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .summary th,
+  .summary td {
+    padding: var(--space-2) 0;
+    text-align: end;
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-regular);
+  }
+  .summary thead th {
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .summary tbody th {
+    text-align: start;
+    color: var(--color-on-surface-variant);
+  }
+
+  /* The distance from the limits: a mark, a name and a NUMBER with a sign, never colour alone. */
+  .deltas {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .delta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    font-size: var(--font-size-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant);
+  }
+  .delta[data-status="over"] .deltaValue,
+  .delta[data-status="over"] .mark {
+    color: var(--color-error);
+  }
+  .delta[data-status="under"] .deltaValue,
+  .delta[data-status="under"] .mark {
+    color: var(--color-tertiary);
+  }
+  .mark {
+    inline-size: var(--space-4);
+    text-align: center;
+  }
+  .deltaValue {
+    font-weight: var(--font-weight-strong);
+    color: var(--color-on-surface);
+  }
+  .deltaWord {
+    color: var(--color-on-surface-variant);
+  }
+
+  /* The week: a row per day on a desktop, a card per day on smaller screens. */
+  .week {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .weekDay {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container-low);
+  }
+  .weekDay[data-today] {
+    background: var(--color-surface-container);
+  }
+  .weekDay[data-drop] {
+    outline: 0.125rem dashed var(--color-primary);
+    outline-offset: -0.125rem;
+  }
+  .dayHead {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    cursor: grab;
+  }
+  .dayHeading {
+    margin: 0;
+    font: inherit;
+  }
+  .dayName {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-block-size: var(--touch-target);
+    color: var(--color-on-surface);
+    text-decoration: none;
+  }
+  .weekday {
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .dayNumber {
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-display);
+  }
+  .weekDay[data-today] .weekday,
+  .weekDay[data-today] .dayNumber {
+    color: var(--color-primary);
+  }
+  .dayKcal,
+  .dayMacros,
+  .dayEaten {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .dayKcal strong {
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
+  }
+  .dayMacros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--font-size-caption);
+  }
+  .dayEaten {
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+  .cells {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .cell {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+  }
+  .cell[data-drop] {
+    outline: 0.125rem dashed var(--color-primary);
+    outline-offset: -0.125rem;
+  }
+  .cellHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+  }
+  .cellTitle {
+    margin: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .cellKcal {
+    font-size: var(--font-size-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant);
+  }
+  .cellLines {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cellLine {
+    border-radius: var(--radius-s);
+    cursor: grab;
+  }
+  .cellLine[data-eaten] .lineName {
+    color: var(--color-on-surface-variant);
+    text-decoration: line-through;
+  }
+  .lineLink {
+    display: grid;
+    gap: 0;
+    min-block-size: var(--touch-target);
+    align-content: center;
+    color: var(--color-on-surface);
+    text-decoration: none;
+  }
+  .lineName {
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    overflow-wrap: anywhere;
+  }
+  .lineQty {
+    font-size: var(--font-size-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant);
+  }
+  .emptyAdd {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--touch-target);
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+    text-decoration: none;
+  }
+
+  @media (min-width: 64rem) {
+    .weekDay {
+      grid-template-columns: 12rem minmax(0, 1fr);
+      align-items: start;
+    }
+    .cells {
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .weekDay,
+    .cell {
+      transition: outline-color var(--motion-fast) var(--easing-standard);
+    }
+  }
+}

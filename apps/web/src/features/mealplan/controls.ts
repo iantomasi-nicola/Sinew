@@ -1,0 +1,27 @@
+import type { DataContext } from "@sinew/data";
+import type { IsoDate, PlanError, PlanItem, Result } from "@sinew/domain";
+import type { MealFormat } from "./format";
+import type { Action, Data, Line } from "./mealplan";
+import type { NutrientTargets } from "./targets";
+import type { Place } from "./url";
+
+/** Everything a view or a sheet of the Meal Plan needs, handed down once so no screen reads the store or the URL on its own. */
+export interface Controls {
+  readonly format: MealFormat;
+  readonly data: Data;
+  readonly targets: NutrientTargets;
+  readonly place: Place;
+  readonly today: IsoDate;
+  /** The link to a place (the current one with the changes given), always a real URL. */
+  readonly href: (change: Partial<Place>) => string;
+  /** Applies an edit to the plan, records one undoable step and says so. Resolves to whether it worked. */
+  readonly perform: (action: Action, edit: (items: readonly PlanItem[]) => Result<readonly PlanItem[], PlanError>, done: string) => Promise<boolean>;
+  readonly toggleEaten: (line: Line) => Promise<void>;
+  readonly newId: () => string;
+  /** Leaves the open sheet (a link target for «Chiudi»). */
+  readonly closeHref: string;
+  /** Says something short (an error, a confirmation) without an undo. */
+  /** The store, for the few writes that are not plan edits (the limits). */
+  readonly ctx: DataContext;
+  readonly say: (text: string, error?: boolean) => void;
+}
