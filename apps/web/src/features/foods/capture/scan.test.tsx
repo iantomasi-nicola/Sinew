@@ -172,12 +172,13 @@ describe("when the camera cannot be used", () => {
     off.state.products.set(CODE, offProduct());
     const user = userEvent.setup();
     await openScan([], { env, off });
-    await user.type(await screen.findByLabelText("Codice a barre"), "8001234567890");
+    await user.click(await screen.findByLabelText("Codice a barre"));
+    await user.paste("8001234567890");
     await user.click(screen.getByRole("button", { name: "Cerca" }));
     expect(await screen.findByText("L'ultima cifra non torna: controlla di aver scritto bene il codice.")).toBeTruthy();
     expect(off.calls).toEqual([]);
     await user.clear(screen.getByLabelText("Codice a barre"));
-    await user.type(screen.getByLabelText("Codice a barre"), "800 1234-567897");
+    await user.paste("800 1234-567897");
     await user.click(screen.getByRole("button", { name: "Cerca" }));
     expect(await screen.findByText("Pasta di semola")).toBeTruthy();
   });
