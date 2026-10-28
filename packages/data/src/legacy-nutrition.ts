@@ -50,7 +50,7 @@ const SOURCES: ReadonlyMap<string, FoodSource> = new Map([
   ["ai", "ai-estimate"],
 ]);
 
-const FOOD_FIELDS = new Set(["id", "name", "brand", "barcode", "unit", "per", "servings", "pack", "source", "est", "countable", "hidden"]);
+const FOOD_FIELDS = new Set(["id", "name", "brand", "barcode", "unit", "per", "servings", "pack", "source", "est", "countable", "hidden", "cat", "catUser", "stores"]);
 const RECIPE_FIELDS = new Set(["id", "name", "servings", "ingredients", "note", "time", "hidden"]);
 const ITEM_FIELDS = new Set(["id", "kind", "ref", "qty", "eaten", "snap"]);
 const DAY_FIELDS = new Set(["date", "meals", "lock"]);
@@ -164,6 +164,7 @@ export function importNutrition(
       const id = b.idFor("foods", candidate.path);
       const made = mapFood(id, candidate.raw, options, (m) => b.warn(candidate.path, m));
       b.unmappedFields("foods", candidate.raw, FOOD_FIELDS);
+      if (listOf(field(candidate.raw, "stores")).length > 0) b.discard(`${candidate.path}.stores`, "store where the food is bought: removed by decision (28/10)");
       const per = field(candidate.raw, "per");
       if (isObj(per)) b.unmappedFields("foods.per", per, new Set(NUTRIENTS.map(([k]) => k)));
       if (!made.ok) {

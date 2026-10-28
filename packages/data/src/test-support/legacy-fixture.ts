@@ -35,7 +35,7 @@ export function legacyBackup(): Record<string, unknown> {
     },
     foods: {
       "t-rice": food("t-rice", "Test rice", 350, 7, 78, 1, { pack: 1000, per: { kcal: 350, p: 7, c: 78, f: 1, fib: 1.4, sug: null, sat: 0.2, salt: 0, mg: 25 } }),
-      "t-chicken": food("t-chicken", "Test chicken", 110, 23, 0, 2, { cat: "meat", catUser: true }),
+      "t-chicken": food("t-chicken", "Test chicken", 110, 23, 0, 2, { cat: "meat", catUser: true, stores: ["st1"] }),
       "t-oil": food("t-oil", "Test oil", 884, 0, 0, 100, { unit: "ml", pack: 500, cat: "pantry" }),
       "t-yogurt": food("t-yogurt", "Test yogurt", 60, 10, 4, 0, { source: "ai", est: true }),
       "t-eggs": food("t-eggs", "Test eggs", 140, 12.5, 0.5, 9.7, { source: "builtin-edit", countable: true, servings: [{ l: "1 egg", g: 60 }] }),

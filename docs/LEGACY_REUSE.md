@@ -162,3 +162,5 @@ Fonti: `docs/review/AUDIT_2026-10-26.md` (A=sync, B=Fuel/Spesa/Foods, C=navigazi
 - «Già fatto» significa: esiste in `packages/*/src` con test; **non** che sia stato confrontato numero per numero col legacy.
 - Dove ho scritto «confermato corretto» mi appoggio ai documenti di audit di Engine o a ricalcoli che essi dichiarano; non li ho rieseguiti.
 - `supabase/functions/recipe-proxy` ed `engine-push`, `tests/m11c.test.js` per intero e `docs/NEAT.md`, `docs/BIA_PROPOSAL.md` non sono stati letti: ogni decisione che li riguarda va ripresa dopo la lettura.
+
+> **Decisione 28/10:** `food.stores` (negozi in cui si compra un alimento) è DISCARD: nessun campo in Food, scartato dall'import (SNW-293).

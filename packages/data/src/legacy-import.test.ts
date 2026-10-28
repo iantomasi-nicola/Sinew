@@ -236,7 +236,7 @@ describe("planLegacyImport: body, training and the rest", () => {
   });
 
   it("the functions the user removed are reported as discarded, not imported", () => {
-    expect(p.discarded.map((d) => d.path).sort()).toEqual(["logm/2026-10/2026-10-04.naps", "settings.feat.battery", "settings.player.pushCount", "settings.sleep", "shop/receipts"]);
+    expect(p.discarded.map((d) => d.path).sort()).toEqual(["foods/t-chicken.stores", "logm/2026-10/2026-10-04.naps", "settings.feat.battery", "settings.player.pushCount", "settings.sleep", "shop/receipts"]);
     const settings = p.quarantine.find((q) => q.path === "settings")?.payload as Record<string, unknown>;
     expect(settings["sleep"]).toBeUndefined();
     expect(settings["feat"]).toEqual({ journal: true });
