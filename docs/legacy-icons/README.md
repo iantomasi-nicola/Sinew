@@ -1,0 +1,8 @@
+# Icone: lo stile di Engine (scelta dell'utente, 28/10/2026)
+
+**Decisione dell'utente:** «le icone di Engine mi piacciono di più… o meglio, mi piace lo **stile** delle icone di Engine». Quindi Sinew adotta **lo stile** di Engine (griglia 960, tratto e forme in stile Material Symbols, riempimento `currentColor`, coerenza tra tutte le icone) e riusa direttamente le icone di Engine che servono; **le icone che mancano si disegnano nello stesso stile**, non si prendono da un'altra libreria. Un solo set (nessuna doppia libreria).
+
+- `engine-icons.json`: **63 icone**, nome → contenuto SVG interno (percorsi `<path>`), estratte da `ICONS` in `source/engine.html` del vecchio Engine (sola lettura). Tutte sulla griglia **`viewBox="0 -960 960 960"`** (stile Material Symbols); alcune sono disegni propri di Engine (es. `treat`, `story`, `recipe`). In Engine `recipe` è un alias di `book` e il suffisso `-f` indica la variante piena (se manca, si usa quella base).
+- **Come usarle (compito della principale, `packages/ui`):** ADAPT, non copia dell'HTML a stringhe: un componente `Icon` tipizzato (nome → percorsi) che renderizza `<svg viewBox="0 -960 960 960" aria-hidden="true">` con `fill: currentColor` dai token, dimensioni da token, un solo set. Eliminare il set precedente (nessuna doppia libreria, regola 8).
+- **Prima di adottarle:** verificare la licenza dei percorsi di origine Material Symbols (Apache 2.0, ok con attribuzione nel file delle licenze) e controllare le icone che mancano a Sinew (es. nuove schermate: scanner, spesa, planner, bilancia).
+- Backlog: SNW-291 (stile Engine; icone mancanti nello stesso stile). Il logo e l'icona dell'app (PWA) sono un altro tema (R5, `icons/` di Engine non sono il set UI).

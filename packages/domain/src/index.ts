@@ -39,3 +39,5 @@ export { findDuplicates, importOffProduct, normalizeBarcode, normalizeName, offT
 export type { BarcodeError, DuplicateCandidate, DuplicateMatch, DuplicateReason, ImportedFood, OffDerived, OffImport, OffMapError, OffNutrients, OffProduct } from "./offmap";
 export { buildIcuUpdate, createDailySteps, fromIntervals, icuDescriptionToWorkout, icuEventToRemote, icuKey, icuSport, icuTypeOf, workoutToIcuDescription } from "./intervalsicu";
 export type { DailySteps, DailyStepsError, IcuActivity, IcuActivityImport, IcuEvent, IcuEventBody, IcuImport, IcuImportOptions, IcuItemKind, IcuPayload, IcuSport, IcuUntranslated, IcuUntranslatedReason, IcuUpdate, IcuUpdateError, IcuUpdateErrorCode, IcuWellness, IcuWorkoutConversion, ScriptGap } from "./intervalsicu";
+export { aes128Block, bytesFromHex, ccmDecrypt, ccmEncrypt, decodeBodyObject, hexFromBytes, parseBindKey, parseMac, parseS400Frame, readingToMeasurementInput } from "./s400";
+export type { S400Context, S400Error, S400Frame, S400Object, S400Reading, S400Secrets } from "./s400";
