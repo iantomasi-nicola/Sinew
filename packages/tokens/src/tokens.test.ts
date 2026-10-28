@@ -36,6 +36,25 @@ const PAIRS: readonly (readonly [ColorRole, ColorRole, number])[] = [
   ["inverseOnSurface", "inverseSurface", 4.5],
   ["outline", "surface", 3],
   ["outline", "surfaceContainerHigh", 3],
+  // The page sits on the lowest surface and content panels on the low one: text must read on both.
+  ["onSurfaceVariant", "surfaceContainerLowest", 4.5],
+  ["onSurfaceVariant", "surfaceContainerLow", 4.5],
+  ["onSurfaceVariant", "surfaceContainerHighest", 4.5],
+  ["primary", "surfaceContainerLow", 4.5],
+];
+
+/** Mixes two colours in sRGB like `color-mix(in srgb, a p%, b)`. */
+function mix(a: string, b: string, share: number): string {
+  const channel = (hex: string, i: number): number => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const out = [0, 1, 2].map((i) => Math.round(channel(a, i) * share + channel(b, i) * (1 - share)));
+  return `#${out.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Glass is translucent: what shows through goes from the darkest to the lightest surface, so text is checked on both. */
+const GLASS: readonly (readonly [string, ColorRole, number])[] = [
+  ["bar", "surfaceContainerHigh", 0.72],
+  ["header", "surfaceContainerLowest", 0.78],
+  ["sheet", "surfaceContainer", 0.86],
 ];
 
 describe.each(PALETTE_IDS)("colour tokens: %s", (id) => {
@@ -44,6 +63,15 @@ describe.each(PALETTE_IDS)("colour tokens: %s", (id) => {
 
   it.each(PAIRS)("%s on %s reaches %s:1", (fg, bg, min) => {
     expect(contrast(palette[fg], palette[bg])).toBeGreaterThanOrEqual(min);
+  });
+
+  it.each(GLASS)("text reads on the %s glass whatever scrolls under it", (_name, base, share) => {
+    for (const behind of ["surfaceContainerLowest", "surfaceContainerHighest"] as const) {
+      const glass = mix(palette[base], palette[behind], share);
+      expect(contrast(palette.onSurface, glass), `onSurface over ${behind}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(palette.onSurfaceVariant, glass), `onSurfaceVariant over ${behind}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(palette.primary, glass), `primary over ${behind}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it("surfaces get lighter in the documented order", () => {
@@ -84,6 +112,12 @@ describe("generated css", () => {
 
   it("collapses motion durations under reduced motion", () => {
     expect(buildCss()).toMatch(/prefers-reduced-motion: reduce[\s\S]*--motion-base: 0ms/);
+  });
+
+  it("turns glass opaque where blur is missing and under reduced transparency", () => {
+    const css = buildCss();
+    expect(css).toMatch(/@supports not \(\(backdrop-filter: blur\(1px\)\)[\s\S]*--glass-filter: none;/);
+    expect(css).toMatch(/prefers-reduced-transparency: reduce[\s\S]*--color-glass-bar: var\(--color-surface-container-high\);[\s\S]*--glass-filter: none;/);
   });
 
   it("emits only custom properties inside the tokens layer", () => {
