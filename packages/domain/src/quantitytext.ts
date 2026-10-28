@@ -29,6 +29,7 @@ export type QuantityTextContext = Readonly<{
 /** Longest text looked at; anything longer is not a quantity. */
 export const MAX_QUANTITY_TEXT = 100;
 
+
 const fail = (code: QuantityTextErrorCode, message: string): Result<never, QuantityTextError> => err({ code, message });
 
 /** A text unit resolves to a domain unit and a factor (`cl` and `dl` are exact metric multiples of `ml`). */
@@ -159,10 +160,15 @@ export function parseQuantityText(text: string, context: QuantityTextContext = {
 
 const LABELS: Readonly<Record<Unit, string>> = { g: "g", kg: "kg", ml: "ml", l: "l", piece: "pz", pack: "conf" };
 
-/** The text that `parseQuantityText` reads back to the same quantity. Amounts written with an exponent are refused. */
+/**
+ * The text that `parseQuantityText` reads back to the same quantity. Amounts written with an exponent are refused.
+ * Exactly three decimals after a non-zero whole part («1,125») would read as a thousands separator, so they get a
+ * fourth, zero decimal («1,1250 kg», audit B2): same unit, same amount, no ambiguity.
+ */
 export function formatQuantityText(quantity: Quantity, separator: "," | "." = ","): Result<string, "unrepresentable"> {
-  const digits = String(quantity.amount);
-  if (!/^\d+(\.\d+)?$/.test(digits)) return err("unrepresentable");
+  const plain = String(quantity.amount);
+  if (!/^\d+(\.\d+)?$/.test(plain)) return err("unrepresentable");
+  const digits = /^[1-9]\d*\.\d{3}$/.test(plain) ? `${plain}0` : plain;
   return ok(`${separator === "," ? digits.replace(".", ",") : digits} ${LABELS[quantity.unit]}`);
 }
 
