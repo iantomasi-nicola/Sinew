@@ -11,7 +11,7 @@ function value<T, E>(r: Result<T, E>): T {
   if (!r.ok) throw new Error(`unexpected error: ${String(r.error)}`);
   return r.value;
 }
-const fresh = <T>(initial: T, limit?: number): History<T> => value(createHistory<T>(initial, limit));
+const fresh = <T, L = string>(initial: T, limit?: number): History<T, L> => value(createHistory<T, L>(initial, limit));
 const day = (s: string): IsoDate => {
   if (!isIsoDate(s)) throw new Error(s);
   return s;
