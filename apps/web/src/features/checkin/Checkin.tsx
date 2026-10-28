@@ -332,7 +332,7 @@ function HistoryList({
             {replaced.has(w.id) && <p className={styles["meta"]}>{t("checkin.replaced")}</p>}
             {w.note !== undefined && <p className={styles["meta"]}>{w.note}</p>}
             {own && (
-              <div className={styles["actions"]}>
+              <div className={styles["rowActions"]}>
                 <Button variant="text" busy={busy} onClick={() => onCorrect(row)}>
                   {t("checkin.correct")}
                 </Button>

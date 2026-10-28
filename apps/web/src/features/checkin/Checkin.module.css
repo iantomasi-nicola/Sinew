@@ -44,7 +44,10 @@
   }
   .item {
     display: grid;
-    gap: var(--space-1);
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    align-items: center;
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-s);
     background: var(--color-surface-container);
@@ -58,7 +61,17 @@
   }
   .day {
     color: var(--color-on-surface-variant);
-    min-width: 7rem;
+    min-width: 6rem;
+  }
+  /* Correct and delete sit beside the reading, stacked, instead of adding a row to every item. */
+  .rowActions {
+    display: grid;
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    justify-items: stretch;
+  }
+  .item > :not(.rowActions) {
+    grid-column: 1;
   }
   .weight {
     font-size: var(--font-size-title);
