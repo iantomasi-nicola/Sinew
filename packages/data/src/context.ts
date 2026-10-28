@@ -28,9 +28,18 @@ export interface DataContext {
  */
 export const MAX_FUTURE_STAMP_MS = 24 * 60 * 60 * 1000;
 
-/** Schema validation plus the clock-poisoning guard: the single gate for records from outside. */
+/**
+ * Schema validation plus the clock-poisoning guard: the single gate for records from outside. It never throws:
+ * an exception raised while checking (a collection schema that throws, a limit missed) is an invalid record
+ * like any other, so the caller quarantines the row and goes on with the others.
+ */
 export function checkRecord(ctx: DataContext, input: unknown): Result<StoredRecord, string> {
-  const checked = validateRecord(input, ctx.schemas);
+  let checked: Result<StoredRecord, string>;
+  try {
+    checked = validateRecord(input, ctx.schemas);
+  } catch (cause) {
+    return err(`validation failed: ${cause instanceof Error ? cause.message : String(cause)}`);
+  }
   if (!checked.ok) return checked;
   if (hlcWall(checked.value.hlc) > ctx.now() + MAX_FUTURE_STAMP_MS) return err("hlc: stamp is more than 24 hours in the future");
   return checked;

@@ -10,7 +10,7 @@ export type { IngestError, IngestSummary, RecoverError } from "./ingest";
 export { canonicalJson } from "./json";
 export type { Json } from "./json";
 export { createMemoryStore } from "./memory-store";
-export { RecordSchema, validateRecord } from "./record";
+export { MAX_RECORD_DATA_DEPTH, MAX_RECORD_DATA_LENGTH, RecordSchema, validateRecord } from "./record";
 export type { CollectionSchemas, RecordKey, StoredRecord } from "./record";
 export { exportSecrets, importSecrets, PBKDF2_ITERATIONS, SECRETS_FORMAT, SECRETS_VERSION } from "./secrets";
 export type { SecretsExportError, SecretsImportError } from "./secrets";
