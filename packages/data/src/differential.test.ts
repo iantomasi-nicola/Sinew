@@ -13,6 +13,8 @@
 import {
   addDays,
   buildShoppingList,
+  costOf,
+  createQuantity,
   dayTotals,
   fulfilledByLog,
   importOffProduct,
@@ -30,6 +32,7 @@ import {
 } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { foodFromData, movementFromData, planItemFromData, recipeFromData } from "./domain-records";
+import { foodPriceFromData } from "./price-records";
 import { planLegacyImport, type LegacyImportPlan } from "./legacy-import";
 import { parseOffProduct } from "./off-records";
 import { mealLogFromData } from "./training-records";
@@ -266,20 +269,40 @@ describe("legacy import as a bridge: the old state, read back through Sinew, giv
   });
 });
 
-describe("legacy import: what the old Engine knew and the importer does not carry yet", () => {
-  it("D-22 documented difference (backlog SNW-318): the old prices are set aside in quarantine, so the cost of an imported plan is unknown until they are imported", () => {
-    // Engine, executed: with rice EUR 2/kg and chicken EUR 6/500 g the lunch costs EUR 2.60 (domain half, S-12).
-    // The importer reports each price in quarantine ("Sinew has no price collection yet") and writes no food_prices record, although the
-    // `food_prices` bridge exists now (price-records.ts): the reason is stale and the prices could be carried over.
-    // When SNW-318 is done, rewrite this test: the imported lunch must cost 260 cents.
+describe("legacy import: the prices of the old Engine", () => {
+  const withPrices = (prices: Record<string, unknown>): Imported => {
     const raw = legacyState({ chickenInBowl: 300, ricePantry: 600, eatenToday: false });
     const shop = raw["shop"] as Record<string, unknown>;
-    const withPrices = { ...raw, shop: { ...shop, prices: { "t-rice": { eur: 2, g: 1000 }, "t-chicken": { eur: 6, g: 500 } } } };
-    const imported = importState(withPrices);
-    expect(imported.plan.records.map((r) => r.collection)).not.toContain("food_prices");
-    const priceRows = imported.plan.quarantine.filter((q) => q.path.startsWith("shop/prices/"));
-    expect(priceRows.map((q) => q.path)).toEqual(["shop/prices/t-rice", "shop/prices/t-chicken"]);
-    expect(priceRows[0]?.reason).toContain("no price collection yet");
+    return importState({ ...raw, shop: { ...shop, prices } });
+  };
+
+  it("S-39 equal: the imported prices give the cost the old Engine printed for the lunch (rice 100 g + chicken 200 g = EUR 2.60)", () => {
+    // Engine, executed: rice EUR 2 / 1000 g, chicken EUR 6 / 500 g -> mealCost(lunch) = EUR 2.60 (domain half, S-12)
+    const imported = withPrices({ "t-rice": { eur: 2, g: 1000, at: "2026-10-20" }, "t-chicken": { eur: 6, g: 500, at: "2026-10-20" } });
+    expect(imported.plan.quarantine.map((q) => q.path)).toEqual(["settings"]);
+    const prices = imported.plan.records.filter((r) => r.collection === "food_prices").map((r) => value(foodPriceFromData(r.data)));
+    expect(prices).toHaveLength(2);
+    const unit = (legacy: string) => prices.find((p) => p.foodId === imported.foodId(legacy))?.price;
+    const rice = unit("t-rice");
+    const chicken = unit("t-chicken");
+    if (rice === undefined || chicken === undefined) throw new Error("price not imported");
+    expect(rice.confirmed).toBe(true);
+    const lunch = value(costOf(rice, value(createQuantity(100, "g")))).money.minor + value(costOf(chicken, value(createQuantity(200, "g")))).money.minor;
+    expect(lunch).toBe(260);
+    expect(100 * 0.002 + 200 * 0.012).toBeCloseTo(2.6, 12);
+  });
+
+  it("D-22 documented difference: a price without a day, the history and the per-store prices are not imported (legacy used all three)", () => {
+    // Engine, executed: eurPerG works on `{ eur, g }` alone (the l214 fixture has no day) and takes the median of the last 5 purchases in `hist`.
+    // The importer keeps one price per food and needs its day: a price without `at` is quarantined, a `hist` and the store prices `st` are warned about.
+    const imported = withPrices({
+      "t-rice": { eur: 2, g: 1000 },
+      "t-chicken": { eur: 6, g: 500, at: "2026-10-20", hist: [{ eur: 1, g: 500 }, { eur: 6, g: 500 }], st: { s1: { eur: 5, g: 500 } } },
+    });
+    expect(imported.plan.quarantine.find((q) => q.path === "shop/prices/t-rice")?.reason).toBe("price: no valid day");
+    expect(imported.plan.records.filter((r) => r.collection === "food_prices")).toHaveLength(1);
+    const messages = imported.plan.warnings.filter((w) => w.path === "shop/prices/t-chicken").map((w) => w.message);
+    expect(messages).toEqual(expect.arrayContaining([expect.stringContaining("per-store prices"), expect.stringContaining("price history")]));
   });
 });
 

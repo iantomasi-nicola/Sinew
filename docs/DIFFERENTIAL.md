@@ -6,7 +6,7 @@ Stessi dati sintetici, due motori: il vecchio Engine (sola lettura) e il dominio
 
 - **Legacy eseguito, non letto.** `tools/differential/legacy-oracle.mjs` costruisce Engine (commit `3c5ffde`) in una cartella temporanea, lo apre in Chromium con la rete bloccata sulla sua fixture sintetica (`tests/fixtures/synthetic.js`: riso, pollo, olio, una ricetta, piano di 7 giorni) e chiama le sue funzioni (`recipeTotals`, `dayTotals`, `dayNut`, `weekNut`, `shoppingRows`, `shoppingCovered`, `stockOn`, `mealCost`, `recipeCost`, `fdPriceViews`, `offToFood`, `foodDupes`, `pantryAdjust`…). Nulla viene scritto in `/home/user/engine`; nessun dato reale, nessuna chiave, Supabase mai toccato. Due esecuzioni consecutive danno JSON identico (28/10/2026). Uso: `ENGINE_DIR=<checkout di Engine> node tools/differential/legacy-oracle.mjs`.
 - **Sinew eseguito.** I valori legacy stampati sono le costanti `LEGACY` nei test (con il commento «Engine, executed»). Ogni numero Sinew ha anche una **seconda strada a mano** nello stesso test (somma grammi×valore/100, prezzo/grammo, pacchi×confezione−fabbisogno…).
-- File: `packages/domain/src/differential.test.ts` (45 test: S-01…S-31 uguali, D-01…D-14 differenze) e `packages/data/src/differential.test.ts` (15 test: OFF S-32…S-34, D-15…D-21; importatore come ponte S-35…S-38, D-22).
+- File: `packages/domain/src/differential.test.ts` (45 test: S-01…S-31 uguali, D-01…D-14 differenze) e `packages/data/src/differential.test.ts` (16 test: OFF S-32…S-34, D-15…D-21; importatore come ponte S-35…S-38; prezzi importati S-39, D-22).
 - Verifica del legacy prima del confronto: dove Engine ha un difetto noto (`LEGACY_REUSE.md` §3, `docs/review/AUDIT_2026-10-26.md`, `docs/NUTRITION_AUDIT.md`) il caso è una differenza `D-xx`, non una specifica.
 
 ## Risultati
@@ -55,6 +55,7 @@ Stato di verifica: **E+S** = legacy eseguito e Sinew eseguito, con seconda strad
 | S-36 | Ponte | totali giorno e settimana dopo l'import | 1470 / 90 / 234 / 19 ×7 | E+S |
 | S-37 | Ponte | lista della spesa dopo l'import (600 g di riso in casa) | riso [2100,600,1500], pollo [2100,0,2100], olio [70,0,70] | E+S |
 | S-38 | Ponte | stato dopo ricetta modificata e oggi mangiato | riso [1800,300,1500], pollo 2400, olio 60, 1580 kcal mangiate | E+S |
+| S-39 | Ponte | prezzi importati (con giorno `at`) | pranzo riso 100 g + pollo 200 g = 2,60 € = 260 c | E+S, mano |
 
 ### Differenze documentate (non forzate)
 
@@ -81,11 +82,11 @@ Stato di verifica: **E+S** = legacy eseguito e Sinew eseguito, con seconda strad
 | D-19 | OFF | sale −3; 1000 kcal/100 g | sale 0 (zero «noto»); 1000 kcal accettate | sale `null` con `discarded: [salt]`; `invalid-nutrient` | plausibilità e Zod (`food.ts`, regola 1; LEGACY_REUSE §3 «nessuna plausibilità») | E+S, difetto legacy |
 | D-20 | OFF | «12,5» e «abc» dal filo | zuccheri `null` (virgola persa), fibre `null` | zuccheri 12,5; fibre `null` | `looseNumber` legge la virgola decimale | E+S |
 | D-21 | OFF | codice a barre con cifra di controllo errata | accettato come id | `invalid-barcode` | GS1 (`normalizeBarcode`) | E+S |
-| D-22 | Import | prezzi del vecchio Engine | usati dal calcolo costi | messi in quarantena («Sinew has no price collection yet»), nessun `food_prices` | motivo ormai obsoleto: il ponte `food_prices` esiste; backlog SNW-318 | E+S |
+| D-22 | Import | prezzo senza giorno, storico `hist`, prezzi per negozio `st` | `eurPerG` usa `{eur, g}` da solo e la mediana degli ultimi 5 acquisti | prezzo senza `at` in quarantena («price: no valid day»); storico e prezzi per negozio solo come avvisi; un prezzo per alimento | Sinew tiene il prezzo corrente con il suo giorno (`price-records.ts`); vedi D-07 | E+S |
 
 ## Difetti e dubbi su Sinew (non di Engine)
 
-1. **SNW-318, importatore R12 (`packages/data/src/legacy-*.ts`, prenotato da `r12-legacy-import`)**: `shop.prices` finisce in quarantena col motivo «no price collection yet», ma `food_prices`/`FoodPrice` esistono (`price-records.ts`). Riproduzione: `D-22` in `packages/data/src/differential.test.ts`. Non corretto qui (file di un'altra prenotazione); da fare: importare i prezzi come `Price` `observed`, `asOf` = giorno dell'export.
+1. **SNW-318, importatore R12 — CORRETTO dal coordinatore** (commit «the legacy importer now imports food prices and shopping extras»): trovato da questi test (i prezzi di `shop.prices` finivano in quarantena col motivo obsoleto «no price collection yet» mentre il ponte `food_prices` esisteva). Dopo il rebase, S-39 conferma che il costo del pranzo importato torna a 2,60 €; resta D-22 (prezzo senza giorno, storico, prezzi per negozio).
 2. **D-04 (dubbio di progetto)**: nel totale del piano una ricetta con un ingrediente senza fibre/sale rende **tutta** la voce `null` e porta la copertura del giorno a 0, mentre la stessa ricetta fuori dal piano (`recipeNutrients`) dà il limite inferiore con copertura. Due comportamenti per la stessa grandezza: va deciso da chi possiede `mealplan.ts` (a favore del limite inferiore con copertura, come in S-11).
 3. **D-13/D-14 (dubbio)**: `findDuplicates` non avvisa se si digita «riso test» senza marca e in dispensa c'è «Test rice» di una marca, né confronta la confezione. Scelta contro i falsi positivi, ma l'avviso manuale può perdersi: da valutare con la UI dei duplicati.
 4. **D-09 e import**: la scorta iniziale importata è un `correction-add` nel giorno dell'export; i pasti registrati prima di quel giorno non la riducono (restano «non contabilizzati»). È il comportamento giusto per un registro, ma va detto nel rapporto di import.
