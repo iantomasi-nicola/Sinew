@@ -4,5 +4,5 @@ branch: agent/fix-night (SOLO LOCALE, non pushato)
 paths: packages/domain, packages/data
 status: in-progress
 updated: 2026-10-28
-progress: 45%
+progress: 55%
 notes: test-first, un commit per difetto. Fuori perimetro (per la principale): M3, B3, B5, A1 lato server (supabase/), A1 in packages/sync (pullAll/emit).
