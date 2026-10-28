@@ -1,9 +1,9 @@
 import { Button } from "@sinew/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { AppRuntime } from "../../../data/types";
 import { useCatalog } from "../../../i18n/catalog";
-import { readFlash, restoreRecords } from "../lib/flash";
+import { readFlash, restoreRecords, type Flash } from "../lib/flash";
 import styles from "../Foods.module.css";
 import { FOODS_MESSAGES } from "../messages";
 
@@ -13,10 +13,19 @@ export function FlashBar({ runtime }: { readonly runtime: AppRuntime }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [failed, setFailed] = useState(false);
-  const flash = readFlash(location.state);
+  const fromState = readFlash(location.state);
+  // «Saved» is told once: it is kept here and taken off the history entry, so a reload does not tell it again. «Deleted» stays in the entry, because its undo must survive a reload.
+  const [saved, setSaved] = useState<Flash | null>(fromState?.kind === "saved" ? fromState : null);
+  const clear = (): void => void navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  useEffect(() => {
+    if (fromState?.kind !== "saved") return;
+    setSaved(fromState);
+    clear();
+    // Only a new «saved» in the navigation state matters.
+  }, [fromState?.kind === "saved" ? fromState.name : null]);
+  const flash = fromState?.kind === "deleted" ? fromState : saved;
   if (flash === null) return null;
 
-  const clear = (): void => void navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   async function undo(): Promise<void> {
     if (flash?.kind !== "deleted") return;
     if (await restoreRecords(runtime, flash.restore)) clear();
@@ -34,7 +43,7 @@ export function FlashBar({ runtime }: { readonly runtime: AppRuntime }) {
           {t("flash.undo")}
         </Button>
       )}
-      <Button variant="text" onClick={clear}>
+      <Button variant="text" onClick={() => (flash.kind === "saved" ? setSaved(null) : clear())}>
         {t("flash.dismiss")}
       </Button>
     </p>

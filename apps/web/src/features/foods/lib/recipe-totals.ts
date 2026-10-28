@@ -1,4 +1,4 @@
-import { amountInBasis, recipeCost, recipeNutrients, type Food, type NutrientKey, type Price, type Recipe, type RecipeCost, type RecipeNutrients } from "@sinew/domain";
+import { NUTRIENT_KEYS, amountInBasis, recipeCost, recipeNutrients, type Food, type NutrientKey, type Price, type Recipe, type RecipeCost, type RecipeNutrients } from "@sinew/domain";
 
 /** The four values every food should state; when one is missing from an ingredient, the totals say so. */
 export const MAIN_NUTRIENTS = ["kcal", "protein", "carbs", "fat"] as const satisfies readonly NutrientKey[];
@@ -17,6 +17,8 @@ export type RecipeSummary =
       readonly kind: "ready";
       readonly nutrients: RecipeNutrients;
       readonly missing: readonly MissingData[];
+      /** Nutrients some ingredient does not state: their total is a lower bound, whatever the coverage says. */
+      readonly incomplete: ReadonlySet<NutrientKey>;
       /** `null` when the cost could not be worked out (for example prices in two currencies). */
       readonly cost: RecipeCost | null;
     };
@@ -32,12 +34,14 @@ export function summarizeRecipe(recipe: Recipe | null, foods: ReadonlyMap<string
   const nutrients = recipeNutrients(recipe, foods);
   if (!nutrients.ok) return { kind: "blocked", foodIds: [] };
   const missing: MissingData[] = [];
+  const incomplete = new Set<NutrientKey>();
   for (const ingredient of recipe.ingredients) {
     const food = foods.get(ingredient.foodId);
     if (food === undefined) continue;
+    for (const key of NUTRIENT_KEYS) if (food.per100[key] === null) incomplete.add(key);
     const keys = MAIN_NUTRIENTS.filter((key) => food.per100[key] === null);
     if (keys.length > 0) missing.push({ foodId: food.id, name: food.name, keys });
   }
   const cost = recipeCost(recipe, foods, prices);
-  return { kind: "ready", nutrients: nutrients.value, missing, cost: cost.ok ? cost.value : null };
+  return { kind: "ready", nutrients: nutrients.value, missing, incomplete, cost: cost.ok ? cost.value : null };
 }

@@ -11,10 +11,13 @@ const unitOf = (key: NutrientKey): string => (key === "kcal" ? "kcal" : "g");
 /** A total with what stands behind it: nothing known is «not available», a part known is a lower bound with its coverage. */
 function useShown(locale: string) {
   const t = useCatalog(FOODS_MESSAGES);
-  return (total: NutrientTotal, key: NutrientKey): { readonly value: string; readonly note: string | null } => {
+  return (total: NutrientTotal, key: NutrientKey, incomplete: ReadonlySet<NutrientKey>): { readonly value: string; readonly note: string | null } => {
     if (total.coverage <= 0) return { value: t("totals.unavailable"), note: t("totals.noData") };
-    const value = `${total.coverage < 1 ? "≥ " : ""}${formatAmount(total.total, locale, key === "kcal" ? 0 : 1)} ${unitOf(key)}`;
-    return { value, note: total.coverage < 1 ? t("totals.coverage").replace("{pct}", String(Math.floor(total.coverage * 100))) : null };
+    // The domain measures coverage by energy, so an ingredient with no energy value is invisible in the energy total: the foods say it.
+    const partial = total.coverage < 1 || incomplete.has(key);
+    const value = `${partial ? "≥ " : ""}${formatAmount(total.total, locale, key === "kcal" ? 0 : 1)} ${unitOf(key)}`;
+    const note = total.coverage < 1 ? t("totals.coverage").replace("{pct}", String(Math.floor(total.coverage * 100))) : partial ? t("totals.incomplete") : null;
+    return { value, note };
   };
 }
 
@@ -33,16 +36,16 @@ export function RecipeTotals({ summary, servings, foods, locale }: { readonly su
     );
   }
 
-  const { nutrients, missing, cost } = summary;
+  const { nutrients, missing, incomplete, cost } = summary;
   return (
     <div className={styles["stack"]}>
       <h3 className={styles["sectionTitle"]}>{t("totals.perServing")}</h3>
       <dl className={styles["totals"]}>
         {MAIN_NUTRIENTS.map((key) => {
-          const item = shown(nutrients.perServing[key], key);
+          const item = shown(nutrients.perServing[key], key, incomplete);
           return (
             <div key={key} className={styles["total"]}>
-              <dt>{t(`nutrient.${key}`)}</dt>
+              <dt>{t(`short.${key}`)}</dt>
               <dd>
                 {item.value}
                 {item.note !== null && <small>{item.note}</small>}
@@ -53,17 +56,17 @@ export function RecipeTotals({ summary, servings, foods, locale }: { readonly su
       </dl>
       {missing.length > 0 && (
         <p className={`${styles["notice"]} ${styles["warning"]}`} role="status">
-          <span className={styles["noticeText"]}>{t("totals.missing").replace("{list}", missing.map((m) => `${m.name} (${m.keys.map((k) => t(`nutrient.${k}`)).join(", ")})`).join("; "))}</span>
+          <span className={styles["noticeText"]}>{t("totals.missing").replace("{list}", missing.map((m) => `${m.name} (${m.keys.map((k) => t(`short.${k}`)).join(", ")})`).join("; "))}</span>
         </p>
       )}
       <p className={styles["lead"]}>{cost === null ? t("cost.unavailable") : <CostLine cost={cost} servings={servings} foods={foods} locale={locale} />}</p>
       <Disclosure title={t("totals.whole")}>
         <dl className={styles["facts"]}>
           {NUTRIENT_KEYS.map((key) => {
-            const item = shown(nutrients.total[key], key);
+            const item = shown(nutrients.total[key], key, incomplete);
             return (
               <div key={key} className={styles["pair"]}>
-                <dt>{t(`nutrient.${key}`)}</dt>
+                <dt>{t(`short.${key}`)}</dt>
                 <dd>{item.note === null ? item.value : `${item.value} (${item.note})`}</dd>
               </div>
             );

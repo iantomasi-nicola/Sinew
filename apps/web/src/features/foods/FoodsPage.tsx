@@ -163,7 +163,7 @@ function FoodRow({ food, locale }: { readonly food: Food; readonly locale: strin
       </span>
       <span className={styles["itemMeta"]}>{nutritionLine(food.per100, locale, "?")}</span>
       <span className={styles["itemSide"]}>
-        {food.confirmed ? t(`basis.${food.basis}`) : <span className={styles["tag"]}>{t("foods.unverified")}</span>}
+        {food.confirmed ? (food.basis === "ml" ? t("basis.ml") : null) : <span className={styles["tag"]}>{t("foods.unverified")}</span>}
       </span>
     </Link>
   );

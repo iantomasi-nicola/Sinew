@@ -126,7 +126,7 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipe
   }
 
   const missingNow = missingNutrients(form);
-  const listOf = (keys: readonly NutrientKey[]): string => keys.map((k) => t(`nutrient.${k}`)).join(", ");
+  const listOf = (keys: readonly NutrientKey[]): string => keys.map((k) => t(`short.${k}`)).join(", ");
 
   return (
     <>

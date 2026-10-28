@@ -59,41 +59,43 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
         <h2 id="food-basics" className={styles["sectionTitle"]}>
           {t("form.basics")}
         </h2>
-        <Field label={t("form.name")} name="name" autoComplete="off" value={form.name} onChange={(event) => onChange({ name: event.target.value })} {...errorOf(problemOf("name"))} />
-        <Field label={t("form.brand")} name="brand" autoComplete="off" value={form.brand} onChange={(event) => onChange({ brand: event.target.value })} />
-        <div className={styles["inputRow"]}>
-          <Field
-            label={t("form.barcode")}
-            name="barcode"
-            inputMode="numeric"
-            autoComplete="off"
-            value={form.barcode}
-            onChange={(event) => onChange({ barcode: event.target.value })}
-            hint={t("form.barcodeHint")}
-            {...errorOf(problemOf("barcode"))}
+        <div className={styles["pairs"]}>
+          <Field label={t("form.name")} name="name" autoComplete="off" value={form.name} onChange={(event) => onChange({ name: event.target.value })} {...errorOf(problemOf("name"))} />
+          <Field label={t("form.brand")} name="brand" autoComplete="off" value={form.brand} onChange={(event) => onChange({ brand: event.target.value })} />
+          <div className={styles["inputRow"]}>
+            <Field
+              label={t("form.barcode")}
+              name="barcode"
+              inputMode="numeric"
+              autoComplete="off"
+              value={form.barcode}
+              onChange={(event) => onChange({ barcode: event.target.value })}
+              hint={t("form.barcodeHint")}
+              {...errorOf(problemOf("barcode"))}
+            />
+            {onScan !== undefined && (
+              <Button variant="tonal" onClick={onScan}>
+                {t("form.scan")}
+              </Button>
+            )}
+          </div>
+          <SelectField
+            label={t("form.basis")}
+            value={form.basis}
+            options={[
+              { value: "g", label: t("basis.g") },
+              { value: "ml", label: t("basis.ml") },
+            ]}
+            hint={t("form.basisHint")}
+            onChange={(value) => {
+              if (value !== "g" && value !== "ml") return;
+              onQuantityStatus("piece", false);
+              onQuantityStatus("pack", false);
+              onQuantityStatus("price", false);
+              onChange({ basis: value, piece: null, pack: null, pricePer: defaultPricePer(value) });
+            }}
           />
-          {onScan !== undefined && (
-            <Button variant="tonal" onClick={onScan}>
-              {t("form.scan")}
-            </Button>
-          )}
         </div>
-        <SelectField
-          label={t("form.basis")}
-          value={form.basis}
-          options={[
-            { value: "g", label: t("basis.g") },
-            { value: "ml", label: t("basis.ml") },
-          ]}
-          hint={t("form.basisHint")}
-          onChange={(value) => {
-            if (value !== "g" && value !== "ml") return;
-            onQuantityStatus("piece", false);
-            onQuantityStatus("pack", false);
-            onQuantityStatus("price", false);
-            onChange({ basis: value, piece: null, pack: null, pricePer: defaultPricePer(value) });
-          }}
-        />
       </section>
 
       <section className={styles["section"]} aria-labelledby="food-nutrition">

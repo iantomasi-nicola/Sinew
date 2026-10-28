@@ -120,7 +120,7 @@ function ProductPreview({ product, stale, code, foodsState }: { readonly product
             const value = input.per100[key] ?? null;
             return (
               <div key={key} className={styles["pair"]}>
-                <dt>{t(`nutrient.${key}`)}</dt>
+                <dt>{t(`short.${key}`)}</dt>
                 <dd>{value === null ? <span className={styles["missing"]}>{t("preview.missing")}</span> : `${formatAmount(value, locale, 2)} ${key === "kcal" ? "kcal" : "g"}`}</dd>
               </div>
             );
@@ -133,7 +133,7 @@ function ProductPreview({ product, stale, code, foodsState }: { readonly product
             ))}
           </ul>
         )}
-        {imported.discarded.length > 0 && <p className={styles["lead"]}>{t("import.discarded").replace("{list}", imported.discarded.map((k) => t(`nutrient.${k}`)).join(", "))}</p>}
+        {imported.discarded.length > 0 && <p className={styles["lead"]}>{t("import.discarded").replace("{list}", imported.discarded.map((k) => t(`short.${k}`)).join(", "))}</p>}
         {input.packSize !== null && input.packSize !== undefined && (
           <p className={styles["lead"]}>
             {t("form.pack")}: {formatAmount(input.packSize.amount, locale, 2)} {t(`unit.${input.packSize.unit}`)}
