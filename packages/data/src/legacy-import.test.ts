@@ -1,0 +1,376 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { foodFromData, planItemFromData, recipeFromData } from "./domain-records";
+import { canonicalJson } from "./json";
+import { LEGACY_NAMESPACE, legacyRecordId, sha1, uuidV5 } from "./legacy-ids";
+import { planLegacyImport, type LegacyImportPlan } from "./legacy-import";
+import type { LegacyRecord } from "./legacy-plan";
+import { validateRecord } from "./record";
+import { FAKE_KEY, legacyBackup, legacyDocs } from "./test-support/legacy-fixture";
+import { stamp } from "./test-support/fixtures";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS, goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
+
+const plan = (raw: unknown = legacyBackup(), options = {}): LegacyImportPlan => {
+  const p = planLegacyImport(raw, options);
+  if (!p.ok) throw new Error(p.error.reason);
+  return p.value;
+};
+const byPath = (p: LegacyImportPlan, collection: string, path: string): LegacyRecord | undefined => p.records.find((r) => r.collection === collection && r.legacyPath === path);
+const data = (r: LegacyRecord | undefined): unknown => {
+  if (r === undefined) throw new Error("record not planned");
+  return r.data;
+};
+const reasonOf = (p: LegacyImportPlan, path: string): string | undefined => p.quarantine.find((q) => q.path === path)?.reason;
+const hex = (bytes: Uint8Array): string => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+describe("deterministic ids", () => {
+  it("UUID v5 matches the published example (RFC 9562 appendix A.4: DNS namespace, www.example.com)", () => {
+    expect(uuidV5("6ba7b810-9dad-11d1-80b4-00c04fd430c8", "www.example.com")).toBe("2ed6657d-e927-568b-95e1-2665a8aea6a2");
+  });
+
+  it("SHA-1 equals the platform's (second road) on any text", async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.string({ unit: "binary", maxLength: 300 }), async (text) => {
+        const bytes = new TextEncoder().encode(text);
+        expect(hex(sha1(bytes))).toBe(hex(new Uint8Array(await crypto.subtle.digest("SHA-1", bytes))));
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("the same legacy path gives the same id, a different path or collection another one", () => {
+    expect(legacyRecordId("foods", "foods/a")).toBe(legacyRecordId("foods", "foods/a"));
+    expect(legacyRecordId("foods", "foods/a")).not.toBe(legacyRecordId("foods", "foods/b"));
+    expect(legacyRecordId("plan_items", "days/x")).not.toBe(legacyRecordId("meal_log", "days/x"));
+    expect(LEGACY_NAMESPACE).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
+
+describe("planLegacyImport: the file", () => {
+  it("is pure: the same input gives the same plan, and the input is not changed", () => {
+    const input = legacyBackup();
+    const before = canonicalJson(JSON.parse(JSON.stringify(input)));
+    expect(plan(input)).toEqual(plan(legacyBackup()));
+    expect(canonicalJson(JSON.parse(JSON.stringify(input)))).toBe(before);
+  });
+
+  it("reads the backup text, the device copy without envelope and the engine_docs rows alike", () => {
+    const full = plan();
+    expect(plan(JSON.stringify(legacyBackup())).records).toEqual(full.records);
+    const deviceCopy: Record<string, unknown> = legacyBackup();
+    for (const envelope of ["app", "version", "exported"]) delete deviceCopy[envelope];
+    expect(plan(deviceCopy, { stockDay: "2026-10-05" }).records).toEqual(full.records);
+    expect(plan(legacyDocs(legacyBackup()), { stockDay: "2026-10-05" }).records).toEqual(full.records);
+  });
+
+  it("refuses what is not an Engine backup, broken JSON and a newer version, with a reason", () => {
+    expect(planLegacyImport("{nope")).toMatchObject({ ok: false, error: { code: "malformed-json" } });
+    expect(planLegacyImport(42)).toMatchObject({ ok: false, error: { code: "not-engine" } });
+    expect(planLegacyImport({ hello: 1 })).toMatchObject({ ok: false, error: { code: "not-engine" } });
+    expect(planLegacyImport({ ...legacyBackup(), version: 4 })).toMatchObject({ ok: false, error: { code: "unsupported-version" } });
+    expect(planLegacyImport({ ...legacyBackup(), version: "3" })).toMatchObject({ ok: false, error: { code: "unsupported-version" } });
+  });
+
+  it("every planned record is valid for the store with the domain schemas, and ids are unique", () => {
+    const p = plan();
+    for (const r of p.records) {
+      const checked = validateRecord({ collection: r.collection, id: r.id, data: r.data, hlc: stamp(1), deleted: false }, ALL_DOMAIN_COLLECTION_SCHEMAS);
+      expect(checked.ok, `${r.collection} ${r.legacyPath}`).toBe(true);
+      expect(r.id).toBe(legacyRecordId(r.collection, r.legacyPath));
+      expect((r.data as { id: string }).id).toBe(r.id);
+    }
+    expect(new Set(p.records.map((r) => `${r.collection}/${r.id}`)).size).toBe(p.records.length);
+    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2 });
+  });
+
+  it("never lets a key of the file out: settings keys are stripped from every payload", () => {
+    const p = plan();
+    expect(JSON.stringify(p)).not.toContain(FAKE_KEY);
+    expect(p.warnings.some((w) => w.path === "settings" && w.message.includes("API keys"))).toBe(true);
+  });
+});
+
+describe("planLegacyImport: foods", () => {
+  const p = plan();
+  const food = (id: string) => {
+    const read = foodFromData(data(byPath(p, "foods", `foods/${id}`)));
+    if (!read.ok) throw new Error(read.error);
+    return read.value;
+  };
+
+  it("maps the nutrients per 100, keeping unknown as null and a typed 0 as 0", () => {
+    const rice = food("t-rice");
+    expect(rice.per100).toEqual({ kcal: 350, protein: 7, carbs: 78, fat: 1, fibre: 1.4, sugars: null, saturated: 0.2, salt: 0 });
+    expect(rice.packSize).toEqual({ amount: 1000, unit: "g" });
+    expect(food("t-chicken").per100.fibre).toBeNull();
+    expect(p.unmapped).toContainEqual({ part: "foods.per", field: "mg", count: 1 });
+  });
+
+  it("keeps the source: an AI estimate stays an unconfirmed estimate, a label read stays a label", () => {
+    expect(food("t-yogurt")).toMatchObject({ source: "ai-estimate", confirmed: false });
+    expect(food("t-bar")).toMatchObject({ source: "open-food-facts", barcode: "8000000000017" });
+    expect(food("t-crackers")).toMatchObject({ source: "label", barcode: null });
+    expect(p.warnings).toContainEqual({ path: "foods/t-crackers", message: 'barcode "123" is not 8/12/13/14 digits: not imported' });
+    expect(food("t-oil").basis).toBe("ml");
+    expect(food("t-eggs")).toMatchObject({ source: "user", pieceSize: { amount: 60, unit: "g" } });
+  });
+
+  it("quarantines an impossible food, imports a bin entry only when used, skips an unused one", () => {
+    expect(reasonOf(p, "foods/t-bad")).toBe("food: macros-exceed-100");
+    expect(byPath(p, "foods", "foods/t-old")).toBeDefined();
+    expect(p.warnings.some((w) => w.path === "foods/t-old")).toBe(true);
+    expect(byPath(p, "foods", "foods/t-bin")).toBeUndefined();
+    expect(p.skipped).toContainEqual({ path: "foods/t-bin", reason: "in the old Engine's bin and used by nothing" });
+  });
+
+  it("a food the old Engine marked builtin needs an explicit source; reference foods resolve built-in ids", () => {
+    const backup = legacyBackup();
+    (backup["foods"] as Record<string, unknown>)["t-ref"] = { id: "t-ref", name: "Ref", unit: "g", per: { kcal: 100, p: 1, c: 1, f: 1 }, source: "builtin" };
+    expect(reasonOf(plan(backup), "foods/t-ref")).toContain("has no Sinew equivalent");
+    expect(byPath(plan(backup, { builtinFoodSource: "label" }), "foods", "foods/t-ref")).toBeDefined();
+    const pasta = { pasta: { id: "pasta", name: "Pasta", unit: "g", per: { kcal: 359, p: 13, c: 71, f: 1.5 }, source: "builtin" } };
+    const withRef = plan(legacyBackup(), { referenceFoods: pasta, builtinFoodSource: "label" });
+    expect(byPath(withRef, "recipes", "recipes/t-tonno")).toBeDefined();
+    expect(byPath(withRef, "plan_items", "days/2026-10-02/snack/it-5")).toBeDefined();
+  });
+});
+
+describe("planLegacyImport: recipes, plan and log", () => {
+  const p = plan();
+  const foodId = (legacy: string) => legacyRecordId("foods", `foods/${legacy}`);
+
+  it("maps a recipe to the imported foods, with method and time", () => {
+    const read = recipeFromData(data(byPath(p, "recipes", "recipes/t-bowl")));
+    expect(read.ok && read.value).toMatchObject({
+      name: "Test bowl",
+      servings: 2,
+      method: "Mix.",
+      timeMinutes: 20,
+      ingredients: [
+        { foodId: foodId("t-rice"), quantity: { amount: 200, unit: "g" } },
+        { foodId: foodId("t-chicken"), quantity: { amount: 300, unit: "g" } },
+        { foodId: foodId("t-oil"), quantity: { amount: 10, unit: "ml" } },
+      ],
+    });
+  });
+
+  it("adds a repeated ingredient, drops a 0 g one, and quarantines fractional portions and missing foods", () => {
+    const dup = recipeFromData(data(byPath(p, "recipes", "recipes/t-dup")));
+    expect(dup.ok && dup.value.ingredients).toEqual([{ foodId: foodId("t-rice"), quantity: { amount: 80, unit: "g" } }]);
+    expect(reasonOf(p, "recipes/t-half")).toBe("servings: 1.5 is not a whole number of portions");
+    expect(reasonOf(p, "recipes/t-tonno")).toContain('food "pasta" is not in the file');
+    expect(reasonOf(p, "days/2026-10-02/snack/it-5")).toContain('recipe "t-tonno" is quarantined');
+  });
+
+  it("a plan item keeps day, slot, lock and quantity in the food's unit; an eaten one is also logged and linked", () => {
+    const lunch = planItemFromData(data(byPath(p, "plan_items", "days/2026-10-01/lunch/it-1")));
+    expect(lunch.ok && lunch.value).toMatchObject({ day: "2026-10-01", slot: "lunch", locked: true, ref: { kind: "recipe", servings: 1 } });
+    const rice = planItemFromData(data(byPath(p, "plan_items", "days/2026-10-01/dinner/it-2")));
+    expect(rice.ok && rice.value).toMatchObject({ ref: { kind: "food", foodId: foodId("t-rice"), quantity: { amount: 100, unit: "g" } } });
+    expect(rice.ok && rice.value.locked).toBeUndefined();
+    const log = mealLogFromData(data(byPath(p, "meal_log", "days/2026-10-01/lunch/it-1")));
+    expect(log.ok && log.value.plannedItemId).toBe(legacyRecordId("plan_items", "days/2026-10-01/lunch/it-1"));
+    expect(byPath(p, "meal_log", "days/2026-10-01/dinner/it-2")).toBeUndefined();
+  });
+
+  it("quarantines quick adds, day settings and a changed recipe snapshot, never inventing a food", () => {
+    expect(reasonOf(p, "days/2026-10-01/dinner/it-3")).toContain("quick add");
+    expect(reasonOf(p, "days/2026-10-02#settings")).toBe("day settings without a Sinew field: override");
+    expect(p.quarantine.find((q) => q.path === "days/2026-10-03/lunch/it-6#snap")?.payload).toMatchObject({ sv: 2 });
+  });
+
+  it("turns the pantry level into one opening correction per food on the export day", () => {
+    expect(data(byPath(p, "stock_movements", "shop/pantry/t-rice"))).toMatchObject({ kind: "correction-add", day: "2026-10-05", foodId: foodId("t-rice"), quantity: { amount: 500, unit: "g" } });
+    expect(data(byPath(p, "stock_movements", "shop/pantry/t-oil"))).toMatchObject({ quantity: { amount: 250, unit: "ml" } });
+    expect(p.skipped).toContainEqual({ path: "shop/pantry/t-gone", reason: "nothing in stock" });
+    expect(reasonOf(p, "shop/pantry/ghost")).toContain('food "ghost" is not in the file');
+    expect(p.unmapped).toContainEqual({ part: "shop.pantry", field: "exp", count: 1 });
+    expect(plan(legacyBackup(), { stockDay: "2026-10-06" }).records.find((r) => r.collection === "stock_movements")?.data).toMatchObject({ day: "2026-10-06" });
+  });
+});
+
+describe("planLegacyImport: body, training and the rest", () => {
+  const p = plan();
+  const weigh = (day: string) => {
+    const read = weighInFromData(data(byPath(p, "weigh_ins", `weigh_ins/${day}`)));
+    if (!read.ok) throw new Error(read.error);
+    return read.value;
+  };
+
+  it("one weigh-in a day with its origin; the daily log wins over the setup weights", () => {
+    expect(weigh("2026-10-01")).toMatchObject({ weightKg: 80.4, bodyFatPercent: 18, source: "manual" });
+    expect(weigh("2026-10-04")).toMatchObject({ weightKg: 80, source: "intervals" });
+    expect(weigh("2026-09-30")).toMatchObject({ weightKg: 81, source: "manual" });
+    expect(p.skipped.find((s) => s.path === "body/w/2026-10-01")?.reason).toContain("superseded");
+  });
+
+  it("an estimated weight stays out, a weight of unknown origin only on request", () => {
+    expect(reasonOf(p, "logm/2026-10/2026-10-03#weight")).toContain("estimated weight");
+    expect(reasonOf(p, "logm/2026-10/2026-10-02#weight")).toContain("without a known origin");
+    const manual = plan(legacyBackup(), { unknownWeightSource: "manual" });
+    expect(data(byPath(manual, "weigh_ins", "weigh_ins/2026-10-02"))).toMatchObject({ weightKg: 80.1, source: "manual" });
+    expect(manual.warnings.some((w) => w.path === "logm/2026-10/2026-10-02#weight")).toBe(true);
+  });
+
+  it("planned sessions keep their intervals.icu link; a rest marker is not a session", () => {
+    const sessions = p.records.filter((r) => r.collection === "planned_workouts").map((r) => plannedWorkoutFromData(r.data));
+    expect(sessions.map((s) => s.ok && s.value)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ title: "Easy run", sport: "Run", script: "- 45m Z2", durationSeconds: 2700, source: "intervals", externalId: "123", sync: "in-sync" }),
+        expect.objectContaining({ title: "Pull day", sport: "Calisthenics", source: "local", sync: "local-only" }),
+      ]),
+    );
+    expect(p.skipped.some((s) => s.reason === "rest day marker, not a session")).toBe(true);
+  });
+
+  it("only body goals fit a Sinew goal; the rest is quarantined with the reason", () => {
+    const goal = goalFromData(data(byPath(p, "goals", "train/goals/gl-1")));
+    expect(goal.ok && goal.value).toMatchObject({ kind: "weight", direction: "decrease", target: 76, unit: "kg", startValue: 81, startDay: "2026-09-30", deadline: "2026-12-31" });
+    expect(reasonOf(p, "train/goals/gl-2")).toContain("VDOT");
+    expect(reasonOf(p, "train/tests/0")).toContain("no Sinew collection yet");
+  });
+
+  it("the functions the user removed are reported as discarded, not imported", () => {
+    expect(p.discarded.map((d) => d.path).sort()).toEqual(["logm/2026-10/2026-10-04.naps", "settings.feat.battery", "settings.player.pushCount", "settings.sleep", "shop/receipts"]);
+    const settings = p.quarantine.find((q) => q.path === "settings")?.payload as Record<string, unknown>;
+    expect(settings["sleep"]).toBeUndefined();
+    expect(settings["feat"]).toEqual({ journal: true });
+    expect(settings["player"]).toEqual({ voice: 0.8 });
+  });
+
+  it("wellness, done sessions, purchases and measurements wait in quarantine with their payload", () => {
+    expect(p.quarantine.find((q) => q.path === "logm/2026-10/2026-10-04#log")?.payload).toEqual({ sleep: 7.2, rhr: 50 });
+    expect(reasonOf(p, "logm/2026-10/2026-10-04/workouts/0")).toContain("done session");
+    expect(reasonOf(p, "shop/buys/0")).toContain("past purchase");
+    expect(reasonOf(p, "body/m/2026-10-01")).toContain("measurements");
+    expect(p.skipped).toContainEqual({ path: "shop/checked", reason: "state of the old shopping screen, not data" });
+  });
+});
+
+describe("planLegacyImport: parity", () => {
+  const p = plan();
+  const named = (name: string) => p.parity.find((c) => c.name === name);
+
+  it("every visible food, recipe and plan item is accounted for", () => {
+    expect(named("foods: visible in the old Engine = imported + quarantined")).toMatchObject({ legacy: 8, imported: 8, matches: true });
+    expect(named("recipes: visible in the old Engine = imported + quarantined")).toMatchObject({ legacy: 4, imported: 4, matches: true });
+    expect(named("plan: old items = plan items + quarantined items")).toMatchObject({ legacy: 7, imported: 7, matches: true });
+    expect(named("foods: visible in the old Engine = imported")).toMatchObject({ legacy: 8, imported: 7, matches: false });
+  });
+
+  it("weights and stock are compared as counts and sums", () => {
+    expect(named("weigh-ins: days with a weight")).toMatchObject({ legacy: 4, imported: 3, matches: false });
+    expect(named("weigh-ins: sum of kg")).toMatchObject({ legacy: 321.5, imported: 241.4 });
+    expect(named("pantry: total amount (g + ml)")).toMatchObject({ legacy: 850, imported: 750 });
+    const manual = plan(legacyBackup(), { unknownWeightSource: "manual" }).parity;
+    expect(manual.find((c) => c.name === "weigh-ins: sum of kg")?.matches).toBe(true);
+  });
+
+  it("the energy of each day is computed twice, the old way and with the domain on the records (hand-checked values)", () => {
+    // 2026-10-01: bowl (200·3.5 + 300·1.1 + 10·8.84)/2 = 559.2, rice 100·3.5 = 350, quick 800 → old 1709.2, new 909.2.
+    // 2026-10-02: old snack 50·5 = 250, pasta (unknown) + oil 8·8.84 = 70.72 → old 320.72, new 250.
+    // 2026-10-03: eaten snapshot (150·3.5 + 300·1.1)/2·2 = 855 vs current bowl 1118.4; eggs 120·1.4 = 168.
+    expect(p.dayParity).toEqual([
+      { day: "2026-10-01", legacyKcal: 1709.2, importedKcal: 909.2, quarantinedEntries: 1 },
+      { day: "2026-10-02", legacyKcal: 320.72, importedKcal: 250, quarantinedEntries: 1 },
+      { day: "2026-10-03", legacyKcal: 1023, importedKcal: 1286.4, quarantinedEntries: 1 },
+    ]);
+  });
+
+  it("a clean plan matches exactly", () => {
+    const clean = {
+      app: "Engine",
+      version: 3,
+      exported: "2026-10-05T08:00:00.000Z",
+      foods: { a: { id: "a", name: "A", unit: "g", per: { kcal: 123, p: 10, c: 10, f: 5 }, source: "custom" } },
+      recipes: { r: { id: "r", name: "R", servings: 3, ingredients: [{ food: "a", g: 90 }] } },
+      days: { "2026-10-01": { meals: { lunch: [{ id: "i1", kind: "food", ref: "a", qty: 150, eaten: true }, { id: "i2", kind: "recipe", ref: "r", qty: 2 }] } } },
+    };
+    const c = plan(clean);
+    expect(c.parity.every((x) => x.matches)).toBe(true);
+    expect(c.dayParity).toEqual([]);
+    expect(c.parity.find((x) => x.name === "plan: energy of every planned day (kcal)")).toMatchObject({ legacy: 258.3, imported: 258.3 });
+  });
+});
+
+// ---------------------------------------------------------------- hostile input
+
+/** Replaces the value at a random path of the backup with a hostile one. */
+function mutate(backup: unknown, path: readonly number[], value: unknown): unknown {
+  if (path.length === 0 || typeof backup !== "object" || backup === null) return value;
+  const keys = Object.keys(backup);
+  if (keys.length === 0) return value;
+  const key = keys[(path[0] ?? 0) % keys.length] as string;
+  const copy: Record<string, unknown> = Array.isArray(backup) ? ([...backup] as unknown as Record<string, unknown>) : { ...(backup as Record<string, unknown>) };
+  copy[key] = mutate((backup as Record<string, unknown>)[key], path.slice(1), value);
+  return copy;
+}
+
+const hostile = fc.oneof(
+  fc.anything(),
+  fc.constantFrom(null, undefined, "", "NaN", "1e400", 1e308, -1e308, Number.MAX_VALUE, -0, Infinity, NaN, [], {}, "__proto__", "x".repeat(5000)),
+  fc.constant(JSON.parse('{"__proto__": {"polluted": true}, "constructor": {"prototype": {"polluted": true}}}') as unknown),
+  fc.integer(),
+  fc.double(),
+);
+
+function assertSound(p: ReturnType<typeof planLegacyImport>): void {
+  expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+  if (!p.ok) return;
+  const keys = new Set<string>();
+  for (const r of p.value.records) {
+    const checked = validateRecord({ collection: r.collection, id: r.id, data: r.data, hlc: stamp(1), deleted: false }, ALL_DOMAIN_COLLECTION_SCHEMAS);
+    expect(checked.ok, checked.ok ? "" : checked.error).toBe(true);
+    keys.add(`${r.collection}/${r.id}`);
+  }
+  expect(keys.size).toBe(p.value.records.length);
+  expect(JSON.stringify(p.value)).not.toContain(FAKE_KEY);
+}
+
+describe("planLegacyImport: hostile input (property tests)", () => {
+  it("never throws on anything at all", () => {
+    fc.assert(fc.property(fc.anything(), (x) => assertSound(planLegacyImport(x))), { numRuns: 300 });
+  });
+
+  it("a backup with any field replaced by a hostile value still gives only valid records, deterministically", () => {
+    fc.assert(
+      fc.property(fc.array(fc.nat(), { minLength: 1, maxLength: 7 }), hostile, (path, value) => {
+        const input = mutate(legacyBackup(), path, value);
+        const first = planLegacyImport(input);
+        assertSound(first);
+        expect(planLegacyImport(input)).toEqual(first);
+      }),
+      { numRuns: 500 },
+    );
+  });
+
+  it("parts of the wrong type, missing fields and __proto__ keys are quarantined or skipped, never thrown", () => {
+    const parts = ["foods", "recipes", "days", "logm", "train", "body", "shop", "settings", "photos"];
+    fc.assert(
+      fc.property(fc.constantFrom(...parts), hostile, (part, value) => {
+        const input = { ...legacyBackup(), [part]: value };
+        assertSound(planLegacyImport(input));
+      }),
+      { numRuns: 300 },
+    );
+    const proto = JSON.parse('{"app":"Engine","version":3,"foods":{"__proto__":{"id":"x","name":"X","per":{"kcal":1,"p":0,"c":0,"f":0},"source":"custom"}},"days":{"__proto__":{}}}') as unknown;
+    const p = planLegacyImport(proto);
+    assertSound(p);
+    expect(p.ok && p.value.records).toEqual([]);
+    expect(p.ok && p.value.quarantine.map((q) => q.path)).toEqual(["foods/__proto__", "days/__proto__"]);
+  });
+
+  it("enormous numbers never become records the domain would refuse", () => {
+    fc.assert(
+      fc.property(fc.oneof(fc.double(), fc.constantFrom(1e308, 1e21, Number.MAX_SAFE_INTEGER + 2)), (n) => {
+        const backup = legacyBackup();
+        const days = backup["days"] as Record<string, { meals: Record<string, { qty: unknown }[]> }>;
+        const item = days["2026-10-01"]?.meals["dinner"]?.[0];
+        if (item !== undefined) item.qty = n;
+        (backup["shop"] as { pantry: Record<string, { g: unknown }> }).pantry["t-rice"] = { g: n };
+        assertSound(planLegacyImport(backup));
+      }),
+      { numRuns: 300 },
+    );
+  });
+});
