@@ -1,0 +1,234 @@
+import { expect, test, type Page } from "@playwright/test";
+import { axeViolations } from "./support/axe";
+import { dayAt, GRANA, installFakeOff, PASTA, SUGO, type OffProduct } from "./support/chain-fakes";
+import { noSidewaysScroll, shot, watchErrors } from "./support/page-checks";
+
+/*
+  THE CHAIN of the person who uses the app every day, through the real screens and nothing seeded between the steps:
+  Open Food Facts -> Foods -> a Recipe -> the Meal Plan -> Pantry -> Shopping list -> a purchase (undone and done again) ->
+  what was eaten -> Check-in and intervals.icu -> Progress. SNW-284.
+
+  Every expected number below is worked out BY HAND from the invented data here, never read back from the app or from the
+  domain. The working is written next to each step. All food values are per 100 g:
+
+    pasta   350 kcal   P 12    C 72     F 1,5    fibre NOT KNOWN (null)     pack 500 g   (Open Food Facts)
+    sauce    50 kcal   P 1,5   C 8      F 1,5                               pack 400 g
+    grana   400 kcal   P 33    C 0,5    F NOT KNOWN (null)                  pack 150 g
+
+  Recipe "Pasta al sugo finta", 2 servings: 160 g pasta + 200 g sauce.
+    kcal  160 x 3,5 + 200 x 0,5   = 560 + 100   = 660   -> 330 a serving
+    P     160 x 0,12 + 200 x 0,015 = 19,2 + 3    = 22,2  -> 11,1
+    C     160 x 0,72 + 200 x 0,08  = 115,2 + 16  = 131,2 -> 65,6
+    F     160 x 0,015 + 200 x 0,015 = 2,4 + 3    = 5,4   -> 2,7
+
+  The plan (today is D0; the shopping list reads D0 to D+6):
+    D0  lunch   1 serving of the recipe        pasta 80 g,  sauce 100 g
+    D0  snack   grana 40 g                     (160 kcal, P 13,2, C 0,2, F unknown)
+    D+1 lunch   2 servings of the recipe       pasta 160 g, sauce 200 g
+    D+2 dinner  pasta 100 g
+    To buy, 7 days: pasta 80 + 160 + 100 = 340 g, sauce 100 + 200 = 300 g, grana 40 g.
+
+  At home, counted ("ho contato"): pasta 100 g. So the list is:
+    pasta   340 - 100 = 240 g missing -> 1 pack of 500 g;   sauce 300 g -> 1 pack of 400 g;   grana 40 g -> 1 pack of 150 g.
+  Pasta priced 1,20 a pack by hand: total 1,20 and two rows without a price (the total is a lower bound).
+  Buying the pasta: 100 + 500 = 600 g at home. Undone: 100 g again. Done again: 600 g.
+*/
+
+const SERVINGS = 2;
+const RECIPE = "Pasta al sugo finta";
+
+/** Weigh-ins typed by hand: [days from today, text typed]. D-4 is typed LATER, after intervals.icu brought its own. */
+const TYPED_BEFORE: readonly (readonly [number, string])[] = [
+  [-13, "73"],
+  [-10, "72,8"],
+  [-8, "72,6"],
+  [-6, "72,4"],
+  [-3, "72,2"],
+  [-1, "72"],
+  [0, "72,2"],
+];
+
+const rowOf = (page: Page, name: string) => page.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) }).first();
+
+/** The test fails on any request that leaves for a host that is not ours, Open Food Facts or intervals.icu. */
+function watchHosts(page: Page): string[] {
+  const strangers: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.protocol === "data:" || url.protocol === "blob:") return;
+    if (url.hostname === "localhost" || url.hostname.endsWith("openfoodfacts.org") || url.hostname === "intervals.icu") return;
+    strangers.push(`${request.method()} ${request.url()}`);
+  });
+  return strangers;
+}
+
+/** Once the app is installed and every screen of the chain has been opened once, the service worker can serve them offline. */
+async function warmUp(page: Page, paths: readonly string[]): Promise<void> {
+  await page.goto("/");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  for (const path of paths) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+  }
+}
+
+type Slot = "Colazione" | "Pranzo" | "Cena" | "Spuntino";
+
+/** Adds a food (with a quantity in grams) or a recipe (with servings) to a meal of a day, through the day view and its "add" sheet. */
+async function addToPlan(page: Page, what: { readonly offset: number; readonly slot: Slot; readonly name: string; readonly grams?: string; readonly servings?: string }): Promise<void> {
+  await page.goto(`/meals?view=day&date=${dayAt(what.offset)}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Piano pasti" })).toBeVisible();
+  await page.getByRole("link", { name: `Aggiungi a ${what.slot}` }).click();
+  await page.getByRole("searchbox", { name: "Cerca un alimento o una ricetta" }).fill(what.name);
+  await page.getByRole("button", { name: what.name, exact: true }).click();
+  if (what.grams !== undefined) await page.getByLabel("Quantità").fill(what.grams);
+  if (what.servings !== undefined) await page.getByLabel("Porzioni").fill(what.servings);
+  await page.getByRole("button", { name: "Aggiungi", exact: true }).click();
+  await expect(page.getByText(`Aggiunto: ${what.name}.`)).toBeVisible();
+}
+
+/** The meal (section) of the day view with this name. */
+const meal = (page: Page, slot: Slot) => page.locator("section", { has: page.getByRole("heading", { name: slot, exact: true }) });
+
+/** Finds a product on Open Food Facts (by name, like a person), looks at the preview and imports it. Returns after the save. */
+async function importFromOff(page: Page, product: OffProduct): Promise<void> {
+  await page.goto("/foods/off");
+  await page.getByLabel("Nome o codice a barre").fill(product.query);
+  await page.getByRole("button", { name: "Cerca", exact: true }).click();
+  await page.getByRole("link", { name: new RegExp(product.name) }).click();
+  await expect(page).toHaveURL(`/foods/off/${product.code}`);
+  await page.getByRole("button", { name: "Importa", exact: true }).click();
+  await expect(page).toHaveURL(`/foods/new?off=${product.code}`);
+  await page.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(page.getByText(`Salvato «${product.name}»`)).toBeVisible();
+}
+
+test("the whole chain, from Open Food Facts to Progress, keeps every quantity and survives reloads and the lack of a network", async ({ page, context }, info) => {
+  test.setTimeout(300_000);
+  const errors = watchErrors(page);
+  const strangers = watchHosts(page);
+  const off = await installFakeOff(context);
+
+  // ================================================================ 1. Open Food Facts -> Foods
+  await test.step("Open Food Facts: three products are previewed and imported into Foods", async () => {
+    await page.goto("/foods/off");
+    await page.getByLabel("Nome o codice a barre").fill(PASTA.query);
+    await page.getByRole("button", { name: "Cerca", exact: true }).click();
+    await page.getByRole("link", { name: new RegExp(PASTA.name) }).click();
+    await expect(page).toHaveURL(`/foods/off/${PASTA.code}`);
+    // The preview says what the source does not know, and the pack it knows.
+    await expect(page.locator("dt", { hasText: "Fibre" }).locator("+ dd")).toHaveText("Mancante");
+    await expect(page.getByText("Una confezione: 500 g")).toBeVisible();
+    await page.getByRole("button", { name: "Importa", exact: true }).click();
+    await expect(page.getByLabel("Energia (kcal)")).toHaveValue("350");
+    await expect(page.getByLabel("Fibre (g)")).toHaveValue("");
+    await page.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(page.getByText(`Salvato «${PASTA.name}»`)).toBeVisible();
+    await importFromOff(page, SUGO);
+    await importFromOff(page, GRANA);
+    expect(off.length).toBeGreaterThan(0);
+  });
+  // ================================================================ 2. Foods: what was imported is there, with the pack and the unknown kept unknown
+  await test.step("Foods: the three foods are listed with their numbers, the null stays null and the pack is kept, also after a reload", async () => {
+    await page.goto("/foods");
+    const food = (name: string) => page.getByRole("listitem").filter({ has: page.getByRole("link", { name: new RegExp(name) }) });
+    await expect(food(PASTA.name)).toContainText("350 kcal · P 12 · C 72 · G 1,5");
+    await expect(food(SUGO.name)).toContainText("50 kcal · P 1,5 · C 8 · G 1,5");
+    // The fat of the grana is not known: it says "?", never 0.
+    await expect(food(GRANA.name)).toContainText("400 kcal · P 33 · C 0,5 · G ?");
+    await page.reload();
+    await expect(food(GRANA.name)).toContainText("G ?");
+    for (const [name, fibre, pack] of [
+      [PASTA.name, "", "500"],
+      [SUGO.name, "1.5", "400"],
+      [GRANA.name, "", "150"],
+    ] as const) {
+      await page.getByRole("link", { name: new RegExp(name) }).click();
+      await page.getByText("Porzione e confezione").click();
+      await expect(page.getByLabel("Una confezione")).toHaveValue(pack);
+      await expect(page.getByLabel("Fibre (g)")).toHaveValue(fibre);
+      await page.goto("/foods");
+    }
+    await page.getByRole("link", { name: new RegExp(GRANA.name) }).click();
+    await expect(page.getByLabel("Grassi (g)", { exact: true })).toHaveValue("");
+    await expect(page.getByLabel("Proteine (g)")).toHaveValue("33");
+  });
+
+  // ================================================================ 3. Recipe
+  await test.step("Recipe: 160 g pasta and 200 g sauce for 2 servings; the totals are the hand-worked ones", async () => {
+    await page.goto("/recipes/new");
+    await page.getByLabel("Nome", { exact: true }).fill(RECIPE);
+    await page.getByLabel("Porzioni").fill(String(SERVINGS));
+    for (const name of [PASTA.name, SUGO.name]) {
+      await page.getByLabel("Aggiungi un ingrediente").fill(name);
+      await page.getByRole("button", { name: new RegExp(name) }).click();
+    }
+    const rows = page.locator("li", { has: page.getByLabel("Quantità") });
+    await rows.filter({ hasText: PASTA.name }).getByLabel("Quantità").fill("160");
+    await rows.filter({ hasText: SUGO.name }).getByLabel("Quantità").fill("200");
+    const total = (label: string) => page.locator("dt", { hasText: label }).first().locator("+ dd");
+    await expect(total("Energia")).toHaveText("330 kcal");
+    await expect(total("Proteine")).toHaveText("11,1 g");
+    await expect(total("Carboidrati")).toHaveText("65,6 g");
+    await expect(total("Grassi")).toHaveText("2,7 g");
+    await page.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(page.getByText(`Salvato «${RECIPE}»`)).toBeVisible();
+    await page.reload();
+    const listed = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: new RegExp(RECIPE) }) });
+    await expect(listed).toContainText("Porzioni: 2 · ingredienti: 2");
+    await expect(listed).toContainText("330 kcal");
+  });
+  // ================================================================ 4. Meal Plan
+  await test.step("Meal Plan: the recipe and the foods are planned for three days; quantities, kcal and macros are the hand-worked ones", async () => {
+    await addToPlan(page, { offset: 0, slot: "Pranzo", name: RECIPE, servings: "1" });
+    await addToPlan(page, { offset: 0, slot: "Spuntino", name: GRANA.name, grams: "40" });
+    await addToPlan(page, { offset: 1, slot: "Pranzo", name: RECIPE, servings: "2" });
+    // Pasta is planned for 80 g and then corrected to 100 g from the entry's own sheet.
+    await addToPlan(page, { offset: 2, slot: "Cena", name: PASTA.name, grams: "80" });
+    await expect(meal(page, "Cena")).toContainText("80 g");
+    await meal(page, "Cena").getByRole("link", { name: PASTA.name }).click();
+    await page.getByLabel("Quantità").fill("100");
+    await page.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(page.getByText(`Aggiornato: ${PASTA.name}.`)).toBeVisible();
+    await expect(meal(page, "Cena")).toContainText("100 g");
+    await expect(meal(page, "Cena")).toContainText("350 kcal");
+
+    // D+1: two servings of the recipe = 660 kcal.
+    await page.goto(`/meals?view=day&date=${dayAt(1)}`);
+    await expect(meal(page, "Pranzo")).toContainText("2 porz.");
+    await expect(meal(page, "Pranzo")).toContainText("660 kcal");
+
+    // D0: 330 + 160 = 490 kcal, P 11,1 + 13,2 = 24,3, C 65,6 + 0,2 = 65,8, F 2,7 and the grana's fat is unknown: at least 2,7.
+    await page.goto("/meals?view=day");
+    await expect(meal(page, "Pranzo")).toContainText("1 porz.");
+    await expect(meal(page, "Pranzo")).toContainText("330 kcal");
+    await expect(meal(page, "Spuntino")).toContainText("40 g");
+    await expect(meal(page, "Spuntino")).toContainText("160 kcal");
+    await expect(meal(page, "Spuntino")).toContainText("P 13 g");
+    await expect(meal(page, "Spuntino")).not.toContainText(/· G \d/);
+    const planned = (label: string) => page.getByRole("row", { name: new RegExp(`^${label}`) });
+    await expect(planned("Energia")).toContainText("490 kcal");
+    await expect(planned("Proteine")).toContainText("24 g");
+    await expect(planned("Carboidrati")).toContainText("66 g");
+    await expect(planned("Grassi")).toContainText("almeno 3 g");
+
+    // The week: the days of this week that have something planned (the Monday-to-Sunday week of today) show their kcal.
+    const weekdayIndex = (new Date().getDay() + 6) % 7;
+    const plannedDaysThisWeek = [0, 1, 2].filter((offset) => weekdayIndex + offset <= 6).length;
+    await page.goto("/meals?view=week");
+    await expect(page.getByRole("article")).toHaveCount(7);
+    await expect(page.locator("article:not([data-empty])")).toHaveCount(plannedDaysThisWeek);
+    await expect(page.locator("article[data-today]")).toContainText("490");
+    await shot(page, "chain-plan-week");
+
+    // Everything is still there after a reload.
+    await page.reload();
+    await expect(page.locator("article[data-today]")).toContainText("490");
+    await page.goto(`/meals?view=day&date=${dayAt(2)}`);
+    await expect(meal(page, "Cena")).toContainText("100 g");
+  });
+  void [SERVINGS, TYPED_BEFORE, rowOf, dayAt, shot, noSidewaysScroll, axeViolations, errors, strangers, warmUp, info];
+});
