@@ -61,6 +61,7 @@
     --layout-sidebar: 16rem;
     --layout-topbar: 3.5rem;
     --layout-navbar: 4.25rem;
+    --layout-bottom-inset: 0rem;
     --color-glass-bar: color-mix(in srgb, var(--color-surface-container-high) 72%, transparent);
     --color-glass-header: color-mix(in srgb, var(--color-surface-container-lowest) 78%, transparent);
     --color-glass-sheet: color-mix(in srgb, var(--color-surface-container) 86%, transparent);

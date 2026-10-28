@@ -4,7 +4,8 @@
     gap: var(--space-1);
   }
   .label {
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
     color: var(--color-on-surface-variant);
   }
   .control {
@@ -15,11 +16,12 @@
   .unit {
     min-height: var(--touch-target);
     border: 0;
-    border-radius: var(--radius-s);
+    border-radius: var(--radius-m);
     background: var(--color-surface-container-high);
     color: var(--color-on-surface);
     font: inherit;
-    outline: 0.0625rem solid var(--color-outline);
+    font-size: var(--font-size-input);
+    outline: 0.0625rem solid var(--color-hairline);
     outline-offset: -0.0625rem;
   }
   .input {
@@ -27,7 +29,7 @@
     flex: 1 1 0;
     inline-size: 0;
     min-width: 0;
-    padding: 0 var(--space-4);
+    padding: 0 var(--space-3);
     font-variant-numeric: tabular-nums;
   }
   .unit {
@@ -51,12 +53,12 @@
   }
   .hint {
     margin: 0;
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }
   .error {
     margin: 0;
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-caption);
     color: var(--color-error);
   }
 }

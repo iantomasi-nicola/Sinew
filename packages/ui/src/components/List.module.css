@@ -1,0 +1,123 @@
+@layer components {
+  /* Rows are tiles of one group: large corners on the group, a 2 px sliver of the page between rows. */
+  .list {
+    display: grid;
+    gap: 0.125rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-radius: var(--radius-l);
+    overflow: hidden;
+  }
+  .item {
+    position: relative;
+    background: var(--color-surface-container-low);
+  }
+  /* Fixed columns: [leading] text | value | action. The value and the action never move from row to row. */
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "text value action";
+    align-items: center;
+    column-gap: var(--space-3);
+    min-block-size: var(--space-16);
+    padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+  }
+  .row:has(> .leading) {
+    grid-template-columns: var(--space-10) minmax(0, 1fr) auto auto;
+    grid-template-areas: "leading text value action";
+    padding-inline-start: var(--space-3);
+  }
+  .row:not(:has(> .action)) {
+    padding-inline-end: var(--space-4);
+  }
+  .leading {
+    grid-area: leading;
+    display: grid;
+    place-items: center;
+    inline-size: var(--space-10);
+    block-size: var(--space-10);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface-variant);
+  }
+  .leading > svg {
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+  }
+  .text {
+    grid-area: text;
+    display: grid;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .title {
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-snug);
+    color: var(--color-on-surface);
+  }
+  /* A link in the title covers the whole row, so the row is one big target while the action keeps its own. */
+  .title a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .item:has(.title a):hover {
+    background: var(--color-surface-container);
+  }
+  .title a:focus-visible {
+    outline: none;
+  }
+  .title a:focus-visible::after {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
+    border-radius: inherit;
+  }
+  .description {
+    display: grid;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-snug);
+    color: var(--color-on-surface-variant);
+  }
+  .value {
+    grid-area: value;
+    display: grid;
+    justify-items: end;
+    gap: 0.125rem;
+    text-align: end;
+  }
+  .figure {
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--color-on-surface);
+  }
+  .note {
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+    white-space: nowrap;
+  }
+  .action {
+    grid-area: action;
+    position: relative;
+    z-index: 1;
+    display: flex;
+  }
+  .detail {
+    position: relative;
+    z-index: 1;
+    padding: 0 var(--space-4) var(--space-2);
+  }
+  .muted .title,
+  .muted .figure {
+    color: var(--color-on-surface-variant);
+    text-decoration: line-through;
+  }
+}

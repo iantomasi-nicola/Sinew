@@ -1,0 +1,25 @@
+import type { ReactNode } from "react";
+import styles from "./Disclosure.module.css";
+
+export interface DisclosureProps {
+  readonly title: string;
+  /** A count or a short fact at the end of the row, before the chevron. */
+  readonly meta?: ReactNode;
+  readonly children: ReactNode;
+}
+
+/** A section that starts closed: secondary detail stays out of the way until asked for. */
+export function Disclosure({ title, meta, children }: DisclosureProps) {
+  return (
+    <details className={styles["section"]}>
+      <summary className={styles["summary"]}>
+        <span className={styles["title"]}>{title}</span>
+        {meta !== undefined && <span className={styles["meta"]}>{meta}</span>}
+        <svg className={styles["chevron"]} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="m9 6 6 6-6 6" />
+        </svg>
+      </summary>
+      <div className={styles["body"]}>{children}</div>
+    </details>
+  );
+}

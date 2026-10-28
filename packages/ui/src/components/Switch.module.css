@@ -4,44 +4,43 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-4);
-    min-height: var(--touch-target);
-    width: 100%;
+    min-block-size: var(--touch-target);
+    inline-size: 100%;
     padding: 0;
     border: 0;
     background: transparent;
     color: var(--color-on-surface);
     font: inherit;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
   }
   .track {
     position: relative;
     flex: none;
-    width: 3.25rem;
-    height: 2rem;
+    inline-size: 2.75rem;
+    block-size: 1.625rem;
     border-radius: var(--radius-full);
     background: var(--color-surface-container-highest);
-    outline: 0.125rem solid var(--color-outline);
-    outline-offset: -0.125rem;
     transition: background-color var(--motion-fast) var(--easing-standard);
   }
   .thumb {
     position: absolute;
-    top: 0.5rem;
-    left: 0.5rem;
-    width: 1rem;
-    height: 1rem;
+    inset-block-start: 0.1875rem;
+    inset-inline-start: 0.1875rem;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
     border-radius: var(--radius-full);
-    background: var(--color-outline);
-    transition: transform var(--motion-fast) var(--easing-standard), background-color var(--motion-fast) var(--easing-standard);
+    background: var(--color-on-surface-variant);
+    transition:
+      transform var(--motion-fast) var(--easing-standard),
+      background-color var(--motion-fast) var(--easing-standard);
   }
   .on .track {
     background: var(--color-primary);
-    outline-color: var(--color-primary);
   }
   .on .thumb {
     background: var(--color-on-primary);
-    transform: translateX(1.25rem);
+    transform: translateX(1.125rem);
   }
   .row:disabled {
     cursor: not-allowed;

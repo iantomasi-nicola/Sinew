@@ -1,0 +1,35 @@
+@layer components {
+  .section {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-block-size: var(--space-8);
+    padding-inline: var(--space-1);
+  }
+  /* Small capitals with tracking: labels, not headlines. */
+  .title {
+    margin: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .meta {
+    font-size: var(--font-size-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant);
+  }
+  .description {
+    margin: 0;
+    padding-inline: var(--space-1);
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+}

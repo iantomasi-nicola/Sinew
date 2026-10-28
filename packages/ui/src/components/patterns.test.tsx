@@ -1,0 +1,177 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { violations } from "../test-support/axe";
+import { ActionBar, Button, Card, Disclosure, Facts, IconButton, List, ListItem, Metric, MetricGrid, PageHeader, Section, SegmentedControl, Snackbar } from "../index";
+
+describe("PageHeader", () => {
+  it("has one level-1 title, the subtitle, the up link and the action in a fixed order", () => {
+    render(<PageHeader title="Dispensa" subtitle="Cosa c'è in casa" back={<a href="/">Oggi</a>} action={<Button variant="tonal">Aggiungi</Button>} />);
+    const header = screen.getByRole("banner");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Dispensa");
+    const order = [...header.querySelectorAll("a, h1, p, button")].map((el) => el.tagName);
+    expect(order).toEqual(["A", "H1", "P", "BUTTON"]);
+  });
+});
+
+describe("ActionBar", () => {
+  it("keeps the same order whatever the order of the props: destructive, then tertiary, secondary, primary", () => {
+    render(<ActionBar label="Azioni" primary={<Button>Salva</Button>} destructive={<Button variant="danger">Elimina</Button>} secondary={<Button variant="tonal">Duplica</Button>} tertiary={<Button variant="text">Annulla</Button>} />);
+    const names = within(screen.getByRole("group", { name: "Azioni" })).getAllByRole("button").map((b) => b.textContent);
+    expect(names).toEqual(["Elimina", "Annulla", "Duplica", "Salva"]);
+  });
+
+  it("is reachable with Tab in the visual order", async () => {
+    render(<ActionBar primary={<Button>Salva</Button>} tertiary={<Button variant="text">Annulla</Button>} />);
+    await userEvent.tab();
+    expect(document.activeElement?.textContent).toBe("Annulla");
+    await userEvent.tab();
+    expect(document.activeElement?.textContent).toBe("Salva");
+  });
+});
+
+describe("Button", () => {
+  it("keeps an icon out of the accessible name", () => {
+    render(<Button icon={<svg />}>Aggiungi</Button>);
+    expect(screen.getByRole("button", { name: "Aggiungi" })).toBeTruthy();
+  });
+
+  it("an icon button is named by its label and fires from the keyboard", async () => {
+    const onClick = vi.fn();
+    render(<IconButton label="Comprato" onClick={onClick}><svg /></IconButton>);
+    screen.getByRole("button", { name: "Comprato" }).focus();
+    await userEvent.keyboard("{Enter}");
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SegmentedControl", () => {
+  function Harness({ onChange }: { readonly onChange: (v: string) => void }) {
+    const [value, setValue] = useState<"7" | "30" | "90">("30");
+    return (
+      <SegmentedControl
+        label="Periodo"
+        value={value}
+        options={[{ value: "7", label: "7 giorni" }, { value: "30", label: "30 giorni" }, { value: "90", label: "90 giorni" }]}
+        onChange={(v) => {
+          setValue(v);
+          onChange(v);
+        }}
+      />
+    );
+  }
+
+  it("is one radio group: the checked segment is exposed and clicks change it", async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    const group = screen.getByRole("radiogroup", { name: "Periodo" });
+    expect(within(group).getByRole("radio", { name: "30 giorni" })).toHaveProperty("checked", true);
+    await userEvent.click(screen.getByRole("radio", { name: "7 giorni" }));
+    expect(onChange).toHaveBeenLastCalledWith("7");
+    expect(screen.getByRole("radio", { name: "7 giorni" })).toHaveProperty("checked", true);
+  });
+
+  it("is one Tab stop that lands on the checked segment, and Space chooses (arrows are the browser's own radio behaviour)", async () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "30 giorni" }));
+    screen.getByRole("radio", { name: "90 giorni" }).focus();
+    await userEvent.keyboard(" ");
+    expect(onChange).toHaveBeenLastCalledWith("90");
+  });
+});
+
+describe("List", () => {
+  it("lays every row out in the same slots: text, value, action", () => {
+    render(
+      <List label="Spesa">
+        <ListItem title="Uova" description="1 confezione" value="1,80 €" valueNote="stima" action={<IconButton label="Comprato"><svg /></IconButton>} />
+        <ListItem title="Pasta" value="1,20 €" />
+      </List>,
+    );
+    const rows = within(screen.getByRole("list", { name: "Spesa" })).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0] as HTMLElement).getByText("1,80 €")).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).getByRole("button", { name: "Comprato" })).toBeTruthy();
+  });
+
+  it("a link in the title stays a link and the action stays its own target", async () => {
+    const onClick = vi.fn();
+    render(
+      <List>
+        <ListItem title={<a href="#pasta">Pasta</a>} action={<Button variant="text" onClick={onClick}>Annulla</Button>} />
+      </List>,
+    );
+    expect(screen.getByRole("link", { name: "Pasta" }).getAttribute("href")).toBe("#pasta");
+    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Metric", () => {
+  it("shows a dash, never a zero, when the value is missing", () => {
+    render(<Metric label="Peso" value={null} unit="kg" />);
+    expect(screen.getByText("–")).toBeTruthy();
+    expect(screen.queryByText("kg")).toBeNull();
+  });
+
+  it("puts the unit after the value", () => {
+    render(<Metric label="Peso" value="72,1" unit="kg" size="display" />);
+    expect(screen.getByText("72,1").textContent).toBe("72,1 kg");
+  });
+});
+
+describe("Disclosure", () => {
+  it("starts closed, is a native disclosure (keyboard comes with it) and opens on demand", async () => {
+    render(<Disclosure title="Comprati oggi" meta="2"><p>Uova</p></Disclosure>);
+    const details = document.querySelector("details");
+    expect(details?.open).toBe(false);
+    const summary = document.querySelector("summary") as HTMLElement;
+    expect(summary.textContent).toBe("Comprati oggi2");
+    await userEvent.click(summary);
+    expect(details?.open).toBe(true);
+  });
+});
+
+describe("Snackbar", () => {
+  it("is a polite status for a result and an alert for a failure", () => {
+    render(
+      <>
+        <Snackbar action={<Button variant="text">Annulla</Button>}>Comprato</Snackbar>
+        <Snackbar error>Non salvato</Snackbar>
+      </>,
+    );
+    expect(screen.getByRole("status").textContent).toContain("Comprato");
+    expect(screen.getByRole("alert").textContent).toBe("Non salvato");
+  });
+});
+
+describe("accessibility of the patterns (axe)", () => {
+  it("a screen built only from the patterns has no structural violations", async () => {
+    const { container } = render(
+      <main>
+        <PageHeader title="Spesa" subtitle="Per i prossimi giorni" action={<Button variant="tonal">Aggiungi</Button>} />
+        <SegmentedControl label="Giorni" value="7" options={[{ value: "3", label: "3" }, { value: "7", label: "7" }]} onChange={() => undefined} />
+        <Card>
+          <Metric label="Totale" value="4,50" unit="€" size="display" note="prezzi registrati" />
+        </Card>
+        <MetricGrid label="Medie">
+          <Metric label="Proteine" value="142" unit="g" />
+          <Metric label="Grassi" value="74" unit="g" />
+        </MetricGrid>
+        <Section title="Dispensa" meta="2">
+          <List>
+            <ListItem title="Pasta" description="1 confezione" value="1,20 €" action={<IconButton label="Comprato"><svg /></IconButton>} />
+          </List>
+        </Section>
+        <Facts items={[{ label: "Ultima sincronizzazione", value: "oggi" }]} />
+        <Disclosure title="Già coperti" meta="1"><p>Riso</p></Disclosure>
+        <ActionBar sticky primary={<Button>Salva</Button>} destructive={<Button variant="danger">Elimina</Button>} />
+        <Snackbar>Salvato</Snackbar>
+      </main>,
+    );
+    expect(await violations(container)).toEqual([]);
+  });
+});

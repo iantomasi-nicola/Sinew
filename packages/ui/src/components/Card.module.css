@@ -1,11 +1,24 @@
 @layer components {
   .card {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
     padding: var(--space-4);
-    border-radius: var(--radius-m);
-    background: var(--color-surface-container);
+    border-radius: var(--radius-l);
     color: var(--color-on-surface);
   }
-  .raised {
+  .low {
+    background: var(--color-surface-container-low);
+  }
+  .container {
+    background: var(--color-surface-container);
+  }
+  .high {
     background: var(--color-surface-container-high);
+  }
+  @media (min-width: 37.5rem) {
+    .card {
+      padding: var(--space-5);
+    }
   }
 }
