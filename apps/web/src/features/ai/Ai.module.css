@@ -1,45 +1,22 @@
 @layer components {
   .stack {
     display: grid;
-    gap: var(--space-3);
+    gap: var(--space-4);
+    min-inline-size: 0;
   }
-  .lead {
+  .note {
     margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
-  }
-  .hint {
-    margin: 0;
-    font-size: var(--font-size-label);
-    color: var(--color-on-surface-variant);
-  }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .heading {
-    margin: 0;
-    font-size: var(--font-size-title);
-    font-weight: 400;
-  }
-  .linkButton {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target);
-    color: var(--color-primary);
   }
   .key {
     font-family: var(--font-mono);
-    color: var(--color-on-surface);
     overflow-wrap: anywhere;
-  }
-  .ok {
-    margin: 0;
-    color: var(--color-on-surface);
   }
   .problem {
     margin: 0;
+    font-size: var(--font-size-caption);
     color: var(--color-error);
   }
 }

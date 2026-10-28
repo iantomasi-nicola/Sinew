@@ -78,7 +78,8 @@ describe("the photo screen", () => {
     await user.upload(screen.getByTestId("photo-take"), file("back.jpg"));
     await user.upload(screen.getByTestId("photo-take"), file("label.jpg"));
     expect(await screen.findByText("3 foto pronte")).toBeTruthy();
-    expect(screen.getAllByRole("img")).toHaveLength(3);
+    // The thumbnails are the decorative mark of the rows (their names are «Foto 1», «Foto 2»…), so they are found by the rows.
+    expect(screen.getAllByRole("listitem").filter((row) => row.querySelector("img") !== null)).toHaveLength(3);
     await user.click(screen.getByRole("button", { name: "Togli la foto 2" }));
     expect(await screen.findByText("2 foto pronte")).toBeTruthy();
 
