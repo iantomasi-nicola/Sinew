@@ -84,6 +84,7 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
   return (
     <Card>
         <h2 className={styles["heading"]}>{t("energy.resting")}</h2>
+        <p className={styles["small"]}>{t("energy.restingBody")}</p>
         {rmr.status === "ok" && (
           <>
             <Metric size="display" value={fill(t("energy.kcalDay"), { value: formatNumber(rmr.rmr.value, locale, 0) })} note={<Badge provenance={rmr.rmr.provenance} />} />
@@ -129,7 +130,6 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
             {t("energy.formulaRefuses")}. {t("energy.formulaRefusesBody")}
           </p>
         )}
-        <p className={styles["small"]}>{t("energy.restingBody")}</p>
     </Card>
   );
 }
@@ -139,6 +139,7 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
   return (
     <Card>
         <h2 className={styles["heading"]}>{t("energy.observed")}</h2>
+        <p className={styles["small"]}>{t("energy.observedBody")}</p>
         {observed.status === "ok" && (
           <>
             <Metric size="display" value={fill(t("energy.kcalDay"), { value: formatNumber(observed.tdee.value, locale, 0) })} note={<Badge provenance={observed.tdee.provenance} />} />
@@ -175,7 +176,6 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
             {t("energy.observedUnreadable")}. {t("energy.observedUnreadableBody")}
           </p>
         )}
-        <p className={styles["small"]}>{t("energy.observedBody")}</p>
     </Card>
   );
 }

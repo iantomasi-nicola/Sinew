@@ -109,24 +109,22 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
 
   return (
     <>
-      <Card>
-        <div className={page["stack"]}>
-          {/* The browser's own file button cannot be translated or styled: it stays hidden and this button opens it. */}
-          <input ref={picker} hidden type="file" accept="application/json,.json" aria-label={t("restore.choose")} onChange={(event) => void pick(event.target.files?.[0])} />
-          <ActionBar
-            primary={
-              <Button variant={chosen === null ? "filled" : "tonal"} onClick={() => picker.current?.click()}>
-                {t("restore.choose")}
-              </Button>
-            }
-          />
-          {unreadable && (
-            <p className={page["lead"]} role="alert">
-              {t("restore.readFailed")}
-            </p>
-          )}
-        </div>
-      </Card>
+      <div className={page["stack"]}>
+        {/* The browser's own file button cannot be translated or styled: it stays hidden and this button opens it. */}
+        <input ref={picker} hidden type="file" accept="application/json,.json" aria-label={t("restore.choose")} onChange={(event) => void pick(event.target.files?.[0])} />
+        <ActionBar
+          primary={
+            <Button variant={chosen === null ? "filled" : "tonal"} onClick={() => picker.current?.click()}>
+              {t("restore.choose")}
+            </Button>
+          }
+        />
+        {unreadable && (
+          <p className={page["lead"]} role="alert">
+            {t("restore.readFailed")}
+          </p>
+        )}
+      </div>
 
       {chosen !== null && chosen.header === null && <ErrorState title={t("restore.failedTitle")}>{t("restore.notBackup")}</ErrorState>}
 

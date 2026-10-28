@@ -114,44 +114,47 @@ function FoodDetail({ runtime, kitchen, movements, state, format }: { readonly r
     <>
       <PageHeader back={<BackLink to="/pantry">{t("pantry.back")}</BackLink>} title={food.name} {...(food.brand === null ? {} : { subtitle: food.brand })} />
       <Split
+        asideStart
         aside={
-          <Card>
-            <h2 className={styles["eyebrow"]}>{t("entry.title")}</h2>
-            <SegmentedControl label={t("entry.mode")} value={mode} options={MODES.map((m) => ({ value: m, label: t(`entry.${m}`) }))} onChange={setMode} />
-            <QuantityField
-              key={fieldKey}
-              label={t("entry.amount")}
-              unitLabel={t("entry.unit")}
-              units={unitsFor(food)}
-              unitName={(u) => format.unit(u)}
-              messages={{ negative: t("entry.negative"), notANumber: t("entry.notANumber"), incompatible: t("entry.incompatible") }}
-              decimalSeparator={locale === "it" ? "," : "."}
-              hint={t(`entry.${mode}Hint`)}
-              onChange={(value) => setTyped(value)}
-            />
-            <ActionBar
-              primary={
-                <Button busy={saving} onClick={() => void save()}>
-                  {t("entry.save")}
-                </Button>
-              }
-            />
-            {message !== null && (
-              <p className={styles[message.kind]} role={message.kind === "error" ? "alert" : "status"}>
-                {message.text}
-              </p>
-            )}
-          </Card>
+          <>
+            <Card>
+              <Metric size="display" label={t("pantry.stock")} value={format.quantity(state.available)} />
+              {facts.length > 0 && <Facts items={facts} />}
+              {state.unaccounted.amount > 0 && <p className={styles["note"]}>{t("pantry.unaccountedHint")}</p>}
+              {state.reserved !== null && state.reserved.amount === 0 && state.toBuy !== null && state.toBuy.amount === 0 && (
+                <p className={styles["note"]}>{fill(t("pantry.noPlan"), { days: String(DEFAULT_DAYS) })}</p>
+              )}
+            </Card>
+            <Card>
+              <h2 className={styles["eyebrow"]}>{t("entry.title")}</h2>
+              <SegmentedControl label={t("entry.mode")} value={mode} options={MODES.map((m) => ({ value: m, label: t(`entry.${m}`) }))} onChange={setMode} />
+              <QuantityField
+                key={fieldKey}
+                label={t("entry.amount")}
+                unitLabel={t("entry.unit")}
+                units={unitsFor(food)}
+                unitName={(u) => format.unit(u)}
+                messages={{ negative: t("entry.negative"), notANumber: t("entry.notANumber"), incompatible: t("entry.incompatible") }}
+                decimalSeparator={locale === "it" ? "," : "."}
+                hint={t(`entry.${mode}Hint`)}
+                onChange={(value) => setTyped(value)}
+              />
+              <ActionBar
+                primary={
+                  <Button busy={saving} onClick={() => void save()}>
+                    {t("entry.save")}
+                  </Button>
+                }
+              />
+              {message !== null && (
+                <p className={styles[message.kind]} role={message.kind === "error" ? "alert" : "status"}>
+                  {message.text}
+                </p>
+              )}
+            </Card>
+          </>
         }
       >
-        <Card>
-          <Metric size="display" label={t("pantry.stock")} value={format.quantity(state.available)} />
-          {facts.length > 0 && <Facts items={facts} />}
-          {state.unaccounted.amount > 0 && <p className={styles["note"]}>{t("pantry.unaccountedHint")}</p>}
-          {state.reserved !== null && state.reserved.amount === 0 && state.toBuy !== null && state.toBuy.amount === 0 && (
-            <p className={styles["note"]}>{fill(t("pantry.noPlan"), { days: String(DEFAULT_DAYS) })}</p>
-          )}
-        </Card>
         <Disclosure title={fill(t("history.title"), { count: String(history.length) })}>
           {history.length === 0 ? (
             <p className={styles["note"]}>{t("history.empty")}</p>

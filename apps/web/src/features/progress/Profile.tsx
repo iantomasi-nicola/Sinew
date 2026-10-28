@@ -21,7 +21,9 @@ export function Profile() {
   return (
     <>
       <PageHeader back={<BackLink to="/energy">{shell("nav.energy")}</BackLink>} title={t("profile.title")} subtitle={t("profile.lead")} />
-      <WithRuntime>{(runtime) => <ProfileData runtime={runtime} />}</WithRuntime>
+      <div className={styles["narrow"]}>
+        <WithRuntime>{(runtime) => <ProfileData runtime={runtime} />}</WithRuntime>
+      </div>
     </>
   );
 }

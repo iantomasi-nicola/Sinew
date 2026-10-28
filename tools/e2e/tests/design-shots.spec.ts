@@ -15,6 +15,7 @@ const PALETTES = (process.env["E2E_PALETTES"] ?? "forest,minimal,vivid").split("
 const SCREENS: readonly (readonly [string, string])[] = [
   ["today", "/"],
   ["foods", "/foods"],
+  ["food-new", "/foods/new"],
   ["recipes", "/recipes"],
   ["pantry", "/pantry"],
   ["pantry-food", `/pantry/${ids.pasta}`],
@@ -67,5 +68,12 @@ test("design screenshots of every screen", async ({ page }, info) => {
       await page.screenshot({ path: `${file}.png` });
       await page.screenshot({ path: `${file}-full.png`, fullPage: true });
     }
+  }
+  // The other width of the side menu (compact on a desktop, expanded on a tablet), on one screen.
+  if (info.project.name !== "phone") {
+    await page.goto("/shopping");
+    await page.getByRole("button", { name: "Menu laterale con le etichette" }).click();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${DIR}/${info.project.name}-${PALETTES[PALETTES.length - 1] ?? "forest"}-shopping-other-menu.png` });
   }
 });

@@ -18,7 +18,9 @@ export function Account() {
   return (
     <>
       <PageHeader title={t("account.title")} />
-      <WithRuntime>{(runtime) => <AccountBody runtime={runtime} />}</WithRuntime>
+      <div className={page["narrow"]}>
+        <WithRuntime>{(runtime) => <AccountBody runtime={runtime} />}</WithRuntime>
+      </div>
     </>
   );
 }

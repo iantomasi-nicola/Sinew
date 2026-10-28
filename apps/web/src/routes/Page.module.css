@@ -14,6 +14,12 @@
     line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
   }
+  /* A form keeps a reading width on a desktop: fields as long as the words they hold. */
+  .narrow {
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: var(--layout-content);
+  }
   .stack {
     display: grid;
     gap: var(--space-4);
