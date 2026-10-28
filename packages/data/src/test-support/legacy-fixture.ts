@@ -84,7 +84,7 @@ export function legacyBackup(): Record<string, unknown> {
         month: "2026-10",
         days: {
           "2026-10-01": { weight: 80.4, weightSrc: "man", bf: 18, bfSrc: "man" },
-          "2026-10-02": { weight: 80.1 },
+          "2026-10-02": { weight: 80.1, rhr: 0, water: 0, jr: { m: null } },
           "2026-10-03": { weight: 79.9, estW: true },
           "2026-10-04": {
             weight: 80,
@@ -92,6 +92,9 @@ export function legacyBackup(): Record<string, unknown> {
             naps: [{ at: "14:00", min: 20 }],
             sleep: 7.2,
             rhr: 50,
+            hrv: 61,
+            water: 1500,
+            jr: { m: 4, e: 3, s: 2, p: 9, f: 4, n: "slow start", d: [["quads", 2]], t: { m: 1 } },
             planned: [
               { ext: "icu-123", sport: "Run", note: "Easy run", min: 45, km: 8, script: "- 45m Z2" },
               { sport: "Rest" },

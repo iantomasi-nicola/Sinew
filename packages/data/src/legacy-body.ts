@@ -5,6 +5,7 @@ import { dayOf, entriesOf, field, isLegacyId, isObj, listOf, numberOf, textOf, t
 import type { LegacyPlanBuilder } from "./legacy-plan";
 import { bodyMeasurementToData } from "./measure-records";
 import { importDoneSessions, importResults, RESULT_LISTS } from "./legacy-train";
+import { importWellness, LEGACY_WELLNESS_DAY_KEYS } from "./legacy-wellness";
 import { goalToData, plannedWorkoutToData, weighInToData } from "./training-records";
 
 /**
@@ -178,6 +179,9 @@ function importLogDay(
     }
   } else if (bf !== null && bf > 0) b.quarantined(`${path}#weight`, "body fat without a weight that day: a Sinew weigh-in needs the weight", weightPayload);
 
+  // Resting heart rate, HRV, measured sleep, water and the journal: one daily_wellness record.
+  importWellness(b, path, day, raw);
+
   // Planned sessions.
   const keys = new Map<string, number>();
   listOf(field(raw, "planned")).forEach((w, index) => {
@@ -194,7 +198,7 @@ function importLogDay(
   // Everything else of the day: discarded by decision, or kept in quarantine as one entry.
   const rest: (readonly [string, unknown])[] = [];
   for (const [k, v] of entriesOf(raw)) {
-    if (LOG_READ.has(k)) continue;
+    if (LOG_READ.has(k) || LEGACY_WELLNESS_DAY_KEYS.has(k)) continue;
     const decision = DISCARDED_LOG_FIELDS.get(k);
     if (decision !== undefined) b.discard(`${path}.${k}`, decision);
     else rest.push([k, v]);

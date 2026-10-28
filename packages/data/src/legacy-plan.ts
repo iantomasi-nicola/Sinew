@@ -13,6 +13,11 @@ export const LEGACY_TARGET_COLLECTIONS = [
   "foods", "recipes", "plan_items", "meal_log", "stock_movements", "weigh_ins", "goals", "planned_workouts",
   "food_prices", "shopping_extras", "body_measurements", "activities", "personal_records", "record_dismissals",
 ] as const;
+import { dailyWellnessFromData } from "./wellness-records";
+import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
+
+/** The Sinew collections the importer writes. Every one of them has a bridge in `domain-records` or `training-records`. */
+export const LEGACY_TARGET_COLLECTIONS = ["foods", "recipes", "plan_items", "meal_log", "stock_movements", "weigh_ins", "goals", "planned_workouts", "food_prices", "shopping_extras", "body_measurements", "daily_wellness"] as const;
 export type LegacyTargetCollection = (typeof LEGACY_TARGET_COLLECTIONS)[number];
 
 /** The bridge reader of each target collection: what the store will accept. */
@@ -31,6 +36,7 @@ export const LEGACY_TARGET_READERS: Readonly<Record<LegacyTargetCollection, (dat
   activities: activityFromData,
   personal_records: personalRecordFromData,
   record_dismissals: recordDismissalFromData,
+  daily_wellness: dailyWellnessFromData,
 };
 
 /** A record to create: `data` was produced by the collection's `*ToData` from a value made by the domain factory. */

@@ -13,6 +13,7 @@ import { bodyMeasurementFromData } from "./measure-records";
 import { activityFromData } from "./activity-records";
 import { icuRecordId, icuToRecords } from "./icu-records";
 import { personalRecordFromData, recordDismissalFromData } from "./record-records";
+import { dailyWellnessFromData } from "./wellness-records";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS, goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
 
 const plan = (raw: unknown = legacyBackup(), options = {}): LegacyImportPlan => {
@@ -87,6 +88,7 @@ describe("planLegacyImport: the file", () => {
     }
     expect(new Set(p.records.map((r) => `${r.collection}/${r.id}`)).size).toBe(p.records.length);
     expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, activities: 6, personal_records: 9, record_dismissals: 1 });
+    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, daily_wellness: 1 });
   });
 
   it("never lets a key of the file out: settings keys are stripped from every payload", () => {
@@ -281,6 +283,9 @@ describe("planLegacyImport: body, training and the rest", () => {
   it("wellness, done sessions and purchases wait in quarantine with their payload", () => {
     expect(p.quarantine.find((q) => q.path === "logm/2026-10/2026-10-04#log")?.payload).toEqual({ sleep: 7.2, rhr: 50 });
     expect(reasonOf(p, "logm/2026-10/2026-10-05/wsess/0")).toContain("old live player");
+  it("done sessions and purchases wait in quarantine with their payload; the readings of the day are not left behind in the log entry", () => {
+    expect(p.quarantine.find((q) => q.path === "logm/2026-10/2026-10-04#log")).toBeUndefined();
+    expect(reasonOf(p, "logm/2026-10/2026-10-04/workouts/0")).toContain("done session");
     expect(reasonOf(p, "shop/buys/0")).toContain("past purchase");
     expect(p.skipped).toContainEqual({ path: "shop/checked", reason: "state of the old shopping screen, not data" });
   });
@@ -621,5 +626,68 @@ describe("planLegacyImport: hostile input (property tests)", () => {
       }),
       { numRuns: 300 },
     );
+  });
+});
+
+describe("planLegacyImport: daily wellness", () => {
+  const p = plan();
+  const day = "logm/2026-10/2026-10-04#wellness";
+  const record = byPath(p, "daily_wellness", day);
+
+  it("one record per day with the readings and the journal, all taken as typed by the user, with the HRV measure unspecified", () => {
+    expect(record?.id).toBe(legacyRecordId("daily_wellness", day));
+    const read = dailyWellnessFromData(data(record));
+    expect(read.ok && read.value).toEqual({
+      id: record?.id,
+      day: "2026-10-04",
+      restingHeartRate: { value: 50, source: "user", provenance: "user" },
+      hrv: { value: 61, source: "user", provenance: "user", method: "unspecified" },
+      sleepMinutes: { value: 432, source: "user", provenance: "user" },
+      waterMl: { value: 1500, source: "user", provenance: "user" },
+      mood: { value: 4, source: "user", provenance: "user" },
+      energy: { value: 3, source: "user", provenance: "user" },
+      stress: { value: 2, source: "user", provenance: "user" },
+      note: "slow start",
+    });
+  });
+
+  it("a day with only zeros or empty values is not a record (null is not 0)", () => {
+    expect(p.records.filter((r) => r.collection === "daily_wellness").map((r) => r.legacyPath)).toEqual([day]);
+  });
+
+  it("an invalid journal value is not shown by the old Engine and is not imported; soreness by area and training feel wait in quarantine", () => {
+    expect(byPath(p, "daily_wellness", day)).toBeDefined();
+    expect(JSON.stringify(record?.data)).not.toContain("productivity");
+    expect(reasonOf(p, `${day}.jr.d`)).toContain("DOMS");
+    expect(reasonOf(p, `${day}.jr.f`)).toContain("training feel");
+    expect(p.unmapped.filter((u) => u.part === "logm.jr")).toEqual([]);
+  });
+
+  it("the sleep estimate and the battery stay discarded, and the parity of the readings holds", () => {
+    expect(p.discarded.map((d) => d.path)).toContain("settings.sleep");
+    const wanted = p.parity.filter((c) => c.name.startsWith("wellness:"));
+    expect(wanted).toHaveLength(3);
+    for (const c of wanted) expect(c.matches, c.name).toBe(true);
+    expect(wanted[1]).toMatchObject({ legacy: 1500, imported: 1500 });
+  });
+
+  it("a value that Sinew refuses goes to quarantine on its own and the rest of the day is imported", () => {
+    const backup = legacyBackup() as { logm: Record<string, { days: Record<string, Record<string, unknown>> }> };
+    const target = backup.logm["2026-10"]?.days["2026-10-04"];
+    if (target === undefined) throw new Error("fixture");
+    target["rhr"] = 999;
+    target["jr"] = { n: "x".repeat(141) };
+    const q = plan(backup);
+    expect(reasonOf(q, "logm/2026-10/2026-10-04#wellness.rhr")).toContain("restingHeartRate");
+    expect(reasonOf(q, "logm/2026-10/2026-10-04#wellness.jr.n")).toContain("140");
+    const read = dailyWellnessFromData(data(byPath(q, "daily_wellness", day)));
+    expect(read.ok && read.value.restingHeartRate).toBeUndefined();
+    expect(read.ok && read.value.hrv?.value).toBe(61);
+    for (const c of q.parity.filter((x) => x.name.startsWith("wellness:"))) expect(c.matches || c.name.includes("resting"), c.name).toBe(true);
+  });
+
+  it("importing twice gives the same ids", () => {
+    const again = plan();
+    expect(again.records.filter((r) => r.collection === "daily_wellness").map((r) => r.id)).toEqual(p.records.filter((r) => r.collection === "daily_wellness").map((r) => r.id));
   });
 });
