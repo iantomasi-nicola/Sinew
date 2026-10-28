@@ -1,0 +1,189 @@
+import { putRecord } from "@sinew/data";
+import { addDays } from "@sinew/domain";
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { createTestRuntime } from "../../test-support/runtime";
+import { todayIso } from "../checkin/format";
+import { openRoute, seedFood, seedMeal, seedWeighIn } from "../checkin/test-render";
+import { PROFILE_COLLECTION, PROFILE_ID, profileToData, type Profile } from "./profile";
+
+type Test = Awaited<ReturnType<typeof createTestRuntime>>;
+const today = (): ReturnType<typeof todayIso> => todayIso(Date.now());
+
+/** Born exactly 30 years ago today, so the reference vector (male, 30 y, 178 cm, 72 kg) applies. */
+function thirty(): Profile["birthDate"] {
+  const [y, m, d] = today().split("-") as [string, string, string];
+  return `${Number(y) - 30}-${m}-${d === "29" && m === "02" ? "28" : d}` as Profile["birthDate"];
+}
+
+async function seedProfile(test: Test, extra: Partial<Profile> = {}): Promise<void> {
+  const profile: Profile = { sex: "male", birthDate: thirty(), heightCm: 178, ...extra };
+  const put = await putRecord(test.runtime.data.ctx, { collection: PROFILE_COLLECTION, id: PROFILE_ID }, profileToData(profile));
+  if (!put.ok) throw new Error(put.error.code);
+}
+
+/** 14 days: weight 72 - 0.05 per day, 2800 kcal eaten every day (700 g of a 400 kcal/100 g food). */
+async function seedBalance(test: Test): Promise<void> {
+  const food = await seedFood(test, { kcal: 400 });
+  for (let i = 0; i < 14; i += 1) {
+    const day = addDays(today(), -13 + i);
+    await seedWeighIn(test, day, 72 - 0.05 * i);
+    await seedMeal(test, day, food, 700);
+  }
+}
+
+const card = async (title: string): Promise<HTMLElement> => (await screen.findByRole("heading", { name: title })).closest("section") as HTMLElement;
+
+describe("Energy", () => {
+  it("asks for the profile before anything that needs it, and still explains what the observed need is waiting for", async () => {
+    await openRoute("/energy", await createTestRuntime());
+    const resting = await card("A riposo (RMR)");
+    expect(within(resting).getByText(/Serve il profilo/)).toBeTruthy();
+    expect(within(resting).getByRole("button", { name: "Compila il profilo" })).toBeTruthy();
+    const observed = await card("Fabbisogno giornaliero osservato (TDEE)");
+    expect(within(observed).getByText(/Servono almeno 14 giorni di dati/)).toBeTruthy();
+    expect(within(observed).getByText(/0 pesate \(ne servono 10\)/)).toBeTruthy();
+    expect(within(observed).getByText(/0 giorni con pasti completi \(ne servono 12\)/)).toBeTruthy();
+  });
+
+  it("fills the profile in, saves it and shows the resting energy of the reference vector: 1881.963 -> 1882 kcal/day", async () => {
+    const test = await createTestRuntime();
+    await seedWeighIn(test, today(), 72);
+    await openRoute("/energy/profile", test);
+    await userEvent.click(await screen.findByRole("button", { name: "Maschio" }));
+    await userEvent.type(screen.getByLabelText("Data di nascita"), thirty());
+    await userEvent.type(screen.getByLabelText("Altezza (cm)"), "178");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    const resting = await card("A riposo (RMR)");
+    expect(await within(resting).findByText("1882 kcal/giorno")).toBeTruthy();
+    expect(within(resting).getByText("Derivato")).toBeTruthy();
+    // Saved as one record that survives a reload of the screen.
+    const records = await test.runtime.data.store.list(PROFILE_COLLECTION);
+    expect(records).toHaveLength(1);
+    expect(records[0]?.data).toEqual({ sex: "male", birthDate: thirty(), heightCm: 178 });
+  });
+
+  it("does not guess a weight: without a recent weigh-in it says so and points to the check-in", async () => {
+    const test = await createTestRuntime();
+    await seedProfile(test);
+    await seedWeighIn(test, addDays(today(), -9), 72);
+    await openRoute("/energy", test);
+    const resting = await card("A riposo (RMR)");
+    expect(within(resting).getByText(/Serve una pesata degli ultimi 7 giorni/)).toBeTruthy();
+    expect(within(resting).queryByText(/kcal\/giorno/)).toBeNull();
+  });
+
+  it("warns that an age outside 18-35 is an extrapolation", async () => {
+    const test = await createTestRuntime();
+    await seedProfile(test, { birthDate: `${Number(today().slice(0, 4)) - 46}-01-01` as Profile["birthDate"] });
+    await seedWeighIn(test, today(), 72);
+    await openRoute("/energy", test);
+    const resting = await card("A riposo (RMR)");
+    expect(await within(resting).findByText(/fuori dalla fascia 18–35 anni/)).toBeTruthy();
+  });
+
+  it("shows the observed need (2800 + 5628.585 * 0.05 = 3081), the goal built on it, and keeps the factorial need honestly unavailable", async () => {
+    const test = await createTestRuntime();
+    await seedProfile(test, { energyOffsetKcal: -400 });
+    await seedBalance(test);
+    await openRoute("/energy", test);
+    const observed = await card("Fabbisogno giornaliero osservato (TDEE)");
+    expect(await within(observed).findByText("3081 kcal/giorno")).toBeTruthy();
+    expect(within(observed).getByText(/Calcolato sugli ultimi 14 giorni: 14 pesate e 14 giorni con pasti completi/)).toBeTruthy();
+    expect(within(observed).getByText(/il peso è cambiato di −0,35 kg a settimana/)).toBeTruthy();
+    expect(within(observed).getByText("Derivato")).toBeTruthy();
+    const target = await card("Obiettivo energetico");
+    expect(within(target).getByText("2681 kcal/giorno")).toBeTruthy();
+    expect(within(target).getByText(/scelta di −400 kcal\/giorno/)).toBeTruthy();
+    const factorial = await card("Fabbisogno fattoriale");
+    expect(within(factorial).getByText(/Non disponibile: manca la tabella dei MET/)).toBeTruthy();
+  });
+
+  it("without a chosen goal the target says what to do, and a goal of zero is a goal", async () => {
+    const test = await createTestRuntime();
+    await seedProfile(test);
+    await seedBalance(test);
+    await openRoute("/energy", test);
+    expect(await within(await card("Obiettivo energetico")).findByText(/Scegli di quanto stare sopra o sotto/)).toBeTruthy();
+  });
+
+  it("shows where Progress gets its target from: the same number", async () => {
+    const test = await createTestRuntime();
+    await seedProfile(test, { energyOffsetKcal: 0 });
+    await seedBalance(test);
+    await openRoute("/progress", test);
+    const nutrition = (await screen.findByRole("heading", { name: "Alimentazione consumata" })).closest("section") as HTMLElement;
+    expect(await within(nutrition).findByText("3081 kcal/giorno")).toBeTruthy();
+    expect(within(nutrition).getByText("2800 kcal/giorno")).toBeTruthy();
+    expect(within(nutrition).getByText("−281 kcal/giorno")).toBeTruthy();
+  });
+
+  it("says in words when the saved profile cannot be read", async () => {
+    const test = await createTestRuntime();
+    const put = await putRecord(test.runtime.data.ctx, { collection: PROFILE_COLLECTION, id: PROFILE_ID }, { sex: "x", heightCm: 12 });
+    expect(put.ok).toBe(true);
+    await openRoute("/energy", test);
+    expect(await screen.findByText(/Il profilo salvato non è leggibile/)).toBeTruthy();
+  });
+
+  it("explains how it is calculated, closed until asked: equation, sources, limits and verification", async () => {
+    const test = await createTestRuntime();
+    await openRoute("/energy", test);
+    const summary = await screen.findByText("Come è calcolato");
+    const details = summary.closest("details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    await userEvent.click(summary);
+    expect(details.open).toBe(true);
+    expect(within(details).getByText(/SCI-EN-01 · Dispendio a riposo/)).toBeTruthy();
+    expect(within(details).getByText(/49\.940·W \+ 2459\.053·H/)).toBeTruthy();
+    expect(within(details).getByText(/PMID 25275434 · doi:10\.1371\/journal\.pone\.0108460/)).toBeTruthy();
+    expect(within(details).getByText(/Testo primario letto, ma i coefficienti sono quelli dell'abstract/)).toBeTruthy();
+    expect(within(details).getByText(/SCI-EN-06 · Fabbisogno osservato/)).toBeTruthy();
+    expect(within(details).getByText(/Non attivi in questa versione/)).toBeTruthy();
+  });
+
+  it("speaks English when the language is English", async () => {
+    const test = await createTestRuntime();
+    await seedProfile(test);
+    await seedWeighIn(test, today(), 72);
+    await openRoute("/energy", test, "en");
+    expect(await screen.findByText("1,882 kcal/day")).toBeTruthy();
+  });
+});
+
+describe("Profile", () => {
+  it("explains each wrong value in words and saves nothing", async () => {
+    const test = await createTestRuntime();
+    await openRoute("/energy/profile", test);
+    await userEvent.click(await screen.findByRole("button", { name: "Salva" }));
+    expect(await screen.findByText("Scegli una voce.")).toBeTruthy();
+    expect(screen.getByText("Scrivi una data di nascita valida, nel passato.")).toBeTruthy();
+    expect(screen.getByText(/Scrivi l'altezza in cm, tra 100 e 250/)).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Femmina" }));
+    await userEvent.type(screen.getByLabelText("Data di nascita"), `${Number(today().slice(0, 4)) - 12}-05-05`);
+    await userEvent.type(screen.getByLabelText("Altezza (cm)"), "1,78");
+    await userEvent.type(screen.getByLabelText(/Obiettivo: kcal/), "tanto");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText("La formula vale per gli adulti, da 18 a 100 anni.")).toBeTruthy();
+    expect(screen.getByText(/Scrivi l'altezza in cm/)).toBeTruthy();
+    expect(screen.getByText(/numero intero tra −1500 e 1500/)).toBeTruthy();
+    expect(await test.runtime.data.store.list(PROFILE_COLLECTION)).toEqual([]);
+  });
+
+  it("opens with the saved values and accepts a signed goal typed with a plain or a real minus", async () => {
+    const test = await createTestRuntime();
+    await seedProfile(test, { sex: "female", heightCm: 165, energyOffsetKcal: 200 });
+    await openRoute("/energy/profile", test);
+    expect((await screen.findByLabelText("Altezza (cm)") as HTMLInputElement).value).toBe("165");
+    expect((screen.getByLabelText(/Obiettivo: kcal/) as HTMLInputElement).value).toBe("200");
+    expect(screen.getByRole("button", { name: "Femmina" }).getAttribute("aria-pressed")).toBe("true");
+    await userEvent.clear(screen.getByLabelText(/Obiettivo: kcal/));
+    await userEvent.type(screen.getByLabelText(/Obiettivo: kcal/), "-300");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByRole("heading", { name: "Energia" });
+    const [record] = await test.runtime.data.store.list(PROFILE_COLLECTION);
+    expect(record?.data).toMatchObject({ sex: "female", heightCm: 165, energyOffsetKcal: -300 });
+  });
+});

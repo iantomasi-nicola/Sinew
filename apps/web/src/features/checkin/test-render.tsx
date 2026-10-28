@@ -1,5 +1,5 @@
-import { putRecord, weighInToData } from "@sinew/data";
-import { createWeighIn, type IsoDate, type WeighInSource } from "@sinew/domain";
+import { foodToData, mealLogToData, putRecord, weighInToData } from "@sinew/data";
+import { createFood, createMealLogEntry, createQuantity, createWeighIn, type IsoDate, type WeighInSource } from "@sinew/domain";
 import { render, screen } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { DataProvider } from "../../data/AppData";
@@ -43,4 +43,25 @@ export async function seedWeighIn(
   const put = await putRecord(test.runtime.data.ctx, { collection: "weigh_ins", id }, weighInToData(made.value));
   if (!put.ok) throw new Error(`bad fixture: ${put.error.code}`);
   return id;
+}
+
+/** A synthetic food (per 100 g) written through the real data layer. */
+export async function seedFood(test: TestRuntime, per100: { readonly kcal: number | null; readonly protein?: number; readonly carbs?: number; readonly fat?: number }): Promise<string> {
+  const id = uuid();
+  const made = createFood({ id, name: "Riso", basis: "g", per100, source: "user" });
+  if (!made.ok) throw new Error(`bad fixture: ${made.error}`);
+  const put = await putRecord(test.runtime.data.ctx, { collection: "foods", id }, foodToData(made.value));
+  if (!put.ok) throw new Error(`bad fixture: ${put.error.code}`);
+  return id;
+}
+
+/** A meal the person ate, written to the log. */
+export async function seedMeal(test: TestRuntime, day: IsoDate, foodId: string, grams: number): Promise<void> {
+  const id = uuid();
+  const quantity = createQuantity(grams, "g");
+  if (!quantity.ok) throw new Error(`bad fixture: ${quantity.error}`);
+  const made = createMealLogEntry({ id, day, slot: "lunch", ref: { kind: "food", foodId, quantity: quantity.value } });
+  if (!made.ok) throw new Error(`bad fixture: ${made.error}`);
+  const put = await putRecord(test.runtime.data.ctx, { collection: "meal_log", id }, mealLogToData(made.value));
+  if (!put.ok) throw new Error(`bad fixture: ${put.error.code}`);
 }
