@@ -1,5 +1,5 @@
 import type { Food, Price, Unit } from "@sinew/domain";
-import { Button, Field } from "@sinew/ui";
+import { ActionBar, Button, Field } from "@sinew/ui";
 import { useId, useState } from "react";
 import type { DataContext } from "@sinew/data";
 import { useCatalog } from "../../i18n/catalog";
@@ -66,11 +66,13 @@ export function PriceEditor({ ctx, food, price, today }: { readonly ctx: DataCon
           ))}
         </select>
       </div>
-      <div>
-        <Button variant="tonal" busy={saving} onClick={() => void save()}>
-          {t("shop.priceSave")}
-        </Button>
-      </div>
+      <ActionBar
+        secondary={
+          <Button variant="tonal" busy={saving} onClick={() => void save()}>
+            {t("shop.priceSave")}
+          </Button>
+        }
+      />
       {message !== null && (
         <p className={message.error ? styles["error"] : styles["note"]} role={message.error ? "alert" : "status"}>
           {message.text}

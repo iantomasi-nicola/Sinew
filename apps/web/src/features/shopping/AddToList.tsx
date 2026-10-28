@@ -1,6 +1,6 @@
 import type { DataContext } from "@sinew/data";
 import type { Food, IsoDate, Quantity } from "@sinew/domain";
-import { Button, Chip, Field, QuantityField } from "@sinew/ui";
+import { ActionBar, Button, Chip, Field, QuantityField } from "@sinew/ui";
 import { useState } from "react";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -96,11 +96,13 @@ function AddFood({ ctx, foods, today, onDone }: Props) {
           onChange={(value) => setQuantity(value)}
         />
       )}
-      <div>
-        <Button variant="tonal" busy={saving} onClick={() => void add()}>
-          {t("shop.addFoodButton")}
-        </Button>
-      </div>
+      <ActionBar
+        secondary={
+          <Button variant="tonal" busy={saving} onClick={() => void add()}>
+            {t("shop.addFoodButton")}
+          </Button>
+        }
+      />
       {error !== null && (
         <p className={styles["error"]} role="alert">
           {error}
@@ -142,11 +144,13 @@ function AddExtra({ ctx, onDone }: Pick<Props, "ctx" | "onDone">) {
       <h3 className={styles["formTitle"]}>{t("shop.addExtra")}</h3>
       <Field label={t("shop.addExtraName")} value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" />
       <Field label={t("shop.addExtraPrice")} hint={t("shop.addExtraPriceHint")} inputMode="decimal" autoComplete="off" value={price} onChange={(event) => setPrice(event.target.value)} />
-      <div>
-        <Button variant="tonal" busy={saving} onClick={() => void add()}>
-          {t("shop.addExtraButton")}
-        </Button>
-      </div>
+      <ActionBar
+        secondary={
+          <Button variant="tonal" busy={saving} onClick={() => void add()}>
+            {t("shop.addExtraButton")}
+          </Button>
+        }
+      />
       {error !== null && (
         <p className={styles["error"]} role="alert">
           {error}
