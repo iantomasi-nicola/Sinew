@@ -1,6 +1,9 @@
 import {
   AISLES,
+  createExtraItem,
   createFood,
+  createMoney,
+  createPrice,
   createMealLogEntry,
   createPlanItem,
   createQuantity,
@@ -8,6 +11,7 @@ import {
   type Aisle,
   type Food,
   type FoodSource,
+  isIsoDate,
   type IsoDate,
   type NutrientKey,
   type PlanRef,
@@ -17,6 +21,7 @@ import {
   ok,
 } from "@sinew/domain";
 import { foodToData, movementToData, planItemToData, recipeToData } from "./domain-records";
+import { foodPriceToData, shoppingExtraToData } from "./price-records";
 import { canonicalJson, toJson } from "./json";
 import { dayOf, entriesOf, field, isLegacyId, isObj, listOf, numberOf, textOf, type Obj } from "./legacy-read";
 import type { LegacyPlanBuilder } from "./legacy-plan";
@@ -55,6 +60,8 @@ const RECIPE_FIELDS = new Set(["id", "name", "servings", "ingredients", "note", 
 const ITEM_FIELDS = new Set(["id", "kind", "ref", "qty", "eaten", "snap"]);
 const DAY_FIELDS = new Set(["date", "meals", "lock"]);
 const PANTRY_FIELDS = new Set(["g"]);
+const PRICE_FIELDS = new Set(["eur", "g", "at", "hist", "st"]);
+const EXTRA_FIELDS = new Set(["id", "text", "done", "eur", "est"]);
 const BARCODE = /^(\d{8}|\d{12}|\d{13}|\d{14})$/;
 
 export interface NutritionOptions {
@@ -221,6 +228,8 @@ export function importNutrition(
 
   importDays(b, parts.days, useFood, useRecipe);
   importPantry(b, parts.shop, useFood, options.stockDay);
+  importPrices(b, parts.shop, useFood);
+  importExtras(b, parts.shop);
 
   for (const [key, c] of foodCandidates) if (c.origin === "backup" && c.hidden && !foods.has(key)) b.skip(c.path, "in the old Engine's bin and used by nothing");
   for (const [key, c] of recipeCandidates) if (c.hidden && !recipes.has(key)) b.skip(c.path, "in the old Engine's bin and used by nothing");
@@ -427,4 +436,91 @@ function importPantry(b: LegacyPlanBuilder, shop: unknown, useFood: (legacyId: s
     // The old pantry is a level, not a history: it becomes one opening correction on the export day.
     b.add("stock_movements", path, movementToData({ id: b.idFor("stock_movements", path), foodId: food.value.id, day: stockDay, kind: "correction-add", quantity: quantity.value }), entry);
   }
+}
+
+/**
+ * The usual price of a food: `eur` for `g` grams (or millilitres) on the day `at`. Only the current price is kept (Sinew has
+ * no price history yet: the old `hist` and the per-store prices `st` are reported, not imported). A price the user typed or paid is
+ * confirmed by definition. A price without a valid day or amount is quarantined whole.
+ */
+function importPrices(b: LegacyPlanBuilder, shop: unknown, useFood: (legacyId: string) => Used<UsedFood>): void {
+  if (!isObj(shop)) return;
+  for (const [key, entry] of entriesOf(field(shop, "prices"))) {
+    const path = `shop/prices/${String(key).slice(0, 80)}`;
+    if (!isObj(entry)) {
+      b.quarantined(path, "not an object", entry);
+      continue;
+    }
+    b.unmappedFields("shop.prices", entry, PRICE_FIELDS);
+    if (isObj(field(entry, "st"))) b.warn(path, "per-store prices are not imported: Sinew keeps one price per food");
+    if (listOf(field(entry, "hist")).length > 1) b.warn(path, "price history is not imported: Sinew keeps the current price only");
+    const eur = numberOf(field(entry, "eur"));
+    const grams = numberOf(field(entry, "g"));
+    const at = textOf(field(entry, "at"));
+    if (eur === null || eur < 0 || grams === null || grams <= 0) {
+      b.quarantined(path, "price: the amount or the reference quantity is missing or not valid", entry);
+      continue;
+    }
+    if (at === null || !isIsoDate(at)) {
+      b.quarantined(path, "price: no valid day", entry);
+      continue;
+    }
+    if (!isLegacyId(key)) {
+      b.quarantined(path, "the key is not a valid old Engine id", entry);
+      continue;
+    }
+    const food = useFood(key);
+    if (food.state === "failed") {
+      b.quarantined(path, food.reason, entry);
+      continue;
+    }
+    const money = createMoney(Math.round(eur * 100), "EUR");
+    const per = createQuantity(grams, food.value.basis);
+    if (!money.ok || !per.ok) {
+      b.quarantined(path, `price: ${money.ok ? (per.ok ? "invalid" : per.error) : money.error}`, entry);
+      continue;
+    }
+    const price = createPrice(money.value, per.value, "user", at, true);
+    if (!price.ok) {
+      b.quarantined(path, `price: ${price.error}`, entry);
+      continue;
+    }
+    b.add("food_prices", path, foodPriceToData({ id: b.idFor("food_prices", path), foodId: food.value.id, price: price.value }), entry);
+  }
+}
+
+/**
+ * Non-food shopping items (`{ id, text, done, eur?, est? }`). The name is kept; the price becomes the expected price only
+ * when it was typed (`est` is an old estimate: it is reported, not imported as if it were a price). `done` is the state of the
+ * old screen, not data.
+ */
+function importExtras(b: LegacyPlanBuilder, shop: unknown): void {
+  if (!isObj(shop)) return;
+  listOf(field(shop, "extras")).forEach((entry, i) => {
+    const path = `shop/extras/${i}`;
+    if (!isObj(entry)) {
+      b.quarantined(path, "not an object", entry);
+      return;
+    }
+    b.unmappedFields("shop.extras", entry, EXTRA_FIELDS);
+    const name = textOf(field(entry, "text"));
+    if (name === null) {
+      b.quarantined(path, "text: missing", entry);
+      return;
+    }
+    const eur = numberOf(field(entry, "eur"));
+    const estimated = field(entry, "est") === true;
+    if (estimated && eur !== null) b.warn(path, "the price was an estimate: not imported as a price");
+    let expectedPrice;
+    if (eur !== null && !estimated && eur >= 0) {
+      const money = createMoney(Math.round(eur * 100), "EUR");
+      if (money.ok) expectedPrice = money.value;
+    }
+    const made = createExtraItem({ id: b.idFor("shopping_extras", path), name, ...(expectedPrice === undefined ? {} : { expectedPrice }) });
+    if (!made.ok) {
+      b.quarantined(path, `extra: ${made.error}`, entry);
+      return;
+    }
+    b.add("shopping_extras", path, shoppingExtraToData(made.value), entry);
+  });
 }

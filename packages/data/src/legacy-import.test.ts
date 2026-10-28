@@ -4,6 +4,7 @@ import { foodFromData, planItemFromData, recipeFromData } from "./domain-records
 import { canonicalJson } from "./json";
 import { LEGACY_NAMESPACE, legacyRecordId, sha1, uuidV5 } from "./legacy-ids";
 import { planLegacyImport, type LegacyImportPlan } from "./legacy-import";
+import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
 import type { LegacyRecord } from "./legacy-plan";
 import { validateRecord } from "./record";
 import { FAKE_KEY, legacyBackup, legacyDocs } from "./test-support/legacy-fixture";
@@ -80,13 +81,42 @@ describe("planLegacyImport: the file", () => {
       expect((r.data as { id: string }).id).toBe(r.id);
     }
     expect(new Set(p.records.map((r) => `${r.collection}/${r.id}`)).size).toBe(p.records.length);
-    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2 });
+    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2 });
   });
 
   it("never lets a key of the file out: settings keys are stripped from every payload", () => {
     const p = plan();
     expect(JSON.stringify(p)).not.toContain(FAKE_KEY);
     expect(p.warnings.some((w) => w.path === "settings" && w.message.includes("API keys"))).toBe(true);
+  });
+});
+
+describe("planLegacyImport: prices and extras", () => {
+  const p = plan();
+  const prices = p.records.filter((r) => r.collection === "food_prices");
+  const extras = p.records.filter((r) => r.collection === "shopping_extras");
+
+  it("the usual price of a food becomes a confirmed user price per the same quantity, in cents", () => {
+    expect(prices).toHaveLength(1);
+    const read = foodPriceFromData(prices[0]?.data);
+    expect(read.ok && read.value.price).toMatchObject({ money: { minor: 210, currency: "EUR" }, per: { amount: 1000, unit: "g" }, source: "user", confirmed: true, asOf: "2026-10-01" });
+    expect(read.ok && read.value.foodId).toBe(byPath(p, "foods", "foods/t-rice")?.id);
+  });
+  it("a negative price and a price without a day are quarantined whole; history and store prices are reported, not imported", () => {
+    const reasons = Object.fromEntries(p.quarantine.map((q) => [q.path, q.reason]));
+    expect(reasons["shop/prices/t-oil"]).toContain("not valid");
+    expect(reasons["shop/prices/t-chicken"]).toContain("no valid day");
+    expect(p.warnings.filter((w) => w.path === "shop/prices/t-rice").map((w) => w.message).join(" ")).toMatch(/per-store prices[\s\S]*price history/);
+  });
+  it("an extra keeps its name; a typed price is the expected price, an old estimate is not imported as a price", () => {
+    expect(extras).toHaveLength(2);
+    const read = extras.map((r) => shoppingExtraFromData(r.data)).flatMap((r) => (r.ok ? [r.value] : []));
+    expect(read.find((e) => e.name === "Bin bags")).toMatchObject({ expectedPrice: { minor: 399, currency: "EUR" } });
+    expect(read.find((e) => e.name === "Detergent")?.expectedPrice).toBeUndefined();
+    expect(p.warnings.some((w) => w.path === "shop/extras/1" && w.message.includes("estimate"))).toBe(true);
+  });
+  it("neither prices nor extras are left in quarantine as «no collection yet»", () => {
+    expect(p.quarantine.filter((q) => q.reason.includes("no Sinew collection yet") && (q.path.startsWith("shop/prices") || q.path.startsWith("shop/extras")))).toEqual([]);
   });
 });
 
