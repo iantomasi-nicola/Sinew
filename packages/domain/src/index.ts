@@ -65,3 +65,5 @@ export { PROFILE_FIELDS, RECAP_SECTIONS, profileShareModel, profileShareText, wo
 export type { DecimalSeparator, NumberStyle, ProfileBest, ProfileField, ProfileLabels, ProfileShareModel, ProfileShareOptions, RecapDuration, RecapError, RecapLabels, RecapOptions, RecapRecord, RecapSection, RecapSets, RecapSource, RecapVolume, ShareProfile, WorkoutRecapModel } from "./workoutrecap";
 export { createRecordDismissal, dismissalOf, dismissedKeys } from "./records";
 export type { RecordDismissal, RecordDismissalInput } from "./records";
+export { MATCH_RULES, MAX_INGREDIENT_BASIS, MAX_INGREDIENT_COUNT, RECIPE_READING_LIMITS, acceptRecipeImport, matchIngredients, proposeRecipe, readIngredientAmount, recipeSourceFromUrl } from "./recipeimport";
+export type { FoodCandidate, ImportLine, IngredientAmount, IngredientChoice, IngredientMatch, LineQuantityStatus, LineUse, MatchStatus, OtherUnitReason, RecipeBlocker, RecipeDraft, RecipeImportError, RecipeImportErrorCode, RecipeImportOptions, RecipeImportProposal, RecipeIngredientReading, RecipeNewFood, RecipeReading, RecipeSource, RecipeUrlError } from "./recipeimport";
