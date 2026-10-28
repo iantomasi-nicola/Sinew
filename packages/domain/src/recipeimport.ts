@@ -217,6 +217,9 @@ function compareCandidates(a: FoodCandidate, b: FoodCandidate, names: ReadonlyMa
   return a.foodId < b.foodId ? -1 : a.foodId > b.foodId ? 1 : 0;
 }
 
+/** The key of a new food: its words without filler, or its whole normalized name when it is only filler. */
+const keyOf = (name: string): string => wordsOf(name).join(" ") || normalizeName(name) || name;
+
 const quantityOf = (amount: IngredientAmount): Quantity | null => (amount.kind === "quantity" ? amount.quantity : null);
 
 /**
@@ -413,10 +416,11 @@ export function proposeRecipe(reading: RecipeReading, matches: readonly Ingredie
     const name = oneLineText(ingredient.name.trim() === "" ? ingredient.text : ingredient.name, RECIPE_READING_LIMITS.name);
     let use: LineUse;
     if (choice?.use === "leave-out") use = { kind: "left-out" };
-    else if (choice?.use === "new-food") use = { kind: "new-food", foodId: options.newFoodId(wordsOf(name).join(" ")), by: "user" };
+    // A food needs a name: a line with none can only take one of the athlete's foods.
+    else if (choice?.use === "new-food") use = name === "" ? { kind: "unresolved" } : { kind: "new-food", foodId: options.newFoodId(keyOf(name)), by: "user" };
     else if (choice?.use !== undefined) use = { kind: "food", foodId: choice.use.foodId, by: "user" };
     else if (status === "matched" && match?.foodId !== null && match?.foodId !== undefined) use = { kind: "food", foodId: match.foodId, by: "match" };
-    else if (status === "missing") use = { kind: "new-food", foodId: options.newFoodId(wordsOf(name).join(" ")), by: "missing" };
+    else if (status === "missing" && name !== "") use = { kind: "new-food", foodId: options.newFoodId(keyOf(name)), by: "missing" };
     else use = { kind: "unresolved" };
     const typed = choice?.quantity;
     return {

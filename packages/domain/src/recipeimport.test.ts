@@ -321,6 +321,12 @@ describe("proposeRecipe", () => {
     expect(errorOf(propose(RICE_CHICKEN, { origin: { ...ORIGIN, model: "" } })).code).toBe("invalid-origin");
     expect(errorOf(propose(RICE_CHICKEN, { choices: new Map([[9, { use: "leave-out" }]]) })).code).toBe("invalid-choice");
     expect(errorOf(propose(RICE_CHICKEN, { choices: new Map([[0, { quantity: q(1e9, "g") }]]) })).code).toBe("invalid-choice");
+    // a line with no name cannot become a new food: it waits for one of the athlete's foods
+    const nameless = value(propose({ ...RICE_CHICKEN, ingredients: [{ text: " ", name: "", amount: amount(10, "g"), state: "read" }] }));
+    expect(nameless.blockers).toEqual([{ code: "ingredient-unresolved", index: 0 }]);
+    expect(nameless.newFoods).toEqual([]);
+    const filler = value(propose({ ...RICE_CHICKEN, ingredients: [line("di", amount(10, "g"))] }));
+    expect(filler.newFoods[0]?.proposal.input.id).toBe("new:di");
   });
 
   it("an incomplete import is never saved half-way", () => {
@@ -341,9 +347,7 @@ describe("proposeRecipe", () => {
     });
     fc.assert(
       fc.property(readingArb, (reading) => {
-        const r = propose(reading);
-        if (!r.ok) return;
-        const p = r.value;
+        const p = value(propose(reading));
         expect(p.status === "ready").toBe(p.recipe !== null);
         expect(p.status === "ready").toBe(p.blockers.length === 0);
         for (const nf of p.newFoods) expect(nf.proposal.input).toMatchObject({ per100: {}, confirmed: false, source: "ai-estimate" });
