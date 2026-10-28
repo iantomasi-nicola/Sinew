@@ -45,7 +45,7 @@ function finite(value: unknown): value is number {
 /** Longest range any series function walks day by day (ten years): a hostile range cannot hang the app. */
 const MAX_RANGE_DAYS = 3660;
 
-function daysOf(from: IsoDate, to: IsoDate): Result<readonly IsoDate[], CheckinError> {
+export function daysOf(from: IsoDate, to: IsoDate): Result<readonly IsoDate[], CheckinError> {
   if (!isIsoDate(from) || !isIsoDate(to)) return err("invalid-day");
   const span = daysBetween(from, to);
   if (span < 0) return err("invalid-range");
