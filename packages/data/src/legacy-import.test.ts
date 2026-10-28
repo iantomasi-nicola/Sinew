@@ -11,7 +11,7 @@ import { FAKE_KEY, legacyBackup, legacyDocs } from "./test-support/legacy-fixtur
 import { stamp } from "./test-support/fixtures";
 import { bodyMeasurementFromData } from "./measure-records";
 import { activityFromData } from "./activity-records";
-import { icuRecordId } from "./icu-records";
+import { icuRecordId, icuToRecords } from "./icu-records";
 import { personalRecordFromData, recordDismissalFromData } from "./record-records";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS, goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
 
@@ -378,6 +378,15 @@ describe("planLegacyImport: done sessions", () => {
     expect(p.warnings.some((w) => w.path.endsWith("/workouts/w4") && w.message.includes("2 intervals.icu recordings"))).toBe(true);
   });
 
+  it("reading the same activity from intervals.icu afterwards gives the same id: one session, not two", () => {
+    const read = icuToRecords(
+      { activities: [{ id: "i9001", start_date_local: "2026-10-05T07:10:00", type: "Run", moving_time: 3000, distance: 10200 }] },
+      { importWeight: false, ownExternalIds: new Set(), plan: [], weighIns: [] },
+    );
+    if (!read.ok) throw new Error(read.error);
+    expect(read.value.activities.map((x) => x.activity.id)).toEqual([at("w3")?.id]);
+  });
+
   it("never invents: no minutes, an intervals.icu session without its id, the same recording twice, a rest marker", () => {
     expect(reasonOf(p, `${day5}/workouts/w6`)).toContain("without a duration");
     expect(reasonOf(p, `${day5}/workouts/w8`)).toContain("without its activity id");
@@ -448,6 +457,31 @@ describe("planLegacyImport: measured results", () => {
 
   it("is idempotent in ids: the same file gives the same record ids", () => {
     expect(plan().records.filter((r) => r.collection === "personal_records").map((r) => r.id)).toEqual(p.records.filter((r) => r.collection === "personal_records").map((r) => r.id));
+  });
+});
+
+describe("planLegacyImport: hostile training data", () => {
+  const withTrain = (train: unknown, days: unknown = {}) => ({ app: "Engine", version: 3, exported: "2026-10-05T08:00:00.000Z", train, logm: { "2026-10": { days } } });
+  const sound = (raw: unknown) => {
+    const p = plan(raw);
+    for (const r of p.records) expect(validateRecord({ collection: r.collection, id: r.id, data: r.data, hlc: stamp(1), deleted: false }, ALL_DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
+    expect(p.parity.filter((x) => x.name.startsWith("train results") || x.name.startsWith("done sessions")).every((x) => x.matches || x.name.endsWith("total minutes"))).toBe(true);
+    return p;
+  };
+
+  it("lists of the wrong type, rows that are not objects, huge or text numbers and repeated ids never throw and never invent", () => {
+    const p = sound(
+      withTrain(
+        { calis: "all", pbs: [1, null, "x", { date: "2026-13-01", dist: "5k", sec: 1 }, { date: "2026-09-01", dist: "5k", sec: "25:00" }, { id: "__proto__", date: "2026-09-01", dist: "5k", sec: 1e308 }], tests: {}, circuitLog: [{ date: "2026-09-01", circuit: "A", sec: "1500,5" }, { date: "2026-09-01", circuit: "A", sec: "1500,5" }], topSets: null },
+        { "2026-10-01": { workouts: { a: 1 }, wsess: [null, { id: 1, rec: [{ no: true, k: "reps", ex: "X", val: "9" }, { no: true, k: "reps", ex: "X", val: -2 }, 7] }] }, "2026-10-02": { workouts: [null, 3, { sport: "Run", min: "1e400" }, { sport: "Run", min: 1e308 }, { sport: "Run", min: "45,5", km: -4 }] } },
+      ),
+    );
+    expect(p.quarantine.find((q) => q.path === "train/calis")?.reason).toContain("training data");
+    expect(p.quarantine.some((q) => q.path === "logm/2026-10/2026-10-01/workouts" && q.reason.includes("not a list"))).toBe(true);
+    // "25:00" is a clock, not a number: never guessed. 1e308 s is a number the domain accepts as a time: a record, never a crash.
+    expect(p.records.filter((r) => r.collection === "personal_records").map((r) => (r.data as { value: number }).value)).toContain(1500.5);
+    expect(p.records.filter((r) => r.collection === "activities")).toHaveLength(1);
+    expect(p.records.filter((r) => r.collection === "record_dismissals")).toHaveLength(1);
   });
 });
 
