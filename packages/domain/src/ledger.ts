@@ -78,6 +78,25 @@ function checkLedger(movements: readonly StockMovement[], tolerateRepeatedUndo: 
   return ok(true);
 }
 
+/**
+ * Two amounts closer than this, relative to the larger, are the same amount (audit B1): floating point leaves
+ * residues such as 0.1 + 0.2 − 0.3 = 5.6·10⁻¹⁷ that are no food at all. One part in a billion is far below what
+ * any kitchen scale or label states, and far above the double rounding error (~10⁻¹⁶).
+ */
+export const SAME_AMOUNT_TOLERANCE = 1e-9;
+
+/**
+ * Take `need` from `have`: how much is taken and how much is left. When the two are the same amount within
+ * `SAME_AMOUNT_TOLERANCE`, everything is taken and nothing is left or missing, so no phantom residue or shortfall
+ * appears. Shared by the stock (`stockLevel`) and the projection (`projectFood`).
+ */
+export function takeAmount(have: number, need: number): Readonly<{ taken: number; left: number }> {
+  const larger = have > need ? have : need;
+  const gap = have > need ? have - need : need - have;
+  if (gap <= SAME_AMOUNT_TOLERANCE * larger) return { taken: need, left: 0 };
+  return need < have ? { taken: need, left: have - need } : { taken: have, left: 0 };
+}
+
 /** A movement that is not an undo. */
 export type PlainMovement = Exclude<StockMovement, { kind: "reversal" }>;
 
@@ -153,8 +172,8 @@ function foldStock(
     if (isAddition(m)) {
       available += q.value.amount;
     } else {
-      const taken = q.value.amount < available ? q.value.amount : available;
-      available -= taken;
+      const { taken, left } = takeAmount(available, q.value.amount);
+      available = left;
       unaccounted += q.value.amount - taken;
     }
   }
