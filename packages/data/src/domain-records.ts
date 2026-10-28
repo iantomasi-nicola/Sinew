@@ -140,7 +140,8 @@ export function foodFromData(data: unknown): Result<Food, string> {
 
 // ---------------------------------------------------------------- stock movements
 
-const MovementBaseShape = { id: IdSchema, foodId: IdSchema, day: z.string() };
+/** `recordedAt`: epoch ms when the movement was recorded; it orders the movements of one day (see the domain ledger). */
+const MovementBaseShape = { id: IdSchema, foodId: IdSchema, day: z.string(), recordedAt: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional() };
 
 export const StockMovementDataSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -153,7 +154,7 @@ export const StockMovementDataSchema = z.discriminatedUnion("kind", [
 ]);
 
 export function movementToData(movement: StockMovement): Json {
-  const base = { id: movement.id, foodId: movement.foodId, day: movement.day };
+  const base = { id: movement.id, foodId: movement.foodId, day: movement.day, ...(movement.recordedAt === undefined ? {} : { recordedAt: movement.recordedAt }) };
   if (movement.kind === "reversal") return { ...base, kind: "reversal", reverses: movement.reverses };
   return {
     ...base,
@@ -169,7 +170,7 @@ export function movementFromData(data: unknown): Result<StockMovement, string> {
   const raw = parsed.value;
   const day = dayFrom(raw.day);
   if (!day.ok) return day;
-  const base = { id: raw.id, foodId: raw.foodId, day: day.value };
+  const base = { id: raw.id, foodId: raw.foodId, day: day.value, ...(raw.recordedAt === undefined ? {} : { recordedAt: raw.recordedAt }) };
   if (raw.kind === "reversal") {
     return raw.reverses === raw.id ? fail("reverses", "a movement cannot reverse itself") : ok({ ...base, kind: "reversal", reverses: raw.reverses });
   }

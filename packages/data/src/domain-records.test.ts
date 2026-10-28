@@ -491,3 +491,25 @@ describe("food aisle through the bridge", () => {
     expect(foodFromData({ ...(foodToData(withAisle.value) as object), aisle: "garage" }).ok).toBe(false);
   });
 });
+
+describe("stock movements carry the moment they were recorded (audit M5)", () => {
+  it("recordedAt survives a round trip, on movements and on undos", () => {
+    const purchase = { ...validMovementData(), recordedAt: 1_761_640_000_000 };
+    const read = movementFromData(purchase);
+    expect(read.ok && read.value.recordedAt).toBe(1_761_640_000_000);
+    expect(read.ok && movementToData(read.value)).toEqual(purchase);
+    const undo = { id: uuid(5), foodId: OTHER_ID, day: "2026-03-02", kind: "reversal", reverses: uuid(0xc6), recordedAt: 7 };
+    const readUndo = movementFromData(undo);
+    expect(readUndo.ok && movementToData(readUndo.value)).toEqual(undo);
+  });
+
+  it("old data without recordedAt stays valid and is written back without it", () => {
+    const read = movementFromData(validMovementData());
+    expect(read.ok && "recordedAt" in read.value).toBe(false);
+    expect(read.ok && movementToData(read.value)).toEqual(validMovementData());
+  });
+
+  it("refuses a recordedAt that is not a non-negative whole number of ms", () => {
+    for (const bad of [-1, 1.5, "2026-10-01", Number.MAX_SAFE_INTEGER + 2]) expect(movementFromData({ ...validMovementData(), recordedAt: bad }).ok).toBe(false);
+  });
+});
