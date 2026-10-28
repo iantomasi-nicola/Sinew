@@ -136,3 +136,7 @@ export {
   recordDismissalToData,
 } from "./record-records";
 export { minutesOf, parseAiRecipe } from "./ai-recipe";
+export { APP_COLLECTION_SCHEMAS, LOCAL_ONLY_COLLECTIONS } from "./local-collections";
+export { localOnlySet } from "./store";
+export type { BackupOptions } from "./backup";
+export type { StoreOptions } from "./store";

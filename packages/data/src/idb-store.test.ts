@@ -5,11 +5,12 @@ import { exportBackup, restoreBackup, undoRestore } from "./backup";
 import { putRecord, removeRecord } from "./context";
 import { openIndexedDbStore } from "./idb-store";
 import { makeContext, record, uuid } from "./test-support/fixtures";
+import type { StoreOptions } from "./store";
 import { runStoreContract } from "./test-support/store-contract";
 
 let databases = 0;
 /** A database name nobody used before: every store a test opens starts empty. */
-const open = () => openIndexedDbStore(`sinew-test-${databases++}`);
+const open = (options?: StoreOptions) => openIndexedDbStore(`sinew-test-${databases++}`, options);
 
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory();
