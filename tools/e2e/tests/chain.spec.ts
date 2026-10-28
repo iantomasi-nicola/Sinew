@@ -110,7 +110,14 @@ async function typeWeights(page: Page, weights: readonly (readonly [number, stri
     return history.getByRole("list").first().locator(":scope > li").count();
   };
   for (const [offset, text] of weights) {
-    const before = await stored();
+    // The count right after a page load can be read while the list is still being drawn: take it once it has stopped changing.
+    let before = await stored();
+    for (let steady = 0; steady < 3; ) {
+      await page.waitForTimeout(150);
+      const now = await stored();
+      steady = now === before ? steady + 1 : 0;
+      before = now;
+    }
     await page.getByLabel("Giorno").fill(dayAt(offset));
     await page.getByLabel("Peso (kg)").fill(text);
     await page.locator("form").getByRole("button", { name: "Salva", exact: true }).click();
