@@ -290,7 +290,8 @@ function RowItem({ row, food, kitchen, ctx, format, onBuy, onRemoved }: RowProps
         ? { valueNote: t("shop.noPrice") }
         : {
             value: format.money(row.cost.money),
-            valueNote: <ProvenanceBadge provenance={row.cost.estimated ? "estimated" : "measured"} label={row.cost.estimated ? t("shop.estimated") : t("shop.measured")} />,
+            // A row says where its price comes from only when it is an estimate; the total always says it.
+            ...(row.cost.estimated ? { valueNote: <ProvenanceBadge provenance="estimated" label={t("shop.estimated")} /> } : {}),
           })}
       action={<BoughtButton label={fill(t("shop.boughtLabel"), { name: food.name })} onClick={onBuy} />}
     >

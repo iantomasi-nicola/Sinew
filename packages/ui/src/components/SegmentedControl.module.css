@@ -1,6 +1,9 @@
 @layer components {
+  /* As wide as its segments, wherever it is placed (a grid would otherwise stretch it). */
   .track {
     display: inline-flex;
+    justify-self: start;
+    inline-size: fit-content;
     flex-wrap: wrap;
     gap: var(--space-2);
     max-inline-size: 100%;
