@@ -4,8 +4,10 @@ import {
   BarChart, Button, Card, Chip, EmptyState, ErrorState, Field, LineChart, ProposalReview, ProvenanceBadge, QuantityField, Ring, Skeleton, Sparkline, Switch, ZoneBar,
   type Proposal, type ProposalReviewLabels, type QuantityStatus,
 } from "@sinew/ui";
-import { useLocale, useT } from "../i18n/LocaleProvider";
-import type { Locale, MessageKey } from "../i18n/messages";
+import { useCatalog } from "../i18n/catalog";
+import { useLocale } from "../i18n/LocaleProvider";
+import type { Locale } from "../i18n/messages";
+import { STYLE_MESSAGES, type StyleKey } from "./style-messages";
 import page from "./Page.module.css";
 import styles from "./StyleGuide.module.css";
 
@@ -56,7 +58,7 @@ function Sub({ title, children }: { readonly title: string; readonly children: R
 }
 
 function QuantityDemo() {
-  const t = useT();
+  const t = useCatalog(STYLE_MESSAGES);
   const { locale } = useLocale();
   const [read, setRead] = useState<{ readonly value: Quantity | null; readonly status: QuantityStatus }>({ value: null, status: "empty" });
   const messages = { negative: t("style.qtyNegative"), notANumber: t("style.qtyNotNumber"), incompatible: t("style.qtyIncompatible") };
@@ -103,7 +105,7 @@ function QuantityDemo() {
 }
 
 function ProposalDemo() {
-  const t = useT();
+  const t = useCatalog(STYLE_MESSAGES);
   const { locale } = useLocale();
   const nf = numberFormat(locale);
   const [confirmed, setConfirmed] = useState<readonly Proposal[] | null>(null);
@@ -163,7 +165,7 @@ const CALORIES = [2350, 2680, null, 2900, 2500, 2750, 2100] as const;
 const ZONE_MINUTES = [12, 38, 18, 9, 3] as const;
 
 function ChartsDemo() {
-  const t = useT();
+  const t = useCatalog(STYLE_MESSAGES);
   const { locale } = useLocale();
   const nf0 = numberFormat(locale);
   const nf1 = numberFormat(locale, 1);
@@ -262,7 +264,7 @@ function ChartsDemo() {
 }
 
 export function StyleGuide() {
-  const t = useT();
+  const t = useCatalog(STYLE_MESSAGES);
   const [reminder, setReminder] = useState(true);
   const [sports, setSports] = useState<ReadonlySet<string>>(new Set(["run"]));
   const toggle = (id: string) => (on: boolean) =>
@@ -272,7 +274,7 @@ export function StyleGuide() {
       else next.delete(id);
       return next;
     });
-  const sportChips: readonly (readonly [string, MessageKey])[] = [
+  const sportChips: readonly (readonly [string, StyleKey])[] = [
     ["run", "style.chipRun"],
     ["cali", "style.chipCali"],
     ["bike", "style.chipBike"],

@@ -47,6 +47,9 @@ Prima di ogni nuovo task significativo valuta quale modello Claude e quale effor
 ## Avanzamento dei sub-agenti (regola permanente, utente 28/10/2026)
 **Ogni sub-agente comunica la propria percentuale di completamento ogni 5%** (5, 10, 15 … 100): un messaggio breve «NN% — cosa è fatto, cosa segue» al coordinatore che lo ha lanciato (SendMessage) e, in più, il campo `progress: NN%` aggiornato nella propria prenotazione in `docs/claims/` a ogni passo del 5% (se il commit è locale resta nel suo ramo). La percentuale è una stima onesta del lavoro previsto nel prompt (non 100% finché lint, typecheck e test non sono verdi); se una stima sale o scende per un imprevisto lo dichiara. Chi lancia un sub-agente **mette questa regola nel suo prompt** e riferisce all'utente l'avanzamento ricevuto. Vale per tutte le AI e per i sub-agenti dei sub-agenti.
 
+## Domande all'utente (regola permanente, utente 28/10/2026)
+Se hai dubbi, **chiedi in un blocco di codice da compilare** (una riga per domanda, con la tua raccomandazione e il valore predefinito che userai se non risponde) e **chiedi solo ciò che serve davvero all'utente**: decisioni di prodotto, segreti/credenziali, produzione, azioni su servizi reali. Tutto il resto lo decidi tu e lo annoti. Non fermarti ad aspettare: procedi sul resto del lavoro.
+
 ## Comunicazione con l'utente (regola permanente)
 L'utente deve capire **esattamente** cosa succede. Durante il lavoro, **aggiornamento passo passo in chat**, in italiano semplice:
 - **Prima** di ogni blocco di lavoro: cosa sto per fare e perché, in una o due frasi.

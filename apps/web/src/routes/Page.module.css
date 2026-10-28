@@ -4,6 +4,12 @@
     font-size: var(--font-size-headline);
     color: var(--color-primary);
   }
+  .titleRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
   .lead {
     margin: 0;
     color: var(--color-on-surface-variant);

@@ -12,6 +12,9 @@ import { DEFAULT_PALETTE } from "@sinew/tokens/palettes";
 /** The data layer (IndexedDB, sync, Supabase) is a separate chunk that loads after the first paint. */
 const bootData = () => import("./data/runtime").then((runtime) => runtime.startBrowserRuntime(import.meta.env));
 
+/* The service worker registers after the first paint, so an update can be offered on any screen. */
+void import("./pwa/browser");
+
 /* The palette is applied before the first paint so there is no flash of another colour. */
 applyPalette(readStoredPalette() ?? DEFAULT_PALETTE);
 
