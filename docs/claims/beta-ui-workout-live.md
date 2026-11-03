@@ -2,9 +2,9 @@ task: Beta — interfaccia Workout Live (EMOM, AMRAP, circuiti, intervalli di co
 owner: sessione Claude «sinew-b5» (principale) — sub-agente Sonnet High in worktree, integrato e riletto dall'orchestratore
 branch: claude/sinew-engine2-setup-0xhk4t (lavoro nel worktree locale agent-a7fc49d158592721a, ramo worktree-agent-a7fc49d158592721a, NON pushato)
 paths: apps/web/src/features/workout (nuovo), tools/e2e/tests/workout.spec.ts
-status: paused
+status: in-progress
 progress: 40%
-updated: 2026-10-28
+updated: 2026-11-03
 notes: |
   IN PAUSA per decisione dell'utente (priorità: pubblicare la V0.5). Segue docs/UI_PLAYBOOK.md e i pattern di packages/ui.
   FATTO (commit wip, typecheck e eslint verdi, NESSUN test ancora eseguito, UI mai vista nel browser):

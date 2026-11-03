@@ -47,6 +47,11 @@ export function LivePanel({ view, live, text }: Props) {
         <span role="status">{announcement}</span>
       </VisuallyHidden>
       {!live.kept && <p className={styles["warning"]}>{t("live.keptNot")}</p>}
+      {live.error !== null && (
+        <p className={styles["warning"]} role="alert">
+          {t("live.refused")}
+        </p>
+      )}
       <div className={styles["layout"]}>
         <div className={styles["main"]}>
           {/* Remounted at every phase: the fields of a set start from that set's own defaults. */}
