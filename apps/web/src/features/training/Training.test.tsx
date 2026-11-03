@@ -191,7 +191,7 @@ describe("Training — the script editor", () => {
     await userEvent.click(screen.getByRole("button", { name: "Giù" }));
     expect(box.value.split("\n")[0]).toBe("3x (");
     // The selection follows the step: it is now the second one and can be set to Z3.
-    await userEvent.click(within(screen.getByRole("group", { name: "Passo selezionato" })).getByRole("button", { name: "Z3" }));
+    await userEvent.click(within(screen.getByRole("group", { name: "Passo selezionato" })).getByRole("radio", { name: "Z3" }));
     expect(box.value).toContain("10m Z3");
     await userEvent.click(screen.getByRole("button", { name: "Annulla ultima modifica" }));
     expect(box.value).toContain("10m Z1");

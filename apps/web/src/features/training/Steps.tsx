@@ -1,5 +1,5 @@
 import { pathKey, printScript, type Intensity, type Step, type StepPath, type Workout, type Zone } from "@sinew/domain";
-import { ActionBar, Button, Chip, Disclosure, Field, List, ListItem } from "@sinew/ui";
+import { ActionBar, Button, Chip, Disclosure, Field, List, ListItem, SegmentedControl } from "@sinew/ui";
 import { useState, type CSSProperties } from "react";
 import { parseClock, parseNumber, stepLine, stepOf, stepRows, type NewStep, type StepOp } from "./editor";
 import type { TrainingFormat } from "./format";
@@ -134,17 +134,15 @@ function StepPanel({ row, apply, format }: { readonly row: ReturnType<typeof ste
 
       {step.kind === "interval" && (
         <>
-          <div className={shared["choices"]} role="group" aria-label={t("s.zone")}>
-            <span className={shared["caption"]}>{t("s.zone")}</span>
-            {ZONES.map((zone) => (
-              <Chip key={zone} selected={step.target !== undefined && "zone" in step.target && step.target.zone === zone} onToggle={() => apply({ kind: "intensity", path, intensity: { target: { zone } } })}>
-                {`Z${String(zone)}`}
-              </Chip>
-            ))}
-            <Chip selected={step.target === undefined} onToggle={() => apply({ kind: "intensity", path, intensity: null })}>
-              {t("s.noTarget")}
-            </Chip>
-          </div>
+          <SegmentedControl
+            label={t("s.zone")}
+            value={step.target === undefined ? "none" : "zone" in step.target ? String(step.target.zone) : null}
+            options={[...ZONES.map((zone) => ({ value: String(zone), label: `Z${String(zone)}` })), { value: "none", label: t("s.noTarget") }]}
+            onChange={(value) => {
+              const zone = ZONES.find((z) => String(z) === value);
+              apply({ kind: "intensity", path, intensity: zone === undefined ? null : { target: { zone } } });
+            }}
+          />
           <div className={styles["inline"]}>
             <label className={shared["selectRow"]}>
               {t("s.otherTarget")}
@@ -258,14 +256,12 @@ function AddStep({ after, count, apply, format }: { readonly after: StepPath | n
           <>
             <Field label={t("s.length")} value={length} hint={t("s.lengthHint")} onChange={(event) => setLength(event.target.value)} />
             {kind === "interval" && (
-              <div className={shared["choices"]} role="group" aria-label={t("s.zone")}>
-                <span className={shared["caption"]}>{t("s.zone")}</span>
-                {ZONES.map((z) => (
-                  <Chip key={z} selected={zone === z} onToggle={(selected) => setZone(selected ? z : null)}>
-                    {`Z${String(z)}`}
-                  </Chip>
-                ))}
-              </div>
+              <SegmentedControl
+                label={t("s.zone")}
+                value={zone === null ? "none" : String(zone)}
+                options={[...ZONES.map((z) => ({ value: String(z), label: `Z${String(z)}` })), { value: "none", label: t("s.noTarget") }]}
+                onChange={(value) => setZone(ZONES.find((z) => String(z) === value) ?? null)}
+              />
             )}
           </>
         ) : (
