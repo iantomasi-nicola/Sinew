@@ -1,4 +1,4 @@
-import { ErrorState, PageHeader, SegmentedControl, Skeleton } from "@sinew/ui";
+import { Button, ErrorState, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -13,7 +13,7 @@ import { RecordsTab } from "./RecordsTab";
 import { TrainingTabs } from "./TrainingTabs";
 import { useRecords } from "./useTraining";
 import { ZonesTab } from "./ZonesTab";
-import { Snackbar, Button } from "@sinew/ui";
+import shared from "./Training.module.css";
 
 /** `/training/records` — personal records, the running domains and the goals: three tabs of one page, each a real URL (`?tab=`). */
 export function Records() {
@@ -47,6 +47,7 @@ function RecordsScreen({ runtime }: { readonly runtime: AppRuntime }) {
     <>
       <PageHeader title={t("title")} subtitle={t("rec.lead")} />
       <TrainingTabs current="records" format={format} />
+      <div className={shared["segment"]}>
       <SegmentedControl
         label={t("rec.tabs")}
         value={tab}
@@ -57,7 +58,7 @@ function RecordsScreen({ runtime }: { readonly runtime: AppRuntime }) {
         ]}
         onChange={(value) => void navigate(`/training/records${value === "records" ? "" : `?tab=${value}`}`, { replace: true })}
       />
-      <div className="" />
+      </div>
       {tab === "records" && <RecordsTab runtime={runtime} records={state.records} today={today} format={format} params={params} say={setNotice} />}
       {tab === "zones" && <ZonesTab records={state.records} format={format} />}
       {tab === "goals" && <GoalsTab runtime={runtime} goals={state.goals} today={today} format={format} params={params} say={setNotice} />}
