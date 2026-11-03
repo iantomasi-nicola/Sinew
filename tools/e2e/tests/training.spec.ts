@@ -45,11 +45,11 @@ test("creates a script, sees the preview, saves, reloads, finds it; moves it wit
   // Save: it lands in the week, survives a reload.
   await page.getByRole("button", { name: "Crea allenamento" }).click();
   await expect(page).toHaveURL(/\/training/);
-  const card = page.getByRole("link", { name: /^Soglia di prova/ });
+  const card = page.getByRole("link", { name: /^Soglia di prova(?!:)/ });
   await expect(card).toBeVisible();
   await expect(card).toContainText("30 min");
   await page.reload();
-  await expect(page.getByRole("link", { name: /^Soglia di prova/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Soglia di prova(?!:)/ })).toBeVisible();
 
   // Move it with its sheet; undo from the snackbar; the same after a reload.
   const today = page.locator("article[data-today]");
@@ -82,10 +82,10 @@ test("creates a script, sees the preview, saves, reloads, finds it; moves it wit
   await page.getByRole("textbox", { name: "Script" }).fill("30m Z2\n");
   await page.getByRole("textbox", { name: "Titolo" }).fill("Facile offline");
   await page.getByRole("button", { name: "Crea allenamento" }).click();
-  await expect(page.getByRole("link", { name: /^Facile offline/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Facile offline(?!:)/ })).toBeVisible();
   await context.setOffline(false);
   await page.reload();
-  await expect(page.getByRole("link", { name: /^Facile offline/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Facile offline(?!:)/ })).toBeVisible();
 
   expect(noise(errors)).toEqual([]);
 });
@@ -240,8 +240,8 @@ test("records, critical pace and goals: measured values with their provenance, a
   await page.getByRole("radio", { name: "Obiettivi" }).click({ force: true });
   await expect(page.getByText("Nessun obiettivo di allenamento")).toBeVisible();
   await page.getByRole("link", { name: "Nuovo obiettivo" }).click();
-  await page.getByRole("textbox", { name: "Da" }).fill("50");
-  await page.getByRole("textbox", { name: "A" }).fill("45");
+  await page.getByRole("textbox", { name: "Da", exact: true }).fill("50");
+  await page.getByRole("textbox", { name: "A", exact: true }).fill("45");
   await page.getByRole("textbox", { name: /Unità/ }).fill("min");
   await page.getByRole("button", { name: "Salva" }).click();
   await expect(page.getByRole("list", { name: "Obiettivi" })).toContainText("≤ 45 min");
