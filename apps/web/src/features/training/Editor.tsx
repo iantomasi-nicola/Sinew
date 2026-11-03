@@ -36,7 +36,7 @@ function EditorLoader({ runtime, id }: { readonly runtime: AppRuntime; readonly 
   if (id !== null && workout === null) {
     return (
       <>
-        <PageHeader title={format.t("e.missing")} back={backLink(format)} />
+        <PageHeader title={format.t("e.titleEdit")} back={backLink(format)} />
         <EmptyState title={format.t("e.missing")}>{format.t("e.missingBody")}</EmptyState>
       </>
     );
@@ -83,10 +83,13 @@ function EditorForm({ runtime, workout, plan, initial, format }: FormProps) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  // Once the workout is saved the draft is gone for good: a later render (the plan changed) must not write it back.
+  const saved = useRef(false);
   const locked = workout?.locked === true;
 
   // A draft worth keeping: anything that differs from what is stored (or, for a new workout, from the empty form).
   useEffect(() => {
+    if (saved.current) return;
     if (JSON.stringify(values) === JSON.stringify(initial)) clearDraft(key);
     else saveDraft(key, values);
   }, [values, initial, key]);
@@ -171,6 +174,7 @@ function EditorForm({ runtime, workout, plan, initial, format }: FormProps) {
       setError(fill(t("failed"), { reason: written.error }));
       return;
     }
+    saved.current = true;
     clearDraft(key);
     void navigate(`/training?date=${edited.day}`);
   };
