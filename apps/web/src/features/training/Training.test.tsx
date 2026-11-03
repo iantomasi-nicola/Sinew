@@ -344,6 +344,8 @@ describe("Training — records, zones and goals", () => {
     await open("/training/records?tab=zones", test);
     expect(await screen.findByText("4:05")).toBeTruthy();
     expect(screen.getByText("14,7")).toBeTruthy();
+    // Every {placeholder} was filled (a name with a digit once stayed raw on screen).
+    expect(document.body.textContent).not.toMatch(/\{[a-zA-Z0-9]+\}/);
     expect(screen.getAllByText("Derivato").length).toBeGreaterThan(0);
     expect(screen.getAllByText(/non disponibile/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/serve una decisione/).length).toBeGreaterThan(0);
