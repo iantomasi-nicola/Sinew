@@ -35,7 +35,7 @@ test("creates a script, sees the preview, saves, reloads, finds it; moves it wit
   // A structured edit: select the first step and make it longer; the text follows and the duration changes (900 + 900 + 300 = 2100 s = 35 min).
   await page.getByRole("list", { name: "Passi dello script" }).getByRole("button", { name: /10m Z1/ }).click();
   await page.getByRole("group", { name: "Passo selezionato" }).getByRole("textbox", { name: "Durata" }).fill("15:00");
-  await page.getByRole("group", { name: "Passo selezionato" }).getByRole("button", { name: "Applica" }).click();
+  await page.getByRole("group", { name: "Passo selezionato" }).getByRole("button", { name: "Applica la durata" }).click();
   await expect(page.getByRole("textbox", { name: "Script" })).toHaveValue(/^15m Z1/);
   await expect(page.getByText("35 min").first()).toBeVisible();
   await page.getByRole("button", { name: "Annulla ultima modifica" }).click();
@@ -238,13 +238,14 @@ test("records, critical pace and goals: measured values with their provenance, a
   await shot(page, "training-zones");
 
   await page.getByRole("radio", { name: "Obiettivi" }).click({ force: true });
-  await expect(page.getByText(/Avanzamento: non disponibile/)).toBeVisible();
+  await expect(page.getByText("Nessun obiettivo di allenamento")).toBeVisible();
   await page.getByRole("link", { name: "Nuovo obiettivo" }).click();
   await page.getByRole("textbox", { name: "Da" }).fill("50");
   await page.getByRole("textbox", { name: "A" }).fill("45");
   await page.getByRole("textbox", { name: /Unità/ }).fill("min");
   await page.getByRole("button", { name: "Salva" }).click();
   await expect(page.getByRole("list", { name: "Obiettivi" })).toContainText("≤ 45 min");
+  await expect(page.getByText(/Avanzamento: non disponibile/)).toBeVisible();
   await shot(page, "training-goals");
   await checks(page);
   expect(noise(errors)).toEqual([]);

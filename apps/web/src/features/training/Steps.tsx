@@ -126,7 +126,7 @@ function StepPanel({ row, apply, format }: { readonly row: ReturnType<typeof ste
       {intervalLike && (
         <div className={styles["inline"]}>
           <Field label={lengthLabel} value={length} inputMode="text" {...(step.kind === "rest" ? { placeholder: "1:30" } : {})} {...(step.kind === "interval" && "meters" in step.duration ? {} : { hint: t("s.lengthHint") })} onChange={(event) => setLength(event.target.value)} />
-          <Button variant="tonal" onClick={setLengthNow}>
+          <Button variant="tonal" aria-label={t("s.applyLength")} onClick={setLengthNow}>
             {t("s.apply")}
           </Button>
         </div>
@@ -154,7 +154,7 @@ function StepPanel({ row, apply, format }: { readonly row: ReturnType<typeof ste
               </select>
             </label>
             <Field label={of === "rpe" ? "RPE" : "%"} value={percent} inputMode="decimal" onChange={(event) => setPercent(event.target.value)} />
-            <Button variant="tonal" onClick={setIntensityNow}>
+            <Button variant="tonal" aria-label={t("s.applyTarget")} onClick={setIntensityNow}>
               {t("s.apply")}
             </Button>
           </div>
@@ -166,6 +166,7 @@ function StepPanel({ row, apply, format }: { readonly row: ReturnType<typeof ste
           <Field label={step.kind === "repeat" ? t("s.times") : step.kind === "circuit" ? t("s.rounds") : t("s.minutes")} value={count} inputMode="numeric" onChange={(event) => setCount(event.target.value)} />
           <Button
             variant="tonal"
+            aria-label={t("s.applyCount")}
             onClick={() => {
               setBad(null);
               const n = parseNumber(count);
