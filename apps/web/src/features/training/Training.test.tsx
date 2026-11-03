@@ -66,7 +66,7 @@ describe("Training — the week", () => {
     await seedPlan(test);
     await open(`/training?sheet=workout&id=${A.id}`, test);
     await userEvent.click(await screen.findByRole("button", { name: /mar 3 nov/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Sposta", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: /^Sposta$/ }));
     await waitFor(async () => expect(await dayOfRecord(test, A.id)).toBe(TUE));
     // The snackbar offers the undo; the same step is undone with only the changed workout written.
     await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
@@ -80,7 +80,7 @@ describe("Training — the week", () => {
     await open(`/training?sheet=workout&id=${A.id}`, test);
     await userEvent.click(await screen.findByRole("radio", { name: "Copia" }));
     await userEvent.click(screen.getByRole("button", { name: /mar 3 nov/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Copia", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: /^Copia$/ }));
     await waitFor(async () => expect(await test.runtime.data.store.list("planned_workouts")).toHaveLength(4));
     const rows = await test.runtime.data.store.list("planned_workouts");
     const copy = rows.find((r) => r.id !== A.id && (r.data as { title: string }).title === "Lungo");
