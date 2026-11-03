@@ -1,8 +1,9 @@
 import { parseAiPhotoFood, type AiAnswerError, type AiFailure } from "@sinew/data";
 import { foodAiContext, ok, type Result } from "@sinew/domain";
-import { Button, EmptyState, ErrorState } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, EmptyState, ErrorState, List, ListItem, PageHeader, Section, Snackbar } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { BackLink } from "../../../components/BackLink";
 import { WithRuntime } from "../../../data/Ready";
 import type { AppRuntime } from "../../../data/types";
 import { useCatalog } from "../../../i18n/catalog";
@@ -36,7 +37,7 @@ export function PhotoPage() {
   const entry = useMemo(() => readEntry(state), [state]);
   return (
     <>
-      <h1 className={styles["title"]}>{t("photo.title")}</h1>
+      <PageHeader back={<BackLink to={entry.from}>{t("photo.back")}</BackLink>} title={t("photo.title")} subtitle={t("photo.lead")} />
       <WithRuntime>{(runtime) => <PhotoFlow runtime={runtime} entry={entry} />}</WithRuntime>
     </>
   );
@@ -49,6 +50,9 @@ type Phase =
   | { readonly kind: "failed"; readonly text: string };
 
 type Key = "checking" | "yes" | "no";
+
+/** What the last action said, in the snackbar: a stop or a skipped picture is news, not a failure of the screen. */
+type Outcome = { readonly text: string; readonly error: boolean };
 
 /** The first valid product code decoded on the device in any of the photos. */
 export function scannedCode(photos: readonly PreparedPhoto[]): { readonly gtin: string; readonly text: string; readonly format: string } | null {
@@ -71,7 +75,7 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
   const [phase, setPhase] = useState<Phase>({ kind: "collect" });
   const [key, setKey] = useState<Key>("checking");
   const [preparing, setPreparing] = useState(0);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [seconds, setSeconds] = useState(0);
   const take = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
@@ -82,7 +86,7 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
   const failWith = useCallback(
     (failure: AiFailure): void => {
       if (failure.error.kind === "aborted") {
-        setProblem(t("photo.cancelled"));
+        setOutcome({ text: t("photo.cancelled"), error: false });
         setPhase({ kind: "collect" });
         return;
       }
@@ -98,7 +102,7 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
   const send = useCallback(
     async (list: readonly PreparedPhoto[]): Promise<void> => {
       if (list.length === 0) return;
-      setProblem(null);
+      setOutcome(null);
       if (!env.isOnline()) {
         const kept = await env.pending.save(entry.from, list);
         setPhase({ kind: "waiting", kept });
@@ -167,13 +171,13 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
     const files = [...(event.target.files ?? [])].slice(0, MAX_PHOTOS - photos.length);
     event.target.value = "";
     if (files.length === 0) return;
-    setProblem(null);
+    setOutcome(null);
     setPreparing((n) => n + files.length);
     for (const file of files) {
       const prepared = await env.preparePhoto(file);
       setPreparing((n) => n - 1);
       if (prepared.ok) setPhotos((current) => (current.length < MAX_PHOTOS ? [...current, prepared.value] : current));
-      else setProblem(t("photo.unreadable"));
+      else setOutcome({ text: t("photo.unreadable"), error: true });
     }
   }
 
@@ -188,14 +192,18 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
       <EmptyState
         title={t("photo.noKeyTitle")}
         action={
-          <div className={styles["row"]}>
-            <Link to={AI_KEYS_PATH} className={styles["linkButton"]}>
-              {t("photo.noKeyLink")}
-            </Link>
-            <Link to={SCAN_PATH} state={{ entry }} className={styles["plainLink"]}>
-              {t("photo.orScan")}
-            </Link>
-          </div>
+          <ActionBar
+            primary={
+              <Link to={AI_KEYS_PATH} className={buttonClassName("filled")}>
+                {t("photo.noKeyLink")}
+              </Link>
+            }
+            tertiary={
+              <Link to={SCAN_PATH} state={{ entry }} className={buttonClassName("text")}>
+                {t("photo.orScan")}
+              </Link>
+            }
+          />
         }
       >
         {t("photo.noKeyBody")}
@@ -208,100 +216,122 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
 
   if (phase.kind === "sending") {
     return (
-      <div className={styles["stack"]}>
+      <Card>
         <div className={styles["progress"]} aria-hidden="true" />
-        <p className={styles["lead"]} role="status">
+        <p className={styles["note"]} role="status">
           {t("photo.sending").replace("{n}", String(seconds))}
         </p>
-        <div className={styles["row"]}>
-          <Button variant="tonal" onClick={() => stopper.current?.abort()}>
-            {t("photo.cancel")}
-          </Button>
-        </div>
-      </div>
+        <ActionBar
+          secondary={
+            <Button variant="tonal" onClick={() => stopper.current?.abort()}>
+              {t("photo.cancel")}
+            </Button>
+          }
+        />
+      </Card>
     );
   }
 
   if (phase.kind === "waiting") {
     return (
-      <div className={styles["stack"]}>
-        <p className={`${styles["notice"]} ${styles["warning"]}`} role="status">
-          <span className={styles["noticeTitle"]}>{t("photo.waitingTitle")}</span>
-          <span className={styles["plain"]}>{phase.kept ? t("photo.waitingBody") : t("photo.waitingNotKept")}</span>
-        </p>
+      <>
+        <Card level="container" role="status">
+          <h2 className={styles["cardTitle"]}>{t("photo.waitingTitle")}</h2>
+          <p className={styles["note"]}>{phase.kept ? t("photo.waitingBody") : t("photo.waitingNotKept")}</p>
+        </Card>
         <Thumbs photos={photos} onRemove={null} />
-        <div className={styles["row"]}>
-          <Button onClick={() => void send(photos)}>{t("photo.sendNow")}</Button>
-          <Button variant="text" onClick={() => void drop()}>
-            {t("photo.drop")}
-          </Button>
-        </div>
-      </div>
+        <ActionBar
+          sticky
+          primary={<Button onClick={() => void send(photos)}>{t("photo.sendNow")}</Button>}
+          destructive={
+            <Button variant="danger" onClick={() => void drop()}>
+              {t("photo.drop")}
+            </Button>
+          }
+        />
+      </>
     );
   }
 
   if (phase.kind === "failed") {
     return (
-      <div className={styles["stack"]}>
-        <ErrorState
-          title={t("photo.failedTitle")}
-          action={
-            <div className={styles["row"]}>
-              <Button onClick={() => void send(photos)}>{t("photo.retry")}</Button>
-              <Button variant="text" onClick={() => setPhase({ kind: "collect" })}>
-                {t("photo.back")}
-              </Button>
-            </div>
-          }
-        >
-          {phase.text}
-        </ErrorState>
+      <>
+        <ErrorState title={t("photo.failedTitle")}>{phase.text}</ErrorState>
         <Thumbs photos={photos} onRemove={null} />
-      </div>
+        <ActionBar
+          sticky
+          primary={<Button onClick={() => void send(photos)}>{t("photo.retry")}</Button>}
+          tertiary={
+            <Button variant="text" onClick={() => setPhase({ kind: "collect" })}>
+              {t("photo.change")}
+            </Button>
+          }
+        />
+      </>
     );
   }
 
+  const blocked = full || key === "checking";
   return (
-    <div className={styles["stack"]}>
-      <p className={styles["lead"]}>{t("photo.lead")}</p>
-      <div className={styles["row"]}>
-        <Button disabled={full || key === "checking"} onClick={() => take.current?.click()}>
-          {photos.length === 0 ? t("photo.take") : t("photo.another")}
-        </Button>
-        <Button variant="tonal" disabled={full || key === "checking"} onClick={() => gallery.current?.click()}>
-          {t("photo.gallery")}
-        </Button>
-      </div>
+    <>
+      {photos.length > 0 && (
+        <Section title={t("photo.section")} meta={t(`photo.count.${pluralOf(photos.length, locale)}`).replace("{n}", String(photos.length))}>
+          <Thumbs photos={photos} onRemove={(id) => setPhotos((current) => current.filter((p) => p.id !== id))} />
+        </Section>
+      )}
+      {code !== null && (
+        <Card level="container">
+          <p className={styles["note"]}>{t("photo.codeFound").replace("{code}", code.gtin)}</p>
+        </Card>
+      )}
       <input ref={take} className={styles["fileInput"]} type="file" accept="image/*" capture="environment" tabIndex={-1} aria-hidden="true" data-testid="photo-take" onChange={(event) => void add(event)} />
       <input ref={gallery} className={styles["fileInput"]} type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" data-testid="photo-gallery" onChange={(event) => void add(event)} />
-      {preparing > 0 && (
-        <p className={styles["hint"]} role="status">
-          {t("photo.preparing")}
-        </p>
-      )}
-      {problem !== null && (
-        <p className={`${styles["notice"]} ${styles["warning"]}`} role="status">
-          {problem}
-        </p>
-      )}
-      {full && <p className={styles["hint"]}>{t("photo.max").replace("{n}", String(MAX_PHOTOS))}</p>}
-      {photos.length > 0 && (
-        <>
-          <p className={styles["lead"]}>{t(`photo.count.${pluralOf(photos.length, locale)}`).replace("{n}", String(photos.length))}</p>
-          <Thumbs photos={photos} onRemove={(id) => setPhotos((current) => current.filter((p) => p.id !== id))} />
-          {code !== null && <p className={styles["notice"]}>{t("photo.codeFound").replace("{code}", code.gtin)}</p>}
-          <div className={styles["row"]}>
+      <ActionBar
+        sticky
+        primary={
+          photos.length === 0 ? (
+            <Button disabled={blocked} onClick={() => take.current?.click()}>
+              {t("photo.take")}
+            </Button>
+          ) : (
             <Button busy={preparing > 0} onClick={() => void send(photos)}>
               {t("photo.done")}
             </Button>
-          </div>
-        </>
+          )
+        }
+        secondary={
+          <>
+            {photos.length > 0 && (
+              <Button variant="tonal" disabled={blocked} onClick={() => take.current?.click()}>
+                {t("photo.another")}
+              </Button>
+            )}
+            <Button variant="tonal" disabled={blocked} onClick={() => gallery.current?.click()}>
+              {t("photo.gallery")}
+            </Button>
+          </>
+        }
+      />
+      {preparing > 0 && (
+        <p className={styles["note"]} role="status">
+          {t("photo.preparing")}
+        </p>
       )}
-      <p className={styles["hint"]}>{t("photo.noSave")}</p>
-      <Link to={entry.from} className={styles["plainLink"]}>
-        {t("photo.back")}
-      </Link>
-    </div>
+      {full && <p className={styles["note"]}>{t("photo.max").replace("{n}", String(MAX_PHOTOS))}</p>}
+      <p className={styles["note"]}>{t("photo.noSave")}</p>
+      {outcome !== null && (
+        <Snackbar
+          error={outcome.error}
+          action={
+            <Button variant="text" onClick={() => setOutcome(null)}>
+              {t("photo.dismiss")}
+            </Button>
+          }
+        >
+          {outcome.text}
+        </Snackbar>
+      )}
+    </>
   );
 }
 
@@ -309,17 +339,23 @@ function Thumbs({ photos, onRemove }: { readonly photos: readonly PreparedPhoto[
   const t = useCatalog(CAPTURE_MESSAGES);
   if (photos.length === 0) return null;
   return (
-    <ul className={styles["photos"]}>
+    <List label={t("photo.section")}>
       {photos.map((photo, index) => (
-        <li key={photo.id} className={styles["photo"]}>
-          <img className={styles["thumb"]} src={photo.thumb} alt={t("photo.alt").replace("{n}", String(index + 1))} />
-          {onRemove !== null && (
-            <button type="button" className={styles["remove"]} aria-label={t("photo.remove").replace("{n}", String(index + 1))} onClick={() => onRemove(photo.id)}>
-              <span aria-hidden="true">{t("photo.removeShort")}</span>
-            </button>
-          )}
-        </li>
+        <ListItem
+          key={photo.id}
+          leading={<img className={styles["thumb"]} src={photo.thumb} alt="" />}
+          title={t("photo.alt").replace("{n}", String(index + 1))}
+          {...(onRemove === null
+            ? {}
+            : {
+                action: (
+                  <Button variant="text" aria-label={t("photo.remove").replace("{n}", String(index + 1))} onClick={() => onRemove(photo.id)}>
+                    {t("photo.removeShort")}
+                  </Button>
+                ),
+              })}
+        />
       ))}
-    </ul>
+    </List>
   );
 }

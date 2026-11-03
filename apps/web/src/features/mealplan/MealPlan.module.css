@@ -106,16 +106,6 @@
     outline: 0.0625rem solid var(--color-hairline);
     outline-offset: -0.0625rem;
   }
-  .more > summary {
-    min-block-size: var(--touch-target);
-    display: flex;
-    align-items: center;
-    cursor: pointer;
-    font-size: var(--font-size-label);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-on-surface-variant);
-  }
-
   /* The summary of a day: planned against eaten, in two columns of figures. */
   .summary {
     inline-size: 100%;

@@ -6,6 +6,7 @@ import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { mondayOf, slotsOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
+import { CloseLink } from "./CloseLink";
 
 type Mode = "copy" | "move" | "swap" | "meals";
 
@@ -128,7 +129,7 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
         </>
       )}
       {hint !== null && <p className={styles["muted"]}>{hint}</p>}
-      <ActionBar primary={<Button onClick={() => void apply()}>{t("da.apply")}</Button>} />
+      <ActionBar tertiary={<CloseLink controls={controls} />} primary={<Button onClick={() => void apply()}>{t("da.apply")}</Button>} />
       {error !== null && (
         <p className={styles["error"]} role="alert">
           {error}
