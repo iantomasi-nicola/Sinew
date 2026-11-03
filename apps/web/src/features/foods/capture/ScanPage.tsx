@@ -1,7 +1,8 @@
 import { normalizeBarcode, type ScanError } from "@sinew/domain";
-import { Button, Disclosure, EmptyState, ErrorState, Field } from "@sinew/ui";
+import { ActionBar, Button, Card, Disclosure, EmptyState, ErrorState, Field, PageHeader } from "@sinew/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
+import { BackLink } from "../../../components/BackLink";
 import { useCatalog } from "../../../i18n/catalog";
 import { FOODS_MESSAGES } from "../messages";
 import { useOffProduct } from "../off/hooks";
@@ -27,13 +28,8 @@ export function ScanPage() {
   const [code, setCode] = useState<string | null>(null);
   return (
     <>
-      <h1 className={styles["title"]}>{t("scan.title")}</h1>
-      <div className={styles["stack"]}>
-        {code === null ? <Scanner onCode={setCode} /> : <Lookup code={code} entry={entry} onAgain={() => setCode(null)} />}
-        <Link to={entry.from} className={styles["plainLink"]}>
-          {t("scan.back")}
-        </Link>
-      </div>
+      <PageHeader back={<BackLink to={entry.from}>{t("scan.back")}</BackLink>} title={t("scan.title")} {...(code === null ? { subtitle: t("scan.lead") } : {})} />
+      {code === null ? <Scanner onCode={setCode} /> : <Lookup code={code} entry={entry} onAgain={() => setCode(null)} />}
     </>
   );
 }
@@ -134,13 +130,14 @@ function Scanner({ onCode }: { readonly onCode: (gtin: string) => void }) {
         >
           {t(`problem.${phase.problem}.body`)}
         </ErrorState>
-        <ManualCode onCode={onCode} />
+        <Card>
+          <ManualCode onCode={onCode} />
+        </Card>
       </>
     );
   }
   return (
     <>
-      <p className={styles["lead"]}>{t("scan.lead")}</p>
       <div className={styles["camera"]} data-hit={hit}>
         <video ref={video} className={styles["video"]} playsInline muted autoPlay aria-label={t("scan.aim")} />
         <div className={styles["viewfinder"]} aria-hidden="true" />
@@ -155,7 +152,7 @@ function Scanner({ onCode }: { readonly onCode: (gtin: string) => void }) {
           {phase.kind === "starting" ? t("scan.starting") : hint === null ? t("scan.aim") : t(`scan.ignored.${hint}`)}
         </p>
       </div>
-      {phase.kind === "live" && <p className={styles["hint"]}>{t(`scan.engine.${phase.engine}`)}</p>}
+      {phase.kind === "live" && <p className={styles["note"]}>{t(`scan.engine.${phase.engine}`)}</p>}
       <Disclosure title={t("scan.manual")}>
         <ManualCode onCode={onCode} />
       </Disclosure>
@@ -180,7 +177,7 @@ function ManualCode({ onCode }: { readonly onCode: (gtin: string) => void }) {
   }
   return (
     <form
-      className={styles["stack"]}
+      className={styles["form"]}
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -196,9 +193,7 @@ function ManualCode({ onCode }: { readonly onCode: (gtin: string) => void }) {
         hint={t("scan.manualHint")}
         {...(problem === null ? {} : { error: problem })}
       />
-      <div className={styles["row"]}>
-        <Button onClick={submit}>{t("scan.manualGo")}</Button>
-      </div>
+      <ActionBar primary={<Button type="submit">{t("scan.manualGo")}</Button>} />
     </form>
   );
 }
@@ -214,15 +209,6 @@ function Lookup({ code, entry, onAgain }: { readonly code: string; readonly entr
   }, [found, code, navigate]);
 
   const withCode = { ...entry, form: { ...entry.form, barcode: code } };
-  const codeOnly = (
-    <Button
-      variant="tonal"
-      onClick={() => void navigate(entry.from, { state: { applied: { form: withCode.form, via: "scan", changed: 1, conflicts: 0 } } })}
-    >
-      {t("lookup.codeOnly")}
-    </Button>
-  );
-  const photo = <Button onClick={() => void navigate(PHOTO_PATH, { state: { entry: withCode } })}>{t("lookup.photo")}</Button>;
 
   if (state.status === "failed") {
     const missing = state.error.kind === "not-found";
@@ -230,18 +216,26 @@ function Lookup({ code, entry, onAgain }: { readonly code: string; readonly entr
       <EmptyState
         title={missing ? t("lookup.notFoundTitle") : t("lookup.offlineTitle")}
         action={
-          <div className={styles["row"]}>
-            {photo}
-            {codeOnly}
-            {!missing && (
-              <Button variant="tonal" onClick={retry}>
-                {t("lookup.retry")}
+          <ActionBar
+            primary={<Button onClick={() => void navigate(PHOTO_PATH, { state: { entry: withCode } })}>{t("lookup.photo")}</Button>}
+            secondary={
+              <>
+                <Button variant="tonal" onClick={() => void navigate(entry.from, { state: { applied: { form: withCode.form, via: "scan", changed: 1, conflicts: 0 } } })}>
+                  {t("lookup.codeOnly")}
+                </Button>
+                {!missing && (
+                  <Button variant="tonal" onClick={retry}>
+                    {t("lookup.retry")}
+                  </Button>
+                )}
+              </>
+            }
+            tertiary={
+              <Button variant="text" onClick={onAgain}>
+                {t("lookup.again")}
               </Button>
-            )}
-            <Button variant="text" onClick={onAgain}>
-              {t("lookup.again")}
-            </Button>
-          </div>
+            }
+          />
         }
       >
         {(missing ? t("lookup.notFoundBody") : t("lookup.offlineBody")).replace("{code}", code)}
@@ -249,7 +243,7 @@ function Lookup({ code, entry, onAgain }: { readonly code: string; readonly entr
     );
   }
   return (
-    <p className={styles["lead"]} role="status">
+    <p className={styles["note"]} role="status">
       {t("lookup.loading").replace("{code}", code)}
     </p>
   );

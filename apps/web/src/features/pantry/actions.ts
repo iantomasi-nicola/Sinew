@@ -28,6 +28,9 @@ export const purchaseIdFor = (foodId: string, day: IsoDate, ordinal: number): st
 /** The id of the undo of a movement: undoing twice, on one device or two, is the same record. */
 export const reversalIdFor = (targetId: string): string => nameUuid(SHOPPING_NAMESPACE, `reversal:${targetId}`);
 
+/** The id of the consumption that eating a meal log entry takes out of one food's stock: the same entry never writes two. */
+export const consumptionIdFor = (entryId: string, foodId: string): string => nameUuid(SHOPPING_NAMESPACE, `consumption:${entryId}:${foodId}`);
+
 /** The id of the single current price record of a food. */
 export const priceIdFor = (foodId: string): string => nameUuid(SHOPPING_NAMESPACE, `price:${foodId}`);
 

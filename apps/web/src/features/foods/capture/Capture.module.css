@@ -1,66 +1,42 @@
 @layer components {
-  .title {
+  .note {
     margin: 0;
-    font-size: var(--font-size-headline);
-    color: var(--color-primary);
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+    overflow-wrap: anywhere;
   }
-  .stack {
+  .form {
     display: grid;
     gap: var(--space-4);
     min-inline-size: 0;
   }
-  .lead {
+  .cardTitle {
     margin: 0;
-    color: var(--color-on-surface-variant);
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
   }
-  .hint {
+  .plainList {
+    display: grid;
+    gap: var(--space-1);
     margin: 0;
-    font-size: var(--font-size-label);
+    padding-inline-start: var(--space-4);
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
     overflow-wrap: anywhere;
-  }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-3);
-  }
-  .code {
-    font-family: var(--font-mono);
-    color: var(--color-on-surface);
-    overflow-wrap: anywhere;
-  }
-
-  /* Links that look like the buttons of the kit, for navigation (a button must not be a link). */
-  .linkButton {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--touch-target);
-    padding: 0 var(--space-6);
-    border-radius: var(--radius-full);
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    font-size: var(--font-size-body);
-    text-decoration: none;
-  }
-  .plainLink {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target);
   }
 
   /* The live camera: the picture, the frame to aim with, and a scrim around it. */
   .camera {
     position: relative;
     inline-size: 100%;
-    max-inline-size: 40rem;
+    max-inline-size: var(--layout-content);
     aspect-ratio: 4 / 3;
     max-block-size: 70vh;
-    margin-inline: auto;
     overflow: hidden;
-    border-radius: var(--radius-m);
-    background: var(--color-surface-container);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container-low);
   }
   .video {
     position: absolute;
@@ -80,14 +56,17 @@
   .camera[data-hit="true"] .viewfinder {
     outline-color: var(--color-tertiary);
   }
+  /* What the camera says, on glass over the picture: the one layer here that overlaps something. */
   .cameraNote {
     position: absolute;
     inset-inline: var(--space-3);
     inset-block-end: var(--space-3);
     margin: 0;
     padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-s);
-    background: color-mix(in srgb, var(--color-surface) 80%, transparent);
+    border-radius: var(--radius-m);
+    background: var(--color-glass-sheet);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
     color: var(--color-on-surface);
     font-size: var(--font-size-label);
     text-align: center;
@@ -98,77 +77,13 @@
     inset-inline-end: var(--space-2);
   }
 
-  /* Messages above or beside the content. */
-  .notice {
-    display: grid;
-    gap: var(--space-2);
-    margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-m);
-    background: var(--color-secondary-container);
-    color: var(--color-on-secondary-container);
-    overflow-wrap: anywhere;
-  }
-  .warning {
-    background: var(--color-tertiary-container);
-    color: var(--color-on-tertiary-container);
-  }
-  .problem {
-    background: var(--color-error-container);
-    color: var(--color-on-error-container);
-  }
-  .noticeTitle {
-    margin: 0;
-    font-size: var(--font-size-body);
-  }
-  .plain {
-    margin: 0;
-  }
-  .plainList {
-    display: grid;
-    gap: var(--space-1);
-    margin: 0;
-    padding-inline-start: var(--space-4);
-    overflow-wrap: anywhere;
-  }
-
-  /* Photos taken, as small pictures with a way to remove each. */
-  .photos {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .photo {
-    display: grid;
-    gap: var(--space-1);
-    inline-size: 6rem;
-  }
+  /* A photo taken, as the mark of its row. */
   .thumb {
+    display: block;
     inline-size: 100%;
-    block-size: 6rem;
-    border-radius: var(--radius-s);
+    block-size: 100%;
+    border-radius: inherit;
     object-fit: cover;
-    background: var(--color-surface-container-high);
-  }
-  .remove {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-block-size: var(--touch-target);
-    border: 0;
-    border-radius: var(--radius-full);
-    background: var(--color-surface-container-high);
-    color: var(--color-on-surface);
-    font: inherit;
-    font-size: var(--font-size-label);
-    cursor: pointer;
-  }
-  .remove:focus-visible {
-    outline: 0.125rem solid var(--color-primary);
-    outline-offset: 0.125rem;
   }
   .fileInput {
     display: none;
@@ -203,24 +118,5 @@
       inline-size: 100%;
       animation: none;
     }
-  }
-
-  /* The review of what was read. */
-  .section {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .sectionTitle {
-    margin: 0;
-    font-size: var(--font-size-title);
-    font-weight: 400;
-  }
-  .tag {
-    display: inline-block;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-s);
-    background: var(--color-tertiary-container);
-    color: var(--color-on-tertiary-container);
-    font-size: var(--font-size-label);
   }
 }
