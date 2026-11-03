@@ -65,7 +65,16 @@ export function loadReferences(): References {
     const raw = localStorage.getItem(REFERENCES_KEY);
     if (raw === null) return {};
     const parsed = ReferencesSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : {};
+    if (!parsed.success) return {};
+    const d = parsed.data;
+    return {
+      ...(d.paceSecondsPerKm === undefined ? {} : { paceSecondsPerKm: d.paceSecondsPerKm }),
+      ...(d.ftpWatts === undefined ? {} : { ftpWatts: d.ftpWatts }),
+      ...(d.hrBpm === undefined ? {} : { hrBpm: d.hrBpm }),
+      ...(d.distancePaceSecondsPerKm === undefined ? {} : { distancePaceSecondsPerKm: d.distancePaceSecondsPerKm }),
+      ...(d.secondsPerRep === undefined ? {} : { secondsPerRep: d.secondsPerRep }),
+      ...(d.defaultRestSeconds === undefined ? {} : { defaultRestSeconds: d.defaultRestSeconds }),
+    };
   } catch {
     return {};
   }

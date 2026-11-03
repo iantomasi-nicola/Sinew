@@ -1,6 +1,6 @@
 import { pathKey, printScript, type Intensity, type Step, type StepPath, type Workout, type Zone } from "@sinew/domain";
 import { ActionBar, Button, Chip, Disclosure, Field, List, ListItem } from "@sinew/ui";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { parseClock, parseNumber, stepLine, stepOf, stepRows, type NewStep, type StepOp } from "./editor";
 import type { TrainingFormat } from "./format";
 import styles from "./Editor.module.css";
@@ -48,7 +48,7 @@ export function Steps({ workout, selected, onSelect, onApply, format }: StepsPro
             <ListItem
               key={key}
               title={
-                <button type="button" className={styles["stepButton"]} aria-pressed={isSelected} onClick={() => onSelect(isSelected ? null : row.path)} style={{ "--depth": row.depth } as React.CSSProperties}>
+                <button type="button" className={styles["stepButton"]} aria-pressed={isSelected} onClick={() => onSelect(isSelected ? null : row.path)} style={{ "--depth": row.depth } as CSSProperties}>
                   <span className={styles["stepText"]}>{line}</span>
                   {isBlock(row.step) && <span className={styles["stepKind"]}>{t("s.block")}</span>}
                 </button>
@@ -125,7 +125,7 @@ function StepPanel({ row, apply, format }: { readonly row: ReturnType<typeof ste
 
       {intervalLike && (
         <div className={styles["inline"]}>
-          <Field label={lengthLabel} value={length} placeholder={step.kind === "rest" ? "1:30" : undefined} inputMode="text" onChange={(event) => setLength(event.target.value)} hint={"meters" in (step.kind === "interval" ? step.duration : {}) ? undefined : t("s.lengthHint")} />
+          <Field label={lengthLabel} value={length} inputMode="text" {...(step.kind === "rest" ? { placeholder: "1:30" } : {})} {...(step.kind === "interval" && "meters" in step.duration ? {} : { hint: t("s.lengthHint") })} onChange={(event) => setLength(event.target.value)} />
           <Button variant="tonal" onClick={setLengthNow}>
             {t("s.apply")}
           </Button>

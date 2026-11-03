@@ -154,7 +154,7 @@ function AddRecord({ runtime, today, format, say }: { readonly runtime: AppRunti
         </label>
         <Field label={t("rec.subject")} value={subject} hint={t("rec.subjectHint")} onChange={(event) => setSubject(event.target.value)} />
         <div className={shared["pair"]}>
-          <Field label={t(`rec.value.${kind}`)} value={value} inputMode={isTimeKind(kind) ? "text" : "decimal"} hint={isTimeKind(kind) ? t("s.lengthHint") : undefined} onChange={(event) => setValue(event.target.value)} />
+          <Field label={t(`rec.value.${kind}`)} value={value} inputMode={isTimeKind(kind) ? "text" : "decimal"} {...(isTimeKind(kind) ? { hint: t("s.lengthHint") } : {})} onChange={(event) => setValue(event.target.value)} />
           <Field label={t("f.day")} type="date" value={day} max={today} onChange={(event) => setDay(event.target.value)} />
         </div>
         <Field label={t("rec.context")} value={context} hint={t("log.optional")} onChange={(event) => setContext(event.target.value)} />
