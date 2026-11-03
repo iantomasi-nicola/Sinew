@@ -72,13 +72,16 @@ export function phasePosition(phase: Phase, w: Words): string {
   return phase.round !== undefined ? fill(w.t("phase.withRound"), { what: text, n: phase.round.index, of: phase.round.of }) : text;
 }
 
-/** The plan of the phase in a short line («8 × 10 kg», «Z2 · 5 km», «3 ripetizioni»); null when the script said nothing more. */
-export function phaseDetail(phase: Phase, w: Words): string | null {
+/**
+ * The plan of the phase in a short line («8 × 10 kg», «Z2 · 5 km», «3 ripetizioni»); null when the script said nothing more.
+ * `omitTime` leaves out the length and the distance: the live screen already shows them as its big figure, and a number is said once.
+ */
+export function phaseDetail(phase: Phase, w: Words, omitTime = false): string | null {
   const parts: string[] = [];
-  if (phase.kind === "rest") return phase.durationSeconds === undefined ? null : formatClock(phase.durationSeconds, "up");
+  if (phase.kind === "rest") return phase.durationSeconds === undefined || omitTime ? null : formatClock(phase.durationSeconds, "up");
   if (phase.kind === "amrap") {
     const items = (phase.items ?? []).map((item) => (item.reps !== undefined ? `${String(item.reps)} ${item.label}` : item.label)).filter((x) => x !== "");
-    if (phase.durationSeconds !== undefined) parts.push(fill(w.t("phase.amrapMinutes"), { time: formatClock(phase.durationSeconds, "up") }));
+    if (phase.durationSeconds !== undefined && !omitTime) parts.push(fill(w.t("phase.amrapMinutes"), { time: formatClock(phase.durationSeconds, "up") }));
     if (items.length > 0) parts.push(fill(w.t("phase.amrapItems"), { items: items.join(", ") }));
     return parts.join(" · ");
   }
@@ -89,8 +92,10 @@ export function phaseDetail(phase: Phase, w: Words): string | null {
   }
   if (phase.target !== undefined) parts.push(targetText(phase.target, w));
   if (phase.ramp !== undefined) parts.push(fill(w.t("target.ramp"), { from: w.number(phase.ramp.from), to: w.number(phase.ramp.to) }));
-  if (phase.distanceMeters !== undefined) parts.push(distanceText(phase.distanceMeters, w));
-  else if (phase.durationSeconds !== undefined && phase.kind !== "emom-round") parts.push(formatClock(phase.durationSeconds, "up"));
+  if (!omitTime) {
+    if (phase.distanceMeters !== undefined) parts.push(distanceText(phase.distanceMeters, w));
+    else if (phase.durationSeconds !== undefined && phase.kind !== "emom-round") parts.push(formatClock(phase.durationSeconds, "up"));
+  }
   return parts.length === 0 ? null : parts.join(" · ");
 }
 

@@ -92,7 +92,7 @@ async function axeOnRunningClock(page: Page): Promise<string[]> {
   await page.clock.resume();
   const violations = await axeViolations(page);
   const now = await page.evaluate(() => Date.now());
-  await page.clock.pauseAt(now + 1);
+  await page.clock.pauseAt(now + 1000);
   return violations;
 }
 

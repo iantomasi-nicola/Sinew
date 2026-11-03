@@ -96,7 +96,7 @@ function PhaseCard({ view, phase, live, text, confirmingEnd, setConfirmingEnd }:
   const read = phase.kind === "set" ? readSetValues(values) : {};
   const position = phasePosition(phase, text.words);
   const name = phaseName(phase, text.words);
-  const detail = phase.kind === "set" ? null : phaseDetail(phase, text.words);
+  const detail = phase.kind === "set" ? null : phaseDetail(phase, text.words, true);
   const next = view.next === null ? t("live.last") : fill(t("live.nextLine"), { what: phaseSummary(view.next, text.words) });
 
   const act = (event: Parameters<LiveController["dispatch"]>[0]): void => {
