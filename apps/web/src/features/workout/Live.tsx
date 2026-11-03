@@ -11,6 +11,7 @@ import { useLiveSession, type LiveController } from "./useLiveSession";
 import { useWakeLock } from "./useWakeLock";
 import { useWorkoutText, type WorkoutText } from "./useWords";
 import { useState } from "react";
+import styles from "./Live.module.css";
 
 /** `/workout/live` — the session in progress: ready, running, paused, the summary and the saved or discarded end. */
 export function Live() {
@@ -64,7 +65,7 @@ function Ready({ live, text, onChange }: { readonly live: LiveController; readon
     <>
       <PageHeader title={state.title ?? t("pick.titleFallback")} subtitle={t("live.ready")} />
       <Card>
-        <p>{t("live.readyBody")}</p>
+        <p className={styles["detail"]}>{t("live.readyBody")}</p>
         <MetricGrid label={t("live.phasesCount")}>
           <Metric label={t("live.phasesCount")} value={String(state.phases.length)} />
         </MetricGrid>
@@ -115,9 +116,9 @@ function Resume({ live, text }: { readonly live: LiveController; readonly text: 
     <>
       <PageHeader title={t("live.resume.title")} />
       <Card>
-        <p>{body}</p>
-        {where !== null && view.status !== "paused" && <p>{where}</p>}
-        {view.status === "paused" && <p>{t("live.resume.paused")}</p>}
+        <p className={styles["detail"]}>{body}</p>
+        {where !== null && view.status !== "paused" && <p className={styles["detail"]}>{where}</p>}
+        {view.status === "paused" && <p className={styles["detail"]}>{t("live.resume.paused")}</p>}
       </Card>
       {confirmingDiscard ? (
         <ConfirmPanel
