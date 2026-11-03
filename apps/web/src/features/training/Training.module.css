@@ -1,0 +1,260 @@
+@layer components {
+  .note,
+  .muted {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+  .error {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-error);
+  }
+
+  .segment,
+  .actionRow {
+    display: flex;
+    margin-block-end: var(--space-4);
+  }
+  .history {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-caption);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The three pages of the training area. */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-block-end: var(--space-3);
+  }
+
+  /* Navigation and history: one row on a wide screen, wrapping on a phone. */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-5);
+    margin-block-end: var(--space-3);
+  }
+  .nav,
+  .history {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .history {
+    margin-inline-start: auto;
+  }
+  .range {
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface-variant);
+    padding-inline-start: var(--space-2);
+  }
+
+  /* Sheets: forms that open in the page, above the plan. */
+  .sheet {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-end: var(--space-5);
+  }
+  .form {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: 36rem;
+  }
+  .formTitle {
+    margin: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .caption {
+    flex-basis: 100%;
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface-variant);
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .selectRow {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface-variant);
+  }
+  .select {
+    min-block-size: var(--touch-target);
+    inline-size: 100%;
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+    font-size: var(--font-size-input);
+    outline: 0.0625rem solid var(--color-hairline);
+    outline-offset: -0.0625rem;
+  }
+  .select:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
+  }
+
+  /* The week: a card per day on smaller screens, a row per day on a desktop. An empty day is one thin row. */
+  .week {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .weekDay {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-3) var(--space-3);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container-low);
+  }
+  .weekDay[data-empty] {
+    padding-block-end: var(--space-1);
+  }
+  .weekDay[data-today] {
+    background: var(--color-surface-container);
+  }
+  .weekDay[data-drop] {
+    outline: 0.125rem dashed var(--color-primary);
+    outline-offset: -0.125rem;
+  }
+  .dayHead {
+    display: grid;
+    align-content: start;
+    min-inline-size: 0;
+  }
+  .dayTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .dayHeading {
+    margin: 0;
+    font: inherit;
+  }
+  .dayActions {
+    display: flex;
+    align-items: center;
+  }
+  .dayName {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--touch-target);
+    color: var(--color-on-surface);
+  }
+  .weekday {
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .dayNumber {
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-display);
+  }
+  .weekDay[data-today] .weekday,
+  .weekDay[data-today] .dayNumber {
+    color: var(--color-primary);
+  }
+  .dayLoad {
+    margin: 0;
+    padding-block-end: var(--space-1);
+    font-size: var(--font-size-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant);
+  }
+  .lines {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-inline-size: 0;
+  }
+  .line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-3);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    cursor: grab;
+  }
+  .line[data-selected] {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
+  }
+  .lineLink {
+    display: grid;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    min-block-size: var(--touch-target);
+    align-content: center;
+    color: var(--color-on-surface);
+    text-decoration: none;
+  }
+  .lineName {
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    overflow-wrap: anywhere;
+  }
+  .lineMeta {
+    font-size: var(--font-size-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant);
+  }
+
+  @media (min-width: 64rem) {
+    .weekDay {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-3);
+    }
+    .weekDay[data-empty] {
+      align-items: center;
+    }
+    .lines {
+      grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    }
+  }
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .lines {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .weekDay {
+      transition: outline-color var(--motion-fast) var(--easing-standard);
+    }
+  }
+}
