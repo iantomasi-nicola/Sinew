@@ -68,17 +68,26 @@ async function begin(page: Page, script: string): Promise<void> {
 }
 
 /** The finished sessions in the log of this device, read from IndexedDB like the data layer wrote them. */
-async function storedSessions(page: Page): Promise<{ readonly id: string; readonly activeSeconds: number; readonly restSeconds: number; readonly closeReason: string; readonly counts: Record<string, number>; readonly sets: { readonly outcome: string; readonly result?: Record<string, number> }[] }[]> {
+interface StoredSession {
+  readonly id: string;
+  readonly activeSeconds: number;
+  readonly restSeconds: number;
+  readonly closeReason: string;
+  readonly counts: Record<string, number>;
+  readonly sets: { readonly outcome: string; readonly result?: Record<string, number> }[];
+}
+
+async function storedSessions(page: Page): Promise<StoredSession[]> {
   return page.evaluate(
     () =>
-      new Promise((resolve, reject) => {
+      new Promise<StoredSession[]>((resolve, reject) => {
         const open = indexedDB.open("sinew");
         open.onerror = () => reject(open.error);
         open.onsuccess = () => {
           const all = open.result.transaction("records").objectStore("records").getAll();
           all.onerror = () => reject(all.error);
           all.onsuccess = () => {
-            const rows = (all.result as { collection: string; deleted: boolean; data: unknown }[]).filter((r) => r.collection === "workout_sessions" && !r.deleted);
+            const rows = (all.result as { collection: string; deleted: boolean; data: StoredSession }[]).filter((r) => r.collection === "workout_sessions" && !r.deleted);
             open.result.close();
             resolve(rows.map((r) => r.data));
           };
