@@ -77,11 +77,10 @@ export function Summary({ live, runtime, text }: Props) {
           {/* Total and pause only when there was a pause: otherwise they would repeat the training time. */}
           {summary.pausedSeconds > 0 && <Metric label={t("sum.paused")} value={formatClock(summary.pausedSeconds, "up")} />}
           {summary.pausedSeconds > 0 && <Metric label={t("sum.total")} value={formatClock(summary.totalSeconds, "up")} />}
-          <Metric label={t("sum.counts")} value={countParts.length === 0 ? "–" : countParts.join(" · ")} />
         </MetricGrid>
       </Card>
       {summary.sets.length > 0 && (
-        <Section title={t("sum.sets")} meta={summary.sets.length}>
+        <Section title={t("sum.sets")} meta={countParts.join(" · ")}>
           <List label={t("sum.sets")}>
             {summary.sets.map((set, index) => (
               <ListItem

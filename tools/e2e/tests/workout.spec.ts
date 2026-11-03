@@ -151,10 +151,10 @@ test("a strength session from script to the log, with pause, rests and an early 
 
   // 4:20 of training (the pause is not training), 3:00 of rest, 2 sets done and one half done; 10 minutes paused.
   await expect(page.getByRole("heading", { level: 1, name: "Riepilogo" })).toBeVisible();
-  await expect(metricOf(page, "Allenamento")).toContainText("4:20");
+  await expect(metricOf(page, "Durata")).toContainText("4:20");
   await expect(metricOf(page, "Recuperi")).toHaveText("3:00");
   await expect(metricOf(page, "In pausa")).toHaveText("10:00");
-  await expect(metricOf(page, "Fasi di lavoro").first()).toHaveText("2 fatte · 1 a metà");
+  await expect(page.getByText("2 fatte · 1 a metà")).toBeVisible();
   await shot(page, "summary");
   await expectClean(page, "summary");
   expect(await storedSessions(page)).toEqual([]);
@@ -212,9 +212,9 @@ test("timed blocks run by themselves: an interval, EMOM minutes, an AMRAP with r
   await page.getByRole("button", { name: "Fatto", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Riepilogo" })).toBeVisible();
   await expect(page.getByText("Allenamento completato: controlla e salva.")).toBeVisible();
-  await expect(metricOf(page, "Allenamento")).toContainText("3:10");
+  await expect(metricOf(page, "Durata")).toContainText("3:10");
   // Five work phases: the interval, two EMOM minutes (the second ran out unconfirmed), the AMRAP and the distance interval.
-  await expect(metricOf(page, "Fasi di lavoro").first()).toHaveText("5 fatte");
+  await expect(page.getByText("5 fatte")).toBeVisible();
   await page.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Allenamento salvato" })).toBeVisible();
   const [saved] = await storedSessions(page);
@@ -275,7 +275,7 @@ test("found again after a reload: it asks, resumes by the clock, and the time aw
   await clock.run(30 * STEP);
   await page.getByRole("button", { name: "Termina e salva", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Riepilogo" })).toBeVisible();
-  await expect(metricOf(page, "Allenamento")).toContainText("11:00");
+  await expect(metricOf(page, "Durata")).toContainText("11:00");
   await page.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Allenamento salvato" })).toBeVisible();
   const [saved] = await storedSessions(page);
@@ -403,7 +403,6 @@ test("every screen of Workout Live is usable on this device: touch targets, no s
   for (const palette of PALETTES) {
     await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
     await page.reload();
-    await page.getByRole("button", { name: "Riprendi", exact: true }).click().catch(() => undefined);
     await expect(page.getByRole("heading", { level: 1, name: "Riepilogo" })).toBeVisible();
     expect(await axeOnRunningClock(page), `summary, palette ${palette}`).toEqual([]);
     await shot(page, `summary-${palette}`);

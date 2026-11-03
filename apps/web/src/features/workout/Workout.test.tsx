@@ -150,7 +150,7 @@ describe("Workout live: a strength session from start to the log", () => {
 
     // Summary: 260 s of training, 180 s of rest, 2 done and 1 half done.
     expect(await screen.findByRole("heading", { level: 1, name: "Riepilogo" })).toBeTruthy();
-    expect(metric("Allenamento")).toMatch(/^4:20/);
+    expect(metric("Durata")).toMatch(/^4:20/);
     expect(screen.getByText("2 fatte · 1 a metà")).toBeTruthy();
     expect(await sessionsStored(test)).toEqual([]);
 
@@ -283,7 +283,7 @@ describe("Workout live: time", () => {
     // The end is written down at the instant it happened, not when the page noticed.
     await waitFor(() => expect(loadSession()?.state.status).toBe("finishing"));
     expect(loadSession()?.state.closing).toEqual({ atMs: at(120), reason: "completed" });
-    expect(metric("Allenamento")).toMatch(/^2:00/);
+    expect(metric("Durata")).toMatch(/^2:00/);
   });
 });
 
@@ -386,7 +386,7 @@ describe("Workout live: found again after a reload", () => {
     await screen.findByText("Riprendere l'allenamento?");
     await userEvent.click(screen.getByRole("button", { name: "Termina e salva" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Riepilogo" })).toBeTruthy();
-    expect(metric("Allenamento")).toMatch(/^1:00/);
+    expect(metric("Durata")).toMatch(/^1:00/);
     await userEvent.click(screen.getByRole("button", { name: "Salva" }));
     await screen.findByText("Allenamento salvato");
     const [saved] = await sessionsStored(test);

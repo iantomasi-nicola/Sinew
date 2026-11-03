@@ -104,6 +104,14 @@
     display: grid;
     gap: var(--space-3);
   }
+  /* The main buttons share the whole width on every device, not only on a phone: they are pressed without looking. */
+  .controls > [role="group"]:first-child > div:first-child > * {
+    flex: 1 1 0;
+  }
+  /* The figures beside the phase stay two to a row: the side column is narrow. */
+  .side > [role="group"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 
   /* The numbers of a set are the hero of the set: large, centred, with a button on each side. */
   .editor {
