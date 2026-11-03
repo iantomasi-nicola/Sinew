@@ -1,5 +1,5 @@
 import { addDays, moveWorkout, type PlannedWorkout, type Result, type TrainingPlanError } from "@sinew/domain";
-import { Button, buttonClassName, EmptyState, ErrorState, IconButton, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
+import { Button, buttonClassName, Card, EmptyState, ErrorState, IconButton, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -152,15 +152,10 @@ function TrainingScreen({ runtime }: { readonly runtime: AppRuntime }) {
       </div>
 
       {place.sheet !== null && (
-        <section className={styles["sheet"]} aria-label={t("sheet")}>
-          <div className={styles["sheetClose"]}>
-            <Link className={buttonClassName("text")} to={controls.closeHref}>
-              {t("close")}
-            </Link>
-          </div>
+        <Card level="container" className={styles["sheet"]} aria-label={t("sheet")}>
           {place.sheet === "workout" && <WorkoutSheet controls={controls} />}
           {place.sheet === "day" && <DaySheet controls={controls} />}
-        </section>
+        </Card>
       )}
 
       <WeekView controls={controls} week={week} />

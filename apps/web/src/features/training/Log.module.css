@@ -1,12 +1,4 @@
 @layer components {
-  .sheet {
-    display: grid;
-    gap: var(--space-3);
-    margin-block-end: var(--space-5);
-    padding: var(--space-3) var(--space-4) var(--space-4);
-    border-radius: var(--radius-l);
-    background: var(--color-surface-container);
-  }
   .more {
     display: flex;
     justify-content: center;

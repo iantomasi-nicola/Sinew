@@ -73,7 +73,7 @@ function Body({ recap, session, activity, format }: { readonly recap: WorkoutRec
           ...(activity?.energyKcal === undefined ? [] : [{ label: t("log.energy"), value: <>{`${format.fmt.number(activity.energyKcal, 0)} kcal `}{badge("estimated")}</> }]),
           ...(recap.duration?.activeText == null ? [] : [{ label: t("log.active"), value: recap.duration.activeText }]),
           ...(recap.duration?.pausedText == null ? [] : [{ label: t("log.paused"), value: recap.duration.pausedText }]),
-          ...(recap.sets === undefined ? [] : [{ label: t("log.setsDone"), value: tf("log.sets", { done: String(recap.sets.done + recap.sets.partial), total: String(recap.sets.total) }) }]),
+          ...(recap.sets === undefined ? [] : [{ label: t("log.setsDone"), value: tf("log.sets", { done: String(recap.sets.done), total: String(recap.sets.total) }) }]),
           ...(recap.volume === undefined || recap.volume.uncountedSets === 0 ? [] : [{ label: t("log.uncounted"), value: String(recap.volume.uncountedSets) }]),
         ]}
       />

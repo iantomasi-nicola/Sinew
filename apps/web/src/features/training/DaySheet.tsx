@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { mondayOf } from "../mealplan/mealplan";
 import { fill } from "../pantry/format";
+import { CloseLink } from "./CloseLink";
 import type { Controls } from "./controls";
 import { copyDay, moveDay, swapWeekDays, workoutsOn } from "./training";
 import styles from "./Training.module.css";
@@ -73,6 +74,7 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
       <Field label={t("sheet.other")} type="date" value={to !== null && !week.includes(to) ? to : ""} onChange={(event) => setTo(isIsoDate(event.target.value) && event.target.value !== from ? event.target.value : null)} />
       {to !== null && <p className={styles["muted"]}>{fill(t(mode === "copy" ? "day.hintCopy" : mode === "move" ? "day.hintMove" : "day.hintSwap"), { from: format.dayLabel(from), to: format.dayLabel(to) })}</p>}
       <ActionBar
+        tertiary={<CloseLink controls={controls} />}
         secondary={
           <Link className={buttonClassName("tonal")} to={`/training/new?day=${from}`}>
             {t("day.add")}

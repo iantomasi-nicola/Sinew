@@ -1,5 +1,5 @@
 import { addDays, createActivity, isIsoDate, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, Skeleton, Snackbar } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -180,7 +180,7 @@ function AddActivity({ runtime, today, format, onSaved }: { readonly runtime: Ap
   };
 
   return (
-    <section className={styles["sheet"]} aria-label={t("log.add")}>
+    <Card level="container" className={shared["sheet"]} aria-label={t("log.add")}>
       <div className={shared["form"]}>
         <h2 className={shared["formTitle"]}>{t("log.add")}</h2>
         <div className={shared["pair"]}>
@@ -215,6 +215,6 @@ function AddActivity({ runtime, today, format, onSaved }: { readonly runtime: Ap
           </p>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

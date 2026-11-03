@@ -59,7 +59,7 @@ export function buildLog(sessions: readonly WorkoutSession[], activities: readon
         minute: minuteOf(s.startedAtMs),
         title: s.title,
         seconds: s.totalSeconds,
-        setsDone: s.counts.done + s.counts.partial,
+        setsDone: s.counts.done,
         setsTotal: s.counts.done + s.counts.partial + s.counts.skipped + s.counts.notDone,
       }),
     ),

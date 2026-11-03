@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { mondayOf } from "../mealplan/mealplan";
 import { fill } from "../pantry/format";
+import { CloseLink } from "./CloseLink";
 import type { Controls } from "./controls";
 import { changedHere, removeOne } from "./training";
 import styles from "./Training.module.css";
@@ -88,6 +89,7 @@ export function WorkoutSheet({ controls }: { readonly controls: Controls }) {
       {mode === "copy" && <p className={styles["muted"]}>{t("sheet.copyNote")}</p>}
       {workout.source === "intervals" && <p className={styles["muted"]}>{t("sheet.removeIntervals")}</p>}
       <ActionBar
+        tertiary={<CloseLink controls={controls} />}
         destructive={
           <Button variant="danger" disabled={locked} onClick={() => void remove()}>
             {t("sheet.remove")}

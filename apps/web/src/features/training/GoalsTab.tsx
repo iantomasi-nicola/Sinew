@@ -1,5 +1,5 @@
 import { createGoal, goalProgress, isIsoDate, type Goal, type GoalKind, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, Field, List, ListItem, Section } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, EmptyState, Field, List, ListItem, Section } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -111,7 +111,7 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
   };
 
   return (
-    <section className={shared["sheet"]} aria-label={t("g.add")}>
+    <Card level="container" className={shared["sheet"]} aria-label={t("g.add")}>
       <div className={shared["form"]}>
         <h2 className={shared["formTitle"]}>{t("g.add")}</h2>
         <label className={shared["selectRow"]}>
@@ -146,6 +146,6 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
           </p>
         )}
       </div>
-    </section>
+    </Card>
   );
 }

@@ -1,5 +1,5 @@
 import { bestBySubject, createPersonalRecord, isIsoDate, RECORD_KINDS, type IsoDate, type PersonalRecord, type RecordKind, type SubjectRecords } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Disclosure, EmptyState, Field, List, ListItem, ProvenanceBadge, Section } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, Disclosure, EmptyState, Field, List, ListItem, ProvenanceBadge, Section } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -139,7 +139,7 @@ function AddRecord({ runtime, today, format, say }: { readonly runtime: AppRunti
   };
 
   return (
-    <section className={shared["sheet"]} aria-label={t("rec.add")}>
+    <Card level="container" className={shared["sheet"]} aria-label={t("rec.add")}>
       <div className={shared["form"]}>
         <h2 className={shared["formTitle"]}>{t("rec.add")}</h2>
         <label className={shared["selectRow"]}>
@@ -172,6 +172,6 @@ function AddRecord({ runtime, today, format, say }: { readonly runtime: AppRunti
           </p>
         )}
       </div>
-    </section>
+    </Card>
   );
 }
