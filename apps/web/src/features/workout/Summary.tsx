@@ -48,9 +48,10 @@ export function Summary({ live, runtime, text }: Props) {
     if (runtime === null) return;
     setBusy(true);
     setFailed(false);
-    const put = await putRecord(runtime.data.ctx, { collection: WORKOUT_SESSIONS, id: summary.id }, workoutSessionToData(summary));
+    // The store can refuse (full disk, closed database): that is a failed save, not a crash, and the session stays as it is.
+    const put = await putRecord(runtime.data.ctx, { collection: WORKOUT_SESSIONS, id: summary.id }, workoutSessionToData(summary)).catch(() => null);
     setBusy(false);
-    if (!put.ok) {
+    if (put === null || !put.ok) {
       setFailed(true);
       return;
     }
@@ -73,8 +74,9 @@ export function Summary({ live, runtime, text }: Props) {
         <Metric size="display" label={t("sum.active")} value={formatClock(summary.activeSeconds, "up")} note={summary.title} />
         <MetricGrid label={t("sum.title")}>
           <Metric label={t("sum.rest")} value={formatClock(summary.restSeconds, "up")} />
-          <Metric label={t("sum.paused")} value={formatClock(summary.pausedSeconds, "up")} />
-          <Metric label={t("sum.total")} value={formatClock(summary.totalSeconds, "up")} />
+          {/* Total and pause only when there was a pause: otherwise they would repeat the training time. */}
+          {summary.pausedSeconds > 0 && <Metric label={t("sum.paused")} value={formatClock(summary.pausedSeconds, "up")} />}
+          {summary.pausedSeconds > 0 && <Metric label={t("sum.total")} value={formatClock(summary.totalSeconds, "up")} />}
           <Metric label={t("sum.counts")} value={countParts.length === 0 ? "–" : countParts.join(" · ")} />
         </MetricGrid>
       </Card>
@@ -159,10 +161,10 @@ export function Done({ live, runtime, text, onClose }: DoneProps) {
     if (saved) {
       if (runtime === null) return;
       setBusy(true);
-      const removed = await removeRecord(runtime.data.ctx, { collection: WORKOUT_SESSIONS, id: session.state.sessionId });
+      const removed = await removeRecord(runtime.data.ctx, { collection: WORKOUT_SESSIONS, id: session.state.sessionId }).catch(() => null);
       setBusy(false);
       // «not found» means it is already out of the log: the session can come back all the same.
-      if (!removed.ok && removed.error.code !== "not-found") {
+      if (removed === null || (!removed.ok && removed.error.code !== "not-found")) {
         setFailed(true);
         return;
       }
