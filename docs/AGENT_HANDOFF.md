@@ -196,3 +196,10 @@ Risposta alla richiesta «profilo dell'atleta» (SNW-310, lato dominio e dati). 
 - **Non fatto (di proposito):** tabella MET del Compendium (SNW-312): i valori vanno importati dal sito con codice e versione per riga (SCI-EN-04); nessuna cifra a memoria. Nessun fattore PAL per il livello di attività (non nel registro: vedi `docs/SCIENTIFIC_METHODS.md`, backlog scientifico).
 
 - **Decisioni dell'utente (28/10, sera)**: (1) la principale lo guida a creare l'utente di prova nel progetto Supabase **dev** (Authentication → Users → Add user, con «Auto Confirm User»; la password non passa mai in chat); (2) la **prova reale di 7 giorni parte il 29/10** (chiusura prevista della V0.5 il 5/11, se i collaudi vanno bene); (3) la **Beta (Workout Live, Allenamenti) riprende DOPO la pubblicazione della V0.5**, non prima: i worktree in pausa (`beta-ui-workout-live` ~40%, `beta-ui-training` ~40%) restano come sono.
+
+## Allenamenti (beta-ui-training, 03/11/2026) — per la principale
+- Cartella `apps/web/src/features/training/` (rotta lazy unica `/training/*`, voce «Allenamenti» nella destinazione Corpo, chiave `nav.training`; `app.test.tsx` aggiornato). Nessuna modifica a packages/*.
+- Zone di corsa: solo velocità critica (SCI-TR-02) da migliori tempi con distanza nel soggetto; la soglia inferiore e l'avanzamento degli obiettivi sono «non disponibile: serve una decisione» (SNW-440, SNW-441). Nessun invio verso intervals.icu.
+- Bug trovato col test: la bozza dell'editor veniva riscritta dopo il salvataggio (effetto che rigirava a ogni render); corretto con test.
+- Limiti noti: messaggi del parser solo in inglese (marcati `lang="en"`), `WorkoutPatch` non cancella orario/durata (aggirato in `training.ts` con la factory), niente TextArea/grafico nel tempo in @sinew/ui (SNW-442), `planHistory`/`commit` duplicati rispetto al Piano pasti (SNW-443).
+
