@@ -94,7 +94,7 @@ export function Explanation({ workout, explanation, format, referencesHint }: { 
             <ListItem
               key={b.path.join(".")}
               title={tf(BLOCK_KEY[b.kind], { count: String(b.count) })}
-              description={tf("x.blockRuns", { n: String(b.executions), what: stepTextAt(b.path) })}
+              description={b.executions === 1 ? stepTextAt(b.path) : tf("x.blockRuns", { n: String(b.executions), what: stepTextAt(b.path) })}
               value={timeTotal(b.summary.total)}
             />
           ))}

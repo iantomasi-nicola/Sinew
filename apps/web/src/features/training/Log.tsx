@@ -86,7 +86,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
           )}
         </Section>
       )}
-      {model.hidden > 0 && <p className={shared["note"]}>{fill(t("log.hidden"), { count: String(model.hidden) })}</p>}
+      {model.hidden > 0 && <p className={shared["note"]}>{fill(t(model.hidden === 1 ? "log.hidden.one" : "log.hidden.other"), { count: String(model.hidden) })}</p>}
       <Problems problems={problems} foods={new Map()} />
       {notice !== null && (
         <Snackbar

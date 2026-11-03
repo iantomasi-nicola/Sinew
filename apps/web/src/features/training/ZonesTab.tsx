@@ -57,7 +57,7 @@ export function ZonesTab({ records, format }: { readonly records: readonly Perso
           <Metric label={t("z.dPrime")} value={fmt.number(dPrime.value, 0)} unit="m" note={<ProvenanceBadge provenance={dPrime.provenance} label={t(`p.${dPrime.provenance}`)} />} />
         </MetricGrid>
         {dPrime.value < 0 && <p className={shared["error"]}>{t("z.negativeDPrime")}</p>}
-        <p className={shared["muted"]}>{tf("z.fit", { r2: fmt.number(rSquared, 3), method })}</p>
+        <p className={shared["muted"]}>{tf("z.fit", { rsq: fmt.number(rSquared, 3), method })}</p>
       </Section>
       <Section title={t("z.domains")}>
         <List label={t("z.domains")}>

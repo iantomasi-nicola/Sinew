@@ -180,7 +180,7 @@ test("the log lists what was done once, shows the week, and the detail of an act
   const list = page.getByRole("list", { name: "Registro" });
   // One session and one activity: the intervals.icu copy of the same run is hidden and counted.
   await expect(list.getByRole("link")).toHaveCount(2);
-  await expect(page.getByText(/1 registrazioni della stessa seduta sono nascoste/)).toBeVisible();
+  await expect(page.getByText(/1 registrazione della stessa seduta è nascosta/)).toBeVisible();
   await expect(page.getByText("1 h 30")).toBeVisible();
   await checks(page);
   await shot(page, "training-log");
@@ -273,4 +273,27 @@ test("the keyboard reaches the workouts of the week and the editor", async ({ pa
   await expect(page.getByRole("textbox", { name: "Script" })).toBeVisible();
   await page.getByRole("textbox", { name: "Script" }).focus();
   await expect(page.getByRole("textbox", { name: "Script" })).toBeFocused();
+});
+
+test("pictures of the training screens in every palette (only with E2E_SHOTS and E2E_PALETTES set)", async ({ page }, info) => {
+  const dir = process.env["E2E_SHOTS"];
+  const palettes = (process.env["E2E_PALETTES"] ?? "").split(",").filter((p) => p !== "");
+  test.skip(dir === undefined || palettes.length === 0, "set E2E_SHOTS and E2E_PALETTES to take the palette pictures");
+  test.setTimeout(120_000);
+  await importBackup(page, trainingBackup());
+  const screens: readonly (readonly [string, string])[] = [
+    ["week", "/training"],
+    ["editor", `/training/${ids.lungo}`],
+    ["log", "/training/log"],
+    ["records", "/training/records"],
+    ["zones", "/training/records?tab=zones"],
+  ];
+  for (const palette of palettes) {
+    await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
+    for (const [name, path] of screens) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      await page.screenshot({ path: `${dir ?? "."}/${info.project.name}-${palette}-${name}.png`, fullPage: true });
+    }
+  }
 });
