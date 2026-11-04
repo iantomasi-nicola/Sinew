@@ -6,6 +6,7 @@ const it = {
   "tabs.plan": "Settimana",
   "tabs.log": "Registro",
   "tabs.records": "Massimali",
+  "tabs.race": "Gara",
 
   // The week
   "title": "Allenamenti",
@@ -393,6 +394,7 @@ const en: Record<Key, string> = {
   "tabs.plan": "Week",
   "tabs.log": "Log",
   "tabs.records": "Records",
+  "tabs.race": "Race",
 
   "title": "Workouts",
   "lead": "What is planned, day by day: move, copy, change and delete, with Undo.",

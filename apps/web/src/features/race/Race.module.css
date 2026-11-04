@@ -1,0 +1,13 @@
+@layer components {
+  .others {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-block-start: var(--space-3);
+  }
+  .planLine {
+    margin: 0;
+    font-size: var(--font-size-body);
+    font-variant-numeric: tabular-nums;
+  }
+}

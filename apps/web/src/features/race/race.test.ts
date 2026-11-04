@@ -87,7 +87,7 @@ describe("raceSplits", () => {
   it("a partial last kilometre keeps the total and its own length", () => {
     const s = raceSplits(21097.5, 6000, "even");
     expect(s).toHaveLength(22);
-    expect(s[21]?.toMeters - (s[21]?.fromMeters ?? 0)).toBeCloseTo(97.5, 9);
+    expect((s[21]?.toMeters ?? 0) - (s[21]?.fromMeters ?? 0)).toBeCloseTo(97.5, 9);
     expect(s[21]?.cumulativeSeconds).toBeCloseTo(6000, 9);
     expect(s[21]?.seconds).toBeCloseTo((6000 * 97.5) / 21097.5, 9);
   });
