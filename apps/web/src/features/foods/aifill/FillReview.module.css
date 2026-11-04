@@ -1,0 +1,162 @@
+@layer components {
+  .review {
+    display: grid;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    max-inline-size: var(--layout-content);
+    color: var(--color-on-surface);
+  }
+  .summary {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+    overflow-wrap: anywhere;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .title {
+    margin: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .counter {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant);
+  }
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  /* The rows are tiles of one group, told apart by a sliver of the page between them. */
+  .list {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .item {
+    display: block;
+  }
+  .row {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: var(--space-3);
+    min-block-size: var(--touch-target);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container);
+    cursor: pointer;
+    transition: background-color var(--motion-fast) var(--easing-standard);
+  }
+  .row[data-selected="false"] {
+    background: var(--color-surface-container-low);
+  }
+  .row:has(:focus-visible) {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: 0.125rem;
+  }
+  /* The native checkbox covers the whole row: it keeps keyboard and screen reader behaviour and is the touch target. */
+  .box {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  /* What the person sees of it: a square that fills with the accent and a tick when the proposal is taken. */
+  .mark {
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border-radius: var(--radius-xs);
+    background: var(--color-surface-container-highest);
+    color: transparent;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-strong);
+    line-height: 1;
+    transition: background-color var(--motion-fast) var(--easing-standard);
+  }
+  .row:has(:checked) .mark {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .body {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+  }
+  .field {
+    font-weight: var(--font-weight-strong);
+  }
+  .kind {
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .kind[data-kind="correct"] {
+    color: var(--color-tertiary);
+  }
+  .values {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-2);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .current {
+    color: var(--color-on-surface-variant);
+  }
+  .arrow {
+    color: var(--color-on-surface-variant);
+  }
+  .proposed {
+    font-weight: var(--font-weight-strong);
+    color: var(--color-primary);
+  }
+  .row[data-selected="false"] .proposed {
+    font-weight: var(--font-weight-regular);
+    color: var(--color-on-surface-variant);
+    text-decoration: line-through;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+  .reason {
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+    overflow-wrap: anywhere;
+  }
+}

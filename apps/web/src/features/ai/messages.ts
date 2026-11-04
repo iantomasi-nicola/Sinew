@@ -4,10 +4,10 @@ import type { Catalog } from "../../i18n/catalog";
 /** Texts of the AI keys and of the AI errors. They load with the screens that use them. */
 const it = {
   "keys.title": "Chiavi AI",
-  "keys.lead": "Servono per leggere le foto di etichette e confezioni e per stimare i valori che non si vedono. Sinew usa la tua chiave personale: i costi e i limiti sono quelli del tuo account del servizio.",
+  "keys.lead": "Servono per leggere le foto di etichette e confezioni, per compilare gli alimenti e per stimare i valori che non si vedono. Sinew usa la tua chiave personale: i costi e i limiti sono quelli del tuo account del servizio.",
   "keys.privacy": "La chiave resta solo su questo dispositivo: non va in git, in backup, nella sincronizzazione né in nessun log. Su un altro dispositivo va inserita di nuovo.",
   "keys.gemini": "Chiave Gemini (Google AI Studio)",
-  "keys.geminiHint": "Si ottiene gratis con un account Google. Le foto vengono inviate a Google solo quando premi «Foto» e non vengono salvate.",
+  "keys.geminiHint": "Si ottiene gratis con un account Google. Le foto vengono inviate a Google solo quando premi «Foto» e non vengono salvate; con «Compila con AI» vanno solo nome, note e valori già inseriti.",
   "keys.getKey": "Ottieni una chiave",
   "keys.field": "Chiave",
   "keys.save": "Salva la chiave",
@@ -44,10 +44,10 @@ const it = {
 
 const en: Record<keyof typeof it, string> = {
   "keys.title": "AI keys",
-  "keys.lead": "They are used to read photos of labels and packs and to estimate the values that are not visible. Sinew uses your own key: costs and limits are those of your account with the service.",
+  "keys.lead": "They are used to read photos of labels and packs, to fill in foods and to estimate the values that are not visible. Sinew uses your own key: costs and limits are those of your account with the service.",
   "keys.privacy": "The key stays on this device only: it never goes to git, a backup, sync or any log. On another device you enter it again.",
   "keys.gemini": "Gemini key (Google AI Studio)",
-  "keys.geminiHint": "It is free with a Google account. Photos are sent to Google only when you press «Photo» and are not stored.",
+  "keys.geminiHint": "It is free with a Google account. Photos are sent to Google only when you press «Photo» and are not stored; with «Fill in with AI» only the name, notes and values already entered go out.",
   "keys.getKey": "Get a key",
   "keys.field": "Key",
   "keys.save": "Save the key",

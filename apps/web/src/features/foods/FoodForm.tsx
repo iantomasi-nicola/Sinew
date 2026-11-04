@@ -26,6 +26,8 @@ export interface FoodFormProps {
   readonly onScan?: () => void;
   /** A photo of the label or the pack. Same rule as `onScan`. */
   readonly onPhoto?: () => void;
+  /** Asks the AI to fill in the food (empty fields, doubtful values, price). Same rule as `onScan`. */
+  readonly onAiFill?: () => void;
   /** Set when the stored Nutri-Score letter was read from values that are no longer the food's: it stays, and the screen says where it comes from. */
   readonly staleLetter?: NutriScoreSource | null;
   /** What closes the screen: its messages and the action bar. It is part of the layout (the last stop of the keyboard, the bottom right on a desktop). */
@@ -41,7 +43,7 @@ const NUTRIENT_UNIT: Readonly<Record<NutrientKey, string>> = { kcal: "kcal", pro
  * The fields of a food, all in view and close together: identity, the values per 100 g/ml, and pack and price. It holds no
  * state of its own: the editor owns the form, the draft and the saving.
  */
-export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onScan, onPhoto, staleLetter = null, footer }: FoodFormProps) {
+export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onScan, onPhoto, onAiFill, staleLetter = null, footer }: FoodFormProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const separator = locale === "it" ? "," : ".";
   const massOrVolume: readonly [Unit, ...Unit[]] = form.basis === "g" ? ["g", "kg"] : ["ml", "l"];
@@ -74,6 +76,13 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
             <h2 id="food-basics" className={styles["sectionTitle"]}>
               {t("form.basics")}
             </h2>
+            {onAiFill !== undefined && (
+              <span className={styles["panelHeadEnd"]}>
+                <Button variant="tonal" onClick={onAiFill}>
+                  {t("form.aiFill")}
+                </Button>
+              </span>
+            )}
           </div>
           <div className={styles["identity"]}>
             <Field label={t("form.name")} name="name" autoComplete="off" value={form.name} onChange={(event) => onChange({ name: event.target.value })} {...errorOf(problemOf("name"))} />
@@ -101,6 +110,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
               label={t("form.aisle")}
               value={form.aisle}
               options={[{ value: "", label: t("form.aisleNone") }, ...AISLES.map((aisle) => ({ value: aisle, label: t(`aisle.${aisle}`) }))]}
+              {...(form.aisle !== "" && form.aisleBy === "ai" ? { hint: t("form.aisleByAi") } : {})}
               onChange={(value) => {
                 const aisle = AISLES.find((a): a is Aisle => a === value);
                 onChange(aisle === undefined ? { aisle: "", aisleBy: null } : { aisle, aisleBy: "user" });
@@ -234,7 +244,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
               inputMode="decimal"
               autoComplete="off"
               value={form.priceAmount}
-              onChange={(event) => onChange({ priceAmount: event.target.value })}
+              onChange={(event) => onChange({ priceAmount: event.target.value, priceAiAt: null })}
               {...errorOf(problemOf("price"))}
             />
             <QuantityField
@@ -249,7 +259,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
               onChange={(value, status) => {
                 onQuantityStatus("price", status === "invalid");
                 // An empty reference is not «0 per unit»: the previous one stays until a valid one is typed.
-                if (value !== null && value.amount > 0) onChange({ pricePer: { amount: value.amount, unit: value.unit } });
+                if (value !== null && value.amount > 0) onChange({ pricePer: { amount: value.amount, unit: value.unit }, priceAiAt: null });
               }}
             />
           </div>

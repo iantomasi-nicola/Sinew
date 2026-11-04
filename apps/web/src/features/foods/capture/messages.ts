@@ -144,6 +144,7 @@ const it = {
 
   // ---- the editor after a capture
   "applied.photo": "Applicate {n} modifiche dalla foto. Resta tutto «da verificare» finché non lo confermi.",
+  "applied.ai": "Applicate {n} modifiche dall'AI. Sono stime: restano «da verificare» finché non le confermi. Salva quando sei pronto.",
   "applied.photoNone": "Nessuna modifica applicata.",
   "applied.conflicts": "{n} non applicate perché nel frattempo hai cambiato il campo.",
   "applied.scan": "Codice a barre inserito: {code}.",
@@ -287,6 +288,7 @@ const en: Record<keyof typeof it, string> = {
   "warning.basis-differs": "The label is per 100 {other} and the food already has values: I do not propose them.",
 
   "applied.photo": "Applied {n} changes from the photo. Everything stays «to verify» until you confirm it.",
+  "applied.ai": "Applied {n} changes from the AI. They are estimates: they stay «to verify» until you confirm them. Save when you are ready.",
   "applied.photoNone": "No change applied.",
   "applied.conflicts": "{n} not applied because you changed the field meanwhile.",
   "applied.scan": "Barcode filled in: {code}.",

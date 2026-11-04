@@ -33,7 +33,7 @@ export function readEntry(state: unknown): CaptureEntry {
 /** What a capture gives back to the editor: the form with the accepted values, and how many changed. */
 export const AppliedSchema = z.object({
   form: FoodFormSchema,
-  via: z.enum(["scan", "photo"]),
+  via: z.enum(["scan", "photo", "ai"]),
   changed: z.number().int().min(0),
   /** Accepted values that were not written because the field changed meanwhile. */
   conflicts: z.number().int().min(0),
