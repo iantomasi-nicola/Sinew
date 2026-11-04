@@ -88,6 +88,18 @@ describe("Workout: choose and start", () => {
     expect(loadSession()?.state.phases[0]?.durationSeconds).toBe(1800);
   });
 
+  it("opens on the planned workout named in the link (the one Today points at), not on the first of the day", async () => {
+    const test = await createTestRuntime();
+    await seedPlanned(test, localDay(Date.now()), "Corsa facile", "30m Z2");
+    const second = await seedPlanned(test, localDay(Date.now()), "Forza di prova", "20m Z1");
+    await openRoute(`/workout?planned=${second}`, test);
+    expect((await screen.findAllByText("Forza di prova")).length).toBeGreaterThan(0);
+    await userEvent.click(await screen.findByRole("button", { name: "Avvia" }));
+    await screen.findByText("Pronto");
+    expect(loadSession()?.state.title).toBe("Forza di prova");
+    expect(loadSession()?.state.phases[0]?.durationSeconds).toBe(1200);
+  });
+
   it("does not let a second session replace one in progress: it offers to resume it", async () => {
     const test = await createTestRuntime();
     const made = startSession(parsed("10m Z1"), at(0), { sessionId: "00000000-0000-4000-8000-0000000000aa" });
