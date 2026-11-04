@@ -10,7 +10,7 @@ import { CollectionGate } from "./components/controls";
 import { FoodEditor } from "./FoodEditor";
 import { z } from "zod";
 import { readApplied } from "./capture/nav";
-import { emptyForm, FoodDraftSchema, formFromFood } from "./lib/food-form";
+import { emptyForm, FoodDraftSchema, formFromFood, NOTHING_KEPT } from "./lib/food-form";
 import { readFoods, readPrices, readRecipes, together } from "./lib/records";
 import { FOODS_MESSAGES } from "./messages";
 
@@ -72,7 +72,7 @@ function FoodEditLoader({ runtime, id }: { readonly runtime: AppRuntime; readonl
         const price = food === undefined ? undefined : prices.get(food.id);
         const baseline = food === undefined ? { ...emptyForm(), barcode } : formFromFood(food, price);
         const recipesUsing = food === undefined || recipesState.status !== "ready" ? 0 : readRecipes(recipesState.records).items.filter((r) => r.ingredients.some((i) => i.foodId === food.id)).length;
-        return <FoodEditor key={routeKey} runtime={runtime} id={id} baseline={baseline} existingPrice={price} foods={foods.items} recipesUsing={recipesUsing} routeKey={routeKey} seed={seed} applied={applied} />;
+        return <FoodEditor key={routeKey} runtime={runtime} id={id} baseline={baseline} existingPrice={price} kept={food === undefined ? NOTHING_KEPT : { nutriScore: food.nutriScore, photo: food.photo }} foods={foods.items} recipesUsing={recipesUsing} routeKey={routeKey} seed={seed} applied={applied} />;
       }}
     </CollectionGate>
   );

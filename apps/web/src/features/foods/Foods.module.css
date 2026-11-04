@@ -100,24 +100,8 @@
     display: grid;
     gap: var(--space-4);
   }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: var(--space-3);
-  }
-  /* Fields in pairs where there is room, one under the other on a phone. */
-  .pairs {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-3);
-  }
   /* A text input is as wide as 20 characters unless told otherwise: without this the columns cannot shrink on a phone. */
-  .grid > *,
-  .pairs > *,
-  .form > *,
-  .inputRow > * {
+  .form > * {
     min-inline-size: 0;
   }
   .form input,
@@ -170,18 +154,113 @@
     font-size: var(--font-size-caption);
     color: var(--color-error);
   }
-  .inputRow {
-    display: flex;
-    align-items: end;
-    gap: var(--space-2);
-  }
-  .inputRow > :first-child {
-    flex: 1 1 0;
-    min-width: 0;
-  }
   /* A value the source did not give: said in words and tinted, never by colour alone. */
   .missing {
     color: var(--color-tertiary);
+  }
+
+  /* The food editor: three tonal panels, every field in view. One column on a phone and a tablet; on a wide desktop identity and values on the left, pack, price and the actions on the right. */
+  .editor {
+    display: grid;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+  /* The wrappers only exist for the wide layout: elsewhere their children take part in the page grid, so the action bar can float above the whole form. */
+  .editorMain,
+  .editorSide,
+  .editorFooter {
+    display: contents;
+  }
+  .editor .panel {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .panelHead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    min-block-size: var(--space-6);
+  }
+  .panelHeadEnd {
+    margin-inline-start: auto;
+  }
+  .identity,
+  .values,
+  .extrasGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: var(--space-3);
+  }
+  /* Phone: the name and the barcode take the whole line, brand and aisle share the next one. */
+  .identity > :nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+  .identity > *,
+  .values > *,
+  .extrasGrid > * {
+    min-inline-size: 0;
+  }
+  .wide {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  /* A number with its unit inside the field, at the end. */
+  .valueControl {
+    position: relative;
+    display: grid;
+  }
+  .valueInput {
+    min-block-size: var(--touch-target);
+    inline-size: 100%;
+    min-inline-size: 0;
+    padding: 0 var(--space-10) 0 var(--space-3);
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+    font-size: var(--font-size-input);
+    font-variant-numeric: tabular-nums;
+    outline: 0.0625rem solid var(--color-hairline);
+    outline-offset: -0.0625rem;
+  }
+  .valueInput:hover {
+    outline-color: var(--color-outline-variant);
+  }
+  .valueInput:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
+  }
+  .valueInput.invalid {
+    outline: 0.125rem solid var(--color-error);
+    outline-offset: -0.125rem;
+  }
+  .valueUnit {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: var(--space-3);
+    display: flex;
+    align-items: center;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+    pointer-events: none;
+  }
+  .valuesFoot {
+    display: grid;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+  }
+  .valuesFoot > * {
+    min-inline-size: 0;
+  }
+  .notes {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .notes .textarea {
+    min-block-size: var(--touch-target);
+    field-sizing: content;
   }
 
   /* Facts: label and value pairs, values at the end with tabular digits. */
@@ -205,13 +284,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Open Food Facts search: the field and its button on one line, the button level with the input. */
-  .searchRow {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-    gap: var(--space-2);
-  }
   .attribution {
     margin: 0;
     font-size: var(--font-size-caption);
@@ -311,21 +383,61 @@
 
   /* Tablet and desktop: more columns where there is room (the same breakpoints as the shell). */
   @media (min-width: 600px) {
-    /* The button sits beside the field, level with the input under the field's label. */
-    .searchRow {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .searchRow > :last-child {
-      margin-block-start: calc(var(--font-size-caption) * var(--leading-body) + var(--space-1));
-    }
-    .pairs {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
     .totals {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .editor .panel {
+      padding: var(--space-5);
+    }
+    .identity > :nth-child(-n + 2) {
+      grid-column: auto;
+    }
+    .values {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    /* Pack, price and what the price refers to: the last one holds an amount and a unit, so it gets a little more. */
+    .extrasGrid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.35fr);
+    }
+    .valuesFoot {
+      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+    }
+    .valuesFoot > :last-child {
+      text-align: end;
+    }
+  }
+
+  /* A wide desktop: two columns, the right one as tall as the left, the notes taking what is left of it. */
+  @media (min-width: 80rem) {
+    .editor {
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      align-items: stretch;
+    }
+    .editorMain,
+    .editorSide {
+      display: grid;
+      align-content: start;
+      gap: var(--space-3);
+      min-inline-size: 0;
+    }
+    .editorSide {
+      grid-template-rows: minmax(0, 1fr);
+      grid-auto-rows: auto;
+    }
+    .editorFooter {
+      display: grid;
+      gap: var(--space-3);
+    }
+    .extras {
+      grid-template-rows: auto auto minmax(0, 1fr);
+    }
+    .notes .textarea {
+      block-size: 100%;
+      field-sizing: fixed;
+    }
+    .extrasGrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
     }
   }
 }

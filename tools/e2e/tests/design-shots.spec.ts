@@ -11,11 +11,14 @@ import { ids, kitchenBackup } from "./support/kitchen-backup";
 */
 const DIR = process.env["E2E_SHOTS"];
 const PALETTES = (process.env["E2E_PALETTES"] ?? "forest,minimal,vivid").split(",");
+/** E2E_SCREENS narrows the screens by name (comma separated), for a review of one screen. */
+const ONLY = process.env["E2E_SCREENS"]?.split(",");
 
 const SCREENS: readonly (readonly [string, string])[] = [
   ["today", "/"],
   ["foods", "/foods"],
   ["food-new", "/foods/new"],
+  ["food-edit", `/foods/${ids.eggs}`],
   ["recipes", "/recipes"],
   ["pantry", "/pantry"],
   ["pantry-food", `/pantry/${ids.pasta}`],
@@ -59,6 +62,7 @@ test("design screenshots of every screen", async ({ page }, info) => {
   for (const palette of PALETTES) {
     await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
     for (const [name, path] of SCREENS) {
+      if (ONLY !== undefined && !ONLY.includes(name)) continue;
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await page.waitForTimeout(250);
@@ -70,7 +74,7 @@ test("design screenshots of every screen", async ({ page }, info) => {
     }
   }
   // The other width of the side menu (compact on a desktop, expanded on a tablet), on one screen.
-  if (info.project.name !== "phone") {
+  if (info.project.name !== "phone" && ONLY === undefined) {
     await page.goto("/shopping");
     await page.getByRole("button", { name: "Menu laterale con le etichette" }).click();
     await page.waitForTimeout(400);

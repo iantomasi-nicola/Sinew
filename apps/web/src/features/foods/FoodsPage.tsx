@@ -104,20 +104,20 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
   return (
     <>
       {warning}
-      <div className={styles["searchRow"]}>
-        <Field
-          label={t("foods.search")}
-          type="search"
-          name="q"
-          autoComplete="off"
-          enterKeyHint="search"
-          value={query}
-          onChange={(event) => onQuery(event.target.value)}
-        />
-        <Link to={off} className={buttonClassName("tonal")}>
-          {t("foods.searchOff")}
-        </Link>
-      </div>
+      <Field
+        label={t("foods.search")}
+        type="search"
+        name="q"
+        autoComplete="off"
+        enterKeyHint="search"
+        value={query}
+        onChange={(event) => onQuery(event.target.value)}
+        action={
+          <Link to={off} className={buttonClassName("tonal")}>
+            {t("foods.searchOff")}
+          </Link>
+        }
+      />
       <div className={styles["spread"]}>
         <p className={styles["lead"]} role="status">
           {t(`foods.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}

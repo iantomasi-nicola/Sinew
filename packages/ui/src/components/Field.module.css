@@ -37,6 +37,26 @@
     outline: 0.125rem solid var(--color-error);
     outline-offset: -0.125rem;
   }
+  /*
+    The input and its action on one line, both as tall as the touch target: the action is level with the input, not with the
+    label. A long action that would squeeze the input under 10 rem drops under it instead (never beside the label).
+  */
+  .control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .control > .input {
+    flex: 1 1 10rem;
+    inline-size: auto;
+  }
+  .action {
+    flex: none;
+    display: flex;
+    align-items: center;
+  }
   .hint {
     margin: 0;
     font-size: var(--font-size-caption);

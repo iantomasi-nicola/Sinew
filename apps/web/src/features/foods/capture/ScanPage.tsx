@@ -191,9 +191,9 @@ function ManualCode({ onCode }: { readonly onCode: (gtin: string) => void }) {
         value={text}
         onChange={(event) => setText(event.target.value)}
         hint={t("scan.manualHint")}
+        action={<Button type="submit">{t("scan.manualGo")}</Button>}
         {...(problem === null ? {} : { error: problem })}
       />
-      <ActionBar primary={<Button type="submit">{t("scan.manualGo")}</Button>} />
     </form>
   );
 }

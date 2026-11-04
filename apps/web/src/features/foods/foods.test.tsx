@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
@@ -137,7 +137,6 @@ describe("Food editor", () => {
     const user = userEvent.setup();
     await openAt("/foods/new", test);
     await user.type(await screen.findByLabelText("Nome"), "Uova");
-    await user.click(screen.getByText("Porzione e confezione", { selector: "summary" }));
     await user.type(screen.getByLabelText("Un pezzo"), "0");
     expect(screen.getByLabelText("Nome")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Salva" }));
@@ -202,7 +201,6 @@ describe("Food editor", () => {
     expect(field("Energia (kcal)").value).toBe("350");
     await user.clear(field("Energia (kcal)"));
     await user.type(field("Energia (kcal)"), "360");
-    await user.click(screen.getByText("Prezzo", { selector: "summary" }));
     await user.type(field("Prezzo (EUR)"), "2,30");
     await user.click(screen.getByRole("button", { name: "Salva" }));
     await screen.findByText("Salvato «Riso»");
@@ -220,13 +218,60 @@ describe("Food editor", () => {
     await seedPrice(test, riso.id, 199, { amount: 1, unit: "kg" }, 500);
     const user = userEvent.setup();
     await openAt(`/foods/${riso.id}`, test);
-    await user.click(await screen.findByText("Prezzo", { selector: "summary" }));
-    expect(field("Prezzo (EUR)").value).toBe("1.99");
+    expect((await screen.findByLabelText("Prezzo (EUR)") as HTMLInputElement).value).toBe("1.99");
     expect(screen.getByText("Inserito da te")).toBeTruthy();
     await user.type(field("Marca"), "Marca Finta");
     await user.click(screen.getByRole("button", { name: "Salva" }));
     await screen.findByText("Salvato «Riso»");
     expect((await stored(test, "food_prices"))[0]?.data).toMatchObject({ money: { minor: 199 }, asOf: "2026-10-01" });
+  });
+
+  it("keeps the Nutri-Score letter and the photo of a stored food when something else is edited, and says when the values changed after the letter", async () => {
+    const test = await createTestRuntime();
+    const photo = { source: "open-food-facts" as const, url: "https://images.openfoodfacts.org/images/products/1/front.200.jpg", largeUrl: "https://images.openfoodfacts.org/images/products/1/front.400.jpg" };
+    const per100 = { kcal: 350, protein: 12, carbs: 72, fat: 1.5 };
+    const pasta = food({ name: "Pasta", per100, nutriScore: { grade: "a", source: "open-food-facts", readFrom: { basis: "g", per100: { ...per100, fibre: null, sugars: null, saturated: null, salt: null } } }, photo });
+    await seedFood(test, pasta);
+    const user = userEvent.setup();
+    await openAt(`/foods/${pasta.id}`, test);
+    await screen.findByLabelText("Nome");
+    expect(screen.queryByText(/valori sono stati modificati dopo/)).toBeNull();
+
+    await user.type(field("Marca"), "Marca Finta");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Pasta»");
+    const kept = (await stored(test, "foods"))[0]?.data as { brand: string; nutriScore: { grade: string; source: string; readFrom: { per100: { kcal: number } } }; photo: { source: string; url: string; largeUrl: string; attribution: string } };
+    expect(kept.brand).toBe("Marca Finta");
+    expect(kept.nutriScore).toMatchObject({ grade: "a", source: "open-food-facts", readFrom: { basis: "g", per100: { kcal: 350, protein: 12, carbs: 72, fat: 1.5, fibre: null } } });
+    expect(kept.photo).toMatchObject({ source: "open-food-facts", url: photo.url, largeUrl: photo.largeUrl });
+    expect(kept.photo.attribution).toContain("Open Food Facts");
+
+    // Changing a value keeps the letter, but the screen says it was read from other values; the fingerprint is not rewritten.
+    await user.click(await screen.findByRole("link", { name: /Pasta/ }));
+    await screen.findByLabelText("Nome");
+    await user.clear(field("Energia (kcal)"));
+    await user.type(field("Energia (kcal)"), "360");
+    expect(await screen.findByText("Lettera di Open Food Facts; i valori sono stati modificati dopo.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Pasta»");
+    const after = (await stored(test, "foods"))[0]?.data as { per100: { kcal: number }; nutriScore: { grade: string; readFrom: { per100: { kcal: number } } }; photo: { url: string } };
+    expect(after.per100.kcal).toBe(360);
+    expect(after.nutriScore).toMatchObject({ grade: "a", readFrom: { per100: { kcal: 350 } } });
+    expect(after.photo.url).toBe(photo.url);
+  });
+
+  it("a food without a letter or a photo is saved without them", async () => {
+    const test = await createTestRuntime();
+    const riso = food({ name: "Riso" });
+    await seedFood(test, riso);
+    const user = userEvent.setup();
+    await openAt(`/foods/${riso.id}`, test);
+    await user.type(await screen.findByLabelText("Marca"), "X");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Riso»");
+    const data = (await stored(test, "foods"))[0]?.data as Record<string, unknown>;
+    expect(data["nutriScore"] ?? null).toBeNull();
+    expect(data["photo"] ?? null).toBeNull();
   });
 
   it("deletes with an undo that brings the food and its price back", async () => {
@@ -287,7 +332,40 @@ describe("Food editor", () => {
     await openAt("/foods/new", await createTestRuntime(), { locale: "en" });
     expect(await screen.findByLabelText("Name")).toBeTruthy();
     expect(screen.getByLabelText("Energy (kcal)")).toBeTruthy();
-    expect(screen.getByText("Values per 100 g")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Values per" })).toBeTruthy();
+    expect((screen.getByRole("radio", { name: "100 g" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByLabelText("Pack and price", { selector: "section" })).toBeTruthy();
+  });
+
+  it("shows every field at once, with no collapsible section, and the unit of each value inside its field", async () => {
+    await openAt("/foods/new", await createTestRuntime());
+    await screen.findByLabelText("Nome");
+    expect(document.querySelector("details, summary")).toBeNull();
+    for (const label of ["Nome", "Marca", "Codice a barre", "Corsia", "Energia (kcal)", "Proteine (g)", "Carboidrati (g)", "Grassi (g)", "Fibre (g)", "Zuccheri (g)", "Grassi saturi (g)", "Sale (g)", "Un pezzo", "Una confezione", "Prezzo (EUR)", "Riferito a", "Note"]) {
+      expect(screen.getByLabelText(label), label).toBeTruthy();
+    }
+    // An unknown value is a question mark, never 0; the unit is written in the field.
+    expect(field("Fibre (g)").placeholder).toBe("?");
+    expect(field("Fibre (g)").value).toBe("");
+    expect(field("Energia (kcal)").parentElement?.textContent).toContain("kcal");
+    expect(field("Sale (g)").parentElement?.textContent).toContain("g");
+    expect(screen.getAllByRole("button", { name: "Salva" })).toHaveLength(1);
+  });
+
+  it("changing the basis to millilitres swaps the units, says that sizes and price must be typed again, and only when there was something to lose", async () => {
+    const test = await createTestRuntime();
+    const latte = food({ name: "Latte", basis: "ml", per100: { kcal: 46, protein: 3.3, carbs: 4.8, fat: 1.5 } });
+    const user = userEvent.setup();
+    await seedFood(test, latte);
+    await openAt(`/foods/${latte.id}`, test);
+    await screen.findByLabelText("Nome");
+    expect((screen.getByRole("radio", { name: "100 ml" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByText(/vanno riscritti/)).toBeNull();
+    await user.type(screen.getByLabelText("Una confezione"), "1");
+    await user.click(screen.getByRole("radio", { name: "100 g" }));
+    expect(await screen.findByText(/vanno riscritti/)).toBeTruthy();
+    expect((screen.getByLabelText("Una confezione") as HTMLInputElement).value).toBe("");
+    expect(within(screen.getByLabelText("Una confezione").closest("div") as HTMLElement).getAllByRole("option").map((o) => o.textContent)).toEqual(["g", "kg"]);
   });
 });
 
@@ -326,5 +404,18 @@ describe("FoodForm hook-up points", () => {
     await userEvent.click(screen.getByRole("button", { name: "Foto" }));
     expect(onScan).toHaveBeenCalledTimes(1);
     expect(onPhoto).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts Scan in the same row as the barcode input, apart from its label, and Photo with the values", () => {
+    render(
+      <LocaleProvider initial="it">
+        <FoodForm {...props} onScan={() => undefined} onPhoto={() => undefined} />
+      </LocaleProvider>,
+    );
+    const row = screen.getByLabelText("Codice a barre").parentElement as HTMLElement;
+    expect(row.contains(screen.getByRole("button", { name: "Scansiona" }))).toBe(true);
+    expect(row.contains(screen.getByText("Codice a barre", { selector: "label" }))).toBe(false);
+    const values = screen.getByRole("heading", { name: "Valori per" }).closest("section") as HTMLElement;
+    expect(within(values).getByRole("button", { name: "Foto" })).toBeTruthy();
   });
 });

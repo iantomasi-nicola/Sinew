@@ -1,5 +1,5 @@
 import { foodPriceToData, foodToData, putRecord, removeRecord, type FoodPrice } from "@sinew/data";
-import { findDuplicates, type Food, type NutrientKey } from "@sinew/domain";
+import { findDuplicates, nutriScoreIsStale, type Food, type NutrientKey } from "@sinew/domain";
 import { ActionBar, Button } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -9,7 +9,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { DuplicateList } from "./components/DuplicateList";
 import { FoodForm, type SizeField } from "./FoodForm";
 import styles from "./Foods.module.css";
-import { buildFood, buildPrice, FoodDraftSchema, missingNutrients, sameForm, type FoodDraft, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
+import { buildFood, buildPrice, FoodDraftSchema, missingNutrients, NOTHING_KEPT, sameForm, type FoodDraft, type KeptFields, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
 import { useCapture } from "./capture/links";
 import type { Applied } from "./capture/nav";
 import { deleteRecords } from "./lib/flash";
@@ -24,6 +24,8 @@ export interface FoodEditorProps {
   /** What the form shows when there is no draft: the stored food, or an empty form. */
   readonly baseline: FoodFormValue;
   readonly existingPrice: FoodPrice | undefined;
+  /** What the stored food has that this form cannot edit (the Nutri-Score letter and the photo): saved back unchanged. */
+  readonly kept?: KeptFields;
   /** The foods already stored, to warn about a possible duplicate of a new one. */
   readonly foods: readonly Food[];
   /** How many recipes use this food (their ingredient will be reported missing after a delete). */
@@ -39,7 +41,7 @@ export interface FoodEditorProps {
 const sameDraft = (a: FoodDraft, b: FoodDraft): boolean => a.origin === null && b.origin === null && sameForm(a.form, b.form);
 
 /** Creates or edits one food. Unsaved changes live in a draft per route until they are saved or explicitly discarded. */
-export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipesUsing, routeKey, seed = null, applied = null }: FoodEditorProps) {
+export function FoodEditor({ runtime, id, baseline, existingPrice, kept = NOTHING_KEPT, foods, recipesUsing, routeKey, seed = null, applied = null }: FoodEditorProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const { locale } = useLocale();
   const navigate = useNavigate();
@@ -66,6 +68,13 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipe
     return candidate.ok ? findDuplicates(candidate.value, foods) : [];
   }, [id, form, foods]);
 
+  // The letter stays when the values change, but it is no longer what the label said: the screen says so.
+  const staleLetter = useMemo(() => {
+    if (kept.nutriScore === null) return null;
+    const current = buildFood(form, id ?? "draft", kept);
+    return current.ok && nutriScoreIsStale(current.value) ? kept.nutriScore.source : null;
+  }, [form, id, kept]);
+
   const change = (patch: Partial<FoodFormValue>): void => setDraft((current) => ({ ...current, form: { ...current.form, ...patch } }));
   const setNutrient = (key: NutrientKey, text: string): void => setDraft((current) => ({ ...current, form: { ...current.form, per100: { ...current.form.per100, [key]: text } } }));
   const setQuantityStatus = (field: SizeField, invalid: boolean): void =>
@@ -87,7 +96,7 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipe
     if (busy) return;
     const ctx = runtime.data.ctx;
     const foodId = id ?? ctx.newId();
-    const food = buildFood(form, foodId);
+    const food = buildFood(form, foodId, kept);
     const price = buildPrice(form, localIsoDate(ctx.now()), existingPrice);
     const found: FormProblem[] = [...(food.ok ? [] : food.error), ...(price.ok ? [] : price.error)];
     if (invalidQuantities.size > 0) found.push({ field: "form", code: "quantity" });
@@ -166,51 +175,56 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipe
         onQuantityStatus={setQuantityStatus}
         onScan={capture.scan}
         onPhoto={capture.photo}
-      />
-      {problems.length > 0 && (
-        <p className={`${styles["notice"]} ${styles["problem"]}`} role="alert">
-          <span className={styles["noticeText"]}>{t("edit.fixFields")}</span>
-        </p>
-      )}
-      {failure !== null && (
-        <p className={`${styles["notice"]} ${styles["problem"]}`} role="alert">
-          <span className={styles["noticeText"]}>
-            {t("edit.saveFailed")} {failure}
-          </span>
-        </p>
-      )}
-      <ActionBar
-        sticky
-        primary={
-          <Button busy={busy} onClick={() => void save()}>
-            {t("edit.save")}
-          </Button>
+        staleLetter={staleLetter}
+        footer={
+          <div className={styles["editorFooter"]}>
+            {problems.length > 0 && (
+              <p className={`${styles["notice"]} ${styles["problem"]}`} role="alert">
+                <span className={styles["noticeText"]}>{t("edit.fixFields")}</span>
+              </p>
+            )}
+            {failure !== null && (
+              <p className={`${styles["notice"]} ${styles["problem"]}`} role="alert">
+                <span className={styles["noticeText"]}>
+                  {t("edit.saveFailed")} {failure}
+                </span>
+              </p>
+            )}
+            <ActionBar
+              sticky
+              primary={
+                <Button busy={busy} onClick={() => void save()}>
+                  {t("edit.save")}
+                </Button>
+              }
+              {...(dirty
+                ? {
+                    tertiary: (
+                      <Button variant="text" onClick={discardChanges}>
+                        {t("draft.discard")}
+                      </Button>
+                    ),
+                  }
+                : {})}
+              {...(id === null
+                ? {}
+                : {
+                    destructive: (
+                      <Button variant="danger" busy={busy} onClick={() => void remove()}>
+                        {t("edit.delete")}
+                      </Button>
+                    ),
+                  })}
+            />
+            {id !== null && (
+              <p className={styles["fieldHint"]}>
+                {recipesUsing > 0 && `${t("edit.usedIn").replace("{n}", String(recipesUsing))} `}
+                {t("edit.deleteHint")}
+              </p>
+            )}
+          </div>
         }
-        {...(dirty
-          ? {
-              tertiary: (
-                <Button variant="text" onClick={discardChanges}>
-                  {t("draft.discard")}
-                </Button>
-              ),
-            }
-          : {})}
-        {...(id === null
-          ? {}
-          : {
-              destructive: (
-                <Button variant="danger" busy={busy} onClick={() => void remove()}>
-                  {t("edit.delete")}
-                </Button>
-              ),
-            })}
       />
-      {id !== null && (
-        <p className={styles["fieldHint"]}>
-          {recipesUsing > 0 && `${t("edit.usedIn").replace("{n}", String(recipesUsing))} `}
-          {t("edit.deleteHint")}
-        </p>
-      )}
     </>
   );
 }

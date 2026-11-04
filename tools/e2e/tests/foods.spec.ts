@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
+import { expectLevel } from "./support/page-checks";
 
 /*
   Foods, recipes and Open Food Facts in a real browser at 390, 820 and 1440 px. The network is never real: the
@@ -137,20 +138,49 @@ test("deleting a food can be undone", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Mela finta/ })).toBeVisible();
 });
 
-test("the keyboard alone can fill and save a food", async ({ page }) => {
+/** What has the focus, as a person would name it: its label or its text. */
+async function focusedName(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const el = document.activeElement as HTMLInputElement | null;
+    const label = el?.labels?.[0]?.textContent?.trim();
+    return label ?? el?.getAttribute("aria-label") ?? el?.textContent?.trim() ?? "";
+  });
+}
+
+test("the keyboard alone can fill and save a food, in the order the screen is read", async ({ page }) => {
   await page.goto("/foods/new");
   await page.getByLabel("Nome", { exact: true }).focus();
   await page.keyboard.type("Pane finto");
-  await page.keyboard.press("Tab");
+  const order: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("Tab");
+    order.push(await focusedName(page));
+  }
+  // Name, then the barcode and the Scan button beside it, then the brand and the aisle.
+  expect(order).toEqual(["Codice a barre", "Scansiona", "Marca", "Corsia"]);
+  await page.getByLabel("Marca", { exact: true }).focus();
   await page.keyboard.type("Marca Finta");
   let focused = "";
   for (let i = 0; i < 60 && focused !== "Salva"; i++) {
     await page.keyboard.press("Tab");
-    focused = await page.evaluate(() => (document.activeElement as HTMLElement | null)?.textContent?.trim() ?? "");
+    focused = await focusedName(page);
   }
   expect(focused).toBe("Salva");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Salvato «Pane finto»")).toBeVisible();
+});
+
+test("the action bar of a stored food is reached in the order discard, save, delete, with delete last", async ({ page }) => {
+  await createFood(page, { name: "Ordine finto", kcal: "100", protein: "1", carbs: "1", fat: "1" });
+  await page.getByRole("link", { name: /Ordine finto/ }).click();
+  await page.getByLabel("Marca", { exact: true }).fill("Una marca");
+  await page.getByLabel("Note", { exact: true }).focus();
+  const order: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("Tab");
+    order.push(await focusedName(page));
+  }
+  expect(order).toEqual(["Scarta le modifiche", "Salva", "Elimina"]);
 });
 
 // ---------------------------------------------------------------- Open Food Facts
@@ -305,6 +335,59 @@ test("every control is at least 44 px high and every section starts closed", asy
       if (box !== null && box.height < 43.5) small.push(`${(await control.evaluate((el) => el.outerHTML)).slice(0, 80)} → ${box.height}px`);
     }
     expect(small, `${path}: controls below 44 px`).toEqual([]);
+  }
+});
+
+const EDITOR_FIELDS = ["Nome", "Codice a barre", "Marca", "Corsia", "Energia (kcal)", "Proteine (g)", "Carboidrati (g)", "Grassi (g)", "Fibre (g)", "Zuccheri (g)", "Grassi saturi (g)", "Sale (g)", "Un pezzo", "Una confezione", "Prezzo (EUR)", "Riferito a", "Note"] as const;
+
+test("the food editor has no collapsible section: every field and the actions are in view at once", async ({ page }) => {
+  await createFood(page, { name: "Tutto in vista finto", kcal: "100", protein: "1", carbs: "1", fat: "1" });
+  await page.getByRole("link", { name: /Tutto in vista finto/ }).click();
+  for (const path of ["/foods/new", page.url()]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.locator("main details, main summary").count(), `${path}: collapsible sections`).toBe(0);
+    for (const label of EDITOR_FIELDS) await expect(page.getByLabel(label, { exact: true }), `${path}: ${label}`).toBeVisible();
+    await expect(page.getByRole("button", { name: "Salva", exact: true })).toBeVisible();
+    await expect(page.getByRole("radio", { name: "100 g" })).toBeChecked();
+    await expectNoSidewaysScroll(page, path);
+  }
+});
+
+test("on a phone the whole food editor takes about two screens, and a tablet or a desktop needs no scrolling at all", async ({ page }, info) => {
+  await page.goto("/foods/new");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const { content, viewport } = await page.evaluate(() => ({ content: document.documentElement.scrollHeight, viewport: window.innerHeight }));
+  const limit = info.project.name === "phone" ? 2 : 1;
+  expect(content, `the page is ${String(content)} px tall for a ${String(viewport)} px screen`).toBeLessThanOrEqual(viewport * limit);
+});
+
+test("the button beside a field is level with the input, not with its label, at every width", async ({ page }) => {
+  await createFood(page, { name: "Allineato finto", kcal: "100", protein: "1", carbs: "1", fat: "1" });
+
+  await page.goto("/foods/new");
+  await expect(page.getByLabel("Codice a barre")).toBeVisible();
+  await expectLevel(page.getByLabel("Codice a barre"), page.getByRole("button", { name: "Scansiona" }), "barcode and Scan");
+  // With an error under the pair the button stays level with the input.
+  await page.getByLabel("Codice a barre").fill("8001234567890");
+  await page.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(page.getByText("L'ultima cifra non torna")).toBeVisible();
+  await expectLevel(page.getByLabel("Codice a barre"), page.getByRole("button", { name: "Scansiona" }), "barcode and Scan with an error");
+
+  // A hint under the field (the Open Food Facts search) does not pull the button down either.
+  await page.goto("/foods/off");
+  await expectLevel(page.getByLabel("Nome o codice a barre"), page.getByRole("button", { name: "Cerca", exact: true }), "Open Food Facts search");
+
+  // A long action (the foods search) stays level where it leaves the input room; on a phone it drops under the input.
+  await page.goto("/foods");
+  const search = page.getByLabel("Cerca per nome, marca o codice a barre");
+  const toOff = page.getByRole("link", { name: "Cerca su Open Food Facts" });
+  if ((page.viewportSize()?.width ?? 0) >= 600) {
+    await expectLevel(search, toOff, "search in the foods");
+  } else {
+    const field = await search.boundingBox();
+    const link = await toOff.boundingBox();
+    expect(link?.y ?? 0, "on a phone the long action sits under the input").toBeGreaterThanOrEqual((field?.y ?? 0) + (field?.height ?? 0));
   }
 });
 

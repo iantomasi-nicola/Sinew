@@ -68,6 +68,56 @@ describe("Field", () => {
   });
 });
 
+describe("Field with an action", () => {
+  it("puts the input and the action in one row of their own, apart from the label, with hint and error below the row", () => {
+    render(<Field label="Barcode" hint="8 to 14 digits" error="Wrong digit" action={<Button variant="tonal">Scan</Button>} />);
+    const input = screen.getByLabelText("Barcode");
+    const action = screen.getByRole("button", { name: "Scan" });
+    const row = input.parentElement as HTMLElement;
+    expect(row.contains(action)).toBe(true);
+    expect(row.contains(screen.getByText("Barcode", { selector: "label" }))).toBe(false);
+    expect(row.contains(screen.getByText("8 to 14 digits"))).toBe(false);
+    expect(row.contains(screen.getByRole("alert"))).toBe(false);
+    // The pair is the second thing in the field, after the label and before the messages: the action is never level with the label.
+    const children = [...(row.parentElement as HTMLElement).children];
+    expect(children.map((c) => c.tagName)).toEqual(["LABEL", "DIV", "P", "P"]);
+    expect(children.indexOf(row)).toBe(1);
+  });
+
+  it("keeps the input as the only labelled control, links hint and error to it, and calls the action", async () => {
+    const onScan = vi.fn();
+    render(<Field label="Barcode" hint="8 to 14 digits" error="Wrong digit" action={<Button onClick={onScan}>Scan</Button>} />);
+    const input = screen.getByLabelText("Barcode");
+    const described = (input.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent);
+    expect(described).toEqual(["8 to 14 digits", "Wrong digit"]);
+    await userEvent.click(screen.getByRole("button", { name: "Scan" }));
+    expect(onScan).toHaveBeenCalledTimes(1);
+  });
+
+  it("is reached with the keyboard right after the input, and a link works as the action too", async () => {
+    render(<Field label="Search" action={<a href="/off">Search Open Food Facts</a>} />);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByLabelText("Search"));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Search Open Food Facts" }));
+  });
+
+  it("adds no wrapper when there is no action", () => {
+    render(<Field label="Name" />);
+    expect((screen.getByLabelText("Name").parentElement as HTMLElement).children).toHaveLength(2);
+  });
+
+  it("has no structural accessibility violations", async () => {
+    const { container } = render(
+      <main>
+        <h1>Food</h1>
+        <Field label="Barcode" hint="8 to 14 digits" error="Wrong digit" action={<Button variant="tonal">Scan</Button>} />
+      </main>,
+    );
+    expect(await violations(container)).toEqual([]);
+  });
+});
+
 describe("Chip", () => {
   it("reports the pressed state", async () => {
     const onToggle = vi.fn();

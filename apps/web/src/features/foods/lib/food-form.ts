@@ -13,7 +13,9 @@ import {
   ok,
   type Food,
   type FoodInput,
+  type FoodPhoto,
   type NutrientKey,
+  type NutriScore,
   type Price,
   type Quantity,
   type Result,
@@ -165,6 +167,8 @@ export type ProblemCode =
   | "description-long"
   | "macros-exceed"
   | "nutrient-range"
+  | "nutri-score"
+  | "photo"
   | "unknown";
 export type FormProblem = Readonly<{ field: FieldKey; code: ProblemCode }>;
 
@@ -176,8 +180,12 @@ function quantityOf(size: SizeValue | null): Quantity | null {
   return made.ok ? made.value : null;
 }
 
-/** The food the form describes, or every reason it cannot be saved yet. */
-export function buildFood(form: FoodForm, id: string): Result<Food, readonly FormProblem[]> {
+/** What the form does not edit but a stored food has: the Nutri-Score letter (with the values it was read from) and the photo. An edit must hand them back, or saving would erase them. */
+export type KeptFields = Readonly<{ nutriScore: NutriScore | null; photo: FoodPhoto | null }>;
+export const NOTHING_KEPT: KeptFields = { nutriScore: null, photo: null };
+
+/** The food the form describes, or every reason it cannot be saved yet. `kept` carries over what the form has no field for. */
+export function buildFood(form: FoodForm, id: string, kept: KeptFields = NOTHING_KEPT): Result<Food, readonly FormProblem[]> {
   const problems: FormProblem[] = [];
   const name = form.name.trim();
   if (name === "") problems.push({ field: "name", code: "required" });
@@ -214,6 +222,8 @@ export function buildFood(form: FoodForm, id: string): Result<Food, readonly For
     description: form.description,
     aisle: form.aisle === "" ? null : form.aisle,
     aisleBy: form.aisle === "" ? null : (form.aisleBy ?? "user"),
+    nutriScore: kept.nutriScore,
+    photo: kept.photo,
   });
   if (made.ok) return made;
   const byError: Partial<Record<typeof made.error, FormProblem>> = {
@@ -223,6 +233,8 @@ export function buildFood(form: FoodForm, id: string): Result<Food, readonly For
     "macros-exceed-100": { field: "form", code: "macros-exceed" },
     "invalid-nutrient": { field: "form", code: "nutrient-range" },
     "invalid-size": { field: "form", code: "size" },
+    "invalid-nutri-score": { field: "form", code: "nutri-score" },
+    "invalid-photo": { field: "form", code: "photo" },
   };
   return err([byError[made.error] ?? { field: "form", code: "unknown" }]);
 }

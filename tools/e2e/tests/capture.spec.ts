@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { FAKE_BARCODE_JPEG, FAKE_CAMERA_ARGS, FAKE_CODE, FAKE_FRONT_JPEG } from "./support/fake-camera";
 import { addKey, installFakeAi, installFakeOff, KEY } from "./support/fake-capture";
+import { expectLevel } from "./support/page-checks";
 
 /*
   Scan and photo in a real browser at 390, 820 and 1440 px. The camera is Chromium's fake device playing a picture of an
@@ -105,6 +106,7 @@ test("without the camera permission it says so and the code can be typed", async
   await expect(page.getByText("Permesso per la fotocamera negato")).toBeVisible();
   await page.screenshot({ path: info.outputPath(`scan-denied-${info.project.name}.png`) });
   await checkScreen(page, "camera denied");
+  await expectLevel(page.getByLabel("Codice a barre"), page.getByRole("button", { name: "Cerca", exact: true }), "typed code and its button");
   await page.getByLabel("Codice a barre").fill("8001234567890");
   await page.getByRole("button", { name: "Cerca", exact: true }).click();
   await expect(page.getByText("L'ultima cifra non torna: controlla di aver scritto bene il codice.")).toBeVisible();
@@ -132,8 +134,7 @@ test("photos → AI → review with read and estimated values → editor, the co
   await addKey(page);
 
   await page.goto("/foods/new");
-  await page.getByText("Corsia e note", { exact: true }).click();
-  await page.getByLabel("Descrizione").fill("Frollini al burro");
+  await page.getByLabel("Note", { exact: true }).fill("Frollini al burro");
   await page.getByRole("button", { name: "Foto" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Foto del prodotto" })).toBeVisible();
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG, FAKE_BARCODE_JPEG]);

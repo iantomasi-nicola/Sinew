@@ -152,9 +152,6 @@
     flex: 1 1 8rem;
     min-inline-size: 0;
   }
-  .inline > button {
-    flex: 0 0 auto;
-  }
   .unknown,
   .refs {
     display: grid;
