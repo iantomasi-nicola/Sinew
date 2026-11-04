@@ -269,3 +269,23 @@ test("offline it says so and asks nothing; back online it works", async ({ page,
   await page.getByRole("button", { name: "Chiedi all'AI" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Controlla le proposte" })).toBeVisible();
 });
+
+test("the review and the form in every palette (for looking at by eye: runs only when E2E_SHOTS is set)", async ({ page, context }) => {
+  test.skip(process.env["E2E_SHOTS"] === undefined, "screenshots only");
+  await installFakeAi(context, YOGURT);
+  await addKey(page);
+  for (const palette of ["forest", "minimal", "vivid"]) {
+    await page.evaluate(([p]) => {
+      localStorage.setItem("sinew.palette", p ?? "forest");
+      localStorage.removeItem("sinew.draft./foods/new");
+    }, [palette]);
+    await startNewFood(page);
+    await ask(page);
+    await page.getByRole("checkbox", { name: /Proteine/ }).uncheck();
+    await shot(page, `${palette}-aifill-review`);
+    expect(await axeViolations(page), `${palette}: axe`).toEqual([]);
+    await page.getByRole("button", { name: "Applica" }).click();
+    await expect(page.getByText(/Applicate 5 modifiche dall'AI/)).toBeVisible();
+    await shot(page, `${palette}-aifill-applied`);
+  }
+});

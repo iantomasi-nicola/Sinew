@@ -38,6 +38,8 @@ export interface FillReviewLabels {
 
 export interface FillReviewProps {
   readonly items: readonly FillItem[];
+  /** What the proposals have in common (the model's confidence and reason), said once instead of on every row. */
+  readonly summary?: string | null;
   readonly labels: FillReviewLabels;
   /** Receives exactly the selected ids, in the order of `items`. Writes nothing itself. */
   readonly onConfirm: (selected: readonly string[]) => void;
@@ -49,7 +51,7 @@ export interface FillReviewProps {
  * is, today's value beside the proposed one. Everything starts selected, so agreeing takes one tap; «Accept all» and «Reject
  * all» sit on top with the count; Apply needs at least one selected and gives back exactly the selected ones.
  */
-export function FillReview({ items, labels, onConfirm, onCancel }: FillReviewProps) {
+export function FillReview({ items, summary = null, labels, onConfirm, onCancel }: FillReviewProps) {
   const titleId = useId();
   const [rejected, setRejected] = useState<ReadonlySet<string>>(new Set());
   const selected = items.filter((item) => !rejected.has(item.id));
@@ -86,6 +88,7 @@ export function FillReview({ items, labels, onConfirm, onCancel }: FillReviewPro
           {labels.counter(selected.length, items.length)}
         </p>
       </div>
+      {summary !== null && <p className={styles["summary"]}>{summary}</p>}
       <div className={styles["tools"]}>
         <Button variant="text" disabled={rejected.size === 0} onClick={() => setRejected(new Set())}>
           {labels.acceptAll}

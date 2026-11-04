@@ -185,7 +185,8 @@ describe("Fill in with AI: choosing what to take", () => {
     expect(screen.getAllByRole("checkbox")).toHaveLength(6);
     for (const box of screen.getAllByRole("checkbox")) expect((box as HTMLInputElement).checked).toBe(true);
     expect(screen.getAllByText("stimato dall'AI")).toHaveLength(6);
-    expect(screen.getAllByText("confidenza media")).toHaveLength(5);
+    expect(screen.queryAllByText("confidenza media")).toHaveLength(0);
+    expect(screen.getByText("confidenza media · yogurt greco intero")).toBeTruthy();
     // Today's value beside the proposed one, with the unit; the price last.
     const kcal = checkbox(/Energia/).closest("label");
     expect(kcal?.textContent).toContain("vuoto");

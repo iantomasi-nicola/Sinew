@@ -3,7 +3,15 @@
     display: grid;
     gap: var(--space-3);
     min-inline-size: 0;
+    max-inline-size: var(--layout-content);
     color: var(--color-on-surface);
+  }
+  .summary {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+    overflow-wrap: anywhere;
   }
   .head {
     display: flex;

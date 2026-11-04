@@ -50,6 +50,17 @@ function Proposals({ state, review }: { readonly state: FillReviewState; readonl
   const [problem, setProblem] = useState<string | null>(null);
   const words: Words = { food: tf, fill: t };
 
+  // What every food proposal has in common is said once; a row keeps its own confidence or reason only when it differs.
+  // A correction always keeps its own reason: it is the point of the row.
+  const fills = review.rows.filter((row) => row.field !== "price" && row.kind === "fill");
+  const shared = <T,>(pick: (row: FillRow) => T | null): T | null => {
+    const first = fills.length < 2 || fills[0] === undefined ? null : pick(fills[0]);
+    return first !== null && fills.every((row) => pick(row) === first) ? first : null;
+  };
+  const sharedConfidence = shared((row) => row.confidence);
+  const sharedReason = shared((row) => row.reason);
+  const summary = [sharedConfidence === null ? null : t(`review.confidence.${sharedConfidence}`), sharedReason].filter((x) => x !== null).join(" · ");
+
   const show = (row: FillRow, value: unknown): string => valueText(row.field, value, locale, words);
   const item = (row: FillRow): FillItem => {
     const values = review.values.get(row.id);
@@ -60,8 +71,8 @@ function Proposals({ state, review }: { readonly state: FillReviewState; readonl
       kindLabel: t(`review.kind.${row.kind}`),
       current: values?.current == null ? null : show(row, values.current),
       proposed: show(row, values?.proposed),
-      confidence: row.confidence === null ? null : t(`review.confidence.${row.confidence}`),
-      reason: row.reason,
+      confidence: row.confidence === null || (row.kind === "fill" && row.confidence === sharedConfidence) ? null : t(`review.confidence.${row.confidence}`),
+      reason: row.reason === null || (row.kind === "fill" && row.reason === sharedReason) ? null : row.reason,
     };
   };
 
@@ -93,7 +104,7 @@ function Proposals({ state, review }: { readonly state: FillReviewState; readonl
 
   return (
     <>
-      <FillReview items={review.rows.map(item)} labels={labels} onConfirm={apply} onCancel={() => void navigate(state.entry.from, { replace: true })} />
+      <FillReview items={review.rows.map(item)} summary={summary === "" ? null : summary} labels={labels} onConfirm={apply} onCancel={() => void navigate(state.entry.from, { replace: true })} />
       {lines.length > 0 && (
         <Card level="container">
           <ul className={capture["plainList"]}>

@@ -187,6 +187,11 @@ function FillFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly e
 
   return (
     <>
+      {problem !== null && (
+        <Card level="container" role="status">
+          <p className={capture["note"]}>{problem}</p>
+        </Card>
+      )}
       <Card aria-labelledby="fill-sent">
         <h2 id="fill-sent" className={capture["cardTitle"]}>
           {t("ask.sendTitle")}
@@ -217,11 +222,6 @@ function FillFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly e
         </Switch>
         {entry.form.priceAmount.trim() !== "" && <p className={capture["note"]}>{t("ask.task.priceHave")}</p>}
       </Card>
-      {problem !== null && (
-        <p className={capture["note"]} role="status">
-          {problem}
-        </p>
-      )}
       <ActionBar
         sticky
         primary={
