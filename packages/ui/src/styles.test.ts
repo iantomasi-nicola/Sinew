@@ -53,6 +53,15 @@ describe("stylesheets use design tokens only", () => {
     }
   });
 
+  it("the field and its action share one line, centred on the input, and the input can shrink on a phone", () => {
+    const css = FILES.find((f) => f.path === "components/Field.module.css")?.css ?? "";
+    const control = /\.control\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(control).toMatch(/display:\s*flex/);
+    expect(control).toMatch(/align-items:\s*center/);
+    const input = /\.control\s*>\s*\.input\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(input).toMatch(/inline-size:\s*0\b/);
+  });
+
   it("the quantity input does not impose its intrinsic width, so the row fits a 390 px phone", () => {
     // A text input contributes about 280 px to the minimum width of its flex row, which made the whole page scroll sideways.
     const css = FILES.find((f) => f.path === "components/QuantityField.module.css")?.css ?? "";
