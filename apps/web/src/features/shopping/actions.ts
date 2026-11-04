@@ -27,6 +27,7 @@ import {
 } from "@sinew/domain";
 import { priceIdFor, purchaseIdFor, putRecords, type Item } from "../pantry/actions";
 import type { Kitchen } from "../pantry/kitchen";
+import type { ActualPurchase } from "./purchase";
 
 /*
   What the shopping list writes. Ticking a purchase is ONE atomic write: the purchase movement in the ledger, plus the
@@ -39,25 +40,34 @@ export interface Bought {
 }
 
 /**
- * Tick a row: the quantity actually bought (whole packs when the food has a pack size) enters the stock. The id comes
- * from the food, the day and the n-th purchase of that day, so two devices ticking the same row write the same record.
- * `paid` is recorded only when the price is a real one: an estimate is never written down as money spent.
+ * Tick a row: what was really bought (see `actualPurchase`) enters the stock. The id comes from the food, the day and
+ * the n-th purchase of that day, so two devices ticking the same row write the same record. ONE atomic write: the
+ * purchase, the price the receipt shows (an observation entered by the person) and, only when the purchase covers all
+ * that was missing, the wishes it satisfies. A partial purchase leaves the rest of the row (and its wishes) in the list.
  */
 export async function buyRow(
   ctx: DataContext,
   kitchen: Kitchen,
   movements: readonly StockMovement[],
   row: ShoppingRow,
+  actual: ActualPurchase,
 ): Promise<Result<Bought, string>> {
   const today = kitchen.today;
   const ordinal = movements.filter((m) => m.kind === "purchase" && m.foodId === row.foodId && m.day === today).length;
   const id = purchaseIdFor(row.foodId, today, ordinal);
-  const paid = row.cost !== null && !row.cost.estimated ? row.cost.money : undefined;
-  const movement = purchaseMovement(id, row, row.purchase.quantity, today, paid);
+  const movement = purchaseMovement(id, row, actual.quantity, today, actual.paid ?? undefined);
   if (!movement.ok) return err(movement.error);
   const items: Item[] = [{ collection: "stock_movements", id, data: movementToData({ ...movement.value, recordedAt: ctx.now() }) }];
-  for (const wish of kitchen.openWishes.get(row.foodId) ?? []) {
-    items.push({ collection: "planned_consumption", id: wish.id, data: plannedToData({ ...wish, fulfilledBy: id }) });
+  if (actual.observed !== null) {
+    const price = createPrice(actual.observed.money, actual.observed.per, "user", today, true);
+    if (!price.ok) return err(price.error);
+    const priceId = priceIdFor(row.foodId);
+    items.push({ collection: "food_prices", id: priceId, data: foodPriceToData({ id: priceId, foodId: row.foodId, price: price.value }) });
+  }
+  if (actual.complete) {
+    for (const wish of kitchen.openWishes.get(row.foodId) ?? []) {
+      items.push({ collection: "planned_consumption", id: wish.id, data: plannedToData({ ...wish, fulfilledBy: id }) });
+    }
   }
   const written = await putRecords(ctx, items);
   return written.ok ? ok({ purchaseId: id }) : written;

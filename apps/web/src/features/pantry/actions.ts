@@ -70,7 +70,7 @@ export async function undoMovement(ctx: DataContext, movements: readonly StockMo
 // Entering a movement by hand
 // ---------------------------------------------------------------------------------------------
 
-export type EntryMode = "count" | "bought" | "waste";
+export type EntryMode = "count" | "bought" | "waste" | "used";
 export type EntryError = "not-a-quantity" | "exceeds-stock" | "unit-needs-size";
 
 const EPSILON = 1e-9;
@@ -86,7 +86,8 @@ export function toBasis(food: Food, quantity: Quantity): Result<Quantity, EntryE
  * The movement for what the person typed:
  *  - `count`  «I counted this much at home»: a correction by the difference from what the ledger says (null if there is none);
  *  - `bought` a purchase outside the list;
- *  - `waste`  thrown away, which cannot be more than what is at home.
+ *  - `waste`  thrown away, which cannot be more than what is at home;
+ *  - `used`   «I used / ate this»: a consumption outside the diary, which cannot be more than what is at home either.
  */
 export function movementForEntry(
   mode: EntryMode,
@@ -101,10 +102,10 @@ export function movementForEntry(
   if (mode === "bought") {
     return basis.value.amount > 0 ? ok({ id, foodId: food.id, day, kind: "purchase", quantity: basis.value }) : err("not-a-quantity");
   }
-  if (mode === "waste") {
+  if (mode === "waste" || mode === "used") {
     if (!(basis.value.amount > 0)) return err("not-a-quantity");
     if (basis.value.amount > available.amount + EPSILON) return err("exceeds-stock");
-    return ok({ id, foodId: food.id, day, kind: "waste", quantity: basis.value });
+    return ok({ id, foodId: food.id, day, kind: mode === "used" ? "consumption" : "waste", quantity: basis.value });
   }
   const difference = basis.value.amount - available.amount;
   if (Math.abs(difference) <= EPSILON) return ok(null);

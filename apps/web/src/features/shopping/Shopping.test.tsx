@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
 import { FOODS, ID, ledger, MON, NOON, PANTRY, PLAN, PRICES, RECIPE, WED, must, open, put, qty, seed, uuid } from "../../test-support/kitchen";
-import { undoMovement } from "../pantry/actions";
+import { priceIdFor, undoMovement } from "../pantry/actions";
 import { createPlanItem } from "@sinew/domain";
 
 /*
@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 const rowOf = (name: string): HTMLElement => {
-  const li = screen.getByText(name).closest("li");
+  const li = screen.getAllByText(name).find((el) => el.closest("details") === null)?.closest("li") ?? null;
   if (li === null) throw new Error(`no row for ${name}`);
   return li;
 };
@@ -104,6 +104,86 @@ describe("Shopping list", () => {
     await waitFor(() => expect(hasRow("Pasta di prova")).toBe(true));
     expect((await ledger(test)).filter((m) => m.data["kind"] === "reversal")).toHaveLength(2);
     expect(screen.getByText("Totale").parentElement?.textContent).toMatch(/4,50\s€/);
+  });
+
+  it("records what was really bought: more packs and the price paid, which becomes the price entered by the person", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/shopping", test);
+    await userEvent.click(within(await waitFor(() => rowOf("Pasta di prova"))).getByText("Prezzo e dettagli"));
+    const form = within(rowOf("Pasta di prova")).getByRole("group", { name: "Ho comprato altro" });
+    const amount = within(form).getByLabelText("Quantità comprata");
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "2");
+    await userEvent.type(within(form).getByLabelText("Quanto hai pagato, in euro"), "4,50");
+    await userEvent.click(within(form).getByRole("button", { name: "Registra l'acquisto" }));
+
+    await waitFor(() => expect(hasRow("Pasta di prova")).toBe(false));
+    const purchase = (await ledger(test)).find((m) => m.data["kind"] === "purchase");
+    // Two packs of 500 g really bought and 4.50 really paid, not the one pack at 2.40 the list proposed.
+    expect(purchase?.data["quantity"]).toEqual({ amount: 1000, unit: "g" });
+    expect(purchase?.data["paid"]).toEqual({ minor: 450, currency: "EUR" });
+    const prices = await test.runtime.data.store.list("food_prices");
+    const price = prices.map((p) => p.data as Record<string, unknown>).find((p) => p["id"] === priceIdFor(ID.pasta));
+    expect(price).toMatchObject({ money: { minor: 225, currency: "EUR" }, per: { amount: 1, unit: "pack" }, source: "user" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(() => expect(hasRow("Pasta di prova")).toBe(true));
+    expect((await ledger(test)).filter((m) => m.data["kind"] === "reversal")).toHaveLength(1);
+  });
+
+  it("a partial purchase leaves the rest of the row on the list", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/shopping", test);
+    await userEvent.click(within(await waitFor(() => rowOf("Pasta di prova"))).getByText("Prezzo e dettagli"));
+    const form = within(rowOf("Pasta di prova")).getByRole("group", { name: "Ho comprato altro" });
+    await userEvent.selectOptions(within(form).getByLabelText("Unità"), "g");
+    const amount = within(form).getByLabelText("Quantità comprata");
+    await userEvent.clear(amount);
+    await userEvent.type(amount, "100");
+    await userEvent.click(within(form).getByRole("button", { name: "Registra l'acquisto" }));
+
+    expect(await screen.findByText("Comprato: Pasta di prova, ma non tutto. Ne manca ancora in lista.")).toBeTruthy();
+    const purchase = (await ledger(test)).find((m) => m.data["kind"] === "purchase");
+    expect(purchase?.data["quantity"]).toEqual({ amount: 100, unit: "g" });
+    // No total typed: nothing is written down as paid.
+    expect(purchase?.data["paid"]).toBeUndefined();
+    // 240 g needed, 200 g at home now: 40 g still missing -> one pack.
+    await waitFor(() => expect(rowOf("Pasta di prova").textContent).toMatch(/la dispensa ne copre 200\sg/));
+    expect(rowOf("Pasta di prova").textContent).toMatch(/1\sconfezione \(500\sg\)/);
+  });
+
+  it("refuses a quantity that is not a quantity, without writing anything", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/shopping", test);
+    await userEvent.click(within(await waitFor(() => rowOf("Pasta di prova"))).getByText("Prezzo e dettagli"));
+    const form = within(rowOf("Pasta di prova")).getByRole("group", { name: "Ho comprato altro" });
+    await userEvent.clear(within(form).getByLabelText("Quantità comprata"));
+    await userEvent.click(within(form).getByRole("button", { name: "Registra l'acquisto" }));
+    expect(await within(form).findByText("Scrivi la quantità comprata.")).toBeTruthy();
+    await userEvent.type(within(form).getByLabelText("Quantità comprata"), "1");
+    await userEvent.type(within(form).getByLabelText("Quanto hai pagato, in euro"), "abc");
+    await userEvent.click(within(form).getByRole("button", { name: "Registra l'acquisto" }));
+    expect(await within(form).findByText("Scrivi un prezzo come 2,40.")).toBeTruthy();
+    expect((await ledger(test)).filter((m) => m.data["kind"] === "purchase")).toHaveLength(0);
+  });
+
+  it("shares the list as text, by aisle, and says when it was copied", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/shopping", test);
+    await waitFor(() => rowOf("Pasta di prova"));
+    await userEvent.click(screen.getByRole("button", { name: "Condividi la lista" }));
+    expect(await screen.findByText("Lista copiata: incollala dove vuoi.")).toBeTruthy();
+    const text = String(writeText.mock.calls[0]?.[0]).replace(/[^\S\n]/g, " ");
+    expect(text).toMatch(/^Lista della spesa\n\n/);
+    expect(text).toContain("- Pasta di prova: 1 confezione (500 g)");
+    expect(text).toContain("- Uova di prova: 1 confezione (360 g)");
+    expect(text).not.toContain("Latte di prova");
   });
 
   it("keeps the purchases of today in a section that undoes them even after a reload", async () => {
