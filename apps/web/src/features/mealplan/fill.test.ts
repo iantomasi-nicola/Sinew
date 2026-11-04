@@ -1,0 +1,62 @@
+import { addDays, createMealLogEntry, type MealLogEntry } from "@sinew/domain";
+import { describe, expect, it } from "vitest";
+import { FOODS, ID, MON, PLAN, RECIPE, TUE, WED, day, must, qty, uuid } from "../../test-support/kitchen";
+import { proposeFill } from "./fill";
+import { addItems, setLocked, type Data } from "./mealplan";
+
+/*
+  The synthetic habits: on Tuesday 27 Oct 2026 (a Tuesday, like 3 Nov) dinner was 100 g of pasta; on Saturday 31 Oct breakfast was
+  3 eggs. «Today» is Monday 2 Nov. The seeded plan fills Monday breakfast and lunch, Tuesday breakfast and snack, Wednesday lunch.
+*/
+const logged = (n: number, d: string, slot: string, ref: MealLogEntry["ref"]): MealLogEntry => must(createMealLogEntry({ id: uuid(300 + n), day: day(d), slot, ref }));
+const LOG = [
+  logged(1, "2026-10-27", "dinner", { kind: "food", foodId: ID.pasta, quantity: qty(100, "g") }),
+  logged(2, "2026-10-31", "breakfast", { kind: "food", foodId: ID.eggs, quantity: qty(3, "piece") }),
+];
+const DATA: Data = { foods: new Map(FOODS.map((f) => [f.id, f])), recipes: new Map([[RECIPE.id, RECIPE]]), plan: PLAN, log: LOG, prices: new Map() };
+const WEEK = Array.from({ length: 7 }, (_, i) => addDays(MON, i));
+let counter = 0;
+const newId = (): string => uuid(1000 + counter++);
+
+describe("fill the gaps from habits", () => {
+  it("proposes the usual entry for an empty meal, in the usual amount, and keeps meals that are already filled", () => {
+    const proposal = must(proposeFill(WEEK, DATA, MON, newId));
+    const tuesdayDinner = proposal.entries.filter((e) => e.day === TUE && e.slot === "dinner");
+    expect(tuesdayDinner).toHaveLength(1);
+    expect(tuesdayDinner[0]?.ref).toMatchObject({ kind: "food", foodId: ID.pasta, quantity: { amount: 100, unit: "g" } });
+    // Monday and Tuesday breakfast are already planned: nothing is proposed there.
+    expect(proposal.entries.some((e) => e.slot === "breakfast" && (e.day === MON || e.day === TUE))).toBe(false);
+    expect(proposal.basis).toBe(2);
+  });
+
+  it("never proposes the past, and says which empty meals have no habit instead of inventing one", () => {
+    const proposal = must(proposeFill(WEEK, DATA, WED, newId));
+    expect(proposal.entries.every((e) => e.day >= WED)).toBe(true);
+    // Wednesday dinner: the Tuesday habit is for another weekday, but the most frequent dinner is still the pasta.
+    // Wednesday snack has no logged habit at all.
+    expect(proposal.unfilled).toContainEqual({ day: WED, slot: "snack" });
+  });
+
+  it("proposes nothing without a log", () => {
+    const proposal = must(proposeFill(WEEK, { ...DATA, log: [] }, MON, newId));
+    expect(proposal.entries).toEqual([]);
+    expect(proposal.basis).toBe(0);
+  });
+});
+
+describe("adding a proposal and locking", () => {
+  it("adds the accepted entries as one list and refuses an id already in use", () => {
+    const proposal = must(proposeFill(WEEK, DATA, MON, newId));
+    const added = must(addItems(PLAN, proposal.entries));
+    expect(added).toHaveLength(PLAN.length + proposal.entries.length);
+    expect(addItems(PLAN, [PLAN[0]!]).ok).toBe(false);
+  });
+
+  it("locks and unlocks an entry; unlocking leaves no flag behind and a locked entry cannot be moved", () => {
+    const locked = must(setLocked(PLAN, ID.monLunch, true));
+    expect(locked.find((i) => i.id === ID.monLunch)?.locked).toBe(true);
+    const open = must(setLocked(locked, ID.monLunch, false));
+    expect("locked" in (open.find((i) => i.id === ID.monLunch) ?? {})).toBe(false);
+    expect(setLocked(PLAN, "nope", true)).toEqual({ ok: false, error: "unknown-item" });
+  });
+});

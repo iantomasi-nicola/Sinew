@@ -219,6 +219,8 @@ export type Action =
   | { readonly kind: "swap-days"; readonly a: IsoDate; readonly b: IsoDate }
   | { readonly kind: "swap-meals"; readonly a: { readonly day: IsoDate; readonly slot: string }; readonly b: { readonly day: IsoDate; readonly slot: string } }
   | { readonly kind: "copy-day"; readonly from: IsoDate; readonly to: IsoDate }
+  | { readonly kind: "fill"; readonly count: number }
+  | { readonly kind: "lock"; readonly name: string; readonly locked: boolean }
   | { readonly kind: "paste"; readonly to: { readonly day: IsoDate; readonly slot: string } }
   | { readonly kind: "add"; readonly name: string }
   | { readonly kind: "remove"; readonly name: string }
@@ -229,6 +231,25 @@ export function addItem(items: readonly PlanItem[], input: { readonly id: string
   if (items.some((i) => i.id === input.id)) return err("duplicate-id");
   const made = createPlanItem(input);
   return made.ok ? ok([...items, made.value]) : made;
+}
+
+/** Adds ready-made items (a proposal that was accepted), checking each one like any other addition. */
+export function addItems(items: readonly PlanItem[], added: readonly PlanItem[]): Result<readonly PlanItem[], PlanError> {
+  let next = items;
+  for (const item of added) {
+    const result = addItem(next, { id: item.id, day: item.day, slot: item.slot, ref: item.ref });
+    if (!result.ok) return result;
+    next = result.value;
+  }
+  return ok(next);
+}
+
+/** Locks or unlocks one entry. A locked entry cannot be moved, swapped, removed or cleared; unlocking leaves no trace of the flag. */
+export function setLocked(items: readonly PlanItem[], id: string, locked: boolean): Result<readonly PlanItem[], PlanError> {
+  const target = items.find((i) => i.id === id);
+  if (target === undefined) return err("unknown-item");
+  const next: PlanItem = locked ? Object.freeze({ ...target, locked: true }) : Object.freeze({ id: target.id, day: target.day, slot: target.slot, ref: target.ref });
+  return ok(items.map((i) => (i === target ? next : i)));
 }
 
 export function removeItem(items: readonly PlanItem[], id: string): Result<readonly PlanItem[], PlanError> {

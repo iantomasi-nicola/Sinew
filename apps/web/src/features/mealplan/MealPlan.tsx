@@ -211,6 +211,9 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           </span>
           {place.view === "day" && <QuietLink icon="more" label={`${format.dayLabel(place.date)}: ${t("mp.dayActions")}`} to={href({ sheet: "day" })} />}
         </div>
+        <Link className={buttonClassName("text")} to={href({ sheet: "fill", slot: null, item: null, pick: null })}>
+          {t("fill.open")}
+        </Link>
         {place.view === "week" && (
           <Button variant="text" aria-pressed={place.library} onClick={() => void navigate(href({ library: !place.library }), { replace: true })}>
             {t("lib.toggle")}

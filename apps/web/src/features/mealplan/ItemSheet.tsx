@@ -1,12 +1,12 @@
 import { moveItem, type Quantity } from "@sinew/domain";
-import { ActionBar, Button, Disclosure, Field, QuantityField } from "@sinew/ui";
+import { ActionBar, Button, Chip, Disclosure, Field, QuantityField } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
 import { unitsFor } from "../pantry/units";
 import type { Controls } from "./controls";
-import { removeItem, setRef, slotsOf } from "./mealplan";
+import { removeItem, setLocked, setRef, slotsOf } from "./mealplan";
 import { PackChips } from "./PackChips";
 import styles from "./MealPlan.module.css";
 import { CloseLink } from "./CloseLink";
@@ -49,6 +49,10 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
     if (done) void navigate(controls.closeHref);
   };
 
+  const toggleLock = async (next: boolean): Promise<void> => {
+    await controls.perform({ kind: "lock", name, locked: next }, (items) => setLocked(items, item.id, next), fill(t(next ? "item.lockedDone" : "item.unlockedDone"), { name }));
+  };
+
   const remove = async (): Promise<void> => {
     const done = await controls.perform({ kind: "remove", name }, (items) => removeItem(items, item.id), fill(t("item.removed"), { name }));
     if (done) void navigate(controls.closeHref);
@@ -83,6 +87,11 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
         />
       )}
       {ref.kind === "recipe" && <Field label={t("add.servings")} inputMode="decimal" autoComplete="off" value={servings} onChange={(event) => setServings(event.target.value)} />}
+      <div className={styles["choices"]}>
+        <Chip selected={locked} onToggle={(next) => void toggleLock(next)}>
+          {t("item.lock")}
+        </Chip>
+      </div>
       {locked && <p className={styles["muted"]}>{t("item.locked")}</p>}
       <Disclosure title={t("item.move")}>
         <div className={styles["form"]}>

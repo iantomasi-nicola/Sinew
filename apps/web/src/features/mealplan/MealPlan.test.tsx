@@ -1,8 +1,10 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mealLogToData } from "@sinew/data";
+import { createMealLogEntry } from "@sinew/domain";
 import { createTestRuntime } from "../../test-support/runtime";
-import { FOODS, ID, MON, NOON, PLAN, RECIPE, TUE, open, put, seed } from "../../test-support/kitchen";
+import { FOODS, ID, MON, NOON, PLAN, RECIPE, TUE, day, open, put, qty, seed } from "../../test-support/kitchen";
 import { MEALPLAN_MESSAGES } from "./messages";
 import { TARGETS_COLLECTION, TARGETS_ID } from "./targets";
 
@@ -140,6 +142,39 @@ describe("Meal plan — day", () => {
 });
 
 describe("Meal plan — week and days", () => {
+  it("locks an entry from its sheet: it is saved as locked and can no longer be removed", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open(`/meals?view=day&sheet=item&item=${ID.monBreakfast}`, test);
+    await userEvent.click(await screen.findByRole("button", { name: "Bloccata" }));
+    await waitFor(async () => {
+      const row = (await test.runtime.data.store.list("plan_items")).find((r) => r.id === ID.monBreakfast);
+      expect((row?.data as { locked?: boolean }).locked).toBe(true);
+    });
+    expect((screen.getByRole("button", { name: "Togli dal piano" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("proposes the usual meals for the empty ones, entry by entry, and writes only what is kept, as one undoable step", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    // Dinner of Tuesday 27 Oct was 100 g of pasta: the only habit there is.
+    const entry = createMealLogEntry({ id: ID.stockPasta, day: day("2026-10-27"), slot: "dinner", ref: { kind: "food", foodId: ID.pasta, quantity: qty(100, "g") } });
+    if (!entry.ok) throw new Error("log entry");
+    await put(test, "meal_log", entry.value.id, mealLogToData(entry.value));
+    await open("/meals?view=week&sheet=fill", test);
+    // Seven empty dinners from today: Tuesday follows its weekday, the others the most frequent dinner.
+    const apply = await screen.findByRole("button", { name: "Aggiungi 7" });
+    expect(screen.getByRole("button", { name: /^Cena lun 2 nov: Pasta di prova/ }).getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: /^Cena lun 2 nov: Pasta di prova/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi 6" }));
+    expect(apply).toBeTruthy();
+    await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(11));
+    const rows = await test.runtime.data.store.list("plan_items");
+    expect(rows.some((r) => (r.data as { day: string; slot: string }).day === MON && (r.data as { slot: string }).slot === "dinner")).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: /^Annulla: riempi i buchi/ }));
+    await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(5));
+  });
+
   it("shows what a meal and a day cost by the recorded prices, and nothing where no price is known", async () => {
     const test = await createTestRuntime();
     await seed(test);

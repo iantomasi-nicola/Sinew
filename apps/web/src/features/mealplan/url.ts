@@ -6,7 +6,7 @@ import { isIsoDate, type IsoDate } from "@sinew/domain";
 */
 
 export type ViewKind = "day" | "week";
-export type SheetKind = "add" | "item" | "day" | "targets";
+export type SheetKind = "add" | "item" | "day" | "targets" | "fill";
 
 export interface Place {
   readonly view: ViewKind;
@@ -22,7 +22,7 @@ export interface Place {
   readonly library: boolean;
 }
 
-const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets"];
+const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets", "fill"];
 
 /** `wide` is the default view when none is chosen: the week on a desktop, one day on a phone or tablet. */
 export function parsePlace(params: URLSearchParams, today: IsoDate, wide: boolean): Place {
