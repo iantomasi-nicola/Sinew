@@ -177,7 +177,7 @@ export function buildCss(): string {
   scale.push("--glass-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur));");
   for (const [k, v] of Object.entries(SCALE.layout)) scale.push(`--layout-${k}: ${v};`);
   for (const [k, v] of Object.entries(DERIVED_COLOURS)) scale.push(`--color-${k}: ${v};`);
-  for (const [grade, pair] of Object.entries(NUTRI_SCORE_COLOURS)) scale.push(`--nutri-${grade}: ${pair.fill};`, `--nutri-${grade}-on: ${pair.on};`);
+  for (const [grade, pair] of Object.entries(NUTRI_SCORE_COLOURS)) scale.push(`--color-nutri-${grade}: ${pair.fill};`, `--color-nutri-${grade}-on: ${pair.on};`);
   scale.push(`--elevation-float: ${ELEVATION_FLOAT};`);
   const opaque = [...Object.entries(GLASS_FALLBACK).map(([k, v]) => `--color-${k}: ${v};`), "--glass-filter: none;"];
 

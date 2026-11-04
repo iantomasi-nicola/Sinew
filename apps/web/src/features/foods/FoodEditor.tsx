@@ -199,7 +199,7 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
         onPhoto={capture.photo}
         onAiFill={capture.aiFill}
         staleLetter={staleLetter}
-        letter={withLetter === null ? null : <FoodNutriBadge food={withLetter} size="m" />}
+        letter={withLetter === null ? null : <FoodNutriBadge food={withLetter} size="m" titled />}
         photoSlot={<PhotoField current={kept.photo} edit={photoEdit} onEdit={setPhotoEdit} barcode={form.barcode.trim()} />}
         footer={
           <div className={styles["editorFooter"]}>

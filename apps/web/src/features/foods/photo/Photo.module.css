@@ -39,8 +39,15 @@
   }
   .blockText {
     display: grid;
+    justify-items: start;
     gap: var(--space-2);
     min-inline-size: 0;
+  }
+  /* «Nutri-Score» and its letter, side by side. */
+  .letterRow {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
   }
   .actions {
     display: flex;

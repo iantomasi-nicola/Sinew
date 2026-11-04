@@ -9,7 +9,7 @@ const it = {
   "nutri.fromUser": "Lettera inserita da te.",
   "nutri.datedNote": "Datata: i valori sono stati modificati dopo la lettura della lettera, che potrebbe non valere più.",
 
-  "photo.title": "Foto",
+  "photo.title": "Foto del prodotto",
   "photo.none": "Nessuna foto",
   "photo.alt": "Foto di {name}",
   "photo.off": "Foto: Open Food Facts contributors, licenza CC BY-SA 3.0.",
@@ -35,7 +35,7 @@ const en: Record<keyof typeof it, string> = {
   "nutri.fromUser": "Letter entered by you.",
   "nutri.datedNote": "Dated: the values were edited after the letter was read, so it may no longer apply.",
 
-  "photo.title": "Photo",
+  "photo.title": "Product photo",
   "photo.none": "No photo",
   "photo.alt": "Photo of {name}",
   "photo.off": "Photo: Open Food Facts contributors, CC BY-SA 3.0 licence.",

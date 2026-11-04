@@ -1,7 +1,7 @@
 import { argbFromHex, Hct } from "@material/material-color-utilities";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildCss, buildPalette, type ColorRole } from "./generate";
+import { buildCss, buildPalette, NUTRI_SCORE_COLOURS, type ColorRole } from "./generate";
 import { DEFAULT_PALETTE, PALETTE_IDS, PALETTES, type PaletteSpec } from "./palettes";
 
 function luminance(hex: string): number {
@@ -124,5 +124,18 @@ describe("generated css", () => {
     const css = buildCss();
     expect(css).not.toMatch(/!important/);
     expect(css.match(/@layer tokens/g)).toHaveLength(1);
+  });
+});
+
+describe("Nutri-Score colours", () => {
+  it("every letter reads on its own fill (4.5:1), none is blue, and all are in the generated stylesheet", () => {
+    const css = buildCss();
+    for (const [grade, { fill, on }] of Object.entries(NUTRI_SCORE_COLOURS)) {
+      expect(contrast(on, fill), grade).toBeGreaterThanOrEqual(4.5);
+      const hct = Hct.fromInt(argbFromHex(fill));
+      expect(hct.hue >= 200 && hct.hue <= 280 && hct.chroma > 8, `${grade} ${fill} is bluish`).toBe(false);
+      expect(css).toContain(`--color-nutri-${grade}: ${fill};`);
+      expect(css).toContain(`--color-nutri-${grade}-on: ${on};`);
+    }
   });
 });
