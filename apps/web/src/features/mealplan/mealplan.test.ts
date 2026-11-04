@@ -1,5 +1,6 @@
 import { createFood, createMealLogEntry, createPlanItem, createRecipe, type Food, type MealLogEntry, type PlanItem, type Recipe } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
+import { createMoney, createPrice } from "@sinew/domain";
 import { day, must, qty, uuid } from "../../test-support/kitchen";
 import { addItem, buildDay, buildWeek, changesBetween, mondayOf, removeItem, setRef, slotsOf, type Data } from "./mealplan";
 import { perform, redoStep, undoStep, type PlanHistory } from "./planHistory";
@@ -32,6 +33,7 @@ const data = (over: Partial<Data> = {}): Data => ({
   recipes: new Map([[BOWL.id, BOWL]]),
   plan: PLAN,
   log: [],
+  prices: new Map(),
   ...over,
 });
 
@@ -178,5 +180,29 @@ describe("suggestedQuantity and habitsOf", () => {
     expect(suggestedQuantity(must(createFood({ id: uuid(9), name: "Latte di prova", basis: "ml", per100: { kcal: 40 }, source: "user" })), PLAN)).toEqual(qty(100, "ml"));
     // Rice is planned once, chicken once, the mystery food once; the recipe is not a food.
     expect([...habitsOf(PLAN, [])]).toEqual([[RICE.id, 1], [CHICKEN.id, 1], [MYSTERY.id, 1]]);
+  });
+});
+
+describe("cost of the plan", () => {
+  // Rice costs 2,00 EUR per kg; chicken and the mystery food have no price.
+  const prices = new Map([[RICE.id, must(createPrice(must(createMoney(200, "EUR")), qty(1, "kg"), "user", MON, true))]]);
+
+  it("prices what has a price, marks the rest as missing (a lower bound) and leaves unknown as null, never 0", () => {
+    const model = buildDay(MON, data({ prices }), {});
+    const lunch = model.slots.find((s) => s.slot === "lunch");
+    // 200 g of rice = 0,40 EUR; the chicken has no price, so the lunch is «at least 0,40».
+    expect(lunch?.cost).toMatchObject({ money: { minor: 40, currency: "EUR" }, partial: true });
+    expect(model.slots.find((s) => s.slot === "dinner")?.cost).toBeNull();
+    expect(model.cost).toMatchObject({ money: { minor: 40 }, partial: true });
+    expect(model.slots.find((s) => s.slot === "lunch")?.lines.map((l) => l.cost?.money.minor ?? null)).toEqual([40, null]);
+  });
+
+  it("scales a recipe by its servings (1 of 2 servings of 200 g rice + 150 g chicken: 100 g of rice = 0,20 EUR)", () => {
+    expect(buildDay(TUE, data({ prices }), {}).cost).toMatchObject({ money: { minor: 20 }, partial: true });
+  });
+
+  it("has no cost at all without prices, and on an empty day", () => {
+    expect(buildDay(MON, data(), {}).cost).toBeNull();
+    expect(buildDay(day("2026-11-06"), data({ prices }), {}).cost).toBeNull();
   });
 });

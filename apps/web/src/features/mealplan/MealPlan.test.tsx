@@ -140,6 +140,18 @@ describe("Meal plan — day", () => {
 });
 
 describe("Meal plan — week and days", () => {
+  it("shows what a meal and a day cost by the recorded prices, and nothing where no price is known", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=week", test);
+    // Monday: 2 eggs 0,60 + the recipe (160 g pasta 0,38 + 200 g sauce, half a pack, 0,75) = 1,73 EUR, all priced.
+    const monday = (await screen.findByLabelText("lun 2 nov")).closest("article") as HTMLElement;
+    expect(monday.textContent).toMatch(/Costo\s*1,73\s€/);
+    expect(within(monday).getByRole("heading", { name: "Pranzo" }).closest("section")?.textContent).toMatch(/1,13\s€/);
+    // Friday has nothing planned: no cost, not «0,00 €».
+    expect(screen.getByLabelText("ven 6 nov").textContent).not.toMatch(/€/);
+  });
+
   it("carries a recipe from the library onto a meal as its ingredients, and offers the same without dragging", async () => {
     const test = await createTestRuntime();
     await seed(test);

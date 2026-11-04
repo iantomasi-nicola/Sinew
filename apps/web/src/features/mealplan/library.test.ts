@@ -3,7 +3,7 @@ import { FOODS, ID, PLAN, RECIPE } from "../../test-support/kitchen";
 import { parsePick, pickText, refsOfPick } from "./library";
 import type { Data } from "./mealplan";
 
-const DATA: Data = { foods: new Map(FOODS.map((f) => [f.id, f])), recipes: new Map([[RECIPE.id, RECIPE]]), plan: PLAN, log: [] };
+const DATA: Data = { foods: new Map(FOODS.map((f) => [f.id, f])), recipes: new Map([[RECIPE.id, RECIPE]]), plan: PLAN, log: [], prices: new Map() };
 
 describe("library picks", () => {
   it("round-trips through the text used in the URL and the drag data, and refuses anything else", () => {

@@ -136,6 +136,11 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
                       </span>
                     ))}
                   </p>
+                  {day.cost !== null && (
+                    <p className={styles["dayEaten"]}>
+                      {t("mp.cost")} {format.cost(day.cost)}
+                    </p>
+                  )}
                   {day.consumed !== null && (
                     <p className={styles["dayEaten"]}>
                       {t("mp.eaten")} {format.figure(day.consumed.kcal)} kcal
@@ -209,7 +214,11 @@ function Cell({ controls, day, slot, over, onOver, onDropCell, onDragging, accep
     >
       <div className={styles["cellHead"]}>
         <h3 className={styles["cellTitle"]}>{format.slot(slot.slot)}</h3>
-        {slot.totals.kcal !== null && <span className={styles["cellKcal"]}>{format.figure(slot.totals.kcal)} kcal</span>}
+        {slot.totals.kcal !== null && (
+          <span className={styles["cellKcal"]}>
+            {format.figure(slot.totals.kcal)} kcal{slot.cost !== null && ` · ${format.cost(slot.cost)}`}
+          </span>
+        )}
         <MealClip controls={controls} place={{ day: day.day, slot: slot.slot }} reveal={false} />
         <QuietLink reveal={slot.lines.length > 0} icon="plus" label={`${format.dayLabel(day.day)}: ${fill(t("mp.addTo"), { slot: format.slot(slot.slot) })}`} to={controls.href({ sheet: "add", date: day.day, slot: slot.slot })} />
       </div>

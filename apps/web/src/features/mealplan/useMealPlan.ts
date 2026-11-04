@@ -1,7 +1,8 @@
-import { foodFromData, mealLogFromData, planItemFromData, recipeFromData } from "@sinew/data";
+import { foodFromData, foodPriceFromData, mealLogFromData, planItemFromData, recipeFromData } from "@sinew/data";
 import { useMemo } from "react";
 import { useCollection, type CollectionState } from "../../data/useCollection";
 import type { AppRuntime } from "../../data/types";
+import { currentPrices } from "../pantry/kitchen";
 import { readRows, type Unreadable } from "../pantry/read";
 import type { Data } from "./mealplan";
 import { readTargets, TARGETS_COLLECTION, type TargetsRead } from "./targets";
@@ -17,21 +18,23 @@ export function useMealPlan(runtime: AppRuntime): MealPlanState {
   const recipes = useCollection(runtime, "recipes");
   const plan = useCollection(runtime, "plan_items");
   const log = useCollection(runtime, "meal_log");
+  const prices = useCollection(runtime, "food_prices");
   const targets = useCollection(runtime, TARGETS_COLLECTION);
 
   return useMemo<MealPlanState>(() => {
-    const all: readonly CollectionState[] = [foods, recipes, plan, log, targets];
+    const all: readonly CollectionState[] = [foods, recipes, plan, log, prices, targets];
     for (const state of all) if (state.status === "failed") return { status: "failed", message: state.message };
-    if (foods.status !== "ready" || recipes.status !== "ready" || plan.status !== "ready" || log.status !== "ready" || targets.status !== "ready") return { status: "loading" };
+    if (foods.status !== "ready" || recipes.status !== "ready" || plan.status !== "ready" || log.status !== "ready" || prices.status !== "ready" || targets.status !== "ready") return { status: "loading" };
     const f = readRows("foods", foods.records, foodFromData);
     const r = readRows("recipes", recipes.records, recipeFromData);
     const p = readRows("plan_items", plan.records, planItemFromData);
     const l = readRows("meal_log", log.records, mealLogFromData);
+    const pr = readRows("food_prices", prices.records, foodPriceFromData);
     return {
       status: "ready",
-      data: { foods: new Map(f.items.map((x) => [x.id, x])), recipes: new Map(r.items.map((x) => [x.id, x])), plan: p.items, log: l.items },
+      data: { foods: new Map(f.items.map((x) => [x.id, x])), recipes: new Map(r.items.map((x) => [x.id, x])), plan: p.items, log: l.items, prices: currentPrices(pr.items) },
       targets: readTargets(targets.records),
-      unreadable: [...f.unreadable, ...r.unreadable, ...p.unreadable, ...l.unreadable],
+      unreadable: [...f.unreadable, ...r.unreadable, ...p.unreadable, ...l.unreadable, ...pr.unreadable],
     };
-  }, [foods, recipes, plan, log, targets]);
+  }, [foods, recipes, plan, log, prices, targets]);
 }
