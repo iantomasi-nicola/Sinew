@@ -75,3 +75,6 @@ export { duplicateStep, explainWorkout, insertStep, isWithin, movedPath, moveSte
 export type { BlockExplanation, ConcreteTarget, EditError, EditErrorCode, ExplainOptions, Intensity, IntensityClass, IntensityTime, PhaseExplanation, WorkoutPhase, PreviewSegment, PreviewSelection, ReferenceValues, ScaleOptions, StepExplanation, StepPath, TimeSummary, TimeTotal, UnknownPiece, UnknownReason, WorkoutExplanation } from "./workoutedit";
 export { ACTIVITY_LEVELS, ATHLETE_SEXES, PROFILE_AGE_MAX_YEARS, PROFILE_ENERGY_OFFSET_LIMIT_KCAL, PROFILE_HEIGHT_MAX_CM, PROFILE_HEIGHT_MIN_CM, PROFILE_PROVENANCES, athleteAgeOn, completedYears, createAthleteProfile, isProfileProvenance, restingInputsOn } from "./profile";
 export type { ActivityLevel, AthleteAge, AthleteBirth, AthleteProfile, AthleteProfileInput, AthleteSex, ProfileError, ProfileProvenance, ProfileReading, RestingInputs, RestingInputsError } from "./profile";
+
+export { RACE_MAX_DISTANCE_M, RACE_MAX_TARGET_S, RACE_MIN_DISTANCE_M, createRaceGoal } from "./racegoal";
+export type { RaceGoal, RaceGoalError, RaceGoalInput } from "./racegoal";
