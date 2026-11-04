@@ -6,7 +6,7 @@ import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { fill, useFormat } from "./format";
-import { DEFAULT_DAYS, type FoodState } from "./kitchen";
+import { DEFAULT_DAYS, endsOn, type FoodState } from "./kitchen";
 import { PANTRY_MESSAGES } from "./messages";
 import styles from "./Pantry.module.css";
 import { Problems } from "./Problems";
@@ -65,6 +65,7 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
                     {t("pantry.toBuy")}: {format.quantity(s.toBuy)}
                   </span>
                 )}
+                {endsOn(s) !== null && <span>{fill(t("pantry.endsOn"), { day: format.day(endsOn(s) ?? "") })}</span>}
                 {s.unaccounted.amount > 0 && (
                   <span className={styles["warn"]}>
                     {t("pantry.unaccounted")}: {format.quantity(s.unaccounted)}

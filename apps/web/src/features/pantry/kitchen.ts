@@ -80,6 +80,9 @@ export interface FoodState {
   readonly firstShortfall: IsoDate | null;
 }
 
+/** The day the stock runs out by the plan: only when something is at home and the plan reaches the end of it, never an invented date. */
+export const endsOn = (s: FoodState): IsoDate | null => (s.available.amount > 0 ? s.firstShortfall : null);
+
 export interface GrandTotal {
   readonly money: Money;
   /** True when any part comes from an estimated price or from the expected price of an extra. */

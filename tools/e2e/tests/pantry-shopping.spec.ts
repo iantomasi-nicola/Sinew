@@ -170,7 +170,7 @@ test("the pantry corrects the stock with movements, wastes, and undoes from the 
   await page.getByRole("radio", { name: "Spreco" }).click();
   await page.getByLabel("Quantità").fill("100");
   await page.getByRole("button", { name: "Salva" }).click();
-  await expect(page.getByText("Non puoi buttare più di quello che hai in casa.")).toBeVisible();
+  await expect(page.getByText("Non puoi togliere più di quello che hai in casa.")).toBeVisible();
   await page.getByLabel("Quantità").fill("10");
   await page.getByRole("button", { name: "Salva" }).click();
   await expect(page.getByText("In casa").locator("+ dd")).toHaveText("50 g");

@@ -9,7 +9,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { movementForEntry, recordMovement, undoMovement, type EntryError, type EntryMode } from "./actions";
 import { fill, useFormat, type Format } from "./format";
-import { DEFAULT_DAYS, type FoodState, type Kitchen } from "./kitchen";
+import { DEFAULT_DAYS, endsOn, type FoodState, type Kitchen } from "./kitchen";
 import { PANTRY_MESSAGES } from "./messages";
 import styles from "./Pantry.module.css";
 import { Problems } from "./Problems";
@@ -22,7 +22,7 @@ export function PantryFood() {
   return <WithRuntime>{(runtime) => <FoodScreen runtime={runtime} foodId={foodId ?? ""} />}</WithRuntime>;
 }
 
-const MODES: readonly EntryMode[] = ["count", "bought", "waste"];
+const MODES: readonly EntryMode[] = ["count", "bought", "waste", "used"];
 
 interface History {
   readonly movement: StockMovement;
@@ -106,6 +106,7 @@ function FoodDetail({ runtime, kitchen, movements, state, format }: { readonly r
 
   const facts = [
     ...(state.reserved !== null && state.reserved.amount > 0 ? [{ label: t("pantry.reserved"), value: format.quantity(state.reserved) }] : []),
+    ...(endsOn(state) !== null ? [{ label: t("pantry.endsLabel"), value: format.day(endsOn(state) ?? "") }] : []),
     ...(state.toBuy !== null && state.toBuy.amount > 0 ? [{ label: t("pantry.toBuy"), value: format.quantity(state.toBuy) }] : []),
     ...(state.unaccounted.amount > 0 ? [{ label: t("pantry.unaccounted"), value: <span className={styles["warn"]}>{format.quantity(state.unaccounted)}</span> }] : []),
   ];
