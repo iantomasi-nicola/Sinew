@@ -13,8 +13,8 @@ export { createRecipe, recipeCost, recipeNutrients, scaleRecipe } from "./recipe
 export type { Recipe, RecipeCost, RecipeError, RecipeIngredient, RecipeInput, RecipeNutrients } from "./recipe";
 export { NUTRIENT_KEYS, isNutrientKey, isReliable, perPortion, scaleNutrients, sumNutrients, unknownNutrients } from "./nutrition";
 export type { NutrientAmounts, NutrientKey, NutrientTotal, NutrientTotals } from "./nutrition";
-export { AISLES, AISLE_SETTERS, FOOD_SOURCES, MAX_DESCRIPTION, amountInBasis, conversionFor, createFood, nutrientsOf } from "./food";
-export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodSource } from "./food";
+export { AISLES, AISLE_SETTERS, FOOD_SOURCES, MAX_DESCRIPTION, MAX_PHOTO_BYTES, NUTRI_SCORE_GRADES, NUTRI_SCORE_SOURCES, OFF_PHOTO_ATTRIBUTION, amountInBasis, conversionFor, createFood, isOffImageUrl, isPhotoPath, nutrientsOf, nutriScoreIsStale } from "./food";
+export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodPhoto, FoodPhotoInput, FoodSource, NutriScore, NutriScoreBasis, NutriScoreGrade, NutriScoreInput, NutriScoreSource } from "./food";
 export { buildShoppingList, createExtraItem, dueExtras, purchaseMovement, shoppingTotal, stockSpecOf } from "./shopping";
 export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
 export { clearDay, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, moveItem, planItemCost, planItemNutrients, repeatWeek, swapMeals, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
@@ -36,7 +36,7 @@ export type { Dismissed, PersonalRecord, PersonalRecordInput, RecordCandidate, R
 export { habitFrequencies, habitsForSlot, lastDays } from "./habits";
 export type { HabitError, HabitFrequency, HabitSuggestion, HabitWindow } from "./habits";
 export { findDuplicates, importOffProduct, normalizeBarcode, normalizeName, offToFoodInput } from "./offmap";
-export type { BarcodeError, DuplicateCandidate, DuplicateMatch, DuplicateReason, ImportedFood, OffDerived, OffImport, OffMapError, OffNutrients, OffProduct } from "./offmap";
+export type { BarcodeError, DuplicateCandidate, DuplicateMatch, DuplicateReason, ImportedFood, OffDerived, OffIgnored, OffImages, OffImport, OffMapError, OffNutrients, OffProduct } from "./offmap";
 export { buildIcuUpdate, createDailySteps, fromIntervals, icuDescriptionToWorkout, icuEventToRemote, icuKey, icuSport, icuTypeOf, workoutToIcuDescription } from "./intervalsicu";
 export type { DailySteps, DailyStepsError, IcuActivity, IcuActivityImport, IcuEvent, IcuEventBody, IcuImport, IcuImportOptions, IcuItemKind, IcuPayload, IcuSport, IcuUntranslated, IcuUntranslatedReason, IcuUpdate, IcuUpdateError, IcuUpdateErrorCode, IcuWellness, IcuWorkoutConversion, ScriptGap } from "./intervalsicu";
 export { aes128Block, bytesFromHex, ccmDecrypt, ccmEncrypt, decodeBodyObject, groupWeighings, weighingToMeasurementInput, hexFromBytes, parseBindKey, parseMac, parseS400Frame, readingToMeasurementInput } from "./s400";

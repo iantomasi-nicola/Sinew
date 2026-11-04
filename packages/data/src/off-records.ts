@@ -87,6 +87,10 @@ const looseCode = z.unknown().optional().transform((v): string | null => {
   return looseText.parse(v);
 });
 
+/** A picture address is kept as sent (bounded): the domain decides whether it is an Open Food Facts one. */
+const MAX_URL = 500;
+const looseUrl = looseText.transform((t) => (t === null ? null : t.slice(0, MAX_URL)));
+
 const RawNutrimentsSchema = z.object({
   "energy-kcal_100g": loose,
   "energy-kj_100g": loose,
@@ -114,6 +118,10 @@ export const RawOffProductSchema = z.object({
   product_quantity: loose,
   product_quantity_unit: looseText,
   quantity: looseText,
+  nutriscore_grade: looseText,
+  image_front_small_url: looseUrl,
+  image_front_url: looseUrl,
+  image_url: looseUrl,
 });
 type RawOffProduct = z.infer<typeof RawOffProductSchema>;
 
@@ -149,6 +157,7 @@ function packOf(raw: RawOffProduct): { basis: "g" | "ml"; packAmount: number | n
 }
 
 const MAX_TEXT = 200;
+const MAX_GRADE = 32;
 const cut = (t: string | null): string | null => (t === null ? null : t.slice(0, MAX_TEXT));
 
 function toOffProduct(raw: RawOffProduct, fallbackCode: string | null, options: OffParseOptions): Result<OffProduct, string> {
@@ -172,7 +181,19 @@ function toOffProduct(raw: RawOffProduct, fallbackCode: string | null, options: 
   const { basis, packAmount } = packOf(raw);
   const serving = raw.serving_quantity !== null && raw.serving_quantity > 0 && raw.serving_quantity <= MAX_PACK ? raw.serving_quantity : null;
   const brand = raw.brands === null ? null : (raw.brands.split(",")[0] ?? "").trim();
-  return ok({ code: code.slice(0, 32), name: cut(name), brand: brand === null || brand === "" ? null : brand.slice(0, MAX_TEXT), basis, nutrients, servingAmount: serving, packAmount });
+  const hasImages = raw.image_front_small_url !== null || raw.image_front_url !== null || raw.image_url !== null;
+  return ok({
+    code: code.slice(0, 32),
+    name: cut(name),
+    brand: brand === null || brand === "" ? null : brand.slice(0, MAX_TEXT),
+    basis,
+    nutrients,
+    servingAmount: serving,
+    packAmount,
+    // Only what the product sent is carried: a product without these fields is the same value as before they existed.
+    ...(raw.nutriscore_grade === null ? {} : { nutriScoreGrade: raw.nutriscore_grade.slice(0, MAX_GRADE).toLowerCase() }),
+    ...(hasImages ? { images: { frontSmall: raw.image_front_small_url, front: raw.image_front_url, image: raw.image_url } } : {}),
+  });
 }
 
 const isObject = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -329,6 +350,8 @@ const OffProductDataSchema = z.object({
   }),
   servingAmount: nullableNumber,
   packAmount: nullableNumber,
+  nutriScoreGrade: z.string().max(MAX_GRADE).nullish(),
+  images: z.object({ frontSmall: z.string().max(MAX_URL).nullable(), front: z.string().max(MAX_URL).nullable(), image: z.string().max(MAX_URL).nullable() }).nullish(),
 });
 
 export const OffCacheDataSchema = z.object({
@@ -345,6 +368,8 @@ const productToData = (p: OffProduct): Json => ({
   code: p.code, name: p.name, brand: p.brand, basis: p.basis,
   nutrients: { ...p.nutrients },
   servingAmount: p.servingAmount, packAmount: p.packAmount,
+  ...(p.nutriScoreGrade === undefined || p.nutriScoreGrade === null ? {} : { nutriScoreGrade: p.nutriScoreGrade }),
+  ...(p.images === undefined || p.images === null ? {} : { images: { frontSmall: p.images.frontSmall, front: p.images.front, image: p.images.image } }),
 });
 
 export function offCacheToData(entry: OffCacheEntry): Json {

@@ -384,3 +384,84 @@ describe("cache records", () => {
     expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).toHaveLength(ALL_COLLECTION_NAMES.length);
   });
 });
+
+describe("Nutri-Score and picture in the Open Food Facts answer", () => {
+  const IMG = "https://images.openfoodfacts.org/images/products/800/000/000/0019";
+  const answer = (extra: Record<string, unknown>) => ({ status: 1, product: { code: "8000000000019", product_name: "Pasta test", nutriments: { "energy-kcal_100g": 350, proteins_100g: 12, carbohydrates_100g: 70, fat_100g: 2 }, ...extra } });
+  const read = (extra: Record<string, unknown>) => value(parseOffProduct(answer(extra)));
+
+  it.each([["a", "a"], ["B", "b"], [" c ", "c"], ["unknown", "unknown"], ["not-applicable", "not-applicable"], ["zzz", "zzz"]])("nutriscore_grade %j is carried as %j", (raw, grade) => {
+    expect(read({ nutriscore_grade: raw }).nutriScoreGrade).toBe(grade);
+  });
+
+  it.each([[undefined], [null], [""], ["   "], [5], [{ a: 1 }], [["a"]]])("nutriscore_grade %j is not there", (raw) => {
+    const p = read({ nutriscore_grade: raw });
+    expect(p.nutriScoreGrade).toBeUndefined();
+    expect("nutriScoreGrade" in p).toBe(false);
+  });
+
+  it("a very long grade is cut, it can never become a letter", () => {
+    const p = read({ nutriscore_grade: `a${"x".repeat(500)}` });
+    expect(p.nutriScoreGrade).toHaveLength(32);
+    expect(value(importOffProduct(p, "f1")).food.nutriScore).toBeNull();
+  });
+
+  it("carries the three picture addresses as sent, and nothing when there are none", () => {
+    expect(read({ image_front_small_url: `${IMG}/front_it.4.200.jpg`, image_front_url: `${IMG}/front_it.4.400.jpg`, image_url: `${IMG}/1.400.jpg` }).images).toEqual({
+      frontSmall: `${IMG}/front_it.4.200.jpg`, front: `${IMG}/front_it.4.400.jpg`, image: `${IMG}/1.400.jpg`,
+    });
+    expect(read({ image_url: `${IMG}/1.400.jpg` }).images).toEqual({ frontSmall: null, front: null, image: `${IMG}/1.400.jpg` });
+    expect("images" in read({})).toBe(false);
+    expect("images" in read({ image_front_url: 7, image_url: "" })).toBe(false);
+  });
+
+  it("an address that is not Open Food Facts survives the parser but never the import", () => {
+    const p = read({ nutriscore_grade: "b", image_front_small_url: "javascript:alert(1)", image_front_url: "http://images.openfoodfacts.org/a.jpg" });
+    const imported = value(importOffProduct(p, "f1"));
+    expect(imported.food.photo).toBeNull();
+    expect(imported.ignored).toEqual(["photo"]);
+    expect(imported.food.nutriScore?.grade).toBe("b");
+  });
+
+  it("end to end: the answer becomes a food with the letter, its fingerprint and the small picture", () => {
+    const p = read({ nutriscore_grade: "C", image_front_small_url: `${IMG}/front_it.4.200.jpg`, image_front_url: `${IMG}/front_it.4.400.jpg` });
+    const { food, ignored } = value(importOffProduct(p, "f1"));
+    expect(ignored).toEqual([]);
+    expect(food.nutriScore).toEqual({ grade: "c", source: "open-food-facts", readFrom: { basis: "g", per100: food.per100 } });
+    expect(food.photo).toMatchObject({ source: "open-food-facts", url: `${IMG}/front_it.4.200.jpg`, largeUrl: `${IMG}/front_it.4.400.jpg` });
+  });
+
+  it("search answers carry them too, and a bad entry does not hide the others", () => {
+    const list = value(parseOffSearch({ products: [{ code: "1", product_name: "A", nutriscore_grade: "e", image_front_small_url: `${IMG}/a.jpg` }, { code: "2", product_name: "B" }, 7] }));
+    expect(list.products[0]).toMatchObject({ nutriScoreGrade: "e", images: { frontSmall: `${IMG}/a.jpg` } });
+    expect(list.products[1]?.nutriScoreGrade).toBeUndefined();
+    expect(list.skipped).toBe(1);
+  });
+
+  it("property: hostile values for the two fields never throw and never make an invalid food", () => {
+    fc.assert(fc.property(fc.anything(), fc.anything(), fc.anything(), fc.anything(), (grade, small, front, image) => {
+      const parsed = parseOffProduct(answer({ nutriscore_grade: grade, image_front_small_url: small, image_front_url: front, image_url: image }));
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) return;
+      const imported = importOffProduct(parsed.value, "f1");
+      expect(imported.ok).toBe(true);
+      if (!imported.ok) return;
+      const photo = imported.value.food.photo;
+      if (photo !== null && photo.source === "open-food-facts") expect(photo.url.startsWith("https://")).toBe(true);
+    }), { numRuns: 300 });
+  });
+
+  it("the cache keeps the letter and the picture addresses, and an entry from before them is still valid", () => {
+    const withBoth = read({ nutriscore_grade: "b", image_front_small_url: `${IMG}/a.jpg` });
+    const entry: OffCacheEntry = { key: "product:8000000000019", fetchedAt: 10, value: { kind: "product", product: withBoth } };
+    expect(value(offCacheFromData(JSON.parse(JSON.stringify(offCacheToData(entry))) as unknown))).toEqual(entry);
+    const before = offCacheToData({ key: "product:8000000000019", fetchedAt: 10, value: { kind: "product", product: read({}) } });
+    const parsed = value(offCacheFromData(before));
+    expect(parsed.value.kind === "product" && parsed.value.product.nutriScoreGrade).toBeFalsy();
+    const row = (data: unknown) => ({ collection: OFF_CACHE_COLLECTION, id: cacheRecordId("k"), data, hlc: stamp(1_700_000_000_000), deleted: false });
+    expect(validateRecord(row(before), OFF_COLLECTION_SCHEMAS).ok).toBe(true);
+    const bad = offCacheToData(entry) as { value: { product: Record<string, unknown> } };
+    bad.value.product["nutriScoreGrade"] = 5;
+    expect(validateRecord(row(bad), OFF_COLLECTION_SCHEMAS).ok).toBe(false);
+  });
+});

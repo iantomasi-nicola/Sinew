@@ -1,0 +1,101 @@
+@layer components {
+  .chooser,
+  .script {
+    display: grid;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+  .running {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .runningTitle {
+    margin: 0;
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-strong);
+  }
+  .hint {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+  .error {
+    margin: 0;
+    font-size: var(--font-size-label);
+    color: var(--color-error);
+  }
+  .label {
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface-variant);
+  }
+  /* The same well as a Field, for several lines (the shared Field is a single line). */
+  .textarea {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: calc(var(--touch-target) * 3);
+    padding: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-input);
+    line-height: var(--leading-body);
+    resize: vertical;
+    outline: 0.0625rem solid var(--color-hairline);
+    outline-offset: -0.0625rem;
+  }
+  .textarea:hover {
+    outline-color: var(--color-outline-variant);
+  }
+  .textarea:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
+  }
+  .textarea[aria-invalid="true"] {
+    outline: 0.125rem solid var(--color-error);
+    outline-offset: -0.125rem;
+  }
+  .issues {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--font-size-caption);
+    color: var(--color-error);
+  }
+  .issues ul {
+    margin: 0;
+    padding-inline-start: var(--space-5);
+  }
+  .issuesTitle {
+    margin: 0;
+    font-weight: var(--font-weight-strong);
+  }
+  .scriptActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  /* The shape of the workout in time: wide bars are long, tall bars are hard, dim bars are rest. */
+  .strip {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.125rem;
+    block-size: var(--space-16);
+  }
+  .workBar,
+  .restBar {
+    flex: var(--grow) 1 0;
+    min-inline-size: 0.125rem;
+    block-size: calc(var(--height) * 100%);
+    border-radius: var(--radius-xs);
+  }
+  .workBar {
+    background: var(--color-primary);
+  }
+  .restBar {
+    background: var(--color-surface-container-highest);
+  }
+}

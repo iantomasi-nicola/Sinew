@@ -1,6 +1,7 @@
 import type { RouteObject } from "react-router";
 import { foodsRoutes } from "./features/foods/routes";
 import { icuRoutes } from "./features/icu/routes";
+import { workoutRoutes } from "./features/workout/routes";
 import { trainingRoutes } from "./features/training/routes";
 import { AppShell } from "./shell/AppShell";
 
@@ -28,6 +29,7 @@ export const routes: RouteObject[] = [
       { path: "/import/*", lazy: () => import("./features/import/ImportRouter") },
       ...foodsRoutes,
       ...icuRoutes,
+      ...workoutRoutes,
       ...trainingRoutes,
       { path: "*", lazy: async () => ({ Component: (await import("./routes/NotFound")).NotFound }) },
     ],

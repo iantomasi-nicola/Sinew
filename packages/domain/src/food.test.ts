@@ -1,5 +1,6 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { amountInBasis, conversionFor, createFood, nutrientsOf, type Food, type FoodInput } from "./food";
+import { OFF_PHOTO_ATTRIBUTION, amountInBasis, conversionFor, createFood, isOffImageUrl, isPhotoPath, nutriScoreIsStale, nutrientsOf, type Food, type FoodInput, type FoodPhotoInput } from "./food";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
 import type { Result } from "./result";
 
@@ -115,5 +116,201 @@ describe("description", () => {
     expect(value(createFood({ ...base, description: "   " })).description).toBeNull();
     expect(createFood({ ...base, description: "x".repeat(501) })).toEqual({ ok: false, error: "invalid-description" });
     expect(value(createFood({ ...base, description: "x".repeat(500) })).description).toHaveLength(500);
+  });
+});
+
+describe("nutri-score", () => {
+  const base = { id: "f1", name: "Biscuits", basis: "g" as const, per100: { kcal: 450, protein: 6, carbs: 70, fat: 16, sugars: 25 }, source: "user" as const };
+  const fromOff = (over: Record<string, unknown> = {}) => ({ grade: "c" as const, source: "open-food-facts" as const, readFrom: { basis: "g" as const, per100: base.per100 }, ...over });
+
+  it("is absent by default: unknown is not a letter", () => {
+    expect(value(createFood(base)).nutriScore).toBeNull();
+    expect(value(createFood({ ...base, nutriScore: null })).nutriScore).toBeNull();
+  });
+
+  it.each(["a", "b", "c", "d", "e"] as const)("accepts the letter %s from Open Food Facts and keeps what it was read with", (grade) => {
+    const f = value(createFood({ ...base, nutriScore: fromOff({ grade }) }));
+    expect(f.nutriScore?.grade).toBe(grade);
+    expect(f.nutriScore?.source).toBe("open-food-facts");
+    expect(f.nutriScore?.readFrom.basis).toBe("g");
+    expect(f.nutriScore?.readFrom.per100.kcal).toBe(450);
+    expect(f.nutriScore?.readFrom.per100.salt).toBeNull();
+  });
+
+  it("a letter typed by the person refers to the values the food has now", () => {
+    const f = value(createFood({ ...base, nutriScore: { grade: "d", source: "user" } }));
+    expect(f.nutriScore).toMatchObject({ grade: "d", source: "user", readFrom: { basis: "g", per100: { kcal: 450, fat: 16 } } });
+  });
+
+  it.each([
+    ["an upper-case letter", { grade: "C" }],
+    ["a sixth letter", { grade: "f" }],
+    ["a word", { grade: "unknown" }],
+    ["an empty grade", { grade: "" }],
+    ["a number", { grade: 3 }],
+    ["an AI estimate as the source", { source: "ai-estimate" }],
+    ["a missing source", { source: undefined }],
+    ["an Open Food Facts letter without the values it was read with", { readFrom: undefined }],
+    ["a fingerprint with a negative value", { readFrom: { basis: "g", per100: { kcal: -1 } } }],
+    ["a fingerprint with a text value", { readFrom: { basis: "g", per100: { kcal: "450" } } }],
+    ["a fingerprint with a non-finite value", { readFrom: { basis: "g", per100: { kcal: Infinity } } }],
+    ["a fingerprint with a wrong basis", { readFrom: { basis: "kg", per100: {} } }],
+    ["a fingerprint that is not an object", { readFrom: "450" }],
+  ])("rejects %s", (_label, patch) => {
+    expect(createFood({ ...base, nutriScore: fromOff(patch) } as FoodInput)).toEqual({ ok: false, error: "invalid-nutri-score" });
+  });
+
+  it("is stale only when the values it was read with have changed", () => {
+    const f = value(createFood({ ...base, nutriScore: fromOff() }));
+    expect(nutriScoreIsStale(f)).toBe(false);
+    // an edit that carries the letter over unchanged but changes the sugars
+    const edited = value(createFood({ ...base, per100: { ...base.per100, sugars: 5 }, nutriScore: f.nutriScore }));
+    expect(edited.nutriScore).toEqual(f.nutriScore);
+    expect(nutriScoreIsStale(edited)).toBe(true);
+    // a value that was unknown and is now stated, and a value that is now unknown again
+    expect(nutriScoreIsStale(value(createFood({ ...base, per100: { ...base.per100, salt: 0 }, nutriScore: f.nutriScore })))).toBe(true);
+    expect(nutriScoreIsStale(value(createFood({ ...base, per100: { kcal: 450, protein: 6, carbs: 70, fat: 16 }, nutriScore: f.nutriScore })))).toBe(true);
+    // the same values in another order of keys are the same values
+    expect(nutriScoreIsStale(value(createFood({ ...base, per100: { sugars: 25, fat: 16, carbs: 70, protein: 6, kcal: 450 }, nutriScore: f.nutriScore })))).toBe(false);
+    // per 100 ml is not per 100 g
+    expect(nutriScoreIsStale(value(createFood({ ...base, basis: "ml", nutriScore: f.nutriScore })))).toBe(true);
+  });
+
+  it("null is not zero: a value that was unknown and is now 0 makes the letter stale", () => {
+    const withZero = value(createFood({ ...base, per100: { ...base.per100, fibre: 0 }, nutriScore: fromOff({ readFrom: { basis: "g", per100: { ...base.per100, fibre: null } } }) }));
+    expect(nutriScoreIsStale(withZero)).toBe(true);
+  });
+
+  it("a food without a letter is never stale; a letter typed by the person goes stale as well after an edit", () => {
+    expect(nutriScoreIsStale(value(createFood(base)))).toBe(false);
+    const typed = value(createFood({ ...base, nutriScore: { grade: "b", source: "user" } }));
+    const edited = value(createFood({ ...base, per100: { ...base.per100, fat: 3 }, nutriScore: typed.nutriScore }));
+    expect(nutriScoreIsStale(typed)).toBe(false);
+    expect(nutriScoreIsStale(edited)).toBe(true);
+  });
+
+  it("property: a letter carried over is stale exactly when some nutrient differs", () => {
+    const amount = fc.option(fc.integer({ min: 0, max: 20 }), { nil: null });
+    const triple = fc.tuple(amount, amount, amount);
+    fc.assert(fc.property(triple, triple, (a, b) => {
+      const per = (t: readonly [number | null, number | null, number | null]) => ({ kcal: t[0], protein: t[1], salt: t[2] });
+      const first = value(createFood({ ...base, per100: per(a), nutriScore: { grade: "a", source: "user" } }));
+      const second = value(createFood({ ...base, per100: per(b), nutriScore: first.nutriScore }));
+      expect(nutriScoreIsStale(second)).toBe(a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2]);
+    }), { numRuns: 200 });
+  });
+});
+
+describe("photo of the product", () => {
+  const base = { id: "f1", name: "Biscuits", basis: "g" as const, per100: { kcal: 450 }, source: "open-food-facts" as const };
+  const SMALL = "https://images.openfoodfacts.org/images/products/800/000/000/0019/front_it.4.200.jpg";
+  const BIG = "https://images.openfoodfacts.org/images/products/800/000/000/0019/front_it.4.400.jpg";
+  const own = { source: "own" as const, path: "9f1c2d3e-0000-4000-8000-000000000001/f1.webp", bytes: 20_480, updatedAt: 1_793_000_000_000 };
+
+  it("is absent by default", () => {
+    expect(value(createFood(base)).photo).toBeNull();
+  });
+
+  it("an Open Food Facts picture gets the attribution from the domain, not from the caller", () => {
+    const f = value(createFood({ ...base, photo: { source: "open-food-facts", url: SMALL, largeUrl: BIG } }));
+    expect(f.photo).toEqual({ source: "open-food-facts", url: SMALL, largeUrl: BIG, attribution: "Foto: Open Food Facts contributors, CC BY-SA" });
+    expect(f.photo).toMatchObject({ attribution: OFF_PHOTO_ATTRIBUTION });
+    expect(value(createFood({ ...base, photo: { source: "open-food-facts", url: SMALL } })).photo).toMatchObject({ largeUrl: null });
+    // the static host is Open Food Facts too, and the host is case-insensitive
+    expect(createFood({ ...base, photo: { source: "open-food-facts", url: "https://static.openfoodfacts.org/images/misc/x.png" } }).ok).toBe(true);
+    expect(createFood({ ...base, photo: { source: "open-food-facts", url: "https://Images.OpenFoodFacts.org/images/a.jpg" } }).ok).toBe(true);
+  });
+
+  it("a photo of a food carried over to an edit is accepted as it is", () => {
+    const f = value(createFood({ ...base, photo: { source: "open-food-facts", url: SMALL, largeUrl: BIG } }));
+    expect(value(createFood({ ...base, name: "Biscuits 2", photo: f.photo })).photo).toEqual(f.photo);
+    const g = value(createFood({ ...base, photo: own }));
+    expect(value(createFood({ ...base, photo: g.photo })).photo).toEqual(g.photo);
+  });
+
+  it.each([
+    ["http", "http://images.openfoodfacts.org/images/a.jpg"],
+    ["another host", "https://example.com/images/a.jpg"],
+    ["a look-alike host", "https://images.openfoodfacts.org.example.com/a.jpg"],
+    ["credentials that hide the real host", "https://images.openfoodfacts.org@example.com/a.jpg"],
+    ["a user-info trick", "https://images.openfoodfacts.org:pw@example.com/a.jpg"],
+    ["a port", "https://images.openfoodfacts.org:8443/a.jpg"],
+    ["a sub-domain", "https://evil.images.openfoodfacts.org/a.jpg"],
+    ["the world host (not a picture host)", "https://world.openfoodfacts.org/a.jpg"],
+    ["javascript:", "javascript:alert(1)"],
+    ["data:", "data:image/png;base64,AAAA"],
+    ["a protocol-relative address", "//images.openfoodfacts.org/a.jpg"],
+    ["a backslash", "https://images.openfoodfacts.org\\@example.com/a.jpg"],
+    ["a space", "https://images.openfoodfacts.org/a b.jpg"],
+    ["a line break", "https://images.openfoodfacts.org/a.jpg\n"],
+    ["a leading space", " https://images.openfoodfacts.org/a.jpg"],
+    ["an empty text", ""],
+    ["a too long address", `https://images.openfoodfacts.org/${"a".repeat(300)}.jpg`],
+  ])("rejects an Open Food Facts picture with %s", (_label, url) => {
+    expect(createFood({ ...base, photo: { source: "open-food-facts", url } })).toEqual({ ok: false, error: "invalid-photo" });
+    expect(createFood({ ...base, photo: { source: "open-food-facts", url: SMALL, largeUrl: url } })).toEqual({ ok: false, error: "invalid-photo" });
+  });
+
+  it("accepts the longest address", () => {
+    const url = `https://images.openfoodfacts.org/${"a".repeat(300 - "https://images.openfoodfacts.org/".length)}`;
+    expect(url).toHaveLength(300);
+    expect(createFood({ ...base, photo: { source: "open-food-facts", url } }).ok).toBe(true);
+  });
+
+  it("an own photo is a path, a size and a date", () => {
+    expect(value(createFood({ ...base, photo: own })).photo).toEqual(own);
+    expect(createFood({ ...base, photo: { ...own, bytes: 262_144 } }).ok).toBe(true);
+    expect(createFood({ ...base, photo: { ...own, bytes: 1, updatedAt: 0 } }).ok).toBe(true);
+  });
+
+  it.each([
+    ["a parent segment", { path: "u/../other/f1.webp" }],
+    ["a leading parent segment", { path: "../f1.webp" }],
+    ["a current-directory segment", { path: "u/./f1.webp" }],
+    ["a leading slash", { path: "/u/f1.webp" }],
+    ["a trailing slash", { path: "u/f1.webp/" }],
+    ["an empty segment", { path: "u//f1.webp" }],
+    ["a backslash", { path: "u\\f1.webp" }],
+    ["a scheme", { path: "https://example.com/f1.webp" }],
+    ["a space", { path: "u/f 1.webp" }],
+    ["an empty path", { path: "" }],
+    ["a path of 201 characters", { path: "a".repeat(201) }],
+    ["zero bytes", { bytes: 0 }],
+    ["negative bytes", { bytes: -5 }],
+    ["fractional bytes", { bytes: 100.5 }],
+    ["262145 bytes", { bytes: 262_145 }],
+    ["NaN bytes", { bytes: Number.NaN }],
+    ["a negative date", { updatedAt: -1 }],
+    ["a fractional date", { updatedAt: 1.5 }],
+    ["a date as text", { updatedAt: "2026-11-04" }],
+  ])("rejects an own photo with %s", (_label, patch) => {
+    expect(createFood({ ...base, photo: { ...own, ...patch } as FoodPhotoInput })).toEqual({ ok: false, error: "invalid-photo" });
+  });
+
+  it("accepts a path of 200 characters", () => {
+    expect(createFood({ ...base, photo: { ...own, path: "a".repeat(200) } }).ok).toBe(true);
+  });
+
+  it("rejects an unknown source and a value that is not an object", () => {
+    expect(createFood({ ...base, photo: { source: "camera", url: SMALL } as never })).toEqual({ ok: false, error: "invalid-photo" });
+    expect(createFood({ ...base, photo: "https://images.openfoodfacts.org/a.jpg" as never })).toEqual({ ok: false, error: "invalid-photo" });
+  });
+
+  it("property: only https on an Open Food Facts picture host is an address; any other web address is refused", () => {
+    fc.assert(fc.property(fc.webUrl({ validSchemes: ["http", "https", "ftp"] }), (url) => {
+      expect(isOffImageUrl(url)).toBe(false);
+    }), { numRuns: 200 });
+    fc.assert(fc.property(fc.constantFrom("images", "static"), fc.stringMatching(/^[a-z0-9/._-]{0,60}$/), (host, path) => {
+      expect(isOffImageUrl(`https://${host}.openfoodfacts.org/${path}`)).toBe(true);
+      expect(isOffImageUrl(`https://${host}.openfoodfacts.org.${path}x/`)).toBe(false);
+      expect(isOffImageUrl(`http://${host}.openfoodfacts.org/${path}`)).toBe(false);
+    }), { numRuns: 200 });
+  });
+
+  it("property: a path of safe segments is a path unless a segment is . or ..", () => {
+    const segment = fc.stringMatching(/^[A-Za-z0-9._-]{1,12}$/);
+    fc.assert(fc.property(fc.array(segment, { minLength: 1, maxLength: 6 }), (segments) => {
+      expect(isPhotoPath(segments.join("/"))).toBe(!segments.some((s) => s === "." || s === ".."));
+    }), { numRuns: 300 });
   });
 });

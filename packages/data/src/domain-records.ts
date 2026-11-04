@@ -7,10 +7,14 @@ import {
   AISLES,
   AISLE_SETTERS,
   FOOD_SOURCES,
+  NUTRI_SCORE_GRADES,
+  NUTRI_SCORE_SOURCES,
   isCurrency,
   isIsoDate,
   ok,
   type Food,
+  type FoodPhoto,
+  type FoodPhotoInput,
   type Money,
   type PlannedConsumption,
   type Quantity,
@@ -85,6 +89,20 @@ export const FoodDataSchema = z.object({
   description: z.string().nullish(),
   aisle: z.enum(AISLES).nullish(),
   aisleBy: z.enum(AISLE_SETTERS).nullish(),
+  nutriScore: z
+    .object({
+      grade: z.enum(NUTRI_SCORE_GRADES),
+      source: z.enum(NUTRI_SCORE_SOURCES),
+      readFrom: z.object({ basis: z.enum(["g", "ml"]), per100: z.record(z.string(), z.number().nullable()) }).nullish(),
+    })
+    .nullish(),
+  // `attribution` is accepted and ignored: the domain writes it (a stored one cannot change what the screen credits).
+  photo: z
+    .discriminatedUnion("source", [
+      z.object({ source: z.literal("open-food-facts"), url: z.string(), largeUrl: z.string().nullish(), attribution: z.string().optional() }),
+      z.object({ source: z.literal("own"), path: z.string(), bytes: z.number(), updatedAt: z.number() }),
+    ])
+    .nullish(),
 });
 
 export function foodToData(food: Food): Json {
@@ -101,7 +119,25 @@ export function foodToData(food: Food): Json {
     packSize: food.packSize === null ? null : quantityTo(food.packSize),
     ...(food.description === null ? {} : { description: food.description }),
     ...(food.aisle === null ? {} : { aisle: food.aisle, aisleBy: food.aisleBy }),
+    ...(food.nutriScore === null
+      ? {}
+      : { nutriScore: { grade: food.nutriScore.grade, source: food.nutriScore.source, readFrom: { basis: food.nutriScore.readFrom.basis, per100: { ...food.nutriScore.readFrom.per100 } } } }),
+    ...(food.photo === null ? {} : { photo: photoToData(food.photo) }),
   };
+}
+
+type PhotoData = NonNullable<z.infer<typeof FoodDataSchema>["photo"]>;
+
+function photoFromData(raw: PhotoData | null | undefined): FoodPhotoInput | null {
+  if (raw === null || raw === undefined) return null;
+  return raw.source === "own"
+    ? { source: "own", path: raw.path, bytes: raw.bytes, updatedAt: raw.updatedAt }
+    : { source: "open-food-facts", url: raw.url, largeUrl: raw.largeUrl ?? null };
+}
+
+function photoToData(photo: FoodPhoto): Json {
+  if (photo.source === "own") return { source: "own", path: photo.path, bytes: photo.bytes, updatedAt: photo.updatedAt };
+  return { source: "open-food-facts", url: photo.url, ...(photo.largeUrl === null ? {} : { largeUrl: photo.largeUrl }), attribution: photo.attribution };
 }
 
 export function foodFromData(data: unknown): Result<Food, string> {
@@ -134,6 +170,8 @@ export function foodFromData(data: unknown): Result<Food, string> {
     description: raw.description ?? null,
     aisle: raw.aisle ?? null,
     aisleBy: raw.aisleBy ?? null,
+    nutriScore: raw.nutriScore === null || raw.nutriScore === undefined ? null : { grade: raw.nutriScore.grade, source: raw.nutriScore.source, readFrom: raw.nutriScore.readFrom ?? null },
+    photo: photoFromData(raw.photo),
   });
   return made.ok ? made : fail("food", made.error);
 }

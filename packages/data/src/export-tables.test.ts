@@ -35,7 +35,7 @@ const RECIPE = uuid(10);
 
 const fixture = (): StoredRecord[] => [
   live("foods", 1, { id: FOOD_A, name: "Oats", basis: "g", per100: per100(372, 13.5), source: "user", packSize: { amount: 500, unit: "g" } }),
-  live("foods", 2, { id: FOOD_B, name: "banana", brand: "Farm", basis: "g", per100: per100(89, null), source: "user", pieceSize: { amount: 120, unit: "g" } }),
+  live("foods", 2, { id: FOOD_B, name: "banana", brand: "Farm", basis: "g", per100: per100(89, null), source: "user", pieceSize: { amount: 120, unit: "g" }, nutriScore: { grade: "b", source: "user" } }),
   live("recipes", 10, { id: RECIPE, name: "Porridge", servings: 2, ingredients: [{ foodId: FOOD_A, quantity: { amount: 80, unit: "g" } }, { foodId: FOOD_B, quantity: { amount: 1, unit: "piece" } }] }),
   live("plan_items", 20, { id: uuid(20), day: "2026-10-02", slot: "breakfast", ref: { kind: "recipe", recipeId: RECIPE, servings: 1 } }),
   live("plan_items", 21, { id: uuid(21), day: "2026-10-01", slot: "snack", ref: { kind: "food", foodId: FOOD_B, quantity: { amount: 1, unit: "piece" } } }),
@@ -98,6 +98,7 @@ describe("exportTables: examples by hand", () => {
     expect(foods.columns.find((c) => c.key === "kcal")?.unit).toBe("kcal");
     expect(foods.columns.find((c) => c.key === "protein")?.unit).toBe("g");
     expect(column(foods, "packAmount")).toEqual([null, N("500")]);
+    expect(column(foods, "nutriScore")).toEqual([T("b"), null]);
     expect(column(foods, "pieceUnit")).toEqual([T("g"), null]);
   });
 

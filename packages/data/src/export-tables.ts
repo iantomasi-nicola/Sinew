@@ -237,6 +237,8 @@ const SPECS: readonly CollectionSpec[] = [
           { key: "packUnit" },
           { key: "aisle" },
           { key: "description" },
+          // The letter only (a to e), empty when nobody stated one; the photo is a reference to a picture, not data to read in a table.
+          { key: "nutriScore" },
         ],
       },
     ],
@@ -261,6 +263,7 @@ const SPECS: readonly CollectionSpec[] = [
             packUnit: text(food.packSize?.unit),
             aisle: text(food.aisle),
             description: text(food.description),
+            nutriScore: text(food.nutriScore?.grade),
           },
         },
       ],

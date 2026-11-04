@@ -1,4 +1,4 @@
-import { createFood, type Food, type FoodError, type FoodInput } from "./food";
+import { NUTRI_SCORE_GRADES, createFood, isOffImageUrl, type Food, type FoodError, type FoodInput, type FoodPhotoInput, type NutriScoreGrade } from "./food";
 import type { NutrientKey } from "./nutrition";
 import { createQuantity, type Quantity } from "./quantity";
 import { err, ok, type Result } from "./result";
@@ -65,7 +65,20 @@ export type OffProduct = Readonly<{
   nutrients: OffNutrients;
   servingAmount: number | null;
   packAmount: number | null;
+  /**
+   * `nutriscore_grade` as Open Food Facts sent it, trimmed and lower-cased («a» to «e», «unknown», «not-applicable», or
+   * anything else it may invent). `null` or absent: the field was not there. The domain decides what is a letter.
+   */
+  nutriScoreGrade?: string | null | undefined;
+  /** The picture addresses as sent (not yet checked); `null` or absent: the product has no picture. */
+  images?: OffImages | null | undefined;
 }>;
+
+/** `image_front_small_url`, `image_front_url` and `image_url` of a product, each `null` when missing. */
+export type OffImages = Readonly<{ frontSmall: string | null; front: string | null; image: string | null }>;
+
+/** Something the product sent that was not used because it is not usable (a made-up Nutri-Score letter, a picture address that is not an Open Food Facts one). Absent is not ignored: nothing was sent. */
+export type OffIgnored = "nutri-score" | "photo";
 
 /** A value Sinew worked out instead of reading it; the screen says so. */
 export type OffDerived = "kcal-from-kj" | "salt-from-sodium";
@@ -76,6 +89,8 @@ export type OffImport = Readonly<{
   derived: readonly OffDerived[];
   /** Nutrients the product gave but that cannot be right (negative, not a number): left unknown. */
   discarded: readonly NutrientKey[];
+  /** Extras the product sent that were left out because they cannot be right; the letter and the picture are simply missing from `input`. */
+  ignored: readonly OffIgnored[];
   /** What one serving weighs, when OFF says. Food has no field for it yet: the screen may offer it as a portion. */
   servingSize: Quantity | null;
 }>;
@@ -99,6 +114,28 @@ function sizeOf(amount: number | null, basis: "g" | "ml"): Quantity | null {
   if (amount === null || !Number.isFinite(amount) || amount <= 0) return null;
   const made = createQuantity(amount, basis);
   return made.ok ? made.value : null;
+}
+
+const NO_LETTER = new Set(["", "unknown", "not-applicable"]);
+
+/** The letter of `nutriscore_grade`: «a» to «e» in any case; «unknown» and «not-applicable» are honest «no letter»; anything else is dropped and reported. */
+function gradeOf(raw: string | null | undefined): Readonly<{ grade: NutriScoreGrade | null; ignored: boolean }> {
+  if (raw === undefined || raw === null) return { grade: null, ignored: false };
+  const text = raw.trim().toLowerCase();
+  const grade = NUTRI_SCORE_GRADES.find((g) => g === text);
+  if (grade !== undefined) return { grade, ignored: false };
+  return { grade: null, ignored: !NO_LETTER.has(text) };
+}
+
+/** The small front picture is the one lists show; a larger one is kept next to it when there is one. Only Open Food Facts addresses count. */
+function photoOf(images: OffImages | null | undefined): Readonly<{ photo: FoodPhotoInput | null; ignored: boolean }> {
+  if (images === undefined || images === null) return { photo: null, ignored: false };
+  const given = [images.frontSmall, images.front, images.image].filter((u): u is string => u !== null && u !== "");
+  if (given.length === 0) return { photo: null, ignored: false };
+  const url = [images.frontSmall, images.front, images.image].find(isOffImageUrl);
+  if (url === undefined) return { photo: null, ignored: true };
+  const large = url === images.frontSmall ? [images.front, images.image].find((u) => u !== url && isOffImageUrl(u)) : undefined;
+  return { photo: { source: "open-food-facts", url, largeUrl: large ?? null }, ignored: false };
 }
 
 /**
@@ -152,6 +189,12 @@ export function offToFoodInput(product: OffProduct, id: string): Result<OffImpor
   // OFF is a crowd-sourced database: a food is "confirmed" only when the four mandatory values are there.
   const complete = per100.kcal !== null && per100.protein !== null && per100.carbs !== null && per100.fat !== null;
 
+  const letter = gradeOf(product.nutriScoreGrade);
+  const picture = photoOf(product.images);
+  const ignored: OffIgnored[] = [];
+  if (letter.ignored) ignored.push("nutri-score");
+  if (picture.ignored) ignored.push("photo");
+
   const input: FoodInput = {
     id,
     name,
@@ -162,8 +205,11 @@ export function offToFoodInput(product: OffProduct, id: string): Result<OffImpor
     source: "open-food-facts",
     confirmed: complete,
     packSize: sizeOf(product.packAmount, product.basis),
+    // The letter is tied to the values it was read with: if they are edited later, the screen can tell.
+    ...(letter.grade === null ? {} : { nutriScore: { grade: letter.grade, source: "open-food-facts" as const, readFrom: { basis: product.basis, per100 } } }),
+    ...(picture.photo === null ? {} : { photo: picture.photo }),
   };
-  return ok({ input, derived, discarded, servingSize: sizeOf(product.servingAmount, product.basis) });
+  return ok({ input, derived, discarded, ignored, servingSize: sizeOf(product.servingAmount, product.basis) });
 }
 
 export type ImportedFood = Readonly<{ food: Food } & Omit<OffImport, "input">>;
@@ -174,7 +220,7 @@ export function importOffProduct(product: OffProduct, id: string): Result<Import
   if (!mapped.ok) return mapped;
   const made = createFood(mapped.value.input);
   if (!made.ok) return err(made.error);
-  return ok({ food: made.value, derived: mapped.value.derived, discarded: mapped.value.discarded, servingSize: mapped.value.servingSize });
+  return ok({ food: made.value, derived: mapped.value.derived, discarded: mapped.value.discarded, ignored: mapped.value.ignored, servingSize: mapped.value.servingSize });
 }
 
 // ---------------------------------------------------------------- duplicates

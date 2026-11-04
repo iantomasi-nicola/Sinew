@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createFood, type Food, type FoodInput } from "./food";
-import { findDuplicates, importOffProduct, normalizeBarcode, normalizeName, offToFoodInput, type OffNutrients, type OffProduct } from "./offmap";
+import { findDuplicates, importOffProduct, normalizeBarcode, normalizeName, offToFoodInput, type OffImages, type OffNutrients, type OffProduct } from "./offmap";
 import type { Result } from "./result";
 
 function value<T, E>(r: Result<T, E>): T {
@@ -255,5 +255,111 @@ describe("findDuplicates", () => {
 
   it("a name made only of punctuation matches nothing by name", () => {
     expect(findDuplicates(make({ id: "n", name: "???", per100: { kcal: 1 } }), [make({ id: "a", name: "!!!", per100: { kcal: 2 } })])).toEqual([]);
+  });
+});
+
+describe("Nutri-Score from Open Food Facts", () => {
+  const letterOf = (grade: string | null | undefined) => value(offToFoodInput(product(grade === undefined ? {} : { nutriScoreGrade: grade }), "f1"));
+
+  it.each([["a", "a"], ["b", "b"], ["c", "c"], ["d", "d"], ["e", "e"], ["A", "a"], ["E", "e"], [" c ", "c"], ["D\n", "d"]] as const)("reads %j as the letter %s", (raw, grade) => {
+    const r = letterOf(raw);
+    expect(r.input.nutriScore).toMatchObject({ grade, source: "open-food-facts" });
+    expect(r.ignored).toEqual([]);
+  });
+
+  it("ties the letter to the values it was imported with", () => {
+    const r = letterOf("b");
+    expect(r.input.nutriScore).toEqual({ grade: "b", source: "open-food-facts", readFrom: { basis: "g", per100: r.input.per100 } });
+    const food = value(importOffProduct(product({ nutriScoreGrade: "b" }), "f1")).food;
+    expect(food.nutriScore?.readFrom.per100).toEqual(food.per100);
+    expect(value(importOffProduct(product({ basis: "ml", nutriScoreGrade: "b" }), "f1")).food.nutriScore?.readFrom.basis).toBe("ml");
+  });
+
+  it.each([[undefined], [null], [""], ["unknown"], ["UNKNOWN"], ["not-applicable"], ["Not-Applicable"]] as const)("%j means no letter and nothing to report", (raw) => {
+    const r = letterOf(raw);
+    expect(r.input.nutriScore).toBeUndefined();
+    expect(r.ignored).toEqual([]);
+  });
+
+  it.each([["f"], ["z"], ["ab"], ["1"], ["a-plus"], ["null"], ["undefined"], ["c x"]] as const)("a made-up value %j means no letter and is reported", (raw) => {
+    const r = letterOf(raw);
+    expect(r.input.nutriScore).toBeUndefined();
+    expect(r.ignored).toEqual(["nutri-score"]);
+  });
+
+  it("the imported food has the letter, and an unknown one has none (never «C»)", () => {
+    expect(value(importOffProduct(product({ nutriScoreGrade: "d" }), "f1")).food.nutriScore?.grade).toBe("d");
+    expect(value(importOffProduct(product({ nutriScoreGrade: "unknown" }), "f1")).food.nutriScore).toBeNull();
+    expect(value(importOffProduct(product(), "f1")).food.nutriScore).toBeNull();
+  });
+
+  it("property: any text gives either a letter a to e or nothing, and only a to e in any case are letters", () => {
+    fc.assert(fc.property(fc.string({ maxLength: 20 }), (raw) => {
+      const r = letterOf(raw);
+      const wanted = /^[a-e]$/.test(raw.trim().toLowerCase()) ? raw.trim().toLowerCase() : undefined;
+      expect(r.input.nutriScore?.grade).toBe(wanted);
+    }), { numRuns: 300 });
+  });
+});
+
+describe("photo from Open Food Facts", () => {
+  const BASE = "https://images.openfoodfacts.org/images/products/800/000/000/0019";
+  const small = `${BASE}/front_it.4.200.jpg`;
+  const front = `${BASE}/front_it.4.400.jpg`;
+  const any = `${BASE}/1.400.jpg`;
+  const imported = (images: OffImages | null | undefined) => value(offToFoodInput(product(images === undefined ? {} : { images }), "f1"));
+
+  it("prefers the small front picture and keeps the normal one next to it", () => {
+    const r = imported({ frontSmall: small, front, image: any });
+    expect(r.input.photo).toEqual({ source: "open-food-facts", url: small, largeUrl: front });
+    expect(r.ignored).toEqual([]);
+    const food = value(importOffProduct(product({ images: { frontSmall: small, front, image: any } }), "f1")).food;
+    expect(food.photo).toMatchObject({ source: "open-food-facts", url: small, largeUrl: front, attribution: expect.stringContaining("Open Food Facts") });
+  });
+
+  it("falls back to the normal front picture and then to the generic one, with no larger one", () => {
+    expect(imported({ frontSmall: null, front, image: any }).input.photo).toEqual({ source: "open-food-facts", url: front, largeUrl: null });
+    expect(imported({ frontSmall: null, front: null, image: any }).input.photo).toEqual({ source: "open-food-facts", url: any, largeUrl: null });
+    expect(imported({ frontSmall: small, front: null, image: null }).input.photo).toEqual({ source: "open-food-facts", url: small, largeUrl: null });
+  });
+
+  it("uses the generic picture as the larger one only when there is no front picture and it differs", () => {
+    expect(imported({ frontSmall: small, front: null, image: any }).input.photo).toEqual({ source: "open-food-facts", url: small, largeUrl: any });
+    expect(imported({ frontSmall: small, front: null, image: small }).input.photo).toEqual({ source: "open-food-facts", url: small, largeUrl: null });
+  });
+
+  it("skips an address that is not valid and takes the next one, reporting nothing when one is usable", () => {
+    const r = imported({ frontSmall: "http://images.openfoodfacts.org/a.jpg", front, image: null });
+    expect(r.input.photo).toEqual({ source: "open-food-facts", url: front, largeUrl: null });
+    expect(r.ignored).toEqual([]);
+    // a bad larger address is left out, the usable small one stays
+    expect(imported({ frontSmall: small, front: "javascript:alert(1)", image: null }).input.photo).toEqual({ source: "open-food-facts", url: small, largeUrl: null });
+  });
+
+  it.each([
+    ["http", "http://images.openfoodfacts.org/a.jpg"],
+    ["a foreign host", "https://example.com/a.jpg"],
+    ["javascript:", "javascript:alert(1)"],
+    ["data:", "data:image/png;base64,AAAA"],
+    ["a too long address", `https://images.openfoodfacts.org/${"a".repeat(400)}`],
+  ])("no valid address (%s): no photo, and the import says it left one out", (_label, bad) => {
+    const r = imported({ frontSmall: bad, front: bad, image: bad });
+    expect(r.input.photo).toBeUndefined();
+    expect(r.ignored).toEqual(["photo"]);
+    expect(value(importOffProduct(product({ images: { frontSmall: bad, front: null, image: null } }), "f1")).food.photo).toBeNull();
+  });
+
+  it.each([[undefined], [null], [{ frontSmall: null, front: null, image: null }], [{ frontSmall: "", front: "", image: "" }]] as const)("no picture sent (%j): no photo and nothing to report", (images) => {
+    const r = imported(images as OffImages | null | undefined);
+    expect(r.input.photo).toBeUndefined();
+    expect(r.ignored).toEqual([]);
+  });
+
+  it("a product with both extras bad reports both, and the food is still imported", () => {
+    const r = value(importOffProduct(product({ nutriScoreGrade: "zzz", images: { frontSmall: "ftp://x/a.jpg", front: null, image: null } }), "f1"));
+    expect(r.ignored).toEqual(["nutri-score", "photo"]);
+    expect(r.food.nutriScore).toBeNull();
+    expect(r.food.photo).toBeNull();
+    expect(r.food.name).toBe("Pasta test");
   });
 });
