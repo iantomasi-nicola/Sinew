@@ -435,6 +435,59 @@
     color: var(--color-on-surface);
   }
 
+  /* The week and, when opened, the library beside it (below it on a narrow screen). */
+  .weekLayout {
+    display: grid;
+    gap: var(--space-3);
+    align-items: start;
+  }
+  .library {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container-low);
+  }
+  .libTitle {
+    margin: 0;
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
+  }
+  .libList {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .libRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-3);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    cursor: grab;
+  }
+  .libName {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    font-size: var(--font-size-label);
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 52rem) {
+    .weekLayout[data-library] {
+      grid-template-columns: minmax(0, 1fr) 15rem;
+    }
+    .library {
+      position: sticky;
+      inset-block-start: var(--space-3);
+      max-block-size: calc(100dvh - var(--space-6));
+      overflow-y: auto;
+    }
+  }
+
   /* Below a desktop the history sits beside the view switch and the date line goes under both. */
   @media (max-width: 63.99rem) {
     .history {

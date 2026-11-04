@@ -7,6 +7,7 @@ import { fill } from "../pantry/format";
 import { unitsFor } from "../pantry/units";
 import type { Controls } from "./controls";
 import { removeItem, setRef, slotsOf } from "./mealplan";
+import { PackChips } from "./PackChips";
 import styles from "./MealPlan.module.css";
 import { CloseLink } from "./CloseLink";
 
@@ -18,6 +19,8 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
   const navigate = useNavigate();
   const item = data.plan.find((i) => i.id === place.item);
   const [quantity, setQuantity] = useState<Quantity | null>(null);
+  const [turn, setTurn] = useState(0);
+  const [chosen, setChosen] = useState<Quantity | null>(null);
   const [servings, setServings] = useState(item?.ref.kind === "recipe" ? String(item.ref.servings) : "1");
   const [slot, setSlot] = useState(item?.slot ?? "lunch");
   const [day, setDay] = useState(item?.day ?? place.date);
@@ -56,15 +59,27 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
       <h2 className={styles["formTitle"]}>{fill(t("item.title"), { name })}</h2>
       {ref.kind === "food" && food !== undefined && (
         <QuantityField
-          key={item.id}
+          key={`${item.id}:${turn}`}
           label={t("add.amount")}
           unitLabel={t("add.unit")}
           units={unitsFor(food)}
           unitName={(u) => fmt.unit(u)}
           messages={{ negative: t("q.negative"), notANumber: t("q.notANumber"), incompatible: t("q.incompatible") }}
           decimalSeparator={locale === "it" ? "," : "."}
-          defaultValue={ref.quantity}
+          defaultValue={chosen ?? ref.quantity}
           onChange={(value) => setQuantity(value)}
+        />
+      )}
+      {ref.kind === "food" && food !== undefined && (
+        <PackChips
+          food={food}
+          format={format}
+          current={quantity ?? ref.quantity}
+          onPick={(q) => {
+            setChosen(q);
+            setQuantity(q);
+            setTurn((n) => n + 1);
+          }}
         />
       )}
       {ref.kind === "recipe" && <Field label={t("add.servings")} inputMode="decimal" autoComplete="off" value={servings} onChange={(event) => setServings(event.target.value)} />}

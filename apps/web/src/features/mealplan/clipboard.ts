@@ -22,12 +22,12 @@ export function clipOf(items: readonly PlanItem[], from: MealPlace): Clip | null
   return refs.length === 0 ? null : { from, refs };
 }
 
-/** Adds the clip's entries to the meal `to`, with the ids given (one per entry). The pasted entries are new and never locked. */
-export function pasteClip(items: readonly PlanItem[], clip: Clip, to: MealPlace, ids: readonly string[]): Result<readonly PlanItem[], PlanError> {
-  if (ids.length < clip.refs.length) return err("missing-ids");
+/** Adds one new entry per reference to the meal `to`, with the ids given. Entries are new and never locked. Shared by paste and by the library. */
+export function addRefs(items: readonly PlanItem[], refs: readonly PlanRef[], to: MealPlace, ids: readonly string[]): Result<readonly PlanItem[], PlanError> {
+  if (ids.length < refs.length) return err("missing-ids");
   let next = items;
-  for (let i = 0; i < clip.refs.length; i += 1) {
-    const ref = clip.refs[i];
+  for (let i = 0; i < refs.length; i += 1) {
+    const ref = refs[i];
     const id = ids[i];
     if (ref === undefined || id === undefined) return err("missing-ids");
     const added = addItem(next, { id, day: to.day, slot: to.slot, ref });
@@ -36,3 +36,6 @@ export function pasteClip(items: readonly PlanItem[], clip: Clip, to: MealPlace,
   }
   return ok(next);
 }
+
+/** Pastes the clip's entries into the meal `to`. */
+export const pasteClip = (items: readonly PlanItem[], clip: Clip, to: MealPlace, ids: readonly string[]): Result<readonly PlanItem[], PlanError> => addRefs(items, clip.refs, to, ids);

@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
@@ -140,6 +140,51 @@ describe("Meal plan — day", () => {
 });
 
 describe("Meal plan — week and days", () => {
+  it("carries a recipe from the library onto a meal as its ingredients, and offers the same without dragging", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=week&library=1", test);
+    const monday = (await screen.findByLabelText("lun 2 nov")).closest("article") as HTMLElement;
+    const library = screen.getByRole("complementary", { name: "Libreria" });
+    // The way without dragging: the «+» of the row opens the add sheet with the recipe already chosen.
+    const plus = within(library).getByRole("link", { name: "Aggiungi Pasta al sugo di prova" });
+    expect(plus.getAttribute("href")).toMatch(/sheet=add&pick=recipe%3A/);
+    const row = within(library).getByText("Pasta al sugo di prova").closest("li") as HTMLElement;
+    const dinner = within(monday).getByRole("region", { name: "lun 2 nov, Cena" });
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      types: ["application/x-sinew-library"],
+      effectAllowed: "copy",
+      setData: (type: string, value: string) => data.set(type, value),
+      getData: (type: string) => data.get(type) ?? "",
+    };
+    fireEvent.dragStart(row, { dataTransfer });
+    fireEvent.dragOver(dinner, { dataTransfer });
+    fireEvent.drop(dinner, { dataTransfer });
+    await waitFor(async () => {
+      const rows = await test.runtime.data.store.list("plan_items");
+      const added = rows.filter((r) => (r.data as { day: string; slot: string }).slot === "dinner" && (r.data as { day: string }).day === MON);
+      // 160 g pasta + 200 g sauce make 2 servings: one serving is 80 g and 100 g.
+      expect(added.map((r) => (r.data as { ref: { foodId: string; quantity: { amount: number } } }).ref.quantity.amount).sort((a, b) => a - b)).toEqual([80, 100]);
+    });
+    await userEvent.click(screen.getByRole("button", { name: /^Annulla: aggiungi Pasta al sugo di prova/ }));
+    await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(5));
+  });
+
+  it("plans a whole or half pack of a food with one tap", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open(`/meals?view=day&sheet=add&slot=dinner&pick=food%3A${ID.pasta}`, test);
+    await userEvent.click(await screen.findByRole("button", { name: "½ confezione" }));
+    expect(screen.getByRole("button", { name: "½ confezione" }).getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi" }));
+    await waitFor(async () => {
+      const rows = await test.runtime.data.store.list("plan_items");
+      const added = rows.find((r) => (r.data as { slot: string }).slot === "dinner");
+      expect((added?.data as { ref: { quantity: { amount: number; unit: string } } }).ref.quantity).toMatchObject({ amount: 0.5, unit: "pack" });
+    });
+  });
+
   it("copies one meal and pastes it into another with the two icon buttons, as one undoable step", async () => {
     const test = await createTestRuntime();
     await seed(test);

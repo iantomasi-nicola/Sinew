@@ -16,6 +16,10 @@ export interface Place {
   readonly slot: string | null;
   /** The plan item an «item» sheet edits. */
   readonly item: string | null;
+  /** A food or recipe of the library chosen for an «add» sheet (`food:<id>` / `recipe:<id>`). */
+  readonly pick: string | null;
+  /** Whether the library is open beside the week. */
+  readonly library: boolean;
 }
 
 const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets"];
@@ -31,6 +35,8 @@ export function parsePlace(params: URLSearchParams, today: IsoDate, wide: boolea
     sheet: SHEETS.find((s) => s === sheet) ?? null,
     slot: params.get("slot"),
     item: params.get("item"),
+    pick: params.get("pick"),
+    library: params.get("library") === "1",
   };
 }
 
@@ -42,6 +48,8 @@ export function toSearch(place: Partial<Place> & Pick<Place, "view" | "date">, t
   if (place.sheet !== undefined && place.sheet !== null) params.set("sheet", place.sheet);
   if (place.slot !== undefined && place.slot !== null) params.set("slot", place.slot);
   if (place.item !== undefined && place.item !== null) params.set("item", place.item);
+  if (place.pick !== undefined && place.pick !== null) params.set("pick", place.pick);
+  if (place.library === true) params.set("library", "1");
   const text = params.toString();
   return text === "" ? "" : `?${text}`;
 }

@@ -146,7 +146,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
 
   const { data } = state;
   const targets = state.targets.status === "ok" ? state.targets.targets : {};
-  const href = (change: Partial<Place>): string => `/meals${toSearch({ view: place.view, date: place.date, ...change }, today, wide)}`;
+  const href = (change: Partial<Place>): string => `/meals${toSearch({ view: place.view, date: place.date, library: place.library, ...change }, today, wide)}`;
 
   const toggleEaten = async (line: Line): Promise<void> => {
     if (line.eaten) {
@@ -160,7 +160,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { format, data, targets, limitsSet, place, today, href, perform, clip, copyMeal, pasteMeal, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null }), say };
+  const controls: Controls = { format, data, targets, limitsSet, place, today, href, perform, clip, copyMeal, pasteMeal, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;
@@ -211,6 +211,11 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           </span>
           {place.view === "day" && <QuietLink icon="more" label={`${format.dayLabel(place.date)}: ${t("mp.dayActions")}`} to={href({ sheet: "day" })} />}
         </div>
+        {place.view === "week" && (
+          <Button variant="text" aria-pressed={place.library} onClick={() => void navigate(href({ library: !place.library }), { replace: true })}>
+            {t("lib.toggle")}
+          </Button>
+        )}
         <div className={styles["history"]}>
           <Button variant="text" disabled={undoStep(history) === null} onClick={() => void undo()} aria-label={undoText} title={undoText}>
             {t("mp.undo")}

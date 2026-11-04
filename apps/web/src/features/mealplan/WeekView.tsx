@@ -5,6 +5,9 @@ import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { MealClip } from "./MealClip";
+import { Library } from "./Library";
+import { LIBRARY_TYPE, parsePick, refsOfPick } from "./library";
+import { addRefs } from "./clipboard";
 import { Deltas } from "./Deltas";
 import { buildWeek, type DayModel, type SlotModel } from "./mealplan";
 import styles from "./MealPlan.module.css";
@@ -57,6 +60,18 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
     event.preventDefault();
     setOver(null);
     setDragging(null);
+    const carried = parsePick(event.dataTransfer.getData(LIBRARY_TYPE));
+    if (carried !== null) {
+      const refs = refsOfPick(carried, data);
+      const name = carried.kind === "food" ? data.foods.get(carried.id)?.name : data.recipes.get(carried.id)?.name;
+      if (!refs.ok || name === undefined) {
+        controls.say(fill(t("mp.failed"), { reason: refs.ok ? "unknown" : refs.error }), true);
+        return;
+      }
+      const ids = refs.value.map(() => controls.newId());
+      void controls.perform({ kind: "add", name }, (items) => addRefs(items, refs.value, { day, slot }, ids), fill(t("add.done"), { name }));
+      return;
+    }
     const id = event.dataTransfer.getData(ITEM_TYPE);
     const line = id === "" ? undefined : week.flatMap((d) => d.slots.flatMap((s) => s.lines)).find((l) => l.item.id === id);
     if (line === undefined || (line.item.day === day && line.item.slot === slot)) return;
@@ -66,6 +81,7 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
   const accepts = (event: DragEvent, type: string): boolean => event.dataTransfer.types.includes(type);
 
   return (
+    <div className={styles["weekLayout"]} data-library={place.library || undefined}>
     <div className={styles["week"]}>
       {week.map((day) => {
         const isToday = day.day === controls.today;
@@ -151,6 +167,8 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
       })}
       <p className={styles["note"]}>{t("mp.dragHint")}</p>
     </div>
+    {place.library && <Library controls={controls} onDragging={(active) => setDragging(active ? "item" : null)} />}
+    </div>
   );
 }
 
@@ -176,14 +194,14 @@ function Cell({ controls, day, slot, over, onOver, onDropCell, onDragging, accep
       data-drop={over || undefined}
       aria-label={`${format.dayLabel(day.day)}, ${format.slot(slot.slot)}`}
       onDragOver={(event) => {
-        if (accepts(event, ITEM_TYPE)) {
+        if (accepts(event, ITEM_TYPE) || accepts(event, LIBRARY_TYPE)) {
           event.preventDefault();
           event.stopPropagation();
           onOver(key);
         }
       }}
       onDrop={(event) => {
-        if (accepts(event, ITEM_TYPE)) {
+        if (accepts(event, ITEM_TYPE) || accepts(event, LIBRARY_TYPE)) {
           event.stopPropagation();
           onDropCell(event, day.day, slot.slot);
         }
