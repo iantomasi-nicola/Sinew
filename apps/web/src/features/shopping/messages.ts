@@ -83,6 +83,9 @@ const it = {
   "shop.actual.unit-needs-size": "Questa unità non si può convertire: manca la dimensione del pezzo o della confezione.",
   "shop.actual.invalid-price": "Scrivi un prezzo in euro come 12,40.",
   "shop.boughtPartial": "Comprato: {name}, ma non tutto. Ne manca ancora in lista.",
+  "shop.share": "Condividi la lista",
+  "shop.copied": "Lista copiata: incollala dove vuoi.",
+  "shop.shareFailed": "Non sono riuscito a condividere la lista.",
 } as const;
 
 const en: Record<keyof typeof it, string> = {
@@ -167,6 +170,9 @@ const en: Record<keyof typeof it, string> = {
   "shop.actual.unit-needs-size": "This unit cannot be converted: the piece or pack size is missing.",
   "shop.actual.invalid-price": "Write a price in euro like 12.40.",
   "shop.boughtPartial": "Bought: {name}, but not all of it. Some is still on the list.",
+  "shop.share": "Share the list",
+  "shop.copied": "List copied: paste it wherever you like.",
+  "shop.shareFailed": "I could not share the list.",
 };
 
 export const SHOPPING_MESSAGES: Catalog<keyof typeof it> = { it, en };

@@ -16,6 +16,7 @@ import { useKitchen } from "../pantry/useKitchen";
 import { buyExtra, buyRow, removeWishes, saveExtra } from "./actions";
 import { ActualPurchaseForm } from "./ActualPurchaseForm";
 import { proposedPurchase, type ActualPurchase } from "./purchase";
+import { listAsText, shareText } from "./share";
 import { AddToList } from "./AddToList";
 import { SHOPPING_MESSAGES } from "./messages";
 import { PriceEditor } from "./PriceEditor";
@@ -92,6 +93,26 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
   }
   const order: (Aisle | null)[] = [...AISLES, null];
 
+  const share = async (): Promise<void> => {
+    const groupsOfText = order.flatMap((aisle) => {
+      const entries = groups.get(aisle);
+      if (entries === undefined) return [];
+      const lines = [...entries]
+        .sort((a, b) => a.food.name.localeCompare(b.food.name))
+        .map(({ row, food }) => {
+          const packs = row.purchase.packs;
+          const amount = packs === null ? format.quantity(row.purchase.quantity) : `${format.number(packs)} ${format.unit("pack", packs)} (${format.quantity(row.purchase.quantity)})`;
+          return `${food.name}: ${amount}`;
+        });
+      return [{ heading: format.aisle(aisle), lines }];
+    });
+    const extras = [...kitchen.extras].sort((a, b) => a.name.localeCompare(b.name)).map((extra) => extra.name);
+    const text = listAsText(t("shop.title"), [...groupsOfText, { heading: t("shop.extras"), lines: extras }]);
+    const result = await shareText(t("shop.title"), text);
+    if (result === "copied") say(t("shop.copied"));
+    else if (result === "failed") say(t("shop.shareFailed"), true);
+  };
+
   const boughtToday = boughtTodayOf(data.movements, kitchen);
   const total = kitchen.grandTotal;
 
@@ -118,6 +139,11 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
               ),
             })}
       />
+      {kitchen.list.rows.length + kitchen.extras.length > 0 && (
+        <Button variant="tonal" onClick={() => void share()}>
+          {t("shop.share")}
+        </Button>
+      )}
     </Card>
   );
 

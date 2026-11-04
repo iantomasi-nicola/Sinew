@@ -170,6 +170,22 @@ describe("Shopping list", () => {
     expect((await ledger(test)).filter((m) => m.data["kind"] === "purchase")).toHaveLength(0);
   });
 
+  it("shares the list as text, by aisle, and says when it was copied", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/shopping", test);
+    await waitFor(() => rowOf("Pasta di prova"));
+    await userEvent.click(screen.getByRole("button", { name: "Condividi la lista" }));
+    expect(await screen.findByText("Lista copiata: incollala dove vuoi.")).toBeTruthy();
+    const text = String(writeText.mock.calls[0]?.[0]).replace(/[^\S\n]/g, " ");
+    expect(text).toMatch(/^Lista della spesa\n\n/);
+    expect(text).toContain("- Pasta di prova: 1 confezione (500 g)");
+    expect(text).toContain("- Uova di prova: 1 confezione (360 g)");
+    expect(text).not.toContain("Latte di prova");
+  });
+
   it("keeps the purchases of today in a section that undoes them even after a reload", async () => {
     const test = await createTestRuntime();
     await seed(test);
