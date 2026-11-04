@@ -6,11 +6,14 @@ import {
   err,
   logDayTotals,
   ok,
+  planItemCost,
   planItemNutrients,
   targetDeltas,
   type Food,
   type IsoDate,
   type MealLogEntry,
+  type Money,
+  type Price,
   type NutrientKey,
   type NutrientTotal,
   type PlanError,
@@ -46,6 +49,18 @@ export interface Data {
   readonly recipes: ReadonlyMap<string, Recipe>;
   readonly plan: readonly PlanItem[];
   readonly log: readonly MealLogEntry[];
+  /** The current price of each food that has one. A food without a price is NOT free: its cost is unknown. */
+  readonly prices: ReadonlyMap<string, Price>;
+}
+
+/**
+ * What a meal, a day or an entry costs by the recorded prices. `partial`: some of it has no price, so the amount is a lower bound;
+ * `estimated`: some price was not confirmed. `null` (not zero) when nothing has a price.
+ */
+export interface CostFigure {
+  readonly money: Money;
+  readonly partial: boolean;
+  readonly estimated: boolean;
 }
 
 /** One amount of a nutrient: `partial` when some of what is planned has no datum, so the number is a lower bound. */
@@ -73,6 +88,8 @@ export interface Line {
   readonly carbs: number | null;
   readonly fat: number | null;
   readonly eaten: boolean;
+  /** What it costs by the recorded prices; `null` when none of it has a price. */
+  readonly cost: CostFigure | null;
   /** Why this line is not in the totals; `null` when it is. */
   readonly problem: PlanError | null;
 }
@@ -81,6 +98,7 @@ export interface SlotModel {
   readonly slot: string;
   readonly lines: readonly Line[];
   readonly totals: Figures;
+  readonly cost: CostFigure | null;
 }
 
 export interface DayModel {
@@ -88,6 +106,8 @@ export interface DayModel {
   readonly slots: readonly SlotModel[];
   readonly items: number;
   readonly planned: Figures;
+  /** The cost of the plan for the day, by the recorded prices. */
+  readonly cost: CostFigure | null;
   /** What was eaten; `null` when nothing was logged that day (not a day of zero). */
   readonly consumed: Figures | null;
   /** How far the PLAN is from the limits; empty when nothing is planned or there are no limits. */
@@ -99,10 +119,20 @@ export interface DayModel {
 function lineOf(item: PlanItem, data: Data, eaten: ReadonlySet<string>): Line {
   const ref = item.ref;
   const name = ref.kind === "food" ? (data.foods.get(ref.foodId)?.name ?? "") : (data.recipes.get(ref.recipeId)?.name ?? "");
+  const priced = planItemCost(item, data.foods, data.recipes, data.prices);
+  const cost: CostFigure | null = priced.ok && priced.value.cost !== null ? { money: priced.value.cost.money, partial: priced.value.missingPrice.length > 0, estimated: priced.value.cost.estimated } : null;
   const nutrients = planItemNutrients(item, data.foods, data.recipes);
-  if (!nutrients.ok) return { item, name, ref, kcal: null, protein: null, carbs: null, fat: null, eaten: eaten.has(item.id), problem: nutrients.error };
+  if (!nutrients.ok) return { item, name, ref, kcal: null, protein: null, carbs: null, fat: null, eaten: eaten.has(item.id), cost, problem: nutrients.error };
   const n = nutrients.value;
-  return { item, name, ref, kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, eaten: eaten.has(item.id), problem: null };
+  return { item, name, ref, kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, eaten: eaten.has(item.id), cost, problem: null };
+}
+
+/** The cost of some entries of one day; `null` when there are none or none has a price (or the prices mix currencies: no total is made up). */
+function costOf(items: readonly PlanItem[], day: IsoDate, data: Data): CostFigure | null {
+  if (items.length === 0) return null;
+  const totals = dayTotals(items, day, data.foods, data.recipes, data.prices);
+  if (!totals.ok || totals.value.cost === null) return null;
+  return { money: totals.value.cost.money, partial: totals.value.partialCost, estimated: totals.value.cost.estimated };
 }
 
 function figuresOf(items: readonly PlanItem[], day: IsoDate, data: Data): Figures {
@@ -129,6 +159,7 @@ export function buildDay(day: IsoDate, data: Data, targets: NutrientTargets, ext
     slot,
     lines: lines.filter((l) => l.item.slot === slot),
     totals: figuresOf(usable.filter((i) => i.slot === slot), day, data),
+    cost: costOf(usable.filter((i) => i.slot === slot), day, data),
   }));
   const planned = figuresOf(usable, day, data);
   const logged = data.log.filter((e) => e.day === day);
@@ -145,7 +176,7 @@ export function buildDay(day: IsoDate, data: Data, targets: NutrientTargets, ext
     const totals = dayTotals(usable, day, data.foods, data.recipes);
     if (totals.ok) deltas = targetDeltas(totals.value.nutrients, targets, TARGET_OPTIONS) as Partial<Record<TargetKey, TargetDelta>>;
   }
-  return { day, slots, items: ofDay.length, planned, consumed, deltas, problems: lines.filter((l) => l.problem !== null) };
+  return { day, slots, items: ofDay.length, planned, cost: costOf(usable, day, data), consumed, deltas, problems: lines.filter((l) => l.problem !== null) };
 }
 
 export function buildWeek(start: IsoDate, data: Data, targets: NutrientTargets): readonly DayModel[] {
@@ -188,6 +219,9 @@ export type Action =
   | { readonly kind: "swap-days"; readonly a: IsoDate; readonly b: IsoDate }
   | { readonly kind: "swap-meals"; readonly a: { readonly day: IsoDate; readonly slot: string }; readonly b: { readonly day: IsoDate; readonly slot: string } }
   | { readonly kind: "copy-day"; readonly from: IsoDate; readonly to: IsoDate }
+  | { readonly kind: "fill"; readonly count: number }
+  | { readonly kind: "lock"; readonly name: string; readonly locked: boolean }
+  | { readonly kind: "paste"; readonly to: { readonly day: IsoDate; readonly slot: string } }
   | { readonly kind: "add"; readonly name: string }
   | { readonly kind: "remove"; readonly name: string }
   | { readonly kind: "quantity"; readonly name: string }
@@ -197,6 +231,25 @@ export function addItem(items: readonly PlanItem[], input: { readonly id: string
   if (items.some((i) => i.id === input.id)) return err("duplicate-id");
   const made = createPlanItem(input);
   return made.ok ? ok([...items, made.value]) : made;
+}
+
+/** Adds ready-made items (a proposal that was accepted), checking each one like any other addition. */
+export function addItems(items: readonly PlanItem[], added: readonly PlanItem[]): Result<readonly PlanItem[], PlanError> {
+  let next = items;
+  for (const item of added) {
+    const result = addItem(next, { id: item.id, day: item.day, slot: item.slot, ref: item.ref });
+    if (!result.ok) return result;
+    next = result.value;
+  }
+  return ok(next);
+}
+
+/** Locks or unlocks one entry. A locked entry cannot be moved, swapped, removed or cleared; unlocking leaves no trace of the flag. */
+export function setLocked(items: readonly PlanItem[], id: string, locked: boolean): Result<readonly PlanItem[], PlanError> {
+  const target = items.find((i) => i.id === id);
+  if (target === undefined) return err("unknown-item");
+  const next: PlanItem = locked ? Object.freeze({ ...target, locked: true }) : Object.freeze({ id: target.id, day: target.day, slot: target.slot, ref: target.ref });
+  return ok(items.map((i) => (i === target ? next : i)));
 }
 
 export function removeItem(items: readonly PlanItem[], id: string): Result<readonly PlanItem[], PlanError> {

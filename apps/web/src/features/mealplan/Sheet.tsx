@@ -1,6 +1,7 @@
 import { Card } from "@sinew/ui";
 import { AddSheet } from "./AddSheet";
 import type { Controls } from "./controls";
+import { FillSheet } from "./FillSheet";
 import { DaySheet } from "./DaySheet";
 import { ItemSheet } from "./ItemSheet";
 import styles from "./MealPlan.module.css";
@@ -16,6 +17,7 @@ export function Sheet({ controls, targetsRead }: { readonly controls: Controls; 
       {place.sheet === "add" && <AddSheet controls={controls} />}
       {place.sheet === "item" && <ItemSheet controls={controls} />}
       {place.sheet === "day" && <DaySheet controls={controls} />}
+      {place.sheet === "fill" && <FillSheet controls={controls} />}
       {place.sheet === "targets" && <TargetsSheet controls={controls} read={targetsRead} />}
     </Card>
   );

@@ -10,6 +10,7 @@ import { fill } from "../pantry/format";
 import { Problems } from "../pantry/Problems";
 import type { Problem } from "../pantry/kitchen";
 import { useToday } from "../pantry/useKitchen";
+import { clipOf, pasteClip, type Clip, type MealPlace } from "./clipboard";
 import { commit, markEaten, unmarkEaten } from "./actions";
 import type { Controls } from "./controls";
 import { DayView } from "./DayView";
@@ -56,6 +57,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const state = useMealPlan(runtime);
   const place = useMemo(() => parsePlace(params, today, wide), [params, today, wide]);
   const [history, setHistory] = useState<PlanHistory | null>(null);
+  const [clip, setClip] = useState<Clip | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   // The latest plan, readable inside handlers without making them change on every write.
   const live = useRef<readonly PlanItem[]>([]);
@@ -90,6 +92,31 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     [history, say, t, write],
   );
 
+  const copyMeal = useCallback(
+    (place: MealPlace): void => {
+      const copied = clipOf(live.current, place);
+      if (copied === null) {
+        say(fill(t("clip.nothing"), { meal: format.meal(place, true) }));
+        return;
+      }
+      setClip(copied);
+      say(fill(t("clip.copied"), { meal: format.meal(place, true) }));
+    },
+    [format, say, t],
+  );
+
+  const pasteMeal = useCallback(
+    async (place: MealPlace): Promise<void> => {
+      if (clip === null) {
+        say(t("clip.none"));
+        return;
+      }
+      const ids = clip.refs.map(() => ctx.newId());
+      await perform({ kind: "paste", to: place }, (items) => pasteClip(items, clip, place, ids), fill(t("clip.pasted"), { meal: format.meal(place, true) }));
+    },
+    [clip, ctx, format, perform, say, t],
+  );
+
   const undo = useCallback(async (): Promise<void> => {
     const step = undoStep(history);
     if (step !== null) await write(step, "", false);
@@ -119,7 +146,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
 
   const { data } = state;
   const targets = state.targets.status === "ok" ? state.targets.targets : {};
-  const href = (change: Partial<Place>): string => `/meals${toSearch({ view: place.view, date: place.date, ...change }, today, wide)}`;
+  const href = (change: Partial<Place>): string => `/meals${toSearch({ view: place.view, date: place.date, library: place.library, ...change }, today, wide)}`;
 
   const toggleEaten = async (line: Line): Promise<void> => {
     if (line.eaten) {
@@ -133,7 +160,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { format, data, targets, limitsSet, place, today, href, perform, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null }), say };
+  const controls: Controls = { format, data, targets, limitsSet, place, today, href, perform, clip, copyMeal, pasteMeal, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;
@@ -184,6 +211,14 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           </span>
           {place.view === "day" && <QuietLink icon="more" label={`${format.dayLabel(place.date)}: ${t("mp.dayActions")}`} to={href({ sheet: "day" })} />}
         </div>
+        <Link className={buttonClassName("text")} to={href({ sheet: "fill", slot: null, item: null, pick: null })}>
+          {t("fill.open")}
+        </Link>
+        {place.view === "week" && (
+          <Button variant="text" aria-pressed={place.library} onClick={() => void navigate(href({ library: !place.library }), { replace: true })}>
+            {t("lib.toggle")}
+          </Button>
+        )}
         <div className={styles["history"]}>
           <Button variant="text" disabled={undoStep(history) === null} onClick={() => void undo()} aria-label={undoText} title={undoText}>
             {t("mp.undo")}

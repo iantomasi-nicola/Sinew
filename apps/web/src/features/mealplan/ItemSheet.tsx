@@ -1,12 +1,13 @@
 import { moveItem, type Quantity } from "@sinew/domain";
-import { ActionBar, Button, Disclosure, Field, QuantityField } from "@sinew/ui";
+import { ActionBar, Button, Chip, Disclosure, Field, QuantityField } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
 import { unitsFor } from "../pantry/units";
 import type { Controls } from "./controls";
-import { removeItem, setRef, slotsOf } from "./mealplan";
+import { removeItem, setLocked, setRef, slotsOf } from "./mealplan";
+import { PackChips } from "./PackChips";
 import styles from "./MealPlan.module.css";
 import { CloseLink } from "./CloseLink";
 
@@ -18,6 +19,8 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
   const navigate = useNavigate();
   const item = data.plan.find((i) => i.id === place.item);
   const [quantity, setQuantity] = useState<Quantity | null>(null);
+  const [turn, setTurn] = useState(0);
+  const [chosen, setChosen] = useState<Quantity | null>(null);
   const [servings, setServings] = useState(item?.ref.kind === "recipe" ? String(item.ref.servings) : "1");
   const [slot, setSlot] = useState(item?.slot ?? "lunch");
   const [day, setDay] = useState(item?.day ?? place.date);
@@ -46,6 +49,10 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
     if (done) void navigate(controls.closeHref);
   };
 
+  const toggleLock = async (next: boolean): Promise<void> => {
+    await controls.perform({ kind: "lock", name, locked: next }, (items) => setLocked(items, item.id, next), fill(t(next ? "item.lockedDone" : "item.unlockedDone"), { name }));
+  };
+
   const remove = async (): Promise<void> => {
     const done = await controls.perform({ kind: "remove", name }, (items) => removeItem(items, item.id), fill(t("item.removed"), { name }));
     if (done) void navigate(controls.closeHref);
@@ -56,18 +63,35 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
       <h2 className={styles["formTitle"]}>{fill(t("item.title"), { name })}</h2>
       {ref.kind === "food" && food !== undefined && (
         <QuantityField
-          key={item.id}
+          key={`${item.id}:${turn}`}
           label={t("add.amount")}
           unitLabel={t("add.unit")}
           units={unitsFor(food)}
           unitName={(u) => fmt.unit(u)}
           messages={{ negative: t("q.negative"), notANumber: t("q.notANumber"), incompatible: t("q.incompatible") }}
           decimalSeparator={locale === "it" ? "," : "."}
-          defaultValue={ref.quantity}
+          defaultValue={chosen ?? ref.quantity}
           onChange={(value) => setQuantity(value)}
         />
       )}
+      {ref.kind === "food" && food !== undefined && (
+        <PackChips
+          food={food}
+          format={format}
+          current={quantity ?? ref.quantity}
+          onPick={(q) => {
+            setChosen(q);
+            setQuantity(q);
+            setTurn((n) => n + 1);
+          }}
+        />
+      )}
       {ref.kind === "recipe" && <Field label={t("add.servings")} inputMode="decimal" autoComplete="off" value={servings} onChange={(event) => setServings(event.target.value)} />}
+      <div className={styles["choices"]}>
+        <Chip selected={locked} onToggle={(next) => void toggleLock(next)}>
+          {t("item.lock")}
+        </Chip>
+      </div>
       {locked && <p className={styles["muted"]}>{t("item.locked")}</p>}
       <Disclosure title={t("item.move")}>
         <div className={styles["form"]}>

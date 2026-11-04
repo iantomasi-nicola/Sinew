@@ -1,4 +1,4 @@
-import { buildFoodIndex, searchFoods, searchRecipes, type Food, type Quantity, type Recipe } from "@sinew/domain";
+import { buildFoodIndex, isIsoDate, searchFoods, searchRecipes, type Food, type IsoDate, type Quantity, type Recipe } from "@sinew/domain";
 import { ActionBar, Button, Chip, Field, QuantityField } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -6,7 +6,10 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
 import { unitsFor } from "../pantry/units";
 import type { Controls } from "./controls";
+import { addRefs } from "./clipboard";
+import { parsePick, refsOfPick } from "./library";
 import { addItem, habitsOf, slotsOf, suggestedQuantity } from "./mealplan";
+import { PackChips } from "./PackChips";
 import styles from "./MealPlan.module.css";
 import { CloseLink } from "./CloseLink";
 
@@ -21,8 +24,18 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
   const { locale } = useLocale();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<Picked | null>(null);
-  const [quantity, setQuantity] = useState<Quantity | null>(null);
+  const [picked, setPicked] = useState<Picked | null>(() => {
+    const chosen = parsePick(place.pick);
+    if (chosen === null) return null;
+    const food = chosen.kind === "food" ? data.foods.get(chosen.id) : undefined;
+    const recipe = chosen.kind === "recipe" ? data.recipes.get(chosen.id) : undefined;
+    return food !== undefined ? { kind: "food", food } : recipe !== undefined ? { kind: "recipe", recipe } : null;
+  });
+  const [quantity, setQuantity] = useState<Quantity | null>(() => (picked?.kind === "food" ? suggestedQuantity(picked.food, data.plan) : null));
+  // A quantity set from outside the field (a whole or half pack): the field is read again from it.
+  const [start, setStart] = useState<{ readonly quantity: Quantity; readonly turn: number } | null>(null);
+  const [asIngredients, setAsIngredients] = useState(false);
+  const [day, setDay] = useState<IsoDate>(place.date);
   const [servings, setServings] = useState("1");
   const [slot, setSlot] = useState(place.slot ?? "lunch");
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +50,21 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
   const add = async (): Promise<void> => {
     let ref;
     let name;
+    if (picked?.kind === "recipe" && asIngredients) {
+      const refs = refsOfPick({ kind: "recipe", id: picked.recipe.id }, data);
+      if (!refs.ok) {
+        setError(t("add.need"));
+        return;
+      }
+      const label = picked.recipe.name;
+      const ids = refs.value.map(() => controls.newId());
+      setSaving(true);
+      const done = await controls.perform({ kind: "add", name: label }, (items) => addRefs(items, refs.value, { day, slot }, ids), fill(t("add.done"), { name: label }));
+      setSaving(false);
+      if (done) void navigate(controls.closeHref);
+      else setError(t("add.need"));
+      return;
+    }
     if (picked?.kind === "food" && quantity !== null) {
       ref = { kind: "food", foodId: picked.food.id, quantity } as const;
       name = picked.food.name;
@@ -52,7 +80,7 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
     const made = ref;
     const label = name;
     setSaving(true);
-    const done = await controls.perform({ kind: "add", name: label }, (items) => addItem(items, { id: controls.newId(), day: place.date, slot, ref: made }), fill(t("add.done"), { name: label }));
+    const done = await controls.perform({ kind: "add", name: label }, (items) => addItem(items, { id: controls.newId(), day, slot, ref: made }), fill(t("add.done"), { name: label }));
     setSaving(false);
     if (done) void navigate(controls.closeHref);
     else setError(t("add.need"));
@@ -61,7 +89,7 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
   return (
     <div className={styles["form"]} role="group" aria-label={t("add.title")}>
       <h2 className={styles["formTitle"]}>
-        {t("add.title")} · {format.dayLabel(place.date)}
+        {t("add.title")} · {format.dayLabel(day)}
       </h2>
       <Field
         label={t("add.search")}
@@ -99,18 +127,37 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
       )}
       {picked?.kind === "food" && (
         <QuantityField
-          key={picked.food.id}
+          key={`${picked.food.id}:${start?.turn ?? 0}`}
           label={t("add.amount")}
           unitLabel={t("add.unit")}
           units={unitsFor(picked.food)}
           unitName={(u) => fmt.unit(u)}
           messages={{ negative: t("q.negative"), notANumber: t("q.notANumber"), incompatible: t("q.incompatible") }}
           decimalSeparator={locale === "it" ? "," : "."}
-          defaultValue={suggestedQuantity(picked.food, data.plan)}
+          defaultValue={start?.quantity ?? quantity ?? suggestedQuantity(picked.food, data.plan)}
           onChange={(value) => setQuantity(value)}
         />
       )}
-      {picked?.kind === "recipe" && <Field label={t("add.servings")} inputMode="decimal" autoComplete="off" value={servings} onChange={(event) => setServings(event.target.value)} />}
+      {picked?.kind === "food" && (
+        <PackChips
+          food={picked.food}
+          format={format}
+          current={quantity}
+          onPick={(chosen) => {
+            setQuantity(chosen);
+            setStart((current) => ({ quantity: chosen, turn: (current?.turn ?? 0) + 1 }));
+          }}
+        />
+      )}
+      {picked?.kind === "recipe" && (
+        <div className={styles["choices"]}>
+          <Chip selected={asIngredients} onToggle={setAsIngredients}>
+            {t("add.asIngredients")}
+          </Chip>
+        </div>
+      )}
+      {picked?.kind === "recipe" && !asIngredients && <Field label={t("add.servings")} inputMode="decimal" autoComplete="off" value={servings} onChange={(event) => setServings(event.target.value)} />}
+      <Field label={t("add.day")} type="date" value={day} onChange={(event) => { if (isIsoDate(event.target.value)) setDay(event.target.value); }} />
       <label className={styles["selectRow"]}>
         {t("add.meal")}
         <select className={styles["select"]} value={slot} onChange={(event) => setSlot(event.target.value)}>

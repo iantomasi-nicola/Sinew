@@ -181,8 +181,17 @@
     border-radius: var(--radius-m);
     color: var(--color-on-surface-variant);
     text-decoration: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
   }
-  .iconLink:hover {
+  .iconLink:disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
+  .iconLink:hover:not(:disabled) {
     background-color: var(--color-fill);
     color: var(--color-on-surface);
   }
@@ -199,8 +208,8 @@
     }
     .weekDay:hover .dayTop > .iconLink[data-reveal],
     .weekDay:focus-within .dayTop > .iconLink[data-reveal],
-    .cell:hover .cellHead > .iconLink[data-reveal],
-    .cell:focus-within .cellHead > .iconLink[data-reveal],
+    .cell:hover .cellActions > .iconLink[data-reveal],
+    .cell:focus-within .cellActions > .iconLink[data-reveal],
     .slotGroup:hover .iconLink[data-reveal],
     .slotGroup:focus-within .iconLink[data-reveal],
     .iconLink[data-reveal]:focus-visible {
@@ -354,14 +363,26 @@
     outline: 0.125rem dashed var(--color-primary);
     outline-offset: -0.125rem;
   }
+  /* The meal's name and its figures on the left, its icon buttons on the right; when the cell is too narrow for both, the buttons go under. */
   .cellHead {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    justify-content: space-between;
+    gap: 0 var(--space-2);
     min-block-size: var(--touch-target);
   }
+  .cellHeading {
+    display: grid;
+    flex: 1 1 4.5rem;
+    min-inline-size: 0;
+  }
+  .cellActions {
+    display: flex;
+    flex: none;
+    margin-inline-start: auto;
+  }
   .cellTitle {
-    flex: 1 1 auto;
     margin: 0;
     font-size: var(--font-size-eyebrow);
     font-weight: var(--font-weight-strong);
@@ -370,7 +391,6 @@
     color: var(--color-on-surface-variant);
   }
   .cellKcal {
-    white-space: nowrap;
     font-size: var(--font-size-caption);
     font-variant-numeric: tabular-nums;
     color: var(--color-on-surface-variant);
@@ -426,6 +446,59 @@
     color: var(--color-on-surface);
   }
 
+  /* The week and, when opened, the library beside it (below it on a narrow screen). */
+  .weekLayout {
+    display: grid;
+    gap: var(--space-3);
+    align-items: start;
+  }
+  .library {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container-low);
+  }
+  .libTitle {
+    margin: 0;
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
+  }
+  .libList {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .libRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-3);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    cursor: grab;
+  }
+  .libName {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    font-size: var(--font-size-label);
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 52rem) {
+    .weekLayout[data-library] {
+      grid-template-columns: minmax(0, 1fr) 15rem;
+    }
+    .library {
+      position: sticky;
+      inset-block-start: var(--space-3);
+      max-block-size: calc(100dvh - var(--space-6));
+      overflow-y: auto;
+    }
+  }
+
   /* Below a desktop the history sits beside the view switch and the date line goes under both. */
   @media (max-width: 63.99rem) {
     .history {
@@ -444,7 +517,7 @@
 
   @media (min-width: 64rem) {
     .weekDay {
-      grid-template-columns: 11rem minmax(0, 1fr);
+      grid-template-columns: 9.5rem minmax(0, 1fr);
       align-items: start;
       gap: var(--space-3);
     }

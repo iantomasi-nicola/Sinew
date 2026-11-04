@@ -6,7 +6,7 @@ const TODAY = day("2026-11-02");
 
 describe("place in the URL", () => {
   it("defaults to the week on a wide screen and to the day on a narrow one, on today", () => {
-    expect(parsePlace(new URLSearchParams(""), TODAY, true)).toEqual({ view: "week", date: TODAY, sheet: null, slot: null, item: null });
+    expect(parsePlace(new URLSearchParams(""), TODAY, true)).toEqual({ view: "week", date: TODAY, sheet: null, slot: null, item: null, pick: null, library: false });
     expect(parsePlace(new URLSearchParams(""), TODAY, false).view).toBe("day");
   });
 
@@ -19,6 +19,7 @@ describe("place in the URL", () => {
     expect(toSearch({ view: "week", date: TODAY }, TODAY, true)).toBe("");
     const search = toSearch({ view: "day", date: day("2026-11-04"), sheet: "add", slot: "lunch" }, TODAY, true);
     expect(search).toBe("?view=day&date=2026-11-04&sheet=add&slot=lunch");
-    expect(parsePlace(new URLSearchParams(search), TODAY, true)).toEqual({ view: "day", date: "2026-11-04", sheet: "add", slot: "lunch", item: null });
+    expect(toSearch({ view: "week", date: TODAY, library: true, pick: "food:x" }, TODAY, true)).toBe("?pick=food%3Ax&library=1");
+    expect(parsePlace(new URLSearchParams(search), TODAY, true)).toEqual({ view: "day", date: "2026-11-04", sheet: "add", slot: "lunch", item: null, pick: null, library: false });
   });
 });

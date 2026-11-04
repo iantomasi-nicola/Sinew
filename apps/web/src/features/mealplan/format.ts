@@ -4,7 +4,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, useFormat, type Format } from "../pantry/format";
 import { MEALPLAN_MESSAGES, type MealPlanKey } from "./messages";
-import type { Action, Figure } from "./mealplan";
+import type { Action, CostFigure, Figure } from "./mealplan";
 import type { TargetKey } from "./targets";
 
 const BCP47 = { it: "it-IT", en: "en-GB" } as const;
@@ -19,6 +19,8 @@ export interface MealFormat {
   readonly dayNumber: (day: IsoDate) => string;
   /** «1.250» or «almeno 1.250» when part of the data is unknown. */
   readonly figure: (figure: Figure | null) => string;
+  /** «1,73 €», «almeno 1,73 €» when part has no price, «~1,73 €» when a price is not confirmed; «–» when nothing has a price. */
+  readonly cost: (cost: CostFigure | null) => string;
   readonly unit: (key: TargetKey) => string;
   /** «+230 kcal», «−6 g». */
   readonly signed: (key: TargetKey, amount: number) => string;
@@ -50,6 +52,11 @@ export function useMealFormat(): MealFormat {
       const text = fmt.number(rounded(f.amount), 1);
       return f.partial ? fill(t("mp.atLeast"), { value: text }) : text;
     };
+    const cost = (c: CostFigure | null): string => {
+      if (c === null) return "–";
+      const text = `${c.estimated ? "~" : ""}${fmt.money(c.money)}`;
+      return c.partial ? fill(t("mp.atLeast"), { value: text }) : text;
+    };
     const signed = (key: TargetKey, amount: number): string => `${amount > 0 ? "+" : amount < 0 ? MINUS : ""}${fmt.number(Math.abs(rounded(amount)), 1)} ${unit(key)}`;
     const deltaWord = (delta: TargetDelta): string => t(delta.status === "over" ? "d.over" : delta.status === "under" ? "d.under" : delta.status === "ok" ? "d.ok" : "d.unknown");
     const slot = (name: string): string => {
@@ -66,12 +73,18 @@ export function useMealFormat(): MealFormat {
         case "swap-meals":
           // On the same day the day is understood; across days each meal says where it is.
           return fill(t("act.swap-meals"), { a: meal(a.a, a.a.day !== a.b.day), b: meal(a.b, a.a.day !== a.b.day) });
+        case "fill":
+          return fill(t("act.fill"), { count: String(a.count) });
+        case "lock":
+          return fill(t(a.locked ? "act.lock" : "act.unlock"), { name: a.name });
+        case "paste":
+          return fill(t("act.paste"), { to: meal(a.to, true) });
         case "swap-days":
           return fill(t("act.swap-days"), { a: dayLabel(a.a), b: dayLabel(a.b) });
         default:
           return fill(t(`act.${a.kind}`), { name: a.name });
       }
     };
-    return { t, fmt, slot, weekday, dayLabel, dayNumber: (day) => String(Number(day.slice(8))), figure, unit, signed, deltaWord, quantity, meal, action };
+    return { t, fmt, slot, weekday, dayLabel, dayNumber: (day) => String(Number(day.slice(8))), figure, cost, unit, signed, deltaWord, quantity, meal, action };
   }, [t, fmt, locale]);
 }

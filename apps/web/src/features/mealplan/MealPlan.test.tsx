@@ -1,8 +1,10 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mealLogToData } from "@sinew/data";
+import { createMealLogEntry } from "@sinew/domain";
 import { createTestRuntime } from "../../test-support/runtime";
-import { FOODS, ID, MON, NOON, PLAN, RECIPE, TUE, open, put, seed } from "../../test-support/kitchen";
+import { FOODS, ID, MON, NOON, PLAN, RECIPE, TUE, day, open, put, qty, seed } from "../../test-support/kitchen";
 import { MEALPLAN_MESSAGES } from "./messages";
 import { TARGETS_COLLECTION, TARGETS_ID } from "./targets";
 
@@ -140,6 +142,115 @@ describe("Meal plan — day", () => {
 });
 
 describe("Meal plan — week and days", () => {
+  it("locks an entry from its sheet: it is saved as locked and can no longer be removed", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open(`/meals?view=day&sheet=item&item=${ID.monBreakfast}`, test);
+    await userEvent.click(await screen.findByRole("button", { name: "Bloccata" }));
+    await waitFor(async () => {
+      const row = (await test.runtime.data.store.list("plan_items")).find((r) => r.id === ID.monBreakfast);
+      expect((row?.data as { locked?: boolean }).locked).toBe(true);
+    });
+    expect((screen.getByRole("button", { name: "Togli dal piano" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("proposes the usual meals for the empty ones, entry by entry, and writes only what is kept, as one undoable step", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    // Dinner of Tuesday 27 Oct was 100 g of pasta: the only habit there is.
+    const entry = createMealLogEntry({ id: ID.stockPasta, day: day("2026-10-27"), slot: "dinner", ref: { kind: "food", foodId: ID.pasta, quantity: qty(100, "g") } });
+    if (!entry.ok) throw new Error("log entry");
+    await put(test, "meal_log", entry.value.id, mealLogToData(entry.value));
+    await open("/meals?view=week&sheet=fill", test);
+    // Seven empty dinners from today: Tuesday follows its weekday, the others the most frequent dinner.
+    const apply = await screen.findByRole("button", { name: "Aggiungi 7" });
+    expect(screen.getByRole("button", { name: /^Cena lun 2 nov: Pasta di prova/ }).getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: /^Cena lun 2 nov: Pasta di prova/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi 6" }));
+    expect(apply).toBeTruthy();
+    await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(11));
+    const rows = await test.runtime.data.store.list("plan_items");
+    expect(rows.some((r) => (r.data as { day: string; slot: string }).day === MON && (r.data as { slot: string }).slot === "dinner")).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: /^Annulla: riempi i buchi/ }));
+    await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(5));
+  });
+
+  it("shows what a meal and a day cost by the recorded prices, and nothing where no price is known", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=week", test);
+    // Monday: 2 eggs 0,60 + the recipe (160 g pasta 0,38 + 200 g sauce, half a pack, 0,75) = 1,73 EUR, all priced.
+    const monday = (await screen.findByLabelText("lun 2 nov")).closest("article") as HTMLElement;
+    expect(monday.textContent).toMatch(/Costo\s*1,73\s€/);
+    expect(within(monday).getByRole("heading", { name: "Pranzo" }).closest("section")?.textContent).toMatch(/1,13\s€/);
+    // Friday has nothing planned: no cost, not «0,00 €».
+    expect(screen.getByLabelText("ven 6 nov").textContent).not.toMatch(/€/);
+  });
+
+  it("carries a recipe from the library onto a meal as its ingredients, and offers the same without dragging", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=week&library=1", test);
+    const monday = (await screen.findByLabelText("lun 2 nov")).closest("article") as HTMLElement;
+    const library = screen.getByRole("complementary", { name: "Libreria" });
+    // The way without dragging: the «+» of the row opens the add sheet with the recipe already chosen.
+    const plus = within(library).getByRole("link", { name: "Aggiungi Pasta al sugo di prova" });
+    expect(plus.getAttribute("href")).toMatch(/sheet=add&pick=recipe%3A/);
+    const row = within(library).getByText("Pasta al sugo di prova").closest("li") as HTMLElement;
+    const dinner = within(monday).getByRole("region", { name: "lun 2 nov, Cena" });
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      types: ["application/x-sinew-library"],
+      effectAllowed: "copy",
+      setData: (type: string, value: string) => data.set(type, value),
+      getData: (type: string) => data.get(type) ?? "",
+    };
+    fireEvent.dragStart(row, { dataTransfer });
+    fireEvent.dragOver(dinner, { dataTransfer });
+    fireEvent.drop(dinner, { dataTransfer });
+    await waitFor(async () => {
+      const rows = await test.runtime.data.store.list("plan_items");
+      const added = rows.filter((r) => (r.data as { day: string; slot: string }).slot === "dinner" && (r.data as { day: string }).day === MON);
+      // 160 g pasta + 200 g sauce make 2 servings: one serving is 80 g and 100 g.
+      expect(added.map((r) => (r.data as { ref: { foodId: string; quantity: { amount: number } } }).ref.quantity.amount).sort((a, b) => a - b)).toEqual([80, 100]);
+    });
+    await userEvent.click(screen.getByRole("button", { name: /^Annulla: aggiungi Pasta al sugo di prova/ }));
+    await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(5));
+  });
+
+  it("plans a whole or half pack of a food with one tap", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open(`/meals?view=day&sheet=add&slot=dinner&pick=food%3A${ID.pasta}`, test);
+    await userEvent.click(await screen.findByRole("button", { name: "½ confezione" }));
+    expect(screen.getByRole("button", { name: "½ confezione" }).getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi" }));
+    await waitFor(async () => {
+      const rows = await test.runtime.data.store.list("plan_items");
+      const added = rows.find((r) => (r.data as { slot: string }).slot === "dinner");
+      expect((added?.data as { ref: { quantity: { amount: number; unit: string } } }).ref.quantity).toMatchObject({ amount: 0.5, unit: "pack" });
+    });
+  });
+
+  it("copies one meal and pastes it into another with the two icon buttons, as one undoable step", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=week", test);
+    const monday = (await screen.findByLabelText("lun 2 nov")).closest("article") as HTMLElement;
+    const paste = within(monday).getByRole("button", { name: "Incolla in: Cena lun 2 nov" }) as HTMLButtonElement;
+    expect(paste.disabled).toBe(true);
+    await userEvent.click(within(monday).getByRole("button", { name: "Copia: Pranzo lun 2 nov" }));
+    expect(paste.disabled).toBe(false);
+    await userEvent.click(paste);
+    await waitFor(async () => {
+      const rows = await test.runtime.data.store.list("plan_items");
+      expect(rows.filter((r) => (r.data as { day: string; slot: string }).slot === "dinner" && (r.data as { day: string }).day === MON)).toHaveLength(1);
+    });
+    expect(Object.keys(await planIds(test))).toHaveLength(6);
+    await userEvent.click(screen.getByRole("button", { name: /^Annulla: incolla in/ }));
+    await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(5));
+  });
+
   it("shows seven days, each with its kcal, macros and distance from the limits", async () => {
     const test = await createTestRuntime();
     await seed(test);

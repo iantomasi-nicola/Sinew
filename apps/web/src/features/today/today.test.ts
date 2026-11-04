@@ -13,7 +13,7 @@ import { icuToday, nextMeal, shoppingProblems, shoppingSummary, weightSummary, w
 */
 
 const foods = new Map(FOODS.map((f) => [f.id, f]));
-const data = (log: Data["log"] = []): Data => ({ foods, recipes: new Map([[RECIPE.id, RECIPE]]), plan: PLAN, log });
+const data = (log: Data["log"] = []): Data => ({ foods, recipes: new Map([[RECIPE.id, RECIPE]]), plan: PLAN, log, prices: new Map() });
 const ate = (n: number, itemId: string) => {
   const item = PLAN.find((p) => p.id === itemId);
   if (item === undefined) throw new Error("no such item");

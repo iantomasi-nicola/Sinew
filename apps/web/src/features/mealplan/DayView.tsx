@@ -4,6 +4,7 @@ import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { Deltas } from "./Deltas";
+import { MealClip } from "./MealClip";
 import { LimitsInvite } from "./LimitsInvite";
 import { buildDay, type Line } from "./mealplan";
 import styles from "./MealPlan.module.css";
@@ -43,6 +44,13 @@ export function DayView({ controls }: { readonly controls: Controls }) {
               )}
             </tr>
           ))}
+          {model.cost !== null && (
+            <tr>
+              <th scope="row">{t("mp.cost")}</th>
+              <td>{format.cost(model.cost)}</td>
+              {eaten !== null && <td />}
+            </tr>
+          )}
         </tbody>
       </table>
       {/* Nothing eaten yet is said once, not in a column of four «not logged». */}
@@ -67,8 +75,13 @@ export function DayView({ controls }: { readonly controls: Controls }) {
             <Section
               title={format.slot(slot.slot)}
               // One entry already says its kcal on its row; the meal's total is for two or more.
-              meta={slot.totals.kcal === null || slot.lines.length < 2 ? undefined : `${format.figure(slot.totals.kcal)} ${format.unit("kcal")}`}
-              action={slot.lines.length > 0 ? <QuietLink reveal icon="plus" label={addLabel} to={addHref} /> : undefined}
+              meta={slot.totals.kcal === null || slot.lines.length < 2 ? undefined : `${format.figure(slot.totals.kcal)} ${format.unit("kcal")}${slot.cost === null ? "" : ` · ${format.cost(slot.cost)}`}`}
+              action={
+                <>
+                  <MealClip controls={controls} place={{ day: place.date, slot: slot.slot }} reveal={false} />
+                  {slot.lines.length > 0 && <QuietLink reveal icon="plus" label={addLabel} to={addHref} />}
+                </>
+              }
             >
               {slot.lines.length === 0 ? (
                 <Link className={styles["emptyAdd"]} to={addHref} aria-label={addLabel}>
@@ -110,6 +123,7 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
         <>
           {format.quantity(line.ref)}
           {macros.length > 0 && ` · ${macros.join(" · ")}`}
+          {line.cost !== null && ` · ${format.cost(line.cost)}`}
           {line.item.locked === true && ` · ${t("mp.locked")}`}
         </>
       }
