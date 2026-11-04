@@ -119,7 +119,7 @@ test("without the camera permission it says so and the code can be typed", async
 
 test("without a key the photo screen says how to add one and the link opens the section", async ({ page }, info) => {
   await page.goto("/foods/new");
-  await page.getByRole("button", { name: "Foto" }).click();
+  await page.getByRole("button", { name: "Foto", exact: true }).click();
   await expect(page.getByText("Serve una chiave AI")).toBeVisible();
   await page.screenshot({ path: info.outputPath(`photo-nokey-${info.project.name}.png`) });
   await checkScreen(page, "photo without key");
@@ -135,7 +135,7 @@ test("photos → AI → review with read and estimated values → editor, the co
 
   await page.goto("/foods/new");
   await page.getByLabel("Note", { exact: true }).fill("Frollini al burro");
-  await page.getByRole("button", { name: "Foto" }).click();
+  await page.getByRole("button", { name: "Foto", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Foto del prodotto" })).toBeVisible();
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG, FAKE_BARCODE_JPEG]);
   await expect(page.getByText("2 foto pronte")).toBeVisible();
@@ -191,7 +191,7 @@ test("stopping the AI keeps the photos; offline they wait on the device and go o
   const ai = await installFakeAi(context);
   await addKey(page);
   await page.goto("/foods/new");
-  await page.getByRole("button", { name: "Foto" }).click();
+  await page.getByRole("button", { name: "Foto", exact: true }).click();
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_BARCODE_JPEG]);
   await expect(page.getByText("1 foto pronta")).toBeVisible();
 
