@@ -132,6 +132,51 @@ describe("Pantry", () => {
     expect((await ledger(test)).filter((m) => m.data["kind"] === "reversal")).toHaveLength(1);
   });
 
+  it("orders and filters the list, and remembers the choice after a reload", async () => {
+    localStorage.removeItem("sinew.pantry.view");
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/pantry", test);
+    await waitFor(() => rowOf("Pasta di prova"));
+    const names = (): string[] => screen.getAllByRole("link").filter((a) => (a.getAttribute("href") ?? "").startsWith("/pantry/")).map((a) => a.textContent ?? "");
+
+    expect(names()).toEqual(["Latte di prova", "Pasta di prova", "Sugo di prova", "Uova di prova"]);
+    await userEvent.selectOptions(screen.getByLabelText("Ordina"), "za");
+    expect(names()).toEqual(["Uova di prova", "Sugo di prova", "Pasta di prova", "Latte di prova"]);
+    // Most stock first: milk 500, eggs 120 g, pasta 100 g, sauce 0.
+    await userEvent.selectOptions(screen.getByLabelText("Ordina"), "quantity");
+    expect(names()).toEqual(["Latte di prova", "Uova di prova", "Pasta di prova", "Sugo di prova"]);
+    // Low stock first: most missing first (sauce 300 g, eggs 180 g, pasta 140 g), milk is covered.
+    await userEvent.selectOptions(screen.getByLabelText("Ordina"), "low");
+    expect(names()).toEqual(["Sugo di prova", "Uova di prova", "Pasta di prova", "Latte di prova"]);
+
+    const filters = within(screen.getByRole("group", { name: "Mostra solo" }));
+    await userEvent.click(filters.getByRole("button", { name: "In casa" }));
+    expect(names()).toEqual(["Uova di prova", "Pasta di prova", "Latte di prova"]);
+    await userEvent.click(filters.getByRole("button", { name: "Da comprare" }));
+    expect(names()).toEqual(["Sugo di prova", "Uova di prova", "Pasta di prova"]);
+    await userEvent.click(filters.getByRole("button", { name: "Riservato" }));
+    expect(names()).toEqual(["Uova di prova", "Pasta di prova", "Latte di prova"]);
+
+    cleanup();
+    await open("/pantry", test);
+    await waitFor(() => rowOf("Pasta di prova"));
+    expect((screen.getByLabelText("Ordina") as HTMLSelectElement).value).toBe("low");
+    expect(screen.getByRole("button", { name: "Riservato" }).getAttribute("aria-pressed")).toBe("true");
+    expect(names()).toEqual(["Uova di prova", "Pasta di prova", "Latte di prova"]);
+    localStorage.removeItem("sinew.pantry.view");
+  });
+
+  it("falls back to the default view when what is saved is not a view", async () => {
+    localStorage.setItem("sinew.pantry.view", "{\"sort\":\"nonsense\"}");
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/pantry", test);
+    await waitFor(() => rowOf("Pasta di prova"));
+    expect((screen.getByLabelText("Ordina") as HTMLSelectElement).value).toBe("az");
+    localStorage.removeItem("sinew.pantry.view");
+  });
+
   it("counts in packs through the declared pack size", async () => {
     const test = await createTestRuntime();
     await seed(test);
