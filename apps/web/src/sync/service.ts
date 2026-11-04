@@ -188,6 +188,8 @@ export function createSyncService(deps: ServiceDeps): SyncService {
 
     syncNow,
 
+    storageSession: () => (live === null || live.session.storage === undefined ? null : { userId: live.session.userId, storage: live.session.storage }),
+
     dispose() {
       live?.stop();
       live = null;

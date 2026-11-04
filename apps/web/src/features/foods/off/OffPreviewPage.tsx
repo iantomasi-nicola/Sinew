@@ -1,5 +1,5 @@
 import { NUTRIENT_KEYS, findDuplicates, normalizeBarcode, offToFoodInput, type NutrientKey, type OffImport, type OffProduct } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, PageHeader, Skeleton, VisuallyHidden } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, NutriScoreBadge, PageHeader, Skeleton, VisuallyHidden } from "@sinew/ui";
 import { Link, useNavigate } from "react-router";
 import { BackLink } from "../../../components/BackLink";
 import { WithRuntime } from "../../../data/Ready";
@@ -13,6 +13,9 @@ import { formFromFoodInput, type FoodDraft } from "../lib/food-form";
 import { formatAmount } from "../lib/numbers";
 import { readFoods } from "../lib/records";
 import { FOODS_MESSAGES } from "../messages";
+import { FoodThumb } from "../photo/FoodThumb";
+import { PHOTO_MESSAGES } from "../photo/messages";
+import photoStyles from "../photo/Photo.module.css";
 import { useOffProduct } from "./hooks";
 import { OffAttribution } from "./OffSearchPage";
 
@@ -81,6 +84,7 @@ function Preview({ runtime, code }: { readonly runtime: AppRuntime; readonly cod
 
 function ProductPreview({ product, stale, code, foodsState }: { readonly product: OffProduct; readonly stale: boolean; readonly code: string; readonly foodsState: ReturnType<typeof useCollection> }) {
   const t = useCatalog(FOODS_MESSAGES);
+  const photos = useCatalog(PHOTO_MESSAGES);
   const { locale } = useLocale();
   const navigate = useNavigate();
   const mapped = offToFoodInput(product, "off-preview");
@@ -104,7 +108,21 @@ function ProductPreview({ product, stale, code, foodsState }: { readonly product
   );
 
   function importIt(imp: OffImport): void {
-    const draft: FoodDraft = { form: formFromFoodInput(imp.input), origin: { code, derived: [...imp.derived], discarded: [...imp.discarded] } };
+    const letter = imp.input.nutriScore;
+    const picture = imp.input.photo;
+    const draft: FoodDraft = {
+      form: formFromFoodInput(imp.input),
+      origin: {
+        code,
+        derived: [...imp.derived],
+        discarded: [...imp.discarded],
+        nutriScore:
+          letter === undefined || letter === null || letter.readFrom === undefined || letter.readFrom === null
+            ? null
+            : { grade: letter.grade, basis: letter.readFrom.basis, per100: Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, letter.readFrom?.per100[k] ?? null])) as Record<NutrientKey, number | null> },
+        photo: picture !== undefined && picture !== null && picture.source === "open-food-facts" ? { url: picture.url, largeUrl: picture.largeUrl ?? null } : null,
+      },
+    };
     void navigate(`/foods/new?off=${code}`, { state: { draft } });
   }
 
@@ -123,6 +141,17 @@ function ProductPreview({ product, stale, code, foodsState }: { readonly product
         <p className={styles["lead"]}>
           {t("form.barcode")}: {code} · {t(`basis.${input.basis}`)}
         </p>
+        {(input.photo?.source === "open-food-facts" || input.nutriScore != null) && (
+          <div className={photoStyles["block"]}>
+            <FoodThumb size="card" photo={input.photo ?? null} />
+            <div className={photoStyles["blockText"]}>
+              {input.nutriScore != null && <NutriScoreBadge size="m" grade={input.nutriScore.grade} label={photos("nutri.label").replace("{grade}", input.nutriScore.grade.toUpperCase())} />}
+              {input.photo?.source === "open-food-facts" && <p className={photoStyles["small"]}>{photos("photo.off")}</p>}
+            </div>
+          </div>
+        )}
+        {imported.ignored.includes("nutri-score") && <p className={styles["lead"]}>{photos("preview.ignoredLetter")}</p>}
+        {imported.ignored.includes("photo") && <p className={styles["lead"]}>{photos("preview.ignoredPhoto")}</p>}
         <dl className={styles["facts"]}>
           {NUTRIENT_KEYS.map((key) => {
             const value = input.per100[key] ?? null;

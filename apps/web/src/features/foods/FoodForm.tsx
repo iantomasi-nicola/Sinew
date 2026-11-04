@@ -30,6 +30,10 @@ export interface FoodFormProps {
   readonly onAiFill?: () => void;
   /** Set when the stored Nutri-Score letter was read from values that are no longer the food's: it stays, and the screen says where it comes from. */
   readonly staleLetter?: NutriScoreSource | null;
+  /** The Nutri-Score badge of the food, shown with the values it describes. */
+  readonly letter?: ReactNode;
+  /** The photo block (picture, source, buttons): the editor owns what happens to it. Shown at the top of the side column. */
+  readonly photoSlot?: ReactNode;
   /** What closes the screen: its messages and the action bar. It is part of the layout (the last stop of the keyboard, the bottom right on a desktop). */
   readonly footer?: ReactNode;
 }
@@ -43,7 +47,7 @@ const NUTRIENT_UNIT: Readonly<Record<NutrientKey, string>> = { kcal: "kcal", pro
  * The fields of a food, all in view and close together: identity, the values per 100 g/ml, and pack and price. It holds no
  * state of its own: the editor owns the form, the draft and the saving.
  */
-export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onScan, onPhoto, onAiFill, staleLetter = null, footer }: FoodFormProps) {
+export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onScan, onPhoto, onAiFill, staleLetter = null, letter = null, photoSlot, footer }: FoodFormProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const separator = locale === "it" ? "," : ".";
   const massOrVolume: readonly [Unit, ...Unit[]] = form.basis === "g" ? ["g", "kg"] : ["ml", "l"];
@@ -184,6 +188,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
             <p className={styles["fieldHint"]}>
               <span>{t("form.nutritionHint")}</span> <span>{t(`source.${form.source}`)}</span>
             </p>
+            {letter !== null && <div className={`${styles["fieldHint"]} ${styles["wide"]}`}>{letter}</div>}
             {staleLetter !== null && (
               <p className={`${styles["fieldHint"]} ${styles["wide"]}`} role="status">
                 {t(`form.nutriScoreStale.${staleLetter}`)}
@@ -194,6 +199,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
       </div>
 
       <div className={styles["editorSide"]}>
+        {photoSlot}
         <Card className={`${styles["panel"]} ${styles["extras"]}`} aria-labelledby="food-extras">
           <div className={styles["panelHead"]}>
             <h2 id="food-extras" className={styles["sectionTitle"]}>

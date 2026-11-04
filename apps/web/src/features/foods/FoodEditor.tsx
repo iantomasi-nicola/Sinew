@@ -9,13 +9,17 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { DuplicateList } from "./components/DuplicateList";
 import { FoodForm, type SizeField } from "./FoodForm";
 import styles from "./Foods.module.css";
-import { buildFood, buildPrice, FoodDraftSchema, missingNutrients, NOTHING_KEPT, sameForm, type FoodDraft, type KeptFields, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
+import { buildFood, buildPrice, FoodDraftSchema, keptFromOrigin, missingNutrients, NOTHING_KEPT, sameForm, type FoodDraft, type KeptFields, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
 import { useCapture } from "./capture/links";
 import type { Applied } from "./capture/nav";
 import { deleteRecords } from "./lib/flash";
 import { localIsoDate } from "./lib/numbers";
 import { useDraft } from "./lib/use-draft";
 import { FOODS_MESSAGES } from "./messages";
+import { commitPhoto, planPhoto } from "./photo/plan";
+import { KEEP_PHOTO, PhotoField, type PhotoDraft } from "./photo/PhotoField";
+import { FoodNutriBadge } from "./photo/FoodNutriBadge";
+import { PhotoScope, usePhotoService } from "./photo/PhotoScope";
 
 export interface FoodEditorProps {
   readonly runtime: AppRuntime;
@@ -41,8 +45,18 @@ export interface FoodEditorProps {
 const sameDraft = (a: FoodDraft, b: FoodDraft): boolean => a.origin === null && b.origin === null && sameForm(a.form, b.form);
 
 /** Creates or edits one food. Unsaved changes live in a draft per route until they are saved or explicitly discarded. */
-export function FoodEditor({ runtime, id, baseline, existingPrice, kept = NOTHING_KEPT, foods, recipesUsing, routeKey, seed = null, applied = null }: FoodEditorProps) {
+export function FoodEditor(props: FoodEditorProps) {
+  return (
+    <PhotoScope runtime={props.runtime}>
+      <FoodEditorBody {...props} />
+    </PhotoScope>
+  );
+}
+
+function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept = NOTHING_KEPT, foods, recipesUsing, routeKey, seed = null, applied = null }: FoodEditorProps) {
   const t = useCatalog(FOODS_MESSAGES);
+  const photos = usePhotoService();
+  const [photoEdit, setPhotoEdit] = useState<PhotoDraft>(KEEP_PHOTO);
   const { locale } = useLocale();
   const navigate = useNavigate();
   const { draft, setDraft, dirty, restored, opened, version, discard, finish } = useDraft<FoodDraft>({
@@ -55,6 +69,8 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, kept = NOTHIN
   });
   const capture = useCapture({ routeKey, id, form: draft.form, applied });
   const { form, origin } = draft;
+  // A food being made from an Open Food Facts product carries that product's letter and picture until it is saved.
+  const kept = useMemo(() => (id === null ? keptFromOrigin(origin) : storedKept), [id, origin, storedKept]);
   const [problems, setProblems] = useState<readonly FormProblem[]>([]);
   const [invalidQuantities, setInvalidQuantities] = useState<ReadonlySet<SizeField>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -69,11 +85,12 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, kept = NOTHIN
   }, [id, form, foods]);
 
   // The letter stays when the values change, but it is no longer what the label said: the screen says so.
-  const staleLetter = useMemo(() => {
+  const withLetter = useMemo(() => {
     if (kept.nutriScore === null) return null;
-    const current = buildFood(form, id ?? "draft", kept);
-    return current.ok && nutriScoreIsStale(current.value) ? kept.nutriScore.source : null;
+    const current = buildFood(form, id ?? "draft", { nutriScore: kept.nutriScore, photo: null });
+    return current.ok ? current.value : null;
   }, [form, id, kept]);
+  const staleLetter = withLetter !== null && withLetter.nutriScore !== null && nutriScoreIsStale(withLetter) ? withLetter.nutriScore.source : null;
 
   const change = (patch: Partial<FoodFormValue>): void => setDraft((current) => ({ ...current, form: { ...current.form, ...patch } }));
   const setNutrient = (key: NutrientKey, text: string): void => setDraft((current) => ({ ...current, form: { ...current.form, per100: { ...current.form.per100, [key]: text } } }));
@@ -96,7 +113,8 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, kept = NOTHIN
     if (busy) return;
     const ctx = runtime.data.ctx;
     const foodId = id ?? ctx.newId();
-    const food = buildFood(form, foodId, kept);
+    const plan = planPhoto(photoEdit, kept.photo, foodId, ctx.now());
+    const food = buildFood(form, foodId, { nutriScore: kept.nutriScore, photo: plan.photo });
     const price = buildPrice(form, localIsoDate(ctx.now()), existingPrice);
     const found: FormProblem[] = [...(food.ok ? [] : food.error), ...(price.ok ? [] : price.error)];
     if (invalidQuantities.size > 0) found.push({ field: "form", code: "quantity" });
@@ -109,6 +127,8 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, kept = NOTHIN
       setFailure(reason);
       setBusy(false);
     };
+    // The thumbnail is kept on the device (and queued for the cloud) before the record says it exists.
+    await commitPhoto(photos, plan);
     const written = await putRecord(ctx, { collection: "foods", id: foodId }, foodToData(food.value));
     if (!written.ok) return failWith(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
     if (price.value !== null) {
@@ -133,6 +153,8 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, kept = NOTHIN
       setBusy(false);
       return;
     }
+    // The object leaves the cloud after a grace period, so that «Undo» brings the food back with its picture.
+    if (kept.photo?.source === "own" && photos !== null) await photos.discard(kept.photo.path);
     finish();
     void navigate("/foods", { state: { kind: "deleted", name: baseline.name, restore } });
   }
@@ -177,6 +199,8 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, kept = NOTHIN
         onPhoto={capture.photo}
         onAiFill={capture.aiFill}
         staleLetter={staleLetter}
+        letter={withLetter === null ? null : <FoodNutriBadge food={withLetter} size="m" />}
+        photoSlot={<PhotoField current={kept.photo} edit={photoEdit} onEdit={setPhotoEdit} barcode={form.barcode.trim()} />}
         footer={
           <div className={styles["editorFooter"]}>
             {problems.length > 0 && (

@@ -15,6 +15,7 @@ import { buildRecipe, previewRecipe, RecipeDraftSchema, sameRecipeForm, unitsFor
 import { summarizeRecipe } from "./lib/recipe-totals";
 import { matchesFood } from "./lib/search";
 import { useDraft } from "./lib/use-draft";
+import { FoodNutriBadge } from "./photo/FoodNutriBadge";
 import { FOODS_MESSAGES, type FoodsKey } from "./messages";
 
 export interface RecipeEditorProps {
@@ -225,7 +226,10 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
                           {food.name}
                           {food.brand !== null && ` · ${food.brand}`}
                         </span>
-                        <span className={styles["lead"]}>{t("recipe.addAction")}</span>
+                        <span className={styles["pickEnd"]}>
+                          <FoodNutriBadge food={food} />
+                          <span className={styles["lead"]}>{t("recipe.addAction")}</span>
+                        </span>
                       </button>
                     </li>
                   ))}

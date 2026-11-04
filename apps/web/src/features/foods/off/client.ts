@@ -38,7 +38,7 @@ export interface OffClient {
 
 // ---------------------------------------------------------------- network
 
-const FIELDS = ["code", "product_name", "product_name_it", "product_name_en", "brands", "nutriments", "serving_quantity", "product_quantity", "product_quantity_unit", "quantity"].join(",");
+const FIELDS = ["code", "product_name", "product_name_it", "product_name_en", "brands", "nutriments", "serving_quantity", "product_quantity", "product_quantity_unit", "quantity", "nutriscore_grade", "image_front_small_url", "image_front_url", "image_url"].join(",");
 const WORLD = "https://world.openfoodfacts.org";
 const SEARCH = "https://search.openfoodfacts.org";
 export const OFF_HOSTS = [WORLD, SEARCH] as const;

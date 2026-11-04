@@ -1,0 +1,49 @@
+import type { FoodPhotoInput } from "@sinew/domain";
+import { useEffect, useState } from "react";
+import { Icon } from "../../../icons/Icon";
+import styles from "./Photo.module.css";
+import { usePhotoService } from "./PhotoScope";
+
+/** The address of a photo of the athlete's own: from this device, or fetched once from the cloud. `null` while it is not available. */
+export function useOwnPhotoUrl(photo: FoodPhotoInput | null): string | null {
+  const service = usePhotoService();
+  const path = photo?.source === "own" ? photo.path : null;
+  const updatedAt = photo?.source === "own" ? photo.updatedAt : 0;
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    setUrl(null);
+    if (path === null || service === null) return;
+    let live = true;
+    void service.resolve({ path, updatedAt }).then((found) => {
+      if (live) setUrl(found);
+    });
+    return () => {
+      live = false;
+    };
+  }, [service, path, updatedAt]);
+  return url;
+}
+
+export interface FoodThumbProps {
+  readonly photo: FoodPhotoInput | null;
+  /** Spoken description; leave it out where the row already names the food and the picture is decoration. */
+  readonly alt?: string;
+  /** `row` fills the 40 px mark of a list row; `card` is the larger picture of the food's own screen. */
+  readonly size?: "row" | "card";
+}
+
+/**
+ * The picture of a food, or a placeholder. The box has a fixed size, so nothing moves when the picture arrives; the
+ * image loads lazily and a broken address falls back to the placeholder.
+ */
+export function FoodThumb({ photo, alt = "", size = "row" }: FoodThumbProps) {
+  const own = useOwnPhotoUrl(photo);
+  const [broken, setBroken] = useState<string | null>(null);
+  const url = photo === null ? null : photo.source === "open-food-facts" ? (size === "card" ? (photo.largeUrl ?? photo.url) : photo.url) : own;
+  const shown = url !== null && url !== broken;
+  return (
+    <span className={size === "card" ? `${styles["thumb"]} ${styles["card"]}` : styles["thumb"]} data-state={shown ? "image" : "placeholder"}>
+      {shown ? <img src={url} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(url)} /> : <Icon name="food" />}
+    </span>
+  );
+}

@@ -3,6 +3,7 @@ import {
   AISLE_SETTERS,
   FOOD_SOURCES,
   NUTRIENT_KEYS,
+  NUTRI_SCORE_GRADES,
   createFood,
   createMoney,
   createPrice,
@@ -13,9 +14,9 @@ import {
   ok,
   type Food,
   type FoodInput,
-  type FoodPhoto,
+  type FoodPhotoInput,
   type NutrientKey,
-  type NutriScore,
+  type NutriScoreInput,
   type Price,
   type Quantity,
   type Result,
@@ -72,6 +73,10 @@ export const OffOriginSchema = z.object({
   code: z.string(),
   derived: z.array(z.enum(["kcal-from-kj", "salt-from-sodium"])),
   discarded: z.array(z.enum(NUTRIENT_KEYS)),
+  /** The Nutri-Score letter Open Food Facts gave, with the values it was read against (the form cannot edit it, so it travels here until the food is saved). */
+  nutriScore: z.object({ grade: z.enum(NUTRI_SCORE_GRADES), basis: z.enum(["g", "ml"]), per100: z.record(z.enum(NUTRIENT_KEYS), z.number().nullable()) }).nullish(),
+  /** The picture Open Food Facts gave. */
+  photo: z.object({ url: z.string(), largeUrl: z.string().nullable() }).nullish(),
 });
 export type OffOrigin = z.infer<typeof OffOriginSchema>;
 
@@ -185,8 +190,18 @@ function quantityOf(size: SizeValue | null): Quantity | null {
 }
 
 /** What the form does not edit but a stored food has: the Nutri-Score letter (with the values it was read from) and the photo. An edit must hand them back, or saving would erase them. */
-export type KeptFields = Readonly<{ nutriScore: NutriScore | null; photo: FoodPhoto | null }>;
+export type KeptFields = Readonly<{ nutriScore: NutriScoreInput | null; photo: FoodPhotoInput | null }>;
 export const NOTHING_KEPT: KeptFields = { nutriScore: null, photo: null };
+
+/** What an import from Open Food Facts keeps for the food it is about to become: its letter (with the values it was read against) and its picture. */
+export function keptFromOrigin(origin: OffOrigin | null): KeptFields {
+  if (origin === null) return NOTHING_KEPT;
+  const letter = origin.nutriScore;
+  return {
+    nutriScore: letter === undefined || letter === null ? null : { grade: letter.grade, source: "open-food-facts", readFrom: { basis: letter.basis, per100: letter.per100 } },
+    photo: origin.photo === undefined || origin.photo === null ? null : { source: "open-food-facts", url: origin.photo.url, largeUrl: origin.photo.largeUrl },
+  };
+}
 
 /** The food the form describes, or every reason it cannot be saved yet. `kept` carries over what the form has no field for. */
 export function buildFood(form: FoodForm, id: string, kept: KeptFields = NOTHING_KEPT): Result<Food, readonly FormProblem[]> {

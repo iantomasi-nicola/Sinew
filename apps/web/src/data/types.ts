@@ -1,5 +1,6 @@
 import type { StoragePort } from "@sinew/data";
 import type { Result } from "@sinew/domain";
+import type { StorageSession } from "../sync/storage";
 import type { LinkChoice, LinkError, LinkPreview, SyncedData, SyncFailure, SyncStatus } from "@sinew/sync";
 
 /*
@@ -52,6 +53,8 @@ export interface SyncService {
   undoLink(): Promise<Result<void, LinkError>>;
   /** Sync now if the device is linked; otherwise nothing to do. */
   syncNow(): Promise<void>;
+  /** The signed-in account's file storage, or `null` while signed out or local-only. */
+  storageSession(): StorageSession | null;
   dispose(): void;
 }
 

@@ -15,6 +15,10 @@ import { nutritionLine, pluralOf } from "./lib/numbers";
 import { readFoods, type Loaded } from "./lib/records";
 import { orderFoods, type Sort } from "./lib/search";
 import { FOODS_MESSAGES } from "./messages";
+import { FoodNutriBadge } from "./photo/FoodNutriBadge";
+import { FoodThumb } from "./photo/FoodThumb";
+import { PHOTO_MESSAGES } from "./photo/messages";
+import { PhotoScope, usePhotoStatus } from "./photo/PhotoScope";
 
 export function FoodsPage() {
   const t = useCatalog(FOODS_MESSAGES);
@@ -51,7 +55,7 @@ function FoodsBody({ runtime }: { readonly runtime: AppRuntime }) {
 
   const off = query.trim() === "" ? "/foods/off" : `/foods/off?q=${encodeURIComponent(query.trim())}`;
   return (
-    <>
+    <PhotoScope runtime={runtime}>
       <FlashBar runtime={runtime} />
       <CollectionGate state={state}>
         {(records) => {
@@ -59,13 +63,16 @@ function FoodsBody({ runtime }: { readonly runtime: AppRuntime }) {
           return <FoodList loaded={loaded} query={query} sort={sort} locale={locale} off={off} onQuery={(q) => update({ q })} onSort={(s) => update({ sort: s })} />;
         }}
       </CollectionGate>
-    </>
+    </PhotoScope>
   );
 }
 
 function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { readonly loaded: Loaded<Food>; readonly query: string; readonly sort: Sort; readonly locale: string; readonly off: string; readonly onQuery: (q: string) => void; readonly onSort: (s: Sort) => void }) {
   const t = useCatalog(FOODS_MESSAGES);
   const shown = useMemo(() => orderFoods(loaded, query, sort, locale), [loaded, query, sort, locale]);
+  const photos = useCatalog(PHOTO_MESSAGES);
+  const status = usePhotoStatus();
+  const hasOffPhoto = shown.some((food) => food.photo?.source === "open-food-facts");
   const warning = loaded.unreadable.length > 0 && (
     <>
       <p className={`${styles["notice"]} ${styles["warning"]}`} role="status">
@@ -104,6 +111,16 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
   return (
     <>
       {warning}
+      {status.pending > 0 && (
+        <p className={styles["notice"]} role="status">
+          <span className={styles["noticeText"]}>{photos("photo.pending").replace("{n}", String(status.pending))}</span>
+        </p>
+      )}
+      {status.rejected.length > 0 && (
+        <p className={`${styles["notice"]} ${styles["warning"]}`} role="status">
+          <span className={styles["noticeText"]}>{photos("photo.rejected")}</span>
+        </p>
+      )}
       <Field
         label={t("foods.search")}
         type="search"
@@ -150,6 +167,7 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
           ))}
         </List>
       )}
+      {hasOffPhoto && <p className={styles["attribution"]}>{photos("photo.off")}</p>}
     </>
   );
 }
@@ -158,7 +176,9 @@ function FoodRow({ food, locale }: { readonly food: Food; readonly locale: strin
   const t = useCatalog(FOODS_MESSAGES);
   return (
     <ListItem
+      leading={<FoodThumb photo={food.photo} />}
       title={<Link to={`/foods/${food.id}`}>{food.name}</Link>}
+      {...(food.nutriScore === null ? {} : { value: <FoodNutriBadge food={food} /> })}
       description={
         <>
           {food.brand !== null && <span>{food.brand}</span>}
