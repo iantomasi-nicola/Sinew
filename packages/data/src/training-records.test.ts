@@ -170,6 +170,38 @@ describe("meal_log: hostile data", () => {
   ])("%s", (_l, patch) => expectOneLine(mealLogFromData({ ...good, ...patch })));
 });
 
+describe("meal_log: free energy eaten off the plan", () => {
+  const free = (f: Parameters<typeof createMealLogEntry>[0]["free"]): MealLogEntry =>
+    must(createMealLogEntry({ id: uuid(5), day: "2026-10-28" as never, slot: "snack", free: f as never }));
+
+  it("round trips with the macros the person gave and without the others (unknown is left out, never 0)", () => {
+    const only = free({ kcal: 640, source: "estimated" });
+    const data = mealLogToData(only) as { free: Record<string, unknown> };
+    expect(data.free).toEqual({ kcal: 640, source: "estimated" });
+    expect(mealLogFromData(viaJson(data))).toEqual({ ok: true, value: only });
+    const full = free({ kcal: 640, protein: 20, carbs: 80, fat: 0, source: "declared", label: "pizza" });
+    expect(mealLogFromData(viaJson(mealLogToData(full)))).toEqual({ ok: true, value: full });
+  });
+
+  it("a record written before free energy existed still reads", () => {
+    expect(mealLogFromData(viaJson(mealLogToData(entry())))).toEqual({ ok: true, value: entry() });
+  });
+
+  const good = mealLogToData(free({ kcal: 300, source: "declared" })) as Record<string, unknown>;
+  it.each([
+    ["zero kcal", { free: { kcal: 0, source: "declared" } }],
+    ["a negative macro", { free: { kcal: 300, fat: -3, source: "declared" } }],
+    ["an unknown source", { free: { kcal: 300, source: "ai" } }],
+    ["both a food and free energy", { ref: { kind: "food", foodId: uuid(2), quantity: { amount: 1, unit: "g" } } }],
+    ["a day that does not exist", { day: "2026-02-30" }],
+  ])("refuses %s", (_l, patch) => expectOneLine(mealLogFromData({ ...good, ...patch })));
+
+  it("refuses an entry with neither a food nor free energy", () => {
+    const { free: _free, ...bare } = good;
+    expectOneLine(mealLogFromData(bare));
+  });
+});
+
 // ---------------------------------------------------------------- goals
 
 const goal = (patch: Partial<Goal> = {}): Goal =>

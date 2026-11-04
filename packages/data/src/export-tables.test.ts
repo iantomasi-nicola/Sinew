@@ -41,6 +41,7 @@ const fixture = (): StoredRecord[] => [
   live("plan_items", 21, { id: uuid(21), day: "2026-10-01", slot: "snack", ref: { kind: "food", foodId: FOOD_B, quantity: { amount: 1, unit: "piece" } } }),
   live("planned_consumption", 22, { id: uuid(22), foodId: FOOD_A, day: "2026-10-01", quantity: { amount: 80, unit: "g" } }),
   live("meal_log", 23, { id: uuid(23), day: "2026-10-01", slot: "snack", ref: { kind: "food", foodId: FOOD_B, quantity: { amount: 1, unit: "piece" } } }),
+  live("meal_log", 24, { id: uuid(24), day: "2026-10-01", slot: "dinner", free: { kcal: 640, protein: 25, source: "estimated", label: "pizza" } }),
   live("stock_movements", 30, { id: uuid(30), foodId: FOOD_A, day: "2026-09-30", kind: "purchase", quantity: { amount: 500, unit: "g" }, paid: { minor: 199, currency: "EUR" } }),
   live("stock_movements", 31, { id: uuid(31), foodId: FOOD_A, day: "2026-09-30", kind: "reversal", reverses: uuid(30) }),
   live("weigh_ins", 40, { id: uuid(40), day: "2026-10-01", weightKg: 72.4, source: "manual" }),
@@ -114,6 +115,18 @@ describe("exportTables: examples by hand", () => {
     expect(column(profile, "activityLevel")).toEqual([null]);
     expect(column(profile, "energyOffsetKcal")).toEqual([N("0")]);
     expect(profile.columns.find((c) => c.key === "heightCm")?.unit).toBe("cm");
+  });
+
+  it("meal log: free energy is a row of kind free with only the numbers given, unknown is empty", () => {
+    const log = table(result, "meal_log");
+    const row = column(log, "kind").findIndex((c) => c?.value === "free");
+    expect(row).toBeGreaterThanOrEqual(0);
+    expect(column(log, "item")[row]).toEqual(T("pizza"));
+    expect(column(log, "freeKcal")[row]).toEqual(N("640"));
+    expect(column(log, "freeProtein")[row]).toEqual(N("25"));
+    expect(column(log, "freeCarbs")[row]).toBeNull();
+    expect(column(log, "freeSource")[row]).toEqual(T("estimated"));
+    expect(column(log, "freeKcal")[column(log, "kind").findIndex((c) => c?.value === "food")]).toBeNull();
   });
 
   it("headers come from the caller, never from the module", () => {

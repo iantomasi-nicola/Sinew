@@ -243,8 +243,9 @@ function totalsOf(
   foods: ReadonlyMap<string, Food>,
   recipes: ReadonlyMap<string, Recipe>,
   prices: ReadonlyMap<string, Price> | undefined,
+  extra: readonly NutrientAmounts[] = [],
 ): Result<PlanTotals, PlanError> {
-  const parts: NutrientAmounts[] = [];
+  const parts: NutrientAmounts[] = [...extra];
   const costs: Cost[] = [];
   let currency: Currency | null = null;
   let partialCost = false;
@@ -267,17 +268,20 @@ function totalsOf(
     if (!sum.ok) return err(sum.error === "currency-mismatch" ? "currency-mismatch" : "out-of-range");
     cost = sum.value;
   }
-  return ok({ nutrients: sumNutrients(parts), cost, partialCost, items: items.length });
+  // An extra part (free energy eaten) has no price: the cost of a day that has one is a lower bound.
+  return ok({ nutrients: sumNutrients(parts), cost, partialCost: partialCost || (prices !== undefined && extra.length > 0), items: items.length + extra.length });
 }
 
+/** `extra` are parts that are not foods of the app (free energy in the meal log): they count in the nutrients, the item count and make the cost partial. */
 export function dayTotals(
   items: readonly PlanItem[],
   day: IsoDate,
   foods: ReadonlyMap<string, Food>,
   recipes: ReadonlyMap<string, Recipe>,
   prices?: ReadonlyMap<string, Price>,
+  extra: readonly NutrientAmounts[] = [],
 ): Result<DayTotals, PlanError> {
-  const totals = totalsOf(items.filter((i) => i.day === day), foods, recipes, prices);
+  const totals = totalsOf(items.filter((i) => i.day === day), foods, recipes, prices, extra);
   return totals.ok ? ok({ ...totals.value, day }) : totals;
 }
 

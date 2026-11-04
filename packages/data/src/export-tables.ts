@@ -3,6 +3,7 @@ import {
   minorUnitsPerMajor,
   NUTRIENT_KEYS,
   type Money,
+  type FreeIntake,
   type PlanRef,
   type Result,
 } from "@sinew/domain";
@@ -204,6 +205,23 @@ const refCells = (ref: PlanRef, labels: Labels): Readonly<Record<string, Cell>> 
     ? { kind: text("food"), foodId: text(ref.foodId), item: nameOf(labels, "foods", ref.foodId), amount: num(ref.quantity.amount), unit: text(ref.quantity.unit), servings: null }
     : { kind: text("recipe"), recipeId: text(ref.recipeId), item: nameOf(labels, "recipes", ref.recipeId), amount: null, unit: null, servings: num(ref.servings) };
 
+/** Free energy eaten off the plan: a row of kind «free», the label as the item, and only the numbers the person gave (unknown stays empty). */
+const noFreeCells: Readonly<Record<string, Cell>> = { freeKcal: null, freeProtein: null, freeCarbs: null, freeFat: null, freeSource: null };
+const freeCells = (free: FreeIntake): Readonly<Record<string, Cell>> => ({
+  kind: text("free"),
+  foodId: null,
+  recipeId: null,
+  item: text(free.label),
+  amount: null,
+  unit: null,
+  servings: null,
+  freeKcal: num(free.kcal),
+  freeProtein: free.protein === null ? null : num(free.protein),
+  freeCarbs: free.carbs === null ? null : num(free.carbs),
+  freeFat: free.fat === null ? null : num(free.fat),
+  freeSource: text(free.source),
+});
+
 const refColumns: readonly ColumnSpec[] = [
   { key: "kind" },
   { key: "foodId", id: true },
@@ -348,11 +366,11 @@ const SPECS: readonly CollectionSpec[] = [
   ),
   spec(
     "meal_log",
-    [{ name: "meal_log", columns: [{ key: "id", id: true }, { key: "day" }, { key: "slot" }, ...refColumns, { key: "plannedItemId", id: true }] }],
+    [{ name: "meal_log", columns: [{ key: "id", id: true }, { key: "day" }, { key: "slot" }, ...refColumns, { key: "freeKcal" }, { key: "freeProtein" }, { key: "freeCarbs" }, { key: "freeFat" }, { key: "freeSource" }, { key: "plannedItemId", id: true }] }],
     mealLogFromData,
     () => null,
     (entry, id, labels) => ({
-      meal_log: [{ sort: dayRow(entry.day, [entry.slot], id), cells: { id: text(id), day: text(entry.day), slot: text(entry.slot), ...refCells(entry.ref, labels), plannedItemId: text(entry.plannedItemId) } }],
+      meal_log: [{ sort: dayRow(entry.day, [entry.slot], id), cells: { id: text(id), day: text(entry.day), slot: text(entry.slot), ...(entry.ref === undefined ? freeCells(entry.free) : { ...refCells(entry.ref, labels), ...noFreeCells }), plannedItemId: text(entry.plannedItemId) } }],
     }),
   ),
   spec(
