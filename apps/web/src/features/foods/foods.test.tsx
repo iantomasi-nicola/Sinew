@@ -226,6 +226,54 @@ describe("Food editor", () => {
     expect((await stored(test, "food_prices"))[0]?.data).toMatchObject({ money: { minor: 199 }, asOf: "2026-10-01" });
   });
 
+  it("keeps the Nutri-Score letter and the photo of a stored food when something else is edited, and says when the values changed after the letter", async () => {
+    const test = await createTestRuntime();
+    const photo = { source: "open-food-facts" as const, url: "https://images.openfoodfacts.org/images/products/1/front.200.jpg", largeUrl: "https://images.openfoodfacts.org/images/products/1/front.400.jpg" };
+    const per100 = { kcal: 350, protein: 12, carbs: 72, fat: 1.5 };
+    const pasta = food({ name: "Pasta", per100, nutriScore: { grade: "a", source: "open-food-facts", readFrom: { basis: "g", per100: { ...per100, fibre: null, sugars: null, saturated: null, salt: null } } }, photo });
+    await seedFood(test, pasta);
+    const user = userEvent.setup();
+    await openAt(`/foods/${pasta.id}`, test);
+    await screen.findByLabelText("Nome");
+    expect(screen.queryByText(/valori sono stati modificati dopo/)).toBeNull();
+
+    await user.type(field("Marca"), "Marca Finta");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Pasta»");
+    const kept = (await stored(test, "foods"))[0]?.data as { brand: string; nutriScore: { grade: string; source: string; readFrom: { per100: { kcal: number } } }; photo: { source: string; url: string; largeUrl: string; attribution: string } };
+    expect(kept.brand).toBe("Marca Finta");
+    expect(kept.nutriScore).toMatchObject({ grade: "a", source: "open-food-facts", readFrom: { basis: "g", per100: { kcal: 350, protein: 12, carbs: 72, fat: 1.5, fibre: null } } });
+    expect(kept.photo).toMatchObject({ source: "open-food-facts", url: photo.url, largeUrl: photo.largeUrl });
+    expect(kept.photo.attribution).toContain("Open Food Facts");
+
+    // Changing a value keeps the letter, but the screen says it was read from other values; the fingerprint is not rewritten.
+    await user.click(await screen.findByRole("link", { name: /Pasta/ }));
+    await screen.findByLabelText("Nome");
+    await user.clear(field("Energia (kcal)"));
+    await user.type(field("Energia (kcal)"), "360");
+    expect(await screen.findByText("Lettera di Open Food Facts; i valori sono stati modificati dopo.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Pasta»");
+    const after = (await stored(test, "foods"))[0]?.data as { per100: { kcal: number }; nutriScore: { grade: string; readFrom: { per100: { kcal: number } } }; photo: { url: string } };
+    expect(after.per100.kcal).toBe(360);
+    expect(after.nutriScore).toMatchObject({ grade: "a", readFrom: { per100: { kcal: 350 } } });
+    expect(after.photo.url).toBe(photo.url);
+  });
+
+  it("a food without a letter or a photo is saved without them", async () => {
+    const test = await createTestRuntime();
+    const riso = food({ name: "Riso" });
+    await seedFood(test, riso);
+    const user = userEvent.setup();
+    await openAt(`/foods/${riso.id}`, test);
+    await user.type(await screen.findByLabelText("Marca"), "X");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Riso»");
+    const data = (await stored(test, "foods"))[0]?.data as Record<string, unknown>;
+    expect(data["nutriScore"] ?? null).toBeNull();
+    expect(data["photo"] ?? null).toBeNull();
+  });
+
   it("deletes with an undo that brings the food and its price back", async () => {
     const test = await createTestRuntime();
     const riso = food({ name: "Riso" });

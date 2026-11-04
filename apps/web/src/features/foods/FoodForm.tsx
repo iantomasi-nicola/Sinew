@@ -1,4 +1,4 @@
-import { AISLES, NUTRIENT_KEYS, createQuantity, type Aisle, type NutrientKey, type Provenance, type Unit } from "@sinew/domain";
+import { AISLES, NUTRIENT_KEYS, createQuantity, type Aisle, type NutrientKey, type NutriScoreSource, type Provenance, type Unit } from "@sinew/domain";
 import { Button, Card, Field, ProvenanceBadge, QuantityField, SegmentedControl, Switch } from "@sinew/ui";
 import { useState, type ReactNode } from "react";
 import { useCatalog } from "../../i18n/catalog";
@@ -26,6 +26,8 @@ export interface FoodFormProps {
   readonly onScan?: () => void;
   /** A photo of the label or the pack. Same rule as `onScan`. */
   readonly onPhoto?: () => void;
+  /** Set when the stored Nutri-Score letter was read from values that are no longer the food's: it stays, and the screen says where it comes from. */
+  readonly staleLetter?: NutriScoreSource | null;
   /** What closes the screen: its messages and the action bar. It is part of the layout (the last stop of the keyboard, the bottom right on a desktop). */
   readonly footer?: ReactNode;
 }
@@ -39,7 +41,7 @@ const NUTRIENT_UNIT: Readonly<Record<NutrientKey, string>> = { kcal: "kcal", pro
  * The fields of a food, all in view and close together: identity, the values per 100 g/ml, and pack and price. It holds no
  * state of its own: the editor owns the form, the draft and the saving.
  */
-export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onScan, onPhoto, footer }: FoodFormProps) {
+export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onScan, onPhoto, staleLetter = null, footer }: FoodFormProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const separator = locale === "it" ? "," : ".";
   const massOrVolume: readonly [Unit, ...Unit[]] = form.basis === "g" ? ["g", "kg"] : ["ml", "l"];
@@ -172,6 +174,11 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
             <p className={styles["fieldHint"]}>
               <span>{t("form.nutritionHint")}</span> <span>{t(`source.${form.source}`)}</span>
             </p>
+            {staleLetter !== null && (
+              <p className={`${styles["fieldHint"]} ${styles["wide"]}`} role="status">
+                {t(`form.nutriScoreStale.${staleLetter}`)}
+              </p>
+            )}
           </div>
         </Card>
       </div>
