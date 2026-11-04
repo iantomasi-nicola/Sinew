@@ -66,6 +66,7 @@ const fixture = (): StoredRecord[] => [
   live("week_templates", 47, { id: uuid(47), name: "Base week", entries: [{ offset: 0, slot: "breakfast", ref: { kind: "recipe", recipeId: RECIPE, servings: 1 } }] }),
   live("daily_wellness", 50, { id: uuid(50), day: "2026-10-02", restingHeartRate: { value: 52, source: "user" }, note: "slept well" }),
   live("personal_records", 49, { id: uuid(49), kind: "max-reps", subject: "Pull-up", value: 12, unit: "reps", day: "2026-10-02" }),
+  live("race_goals", 52, { id: uuid(52), name: "StraMilano Sotto Zero", day: "2026-11-29", distanceMeters: 10000, targetSeconds: 2700 }),
   live("body_measurements", 48, { id: uuid(48), day: "2026-10-01", site: "waist", valueCm: 80.5 }),
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
   live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),

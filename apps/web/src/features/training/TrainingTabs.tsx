@@ -3,12 +3,13 @@ import { Link } from "react-router";
 import type { TrainingFormat } from "./format";
 import styles from "./Training.module.css";
 
-export type TrainingPage = "plan" | "log" | "records";
+export type TrainingPage = "plan" | "log" | "records" | "race";
 
 const PAGES: readonly { readonly id: TrainingPage; readonly to: string }[] = [
   { id: "plan", to: "/training" },
   { id: "log", to: "/training/log" },
   { id: "records", to: "/training/records" },
+  { id: "race", to: "/training/race" },
 ];
 
 /** The three pages of the training area as links under the title: the current one is marked, every one is a real URL. */

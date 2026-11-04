@@ -17,6 +17,7 @@ import {
 import { bodyMeasurementFromData } from "./measure-records";
 import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
 import { profileFromData } from "./profile-records";
+import { raceGoalFromData } from "./race-records";
 import { personalRecordFromData } from "./record-records";
 import type { StoredRecord } from "./record";
 import { weekTemplateFromData } from "./template-records";
@@ -698,6 +699,15 @@ const SPECS: readonly CollectionSpec[] = [
     () => null,
     (r, id) => ({
       personal_records: [{ sort: dayRow(r.day, [r.subject, r.kind], id), cells: { id: text(id), day: text(r.day), subject: text(r.subject), kind: text(r.kind), value: num(r.value), unit: text(r.unit), context: text(r.context) } }],
+    }),
+  ),
+  spec(
+    "race_goals",
+    [{ name: "race_goals", columns: [{ key: "id", id: true }, { key: "day" }, { key: "name" }, { key: "distanceMeters", unit: "m" }, { key: "targetSeconds", unit: "s" }] }],
+    raceGoalFromData,
+    () => null,
+    (r, id) => ({
+      race_goals: [{ sort: dayRow(r.day, [r.name], id), cells: { id: text(id), day: text(r.day), name: text(r.name), distanceMeters: num(r.distanceMeters), targetSeconds: num(r.targetSeconds) } }],
     }),
   ),
   spec(
