@@ -261,14 +261,15 @@ test("critical pace is 4:05 /km on the three best times of the registry's vector
 test("the keyboard reaches the workouts of the week and the editor", async ({ page }) => {
   await importBackup(page, trainingBackup());
   await page.goto("/training");
-  await page.keyboard.press("Tab");
-  const reached = new Set<string>();
-  for (let i = 0; i < 40; i += 1) {
+  // The week is drawn from the data: wait for it, then walk the tab order until the workout is reached (a cap keeps a broken order from looping).
+  await expect(page.getByText("Lungo di prova").first()).toBeVisible();
+  let reached = false;
+  for (let i = 0; i < 120 && !reached; i += 1) {
     await page.keyboard.press("Tab");
     const name = await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent?.trim() ?? "");
-    reached.add(name);
+    reached = name.includes("Lungo di prova");
   }
-  expect([...reached].some((n) => n.includes("Lungo di prova"))).toBe(true);
+  expect(reached).toBe(true);
   await page.goto("/training/new");
   await expect(page.getByRole("textbox", { name: "Script" })).toBeVisible();
   await page.getByRole("textbox", { name: "Script" }).focus();
