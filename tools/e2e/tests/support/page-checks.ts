@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /** Console and page errors, collected for the whole test and compared with `[]` at the end. */
 export function watchErrors(page: Page): string[] {
@@ -45,4 +45,20 @@ export async function smallTargets(page: Page): Promise<string[]> {
 
 export async function noSidewaysScroll(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+}
+
+/**
+ * A field and the action beside it are level: the same top edge, the same height and the same centre line, and the action
+ * is to the right of the input (never level with the label above the input, never under it).
+ */
+export async function expectLevel(input: Locator, action: Locator, where: string): Promise<void> {
+  const field = await input.boundingBox();
+  const beside = await action.boundingBox();
+  expect(field, `${where}: the field is not drawn`).not.toBeNull();
+  expect(beside, `${where}: the action is not drawn`).not.toBeNull();
+  if (field === null || beside === null) return;
+  expect(Math.abs(field.y - beside.y), `${where}: top edges differ (${String(field.y)} vs ${String(beside.y)})`).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(field.height - beside.height), `${where}: heights differ (${String(field.height)} vs ${String(beside.height)})`).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(field.y + field.height / 2 - (beside.y + beside.height / 2)), `${where}: centre lines differ`).toBeLessThanOrEqual(0.5);
+  expect(beside.x, `${where}: the action is not after the input`).toBeGreaterThanOrEqual(field.x + field.width - 0.5);
 }

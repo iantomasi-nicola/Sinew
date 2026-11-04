@@ -53,13 +53,14 @@ describe("stylesheets use design tokens only", () => {
     }
   });
 
-  it("the field and its action share one line, centred on the input, and the input can shrink on a phone", () => {
+  it("the field and its action share one line, centred on the input, and the input can shrink or send a long action below it", () => {
     const css = FILES.find((f) => f.path === "components/Field.module.css")?.css ?? "";
     const control = /\.control\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(control).toMatch(/display:\s*flex/);
     expect(control).toMatch(/align-items:\s*center/);
+    expect(control).toMatch(/flex-wrap:\s*wrap/);
     const input = /\.control\s*>\s*\.input\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
-    expect(input).toMatch(/inline-size:\s*0\b/);
+    expect(input).toMatch(/flex:\s*1\s+1\s+10rem/);
   });
 
   it("the quantity input does not impose its intrinsic width, so the row fits a 390 px phone", () => {
