@@ -26,8 +26,6 @@ export interface FillReviewLabels {
   readonly rejectAll: string;
   readonly apply: string;
   readonly discard: string;
-  /** Leaves the empty state. */
-  readonly back: string;
   /** Said of a field with no value today. */
   readonly empty: string;
   /** «estimated by the AI». */
@@ -65,16 +63,7 @@ export function FillReview({ items, summary = null, labels, onConfirm, onCancel 
 
   if (items.length === 0) {
     return (
-      <EmptyState
-        title={labels.emptyTitle}
-        action={
-          <Button variant="tonal" onClick={onCancel}>
-            {labels.back}
-          </Button>
-        }
-      >
-        {labels.emptyBody}
-      </EmptyState>
+      <EmptyState title={labels.emptyTitle}>{labels.emptyBody}</EmptyState>
     );
   }
 

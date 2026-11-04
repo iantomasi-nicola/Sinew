@@ -14,7 +14,7 @@ export interface SheetProps {
 /**
  * A sheet over the screen it was opened from (a phone: rises from the bottom; larger screens: in the middle). The
  * screen below stays mounted and untouched. It is a native modal `<dialog>`: the browser keeps the focus inside, makes
- * the rest inert, closes on Escape and hands the focus back to the button that opened it. Whoever uses it gives the sheet
+ * the rest inert, closes on Escape; the sheet hands the focus back to the button that opened it. Whoever uses it gives the sheet
  * an address (a hash) so that Back closes it: the sheet exists only while that address is current.
  */
 export function Sheet({ title, closeLabel, onClose, children }: SheetProps) {
@@ -24,12 +24,15 @@ export function Sheet({ title, closeLabel, onClose, children }: SheetProps) {
   useEffect(() => {
     const element = dialog.current;
     if (element === null) return;
+    // The sheet leaves with the React tree, after its element is already out of the page: the browser cannot give the focus back by itself then.
+    const opener = document.activeElement;
     // A browser without the modal API (a test environment) still shows the sheet.
     if (typeof element.showModal === "function") element.showModal();
     else element.setAttribute("open", "");
     return () => {
       if (typeof element.close === "function") element.close();
       else element.removeAttribute("open");
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
   }, []);
 

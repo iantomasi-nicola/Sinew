@@ -312,7 +312,6 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
     rejectAll: t("review.rejectAll"),
     apply: t("review.apply"),
     discard: t("review.discard"),
-    back: t("review.back"),
     empty: t("review.empty"),
     provenance: t("review.prov"),
     emptyTitle: t("review.emptyTitle"),

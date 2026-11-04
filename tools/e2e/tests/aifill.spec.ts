@@ -34,11 +34,15 @@ async function startNewFood(page: Page, name = "Yogurt greco"): Promise<void> {
   await page.getByLabel("Note", { exact: true }).fill("intero, vasetto da 150 g");
 }
 
+/** The sheet «Compila con AI», over the editor: it has an address of its own (the editor's with #ai-fill). */
+const sheet = (page: Page) => page.getByRole("dialog", { name: "Compila con AI" });
+const reviewShown = (page: Page) => expect(sheet(page).getByText(/Risposta di .* in [\d,.]+ s/)).toBeVisible();
+
 async function ask(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Compila con AI" }).click();
-  await expect(page).toHaveURL("/foods/ai-fill");
+  await expect(page).toHaveURL("/foods/new#ai-fill");
   await page.getByRole("button", { name: "Chiedi all'AI" }).click();
-  await expect(page).toHaveURL("/foods/ai-fill/review");
+  await reviewShown(page);
 }
 
 test("fills the empty fields: ask, choose which to take, apply, save, reload — it is there, marked as estimated", async ({ page, context }) => {
@@ -51,9 +55,10 @@ test("fills the empty fields: ask, choose which to take, apply, save, reload —
   await expect(page.getByRole("button", { name: "Compila con AI" })).toBeVisible();
   await shot(page, "aifill-editor");
   await page.getByRole("button", { name: "Compila con AI" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Compila con AI" })).toBeVisible();
-  await expect(page.getByText("intero, vasetto da 150 g")).toBeVisible();
-  await expect(page.getByText(/Nessun altro dato personale e nessuna foto/)).toBeVisible();
+  await expect(sheet(page)).toBeVisible();
+  await expect(page).toHaveURL("/foods/new#ai-fill");
+  await expect(sheet(page).getByText("intero, vasetto da 150 g")).toBeVisible();
+  await expect(sheet(page).getByText(/Nessun altro dato personale e nessuna foto/)).toBeVisible();
   await shot(page, "aifill-ask");
   await checkScreen(page, "ask");
 
@@ -64,7 +69,7 @@ test("fills the empty fields: ask, choose which to take, apply, save, reload —
   await shot(page, "aifill-sending");
   ai.hold = false;
 
-  await expect(page.getByRole("heading", { level: 1, name: "Controlla le proposte" })).toBeVisible();
+  await reviewShown(page);
   // The key went in a header, the typed words as data, no picture.
   expect(ai.keys).toEqual([KEY]);
   expect(ai.bodies).toHaveLength(1);
@@ -97,6 +102,7 @@ test("fills the empty fields: ask, choose which to take, apply, save, reload —
   await expect(page.getByText("Valori stimati dall'AI")).toBeVisible();
   await expect(page.getByRole("switch", { name: "Valori verificati" })).toHaveAttribute("aria-checked", "false");
   await expect(page.getByText(/Stimato/)).toBeVisible();
+  await expect(sheet(page)).toBeHidden();
   await shot(page, "aifill-applied");
 
   // Applying wrote the draft, not the food: it survives a reload and nothing is saved until the person saves.
@@ -117,6 +123,49 @@ test("fills the empty fields: ask, choose which to take, apply, save, reload —
   await expect(page.getByRole("switch", { name: "Valori verificati" })).toHaveAttribute("aria-checked", "false");
   await expect(page.getByText(/Stimato/)).toBeVisible();
   await shot(page, "aifill-saved");
+  expect(errors).toEqual([]);
+});
+
+test("the sheet is a route over an editor that stays: Back, Escape and a reload lose nothing, the page does not move", async ({ page, context }) => {
+  const errors = watchErrors(page);
+  await installFakeAi(context, YOGURT);
+  await addKey(page);
+  await startNewFood(page);
+  await page.getByLabel("Energia (kcal)").fill("77");
+  const scrolled = await page.evaluate(() => {
+    window.scrollTo(0, 120);
+    return window.scrollY;
+  });
+  await page.getByRole("button", { name: "Compila con AI" }).click();
+  await expect(sheet(page)).toBeVisible();
+  await expect(page).toHaveURL("/foods/new#ai-fill");
+  expect(await page.evaluate(() => window.scrollY), "the page below did not scroll").toBe(scrolled);
+  await checkScreen(page, "ask sheet");
+  await shot(page, "aifill-sheet-ask");
+
+  // Back (the browser's own) closes the sheet and the form is as it was; the focus returns to the button.
+  await page.goBack();
+  await expect(sheet(page)).toBeHidden();
+  await expect(page).toHaveURL("/foods/new");
+  await expect(page.getByLabel("Energia (kcal)")).toHaveValue("77");
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Yogurt greco");
+  await expect(page.getByRole("button", { name: "Compila con AI" })).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+
+  // Forward opens it again; Escape closes it.
+  await page.goForward();
+  await expect(sheet(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet(page)).toBeHidden();
+  await expect(page).toHaveURL("/foods/new");
+
+  // Reloaded on the sheet's address: the draft comes back and the sheet is open over it.
+  await page.getByRole("button", { name: "Compila con AI" }).click();
+  await page.reload();
+  await expect(sheet(page)).toBeVisible();
+  await sheet(page).getByRole("button", { name: "Chiudi", exact: true }).click();
+  await expect(sheet(page)).toBeHidden();
+  await expect(page.getByLabel("Energia (kcal)")).toHaveValue("77");
   expect(errors).toEqual([]);
 });
 
@@ -156,7 +205,8 @@ test("Discard leaves the form exactly as it was", async ({ page, context }) => {
   await addKey(page);
   await startNewFood(page);
   await ask(page);
-  await page.getByRole("button", { name: "Scarta" }).click();
+  await sheet(page).getByRole("button", { name: "Scarta", exact: true }).click();
+  await expect(sheet(page)).toBeHidden();
   await expect(page).toHaveURL("/foods/new");
   await expect(page.getByLabel("Energia (kcal)")).toHaveValue("");
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Yogurt greco");
@@ -172,13 +222,14 @@ test("values the person confirmed by hand are never offered: they are only menti
   await page.getByRole("switch", { name: "Compila i campi vuoti" }).click();
   await page.getByRole("switch", { name: "Stima il prezzo" }).click();
   await page.getByRole("button", { name: "Chiedi all'AI" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Controlla le proposte" })).toBeVisible();
-  await expect(page.getByText("Nessuna proposta")).toBeVisible();
+  await reviewShown(page);
+  await expect(sheet(page).getByText("Nessuna proposta")).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
   await expect(page.getByText("Energia: 100 kcal → 130 kcal")).toBeVisible();
   await shot(page, "aifill-confirmed");
   await checkScreen(page, "review with a confirmed value");
-  await page.getByRole("link", { name: "Torna al modulo" }).first().click();
+  await sheet(page).getByRole("button", { name: "Chiudi", exact: true }).click();
+  await expect(sheet(page)).toBeHidden();
   await expect(page.getByLabel("Energia (kcal)")).toHaveValue("100");
 });
 
@@ -233,7 +284,7 @@ test("a quota error is one readable line with Retry; stopping the wait changes n
   await shot(page, "aifill-error");
   await checkScreen(page, "error");
   await page.getByRole("button", { name: "Riprova" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Controlla le proposte" })).toBeVisible();
+  await reviewShown(page);
 });
 
 test("a malformed answer is put aside with a message and nothing is applied", async ({ page, context }) => {
@@ -248,7 +299,7 @@ test("a malformed answer is put aside with a message and nothing is applied", as
   await page.getByRole("button", { name: "Chiedi all'AI" }).click();
   await expect(page.getByText("La risposta del servizio AI non è leggibile.")).toBeVisible();
   await page.getByRole("button", { name: "Cambia cosa chiedere" }).click();
-  await page.getByRole("link", { name: "Torna al modulo" }).click();
+  await sheet(page).getByRole("button", { name: "Chiudi", exact: true }).click();
   await expect(page.getByLabel("Energia (kcal)")).toHaveValue("");
 });
 
@@ -267,7 +318,7 @@ test("offline it says so and asks nothing; back online it works", async ({ page,
   await context.setOffline(false);
   await expect(page.getByRole("button", { name: "Chiedi all'AI" })).toBeEnabled();
   await page.getByRole("button", { name: "Chiedi all'AI" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Controlla le proposte" })).toBeVisible();
+  await reviewShown(page);
 });
 
 test("the review and the form in every palette (for looking at by eye: runs only when E2E_SHOTS is set)", async ({ page, context }) => {
