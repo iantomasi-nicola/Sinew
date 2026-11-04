@@ -140,6 +140,25 @@ describe("Meal plan — day", () => {
 });
 
 describe("Meal plan — week and days", () => {
+  it("copies one meal and pastes it into another with the two icon buttons, as one undoable step", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=week", test);
+    const monday = (await screen.findByLabelText("lun 2 nov")).closest("article") as HTMLElement;
+    const paste = within(monday).getByRole("button", { name: "Incolla in: Cena lun 2 nov" }) as HTMLButtonElement;
+    expect(paste.disabled).toBe(true);
+    await userEvent.click(within(monday).getByRole("button", { name: "Copia: Pranzo lun 2 nov" }));
+    expect(paste.disabled).toBe(false);
+    await userEvent.click(paste);
+    await waitFor(async () => {
+      const rows = await test.runtime.data.store.list("plan_items");
+      expect(rows.filter((r) => (r.data as { day: string; slot: string }).slot === "dinner" && (r.data as { day: string }).day === MON)).toHaveLength(1);
+    });
+    expect(Object.keys(await planIds(test))).toHaveLength(6);
+    await userEvent.click(screen.getByRole("button", { name: /^Annulla: incolla in/ }));
+    await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(5));
+  });
+
   it("shows seven days, each with its kcal, macros and distance from the limits", async () => {
     const test = await createTestRuntime();
     await seed(test);

@@ -4,6 +4,7 @@ import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { Deltas } from "./Deltas";
+import { MealClip } from "./MealClip";
 import { LimitsInvite } from "./LimitsInvite";
 import { buildDay, type Line } from "./mealplan";
 import styles from "./MealPlan.module.css";
@@ -68,7 +69,12 @@ export function DayView({ controls }: { readonly controls: Controls }) {
               title={format.slot(slot.slot)}
               // One entry already says its kcal on its row; the meal's total is for two or more.
               meta={slot.totals.kcal === null || slot.lines.length < 2 ? undefined : `${format.figure(slot.totals.kcal)} ${format.unit("kcal")}`}
-              action={slot.lines.length > 0 ? <QuietLink reveal icon="plus" label={addLabel} to={addHref} /> : undefined}
+              action={
+                <>
+                  <MealClip controls={controls} place={{ day: place.date, slot: slot.slot }} reveal={false} />
+                  {slot.lines.length > 0 && <QuietLink reveal icon="plus" label={addLabel} to={addHref} />}
+                </>
+              }
             >
               {slot.lines.length === 0 ? (
                 <Link className={styles["emptyAdd"]} to={addHref} aria-label={addLabel}>

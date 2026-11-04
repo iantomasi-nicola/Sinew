@@ -66,6 +66,8 @@ export function useMealFormat(): MealFormat {
         case "swap-meals":
           // On the same day the day is understood; across days each meal says where it is.
           return fill(t("act.swap-meals"), { a: meal(a.a, a.a.day !== a.b.day), b: meal(a.b, a.a.day !== a.b.day) });
+        case "paste":
+          return fill(t("act.paste"), { to: meal(a.to, true) });
         case "swap-days":
           return fill(t("act.swap-days"), { a: dayLabel(a.a), b: dayLabel(a.b) });
         default:

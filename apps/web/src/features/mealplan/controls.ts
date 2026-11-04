@@ -1,5 +1,6 @@
 import type { DataContext } from "@sinew/data";
 import type { IsoDate, PlanError, PlanItem, Result } from "@sinew/domain";
+import type { Clip, MealPlace } from "./clipboard";
 import type { MealFormat } from "./format";
 import type { Action, Data, Line } from "./mealplan";
 import type { NutrientTargets } from "./targets";
@@ -18,6 +19,10 @@ export interface Controls {
   readonly href: (change: Partial<Place>) => string;
   /** Applies an edit to the plan, records one undoable step and says so. Resolves to whether it worked. */
   readonly perform: (action: Action, edit: (items: readonly PlanItem[]) => Result<readonly PlanItem[], PlanError>, done: string) => Promise<boolean>;
+  /** The meal copied last, if any (one at a time). */
+  readonly clip: Clip | null;
+  readonly copyMeal: (place: MealPlace) => void;
+  readonly pasteMeal: (place: MealPlace) => Promise<void>;
   readonly toggleEaten: (line: Line) => Promise<void>;
   readonly newId: () => string;
   /** Leaves the open sheet (a link target for «Chiudi»). */

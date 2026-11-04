@@ -181,8 +181,17 @@
     border-radius: var(--radius-m);
     color: var(--color-on-surface-variant);
     text-decoration: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
   }
-  .iconLink:hover {
+  .iconLink:disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
+  .iconLink:hover:not(:disabled) {
     background-color: var(--color-fill);
     color: var(--color-on-surface);
   }
