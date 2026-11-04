@@ -1,7 +1,7 @@
 import { createConversion, createQuantity, type Quantity, type Result, type Unit } from "@sinew/domain";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import {
-  ActionBar, BarChart, Button, Card, Chip, Disclosure, EmptyState, ErrorState, Facts, Field, IconButton, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, ProposalReview, ProvenanceBadge,
+  ActionBar, BarChart, Button, Card, Chip, Disclosure, EmptyState, ErrorState, Facts, Field, IconButton, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, NutriScoreBadge, ProposalReview, ProvenanceBadge,
   QuantityField, Ring, Section, SegmentedControl, Skeleton, Sparkline, Switch, ZoneBar,
   type Proposal, type ProposalReviewLabels, type QuantityStatus,
 } from "@sinew/ui";
@@ -393,6 +393,12 @@ export function StyleGuide() {
           <ProvenanceBadge provenance="measured" label={t("style.measured")} />
           <ProvenanceBadge provenance="derived" label={t("style.derived")} />
           <ProvenanceBadge provenance="estimated" label={t("style.estimated")} />
+        </div>
+        <div className={styles["row"]}>
+          {(["a", "b", "c", "d", "e"] as const).map((grade) => (
+            <NutriScoreBadge key={grade} grade={grade} label={`Nutri-Score ${grade.toUpperCase()}`} size="m" />
+          ))}
+          <NutriScoreBadge grade="c" label="Nutri-Score C" dated size="m" />
         </div>
       </Disclosure>
 

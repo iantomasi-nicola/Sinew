@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { violations } from "../test-support/axe";
-import { Button, Card, Chip, EmptyState, ErrorState, Field, ProvenanceBadge, Skeleton, Switch } from "../index";
+import { Button, Card, Chip, EmptyState, ErrorState, Field, NutriScoreBadge, ProvenanceBadge, Skeleton, Switch } from "../index";
 
 describe("Button", () => {
   it("fires on click and on keyboard activation", async () => {
@@ -135,6 +135,18 @@ describe("ProvenanceBadge", () => {
     const badge = screen.getByText("Stimato");
     expect(badge.getAttribute("data-provenance")).toBe("estimated");
     expect(badge.textContent).toBe("○Stimato");
+  });
+});
+
+describe("NutriScoreBadge", () => {
+  it("writes the letter and names the score, with a mark only when dated", () => {
+    const { rerender } = render(<NutriScoreBadge grade="b" label="Nutri-Score B" />);
+    const badge = screen.getByRole("img", { name: "Nutri-Score B" });
+    expect(badge.getAttribute("data-grade")).toBe("b");
+    expect(badge.textContent).toBe("B");
+    expect(badge.getAttribute("data-dated")).toBeNull();
+    rerender(<NutriScoreBadge grade="b" label="Nutri-Score B" dated />);
+    expect(screen.getByRole("img", { name: "Nutri-Score B" }).textContent).toBe("B*");
   });
 });
 

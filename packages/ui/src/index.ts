@@ -11,6 +11,7 @@ export { Disclosure, type DisclosureProps } from "./components/Disclosure";
 export { Field, type FieldProps } from "./components/Field";
 export { List, ListItem, type ListItemProps, type ListProps } from "./components/List";
 export { Facts, Metric, MetricGrid, type FactsProps, type MetricProps } from "./components/Metric";
+export { NutriScoreBadge, type NutriScoreBadgeProps } from "./components/NutriScoreBadge";
 export { PageHeader, type PageHeaderProps } from "./components/PageHeader";
 export { ProposalReview, type Proposal, type ProposalReviewLabels, type ProposalReviewProps } from "./components/ProposalReview";
 export { ProvenanceBadge, type ProvenanceBadgeProps } from "./components/ProvenanceBadge";

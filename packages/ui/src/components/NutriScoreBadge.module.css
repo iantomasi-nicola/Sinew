@@ -1,0 +1,50 @@
+@layer components {
+  /* A fixed-size tile so a row never changes height or width with the letter. */
+  .badge {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem;
+    min-inline-size: var(--space-6);
+    block-size: var(--space-5);
+    padding-inline: var(--space-1);
+    border-radius: var(--radius-s);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-strong);
+    line-height: 1;
+    letter-spacing: 0;
+    vertical-align: middle;
+  }
+  .large {
+    min-inline-size: var(--space-8);
+    block-size: var(--space-6);
+    font-size: var(--font-size-title-s);
+  }
+  .badge[data-grade="a"] {
+    background: var(--nutri-a);
+    color: var(--nutri-a-on);
+  }
+  .badge[data-grade="b"] {
+    background: var(--nutri-b);
+    color: var(--nutri-b-on);
+  }
+  .badge[data-grade="c"] {
+    background: var(--nutri-c);
+    color: var(--nutri-c-on);
+  }
+  .badge[data-grade="d"] {
+    background: var(--nutri-d);
+    color: var(--nutri-d-on);
+  }
+  .badge[data-grade="e"] {
+    background: var(--nutri-e);
+    color: var(--nutri-e-on);
+  }
+  .letter {
+    font-variant-numeric: tabular-nums;
+  }
+  .mark {
+    font-weight: var(--font-weight-medium);
+  }
+}

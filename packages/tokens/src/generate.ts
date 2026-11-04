@@ -126,6 +126,18 @@ const DERIVED_COLOURS = {
   ambient: "color-mix(in srgb, var(--color-primary) 7%, transparent)",
 } as const;
 
+/**
+ * The Nutri-Score scale: a fixed label of the product world (green to red), the same in every palette, never blue.
+ * Each step pairs a fill with the text colour that reads on it (4.5:1 or more), and the letter is always written.
+ */
+export const NUTRI_SCORE_COLOURS = {
+  a: { fill: "#0B7A3E", on: "#FFFFFF" },
+  b: { fill: "#8CC63F", on: "#10200A" },
+  c: { fill: "#F4CE3A", on: "#241C00" },
+  d: { fill: "#F29B38", on: "#2A1500" },
+  e: { fill: "#C23B27", on: "#FFFFFF" },
+} as const;
+
 /** Opaque stand-ins for the glass colours, used without backdrop blur or with reduced transparency. */
 const GLASS_FALLBACK = {
   "glass-bar": "var(--color-surface-container-high)",
@@ -165,6 +177,7 @@ export function buildCss(): string {
   scale.push("--glass-filter: saturate(var(--glass-saturate)) blur(var(--glass-blur));");
   for (const [k, v] of Object.entries(SCALE.layout)) scale.push(`--layout-${k}: ${v};`);
   for (const [k, v] of Object.entries(DERIVED_COLOURS)) scale.push(`--color-${k}: ${v};`);
+  for (const [grade, pair] of Object.entries(NUTRI_SCORE_COLOURS)) scale.push(`--nutri-${grade}: ${pair.fill};`, `--nutri-${grade}-on: ${pair.on};`);
   scale.push(`--elevation-float: ${ELEVATION_FLOAT};`);
   const opaque = [...Object.entries(GLASS_FALLBACK).map(([k, v]) => `--color-${k}: ${v};`), "--glass-filter: none;"];
 
