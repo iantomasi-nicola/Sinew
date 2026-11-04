@@ -31,7 +31,7 @@ function food(id: string, name: string, basis: "g" | "ml", aisle: string, sizes:
 }
 
 let sequence = 0;
-function record(collection: string, id: string, data: Json): Json {
+export function record(collection: string, id: string, data: Json): Json {
   sequence += 1;
   const wall = Date.now() - 120_000 + sequence;
   return { collection, id, data, hlc: `${String(wall).padStart(15, "0")}:000000:e2e`, deleted: false };
@@ -44,7 +44,7 @@ const planItem = (n: number, offset: number, slot: string, ref: Json): Json => r
 const stock = (n: number, foodId: string, quantity: Json): Json => record("stock_movements", uuid(n), { id: uuid(n), foodId, day: dayAt(-1), kind: "correction-add", quantity });
 
 /** The whole week, ready to be imported from Settings › Restore. */
-export function kitchenBackup(options: { readonly withPlan?: boolean; readonly withPrices?: boolean } = {}): Buffer {
+export function kitchenBackup(options: { readonly withPlan?: boolean; readonly withPrices?: boolean; readonly extra?: readonly Json[] } = {}): Buffer {
   const withPlan = options.withPlan ?? true;
   const withPrices = options.withPrices ?? true;
   sequence = 0;
@@ -84,5 +84,6 @@ export function kitchenBackup(options: { readonly withPlan?: boolean; readonly w
       price(53, ids.milk, 120, { amount: 1, unit: "l" }),
     );
   }
+  records.push(...(options.extra ?? []));
   return backupWith([], records);
 }

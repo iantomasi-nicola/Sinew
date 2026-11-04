@@ -1,0 +1,21 @@
+/**
+ * The shortcuts of the installed app's icon (long-press on Android, right-click on a desktop): the four things done every day.
+ * One list, read by the build (the web manifest) and by the test that checks every address is a real screen. Names are Italian
+ * on purpose, like the manifest's `lang`: a manifest is a static file and cannot follow the language chosen inside the app.
+ */
+export interface Shortcut {
+  readonly name: string;
+  readonly short_name: string;
+  readonly description: string;
+  readonly url: string;
+  readonly icons: readonly { readonly src: string; readonly sizes: string; readonly type: string }[];
+}
+
+const icons = [{ src: "icon-192.png", sizes: "192x192", type: "image/png" }] as const;
+
+export const SHORTCUTS: readonly Shortcut[] = [
+  { name: "Check-in", short_name: "Check-in", description: "Registra il peso di oggi", url: "/checkin", icons },
+  { name: "Scansiona un alimento", short_name: "Scansiona", description: "Leggi il codice a barre di un prodotto", url: "/foods/scan", icons },
+  { name: "Piano pasti", short_name: "Piano pasti", description: "I pasti di oggi e della settimana", url: "/meals", icons },
+  { name: "Lista della spesa", short_name: "Spesa", description: "Cosa comprare per i prossimi giorni", url: "/shopping", icons },
+];

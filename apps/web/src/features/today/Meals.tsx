@@ -1,0 +1,157 @@
+import type { IsoDate, MealLogEntry } from "@sinew/domain";
+import { Button, buttonClassName, Card, EmptyState, ErrorState, Facts, List, ListItem, Metric, Section, Skeleton, Snackbar } from "@sinew/ui";
+import { useState } from "react";
+import { Link } from "react-router";
+import type { AppRuntime } from "../../data/types";
+import { useCatalog } from "../../i18n/catalog";
+import { markEaten, unmarkEaten } from "../mealplan/actions";
+import { Deltas } from "../mealplan/Deltas";
+import { useMealFormat } from "../mealplan/format";
+import { buildDay } from "../mealplan/mealplan";
+import { TARGET_KEYS } from "../mealplan/targets";
+import { useMealPlan } from "../mealplan/useMealPlan";
+import { fill } from "../pantry/format";
+import { TODAY_MESSAGES } from "./messages";
+import { nextMeal, type NextMeal } from "./today";
+import styles from "./Today.module.css";
+
+/** Today is always the day view of the plan. */
+const PLAN_HREF = "/meals?view=day";
+const LIMITS_HREF = "/meals?view=day&sheet=targets";
+
+type Undo = { readonly entries: readonly MealLogEntry[]; readonly meal: string };
+type Notice = { readonly text: string; readonly error?: boolean; readonly undo?: Undo };
+
+/** What was eaten against what is planned and the limits, the next meal, and the one tap that marks it eaten (with undo). */
+export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readonly today: IsoDate }) {
+  const t = useCatalog(TODAY_MESSAGES);
+  const format = useMealFormat();
+  const state = useMealPlan(runtime);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [busy, setBusy] = useState(false);
+  const ctx = runtime.data.ctx;
+
+  if (state.status === "loading") {
+    return (
+      <Section title={t("td.meals")}>
+        <Skeleton height="14rem" />
+      </Section>
+    );
+  }
+  if (state.status === "failed") {
+    return (
+      <Section title={t("td.meals")}>
+        <ErrorState title={t("td.failed")}>{fill(t("td.failedBody"), { message: state.message })}</ErrorState>
+      </Section>
+    );
+  }
+
+  const { data } = state;
+  const limitsSet = state.targets.status === "ok";
+  const targets = state.targets.status === "ok" ? state.targets.targets : {};
+  const day = buildDay(today, data, targets);
+  const next = nextMeal(day);
+  const eaten = day.consumed;
+  const unit = (key: (typeof TARGET_KEYS)[number]): string => format.unit(key);
+
+  const mark = async (meal: NextMeal): Promise<void> => {
+    setBusy(true);
+    const entries: MealLogEntry[] = [];
+    let failure: string | null = null;
+    for (const line of meal.lines) {
+      const done = await markEaten(ctx, line.item, data.recipes);
+      if (!done.ok) {
+        failure = done.error;
+        break;
+      }
+      entries.push(done.value);
+    }
+    setBusy(false);
+    if (failure !== null) setNotice({ text: fill(format.t("mp.failed"), { reason: failure }), error: true });
+    else setNotice({ text: fill(format.t("eat.done"), { name: format.slot(meal.slot) }), undo: { entries, meal: format.slot(meal.slot) } });
+  };
+
+  const undo = async (undone: Undo): Promise<void> => {
+    const removed = await unmarkEaten(ctx, undone.entries, data.recipes, today);
+    setNotice(removed.ok ? { text: fill(format.t("eat.undone"), { name: undone.meal }) } : { text: fill(format.t("mp.failed"), { reason: removed.error }), error: true });
+  };
+
+  const undoable = notice?.undo;
+
+  return (
+    <>
+      <Section title={t("td.meals")} action={<Link className={buttonClassName("text")} to={PLAN_HREF}>{t("td.openPlan")}</Link>}>
+        {day.items === 0 ? (
+          <EmptyState title={t("td.noPlan")} action={<Link className={buttonClassName("tonal")} to={PLAN_HREF}>{t("td.planMeals")}</Link>}>
+            {t("td.noPlanBody")}
+          </EmptyState>
+        ) : (
+          <Card>
+            <Metric
+              size="display"
+              label={format.t("mp.eaten")}
+              value={eaten === null || eaten.kcal === null ? null : format.figure(eaten.kcal)}
+              unit="kcal"
+              note={fill(t(eaten === null ? "td.notLoggedOf" : "td.eatenOf"), { value: format.figure(day.planned.kcal) })}
+            />
+            <Facts
+              items={TARGET_KEYS.filter((key) => key !== "kcal").map((key) => ({
+                label: format.t(`n.${key}`),
+                value: fill(t("td.macroOf"), { eaten: eaten === null ? "–" : format.figure(eaten[key]), planned: format.figure(day.planned[key]), unit: unit(key) }),
+              }))}
+            />
+            {limitsSet ? (
+              <div className={styles["block"]}>
+                <p className={styles["caption"]}>{t("td.vsLimits")}</p>
+                <Deltas model={day} format={format} compact />
+              </div>
+            ) : (
+              <p className={styles["note"]}>
+                <Link className={styles["noteLink"]} to={LIMITS_HREF}>
+                  {t("td.setLimits")}
+                </Link>
+              </p>
+            )}
+          </Card>
+        )}
+        {state.unreadable.length > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(state.unreadable.length) })}</p>}
+      </Section>
+
+      {day.items > 0 && (
+        <Section title={t("td.next")}>
+          {next === null ? (
+            <p className={styles["note"]}>{t("td.allEaten")}</p>
+          ) : (
+            <List label={t("td.next")}>
+              <ListItem
+                title={format.slot(next.slot)}
+                description={next.lines.map((line) => (line.name === "" ? format.t("mp.unknownFood") : line.name)).join(" · ")}
+                value={next.kcal === null ? "?" : `${format.figure(next.kcal)} kcal`}
+                action={
+                  <Button aria-label={fill(t("td.nextAria"), { meal: format.slot(next.slot) })} busy={busy} onClick={() => void mark(next)}>
+                    {format.t("eat.mark")}
+                  </Button>
+                }
+              />
+            </List>
+          )}
+        </Section>
+      )}
+
+      {notice !== null && (
+        <Snackbar
+          {...(notice.error ? { error: true } : {})}
+          action={
+            undoable === undefined ? undefined : (
+              <Button variant="text" onClick={() => void undo(undoable)}>
+                {format.t("mp.undo")}
+              </Button>
+            )
+          }
+        >
+          {notice.text}
+        </Snackbar>
+      )}
+    </>
+  );
+}
