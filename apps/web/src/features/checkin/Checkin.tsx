@@ -1,5 +1,5 @@
-import { putRecord, removeRecord, weighInToData } from "@sinew/data";
-import { createWeighIn, isIsoDate, type IsoDate, type WeighInSource } from "@sinew/domain";
+import { dailyWellnessToData, putRecord, removeRecord, weighInToData, type Json } from "@sinew/data";
+import { createDailyWellness, createWeighIn, isIsoDate, type DailyWellness, type IsoDate, type WeighInSource } from "@sinew/domain";
 import { ActionBar, Button, Card, Disclosure, ErrorState, Field, List, ListItem, PageHeader, ProvenanceBadge, Section, Skeleton, Snackbar, Split } from "@sinew/ui";
 import { useMemo, useRef, useState } from "react";
 import { WithRuntime } from "../../data/Ready";
@@ -12,14 +12,22 @@ import { NOTE_MAX, valuesFor, validate, WEIGHT_MAX_KG, WEIGHT_MIN_KG, type Field
 import { fill, formatDay, formatNumber, todayIso } from "./format";
 import { CHECKIN_MESSAGES } from "./messages";
 import { editableOn, readWeighIns, replacedIds, WEIGH_INS, type WeighInRow } from "./records";
+import { CHECKIN_SKIPS, readSkips, skipToData, type SkippedDay } from "./skips";
+import { buildWellness, readSteps, readWellness, STEPS, wellnessValuesFor, WELLNESS, type TypedField, type WellnessErrors } from "./wellness";
 import styles from "./Checkin.module.css";
 
 /** Rows shown before the rest folds into a closed section. */
 const RECENT = 7;
 
-type Undo = { readonly kind: "remove"; readonly id: string } | { readonly kind: "restore"; readonly row: WeighInRow };
-type Notice = "saved" | "corrected" | "deleted" | "undone" | "failed";
-type Errors = Readonly<Partial<Record<"day" | "weight" | "bodyFat" | "note", FieldError>>>;
+/** What one undo puts back: a record as it was (`data`), or gone (`null`). A save can touch several records. */
+interface UndoStep {
+  readonly collection: string;
+  readonly id: string;
+  readonly data: Json | null;
+}
+type Undo = readonly UndoStep[];
+type Notice = "saved" | "corrected" | "deleted" | "undone" | "failed" | "wellnessOnly" | "skipSaved" | "skipUndone";
+type Errors = Readonly<Partial<Record<"day" | "weight" | "bodyFat" | "note", FieldError>>> & WellnessErrors;
 
 /** Check-in: the weight of a day and what goes with it, in one tap when nothing changed since the last time. */
 export function Checkin() {
@@ -34,13 +42,26 @@ export function Checkin() {
 
 function CheckinData({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(CHECKIN_MESSAGES);
-  const state = useCollection(runtime, WEIGH_INS);
-  const read = useMemo(() => (state.status === "ready" ? readWeighIns(state.records) : null), [state]);
-  if (state.status === "loading" || read === null) {
-    if (state.status === "failed") return <ErrorState title={t("checkin.failedLoad")}>{t("checkin.failedLoadBody")}</ErrorState>;
-    return <Skeleton height="12rem" />;
-  }
-  return <CheckinForm runtime={runtime} rows={read.rows} rejected={read.rejected} />;
+  const weighIns = useCollection(runtime, WEIGH_INS);
+  const wellness = useCollection(runtime, WELLNESS);
+  const steps = useCollection(runtime, STEPS);
+  const skips = useCollection(runtime, CHECKIN_SKIPS);
+  const read = useMemo(() => (weighIns.status === "ready" ? readWeighIns(weighIns.records) : null), [weighIns]);
+  const readW = useMemo(() => (wellness.status === "ready" ? readWellness(wellness.records) : null), [wellness]);
+  const readS = useMemo(() => (steps.status === "ready" ? readSteps(steps.records) : null), [steps]);
+  const readK = useMemo(() => (skips.status === "ready" ? readSkips(skips.records) : null), [skips]);
+  if ([weighIns, wellness, steps, skips].some((s) => s.status === "failed")) return <ErrorState title={t("checkin.failedLoad")}>{t("checkin.failedLoadBody")}</ErrorState>;
+  if (read === null || readW === null || readS === null || readK === null) return <Skeleton height="12rem" />;
+  return (
+    <CheckinForm
+      runtime={runtime}
+      rows={read.rows}
+      wellness={readW.byDay}
+      steps={readS}
+      skips={readK.skips}
+      rejected={read.rejected + readW.rejected + readK.rejected}
+    />
+  );
 }
 
 interface FormState {
@@ -51,7 +72,16 @@ interface FormState {
   readonly touched: boolean;
 }
 
-function CheckinForm({ runtime, rows, rejected }: { readonly runtime: AppRuntime; readonly rows: readonly WeighInRow[]; readonly rejected: number }) {
+interface FormProps {
+  readonly runtime: AppRuntime;
+  readonly rows: readonly WeighInRow[];
+  readonly wellness: ReadonlyMap<IsoDate, DailyWellness>;
+  readonly steps: ReadonlyMap<IsoDate, number>;
+  readonly skips: ReadonlyMap<IsoDate, SkippedDay>;
+  readonly rejected: number;
+}
+
+function CheckinForm({ runtime, rows, wellness, steps, skips, rejected }: FormProps) {
   const t = useCatalog(CHECKIN_MESSAGES);
   const { locale } = useLocale();
   const formRef = useRef<HTMLFormElement>(null);
@@ -60,7 +90,7 @@ function CheckinForm({ runtime, rows, rejected }: { readonly runtime: AppRuntime
   const [form, setFormState] = useState<FormState>(() => {
     const draft = loadDraft();
     if (draft !== null) return { values: draft, prefilled: false, touched: true };
-    return { ...valuesFor(today, rows, locale), touched: false };
+    return { ...valuesFor(today, rows, locale, wellnessValuesFor(wellness.get(today), locale)), touched: false };
   });
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -85,8 +115,8 @@ function CheckinForm({ runtime, rows, rejected }: { readonly runtime: AppRuntime
     else clearDraft();
   }
 
-  function reset(forDay: IsoDate, from: readonly WeighInRow[]): void {
-    setForm({ ...valuesFor(forDay, from, locale), touched: false });
+  function reset(forDay: IsoDate, from: readonly WeighInRow[], w: ReadonlyMap<IsoDate, DailyWellness> = wellness): void {
+    setForm({ ...valuesFor(forDay, from, locale, wellnessValuesFor(w.get(forDay), locale)), touched: false });
     setErrors({});
   }
 
@@ -94,6 +124,10 @@ function CheckinForm({ runtime, rows, rejected }: { readonly runtime: AppRuntime
     setNotice(null);
     setErrors({});
     setForm({ values: { ...form.values, ...patch }, prefilled: false, touched: true });
+  }
+
+  function editWellness(field: TypedField, value: string): void {
+    edit({ wellness: { ...form.values.wellness, [field]: value } });
   }
 
   function changeDay(next: string): void {
@@ -110,26 +144,60 @@ function CheckinForm({ runtime, rows, rejected }: { readonly runtime: AppRuntime
       return;
     }
     const c = checked.value;
-    const id = target?.weighIn.id ?? runtime.data.ctx.newId();
-    // A weight typed over a scale reading is a typed weight; a note added to it does not change where the number came from.
-    const source: WeighInSource = target !== undefined && target.weighIn.weightKg === c.weightKg ? target.weighIn.source : "manual";
-    const made = createWeighIn({
-      id,
-      day: c.day,
-      weightKg: c.weightKg,
-      source,
-      ...(c.bodyFatPercent === undefined ? {} : { bodyFatPercent: c.bodyFatPercent }),
-      ...(c.note === undefined ? {} : { note: c.note }),
-    });
+    const before = wellness.get(c.day);
+    const ctx = runtime.data.ctx;
+    const wellnessId = before?.id ?? ctx.newId();
+    const built = buildWellness(wellnessId, c.day, form.values.wellness, before);
+    if (!built.ok) {
+      setErrors(built.errors);
+      return;
+    }
+    const steps: UndoStep[] = [];
     setBusy(true);
-    const written = made.ok ? await putRecord(runtime.data.ctx, { collection: WEIGH_INS, id }, weighInToData(made.value)) : null;
+    let failed = false;
+    if (c.weightKg !== undefined) {
+      const id = target?.weighIn.id ?? ctx.newId();
+      // A weight typed over a scale reading is a typed weight; a note added to it does not change where the number came from.
+      const source: WeighInSource = target !== undefined && target.weighIn.weightKg === c.weightKg ? target.weighIn.source : "manual";
+      const made = createWeighIn({
+        id,
+        day: c.day,
+        weightKg: c.weightKg,
+        source,
+        ...(c.bodyFatPercent === undefined ? {} : { bodyFatPercent: c.bodyFatPercent }),
+        ...(c.note === undefined ? {} : { note: c.note }),
+      });
+      const written = made.ok ? await putRecord(ctx, { collection: WEIGH_INS, id }, weighInToData(made.value)) : null;
+      if (written === null || !written.ok) failed = true;
+      else steps.push({ collection: WEIGH_INS, id, data: target === undefined ? null : weighInToData(target.weighIn) });
+    }
+    if (!failed && built.changed) {
+      if (built.input === null) {
+        if (before !== undefined) {
+          const done = await removeRecord(ctx, { collection: WELLNESS, id: before.id });
+          if (done.ok) steps.push({ collection: WELLNESS, id: before.id, data: dailyWellnessToData(before) });
+          else failed = true;
+        }
+      } else {
+        const made = createDailyWellness(built.input);
+        const written = made.ok ? await putRecord(ctx, { collection: WELLNESS, id: wellnessId }, dailyWellnessToData(made.value)) : null;
+        if (written === null || !written.ok) failed = true;
+        else steps.push({ collection: WELLNESS, id: wellnessId, data: before === undefined ? null : dailyWellnessToData(before) });
+      }
+    }
+    // A day with something recorded is no longer a skipped day.
+    const skipped = skips.get(c.day);
+    if (!failed && skipped !== undefined && steps.length > 0) {
+      const done = await removeRecord(ctx, { collection: CHECKIN_SKIPS, id: skipped.id });
+      if (done.ok) steps.push({ collection: CHECKIN_SKIPS, id: skipped.id, data: skipToData(skipped.day) });
+    }
     setBusy(false);
-    if (written === null || !written.ok) {
+    if (failed) {
       setNotice("failed");
       return;
     }
-    setUndo(target === undefined ? { kind: "remove", id } : { kind: "restore", row: target });
-    setNotice(target === undefined ? "saved" : "corrected");
+    setUndo(steps);
+    setNotice(c.weightKg === undefined ? "wellnessOnly" : target === undefined ? "saved" : "corrected");
     setRestored(true);
     setForm({ ...form, prefilled: false, touched: false });
   }
@@ -142,28 +210,47 @@ function CheckinForm({ runtime, rows, rejected }: { readonly runtime: AppRuntime
       setNotice("failed");
       return;
     }
-    setUndo({ kind: "restore", row });
+    setUndo([{ collection: WEIGH_INS, id: row.weighIn.id, data: weighInToData(row.weighIn) }]);
     setNotice("deleted");
     if (row.weighIn.day === form.values.day) reset(row.weighIn.day, rows.filter((r) => r.weighIn.id !== row.weighIn.id));
   }
 
   async function undoLast(last: Undo): Promise<void> {
     setBusy(true);
-    const done =
-      last.kind === "remove"
-        ? await removeRecord(runtime.data.ctx, { collection: WEIGH_INS, id: last.id })
-        : await putRecord(runtime.data.ctx, { collection: WEIGH_INS, id: last.row.weighIn.id }, weighInToData(last.row.weighIn));
+    let ok = true;
+    for (const step of last) {
+      const key = { collection: step.collection, id: step.id };
+      const done = step.data === null ? await removeRecord(runtime.data.ctx, key) : await putRecord(runtime.data.ctx, key, step.data);
+      if (!done.ok) ok = false;
+    }
     setBusy(false);
     setUndo(null);
-    if (!done.ok) {
+    if (!ok) {
       setNotice("failed");
       return;
     }
     setNotice("undone");
     if (day !== null) {
-      const id = last.kind === "remove" ? last.id : last.row.weighIn.id;
-      reset(day, last.kind === "remove" ? rows.filter((r) => r.weighIn.id !== id) : [...rows.filter((r) => r.weighIn.id !== id), last.row]);
+      const store = runtime.data.store;
+      reset(day, readWeighIns(await store.list(WEIGH_INS)).rows, readWellness(await store.list(WELLNESS)).byDay);
     }
+  }
+
+  async function setSkipped(on: boolean): Promise<void> {
+    if (day === null) return;
+    const ctx = runtime.data.ctx;
+    const existing = skips.get(day);
+    const id = existing?.id ?? ctx.newId();
+    if (!on && existing === undefined) return;
+    setBusy(true);
+    const done = on ? await putRecord(ctx, { collection: CHECKIN_SKIPS, id }, skipToData(day)) : await removeRecord(ctx, { collection: CHECKIN_SKIPS, id });
+    setBusy(false);
+    if (!done.ok) {
+      setNotice("failed");
+      return;
+    }
+    setUndo([{ collection: CHECKIN_SKIPS, id, data: on ? null : skipToData(day) }]);
+    setNotice(on ? "skipSaved" : "skipUndone");
   }
 
   function correct(row: WeighInRow): void {
@@ -172,9 +259,35 @@ function CheckinForm({ runtime, rows, rejected }: { readonly runtime: AppRuntime
     queueMicrotask(() => formRef.current?.querySelector<HTMLInputElement>('input[name="weight"]')?.focus());
   }
 
-  const message = (key: FieldError | undefined): string | undefined => {
+  const message = (key: FieldError | "errWellness" | undefined): string | undefined => {
     if (key === undefined) return undefined;
     return fill(t(`checkin.${key}`), { min: WEIGHT_MIN_KG, max: key === "errNote" ? NOTE_MAX : WEIGHT_MAX_KG });
+  };
+
+  const dayWellness = day === null ? undefined : wellness.get(day);
+  const moreFilled = (["hrv", "waterMl", "doms"] as const).filter((f) => form.values.wellness[f].trim() !== "").length;
+  /** Where a stored reading comes from, and what a device said when the person's own number differs. */
+  const sourceHint = (field: TypedField): string | undefined => {
+    const reading = dayWellness?.[field];
+    if (reading === undefined) return undefined;
+    const from = t(`checkin.src.${reading.source}`);
+    if (reading.alternative === undefined) return from;
+    const shown = field === "sleepMinutes" ? reading.alternative.value / 60 : reading.alternative.value;
+    return `${from} · ${fill(t("checkin.alt"), { source: t(`checkin.src.${reading.alternative.source}`), value: formatNumber(shown, locale, 2) })}`;
+  };
+  const wellnessField = (field: TypedField, label: "checkin.sleep" | "checkin.restingHr" | "checkin.hrv" | "checkin.water" | "checkin.doms", fixedHint?: string) => {
+    const hint = sourceHint(field) ?? fixedHint;
+    return (
+      <Field
+        label={t(label)}
+        name={field}
+        inputMode="decimal"
+        autoComplete="off"
+        value={form.values.wellness[field]}
+        onChange={(event) => editWellness(field, event.target.value)}
+        {...(errors[field] !== undefined ? { error: message(errors[field]) ?? "" } : hint !== undefined ? { hint } : {})}
+      />
+    );
   };
 
   const recent = history.slice(0, RECENT);
@@ -246,6 +359,45 @@ function CheckinForm({ runtime, rows, rejected }: { readonly runtime: AppRuntime
           onChange={(event) => edit({ note: event.target.value })}
           {...(errors.note !== undefined ? { error: message(errors.note) ?? "" } : { hint: t("checkin.noteHint") })}
         />
+        <fieldset className={styles["group"]}>
+          <legend className={styles["groupTitle"]}>{t("checkin.wellness")}</legend>
+          <p className={styles["hint"]}>{t("checkin.wellnessLead")}</p>
+          <div className={styles["pair"]}>
+            {wellnessField("sleepMinutes", "checkin.sleep")}
+            {wellnessField("restingHeartRate", "checkin.restingHr")}
+          </div>
+          <Disclosure title={t("checkin.wellnessMore")} meta={moreFilled > 0 ? String(moreFilled) : undefined}>
+            <div className={styles["form"]}>
+              {wellnessField("hrv", "checkin.hrv", t("checkin.hrvHint"))}
+              <div className={styles["pair"]}>
+                {wellnessField("waterMl", "checkin.water")}
+                {wellnessField("doms", "checkin.doms")}
+              </div>
+            </div>
+          </Disclosure>
+          {day !== null && steps.has(day) && <p className={styles["hint"]}>{fill(t("checkin.steps"), { steps: formatNumber(steps.get(day) ?? 0, locale, 0) })}</p>}
+        </fieldset>
+        {day !== null && !rows.some((r) => r.weighIn.day === day) && (
+          <div className={styles["skip"]}>
+            {skips.has(day) ? (
+              <>
+                <p className={styles["notice"]} role="status">
+                  {t("checkin.skipped")}
+                </p>
+                <Button variant="text" busy={busy} onClick={() => void setSkipped(false)}>
+                  {t("checkin.unskip")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="text" busy={busy} onClick={() => void setSkipped(true)}>
+                  {day === today ? t("checkin.skipToday") : t("checkin.skipDay")}
+                </Button>
+                <p className={styles["hint"]}>{t("checkin.skipHint")}</p>
+              </>
+            )}
+          </div>
+        )}
         <ActionBar
           sticky
           primary={
@@ -276,6 +428,9 @@ function CheckinForm({ runtime, rows, rejected }: { readonly runtime: AppRuntime
             <p className={styles["hint"]}>{t("checkin.historyEmpty")}</p>
           ) : (
             <>
+              <p className={styles["legend"]}>
+                <ProvenanceBadge provenance="measured" label={t("checkin.provenance.measured")} /> {t("checkin.legend")}
+              </p>
               <HistoryList rows={recent} replaced={replaced} locale={locale} busy={busy} onCorrect={correct} />
               {older.length > 0 && (
                 <Disclosure title={fill(t("checkin.historyAll"), { count: history.length })}>
@@ -340,7 +495,6 @@ function HistoryList({
               </>
             }
             value={`${formatNumber(w.weightKg, locale, 2)} kg`}
-            valueNote={<ProvenanceBadge provenance="measured" label={t("checkin.provenance.measured")} />}
             {...(own
               ? {
                   action: (
