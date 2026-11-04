@@ -71,11 +71,14 @@ export function workoutSeconds(workout: PlannedWorkout): number | null {
 /** How far back the latest weigh-in is looked for. */
 export const WEIGHT_LOOKBACK_DAYS = 90;
 
+/** A mean of one weigh-in is that weigh-in again: the average is shown from two. */
+export const MIN_AVERAGE_SAMPLES = 2;
+
 export interface WeightSummary {
   /** The most recent day with a weight inside the look-back, as the domain's series resolves it. */
   readonly latest: { readonly day: IsoDate; readonly weightKg: number } | null;
   readonly recordedToday: boolean;
-  /** Mean of the last 7 days; `null` without a weigh-in in them. */
+  /** Mean of the last 7 days; `null` with fewer than `MIN_AVERAGE_SAMPLES` weigh-ins in them. */
   readonly average: number | null;
   readonly samples: number;
   /** This week's mean minus last week's; `null` when either week has too few weigh-ins. */
@@ -90,7 +93,7 @@ export function weightSummary(weighIns: readonly WeighIn[], today: IsoDate): Wei
   return {
     latest,
     recordedToday: latest?.day === today,
-    average: trend.value.currentAverage,
+    average: trend.value.currentSamples >= MIN_AVERAGE_SAMPLES ? trend.value.currentAverage : null,
     samples: trend.value.currentSamples,
     weeklyChangeKg: trend.value.weeklyChangeKg,
   };

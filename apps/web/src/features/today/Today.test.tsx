@@ -1,0 +1,150 @@
+import { activityToData, dailyStepsToData, plannedWorkoutToData, weighInToData } from "@sinew/data";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ID, MON, NOON, day, ledger, open, put, seed, uuid } from "../../test-support/kitchen";
+import { createTestRuntime, type TestRuntime } from "../../test-support/runtime";
+import { connect } from "../icu/test-support";
+import { TARGETS_COLLECTION, TARGETS_ID } from "../mealplan/targets";
+
+/*
+  Today on the synthetic week of test-support/kitchen.ts (Monday 2 Nov 2026, noon, is «now»). Worked out by hand, every food
+  being 100 kcal / 5 P / 10 C / 3 F per 100 g:
+    Monday breakfast  2 eggs of 60 g = 120 g                       -> 120 kcal, 6 P, 12 C, 3.6 F
+    Monday lunch      the recipe (160 g + 200 g)                   -> 360 kcal, 18 P, 36 C, 10.8 F
+    planned           480 kcal, 24 P, 48 C, 14.4 F; limits energy max 400 -> 480 > 420 (400 + 5 %): over by 80
+    shopping (7 days) pasta, sauce, eggs to buy (milk covered)     -> 3 items, 1,20 + 1,50 + 1,80 = 4,50 euro
+    weight            Fri 30 Oct 81 kg, Sun 1 Nov 80 kg            -> latest 80 (not today), mean 80,5 of 2 weigh-ins
+*/
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(NOON);
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const sectionOf = async (name: string): Promise<HTMLElement> => (await screen.findByRole("heading", { level: 2, name })).closest("section") as HTMLElement;
+
+async function withWeek(test: TestRuntime): Promise<void> {
+  await seed(test);
+  await put(test, TARGETS_COLLECTION, TARGETS_ID, { kcal: { max: 400 } });
+  for (const [n, on, weightKg] of [[1, "2026-10-30", 81], [2, "2026-11-01", 80]] as const) {
+    await put(test, "weigh_ins", uuid(100 + n), weighInToData({ id: uuid(100 + n), day: day(on), weightKg, source: "manual" }));
+  }
+  await put(test, "planned_workouts", uuid(120), plannedWorkoutToData({ id: uuid(120), day: MON, startTime: "18:00", title: "Lungo di prova", sport: "running", script: "10m Z1\n5m Z4", durationSeconds: 1800, source: "local", sync: "local-only" }));
+}
+
+describe("Today", () => {
+  it("shows planned against the limits, the next meal, the workout, the weight and the shopping, with the numbers worked out by hand", async () => {
+    const test = await createTestRuntime();
+    await withWeek(test);
+    await open("/", test);
+
+    const meals = await sectionOf("Alimentazione");
+    // Nothing eaten yet: not a zero, a plain «not logged», and the plan is said once.
+    await within(meals).findByText(/Non ancora registrato · 480 kcal pianificate/);
+    expect(within(meals).getByRole("list", { name: "Scarto" }).textContent).toMatch(/\+80 kcal.*sopra/);
+    expect(meals.textContent).toMatch(/– \/ 24 g/);
+
+    const next = await sectionOf("Prossimo pasto");
+    expect(next.textContent).toMatch(/Colazione/);
+    expect(next.textContent).toMatch(/Uova di prova/);
+    expect(next.textContent).toMatch(/120 kcal/);
+
+    const workout = await sectionOf("Allenamento");
+    expect(within(workout).getByText("Lungo di prova")).toBeTruthy();
+    expect(workout.textContent).toMatch(/30 min/);
+    expect(within(workout).getByRole("link", { name: "Avvia: Lungo di prova" }).getAttribute("href")).toBe(`/workout?planned=${uuid(120)}`);
+
+    const weight = await sectionOf("Peso");
+    expect(weight.textContent).toMatch(/Ultimo peso80 kg/);
+    expect(weight.textContent).toMatch(/Media 7 giorni80,5 kg/);
+    expect(weight.textContent).toMatch(/2 pesate/);
+    // Today is not logged: a quiet line and the way in.
+    expect(within(weight).getByText("Oggi non hai ancora registrato il peso.")).toBeTruthy();
+    expect(within(weight).getByRole("link", { name: "Registra peso" }).getAttribute("href")).toBe("/checkin");
+
+    const shopping = await sectionOf("Spesa");
+    expect(shopping.textContent).toMatch(/Da comprare3 voci/);
+    expect(shopping.textContent).toMatch(/4,50/);
+    // intervals.icu is not connected on this device: no part for it.
+    expect(screen.queryByRole("heading", { name: "Attività" })).toBeNull();
+  });
+
+  it("marks the next meal eaten in one tap: kcal and pantry follow, it survives a new render, and Annulla takes it back", async () => {
+    const test = await createTestRuntime();
+    await withWeek(test);
+    await open("/", test);
+    const before = (await ledger(test)).length;
+
+    await userEvent.click(await screen.findByRole("button", { name: "Segna mangiato: Colazione" }));
+    const meals = await sectionOf("Alimentazione");
+    await waitFor(() => expect(meals.textContent).toMatch(/Mangiato120 kcalsu 480 kcal pianificate/));
+    expect(meals.textContent).toMatch(/6 \/ 24 g/);
+    // The next meal is now lunch, and the pantry has the eggs taken out.
+    expect((await sectionOf("Prossimo pasto")).textContent).toMatch(/Pranzo/);
+    const log = await test.runtime.data.store.list("meal_log");
+    expect(log).toHaveLength(1);
+    expect((log[0]?.data as { plannedItemId: string }).plannedItemId).toBe(ID.monBreakfast);
+    const rows = await ledger(test);
+    expect(rows).toHaveLength(before + 1);
+    expect(rows.some((r) => r.data["kind"] === "consumption" && r.data["foodId"] === ID.eggs)).toBe(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("meal_log")).toHaveLength(0));
+    await waitFor(async () => expect((await sectionOf("Prossimo pasto")).textContent).toMatch(/Colazione/));
+    // The consumption was undone by a reversal, never edited away.
+    expect((await ledger(test)).some((r) => r.data["kind"] === "reversal")).toBe(true);
+  });
+
+  it("says what to do when nothing is there yet, without a zero or a blank page", async () => {
+    const test = await createTestRuntime();
+    await open("/", test);
+    expect(await screen.findByText("Niente in programma oggi")).toBeTruthy();
+    expect(screen.getByText("Nessun allenamento oggi")).toBeTruthy();
+    expect(screen.getByText("Nessuna pesata")).toBeTruthy();
+    expect(screen.getByText("Niente da comprare")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Prossimo pasto" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Attività" })).toBeNull();
+  });
+
+  it("does not invite to log the weight once today has one, and says so in English too", async () => {
+    const test = await createTestRuntime();
+    await put(test, "weigh_ins", uuid(101), weighInToData({ id: uuid(101), day: MON, weightKg: 79.5, source: "manual" }));
+    await open("/", test, "en");
+    const weight = await sectionOf("Weight");
+    await within(weight).findByText("79.5");
+    expect(weight.textContent).toMatch(/today/);
+    expect(within(weight).queryByText("You have not logged your weight today.")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today");
+  });
+
+  it("sets an unreadable row aside with a warning and the rest still works", async () => {
+    const test = await createTestRuntime();
+    await withWeek(test);
+    const ctx = test.runtime.data.ctx;
+    await test.runtime.data.store.write([{ collection: "plan_items", id: uuid(255), data: { id: uuid(255), day: MON, slot: "lunch", ref: { kind: "food", foodId: ID.pasta, quantity: { amount: 0, unit: "g" } } }, hlc: ctx.clock.tick(), deleted: false }]);
+    await open("/", test);
+    const meals = await sectionOf("Alimentazione");
+    await within(meals).findByText(/Righe non leggibili lasciate fuori dal calcolo: 1\./);
+    expect(meals.textContent).toMatch(/480 kcal pianificate/);
+    expect(await sectionOf("Allenamento")).toBeTruthy();
+  });
+
+  it("shows the activity and the steps when intervals.icu is connected, without any energy figure", async () => {
+    const test = await createTestRuntime();
+    await connect(test);
+    await put(test, "activities", uuid(130), activityToData({ id: uuid(130), source: "intervals", sport: "running", day: MON, startMinute: 420, durationSeconds: 2700, distanceMeters: 8200, energyKcal: 555 }));
+    await put(test, "daily_steps", uuid(131), dailyStepsToData({ id: uuid(131), day: MON, steps: 8421, source: "intervals", provenance: "measured", scope: "whole-day" }));
+    await open("/", test);
+    const activity = await sectionOf("Attività");
+    await within(activity).findByText("8421");
+    expect(activity.textContent).toMatch(/45 min/);
+    expect(activity.textContent).toMatch(/8,2 km/);
+    // The 555 kcal of the session are not read here, so they cannot be counted twice with the steps.
+    expect(activity.textContent).not.toMatch(/555/);
+  });
+});
