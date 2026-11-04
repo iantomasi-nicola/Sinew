@@ -152,7 +152,7 @@ export function buildFillReview(state: FillReviewState): Result<FillReview, Revi
   if (!read.ok || !isIsoDate(state.at)) return err("unreadable");
   const origin = createAiOrigin(state.answer.model, state.at);
   if (!origin.ok) return err("unreadable");
-  const { form, id } = state.entry;
+  const { form, id } = state;
   const { asked } = state;
   const draft = draftFromForm(form, id);
   const notes: FillNote[] = [];

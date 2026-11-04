@@ -22,6 +22,11 @@ export interface AiRequest {
   readonly text: string;
   readonly images: readonly AiImage[];
   readonly signal?: AbortSignal | undefined;
+  /**
+   * A small, text-only task where waiting matters more than depth: the client asks the model to think as little as it
+   * can, gives it a shorter time limit and a smaller answer, and `askAi` tries the light model first.
+   */
+  readonly quick?: boolean | undefined;
 }
 
 export interface AiCompletion {
@@ -43,12 +48,25 @@ export interface FetchAiDeps {
   /** The device secrets (`store.secrets()`). */
   readonly readSecrets: () => Promise<Readonly<Record<string, string>>>;
   readonly timeoutMs?: number;
+  /** Time limit of one call of a `quick` request. */
+  readonly quickTimeoutMs?: number;
   readonly checkTimeoutMs?: number;
 }
 
 const DEFAULT_TIMEOUT_MS = 60_000;
+const DEFAULT_QUICK_TIMEOUT_MS = 20_000;
 const DEFAULT_CHECK_TIMEOUT_MS = 15_000;
 const MAX_OUTPUT_TOKENS = 4096;
+const QUICK_MAX_OUTPUT_TOKENS = 2048;
+
+/*
+  How a `quick` request asks the model not to «think» first (the reasoning that comes before the answer is most of the
+  waiting on a small task). The field depends on the model generation, and the alias «latest» moves, so the variants are
+  tried in order: a model that does not know a field refuses the request (400) and the next variant goes out at once; the
+  one that works is remembered for that model. The last variant leaves the field out, so a refusal can never leave the
+  feature without an answer. Not yet measured against a real key (SNW-572).
+*/
+const THINKING_VARIANTS: readonly (Readonly<Record<string, unknown>> | null)[] = [{ thinkingLevel: "minimal" }, { thinkingBudget: 0 }, null];
 
 const noKey = (): AiProviderError => ({ kind: "no-service", message: "Add an AI service in Settings first" });
 const stopped = (): AiProviderError => ({ kind: "aborted", message: "Stopped" });
@@ -111,7 +129,10 @@ function geminiText(body: unknown, requested: string): AiCompletion {
 
 export function createFetchAiClient(deps: FetchAiDeps): AiClient {
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const quickTimeoutMs = deps.quickTimeoutMs ?? DEFAULT_QUICK_TIMEOUT_MS;
   const checkTimeoutMs = deps.checkTimeoutMs ?? DEFAULT_CHECK_TIMEOUT_MS;
+  /** For each model, the first variant of `THINKING_VARIANTS` still worth trying. */
+  const thinkingKnown = new Map<string, number>();
 
   async function keyOf(provider: AiProviderId): Promise<string | null> {
     const secrets = await deps.readSecrets();
@@ -132,13 +153,30 @@ export function createFetchAiClient(deps: FetchAiDeps): AiClient {
       const key = await keyOf(service.provider);
       if (key === null) return err(noKey());
       const info = AI_PROVIDER_INFO[service.provider];
-      const body = {
-        systemInstruction: { parts: [{ text: request.system }] },
-        contents: [{ role: "user", parts: [{ text: request.text }, ...request.images.map((image) => ({ inline_data: { mime_type: image.mime, data: image.base64 } }))] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: MAX_OUTPUT_TOKENS },
-      };
+      const quick = request.quick === true;
       const url = `${info.host}/v1beta/models/${encodeURIComponent(service.model)}:generateContent`;
-      const sent = await send(deps, url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }, key, timeoutMs, request.signal);
+      const bodyWith = (thinking: Readonly<Record<string, unknown>> | null): string =>
+        JSON.stringify({
+          systemInstruction: { parts: [{ text: request.system }] },
+          contents: [{ role: "user", parts: [{ text: request.text }, ...request.images.map((image) => ({ inline_data: { mime_type: image.mime, data: image.base64 } }))] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: quick ? QUICK_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS, ...(thinking === null ? {} : { thinkingConfig: thinking }) },
+        });
+      const limit = quick ? quickTimeoutMs : timeoutMs;
+      const post = (body: string) => send(deps, url, { method: "POST", headers: { "content-type": "application/json" }, body }, key, limit, request.signal);
+
+      let sent: Result<Sent, AiProviderError>;
+      if (!quick) {
+        sent = await post(bodyWith(null));
+      } else {
+        let index = thinkingKnown.get(service.model) ?? 0;
+        for (;;) {
+          sent = await post(bodyWith(THINKING_VARIANTS[index] ?? null));
+          const refusedField = sent.ok && sent.value.status === 400 && aiHttpError(400, errorHint(sent.value.body)).kind === "http" && index < THINKING_VARIANTS.length - 1;
+          if (!refusedField) break;
+          index++;
+        }
+        if (sent.ok && sent.value.status >= 200 && sent.value.status < 300) thinkingKnown.set(service.model, index);
+      }
       if (!sent.ok) return sent;
       if (sent.value.status < 200 || sent.value.status >= 300) return err(aiHttpError(sent.value.status, errorHint(sent.value.body)));
       return ok(geminiText(sent.value.body, service.model));

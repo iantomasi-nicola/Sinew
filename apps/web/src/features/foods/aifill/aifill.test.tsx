@@ -5,7 +5,7 @@ import { createTestRuntime } from "../../../test-support/runtime";
 import { fakeAi, fakeEnv, openCapture, type FakeAi, type FakeEnv } from "../capture/test-support";
 
 /*
-  «Fill in with AI» through the real route table: editor → ask → (AI answering from a script) → review → editor. The
+  «Fill in with AI» through the real route table: editor → sheet over it (ask → AI answering from a script → review) → editor. The
   answers are invented; the expected values are written by hand.
 */
 
@@ -35,13 +35,13 @@ async function openEditor(options: { ai?: FakeAi; env?: FakeEnv } = {}) {
 async function toAsk(user: ReturnType<typeof userEvent.setup>, name = "Yogurt greco"): Promise<void> {
   await user.type(field("Nome"), name);
   await user.click(screen.getByRole("button", { name: "Compila con AI" }));
-  await screen.findByRole("heading", { level: 1, name: "Compila con AI" });
+  await screen.findByRole("dialog", { name: "Compila con AI" });
 }
 
 async function toReview(user: ReturnType<typeof userEvent.setup>): Promise<void> {
   await toAsk(user);
   await user.click(screen.getByRole("button", { name: "Chiedi all'AI" }));
-  await screen.findByRole("heading", { level: 1, name: "Controlla le proposte" });
+  await screen.findByText(/Risposta di gemini-test-001 in /);
 }
 
 const checkbox = (name: RegExp): HTMLInputElement => screen.getByRole("checkbox", { name }) as HTMLInputElement;
@@ -53,11 +53,11 @@ describe("Fill in with AI: asking", () => {
     await user.type(screen.getByLabelText("Note", { exact: true }), "intero, vasetto da 150 g");
     await user.type(field("Energia (kcal)"), "60");
     await user.click(screen.getByRole("button", { name: "Compila con AI" }));
-    await screen.findByRole("heading", { level: 1, name: "Compila con AI" });
-    expect(screen.getByText("Yogurt greco")).toBeTruthy();
-    expect(screen.getByText("intero, vasetto da 150 g")).toBeTruthy();
-    expect(screen.getByText(/Energia 60 kcal/)).toBeTruthy();
-    expect(screen.getByText(/Nessun altro dato personale e nessuna foto/)).toBeTruthy();
+    const sheet = within(await screen.findByRole("dialog", { name: "Compila con AI" }));
+    expect(sheet.getByText("Yogurt greco")).toBeTruthy();
+    expect(sheet.getByText("intero, vasetto da 150 g")).toBeTruthy();
+    expect(sheet.getByText(/Energia 60 kcal/)).toBeTruthy();
+    expect(sheet.getByText(/Nessun altro dato personale e nessuna foto/)).toBeTruthy();
     // All three things are asked by default (the price is empty, there are empty fields and a value to check).
     for (const name of ["Compila i campi vuoti", "Controlla i valori che sembrano sbagliati", "Stima il prezzo"]) {
       expect(screen.getByRole("switch", { name }).getAttribute("aria-checked")).toBe("true");
@@ -97,7 +97,7 @@ describe("Fill in with AI: asking", () => {
   it("needs the name of the food", async () => {
     const { user } = await openEditor();
     await user.click(screen.getByRole("button", { name: "Compila con AI" }));
-    await screen.findByRole("heading", { level: 1, name: "Compila con AI" });
+    await screen.findByRole("dialog", { name: "Compila con AI" });
     expect(screen.getByText("Scrivi prima il nome dell'alimento: serve all'AI per riconoscerlo.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Chiedi all'AI" }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -115,7 +115,7 @@ describe("Fill in with AI: asking", () => {
     expect(env.kept.size).toBe(0);
     act(() => env.goOnline());
     await user.click(screen.getByRole("button", { name: "Chiedi all'AI" }));
-    await screen.findByRole("heading", { level: 1, name: "Controlla le proposte" });
+    await screen.findByText(/Risposta di gemini-test-001 in /);
   });
 
   it("shows progress and a stop while the AI works; stopping changes nothing", async () => {
@@ -140,7 +140,7 @@ describe("Fill in with AI: asking", () => {
     expect(await screen.findByText("Il servizio AI ha finito la quota per ora: riprova più tardi.")).toBeTruthy();
     expect(screen.getByText("Non sono riuscito a compilare")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Riprova" }));
-    await screen.findByRole("heading", { level: 1, name: "Controlla le proposte" });
+    await screen.findByText(/Risposta di gemini-test-001 in /);
     expect(ai.requests).toHaveLength(2);
   });
 
@@ -161,7 +161,7 @@ describe("Fill in with AI: asking", () => {
     await user.click(screen.getByRole("button", { name: "Chiedi all'AI" }));
     expect(await screen.findByText("La risposta del servizio AI non è leggibile.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Cambia cosa chiedere" }));
-    await user.click(screen.getByRole("link", { name: "Torna al modulo" }));
+    await user.click(screen.getByRole("button", { name: "Chiudi" }));
     expect(field("Energia (kcal)").value).toBe("");
   });
 
@@ -193,7 +193,7 @@ describe("Fill in with AI: choosing what to take", () => {
     expect(kcal?.textContent).toContain("120 kcal");
     expect(within(screen.getAllByRole("listitem").at(-1) as HTMLElement).getByText("2,30 € / kg")).toBeTruthy();
     expect(within(screen.getAllByRole("listitem").at(-2) as HTMLElement).getByText("Latticini e uova")).toBeTruthy();
-    expect(screen.getByText("Risposta di gemini-test-001")).toBeTruthy();
+    expect(screen.getByText(/Risposta di gemini-test-001 in /)).toBeTruthy();
   });
 
   it("has accept all and reject all, and Apply needs at least one", async () => {
@@ -257,7 +257,7 @@ describe("Fill in with AI: choosing what to take", () => {
     await user.click(screen.getByRole("switch", { name: "Compila i campi vuoti" }));
     await user.click(screen.getByRole("switch", { name: "Stima il prezzo" }));
     await user.click(screen.getByRole("button", { name: "Chiedi all'AI" }));
-    await screen.findByRole("heading", { level: 1, name: "Controlla le proposte" });
+    await screen.findByText(/Risposta di gemini-test-001 in /);
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
     expect(screen.getByText("Nessuna proposta")).toBeTruthy();
     expect(screen.getByText("Valori che hai confermato tu")).toBeTruthy();
@@ -275,7 +275,7 @@ describe("Fill in with AI: choosing what to take", () => {
     await user.click(screen.getByRole("switch", { name: "Compila i campi vuoti" }));
     await user.click(screen.getByRole("switch", { name: "Stima il prezzo" }));
     await user.click(screen.getByRole("button", { name: "Chiedi all'AI" }));
-    await screen.findByRole("heading", { level: 1, name: "Controlla le proposte" });
+    await screen.findByText(/Risposta di gemini-test-001 in /);
     const box = checkbox(/Energia/);
     expect(box.closest("label")?.textContent).toContain("corregge un valore");
     expect(box.closest("label")?.textContent).toContain("100 kcal");
@@ -296,16 +296,83 @@ describe("Fill in with AI: choosing what to take", () => {
     const { user, router } = await openEditor({ ai });
     await toReview(user);
     await user.click(screen.getByRole("button", { name: "Scarta" }));
-    await screen.findByRole("button", { name: "Compila con AI" });
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(router.state.location.pathname).toBe("/foods/new");
     expect(field("Energia (kcal)").value).toBe("");
     expect(field("Nome").value).toBe("Yogurt greco");
   });
 
-  it("opened by its address alone says the proposals are lost, with a way back", async () => {
+  it("opened by its address alone (#ai-fill) shows the sheet over the editor; closing it keeps the editor", async () => {
     const test = await createTestRuntime();
-    await openCapture("/foods/ai-fill/review", test);
-    expect(await screen.findByText("Non trovo le proposte")).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "Torna al modulo" }).length).toBeGreaterThan(0);
+    const { router } = await openCapture("/foods/new#ai-fill", test);
+    expect(await screen.findByRole("dialog", { name: "Compila con AI" })).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Chiudi" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(router.state.location.pathname).toBe("/foods/new");
+    expect(router.state.location.hash).toBe("");
+    expect(screen.getByLabelText("Nome", { exact: true })).toBeTruthy();
+  });
+});
+
+describe("Fill in with AI: the sheet is a route over an editor that stays", () => {
+  it("opens as an address, the form below is the same element with the same text, and Back closes it without losing anything", async () => {
+    const ai = fakeAi();
+    ai.script = [YOGURT];
+    const { user, router } = await openEditor({ ai });
+    await user.type(field("Nome"), "Yogurt greco");
+    await user.type(field("Energia (kcal)"), "60");
+    const name = field("Nome");
+    await user.click(screen.getByRole("button", { name: "Compila con AI" }));
+    await screen.findByRole("dialog", { name: "Compila con AI" });
+    expect(router.state.location.pathname).toBe("/foods/new");
+    expect(router.state.location.hash).toBe("#ai-fill");
+    expect(field("Nome")).toBe(name);
+    expect(name.value).toBe("Yogurt greco");
+
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(field("Nome")).toBe(name);
+    expect(name.value).toBe("Yogurt greco");
+    expect(field("Energia (kcal)").value).toBe("60");
+    expect(ai.requests).toHaveLength(0);
+  });
+
+  it("Applying changes the form, closes the sheet and the history goes back to the editor (no simulated entries)", async () => {
+    const ai = fakeAi();
+    ai.script = [YOGURT];
+    const { user, router } = await openEditor({ ai });
+    await toReview(user);
+    await user.click(screen.getByRole("button", { name: "Applica" }));
+    await screen.findByText(/Applicate 6 modifiche dall'AI/);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(router.state.location.hash).toBe("");
+    expect(router.state.historyAction).toBe("POP");
+    expect(field("Energia (kcal)").value).toBe("120");
+  });
+
+  it("closing the sheet while it waits stops the request and changes nothing", async () => {
+    const ai = fakeAi();
+    ai.hold = true;
+    ai.script = [YOGURT];
+    const { user, router } = await openEditor({ ai });
+    await toAsk(user);
+    await user.click(screen.getByRole("button", { name: "Chiedi all'AI" }));
+    await screen.findByText(/Chiedo all'AI…/);
+    await user.click(screen.getByRole("button", { name: "Chiudi" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(router.state.location.hash).toBe("");
+    expect(ai.requests[0]?.signal?.aborted).toBe(true);
+    expect(field("Energia (kcal)").value).toBe("");
+  });
+
+  it("asks as a quick task and shows how long the answer took", async () => {
+    const ai = fakeAi();
+    ai.script = [YOGURT];
+    const { user } = await openEditor({ ai });
+    await toReview(user);
+    expect(ai.requests[0]?.quick).toBe(true);
+    expect(screen.getByText(/Risposta di gemini-test-001 in \d+(,\d)? s/)).toBeTruthy();
   });
 });

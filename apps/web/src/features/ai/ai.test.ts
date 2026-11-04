@@ -1,7 +1,8 @@
 import { parseAiPhotoFood } from "@sinew/data";
 import { describe, expect, it } from "vitest";
 import { askAi } from "./ask";
-import { createFetchAiClient, type AiRequest } from "./client";
+import { err, ok } from "@sinew/domain";
+import { createFetchAiClient, type AiClient, type AiRequest } from "./client";
 import { cleanKey, maskKey } from "./services";
 
 /*
@@ -190,5 +191,75 @@ describe("the Gemini client", () => {
     expect(calls[0]?.init.method).toBe("GET");
     const bad = await client.check("gemini");
     expect(!bad.ok && bad.error.kind).toBe("http");
+  });
+});
+
+describe("a quick request (a small text task where waiting matters)", () => {
+  const QUICK: AiRequest = { system: "s", text: "t", images: [], quick: true };
+  const bodyOf = (call: Call) => JSON.parse(String(call.init.body)) as { generationConfig: Record<string, unknown> };
+
+  it("asks the model to think as little as it can, with a smaller answer", async () => {
+    const { fetch, calls } = fakeFetch([[200, answerOf("{}")]]);
+    const done = await clientOver(fetch).complete({ provider: "gemini", model: "gemini-flash-lite-latest" }, QUICK);
+    expect(done.ok).toBe(true);
+    expect(bodyOf(calls[0]!).generationConfig).toMatchObject({ thinkingConfig: { thinkingLevel: "minimal" }, maxOutputTokens: 2048 });
+  });
+
+  it("a model that refuses the field (400) gets the next variant at once, and the one that worked is remembered", async () => {
+    const refused = [400, { error: { message: "Unknown name thinkingLevel: Cannot find field." } }] as const;
+    const { fetch, calls } = fakeFetch([refused, [200, answerOf("{}")], [200, answerOf("{}")]]);
+    const client = clientOver(fetch);
+    const service = { provider: "gemini", model: "gemini-flash-latest" } as const;
+    expect((await client.complete(service, QUICK)).ok).toBe(true);
+    expect(calls).toHaveLength(2);
+    expect(bodyOf(calls[0]!).generationConfig["thinkingConfig"]).toEqual({ thinkingLevel: "minimal" });
+    expect(bodyOf(calls[1]!).generationConfig["thinkingConfig"]).toEqual({ thinkingBudget: 0 });
+    expect((await client.complete(service, QUICK)).ok).toBe(true);
+    expect(calls).toHaveLength(3);
+    expect(bodyOf(calls[2]!).generationConfig["thinkingConfig"]).toEqual({ thinkingBudget: 0 });
+  });
+
+  it("when every variant is refused the last one leaves the field out, and a refused key is not retried", async () => {
+    const refused = [400, { error: { message: "bad field" } }] as const;
+    const { fetch, calls } = fakeFetch([refused, refused, [200, answerOf("{}")]]);
+    expect((await clientOver(fetch).complete({ provider: "gemini", model: "m" }, QUICK)).ok).toBe(true);
+    expect(calls).toHaveLength(3);
+    expect(bodyOf(calls[2]!).generationConfig["thinkingConfig"]).toBeUndefined();
+
+    const key = fakeFetch([[400, { error: { message: "API key not valid. Please pass a valid API key." } }]]);
+    const failed = await clientOver(key.fetch).complete({ provider: "gemini", model: "m" }, QUICK);
+    expect(!failed.ok && failed.error.kind).toBe("auth");
+    expect(key.calls).toHaveLength(1);
+  });
+
+  it("has its own shorter time limit, and a normal request sends no thinking field", async () => {
+    const hang = fakeFetch(["hang"]);
+    const slow = await createFetchAiClient({ fetch: hang.fetch, readSecrets: async () => SECRETS, quickTimeoutMs: 20 }).complete({ provider: "gemini", model: "m" }, QUICK);
+    expect(!slow.ok && slow.error.kind).toBe("timeout");
+    const normal = fakeFetch([[200, answerOf("{}")]]);
+    await clientOver(normal.fetch).complete({ provider: "gemini", model: "m" }, REQUEST);
+    expect(bodyOf(normal.calls[0]!).generationConfig).toMatchObject({ maxOutputTokens: 4096 });
+    expect(bodyOf(normal.calls[0]!).generationConfig["thinkingConfig"]).toBeUndefined();
+  });
+
+  it("goes to the lightest model first, and to the next one if that is slow", async () => {
+    const seen: string[] = [];
+    const fake: AiClient = {
+      services: async () => [
+        { provider: "gemini", model: "big" },
+        { provider: "gemini", model: "light" },
+      ],
+      complete: async (service) => {
+        seen.push(service.model);
+        return service.model === "light" ? err({ kind: "timeout", message: "slow" }) : ok({ text: "{\"x\":1}", model: service.model });
+      },
+      check: async () => ok(undefined),
+    };
+    const done = await askAi(fake, QUICK, (text) => ok(text));
+    expect(seen).toEqual(["light", "big"]);
+    expect(done.ok && done.value.model).toBe("big");
+    seen.length = 0;
+    await askAi(fake, { ...QUICK, quick: false }, (text) => ok(text));
+    expect(seen).toEqual(["big"]);
   });
 });

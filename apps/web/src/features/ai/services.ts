@@ -11,7 +11,7 @@ export interface AiProviderInfo {
   readonly host: string;
   /** Name of the device secret that holds the key. */
   readonly secret: string;
-  /** Models with vision, in the order they are tried (the second answers when the first is out of quota or down). */
+  /** Models with vision, from the most capable to the lightest; photo reading tries them in this order, a `quick` text task in the reverse (the other answers when the first is out of quota, down or slow). */
   readonly models: readonly string[];
   /** Where the person gets a key. */
   readonly keyPage: string;

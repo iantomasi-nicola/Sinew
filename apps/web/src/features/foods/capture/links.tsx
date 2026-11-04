@@ -6,7 +6,7 @@ import type { FoodForm } from "../lib/food-form";
 import styles from "../Foods.module.css";
 import { useCaptureEnv } from "./env";
 import { CAPTURE_MESSAGES } from "./messages";
-import { AI_FILL_PATH } from "../aifill/nav";
+import { AI_FILL_HASH } from "../aifill/nav";
 import { PHOTO_PATH, SCAN_PATH, type Applied, type CaptureEntry } from "./nav";
 
 export interface CaptureLinks {
@@ -14,8 +14,10 @@ export interface CaptureLinks {
   readonly scan: () => void;
   /** Opens the photo screen with the form as it is now. */
   readonly photo: () => void;
-  /** Opens the «Fill in with AI» screen with the form as it is now. */
+  /** Opens the «Fill in with AI» sheet over the editor (an address of its own: Back closes it). */
   readonly aiFill: () => void;
+  /** Shows the message about what the AI sheet just applied (scan and photo bring theirs through the address). */
+  readonly showApplied: (applied: Applied) => void;
   /** A scan or a photo just gave its result to this form (the «restored draft» message would then be misleading). */
   readonly justApplied: boolean;
   /** What to show above the form: what the last capture changed, and photos waiting to be sent. */
@@ -31,7 +33,7 @@ export function useCapture({ routeKey, id, form, applied }: { readonly routeKey:
   const t = useCatalog(CAPTURE_MESSAGES);
   const navigate = useNavigate();
   const env = useCaptureEnv();
-  const [shown] = useState(applied);
+  const [shown, setShown] = useState(applied);
   const [waiting, setWaiting] = useState(false);
   const entry: CaptureEntry = { from: routeKey, id, form };
 
@@ -85,7 +87,8 @@ export function useCapture({ routeKey, id, form, applied }: { readonly routeKey:
   return {
     scan: () => void navigate(SCAN_PATH, { state: { entry } }),
     photo: () => void navigate(PHOTO_PATH, { state: { entry } }),
-    aiFill: () => void navigate(AI_FILL_PATH, { state: { entry } }),
+    aiFill: () => void navigate(`${routeKey}${AI_FILL_HASH}`),
+    showApplied: setShown,
     justApplied: shown !== null,
     notices,
   };

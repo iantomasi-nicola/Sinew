@@ -27,6 +27,8 @@ export interface DraftState<T> {
   readonly opened: T | null;
   /** Changes whenever the draft is replaced wholesale, so uncontrolled inputs restart from the new values. */
   readonly version: number;
+  /** Replaces the draft with a result from a sheet (not from typing): the fields start again from its values. */
+  readonly replace: (next: (previous: T) => T) => void;
   /** The explicit way out: back to the baseline, and nothing kept. */
   readonly discard: () => void;
   /** The work is saved or deleted: stop keeping it. */
@@ -57,10 +59,15 @@ export function useDraft<T>({ routeKey, schema, baseline, seed = null, same, ado
     setVersion((v) => v + 1);
   }, [routeKey, baseline]);
 
+  const replace = useCallback((next: (previous: T) => T): void => {
+    setDraft(next);
+    setVersion((v) => v + 1);
+  }, []);
+
   const finish = useCallback(() => {
     finished.current = true;
     clearDraft(routeKey);
   }, [routeKey]);
 
-  return { draft, setDraft, dirty, restored: stored !== null && dirty, opened, version, discard, finish };
+  return { draft, setDraft, dirty, restored: stored !== null && dirty, opened, version, replace, discard, finish };
 }

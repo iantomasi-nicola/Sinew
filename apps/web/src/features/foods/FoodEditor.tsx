@@ -2,7 +2,7 @@ import { foodPriceToData, foodToData, putRecord, removeRecord, type FoodPrice } 
 import { findDuplicates, nutriScoreIsStale, type Food, type NutrientKey } from "@sinew/domain";
 import { ActionBar, Button } from "@sinew/ui";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -12,6 +12,8 @@ import styles from "./Foods.module.css";
 import { buildFood, buildPrice, FoodDraftSchema, keptFromOrigin, missingNutrients, NOTHING_KEPT, sameForm, type FoodDraft, type KeptFields, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
 import { useCapture } from "./capture/links";
 import type { Applied } from "./capture/nav";
+import { FillSheet } from "./aifill/FillSheet";
+import { AI_FILL_HASH } from "./aifill/nav";
 import { deleteRecords } from "./lib/flash";
 import { localIsoDate } from "./lib/numbers";
 import { useDraft } from "./lib/use-draft";
@@ -59,7 +61,7 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
   const [photoEdit, setPhotoEdit] = useState<PhotoDraft>(KEEP_PHOTO);
   const { locale } = useLocale();
   const navigate = useNavigate();
-  const { draft, setDraft, dirty, restored, opened, version, discard, finish } = useDraft<FoodDraft>({
+  const { draft, setDraft, dirty, restored, opened, version, replace, discard, finish } = useDraft<FoodDraft>({
     routeKey,
     schema: FoodDraftSchema,
     baseline: { form: baseline, origin: null },
@@ -68,6 +70,8 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
     adopt: applied === null ? null : (previous) => ({ ...previous, form: applied.form }),
   });
   const capture = useCapture({ routeKey, id, form: draft.form, applied });
+  const location = useLocation();
+  const sheetOpen = location.hash === AI_FILL_HASH;
   const { form, origin } = draft;
   // A food being made from an Open Food Facts product carries that product's letter and picture until it is saved.
   const kept = useMemo(() => (id === null ? keptFromOrigin(origin) : storedKept), [id, origin, storedKept]);
@@ -102,6 +106,18 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
       else next.delete(field);
       return next;
     });
+
+  /** Closes the AI sheet: Back when the sheet was opened from this editor, else the editor's own address in its place. */
+  function closeSheet(): void {
+    if (location.key === "default") void navigate(routeKey, { replace: true });
+    else void navigate(-1);
+  }
+
+  function applyFromSheet(result: Applied): void {
+    replace((current) => ({ ...current, form: result.form }));
+    capture.showApplied(result);
+    closeSheet();
+  }
 
   function discardChanges(): void {
     discard();
@@ -184,6 +200,7 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
         </p>
       )}
       {capture.notices}
+      {sheetOpen && <FillSheet runtime={runtime} id={id} form={form} onApply={applyFromSheet} onClose={closeSheet} />}
       {duplicates.length > 0 && <DuplicateList matches={duplicates} />}
       <FoodForm
         form={form}

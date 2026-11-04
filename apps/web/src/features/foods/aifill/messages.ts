@@ -3,7 +3,6 @@ import type { Catalog } from "../../../i18n/catalog";
 /** Texts of «Fill in with AI» (the ask screen and the review). They load with the screens, not with the app. */
 const it = {
   // ---- ask
-  "ask.back": "Torna al modulo",
   "ask.title": "Compila con AI",
   "ask.lead": "L'AI propone i valori che mancano, controlla quelli che sembrano sbagliati e stima il prezzo. Non cambia nulla da sola: prima vedi le proposte e scegli quali prendere.",
   "ask.sendTitle": "Cosa invio",
@@ -36,12 +35,9 @@ const it = {
   "ask.noKeyLink": "Aggiungi la chiave nelle Impostazioni",
 
   // ---- review
-  "review.title": "Controlla le proposte",
   "review.lead": "Sono stime dell'AI, non misure. Togli la spunta a quelle che non vuoi: solo le altre vanno nel modulo, che poi salvi tu.",
-  "review.lostTitle": "Non trovo le proposte",
-  "review.lostBody": "Questa schermata si apre dal modulo con «Compila con AI». Torna al modulo e riprova.",
   "review.unreadableTitle": "Non riesco a leggere la risposta dell'AI",
-  "review.unreadableBody": "La risposta non ha il formato atteso, quindi non ho cambiato nulla. Riprova dal modulo.",
+  "review.unreadableBody": "La risposta non ha il formato atteso, quindi non ho cambiato nulla. Riprova.",
   "review.impossible": "Queste proposte non si possono applicare: il modulo è cambiato nel frattempo.",
   "review.listTitle": "Proposte",
   "review.counter": "{n} di {total} selezionati",
@@ -61,7 +57,7 @@ const it = {
   "review.per.pack": "confezione",
   "review.emptyTitle": "Nessuna proposta",
   "review.emptyBody": "Con quello che hai inserito l'AI non ha niente da aggiungere né da correggere.",
-  "review.back": "Torna al modulo",
+  "review.back": "Chiudi",
   "review.doubtsTitle": "Valori che hai confermato tu",
   "review.doubtsBody": "L'AI dubita di questi, ma li hai confermati a mano: non li tocco.",
   "review.doubt": "{field}: {current} → {proposed}",
@@ -70,11 +66,10 @@ const it = {
   "review.note.price-unit": "L'AI ha riferito il prezzo a un'unità che non va con questo alimento: non l'ho usato.",
   "review.note.price-same": "Il prezzo stimato è uguale a quello che c'è già.",
   "review.note.price-unreadable": "L'AI non ha dato un prezzo utilizzabile.",
-  "review.model": "Risposta di {model}",
+  "review.model": "Risposta di {model} in {s} s",
 } as const;
 
 const en: Record<keyof typeof it, string> = {
-  "ask.back": "Back to the form",
   "ask.title": "Fill in with AI",
   "ask.lead": "The AI proposes the values that are missing, checks the ones that look wrong and estimates the price. It changes nothing by itself: you see the proposals first and choose which to take.",
   "ask.sendTitle": "What I send",
@@ -106,12 +101,9 @@ const en: Record<keyof typeof it, string> = {
   "ask.noKeyBody": "«Fill in with AI» uses your own AI service: the key stays on this device. Add it in Settings, then come back.",
   "ask.noKeyLink": "Add the key in Settings",
 
-  "review.title": "Check the proposals",
   "review.lead": "They are AI estimates, not measurements. Untick the ones you do not want: only the others go into the form, which you then save.",
-  "review.lostTitle": "I cannot find the proposals",
-  "review.lostBody": "This screen opens from the form with «Fill in with AI». Go back to the form and try again.",
   "review.unreadableTitle": "I cannot read the answer of the AI",
-  "review.unreadableBody": "The answer does not have the expected format, so I changed nothing. Try again from the form.",
+  "review.unreadableBody": "The answer does not have the expected format, so I changed nothing. Try again.",
   "review.impossible": "These proposals cannot be applied: the form changed meanwhile.",
   "review.listTitle": "Proposals",
   "review.counter": "{n} of {total} selected",
@@ -131,7 +123,7 @@ const en: Record<keyof typeof it, string> = {
   "review.per.pack": "pack",
   "review.emptyTitle": "No proposal",
   "review.emptyBody": "With what you entered the AI has nothing to add or correct.",
-  "review.back": "Back to the form",
+  "review.back": "Close",
   "review.doubtsTitle": "Values you confirmed",
   "review.doubtsBody": "The AI doubts these, but you confirmed them by hand: I leave them alone.",
   "review.doubt": "{field}: {current} → {proposed}",
@@ -140,7 +132,7 @@ const en: Record<keyof typeof it, string> = {
   "review.note.price-unit": "The AI gave the price for a unit that does not fit this food: I did not use it.",
   "review.note.price-same": "The estimated price is the same as the one already there.",
   "review.note.price-unreadable": "The AI did not give a usable price.",
-  "review.model": "Answer from {model}",
+  "review.model": "Answer from {model} in {s} s",
 };
 
 export const FILL_MESSAGES: Catalog<keyof typeof it> = { it, en };

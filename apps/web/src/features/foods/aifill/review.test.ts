@@ -24,7 +24,7 @@ const YOGURT = JSON.stringify({
 });
 
 function state(form: Partial<FoodForm>, text: string, asked: Asked = ALL): FillReviewState {
-  return { entry: { from: "/foods/new", id: null, form: { ...emptyForm(), name: "Yogurt greco", ...form } }, asked, answer: { text, model: "gemini-test-001" }, at: AT };
+  return { id: null, form: { ...emptyForm(), name: "Yogurt greco", ...form }, asked, answer: { text, model: "gemini-test-001" }, at: AT };
 }
 
 function review(form: Partial<FoodForm>, text: string, asked: Asked = ALL): FillReview {
@@ -95,7 +95,7 @@ describe("the proposals for a form", () => {
   it("applies EXACTLY the accepted ones: accept, reject, accept leaves the rejected fields as they were", () => {
     const r = review({}, YOGURT);
     const id = (field: string): string => r.rows.find((row) => row.field === field)?.id ?? "missing";
-    const applied = applyAccepted(r, [id("kcal"), id("carbs"), id("fat"), id("price")], state({}, YOGURT).entry.form);
+    const applied = applyAccepted(r, [id("kcal"), id("carbs"), id("fat"), id("price")], state({}, YOGURT).form);
     expect(applied.ok).toBe(true);
     if (!applied.ok) return;
     const form = applied.value.form;
@@ -113,7 +113,7 @@ describe("the proposals for a form", () => {
 
   it("an AI value is never verified: the values become an estimate and are no longer confirmed", () => {
     const r = review({}, YOGURT);
-    const applied = applyAccepted(r, r.rows.map((row) => row.id), state({}, YOGURT).entry.form);
+    const applied = applyAccepted(r, r.rows.map((row) => row.id), state({}, YOGURT).form);
     expect(applied.ok && applied.value.form.confirmed).toBe(false);
     expect(applied.ok && applied.value.form.source).toBe("ai-estimate");
     expect(applied.ok && applied.value.form.aisleBy).toBe("ai");
@@ -122,7 +122,7 @@ describe("the proposals for a form", () => {
   it("an aisle alone does not touch the source of the values", () => {
     const form = emptyForm();
     const r = review({ per100: { ...form.per100, kcal: "60", protein: "3", carbs: "5", fat: "3" } }, '{"aisle": "dairy", "corrections": {}}', { fill: true, correct: true, price: false });
-    const applied = applyAccepted(r, r.rows.map((row) => row.id), state({}, "").entry.form);
+    const applied = applyAccepted(r, r.rows.map((row) => row.id), state({}, "").form);
     expect(applied.ok && applied.value.form.source).toBe("user");
     expect(applied.ok && applied.value.form.confirmed).toBe(true);
     expect(applied.ok && applied.value.form.aisle).toBe("dairy");
@@ -130,7 +130,7 @@ describe("the proposals for a form", () => {
 
   it("accepting nothing changes nothing", () => {
     const r = review({}, YOGURT);
-    const base = state({}, YOGURT).entry.form;
+    const base = state({}, YOGURT).form;
     const applied = applyAccepted(r, [], base);
     expect(applied.ok && applied.value.form).toEqual(base);
     expect(applied.ok && applied.value.changed).toBe(0);
@@ -143,7 +143,7 @@ describe("the proposals for a form", () => {
     expect(r.rows).toHaveLength(1);
     expect(r.rows[0]).toMatchObject({ field: "kcal", kind: "correct", reason: "il petto di pollo ha circa 120 kcal" });
     expect(r.values.get(r.rows[0]?.id ?? "")).toEqual({ current: 300, proposed: 120 });
-    const applied = applyAccepted(r, [r.rows[0]?.id ?? ""], state(form, "").entry.form);
+    const applied = applyAccepted(r, [r.rows[0]?.id ?? ""], state(form, "").form);
     expect(applied.ok && applied.value.form.per100.kcal).toBe("120");
   });
 
@@ -156,7 +156,7 @@ describe("the proposals for a form", () => {
     expect(r.rows.map((row) => row.field)).toEqual(["fibre"]);
     expect(r.doubts.map((row) => row.field)).toEqual(["kcal", "aisle"]);
     // Even asking to apply a doubt by its id changes nothing of the value.
-    const sneaky = applyAccepted(r, r.doubts.map((row) => row.id), state(form, "").entry.form);
+    const sneaky = applyAccepted(r, r.doubts.map((row) => row.id), state(form, "").form);
     expect(sneaky.ok && sneaky.value.form.per100.kcal).toBe("100");
     expect(sneaky.ok && sneaky.value.form.aisle).toBe("drinks");
   });
@@ -199,7 +199,7 @@ describe("the proposals for a form", () => {
 
   it("refuses to apply a proposal that was made against a price which changed since", () => {
     const r = review({}, YOGURT);
-    const changed = { ...state({}, YOGURT).entry.form, priceAmount: "9" };
+    const changed = { ...state({}, YOGURT).form, priceAmount: "9" };
     const applied = applyAccepted(r, r.rows.map((row) => row.id), changed);
     expect(applied.ok && applied.value.conflicts).toBe(1);
     expect(applied.ok && applied.value.form.priceAmount).toBe("9");
@@ -207,7 +207,7 @@ describe("the proposals for a form", () => {
 
   it("does not overwrite a field the person changed after the proposal was made", () => {
     const r = review({}, YOGURT);
-    const typedMeanwhile = { ...state({}, YOGURT).entry.form, per100: { ...emptyForm().per100, kcal: "99" } };
+    const typedMeanwhile = { ...state({}, YOGURT).form, per100: { ...emptyForm().per100, kcal: "99" } };
     const applied = applyAccepted(r, r.rows.map((row) => row.id), typedMeanwhile);
     expect(applied.ok && applied.value.form.per100.kcal).toBe("99");
     expect(applied.ok && applied.value.conflicts).toBe(1);
