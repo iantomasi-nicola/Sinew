@@ -8,6 +8,7 @@ import styles from "./Page.module.css";
 import { SETTINGS_MESSAGES } from "./settings-messages";
 import { AiKeys } from "../features/ai/AiKeys";
 import { IcuSettingsLink } from "../features/icu/SettingsLink";
+import { BUILD_INFO } from "../build-info";
 import { SettingsData } from "./SettingsData";
 
 export function Settings() {
@@ -37,6 +38,10 @@ export function Settings() {
         <AiKeys />
         <IcuSettingsLink />
         <SettingsData />
+        <Card>
+          <h2 className={styles["heading"]}>{ts("settings.about")}</h2>
+          <p className={styles["lead"]}>{ts("settings.version").replace("{version}", BUILD_INFO.version).replace("{commit}", BUILD_INFO.commit).replace("{date}", BUILD_INFO.builtAt)}</p>
+        </Card>
       </div>
     </>
   );

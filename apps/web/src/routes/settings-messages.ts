@@ -8,6 +8,8 @@ const it = {
   "settings.palette": "Palette",
   "settings.paletteHint": "Cambia i colori dell'app. Si applica subito e resta salvata su questo dispositivo.",
   "settings.motion": "Movimento ridotto",
+  "settings.about": "Informazioni",
+  "settings.version": "Versione {version} · build {commit} · {date}",
   "settings.motionBody": "Segue l'impostazione del tuo sistema operativo: nessun comando da toccare qui.",
 } as const;
 
@@ -20,6 +22,8 @@ const en: Record<SettingsKey, string> = {
   "settings.palette": "Palette",
   "settings.paletteHint": "Changes the app's colours. Applies immediately and stays saved on this device.",
   "settings.motion": "Reduced motion",
+  "settings.about": "About",
+  "settings.version": "Version {version} · build {commit} · {date}",
   "settings.motionBody": "Follows your operating system setting: nothing to switch here.",
 };
 

@@ -1,9 +1,23 @@
+import { execSync } from "node:child_process";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { SHORTCUTS } from "./src/pwa/shortcuts";
+import pkg from "./package.json" with { type: "json" };
+
+/** The commit being built: CI passes it, a local build asks git, and a build outside a repository says "dev". */
+function commit(): string {
+  const fromCi = process.env["GITHUB_SHA"];
+  if (fromCi) return fromCi.slice(0, 7);
+  try {
+    return execSync("git rev-parse --short=7 HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return "dev";
+  }
+}
 
 export default defineConfig({
+  define: { __SINEW_BUILD__: JSON.stringify({ version: pkg.version, commit: commit(), builtAt: new Date().toISOString().slice(0, 10) }) },
   plugins: [
     react(),
     VitePWA({

@@ -200,6 +200,13 @@ function stubDownloads() {
   return { blobs, clicks };
 }
 
+describe("Settings › About", () => {
+  it("tells which version and build of the app is running", async () => {
+    await open("/settings", await createTestRuntime());
+    expect(await screen.findByText("Versione 0.0.0 · build test · 1970-01-01")).toBeTruthy();
+  });
+});
+
 describe("Settings › Data", () => {
   it("starts closed, and shows what is on the device once opened", async () => {
     const test = await createTestRuntime();

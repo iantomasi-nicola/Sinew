@@ -6,3 +6,6 @@ interface ImportMetaEnv {
   /** Public publishable key of that project (never a service_role key). */
   readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
 }
+
+/** Version, commit and date of this build, written in by the bundler (see vite.config.ts). */
+declare const __SINEW_BUILD__: { readonly version: string; readonly commit: string; readonly builtAt: string };
