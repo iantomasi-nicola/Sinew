@@ -111,7 +111,7 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
   return (
     <>
       {warning}
-      {status.pending > 0 && (
+      {status.pending > 0 && status.signedIn && (
         <p className={styles["notice"]} role="status">
           <span className={styles["noticeText"]}>{photos("photo.pending").replace("{n}", String(status.pending))}</span>
         </p>

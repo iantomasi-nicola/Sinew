@@ -22,7 +22,7 @@ describe("photo service: upload queue", () => {
     expect(t.storage.buckets.every((b) => b === "food-photos")).toBe(true);
     expect(t.storage.calls).toEqual([`upload:${PHOTO_UID}/food-1.webp`]);
     expect(t.storage.objects.get(`${PHOTO_UID}/food-1.webp`)?.contentType).toBe("image/webp");
-    expect(t.service.status()).toEqual({ pending: 0, rejected: [] });
+    expect(t.service.status()).toEqual({ pending: 0, signedIn: true, rejected: [] });
   });
 
   it("waits while offline and while signed out, and sends later without losing the thumbnail", async () => {
@@ -62,7 +62,7 @@ describe("photo service: upload queue", () => {
     t.storage.failNext = [{ message: "Payload too large", status: 413 }];
     await t.service.stage(ref, thumb());
     await t.service.flush();
-    expect(t.service.status()).toEqual({ pending: 0, rejected: [{ path: "food-1.webp", reason: "too-big" }] });
+    expect(t.service.status()).toEqual({ pending: 0, signedIn: true, rejected: [{ path: "food-1.webp", reason: "too-big" }] });
     await expect(t.service.resolve(ref)).resolves.toMatch(/^blob:test\//);
     expect(t.storage.calls.some((c) => c.startsWith("sign:"))).toBe(false);
   });

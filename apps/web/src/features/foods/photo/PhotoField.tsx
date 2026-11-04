@@ -1,5 +1,5 @@
 import type { FoodPhotoInput } from "@sinew/domain";
-import { Button, Card } from "@sinew/ui";
+import { Button, buttonClassName, Card } from "@sinew/ui";
 import { useEffect, useRef, useState } from "react";
 import { useCatalog } from "../../../i18n/catalog";
 import formStyles from "../Foods.module.css";
@@ -63,17 +63,7 @@ export function PhotoField({ current, edit, onEdit, barcode }: PhotoFieldProps) 
         <div className={styles["blockText"]}>
           <p className={styles["small"]}>
             {source === "open-food-facts" ? (
-              <>
-                {t("photo.off")}
-                {/^\d{8,14}$/.test(barcode) && (
-                  <>
-                    {" "}
-                    <a href={`https://world.openfoodfacts.org/product/${barcode}`} target="_blank" rel="noopener noreferrer">
-                      {t("photo.offLink")}
-                    </a>
-                  </>
-                )}
-              </>
+              t("photo.off")
             ) : source === "own" ? (
               t("photo.own")
             ) : (
@@ -89,14 +79,17 @@ export function PhotoField({ current, edit, onEdit, barcode }: PhotoFieldProps) 
                 {t("photo.remove")}
               </Button>
             )}
+            {source === "open-food-facts" && /^\d{8,14}$/.test(barcode) && (
+              <a className={buttonClassName("text")} href={`https://world.openfoodfacts.org/product/${barcode}`} target="_blank" rel="noopener noreferrer">
+                {t("photo.offLink")}
+              </a>
+            )}
           </div>
           <input
             ref={input}
-            className={styles["fileInput"]}
+            hidden
             type="file"
             accept="image/*"
-            tabIndex={-1}
-            aria-hidden="true"
             data-testid="photo-file"
             onChange={(event) => {
               void choose(event.target.files?.[0]);

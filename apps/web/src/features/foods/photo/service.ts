@@ -31,6 +31,8 @@ export function classifyFailure(failure: StorageFailure | null | undefined): Pho
 export interface PhotoStatus {
   /** Things still to tell the cloud (uploads and removals). */
   readonly pending: number;
+  /** An account is signed in, so what is pending will really be sent. Without one the app is local-only and nothing is expected to leave. */
+  readonly signedIn: boolean;
   /** Photos the cloud refused for good (too big, wrong type): they stay on this device. */
   readonly rejected: readonly { readonly path: string; readonly reason: "too-big" | "bad-type" }[];
 }
@@ -76,10 +78,10 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
   let pending = 0;
   let running: Promise<void> | null = null;
   let again = false;
-  let snapshot: PhotoStatus = { pending: 0, rejected: [] };
+  let snapshot: PhotoStatus = { pending: 0, signedIn: false, rejected: [] };
 
   function publish(): void {
-    snapshot = { pending, rejected: [...rejected].map(([path, reason]) => ({ path, reason })) };
+    snapshot = { pending, signedIn: deps.session() !== null, rejected: [...rejected].map(([path, reason]) => ({ path, reason })) };
     for (const listener of listeners) listener();
   }
 

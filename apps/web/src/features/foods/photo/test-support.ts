@@ -14,6 +14,8 @@ export interface FakeStorage {
   readonly buckets: string[];
   /** Fails the next calls (one entry per call, `undefined` = succeed). */
   failNext: (StorageFailure | undefined)[];
+  /** While true every call fails like a lost connection. */
+  down: boolean;
 }
 
 /** A storage that keeps objects in memory and fails on demand. No network. */
@@ -23,6 +25,7 @@ export function fakeStorage(): FakeStorage {
     calls: [],
     buckets: [],
     failNext: [],
+    down: false,
     session: {
       userId: PHOTO_UID,
       storage: {
@@ -31,13 +34,13 @@ export function fakeStorage(): FakeStorage {
           return {
             async upload(path, body, options) {
               state.calls.push(`upload:${path}`);
-              const failure = state.failNext.shift();
+              const failure = state.down ? { message: "Failed to fetch" } : state.failNext.shift();
               if (failure !== undefined) return { error: failure };
               state.objects.set(path, { blob: body, contentType: options.contentType });
               return { error: null };
             },
             async remove(paths) {
-              const failure = state.failNext.shift();
+              const failure = state.down ? { message: "Failed to fetch" } : state.failNext.shift();
               for (const path of paths) state.calls.push(`remove:${path}`);
               if (failure !== undefined) return { error: failure };
               for (const path of paths) state.objects.delete(path);
@@ -45,7 +48,7 @@ export function fakeStorage(): FakeStorage {
             },
             async createSignedUrl(path) {
               state.calls.push(`sign:${path}`);
-              const failure = state.failNext.shift();
+              const failure = state.down ? { message: "Failed to fetch" } : state.failNext.shift();
               if (failure !== undefined) return { data: null, error: failure };
               return state.objects.has(path) ? { data: { signedUrl: `https://storage.example.test/signed/${path}` }, error: null } : { data: null, error: { message: "Object not found", status: 404 } };
             },

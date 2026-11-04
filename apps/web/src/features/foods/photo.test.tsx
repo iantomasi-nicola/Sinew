@@ -71,12 +71,24 @@ describe("Nutri-Score and photos in the list", () => {
   });
 
   it("says how many photos wait for the cloud, and that one was refused", async () => {
+    const photos = testPhotos();
+    photos.storage.down = true;
+    await photos.service.stage({ path: "a.webp", updatedAt: 1 }, thumb());
+    await photos.service.flush();
+    const test = await createTestRuntime();
+    await seedFood(test, food({ name: "Riso", per100 }));
+    await openAt("/foods", test, { photos: photos.service });
+    expect(await screen.findByText(/1 foto in attesa di essere inviate al cloud/)).toBeTruthy();
+  });
+
+  it("stays quiet about pending photos when nobody is signed in: the app is local-only by choice", async () => {
     const photos = testPhotos({ signedIn: false });
     await photos.service.stage({ path: "a.webp", updatedAt: 1 }, thumb());
     const test = await createTestRuntime();
     await seedFood(test, food({ name: "Riso", per100 }));
     await openAt("/foods", test, { photos: photos.service });
-    expect(await screen.findByText(/1 foto in attesa di essere inviate al cloud/)).toBeTruthy();
+    await screen.findByRole("link", { name: "Riso" });
+    expect(screen.queryByText(/in attesa di essere inviate/)).toBeNull();
   });
 });
 

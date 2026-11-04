@@ -24,12 +24,40 @@ export interface FakeSupabase {
   offline: boolean;
   /** Every request URL that was answered, so a test can prove nothing else left the browser. */
   readonly answered: string[];
+  /** The objects of the private photo bucket, by name (`food-photos/<uid>/<path>`): what the app uploaded. */
+  readonly objects: Map<string, StoredObject>;
+  /** Object names a signed address was asked for, in order. */
+  readonly signed: string[];
+}
+
+export interface StoredObject {
+  readonly bytes: Buffer;
+  readonly contentType: string;
+}
+
+/** The file inside a multipart upload (storage-js sends the blob as a form part). */
+function filePart(body: Buffer, contentTypeHeader: string): StoredObject | null {
+  const boundary = /boundary=(.+)$/.exec(contentTypeHeader)?.[1];
+  if (boundary === undefined) return { bytes: body, contentType: contentTypeHeader };
+  const text = body.toString("latin1");
+  let from = 0;
+  for (;;) {
+    const open = text.indexOf(`--${boundary}`, from);
+    if (open < 0) return null;
+    const headEnd = text.indexOf("\r\n\r\n", open);
+    const close = text.indexOf(`\r\n--${boundary}`, headEnd);
+    if (headEnd < 0 || close < 0) return null;
+    const head = text.slice(open, headEnd);
+    const type = /content-type: ([^\r\n]+)/i.exec(head)?.[1];
+    if (type !== undefined && /filename/i.test(head)) return { bytes: body.subarray(headEnd + 4, close), contentType: type.trim() };
+    from = close + 2;
+  }
 }
 
 /** Answer every Supabase request of this browser context from memory. */
 export async function installFakeSupabase(context: BrowserContext, cloud: FakeCloud = new FakeCloud()): Promise<FakeSupabase> {
   const answered: string[] = [];
-  const fake: FakeSupabase = { cloud, offline: false, answered };
+  const fake: FakeSupabase = { cloud, offline: false, answered, objects: new Map(), signed: [] };
 
   async function answer(route: Route): Promise<void> {
     const request = route.request();
@@ -39,10 +67,35 @@ export async function installFakeSupabase(context: BrowserContext, cloud: FakeCl
     const headers = {
       "access-control-allow-origin": request.headers()["origin"] ?? "*",
       "access-control-allow-headers": request.headers()["access-control-request-headers"] ?? "authorization, apikey, content-type",
-      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
       "content-type": "application/json",
     };
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    const storage = /^\/storage\/v1\/object(?:\/(sign))?\/(.+)$/.exec(url.pathname);
+    if (storage !== null) {
+      const mode = storage[1];
+      const name = decodeURIComponent(storage[2] ?? "");
+      if (request.method() === "POST" && mode === "sign") {
+        fake.signed.push(name);
+        if (!fake.objects.has(name)) return route.fulfill({ status: 404, headers, body: JSON.stringify({ statusCode: "404", error: "not_found", message: "Object not found" }) });
+        return route.fulfill({ status: 200, headers, body: JSON.stringify({ signedURL: `/object/sign/${name}?token=fake-token` }) });
+      }
+      if (request.method() === "GET" && mode === "sign") {
+        const object = fake.objects.get(name);
+        return object === undefined ? route.fulfill({ status: 404, headers, body: "{}" }) : route.fulfill({ status: 200, headers: { ...headers, "content-type": object.contentType }, body: object.bytes });
+      }
+      if (request.method() === "DELETE") {
+        const prefixes = (JSON.parse(request.postData() ?? "{}") as { prefixes?: string[] }).prefixes ?? [];
+        for (const prefix of prefixes) fake.objects.delete(`${name}/${prefix}`);
+        return route.fulfill({ status: 200, headers, body: "[]" });
+      }
+      if (request.method() === "POST" || request.method() === "PUT") {
+        const object = filePart(request.postDataBuffer() ?? Buffer.alloc(0), request.headers()["content-type"] ?? "");
+        if (object === null) return route.fulfill({ status: 400, headers, body: JSON.stringify({ message: "no file" }) });
+        fake.objects.set(name, object);
+        return route.fulfill({ status: 200, headers, body: JSON.stringify({ Key: name, Id: "fake" }) });
+      }
+    }
     const body = request.postData() === null ? {} : (JSON.parse(request.postData() ?? "{}") as Record<string, unknown>);
 
     if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "password") {

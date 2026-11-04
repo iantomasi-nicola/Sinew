@@ -2,11 +2,13 @@ import type { FoodPhotoInput } from "@sinew/domain";
 import { useEffect, useState } from "react";
 import { Icon } from "../../../icons/Icon";
 import styles from "./Photo.module.css";
-import { usePhotoService } from "./PhotoScope";
+import { usePhotoService, usePhotoStatus } from "./PhotoScope";
 
 /** The address of a photo of the athlete's own: from this device, or fetched once from the cloud. `null` while it is not available. */
 export function useOwnPhotoUrl(photo: FoodPhotoInput | null): string | null {
   const service = usePhotoService();
+  // A session restored after the screen opened (a cold start) makes a picture that was not available fetchable: try again then.
+  const { signedIn } = usePhotoStatus();
   const path = photo?.source === "own" ? photo.path : null;
   const updatedAt = photo?.source === "own" ? photo.updatedAt : 0;
   const [url, setUrl] = useState<string | null>(null);
@@ -20,7 +22,7 @@ export function useOwnPhotoUrl(photo: FoodPhotoInput | null): string | null {
     return () => {
       live = false;
     };
-  }, [service, path, updatedAt]);
+  }, [service, path, updatedAt, signedIn]);
   return url;
 }
 

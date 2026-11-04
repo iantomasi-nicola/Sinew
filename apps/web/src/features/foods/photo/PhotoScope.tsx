@@ -55,7 +55,7 @@ export function usePhotoService(): PhotoService | null {
   return useContext(PhotoServiceContext);
 }
 
-const EMPTY: PhotoStatus = { pending: 0, rejected: [] };
+const EMPTY: PhotoStatus = { pending: 0, signedIn: false, rejected: [] };
 const NEVER = (): (() => void) => () => undefined;
 
 export function usePhotoStatus(): PhotoStatus {
