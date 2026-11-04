@@ -121,8 +121,8 @@ export interface FillReview {
   readonly notes: readonly FillNote[];
   readonly foodProposals: readonly FoodFillProposal[];
   readonly priceProposal: PriceProposal | null;
-  /** The price the form has now, as a price (to refuse a proposal made against another one). */
-  readonly currentPrice: Price | null;
+  /** The day of the answer: the date a price typed meanwhile would carry. */
+  readonly today: string;
   /** The proposed values by id, to show them. */
   readonly values: ReadonlyMap<string, { readonly current: unknown; readonly proposed: unknown }>;
   readonly model: string;
@@ -198,7 +198,7 @@ export function buildFillReview(state: FillReviewState): Result<FillReview, Revi
     notes,
     foodProposals,
     priceProposal,
-    currentPrice,
+    today: state.at,
     values,
     model: state.answer.model,
   });
@@ -237,8 +237,12 @@ function writeFoodChanges(form: FoodForm, outcome: AcceptOutcome): FoodForm {
  * confirmed (the person confirms them with the switch when they have checked). An AI price stays an unconfirmed estimate.
  */
 export function applyAccepted(review: FillReview, accepted: readonly string[], form: FoodForm): Result<Applied, ProposalError> {
-  const foodIds = accepted.filter((id) => review.foodProposals.some((p) => p.id === id));
-  const outcome = acceptProposals(review.foodProposals, foodIds, review.draft);
+  // Only what was offered can be taken: a doubt about a value the person confirmed is never applied, whatever is asked.
+  const offered = new Set(review.rows.map((row) => row.id));
+  const chosen = accepted.filter((id) => offered.has(id));
+  const foodIds = chosen.filter((id) => review.foodProposals.some((p) => p.id === id));
+  // Against the form as it is NOW: a field the person changed since the proposal was made is a conflict, not overwritten.
+  const outcome = acceptProposals(review.foodProposals, foodIds, draftFromForm(form, review.draft.id));
   if (!outcome.ok) return outcome;
   let next = writeFoodChanges(form, outcome.value);
   let changed = outcome.value.changes.length;
@@ -246,8 +250,8 @@ export function applyAccepted(review: FillReview, accepted: readonly string[], f
   if (outcome.value.changes.some((c) => NUTRIENT_FIELDS.includes(c.field))) next = { ...next, source: "ai-estimate", confirmed: false };
 
   const proposal = review.priceProposal;
-  if (proposal !== null && accepted.includes(proposal.id)) {
-    const price = acceptPriceProposal(proposal, review.draft.id, review.currentPrice);
+  if (proposal !== null && chosen.includes(proposal.id)) {
+    const price = acceptPriceProposal(proposal, review.draft.id, priceOfForm(form, review.today));
     if (price.ok) {
       next = { ...next, priceAmount: minorToText(price.value.money.minor), pricePer: { amount: price.value.per.amount, unit: price.value.per.unit }, priceAiAt: price.value.asOf };
       changed += 1;
