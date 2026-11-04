@@ -101,6 +101,9 @@ export function FillReview({ items, labels, onConfirm, onCancel }: FillReviewPro
             <li key={item.id} className={styles["item"]}>
               <label className={styles["row"]} data-selected={isSelected}>
                 <input className={styles["box"]} type="checkbox" checked={isSelected} onChange={() => toggle(item.id)} />
+                <span className={styles["mark"]} aria-hidden="true">
+                  ✓
+                </span>
                 <span className={styles["body"]}>
                   <span className={styles["line"]}>
                     <span className={styles["field"]}>{item.field}</span>

@@ -43,6 +43,7 @@
     display: block;
   }
   .row {
+    position: relative;
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: start;
@@ -61,13 +62,33 @@
     outline: 0.125rem solid var(--color-primary);
     outline-offset: 0.125rem;
   }
-  /* The native checkbox is the control and the touch target: the whole row answers to it. */
+  /* The native checkbox covers the whole row: it keeps keyboard and screen reader behaviour and is the touch target. */
   .box {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  /* What the person sees of it: a square that fills with the accent and a tick when the proposal is taken. */
+  .mark {
+    display: grid;
+    place-items: center;
     inline-size: 1.5rem;
     block-size: 1.5rem;
-    margin: 0;
-    accent-color: var(--color-primary);
-    cursor: pointer;
+    border-radius: var(--radius-xs);
+    background: var(--color-surface-container-highest);
+    color: transparent;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-strong);
+    line-height: 1;
+    transition: background-color var(--motion-fast) var(--easing-standard);
+  }
+  .row:has(:checked) .mark {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
   }
   .body {
     display: grid;
