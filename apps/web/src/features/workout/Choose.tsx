@@ -1,7 +1,7 @@
 import { parseScript, previewBars, start, workoutDuration, type Phase, type PlannedWorkout, type PreviewBar, type Workout } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, Card, Disclosure, EmptyState, Facts, List, ListItem, PageHeader, SegmentedControl, Section, Skeleton, Split } from "@sinew/ui";
 import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
@@ -64,18 +64,21 @@ function ChooseData({ runtime, text }: { readonly runtime: AppRuntime; readonly 
 function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly text: WorkoutText }) {
   const { t } = text;
   const navigate = useNavigate();
+  // `/workout?planned=<id>` opens on that planned workout (the Today screen links to it); anything else is the usual choice.
+  const [params] = useSearchParams();
+  const wanted = params.get("planned");
   const planned = useCollection(runtime, PLANNED_WORKOUTS);
   const [today] = useState(() => localDay(Date.now()));
   const read = useMemo(() => (planned.status === "ready" ? readPlanned(planned.records, today) : null), [planned, today]);
   const [script, setScriptState] = useState(() => loadScript());
-  const [picked, setPicked] = useState<Source | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Source | null>(wanted === null ? null : "planned");
+  const [selectedId, setSelectedId] = useState<string | null>(wanted);
   const [rest, setRest] = useState<RestChoice>("90");
   const [startError, setStartError] = useState<string | null>(null);
 
   const todays = read?.workouts.filter((w) => w.day === today && w.script.trim() !== "") ?? [];
   const source: Source = picked ?? (todays.length > 0 ? "planned" : "script");
-  const selected: PlannedWorkout | undefined = read?.workouts.find((w) => w.id === (selectedId ?? todays[0]?.id));
+  const selected: PlannedWorkout | undefined = read?.workouts.find((w) => w.id === selectedId) ?? todays[0] ?? undefined;
   const sourceText = source === "planned" ? (selected?.script ?? "") : script;
   const parsed = useMemo(() => (sourceText.trim() === "" ? null : parseScript(sourceText)), [sourceText]);
   const workout: Workout | null = parsed !== null && parsed.ok ? parsed.value : null;
