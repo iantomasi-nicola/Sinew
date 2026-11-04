@@ -1,7 +1,8 @@
 import { AISLES, NUTRIENT_KEYS, createQuantity, type Aisle, type NutrientKey, type Provenance, type Unit } from "@sinew/domain";
-import { Button, Disclosure, Field, ProvenanceBadge, QuantityField, Switch } from "@sinew/ui";
+import { Button, Card, Field, ProvenanceBadge, QuantityField, SegmentedControl, Switch } from "@sinew/ui";
+import { useState, type ReactNode } from "react";
 import { useCatalog } from "../../i18n/catalog";
-import { SelectField, TextAreaField } from "./components/controls";
+import { SelectField, TextAreaField, ValueField } from "./components/controls";
 import styles from "./Foods.module.css";
 import { defaultPricePer, type FieldKey, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
 import { FOODS_MESSAGES, type FoodsKey } from "./messages";
@@ -25,12 +26,20 @@ export interface FoodFormProps {
   readonly onScan?: () => void;
   /** A photo of the label or the pack. Same rule as `onScan`. */
   readonly onPhoto?: () => void;
+  /** What closes the screen: its messages and the action bar. It is part of the layout (the last stop of the keyboard, the bottom right on a desktop). */
+  readonly footer?: ReactNode;
 }
 
 const UNIT_KEYS: Readonly<Record<Unit, FoodsKey>> = { g: "unit.g", kg: "unit.kg", ml: "unit.ml", l: "unit.l", piece: "unit.piece", pack: "unit.pack" };
 
-/** The fields of a food. It holds no state of its own: the editor owns the form, the draft and the saving. */
-export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onScan, onPhoto }: FoodFormProps) {
+/** The unit of each nutrient is a measurement symbol, the same in every language. */
+const NUTRIENT_UNIT: Readonly<Record<NutrientKey, string>> = { kcal: "kcal", protein: "g", carbs: "g", fat: "g", fibre: "g", sugars: "g", saturated: "g", salt: "g" };
+
+/**
+ * The fields of a food, all in view and close together: identity, the values per 100 g/ml, and pack and price. It holds no
+ * state of its own: the editor owns the form, the draft and the saving.
+ */
+export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onScan, onPhoto, footer }: FoodFormProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const separator = locale === "it" ? "," : ".";
   const massOrVolume: readonly [Unit, ...Unit[]] = form.basis === "g" ? ["g", "kg"] : ["ml", "l"];
@@ -51,172 +60,205 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
     onQuantityStatus(field, status === "invalid");
     onChange({ [field]: value === null ? null : { amount: value.amount, unit: value.unit } });
   };
+  // Changing the basis wipes what is written in grams or litres: say so, once, only when something was there to lose.
+  const [wiped, setWiped] = useState(false);
+  const hasSizes = form.piece !== null || form.pack !== null || form.priceAmount.trim() !== "";
 
   return (
-    <div className={styles["form"]}>
-      <section className={styles["section"]} aria-labelledby="food-basics">
-        <h2 id="food-basics" className={styles["sectionTitle"]}>
-          {t("form.basics")}
-        </h2>
-        <div className={styles["pairs"]}>
-          <Field label={t("form.name")} name="name" autoComplete="off" value={form.name} onChange={(event) => onChange({ name: event.target.value })} {...errorOf(problemOf("name"))} />
-          <Field label={t("form.brand")} name="brand" autoComplete="off" value={form.brand} onChange={(event) => onChange({ brand: event.target.value })} />
-          <div className={styles["inputRow"]}>
+    <div className={styles["editor"]}>
+      <div className={styles["editorMain"]}>
+        <Card className={styles["panel"]} aria-labelledby="food-basics">
+          <div className={styles["panelHead"]}>
+            <h2 id="food-basics" className={styles["sectionTitle"]}>
+              {t("form.basics")}
+            </h2>
+          </div>
+          <div className={styles["identity"]}>
+            <Field label={t("form.name")} name="name" autoComplete="off" value={form.name} onChange={(event) => onChange({ name: event.target.value })} {...errorOf(problemOf("name"))} />
             <Field
               label={t("form.barcode")}
               name="barcode"
               inputMode="numeric"
               autoComplete="off"
+              placeholder={t("form.barcodeFormat")}
               value={form.barcode}
               onChange={(event) => onChange({ barcode: event.target.value })}
-              hint={t("form.barcodeHint")}
+              {...(onScan === undefined
+                ? {}
+                : {
+                    action: (
+                      <Button variant="tonal" onClick={onScan}>
+                        {t("form.scan")}
+                      </Button>
+                    ),
+                  })}
               {...errorOf(problemOf("barcode"))}
             />
-            {onScan !== undefined && (
-              <Button variant="tonal" onClick={onScan}>
-                {t("form.scan")}
-              </Button>
+            <Field label={t("form.brand")} name="brand" autoComplete="off" value={form.brand} onChange={(event) => onChange({ brand: event.target.value })} />
+            <SelectField
+              label={t("form.aisle")}
+              value={form.aisle}
+              options={[{ value: "", label: t("form.aisleNone") }, ...AISLES.map((aisle) => ({ value: aisle, label: t(`aisle.${aisle}`) }))]}
+              onChange={(value) => {
+                const aisle = AISLES.find((a): a is Aisle => a === value);
+                onChange(aisle === undefined ? { aisle: "", aisleBy: null } : { aisle, aisleBy: "user" });
+              }}
+            />
+          </div>
+        </Card>
+
+        <Card className={styles["panel"]} aria-labelledby="food-nutrition">
+          <div className={styles["panelHead"]}>
+            <h2 id="food-nutrition" className={styles["sectionTitle"]}>
+              {t("form.nutrition")}
+            </h2>
+            <SegmentedControl
+              label={t("form.basis")}
+              value={form.basis}
+              options={[
+                { value: "g", label: t("form.per.g") },
+                { value: "ml", label: t("form.per.ml") },
+              ]}
+              onChange={(value) => {
+                setWiped(hasSizes);
+                onQuantityStatus("piece", false);
+                onQuantityStatus("pack", false);
+                onQuantityStatus("price", false);
+                onChange({ basis: value, piece: null, pack: null, pricePer: defaultPricePer(value) });
+              }}
+            />
+            {onPhoto !== undefined && (
+              <span className={styles["panelHeadEnd"]}>
+                <Button variant="tonal" onClick={onPhoto}>
+                  {t("form.photo")}
+                </Button>
+              </span>
             )}
           </div>
-          <SelectField
-            label={t("form.basis")}
-            value={form.basis}
-            options={[
-              { value: "g", label: t("basis.g") },
-              { value: "ml", label: t("basis.ml") },
-            ]}
-            hint={t("form.basisHint")}
-            onChange={(value) => {
-              if (value !== "g" && value !== "ml") return;
-              onQuantityStatus("piece", false);
-              onQuantityStatus("pack", false);
-              onQuantityStatus("price", false);
-              onChange({ basis: value, piece: null, pack: null, pricePer: defaultPricePer(value) });
-            }}
-          />
-        </div>
-      </section>
-
-      <section className={styles["section"]} aria-labelledby="food-nutrition">
-        <div className={styles["spread"]}>
-          <h2 id="food-nutrition" className={styles["sectionTitle"]}>
-            {t(form.basis === "g" ? "form.nutrition.g" : "form.nutrition.ml")}
-          </h2>
-          {onPhoto !== undefined && (
-            <Button variant="tonal" onClick={onPhoto}>
-              {t("form.photo")}
-            </Button>
+          {wiped && (
+            <p className={styles["fieldHint"]} role="status">
+              {t("form.basisHint")}
+            </p>
           )}
-        </div>
-        <p className={styles["lead"]}>{t("form.nutritionHint")}</p>
-        <div className={styles["grid"]}>
-          {NUTRIENT_KEYS.map((key) => {
-            const flagged = flagMissing.includes(key) && form.per100[key].trim() === "";
-            const error = problemOf(key);
-            return (
-              <Field
-                key={key}
-                label={t(`nutrient.${key}`)}
-                name={key}
-                inputMode="decimal"
-                autoComplete="off"
-                value={form.per100[key]}
-                onChange={(event) => onNutrient(key, event.target.value)}
-                {...(flagged ? { hint: t("form.missingInSource") } : {})}
-                {...errorOf(error)}
-              />
-            );
-          })}
-        </div>
-        {problemOf("form") !== undefined && (
-          <p className={styles["fieldError"]} role="alert">
-            {problemOf("form")}
-          </p>
-        )}
-        <Switch checked={form.confirmed} onChange={(confirmed) => onChange({ confirmed })}>
-          {t("form.confirmed")}
-        </Switch>
-        <p className={styles["fieldHint"]}>{t(`source.${form.source}`)}</p>
-      </section>
+          <div className={styles["values"]}>
+            {NUTRIENT_KEYS.map((key) => {
+              const flagged = flagMissing.includes(key) && form.per100[key].trim() === "";
+              const error = problemOf(key);
+              return (
+                <ValueField
+                  key={key}
+                  label={t(`short.${key}`)}
+                  unit={NUTRIENT_UNIT[key]}
+                  name={key}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={form.per100[key]}
+                  onChange={(event) => onNutrient(key, event.target.value)}
+                  {...(flagged ? { hint: t("form.missingInSource") } : {})}
+                  {...errorOf(error)}
+                />
+              );
+            })}
+          </div>
+          {problemOf("form") !== undefined && (
+            <p className={styles["fieldError"]} role="alert">
+              {problemOf("form")}
+            </p>
+          )}
+          <div className={styles["valuesFoot"]}>
+            <Switch checked={form.confirmed} onChange={(confirmed) => onChange({ confirmed })}>
+              {t("form.confirmed")}
+            </Switch>
+            <p className={styles["fieldHint"]}>
+              <span>{t("form.nutritionHint")}</span> <span>{t(`source.${form.source}`)}</span>
+            </p>
+          </div>
+        </Card>
+      </div>
 
-      <Disclosure title={t("form.sizes")}>
-        <p className={styles["lead"]}>{t("form.sizesHint")}</p>
-        <QuantityField
-          key={`piece-${remount}`}
-          label={t("form.piece")}
-          unitLabel={t("qty.unit")}
-          units={massOrVolume}
-          unitName={unitName}
-          messages={quantityMessages}
-          decimalSeparator={separator}
-          defaultValue={asQuantity(form.piece)}
-          onChange={sizeChange("piece")}
-        />
-        {problemOf("piece") !== undefined && (
-          <p className={styles["fieldError"]} role="alert">
-            {problemOf("piece")}
-          </p>
-        )}
-        <QuantityField
-          key={`pack-${remount}`}
-          label={t("form.pack")}
-          unitLabel={t("qty.unit")}
-          units={massOrVolume}
-          unitName={unitName}
-          messages={quantityMessages}
-          decimalSeparator={separator}
-          defaultValue={asQuantity(form.pack)}
-          onChange={sizeChange("pack")}
-        />
-        {problemOf("pack") !== undefined && (
-          <p className={styles["fieldError"]} role="alert">
-            {problemOf("pack")}
-          </p>
-        )}
-      </Disclosure>
-
-      <Disclosure title={t("form.price")}>
-        <Field
-          label={t("form.priceAmount")}
-          name="price"
-          inputMode="decimal"
-          autoComplete="off"
-          value={form.priceAmount}
-          onChange={(event) => onChange({ priceAmount: event.target.value })}
-          hint={t("form.priceHint")}
-          {...errorOf(problemOf("price"))}
-        />
-        <QuantityField
-          key={`per-${remount}`}
-          label={t("form.pricePer")}
-          unitLabel={t("qty.unit")}
-          units={priceUnits}
-          unitName={unitName}
-          messages={quantityMessages}
-          decimalSeparator={separator}
-          defaultValue={asQuantity(form.pricePer)}
-          onChange={(value, status) => {
-            onQuantityStatus("price", status === "invalid");
-            // An empty reference is not «0 per unit»: the previous one stays until a valid one is typed.
-            if (value !== null && value.amount > 0) onChange({ pricePer: { amount: value.amount, unit: value.unit } });
-          }}
-        />
-        {priceOrigin !== null && form.priceAmount.trim() !== "" && <ProvenanceBadge provenance={priceOrigin.provenance} label={t(`price.${priceOrigin.source}`)} />}
-      </Disclosure>
-
-      <Disclosure title={t("form.more")}>
-        <SelectField
-          label={t("form.aisle")}
-          value={form.aisle}
-          options={[{ value: "", label: t("form.aisleNone") }, ...AISLES.map((aisle) => ({ value: aisle, label: t(`aisle.${aisle}`) }))]}
-          onChange={(value) => {
-            const aisle = AISLES.find((a): a is Aisle => a === value);
-            onChange(aisle === undefined ? { aisle: "", aisleBy: null } : { aisle, aisleBy: "user" });
-          }}
-        />
-        <TextAreaField label={t("form.description")} name="description" value={form.description} maxLength={500} onChange={(event) => onChange({ description: event.target.value })} {...errorOf(problemOf("description"))} />
-        <p className={styles["fieldHint"]}>{t("form.descriptionHint")}</p>
-      </Disclosure>
+      <div className={styles["editorSide"]}>
+        <Card className={`${styles["panel"]} ${styles["extras"]}`} aria-labelledby="food-extras">
+          <div className={styles["panelHead"]}>
+            <h2 id="food-extras" className={styles["sectionTitle"]}>
+              {t("form.extras")}
+            </h2>
+            {priceOrigin !== null && form.priceAmount.trim() !== "" && (
+              <span className={styles["panelHeadEnd"]}>
+                <ProvenanceBadge provenance={priceOrigin.provenance} label={t(`price.${priceOrigin.source}`)} />
+              </span>
+            )}
+          </div>
+          <div className={styles["extrasGrid"]}>
+            <QuantityField
+              key={`piece-${remount}`}
+              label={t("form.piece")}
+              unitLabel={t("qty.unit")}
+              units={massOrVolume}
+              unitName={unitName}
+              messages={quantityMessages}
+              decimalSeparator={separator}
+              defaultValue={asQuantity(form.piece)}
+              onChange={sizeChange("piece")}
+            />
+            <QuantityField
+              key={`pack-${remount}`}
+              label={t("form.pack")}
+              unitLabel={t("qty.unit")}
+              units={massOrVolume}
+              unitName={unitName}
+              messages={quantityMessages}
+              decimalSeparator={separator}
+              defaultValue={asQuantity(form.pack)}
+              onChange={sizeChange("pack")}
+            />
+            {problemOf("piece") !== undefined && (
+              <p className={`${styles["fieldError"]} ${styles["wide"]}`} role="alert">
+                {problemOf("piece")}
+              </p>
+            )}
+            {problemOf("pack") !== undefined && (
+              <p className={`${styles["fieldError"]} ${styles["wide"]}`} role="alert">
+                {problemOf("pack")}
+              </p>
+            )}
+            <Field
+              label={t("form.priceAmount")}
+              name="price"
+              inputMode="decimal"
+              autoComplete="off"
+              value={form.priceAmount}
+              onChange={(event) => onChange({ priceAmount: event.target.value })}
+              {...errorOf(problemOf("price"))}
+            />
+            <QuantityField
+              key={`per-${remount}`}
+              label={t("form.pricePer")}
+              unitLabel={t("qty.unit")}
+              units={priceUnits}
+              unitName={unitName}
+              messages={quantityMessages}
+              decimalSeparator={separator}
+              defaultValue={asQuantity(form.pricePer)}
+              onChange={(value, status) => {
+                onQuantityStatus("price", status === "invalid");
+                // An empty reference is not «0 per unit»: the previous one stays until a valid one is typed.
+                if (value !== null && value.amount > 0) onChange({ pricePer: { amount: value.amount, unit: value.unit } });
+              }}
+            />
+          </div>
+          <TextAreaField
+            className={styles["notes"]}
+            label={t("form.description")}
+            name="description"
+            rows={1}
+            value={form.description}
+            maxLength={500}
+            onChange={(event) => onChange({ description: event.target.value })}
+            {...errorOf(problemOf("description"))}
+          />
+        </Card>
+        {footer}
+      </div>
     </div>
   );
 }

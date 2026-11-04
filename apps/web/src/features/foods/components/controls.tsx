@@ -1,6 +1,6 @@
 import { ErrorState, Skeleton, VisuallyHidden } from "@sinew/ui";
 import type { StoredRecord } from "@sinew/data";
-import { useId, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import type { CollectionState } from "../../../data/useCollection";
 import { useCatalog } from "../../../i18n/catalog";
 import styles from "../Foods.module.css";
@@ -35,10 +35,53 @@ export function SelectField({ label, value, options, onChange, hint }: { readonl
   );
 }
 
-export function TextAreaField({ label, error, ...rest }: { readonly label: string; readonly error?: string } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id" | "aria-invalid">) {
+/** A number with its unit written inside the field, at the end: short label above, «?» while the value is unknown. */
+export function ValueField({
+  label,
+  unit,
+  error,
+  hint,
+  ...rest
+}: { readonly label: string; readonly unit: string; readonly error?: string; readonly hint?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "aria-invalid" | "aria-describedby" | "className">) {
   const id = useId();
+  const describedBy = [hint === undefined ? null : `${id}-hint`, error === undefined ? null : `${id}-error`].filter((x) => x !== null).join(" ");
   return (
     <div className={styles["fieldBox"]}>
+      <label className={styles["fieldLabel"]} htmlFor={id}>
+        {label}
+        <VisuallyHidden> ({unit})</VisuallyHidden>
+      </label>
+      <div className={styles["valueControl"]}>
+        <input
+          {...rest}
+          id={id}
+          className={`${styles["valueInput"]} ${error === undefined ? "" : styles["invalid"]}`}
+          placeholder="?"
+          aria-invalid={error === undefined ? undefined : true}
+          aria-describedby={describedBy === "" ? undefined : describedBy}
+        />
+        <span className={styles["valueUnit"]} aria-hidden="true">
+          {unit}
+        </span>
+      </div>
+      {hint !== undefined && (
+        <p id={`${id}-hint`} className={`${styles["fieldHint"]} ${styles["missing"]}`}>
+          {hint}
+        </p>
+      )}
+      {error !== undefined && (
+        <p id={`${id}-error`} className={styles["fieldError"]} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function TextAreaField({ label, error, className = "", ...rest }: { readonly label: string; readonly error?: string } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "id" | "aria-invalid">) {
+  const id = useId();
+  return (
+    <div className={`${styles["fieldBox"]} ${className}`}>
       <label className={styles["fieldLabel"]} htmlFor={id}>
         {label}
       </label>

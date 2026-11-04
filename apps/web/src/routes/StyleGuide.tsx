@@ -371,6 +371,7 @@ export function StyleGuide() {
       <Disclosure title={t("style.fields")}>
         <Field label={t("style.fieldLabel")} hint={t("style.fieldHint")} inputMode="decimal" />
         <Field label={t("style.fieldLabel")} defaultValue="abc" error={t("style.fieldError")} />
+        <Field label={t("style.fieldAction")} inputMode="numeric" hint={t("style.fieldActionHint")} action={<Button variant="tonal">{t("style.fieldActionButton")}</Button>} />
       </Disclosure>
 
       <Disclosure title={t("style.choices")}>

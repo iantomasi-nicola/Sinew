@@ -166,51 +166,55 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, foods, recipe
         onQuantityStatus={setQuantityStatus}
         onScan={capture.scan}
         onPhoto={capture.photo}
-      />
-      {problems.length > 0 && (
-        <p className={`${styles["notice"]} ${styles["problem"]}`} role="alert">
-          <span className={styles["noticeText"]}>{t("edit.fixFields")}</span>
-        </p>
-      )}
-      {failure !== null && (
-        <p className={`${styles["notice"]} ${styles["problem"]}`} role="alert">
-          <span className={styles["noticeText"]}>
-            {t("edit.saveFailed")} {failure}
-          </span>
-        </p>
-      )}
-      <ActionBar
-        sticky
-        primary={
-          <Button busy={busy} onClick={() => void save()}>
-            {t("edit.save")}
-          </Button>
+        footer={
+          <div className={styles["editorFooter"]}>
+            {problems.length > 0 && (
+              <p className={`${styles["notice"]} ${styles["problem"]}`} role="alert">
+                <span className={styles["noticeText"]}>{t("edit.fixFields")}</span>
+              </p>
+            )}
+            {failure !== null && (
+              <p className={`${styles["notice"]} ${styles["problem"]}`} role="alert">
+                <span className={styles["noticeText"]}>
+                  {t("edit.saveFailed")} {failure}
+                </span>
+              </p>
+            )}
+            <ActionBar
+              sticky
+              primary={
+                <Button busy={busy} onClick={() => void save()}>
+                  {t("edit.save")}
+                </Button>
+              }
+              {...(dirty
+                ? {
+                    tertiary: (
+                      <Button variant="text" onClick={discardChanges}>
+                        {t("draft.discard")}
+                      </Button>
+                    ),
+                  }
+                : {})}
+              {...(id === null
+                ? {}
+                : {
+                    destructive: (
+                      <Button variant="danger" busy={busy} onClick={() => void remove()}>
+                        {t("edit.delete")}
+                      </Button>
+                    ),
+                  })}
+            />
+            {id !== null && (
+              <p className={styles["fieldHint"]}>
+                {recipesUsing > 0 && `${t("edit.usedIn").replace("{n}", String(recipesUsing))} `}
+                {t("edit.deleteHint")}
+              </p>
+            )}
+          </div>
         }
-        {...(dirty
-          ? {
-              tertiary: (
-                <Button variant="text" onClick={discardChanges}>
-                  {t("draft.discard")}
-                </Button>
-              ),
-            }
-          : {})}
-        {...(id === null
-          ? {}
-          : {
-              destructive: (
-                <Button variant="danger" busy={busy} onClick={() => void remove()}>
-                  {t("edit.delete")}
-                </Button>
-              ),
-            })}
       />
-      {id !== null && (
-        <p className={styles["fieldHint"]}>
-          {recipesUsing > 0 && `${t("edit.usedIn").replace("{n}", String(recipesUsing))} `}
-          {t("edit.deleteHint")}
-        </p>
-      )}
     </>
   );
 }

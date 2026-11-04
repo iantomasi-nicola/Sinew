@@ -49,14 +49,22 @@ export function OffSearchPage() {
     <>
       <PageHeader back={<BackLink to="/foods">{t("nav.foods")}</BackLink>} title={t("off.title")} />
       <form
-        className={styles["searchRow"]}
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
       >
-        <Field label={t("off.search")} name="q" type="search" autoComplete="off" enterKeyHint="search" value={text} onChange={(event) => setText(event.target.value)} hint={t("off.searchHint")} />
-        <Button onClick={submit}>{t("off.go")}</Button>
+        <Field
+          label={t("off.search")}
+          name="q"
+          type="search"
+          autoComplete="off"
+          enterKeyHint="search"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          hint={t("off.searchHint")}
+          action={<Button onClick={submit}>{t("off.go")}</Button>}
+        />
       </form>
       <Results query={query} state={state} retry={retry} />
       <OffAttribution />

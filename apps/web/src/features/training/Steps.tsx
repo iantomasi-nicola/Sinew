@@ -124,12 +124,19 @@ function StepPanel({ row, apply, format }: { readonly row: ReturnType<typeof ste
       </div>
 
       {intervalLike && (
-        <div className={styles["inline"]}>
-          <Field label={lengthLabel} value={length} inputMode="text" {...(step.kind === "rest" ? { placeholder: "1:30" } : {})} {...(step.kind === "interval" && "meters" in step.duration ? {} : { hint: t("s.lengthHint") })} onChange={(event) => setLength(event.target.value)} />
-          <Button variant="tonal" aria-label={t("s.applyLength")} onClick={setLengthNow}>
-            {t("s.apply")}
-          </Button>
-        </div>
+        <Field
+          label={lengthLabel}
+          value={length}
+          inputMode="text"
+          {...(step.kind === "rest" ? { placeholder: "1:30" } : {})}
+          {...(step.kind === "interval" && "meters" in step.duration ? {} : { hint: t("s.lengthHint") })}
+          onChange={(event) => setLength(event.target.value)}
+          action={
+            <Button variant="tonal" aria-label={t("s.applyLength")} onClick={setLengthNow}>
+              {t("s.apply")}
+            </Button>
+          }
+        />
       )}
 
       {step.kind === "interval" && (
@@ -153,47 +160,64 @@ function StepPanel({ row, apply, format }: { readonly row: ReturnType<typeof ste
                 <option value="rpe">RPE</option>
               </select>
             </label>
-            <Field label={of === "rpe" ? "RPE" : "%"} value={percent} inputMode="decimal" onChange={(event) => setPercent(event.target.value)} />
-            <Button variant="tonal" aria-label={t("s.applyTarget")} onClick={setIntensityNow}>
-              {t("s.apply")}
-            </Button>
+            <Field
+              label={of === "rpe" ? "RPE" : "%"}
+              value={percent}
+              inputMode="decimal"
+              onChange={(event) => setPercent(event.target.value)}
+              action={
+                <Button variant="tonal" aria-label={t("s.applyTarget")} onClick={setIntensityNow}>
+                  {t("s.apply")}
+                </Button>
+              }
+            />
           </div>
         </>
       )}
 
       {isBlock(step) && (
-        <div className={styles["inline"]}>
-          <Field label={step.kind === "repeat" ? t("s.times") : step.kind === "circuit" ? t("s.rounds") : t("s.minutes")} value={count} inputMode="numeric" onChange={(event) => setCount(event.target.value)} />
-          <Button
-            variant="tonal"
-            aria-label={t("s.applyCount")}
-            onClick={() => {
-              setBad(null);
-              const n = parseNumber(count);
-              if (n === null || !Number.isInteger(n) || n < 1) return setBad(t("s.badCount"));
-              apply({ kind: "count", path, count: n });
-            }}
-          >
-            {t("s.apply")}
-          </Button>
-        </div>
+        <Field
+          label={step.kind === "repeat" ? t("s.times") : step.kind === "circuit" ? t("s.rounds") : t("s.minutes")}
+          value={count}
+          inputMode="numeric"
+          onChange={(event) => setCount(event.target.value)}
+          action={
+            <Button
+              variant="tonal"
+              aria-label={t("s.applyCount")}
+              onClick={() => {
+                setBad(null);
+                const n = parseNumber(count);
+                if (n === null || !Number.isInteger(n) || n < 1) return setBad(t("s.badCount"));
+                apply({ kind: "count", path, count: n });
+              }}
+            >
+              {t("s.apply")}
+            </Button>
+          }
+        />
       )}
 
       {!isBlock(step) && (
-        <div className={styles["inline"]}>
-          <Field label={t("s.wrapTimes")} value={times} inputMode="numeric" onChange={(event) => setTimes(event.target.value)} />
-          <Button
-            variant="tonal"
-            onClick={() => {
-              setBad(null);
-              const n = parseNumber(times);
-              if (n === null || !Number.isInteger(n) || n < 1) return setBad(t("s.badCount"));
-              apply({ kind: "wrap", path, times: n });
-            }}
-          >
-            {t("s.wrap")}
-          </Button>
-        </div>
+        <Field
+          label={t("s.wrapTimes")}
+          value={times}
+          inputMode="numeric"
+          onChange={(event) => setTimes(event.target.value)}
+          action={
+            <Button
+              variant="tonal"
+              onClick={() => {
+                setBad(null);
+                const n = parseNumber(times);
+                if (n === null || !Number.isInteger(n) || n < 1) return setBad(t("s.badCount"));
+                apply({ kind: "wrap", path, times: n });
+              }}
+            >
+              {t("s.wrap")}
+            </Button>
+          }
+        />
       )}
       <ActionBar
         destructive={
