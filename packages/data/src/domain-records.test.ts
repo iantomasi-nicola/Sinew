@@ -71,6 +71,14 @@ const foodArb: fc.Arbitrary<Food> = fc
     pieceAmount: fc.option(positive, { nil: null }),
     packAmount: fc.option(positive, { nil: null }),
     big: fc.boolean(),
+    grade: fc.option(fc.constantFrom("a" as const, "b" as const, "c" as const, "d" as const, "e" as const), { nil: null }),
+    photo: fc.option(
+      fc.oneof(
+        fc.record({ source: fc.constant("open-food-facts" as const), url: fc.stringMatching(/^[a-z0-9/._-]{1,80}$/).map((p) => `https://images.openfoodfacts.org/${p}`), largeUrl: fc.option(fc.stringMatching(/^[a-z0-9/._-]{1,80}$/).map((p) => `https://static.openfoodfacts.org/${p}`), { nil: null }) }),
+        fc.record({ source: fc.constant("own" as const), path: fc.array(fc.stringMatching(/^[A-Za-z0-9_-]{1,12}$/), { minLength: 1, maxLength: 4 }).map((a) => a.join("/")), bytes: fc.integer({ min: 1, max: 262_144 }), updatedAt: fc.integer({ min: 0, max: 4_000_000_000_000 }) }),
+      ),
+      { nil: null },
+    ),
   })
   .map((r) => {
     const unit = (big: boolean): Unit => (r.basis === "g" ? (big ? "kg" : "g") : big ? "l" : "ml");
@@ -90,6 +98,9 @@ const foodArb: fc.Arbitrary<Food> = fc
       confirmed: r.confirmed,
       pieceSize: size(r.pieceAmount),
       packSize: size(r.packAmount),
+      // an Open Food Facts letter is tied to the values it was read with; a typed one to the values at that moment
+      ...(r.grade === null ? {} : { nutriScore: { grade: r.grade, source: "open-food-facts" as const, readFrom: { basis: r.basis, per100: { kcal: r.kcal, protein: r.protein, carbs: r.carbs, fat: r.fat } } } }),
+      photo: r.photo,
     });
     if (!made.ok) throw new Error(`generator produced an invalid food: ${made.error}`);
     return made.value;
@@ -511,5 +522,91 @@ describe("stock movements carry the moment they were recorded (audit M5)", () =>
 
   it("refuses a recordedAt that is not a non-negative whole number of ms", () => {
     for (const bad of [-1, 1.5, "2026-10-01", Number.MAX_SAFE_INTEGER + 2]) expect(movementFromData({ ...validMovementData(), recordedAt: bad }).ok).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------- Nutri-Score and photo of a food
+
+describe("foods: Nutri-Score and photo", () => {
+  const IMG = "https://images.openfoodfacts.org/images/products/800/000/000/0019/front_it.4.200.jpg";
+  const BIG = "https://images.openfoodfacts.org/images/products/800/000/000/0019/front_it.4.400.jpg";
+  const SCORE = { grade: "c", source: "open-food-facts", readFrom: { basis: "g", per100: { kcal: 360, protein: 7, carbs: 79, fat: 0.6 } } };
+  const OWN = { source: "own", path: "9f1c2d3e-0000-4000-8000-000000000001/thumb.webp", bytes: 20_480, updatedAt: 1_793_000_000_000 };
+
+  it("a food from before these fields is valid, has neither, and is written without them", () => {
+    const old = foodFromData(validFoodData());
+    expect(old.ok && old.value.nutriScore).toBeNull();
+    expect(old.ok && old.value.photo).toBeNull();
+    if (!old.ok) return;
+    const written = foodToData(old.value) as Record<string, unknown>;
+    expect("nutriScore" in written).toBe(false);
+    expect("photo" in written).toBe(false);
+    expect(foodFromData({ ...validFoodData(), nutriScore: null, photo: null }).ok).toBe(true);
+  });
+
+  it("round-trips the letter with its fingerprint, and each kind of photo, also through JSON text", () => {
+    for (const photo of [{ source: "open-food-facts", url: IMG, largeUrl: BIG, attribution: "Foto: Open Food Facts contributors, CC BY-SA" }, { source: "open-food-facts", url: IMG }, OWN]) {
+      const read = foodFromData({ ...validFoodData(), nutriScore: SCORE, photo });
+      expect(read.ok).toBe(true);
+      if (!read.ok) return;
+      expect(read.value.nutriScore).toEqual({ grade: "c", source: "open-food-facts", readFrom: { basis: "g", per100: { kcal: 360, protein: 7, carbs: 79, fat: 0.6, fibre: null, sugars: null, saturated: null, salt: null } } });
+      const again = foodFromData(viaWire(foodToData(read.value)));
+      expect(again).toEqual(read);
+    }
+  });
+
+  it("the stored letter and photo have the documented shape; a null largeUrl is not written", () => {
+    const read = foodFromData({ ...validFoodData(), nutriScore: SCORE, photo: { source: "open-food-facts", url: IMG } });
+    if (!read.ok) throw new Error(read.error);
+    const data = viaWire(foodToData(read.value)) as { nutriScore: unknown; photo: unknown };
+    expect(data.nutriScore).toMatchObject({ grade: "c", source: "open-food-facts", readFrom: { basis: "g", per100: { kcal: 360, fibre: null } } });
+    expect(data.photo).toEqual({ source: "open-food-facts", url: IMG, attribution: "Foto: Open Food Facts contributors, CC BY-SA" });
+  });
+
+  it("the attribution comes from the domain: a stored one is ignored", () => {
+    const read = foodFromData({ ...validFoodData(), photo: { source: "open-food-facts", url: IMG, attribution: "Photo by someone else" } });
+    expect(read.ok && read.value.photo).toMatchObject({ attribution: "Foto: Open Food Facts contributors, CC BY-SA" });
+  });
+
+  it("a letter typed by the person has no stored fingerprint and takes the values the food has when read", () => {
+    const read = foodFromData({ ...validFoodData(), nutriScore: { grade: "b", source: "user" } });
+    expect(read.ok && read.value.nutriScore?.readFrom.per100.kcal).toBe(360);
+  });
+
+  it("fields from a newer app version inside them are ignored on read, and the record still passes the collection schema", () => {
+    const rich = { ...validFoodData(), nutriScore: { ...SCORE, algorithm: "2023", readFrom: { ...SCORE.readFrom, at: "2026-11-04" } }, photo: { source: "open-food-facts", url: IMG, width: 200 }, futureField: 1 };
+    const plain = foodFromData({ ...validFoodData(), nutriScore: SCORE, photo: { source: "open-food-facts", url: IMG } });
+    expect(foodFromData(rich)).toEqual(plain);
+    const row = { collection: "foods", id: FOOD_ID, data: rich, hlc: stamp(100), deleted: false };
+    expect(validateRecord(row, DOMAIN_COLLECTION_SCHEMAS).ok).toBe(true);
+    const written = JSON.stringify(foodToData((plain as { ok: true; value: Food }).value));
+    expect(written).not.toContain("algorithm");
+    expect(written).not.toContain("width");
+  });
+
+  it.each([
+    ["an upper-case grade", { nutriScore: { ...SCORE, grade: "C" } }],
+    ["a sixth grade", { nutriScore: { ...SCORE, grade: "f" } }],
+    ["a grade as a number", { nutriScore: { ...SCORE, grade: 3 } }],
+    ["an AI estimate as the source", { nutriScore: { ...SCORE, source: "ai-estimate" } }],
+    ["an Open Food Facts letter without its fingerprint", { nutriScore: { grade: "c", source: "open-food-facts" } }],
+    ["a fingerprint with a negative value", { nutriScore: { ...SCORE, readFrom: { basis: "g", per100: { kcal: -1 } } } }],
+    ["a fingerprint with a text value", { nutriScore: { ...SCORE, readFrom: { basis: "g", per100: { kcal: "360" } } } }],
+    ["a letter as a bare string", { nutriScore: "c" }],
+    ["a http picture", { photo: { source: "open-food-facts", url: IMG.replace("https", "http") } }],
+    ["a picture on another host", { photo: { source: "open-food-facts", url: "https://example.com/a.jpg" } }],
+    ["a javascript: picture", { photo: { source: "open-food-facts", url: "javascript:alert(1)" } }],
+    ["a data: picture", { photo: { source: "open-food-facts", url: "data:image/png;base64,AAAA" } }],
+    ["a bad larger picture", { photo: { source: "open-food-facts", url: IMG, largeUrl: "http://images.openfoodfacts.org/a.jpg" } }],
+    ["an own photo with .. in the path", { photo: { ...OWN, path: "u/../other.webp" } }],
+    ["an own photo with a leading slash", { photo: { ...OWN, path: "/u/thumb.webp" } }],
+    ["an own photo over 256 KB", { photo: { ...OWN, bytes: 262_145 } }],
+    ["an own photo of zero bytes", { photo: { ...OWN, bytes: 0 } }],
+    ["an own photo with a fractional size", { photo: { ...OWN, bytes: 10.5 } }],
+    ["an own photo without a date", { photo: { source: "own", path: OWN.path, bytes: OWN.bytes } }],
+    ["a photo from an unknown source", { photo: { source: "camera", url: IMG } }],
+    ["a photo as a bare string", { photo: IMG }],
+  ])("rejects %s with a one-line reason", (_label, patch) => {
+    expectOneLine(foodFromData({ ...validFoodData(), ...patch }));
   });
 });

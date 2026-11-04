@@ -69,9 +69,9 @@ export type OffProduct = Readonly<{
    * `nutriscore_grade` as Open Food Facts sent it, trimmed and lower-cased («a» to «e», «unknown», «not-applicable», or
    * anything else it may invent). `null` or absent: the field was not there. The domain decides what is a letter.
    */
-  nutriScoreGrade?: string | null;
+  nutriScoreGrade?: string | null | undefined;
   /** The picture addresses as sent (not yet checked); `null` or absent: the product has no picture. */
-  images?: OffImages | null;
+  images?: OffImages | null | undefined;
 }>;
 
 /** `image_front_small_url`, `image_front_url` and `image_url` of a product, each `null` when missing. */
