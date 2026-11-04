@@ -208,8 +208,8 @@
     }
     .weekDay:hover .dayTop > .iconLink[data-reveal],
     .weekDay:focus-within .dayTop > .iconLink[data-reveal],
-    .cell:hover .cellHead > .iconLink[data-reveal],
-    .cell:focus-within .cellHead > .iconLink[data-reveal],
+    .cell:hover .cellActions > .iconLink[data-reveal],
+    .cell:focus-within .cellActions > .iconLink[data-reveal],
     .slotGroup:hover .iconLink[data-reveal],
     .slotGroup:focus-within .iconLink[data-reveal],
     .iconLink[data-reveal]:focus-visible {
@@ -363,14 +363,26 @@
     outline: 0.125rem dashed var(--color-primary);
     outline-offset: -0.125rem;
   }
+  /* The meal's name and its figures on the left, its icon buttons on the right; when the cell is too narrow for both, the buttons go under. */
   .cellHead {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    justify-content: space-between;
+    gap: 0 var(--space-2);
     min-block-size: var(--touch-target);
   }
+  .cellHeading {
+    display: grid;
+    flex: 1 1 4.5rem;
+    min-inline-size: 0;
+  }
+  .cellActions {
+    display: flex;
+    flex: none;
+    margin-inline-start: auto;
+  }
   .cellTitle {
-    flex: 1 1 auto;
     margin: 0;
     font-size: var(--font-size-eyebrow);
     font-weight: var(--font-weight-strong);
@@ -379,7 +391,6 @@
     color: var(--color-on-surface-variant);
   }
   .cellKcal {
-    white-space: nowrap;
     font-size: var(--font-size-caption);
     font-variant-numeric: tabular-nums;
     color: var(--color-on-surface-variant);
@@ -506,7 +517,7 @@
 
   @media (min-width: 64rem) {
     .weekDay {
-      grid-template-columns: 11rem minmax(0, 1fr);
+      grid-template-columns: 9.5rem minmax(0, 1fr);
       align-items: start;
       gap: var(--space-3);
     }

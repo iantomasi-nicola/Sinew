@@ -213,14 +213,15 @@ function Cell({ controls, day, slot, over, onOver, onDropCell, onDragging, accep
       }}
     >
       <div className={styles["cellHead"]}>
-        <h3 className={styles["cellTitle"]}>{format.slot(slot.slot)}</h3>
-        {slot.totals.kcal !== null && (
-          <span className={styles["cellKcal"]}>
-            {format.figure(slot.totals.kcal)} kcal{slot.cost !== null && ` · ${format.cost(slot.cost)}`}
-          </span>
-        )}
-        <MealClip controls={controls} place={{ day: day.day, slot: slot.slot }} reveal={false} />
-        <QuietLink reveal={slot.lines.length > 0} icon="plus" label={`${format.dayLabel(day.day)}: ${fill(t("mp.addTo"), { slot: format.slot(slot.slot) })}`} to={controls.href({ sheet: "add", date: day.day, slot: slot.slot })} />
+        <div className={styles["cellHeading"]}>
+          <h3 className={styles["cellTitle"]}>{format.slot(slot.slot)}</h3>
+          {slot.totals.kcal !== null && <span className={styles["cellKcal"]}>{format.figure(slot.totals.kcal)} kcal</span>}
+          {slot.cost !== null && <span className={styles["cellKcal"]}>{format.cost(slot.cost)}</span>}
+        </div>
+        <div className={styles["cellActions"]}>
+          <MealClip controls={controls} place={{ day: day.day, slot: slot.slot }} reveal={false} />
+          <QuietLink reveal={slot.lines.length > 0} icon="plus" label={`${format.dayLabel(day.day)}: ${fill(t("mp.addTo"), { slot: format.slot(slot.slot) })}`} to={controls.href({ sheet: "add", date: day.day, slot: slot.slot })} />
+        </div>
       </div>
       {slot.lines.length > 0 && (
         <ul className={styles["cellLines"]}>

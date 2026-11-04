@@ -200,3 +200,82 @@ test("the bottom bar of the phone never covers the end of the plan, in the day a
     expect(bottom, `the end of the ${view} view is under the bar`).toBeLessThanOrEqual(navTop);
   }
 });
+
+test("one meal is copied and pasted with two icon buttons, the day and the meals show their cost, and the numbers stay once", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await page.goto("/meals?view=week");
+  const today = page.locator("article[data-today]");
+  await expect(today).toContainText("480");
+  // Eggs 0,60 + the recipe 1,13 = 1,73 EUR, all with a recorded price.
+  await expect(today).toContainText(/Costo\s*1,73\s€/);
+  await expect(today.locator("section", { has: page.getByRole("heading", { name: "Pranzo" }) })).toContainText("1,13");
+
+  const paste = today.getByRole("button", { name: /^Incolla in: Cena/ });
+  await expect(paste).toBeDisabled();
+  await today.getByRole("button", { name: /^Copia: Colazione/ }).click();
+  await expect(paste).toBeEnabled();
+  await paste.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/^Incollato in /)).toBeVisible();
+  const dinner = today.locator("section", { has: page.getByRole("heading", { name: "Cena" }) });
+  await expect(dinner).toContainText("Uova di prova");
+  expect(await noSidewaysScroll(page)).toBe(true);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await shot(page, "mealplan-week-clip");
+  await page.getByRole("button", { name: /^Annulla: incolla in/ }).first().click();
+  await expect(dinner).not.toContainText("Uova di prova");
+  expect(errors.filter((e) => !e.includes("Failed to load resource"))).toEqual([]);
+});
+
+test("the library beside the week: a recipe dragged onto a meal brings its ingredients, and the + of a row does it without dragging", async ({ page }, info) => {
+  await importBackup(page, kitchenBackup());
+  await page.goto("/meals?view=week&library=1");
+  const library = page.getByRole("complementary", { name: "Libreria" });
+  await expect(library).toBeVisible();
+  const today = page.locator("article[data-today]");
+  await shot(page, "mealplan-library");
+  expect(await noSidewaysScroll(page)).toBe(true);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+
+  if (info.project.name === "desktop") {
+    const dinner = today.locator("section", { has: page.getByRole("heading", { name: "Cena" }) });
+    await library.getByText("Pasta al sugo di prova").dragTo(dinner);
+    await expect(page.getByText("Aggiunto: Pasta al sugo di prova.")).toBeVisible();
+    // One serving of a 2-serving recipe (160 g pasta + 200 g sauce): 80 g and 100 g, as separate entries.
+    await expect(dinner).toContainText("Pasta di prova");
+    await expect(dinner).toContainText("80 g");
+    await expect(dinner).toContainText("Sugo di prova");
+    await page.getByRole("button", { name: /^Annulla: aggiungi Pasta al sugo/ }).first().click();
+    await expect(dinner).not.toContainText("80 g");
+  }
+
+  // Without dragging: the «+» opens the add sheet with the food chosen, and a half pack is one tap.
+  await library.getByRole("link", { name: "Aggiungi Latte di prova" }).click();
+  await page.getByRole("button", { name: "½ confezione" }).click();
+  await expect(page.getByRole("button", { name: "½ confezione" })).toHaveAttribute("aria-pressed", "true");
+  await shot(page, "mealplan-add-pack");
+  await page.getByRole("button", { name: "Aggiungi", exact: true }).click();
+  await expect(page.getByText("Aggiunto: Latte di prova.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("complementary", { name: "Libreria" })).toBeVisible();
+});
+
+test("an entry is locked from its sheet, and «fill the gaps» says honestly when there is no habit to read", async ({ page }) => {
+  await importBackup(page, kitchenBackup());
+  await page.goto("/meals?view=day");
+  await page.getByRole("link", { name: /^Uova di prova/ }).click();
+  await page.getByRole("button", { name: "Bloccata" }).click();
+  await expect(page.getByText("Bloccata: Uova di prova.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Togli dal piano" })).toBeDisabled();
+  expect(await axeViolations(page)).toEqual([]);
+
+  await page.goto("/meals?view=week&sheet=fill");
+  await expect(page.getByRole("heading", { name: "Riempi i buchi" })).toBeVisible();
+  await expect(page.getByText(/Non ho ancora pasti registrati/)).toBeVisible();
+  await shot(page, "mealplan-fill");
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+});
