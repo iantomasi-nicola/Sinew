@@ -197,23 +197,21 @@ function Selected({ race, others, today, read, t, tf, plural, km, weekday, fmt, 
     <>
       <Section
         title={race.name}
-        action={
-          <>
-            <Link className={buttonClassName("text")} to={`/training/race?race=${race.id}&sheet=edit`}>
-              {t("edit")}
-            </Link>
-            <Button variant="text" aria-label={tf("removeLabel", { name: race.name })} onClick={onRemove}>
-              {t("remove")}
-            </Button>
-          </>
-        }
         description={tf("cd.on", { day: `${weekday(race.day)} ${fmt.day(race.day)}`, distance: km(race.distanceMeters) })}
       >
         <MetricGrid label={t("cd.title")}>
-          {down.phase === "upcoming" && <Metric label={t("cd.title")} value={plural("cd.days", down.days)} note={down.weeks > 0 ? plural("cd.weeks", down.weeks) : undefined} size="display" />}
+          {down.phase === "upcoming" && <Metric label={t("cd.title")} value={plural("cd.days", down.days)} note={down.weeks > 0 ? plural("cd.weeks", down.weeks) : undefined} size="figure" />}
           {down.phase === "today" && <Metric label={t("cd.title")} value={t("cd.today")} note={t("cd.todayNote")} size="display" />}
           {down.phase === "past" && <Metric label={t("cd.title")} value={t("cd.past")} note={tf("cd.pastNote", { count: String(-down.days) })} size="display" />}
         </MetricGrid>
+        <div className={styles["raceActions"]}>
+          <Link className={buttonClassName("tonal")} to={`/training/race?race=${race.id}&sheet=edit`}>
+            {t("edit")}
+          </Link>
+          <Button variant="text" aria-label={tf("removeLabel", { name: race.name })} onClick={onRemove}>
+            {t("remove")}
+          </Button>
+        </div>
         {others.length > 0 && (
           <nav className={styles["others"]} aria-label={t("others")}>
             {others.map((o) => (
@@ -229,7 +227,6 @@ function Selected({ race, others, today, read, t, tf, plural, km, weekday, fmt, 
         {forecast.status === "ready" && (
           <>
             <Metric
-              label={t("fc.title")}
               value={clock(forecast.seconds)}
               note={
                 <>
@@ -238,13 +235,13 @@ function Selected({ race, others, today, read, t, tf, plural, km, weekday, fmt, 
               }
               size="display"
             />
-            <p className={shared["note"]}>{tf("fc.basis", { effort: effortLabel(forecast.basis), day: fmt.day(forecast.basis.day), asOf: fmt.day(forecast.asOf) })}</p>
+            <p className={shared["note"]}>{tf("fc.basis", { effort: effortLabel(forecast.basis), asOf: fmt.day(forecast.asOf) })}</p>
             <p className={shared["note"]}>{t("fc.caution")}</p>
             {outside && <p className={shared["note"]}>{t("fc.outsideBand")}</p>}
             <Disclosure title={t("fc.efforts")} meta={String(forecast.efforts.length)}>
               <List label={t("fc.efforts")}>
                 {forecast.efforts.map((e) => (
-                  <ListItem key={`${e.origin}-${e.id}`} title={effortLabel(e)} description={t(`fc.origin.${e.origin}`)} value={tf("fc.effortPredicts", { time: clock(e.predictedSeconds) })} />
+                  <ListItem key={`${e.origin}-${e.id}`} title={effortLabel(e)} description={t(`fc.origin.${e.origin}`)} value={e.id === forecast.basis.id ? t("fc.usedFor") : undefined} />
                 ))}
               </List>
             </Disclosure>
