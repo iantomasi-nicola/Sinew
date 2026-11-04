@@ -26,7 +26,8 @@ import {
   type Unit,
 } from "@sinew/domain";
 import { draftFromForm } from "../capture/draft";
-import { CURRENCY, defaultPricePer, parseMinorUnits, type FoodForm } from "./form-bridge";
+import { CURRENCY, type FoodForm } from "../lib/food-form";
+import { minorToText, parseMinorUnits } from "../lib/numbers";
 import type { Asked, FillReviewState } from "./nav";
 
 /*
@@ -36,12 +37,10 @@ import type { Asked, FillReviewState } from "./nav";
   the other.
 */
 
-/** What was read of an answer: the food part, the price part, and what could not be used. */
+/** What was read of an answer: the food part and the price part (each `null` when not asked or not usable). */
 export interface FillAnswer {
   readonly food: AiFoodFillAnswer | null;
   readonly price: AiPriceEstimate | null;
-  /** Parts of the answer that could not be used: only «price» can be dropped without refusing the answer. */
-  readonly dropped: readonly "price"[];
 }
 
 const hasCorrectionsKey = (text: string): boolean => {
@@ -84,21 +83,16 @@ export function readFillAnswer(text: string, asked: Asked): Result<FillAnswer, A
     } else foodError = read.error;
   }
   let price: AiPriceEstimate | null = null;
-  const dropped: "price"[] = [];
   let priceError: AiAnswerError | null = null;
   if (asked.price) {
     const read = readPrice(text);
-    if (read === null) dropped.push("price");
-    else if (read.ok) price = read.value;
-    else {
-      priceError = read.error;
-      dropped.push("price");
-    }
+    if (read !== null && read.ok) price = read.value;
+    else if (read !== null) priceError = read.error;
   }
   // A food part that was asked for and refused refuses the answer (the domain does not trust a model that gives impossible values for the rest).
   if (foodError !== null && !(foodError.kind === "invalid-shape" && price !== null)) return err(foodError);
   if (food === null && price === null) return err(priceError ?? { kind: "invalid-shape", message: "The AI answer has none of the values asked for" });
-  return ok({ food, price, dropped });
+  return ok({ food, price });
 }
 
 // ---------------------------------------------------------------- the proposals
@@ -113,7 +107,7 @@ export interface FillRow {
 }
 
 /** Why a part of the answer was left out, for the line the review shows. */
-export type FillNote = "price-currency" | "price-unit" | "price-same";
+export type FillNote = "price-currency" | "price-unit" | "price-same" | "price-unreadable";
 
 export interface FillReview {
   /** The food as the form is now: what the accepted proposals are applied to. */
@@ -151,7 +145,7 @@ export function priceOfForm(form: FoodForm, today: string): Price | null {
   return made.ok ? made.value : null;
 }
 
-const rowOf = (p: { id: string; field: FoodFillField | "price"; kind: ProposalKind; confidence: AiConfidence | null; reason: string | null }): FillRow => ({ id: p.id, field: p.field, kind: p.kind, confidence: p.confidence, reason: p.reason });
+const rowOf = (p: FoodFillProposal | PriceProposal): FillRow => ({ id: p.id, field: p.field, kind: p.kind, confidence: p.confidence, reason: p.reason });
 
 export function buildFillReview(state: FillReviewState): Result<FillReview, ReviewFailure> {
   const read = readFillAnswer(state.answer.text, state.asked);
@@ -159,6 +153,7 @@ export function buildFillReview(state: FillReviewState): Result<FillReview, Revi
   const origin = createAiOrigin(state.answer.model, state.at);
   if (!origin.ok) return err("unreadable");
   const { form, id } = state.entry;
+  const { asked } = state;
   const draft = draftFromForm(form, id);
   const notes: FillNote[] = [];
   const values = new Map<string, { current: unknown; proposed: unknown }>();
@@ -190,14 +185,15 @@ export function buildFillReview(state: FillReviewState): Result<FillReview, Revi
       }
     }
   }
-  if (read.value.dropped.includes("price") && read.value.price === null) notes.push("price-unit");
+  if (asked.price && read.value.price === null) notes.push("price-unreadable");
 
-  const all: FillRow[] = [...foodProposals.map((p) => ({ preselected: p.preselected, row: rowOf(p) })), ...(priceProposal === null ? [] : [{ preselected: priceProposal.preselected, row: rowOf(priceProposal) }])].map((x) => ({ ...x.row, preselected: x.preselected })) as FillRow[];
-  const flags = new Map<string, boolean>([...foodProposals.map((p): [string, boolean] => [p.id, p.preselected]), ...(priceProposal === null ? [] : [[priceProposal.id, priceProposal.preselected] as [string, boolean]])]);
+  const chosen = [...foodProposals, ...(priceProposal === null ? [] : [priceProposal])];
+  const rows = chosen.filter((p) => p.preselected).map(rowOf);
+  const doubts = chosen.filter((p) => !p.preselected).map(rowOf);
   return ok({
     draft,
-    rows: all.filter((r) => flags.get(r.id) === true),
-    doubts: all.filter((r) => flags.get(r.id) !== true),
+    rows,
+    doubts,
     kept,
     notes,
     foodProposals,
@@ -253,17 +249,9 @@ export function applyAccepted(review: FillReview, accepted: readonly string[], f
   if (proposal !== null && accepted.includes(proposal.id)) {
     const price = acceptPriceProposal(proposal, review.draft.id, review.currentPrice);
     if (price.ok) {
-      next = { ...next, priceAmount: minorText(price.value.money.minor), pricePer: { amount: price.value.per.amount, unit: price.value.per.unit }, priceAiAt: price.value.asOf };
+      next = { ...next, priceAmount: minorToText(price.value.money.minor), pricePer: { amount: price.value.per.amount, unit: price.value.per.unit }, priceAiAt: price.value.asOf };
       changed += 1;
     } else conflicts += 1;
   }
   return ok({ form: next, changed, conflicts });
 }
-
-function minorText(minor: number): string {
-  const major = Math.floor(minor / 100);
-  const cents = minor % 100;
-  return cents === 0 ? String(major) : `${major}.${String(cents).padStart(2, "0")}`;
-}
-
-export { defaultPricePer };

@@ -6,6 +6,7 @@ import type { FoodForm } from "../lib/food-form";
 import styles from "../Foods.module.css";
 import { useCaptureEnv } from "./env";
 import { CAPTURE_MESSAGES } from "./messages";
+import { AI_FILL_PATH } from "../aifill/nav";
 import { PHOTO_PATH, SCAN_PATH, type Applied, type CaptureEntry } from "./nav";
 
 export interface CaptureLinks {
@@ -13,6 +14,8 @@ export interface CaptureLinks {
   readonly scan: () => void;
   /** Opens the photo screen with the form as it is now. */
   readonly photo: () => void;
+  /** Opens the «Fill in with AI» screen with the form as it is now. */
+  readonly aiFill: () => void;
   /** A scan or a photo just gave its result to this form (the «restored draft» message would then be misleading). */
   readonly justApplied: boolean;
   /** What to show above the form: what the last capture changed, and photos waiting to be sent. */
@@ -54,6 +57,11 @@ export function useCapture({ routeKey, id, form, applied }: { readonly routeKey:
           <div className={styles["noticeText"]}>
             {shown.via === "scan" ? (
               <p className={styles["plain"]}>{t("applied.scan").replace("{code}", shown.form.barcode)}</p>
+            ) : shown.via === "ai" ? (
+              <>
+                <p className={styles["plain"]}>{shown.changed > 0 ? t("applied.ai").replace("{n}", String(shown.changed)) : t("applied.photoNone")}</p>
+                {shown.conflicts > 0 && <p className={styles["plain"]}>{t("applied.conflicts").replace("{n}", String(shown.conflicts))}</p>}
+              </>
             ) : (
               <>
                 <p className={styles["plain"]}>{shown.changed > 0 ? t("applied.photo").replace("{n}", String(shown.changed)) : t("applied.photoNone")}</p>
@@ -77,6 +85,7 @@ export function useCapture({ routeKey, id, form, applied }: { readonly routeKey:
   return {
     scan: () => void navigate(SCAN_PATH, { state: { entry } }),
     photo: () => void navigate(PHOTO_PATH, { state: { entry } }),
+    aiFill: () => void navigate(AI_FILL_PATH, { state: { entry } }),
     justApplied: shown !== null,
     notices,
   };

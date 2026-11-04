@@ -120,6 +120,8 @@ const it = {
   "form.pricePer": "Riferito a",
   "form.aisle": "Corsia",
   "form.aisleNone": "Non impostata",
+  "form.aisleByAi": "Corsia stimata dall'AI",
+  "form.aiFill": "Compila con AI",
   "form.description": "Note",
 
   "problem.required": "Questo campo è obbligatorio",
@@ -372,6 +374,8 @@ const en: Record<keyof typeof it, string> = {
   "form.pricePer": "Refers to",
   "form.aisle": "Aisle",
   "form.aisleNone": "Not set",
+  "form.aisleByAi": "Aisle estimated by the AI",
+  "form.aiFill": "Fill in with AI",
   "form.description": "Notes",
 
   "problem.required": "This field is required",
