@@ -62,6 +62,8 @@ export const FoodFormSchema = z.object({
   aisleBy: z.enum(AISLE_SETTERS).nullable(),
   priceAmount: z.string(),
   pricePer: SizeSchema,
+  /** The day an AI estimated the price shown, or `null` when it is stored or typed: the price then keeps its «estimated» origin until the person types another. */
+  priceAiAt: z.string().nullable().default(null),
 });
 export type FoodForm = z.infer<typeof FoodFormSchema>;
 
@@ -98,6 +100,7 @@ export function emptyForm(basis: "g" | "ml" = "g"): FoodForm {
     aisleBy: null,
     priceAmount: "",
     pricePer: defaultPricePer(basis),
+    priceAiAt: null,
   };
 }
 
@@ -122,6 +125,7 @@ export function formFromFood(food: Food, price: FoodPrice | undefined): FoodForm
     aisleBy: food.aisleBy,
     priceAmount: price === undefined ? "" : minorToText(price.price.money.minor),
     pricePer: price === undefined ? defaultPricePer(food.basis) : { amount: price.price.per.amount, unit: price.price.per.unit },
+    priceAiAt: price !== undefined && price.price.source === "ai-estimate" ? price.price.asOf : null,
   };
 }
 
@@ -146,7 +150,7 @@ export function missingNutrients(form: FoodForm): readonly NutrientKey[] {
 
 /** Two forms are the same when their canonical text is: used to tell a draft from the saved food. */
 export function sameForm(a: FoodForm, b: FoodForm): boolean {
-  const canon = (f: FoodForm): string => JSON.stringify([f.name, f.brand, f.barcode, f.basis, f.source, f.confirmed, NUTRIENT_KEYS.map((k) => f.per100[k]), f.piece, f.pack, f.description, f.aisle, f.aisleBy, f.priceAmount, f.pricePer]);
+  const canon = (f: FoodForm): string => JSON.stringify([f.name, f.brand, f.barcode, f.basis, f.source, f.confirmed, NUTRIENT_KEYS.map((k) => f.per100[k]), f.piece, f.pack, f.description, f.aisle, f.aisleBy, f.priceAmount, f.pricePer, f.priceAiAt]);
   return canon(a) === canon(b);
 }
 
@@ -241,7 +245,7 @@ export function buildFood(form: FoodForm, id: string, kept: KeptFields = NOTHING
 
 /**
  * The price the form describes: `null` when the field is empty, the previous price untouched when nothing about it was
- * changed (its origin and date stay), and a new one typed by the person otherwise (confirmed, dated today).
+ * changed (its origin and date stay), and a new one otherwise: typed by the person (confirmed, dated today) or estimated by an AI (not confirmed).
  */
 export function buildPrice(form: FoodForm, today: string, previous: FoodPrice | undefined): Result<Price | null, readonly FormProblem[]> {
   const typed = parseMinorUnits(form.priceAmount);
@@ -251,6 +255,8 @@ export function buildPrice(form: FoodForm, today: string, previous: FoodPrice | 
   const per = createQuantity(form.pricePer.amount, form.pricePer.unit);
   if (!money.ok || !per.ok) return err([{ field: "price", code: "price" }]);
   if (previous !== undefined && previous.price.money.minor === typed.minor && previous.price.per.amount === per.value.amount && previous.price.per.unit === per.value.unit) return ok(previous.price);
-  const made = createPrice(money.value, per.value, "user", today, true);
+  // A price an AI estimated stays an unconfirmed estimate, dated on the day of the answer, until the person types another.
+  const estimatedOn = form.priceAiAt !== null && isIsoDate(form.priceAiAt) ? form.priceAiAt : null;
+  const made = estimatedOn === null ? createPrice(money.value, per.value, "user", today, true) : createPrice(money.value, per.value, "ai-estimate", estimatedOn, false);
   return made.ok ? ok(made.value) : err([{ field: "price", code: "price" }]);
 }

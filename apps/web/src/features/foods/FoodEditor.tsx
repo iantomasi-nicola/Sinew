@@ -169,12 +169,13 @@ export function FoodEditor({ runtime, id, baseline, existingPrice, kept = NOTHIN
         problems={problems}
         flagMissing={sourceMissing}
         locale={locale}
-        priceOrigin={existingPrice === undefined ? null : { provenance: existingPrice.price.source === "ai-estimate" ? "estimated" : "measured", source: existingPrice.price.source }}
+        priceOrigin={form.priceAiAt !== null ? { provenance: "estimated", source: "ai-estimate" } : existingPrice === undefined ? null : { provenance: existingPrice.price.source === "ai-estimate" ? "estimated" : "measured", source: existingPrice.price.source }}
         onChange={change}
         onNutrient={setNutrient}
         onQuantityStatus={setQuantityStatus}
         onScan={capture.scan}
         onPhoto={capture.photo}
+        onAiFill={capture.aiFill}
         staleLetter={staleLetter}
         footer={
           <div className={styles["editorFooter"]}>
