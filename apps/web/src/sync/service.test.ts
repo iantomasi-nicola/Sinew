@@ -46,6 +46,22 @@ describe("account", () => {
     expect(snapshot.email).toBe(TEST_ACCOUNT.email);
   });
 
+  it("gives the photo storage of the signed-in account, and nothing when signed out or local-only", async () => {
+    const storage = { from: () => { throw new Error("not used"); } };
+    const local = await createTestRuntime({ configured: false, storage });
+    expect(local.runtime.sync.storageSession()).toBeNull();
+    const out = await createTestRuntime({ storage });
+    await settled(out.runtime.sync.getSnapshot, (s) => s.auth === "signed-out");
+    expect(out.runtime.sync.storageSession()).toBeNull();
+    await out.runtime.sync.signIn(TEST_ACCOUNT.email, TEST_ACCOUNT.password);
+    expect(out.runtime.sync.storageSession()).toEqual({ userId: TEST_ACCOUNT.userId, storage });
+    await out.runtime.sync.signOut();
+    expect(out.runtime.sync.storageSession()).toBeNull();
+    const noStorage = await createTestRuntime({ signedIn: true });
+    await settled(noStorage.runtime.sync.getSnapshot, (s) => s.auth === "signed-in");
+    expect(noStorage.runtime.sync.storageSession()).toBeNull();
+  });
+
   it("signing out keeps every local record and forgets the session", async () => {
     const { runtime } = await createTestRuntime({ signedIn: true });
     await settled(runtime.sync.getSnapshot, (s) => s.auth === "signed-in");

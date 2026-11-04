@@ -31,6 +31,20 @@ describe("createFetchOffClient", () => {
     expect(calls[0]).toContain("https://world.openfoodfacts.org/api/v2/product/8001234567897.json");
   });
 
+  it("asks for the Nutri-Score letter and the pictures, in the product call and in both searches, and reads them", async () => {
+    const withExtras = { ...PASTA, nutriscore_grade: "B", image_front_small_url: "https://images.openfoodfacts.org/images/products/800/front.200.jpg", image_front_url: "https://images.openfoodfacts.org/images/products/800/front.400.jpg" };
+    const { fetch, calls } = fakeFetch((url) => (url.includes("/api/v2/product/") ? json({ status: 1, code: PASTA.code, product: withExtras }) : json({ hits: [withExtras] })));
+    const client = createFetchOffClient({ fetch });
+    const product = await client.product(PASTA.code, "it");
+    expect(product.ok && product.value.data.nutriScoreGrade).toBe("b");
+    expect(product.ok && product.value.data.images?.frontSmall).toContain("front.200.jpg");
+    await client.search("pasta", "it");
+    for (const url of calls) {
+      const fields = new URL(url).searchParams.get("fields") ?? "";
+      for (const wanted of ["nutriscore_grade", "image_front_small_url", "image_front_url", "image_url"]) expect(fields.split(","), url).toContain(wanted);
+    }
+  });
+
   it("says a product is not found (HTTP 404 or status 0) as an answer, not as a failure", async () => {
     for (const reply of [() => json({}, 404), () => json({ status: 0, status_verbose: "product not found" })]) {
       const answer = await createFetchOffClient({ fetch: fakeFetch(reply).fetch }).product("8001234567897", "it");

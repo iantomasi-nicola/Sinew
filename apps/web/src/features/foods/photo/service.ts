@@ -75,6 +75,7 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
   const inFlight = new Map<string, Promise<string | null>>();
   let pending = 0;
   let running: Promise<void> | null = null;
+  let again = false;
   let snapshot: PhotoStatus = { pending: 0, rejected: [] };
 
   function publish(): void {
@@ -147,8 +148,18 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
     }
   }
 
+  // A call that arrives while a run is going asks for one more pass, so a job queued meanwhile is never missed.
   function flush(): Promise<void> {
-    running ??= run().finally(() => {
+    if (running !== null) {
+      again = true;
+      return running;
+    }
+    running = (async () => {
+      do {
+        again = false;
+        await run();
+      } while (again);
+    })().finally(() => {
       running = null;
     });
     return running;
@@ -172,9 +183,8 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
     async cancelDiscard(path) {
       const job = (await deps.local.jobs()).find((j) => j.path === path);
       if (job?.kind === "remove") {
+        // A removal that has not run leaves the object and the local copy as they were: dropping the job is enough.
         await deps.local.deleteJob(path);
-        // The object may be missing by now (removed before the food came back): send the local copy again if there is one.
-        if ((await deps.local.getBlob(path)) !== undefined) await deps.local.putJob({ path, kind: "upload", notBefore: 0, attempts: 0 });
         await refreshPending();
       }
     },

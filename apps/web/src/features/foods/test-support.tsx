@@ -11,6 +11,8 @@ import type { TestRuntime } from "../../test-support/runtime";
 import { PaletteProvider } from "../../theme/PaletteProvider";
 import type { OffAnswer, OffClient } from "./off/client";
 import { OffClientProvider } from "./off/OffClientContext";
+import { PhotoServiceProvider } from "./photo/PhotoScope";
+import type { PhotoService } from "./photo/service";
 
 /*
   Shared by the screen tests of this feature. Everything here is synthetic: invented foods, an invented OFF, a memory
@@ -112,6 +114,8 @@ export function quantity(amount: number, unit: "g" | "kg" | "ml" | "l" | "piece"
 export interface OpenOptions {
   readonly off?: OffClient;
   readonly locale?: "it" | "en";
+  /** The photo storage the screens use; without it they run with the browser one (no account, so nothing is sent). */
+  readonly photos?: PhotoService;
 }
 
 /** Renders the real route table at a URL, over the test runtime, with a fake Open Food Facts. */
@@ -123,7 +127,7 @@ export async function openAt(path: string, test: TestRuntime, options: OpenOptio
       <LocaleProvider initial={options.locale ?? "it"}>
         <DataProvider boot={boot}>
           <OffClientProvider client={options.off ?? fakeOff()}>
-            <RouterProvider router={router} />
+            {options.photos === undefined ? <RouterProvider router={router} /> : <PhotoServiceProvider service={options.photos}><RouterProvider router={router} /></PhotoServiceProvider>}
           </OffClientProvider>
         </DataProvider>
       </LocaleProvider>

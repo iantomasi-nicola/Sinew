@@ -4,6 +4,7 @@ import type { AuthFailure, AppRuntime } from "../data/types";
 import { createRuntime } from "../data/runtime";
 import type { AuthGateway, AuthSession } from "../sync/auth";
 import type { KeyValue } from "../sync/browser";
+import type { StorageClient } from "../sync/storage";
 import { FakeCloud } from "./fake-cloud";
 
 export const TEST_ACCOUNT = { userId: "11111111-1111-4111-8111-111111111111", email: "atleta@example.test", password: "correct horse battery" } as const;
@@ -17,8 +18,13 @@ export class FakeGateway implements AuthGateway {
   constructor(
     private readonly cloud: FakeCloud,
     signedIn = false,
+    private readonly storage?: StorageClient,
   ) {
-    if (signedIn) this.session = { userId: TEST_ACCOUNT.userId, email: TEST_ACCOUNT.email, client: cloud.client };
+    if (signedIn) this.session = this.sessionOf();
+  }
+
+  private sessionOf(): AuthSession {
+    return { userId: TEST_ACCOUNT.userId, email: TEST_ACCOUNT.email, client: this.cloud.client, ...(this.storage === undefined ? {} : { storage: this.storage }) };
   }
 
   restore = async (): Promise<AuthSession | null> => this.session;
@@ -30,7 +36,7 @@ export class FakeGateway implements AuthGateway {
       return err(failure);
     }
     if (email !== TEST_ACCOUNT.email || password !== TEST_ACCOUNT.password) return err({ code: "invalid-credentials", message: "Invalid login credentials" });
-    this.session = { userId: TEST_ACCOUNT.userId, email: TEST_ACCOUNT.email, client: this.cloud.client };
+    this.session = this.sessionOf();
     return ok(this.session);
   };
 
@@ -72,10 +78,10 @@ export interface TestRuntime {
 
 /** The real data layer over a memory store and a fake cloud, as the screens and the service tests see it. */
 export async function createTestRuntime(
-  options: { readonly cloud?: FakeCloud; readonly configured?: boolean; readonly signedIn?: boolean; readonly durable?: boolean; readonly store?: LocalStore; readonly kv?: KeyValue } = {},
+  options: { readonly cloud?: FakeCloud; readonly configured?: boolean; readonly signedIn?: boolean; readonly durable?: boolean; readonly store?: LocalStore; readonly kv?: KeyValue; readonly storage?: StorageClient } = {},
 ): Promise<TestRuntime> {
   const cloud = options.cloud ?? new FakeCloud();
-  const gateway = options.configured === false ? null : new FakeGateway(cloud, options.signedIn ?? false);
+  const gateway = options.configured === false ? null : new FakeGateway(cloud, options.signedIn ?? false, options.storage);
   const store = options.store ?? createMemoryStore();
   const kv = options.kv ?? memoryKeyValue();
   const runtime = await createRuntime({ store, durable: options.durable ?? true, gateway, kv, storage: persistentPort, writeDebounceMs: 10, policy: { baseDelayMs: 1, maxDelayMs: 2 } });
