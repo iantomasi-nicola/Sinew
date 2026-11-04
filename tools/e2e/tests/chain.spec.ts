@@ -181,7 +181,6 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
       [GRANA.name, "", "150"],
     ] as const) {
       await page.getByRole("link", { name: new RegExp(name) }).click();
-      await page.getByText("Porzione e confezione").click();
       await expect(page.getByLabel("Una confezione")).toHaveValue(pack);
       await expect(page.getByLabel("Fibre (g)")).toHaveValue(fibre);
       await page.goto("/foods");

@@ -134,8 +134,7 @@ test("photos → AI → review with read and estimated values → editor, the co
   await addKey(page);
 
   await page.goto("/foods/new");
-  await page.getByText("Corsia e note", { exact: true }).click();
-  await page.getByLabel("Descrizione").fill("Frollini al burro");
+  await page.getByLabel("Note", { exact: true }).fill("Frollini al burro");
   await page.getByRole("button", { name: "Foto" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Foto del prodotto" })).toBeVisible();
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG, FAKE_BARCODE_JPEG]);
