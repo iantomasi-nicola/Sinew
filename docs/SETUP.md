@@ -62,6 +62,7 @@ Per aprire il progetto anche tu in locale:
 - **Pixel 9a + Chrome**: unico dispositivo con Web Bluetooth per la S400. Brave su Android: Web Bluetooth può essere disattivato di default (da verificare, non assumerlo).
 - **iPad Air 4 + Safari**: niente Web Bluetooth; la PWA va **installata** ("Aggiungi alla schermata Home") per evitare la cancellazione dei dati del sito dopo ~7 giorni di inattività e per le notifiche. Lo testiamo a ogni release.
 - **Fedora + Firefox/Chrome/Brave**: Firefox non ha Web Bluetooth né installazione PWA completa su desktop (verifica a ogni release): usato per i test di compatibilità, non come browser primario dell'app.
+- **Scorciatoie dell'icona** (Check-in · Scansiona un alimento · Piano pasti · Lista della spesa): dopo l'installazione, sul **Pixel** si tiene premuta l'icona di Sinew nella schermata Home o nel cassetto e compaiono le quattro voci; su **Chrome/Brave desktop** si fa clic destro sull'icona dell'app installata (barra delle applicazioni o dock). Sull'**iPad (Safari)** le scorciatoie del manifest non sono supportate: l'icona si apre sempre su «Oggi». Dopo un aggiornamento dell'app Android può rileggere le scorciatoie solo alla reinstallazione o dopo un po': se mancano, disinstalla e reinstalla la PWA. La lista sta in `apps/web/src/pwa/shortcuts.ts` (una sola fonte, con test).
 
 ## Passo 9 — Cosa mi mandi quando hai finito
 ```
