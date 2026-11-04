@@ -1,0 +1,139 @@
+import { parseScript, workoutDuration, type Activity, type DailySteps, type IsoDate, type PlannedWorkout, type WeighIn } from "@sinew/domain";
+import type { GrandTotal, Kitchen, Problem } from "../pantry/kitchen";
+import type { DayModel, Figure, Line } from "../mealplan/mealplan";
+import { weightTrend } from "../progress/trend";
+import { workoutsOn } from "../training/training";
+
+/*
+  What Today says, as PURE functions over values the other screens already compute. Nothing here reads the store, the clock or
+  the network, and nothing is stored: every figure is derived again after each write. The numbers themselves come from the meal
+  plan model, the kitchen and the weight trend; this file only picks what Today shows from them.
+*/
+
+// ------------------------------------------------------------------------------------------------------------- meals
+
+export interface NextMeal {
+  readonly slot: string;
+  /** The items of that meal that are not yet marked, in plan order. */
+  readonly lines: readonly Line[];
+  /** Their energy; `null` when none of them has the datum, `partial` when only some do (a lower bound, never a zero). */
+  readonly kcal: Figure | null;
+}
+
+/**
+ * The first meal of the day with something not yet eaten, with only the items still to eat. A line the model could not
+ * calculate (a deleted recipe) cannot be marked, so it is never offered.
+ */
+export function nextMeal(day: DayModel): NextMeal | null {
+  for (const slot of day.slots) {
+    const lines = slot.lines.filter((line) => !line.eaten && line.problem === null);
+    if (lines.length === 0) continue;
+    const known = lines.flatMap((line) => (line.kcal === null ? [] : [line.kcal]));
+    const kcal: Figure | null = known.length === 0 ? null : { amount: known.reduce((sum, value) => sum + value, 0), partial: known.length < lines.length };
+    return { slot: slot.slot, lines, kcal };
+  }
+  return null;
+}
+
+/** The meal-plan collections: a row of these that cannot be read is reported by the meals part, not again by the shopping part. */
+const MEAL_COLLECTIONS: ReadonlySet<string> = new Set(["foods", "recipes", "plan_items", "meal_log"]);
+
+/** The warnings of the shopping part: those the kitchen raised, minus the unreadable meal rows that the meals part already reports. */
+export function shoppingProblems(problems: readonly Problem[]): readonly Problem[] {
+  return problems.filter((problem) => !(problem.kind === "unreadable" && MEAL_COLLECTIONS.has(problem.row.collection)));
+}
+
+// ----------------------------------------------------------------------------------------------------------- workouts
+
+/** The workouts planned for `today`, timed ones first. */
+export function workoutsToday(plan: readonly PlannedWorkout[], today: IsoDate): readonly PlannedWorkout[] {
+  return workoutsOn(plan, today);
+}
+
+/** A workout without a script has nothing to run live. */
+export const canStart = (workout: PlannedWorkout): boolean => workout.script.trim() !== "";
+
+/**
+ * How long the workout lasts: the length the plan declares, otherwise the one the script adds up to when every piece of it has a
+ * known time. Unknown is `null` (shown as «?»), never 0: a set of reps without a time per rep has no honest duration.
+ */
+export function workoutSeconds(workout: PlannedWorkout): number | null {
+  if (workout.durationSeconds !== undefined) return workout.durationSeconds;
+  if (!canStart(workout)) return null;
+  const parsed = parseScript(workout.script);
+  if (!parsed.ok) return null;
+  const duration = workoutDuration(parsed.value);
+  return duration.exact && duration.seconds > 0 ? duration.seconds : null;
+}
+
+// -------------------------------------------------------------------------------------------------------------- weight
+
+/** How far back the latest weigh-in is looked for. */
+export const WEIGHT_LOOKBACK_DAYS = 90;
+
+export interface WeightSummary {
+  /** The most recent day with a weight inside the look-back, as the domain's series resolves it. */
+  readonly latest: { readonly day: IsoDate; readonly weightKg: number } | null;
+  readonly recordedToday: boolean;
+  /** Mean of the last 7 days; `null` without a weigh-in in them. */
+  readonly average: number | null;
+  readonly samples: number;
+  /** This week's mean minus last week's; `null` when either week has too few weigh-ins. */
+  readonly weeklyChangeKg: number | null;
+}
+
+export function weightSummary(weighIns: readonly WeighIn[], today: IsoDate): WeightSummary {
+  const trend = weightTrend(weighIns, today, WEIGHT_LOOKBACK_DAYS);
+  if (!trend.ok) return { latest: null, recordedToday: false, average: null, samples: 0, weeklyChangeKg: null };
+  let latest: WeightSummary["latest"] = null;
+  for (const point of trend.value.daily) if (point.weightKg !== null) latest = { day: point.day, weightKg: point.weightKg };
+  return {
+    latest,
+    recordedToday: latest?.day === today,
+    average: trend.value.currentAverage,
+    samples: trend.value.currentSamples,
+    weeklyChangeKg: trend.value.weeklyChangeKg,
+  };
+}
+
+// ------------------------------------------------------------------------------------------------------------ shopping
+
+export interface ShoppingSummary {
+  /** Foods to buy plus the extras written by hand: what the list shows. */
+  readonly items: number;
+  /** False when the plan and the extras give nothing to build a list from (so «0» would mean «no list», not «all covered»). */
+  readonly hasList: boolean;
+  readonly total: GrandTotal | null;
+}
+
+export function shoppingSummary(kitchen: Kitchen): ShoppingSummary {
+  const foods = kitchen.list.rows.filter((row) => kitchen.foods.has(row.foodId)).length;
+  return { items: foods + kitchen.extras.length, hasList: kitchen.plannedFoods > 0 || kitchen.extras.length > 0, total: kitchen.grandTotal };
+}
+
+// ----------------------------------------------------------------------------------------------------------- intervals
+
+export interface IcuToday {
+  /** The activity of today (the latest one), otherwise the latest ever read. */
+  readonly activity: Activity | null;
+  /** The step total of today, otherwise the latest day read. */
+  readonly steps: DailySteps | null;
+}
+
+/** The newest item up to `today` (later days are ignored); on one day the one that starts last. */
+function latestOf<T extends { readonly day: IsoDate }>(items: readonly T[], today: IsoDate, minute: (item: T) => number): T | null {
+  let best: T | null = null;
+  for (const item of items) {
+    if (item.day > today) continue;
+    if (best === null || item.day > best.day || (item.day === best.day && minute(item) > minute(best))) best = item;
+  }
+  return best;
+}
+
+/** Activity and steps to show, without adding them to anything: the day's steps include the steps of the activities, and the activity's energy is not read here. */
+export function icuToday(activities: readonly Activity[], steps: readonly DailySteps[], today: IsoDate): IcuToday {
+  return {
+    activity: latestOf(activities, today, (activity) => activity.startMinute ?? 0),
+    steps: latestOf(steps, today, () => 0),
+  };
+}
