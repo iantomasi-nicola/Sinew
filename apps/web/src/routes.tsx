@@ -2,6 +2,7 @@ import type { RouteObject } from "react-router";
 import { foodsRoutes } from "./features/foods/routes";
 import { icuRoutes } from "./features/icu/routes";
 import { workoutRoutes } from "./features/workout/routes";
+import { trainingRoutes } from "./features/training/routes";
 import { AppShell } from "./shell/AppShell";
 
 /** Every screen loads on demand, so the initial bundle is the shell alone. Every screen is a route with its own URL; the browser's Back button is the only history. */
@@ -29,6 +30,7 @@ export const routes: RouteObject[] = [
       ...foodsRoutes,
       ...icuRoutes,
       ...workoutRoutes,
+      ...trainingRoutes,
       { path: "*", lazy: async () => ({ Component: (await import("./routes/NotFound")).NotFound }) },
     ],
   },

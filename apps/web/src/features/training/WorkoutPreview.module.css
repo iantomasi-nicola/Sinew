@@ -1,0 +1,50 @@
+/* Drawn in SVG user units: the stroke widths are proportions of the 600 x 120 viewBox, not screen pixels. */
+@layer components {
+  .figure {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container-low);
+  }
+  .svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 7.5rem;
+    overflow: hidden;
+  }
+  .baseline {
+    stroke: var(--color-outline-variant);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .bar {
+    fill: var(--color-primary);
+    stroke: var(--color-surface-container-low);
+    stroke-width: 0.5;
+    vector-effect: non-scaling-stroke;
+    cursor: pointer;
+  }
+  .svg[data-style="strength"] .bar {
+    stroke-width: 3;
+  }
+  .bar[data-role="rest"] {
+    fill: var(--color-outline);
+  }
+  .bar[data-dim] {
+    fill-opacity: 0.35;
+  }
+  .axis {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--font-size-eyebrow);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .bar {
+      transition: fill-opacity var(--motion-fast) var(--easing-standard);
+    }
+  }
+}

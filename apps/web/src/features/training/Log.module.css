@@ -1,0 +1,7 @@
+@layer components {
+  .more {
+    display: flex;
+    justify-content: center;
+    padding-block-start: var(--space-3);
+  }
+}
