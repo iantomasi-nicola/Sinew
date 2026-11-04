@@ -22,6 +22,12 @@
     gap: var(--space-3);
     min-inline-size: 0;
   }
+  /* Figures of one panel side by side, sharing the width however wide the panel is. */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--space-4) var(--space-5);
+  }
   .actions {
     display: flex;
     flex-wrap: wrap;

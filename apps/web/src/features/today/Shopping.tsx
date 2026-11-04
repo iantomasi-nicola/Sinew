@@ -1,4 +1,4 @@
-import { buttonClassName, Card, EmptyState, ErrorState, Metric, MetricGrid, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
+import { buttonClassName, Card, EmptyState, ErrorState, Metric, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
@@ -7,6 +7,7 @@ import { fill, useFormat } from "../pantry/format";
 import { Problems } from "../pantry/Problems";
 import { useKitchen } from "../pantry/useKitchen";
 import { TODAY_MESSAGES } from "./messages";
+import styles from "./Today.module.css";
 import { shoppingProblems, shoppingSummary } from "./today";
 
 const LIST_HREF = "/shopping";
@@ -42,7 +43,7 @@ export function Shopping({ runtime }: { readonly runtime: AppRuntime }) {
         <EmptyState title={t("td.noShopping")}>{t("td.noShoppingBody")}</EmptyState>
       ) : (
         <Card>
-          <MetricGrid label={t("td.shopping")}>
+          <div className={styles["tiles"]} role="group" aria-label={t("td.shopping")}>
             <Metric
               label={t("td.toBuy")}
               value={format.number(summary.items)}
@@ -62,7 +63,7 @@ export function Shopping({ runtime }: { readonly runtime: AppRuntime }) {
                 )
               }
             />
-          </MetricGrid>
+          </div>
         </Card>
       )}
       <Problems problems={shoppingProblems(kitchen.problems)} foods={kitchen.foods} />

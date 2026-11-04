@@ -111,8 +111,9 @@ test("without data Today still says what to do, and the weight invitation goes a
 
   await page.getByRole("link", { name: "Registra peso" }).click();
   await expect(page).toHaveURL("/checkin");
-  await page.getByRole("textbox", { name: /^Peso/ }).fill("79,5");
+  await page.getByLabel("Peso (kg)").fill("79,5");
   await page.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(page.getByText("Pesata salvata.")).toBeVisible();
   await page.goto("/");
   await expect(part(page, "Peso")).toContainText("79,5 kg");
   await expect(part(page, "Peso")).toContainText("oggi");

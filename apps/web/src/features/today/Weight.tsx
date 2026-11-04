@@ -1,5 +1,5 @@
 import type { IsoDate } from "@sinew/domain";
-import { buttonClassName, Card, EmptyState, ErrorState, Metric, MetricGrid, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
+import { buttonClassName, Card, EmptyState, ErrorState, Metric, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
 import { useMemo } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -51,7 +51,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
         </EmptyState>
       ) : (
         <Card>
-          <MetricGrid label={t("td.weight")}>
+          <div className={styles["tiles"]} role="group" aria-label={t("td.weight")}>
             <Metric
               label={t("td.lastWeight")}
               value={kg(latest.weightKg)}
@@ -80,7 +80,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
                 )
               }
             />
-          </MetricGrid>
+          </div>
           {!summary.recordedToday && (
             <>
               <p className={styles["note"]}>{t("td.notToday")}</p>
