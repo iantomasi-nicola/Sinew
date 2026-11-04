@@ -72,6 +72,17 @@ const it = {
   "shop.perUnit.l": "al litro",
   "shop.perUnit.piece": "al pezzo",
   "shop.perUnit.pack": "a confezione",
+  "shop.actualTitle": "Ho comprato altro",
+  "shop.actualQuantity": "Quantità comprata",
+  "shop.actualQuantityHint": "Parte da ciò che propone la lista: correggila se hai preso di più o di meno.",
+  "shop.actualPaid": "Totale pagato in euro",
+  "shop.actualPaidHint": "Facoltativo. Diventa il prezzo di questo alimento, inserito da te.",
+  "shop.actualSave": "Registra l'acquisto",
+  "shop.actualNeedQuantity": "Scrivi la quantità comprata.",
+  "shop.actual.not-a-quantity": "Scrivi una quantità maggiore di zero.",
+  "shop.actual.unit-needs-size": "Questa unità non si può convertire: manca la dimensione del pezzo o della confezione.",
+  "shop.actual.invalid-price": "Scrivi un prezzo in euro come 12,40.",
+  "shop.boughtPartial": "Comprato: {name}, ma non tutto. Ne manca ancora in lista.",
 } as const;
 
 const en: Record<keyof typeof it, string> = {
@@ -145,6 +156,17 @@ const en: Record<keyof typeof it, string> = {
   "shop.perUnit.l": "per litre",
   "shop.perUnit.piece": "per piece",
   "shop.perUnit.pack": "per pack",
+  "shop.actualTitle": "I bought something else",
+  "shop.actualQuantity": "Quantity bought",
+  "shop.actualQuantityHint": "Starts from what the list proposes: change it if you took more or less.",
+  "shop.actualPaid": "Total paid in euro",
+  "shop.actualPaidHint": "Optional. It becomes the price of this food, entered by you.",
+  "shop.actualSave": "Record the purchase",
+  "shop.actualNeedQuantity": "Write the quantity bought.",
+  "shop.actual.not-a-quantity": "Write a quantity above zero.",
+  "shop.actual.unit-needs-size": "This unit cannot be converted: the piece or pack size is missing.",
+  "shop.actual.invalid-price": "Write a price in euro like 12.40.",
+  "shop.boughtPartial": "Bought: {name}, but not all of it. Some is still on the list.",
 };
 
 export const SHOPPING_MESSAGES: Catalog<keyof typeof it> = { it, en };

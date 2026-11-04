@@ -14,6 +14,8 @@ import { DEFAULT_DAYS, type Kitchen } from "../pantry/kitchen";
 import { Problems } from "../pantry/Problems";
 import { useKitchen } from "../pantry/useKitchen";
 import { buyExtra, buyRow, removeWishes, saveExtra } from "./actions";
+import { ActualPurchaseForm } from "./ActualPurchaseForm";
+import { proposedPurchase, type ActualPurchase } from "./purchase";
 import { AddToList } from "./AddToList";
 import { SHOPPING_MESSAGES } from "./messages";
 import { PriceEditor } from "./PriceEditor";
@@ -32,7 +34,7 @@ function horizonFrom(value: string | null): number {
 }
 
 type Done =
-  | { readonly kind: "purchase"; readonly purchaseId: string; readonly foodId: string; readonly name: string }
+  | { readonly kind: "purchase"; readonly purchaseId: string; readonly foodId: string; readonly name: string; readonly partial: boolean }
   | { readonly kind: "extra"; readonly extra: ExtraItem }
   | { readonly kind: "text"; readonly text: string; readonly error?: boolean };
 
@@ -52,10 +54,15 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const say = (text: string, error = false): void => setDone({ kind: "text", text, error });
   const failed = (reason: string): void => say(fill(t("shop.failed"), { reason }), true);
 
-  const buy = async (row: ShoppingRow, food: Food): Promise<void> => {
-    const bought = await buyRow(ctx, kitchen, data.movements, row);
-    if (!bought.ok) return failed(bought.error);
-    setDone({ kind: "purchase", purchaseId: bought.value.purchaseId, foodId: food.id, name: food.name });
+  /** Writes the purchase (the list's own, or one corrected by the person); resolves with the reason when it did not work. */
+  const buy = async (row: ShoppingRow, food: Food, actual: ActualPurchase): Promise<string | null> => {
+    const bought = await buyRow(ctx, kitchen, data.movements, row, actual);
+    if (!bought.ok) {
+      failed(bought.error);
+      return bought.error;
+    }
+    setDone({ kind: "purchase", purchaseId: bought.value.purchaseId, foodId: food.id, name: food.name, partial: !actual.complete });
+    return null;
   };
 
   const undoPurchase = async (purchaseId: string, foodId: string, name: string): Promise<void> => {
@@ -138,7 +145,7 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
             <Section key={aisle ?? "none"} title={format.aisle(aisle)} meta={format.number(sorted.length)}>
               <List label={format.aisle(aisle)}>
                 {sorted.map(({ row, food }) => (
-                  <RowItem key={row.foodId} row={row} food={food} kitchen={kitchen} ctx={ctx} format={format} onBuy={() => void buy(row, food)} onRemoved={() => say(t("shop.removedManual"))} />
+                  <RowItem key={row.foodId} row={row} food={food} kitchen={kitchen} ctx={ctx} format={format} onBuy={(actual) => buy(row, food, actual)} onRemoved={() => say(t("shop.removedManual"))} />
                 ))}
               </List>
             </Section>
@@ -220,7 +227,7 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
                 }
               : {})}
         >
-          {done.kind === "purchase" && fill(t("shop.boughtDone"), { name: done.name })}
+          {done.kind === "purchase" && fill(t(done.partial ? "shop.boughtPartial" : "shop.boughtDone"), { name: done.name })}
           {done.kind === "extra" && fill(t("shop.extraBought"), { name: done.extra.name })}
           {done.kind === "text" && done.text}
         </Snackbar>
@@ -258,7 +265,7 @@ interface RowProps {
   readonly kitchen: Kitchen;
   readonly ctx: DataContext;
   readonly format: Format;
-  readonly onBuy: () => void;
+  readonly onBuy: (actual: ActualPurchase) => Promise<string | null>;
   readonly onRemoved: () => void;
 }
 
@@ -293,11 +300,12 @@ function RowItem({ row, food, kitchen, ctx, format, onBuy, onRemoved }: RowProps
             // A row says where its price comes from only when it is an estimate; the total always says it.
             ...(row.cost.estimated ? { valueNote: <ProvenanceBadge provenance="estimated" label={t("shop.estimated")} /> } : {}),
           })}
-      action={<BoughtButton label={fill(t("shop.boughtLabel"), { name: food.name })} onClick={onBuy} />}
+      action={<BoughtButton label={fill(t("shop.boughtLabel"), { name: food.name })} onClick={() => void onBuy(proposedPurchase(row))} />}
     >
       <details className={styles["more"]}>
         <summary>{t("shop.priceSection")}</summary>
         <div className={styles["moreBody"]}>
+          <ActualPurchaseForm key={`${row.foodId}-${String(row.toBuy.amount)}`} food={food} row={row} onBuy={onBuy} />
           <PriceEditor ctx={ctx} food={food} price={price} today={kitchen.today} />
           {wishes.length > 0 && (
             <div>
