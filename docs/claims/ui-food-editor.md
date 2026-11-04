@@ -3,6 +3,6 @@ owner: sessione Claude «sinew-b5» (principale) — sub-agente Sonnet High in w
 branch: claude/sinew-engine2-setup-0xhk4t
 paths: apps/web/src/features/foods (FoodForm, FoodEditor, FoodEditPage, stili, test), packages/ui (SOLO un'azione finale nel Field + test), tools/e2e/tests/foods.spec.ts e capture.spec.ts (selettori)
 status: in-progress
-progress: 45%
+progress: 70%
 updated: 2026-11-04
 notes: una sola modifica a packages/ui autorizzata dalla principale: slot di azione finale nel Field (allineato al campo, non alla riga con l'etichetta).

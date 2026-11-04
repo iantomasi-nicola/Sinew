@@ -65,7 +65,8 @@ Direzione «strumento di precisione» con vetro sobrio (vedi sopra): superfici g
 | `SegmentedControl` | Una scelta tra poche (periodo, vista, modo, lingua, palette) su radio nativi: frecce da tastiera, «n di m» letto dai lettori di schermo, segmenti a 8 px di distanza. |
 | `Metric`, `MetricGrid`, `Facts` | Il numero come elemento visivo: etichetta, valore tabulare, unità in tono secondario, provenienza sotto. `display` per **un** dato chiave per schermata. `Facts` per coppie etichetta/valore allineate. |
 | `Split` | Desktop: colonna principale + pannello laterale sticky (filtri, totale, modulo); telefono/tablet: il pannello viene prima. |
-| `Disclosure` | Sezioni ripiegabili, **chiuse di default**, con conteggio e chevron. |
+| `Disclosure` | Sezioni ripiegabili, **chiuse di default**, con conteggio e chevron. Non per i moduli di uso quotidiano (editor alimento: tre pannelli sempre in vista). |
+| `Field` con `action` | Pulsante o link alla fine dell'input (Scansiona, Cerca, Applica): stessa linea e stessa altezza dell'input, non dell'etichetta; l'indicazione e l'errore stanno sotto la coppia; un'azione lunga scende sotto l'input invece di stringerlo (< 10 rem). |
 | `Snackbar` | Esito dell'ultima azione in una capsula di vetro sopra la navigazione, con «Annulla». |
 | `EmptyState`/`ErrorState` | Pannello sobrio: titolo, perché, cosa fare; l'errore ha un segno e il titolo nel colore d'errore. |
 
