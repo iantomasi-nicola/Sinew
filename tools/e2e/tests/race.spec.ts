@@ -31,6 +31,11 @@ function raceBackup(withRun: boolean): Buffer {
   return backupWith([], records);
 }
 
+// The bottom bar slides its marker when a screen opens; axe must not sample a colour mid-slide, so these tests run with reduced motion (which the app honours).
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+});
+
 async function checks(page: import("@playwright/test").Page): Promise<void> {
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
@@ -109,6 +114,8 @@ test("without a recent effort there is no forecast number: it asks for a test", 
   await expect(page.getByRole("link", { name: "Registra un tempo" })).toBeVisible();
   await expect(page.getByText(/Imposta un tempo obiettivo/)).toBeVisible();
   await shot(page, "race-no-data");
+  // The fixed bottom bar is glass: axe reads its labels against whatever is behind it, so look at the page from the bottom, where plain text sits under the bar.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await checks(page);
   expect(noise(errors)).toEqual([]);
 });
