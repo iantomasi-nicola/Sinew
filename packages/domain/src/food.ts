@@ -13,6 +13,96 @@ export type Aisle = (typeof AISLES)[number];
 export const AISLE_SETTERS = ["user", "ai"] as const;
 export type AisleSetter = (typeof AISLE_SETTERS)[number];
 
+// ---------------------------------------------------------------- Nutri-Score
+
+export const NUTRI_SCORE_GRADES = ["a", "b", "c", "d", "e"] as const;
+export type NutriScoreGrade = (typeof NUTRI_SCORE_GRADES)[number];
+
+/**
+ * Who stated the letter. Never an AI estimate: a letter is read from Open Food Facts or typed by the person from the
+ * pack, and a food whose letter nobody knows has no letter at all (unknown is not «C»).
+ */
+export const NUTRI_SCORE_SOURCES = ["open-food-facts", "user"] as const;
+export type NutriScoreSource = (typeof NUTRI_SCORE_SOURCES)[number];
+
+/** The values per 100 g (or 100 ml) a letter was read against: the fingerprint that tells later whether the letter still fits. */
+export type NutriScoreBasis = Readonly<{ basis: "g" | "ml"; per100: NutrientAmounts }>;
+
+export type NutriScore = Readonly<{
+  grade: NutriScoreGrade;
+  source: NutriScoreSource;
+  /** The nutrients the letter refers to. If the food's values differ from these, the letter is stale (`nutriScoreIsStale`). */
+  readFrom: NutriScoreBasis;
+}>;
+
+export type NutriScoreInput = Readonly<{
+  grade: NutriScoreGrade;
+  source: NutriScoreSource;
+  /**
+   * Required for `open-food-facts` (the values the letter was read with: the importer passes the ones it stored).
+   * For `user` it defaults to the food's values at this moment. Carrying `food.nutriScore` over unchanged on an edit
+   * keeps the original fingerprint, which is exactly what makes a later change of the values visible.
+   */
+  readFrom?: Readonly<{ basis: "g" | "ml"; per100: Partial<Record<NutrientKey, number | null>> }> | null;
+}>;
+
+// ---------------------------------------------------------------- photo of the product
+
+export const MAX_PHOTO_URL_LENGTH = 300;
+export const MAX_PHOTO_PATH_LENGTH = 200;
+/** A thumbnail taken by the person: 256 KB at most (decision of the user: they are kept in the cloud too). */
+export const MAX_PHOTO_BYTES = 262_144;
+/**
+ * The credit that goes with every Open Food Facts picture. The licence version is left out on purpose: the
+ * pictures are CC BY-SA, but the version could not be checked from here.
+ */
+export const OFF_PHOTO_ATTRIBUTION = "Foto: Open Food Facts contributors, CC BY-SA";
+
+export type FoodPhoto =
+  | Readonly<{
+      source: "open-food-facts";
+      /** The picture shown in lists (the small one when Open Food Facts has it). */
+      url: string;
+      /** A larger picture of the same product, when there is one; null otherwise. */
+      largeUrl: string | null;
+      attribution: string;
+    }>
+  | Readonly<{
+      source: "own";
+      /** Where the thumbnail is in the storage: relative, no leading slash, no `..`. */
+      path: string;
+      /** Size of the thumbnail in bytes, 1 to 262144. */
+      bytes: number;
+      /** When the thumbnail was taken or replaced, epoch milliseconds. */
+      updatedAt: number;
+    }>;
+
+/** The attribution is never an input: the domain writes it. A `FoodPhoto` is also a valid `FoodPhotoInput`. */
+export type FoodPhotoInput =
+  | Readonly<{ source: "open-food-facts"; url: string; largeUrl?: string | null }>
+  | Readonly<{ source: "own"; path: string; bytes: number; updatedAt: number }>;
+
+/**
+ * `https://images.openfoodfacts.org` or `https://static.openfoodfacts.org` (the only hosts Open Food Facts serves its
+ * pictures from) and then nothing, or a path, query or fragment of printable ASCII: no credentials, no port, no
+ * backslash, no space. The host must end right where the path begins, so `images.openfoodfacts.org.example.com`
+ * and `images.openfoodfacts.org@example.com` are not accepted.
+ */
+const OFF_IMAGE_URL = /^https:\/\/(?:images|static)\.openfoodfacts\.org(?:[/?#][!-[\]-~]*)?$/i;
+
+/** True for an `https:` address on an Open Food Facts picture host, of bounded length. */
+export function isOffImageUrl(url: unknown): url is string {
+  return typeof url === "string" && url.length <= MAX_PHOTO_URL_LENGTH && OFF_IMAGE_URL.test(url);
+}
+
+const PHOTO_PATH = /^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/;
+
+/** True for a storage path made of safe segments only: no leading slash, no empty, `.` or `..` segment, bounded length. */
+export function isPhotoPath(path: unknown): path is string {
+  if (typeof path !== "string" || path.length === 0 || path.length > MAX_PHOTO_PATH_LENGTH) return false;
+  return PHOTO_PATH.test(path) && path.split("/").every((segment) => segment !== "." && segment !== "..");
+}
+
 declare const foodBrand: unique symbol;
 
 /** Values are per 100 g (basis `g`) or per 100 ml (basis `ml`). */
@@ -36,6 +126,10 @@ export type Food = Readonly<{
   aisle: Aisle | null;
   /** Who set `aisle`; null exactly when `aisle` is null. */
   aisleBy: AisleSetter | null;
+  /** The Nutri-Score letter and where it came from; null when nobody has stated one. */
+  nutriScore: NutriScore | null;
+  /** The picture of the product (a reference, never the image itself); null when there is none. */
+  photo: FoodPhoto | null;
   [foodBrand]: true;
 }>;
 
@@ -54,6 +148,10 @@ export type FoodInput = Readonly<{
   aisle?: Aisle | null;
   /** Defaults to `user` when an aisle is given. */
   aisleBy?: AisleSetter | null;
+  /** Omitted or null: no letter. Never defaulted to a grade. */
+  nutriScore?: NutriScoreInput | null;
+  /** Omitted or null: no picture. */
+  photo?: FoodPhotoInput | null;
 }>;
 
 export type FoodError =
@@ -67,6 +165,8 @@ export type FoodError =
   | "invalid-size"
   | "invalid-aisle"
   | "invalid-description"
+  | "invalid-nutri-score"
+  | "invalid-photo"
   | "conversion-required"
   | "invalid-amount"
   | "out-of-range";
@@ -120,6 +220,11 @@ export function createFood(input: FoodInput): Result<Food, FoodError> {
   if (aisle === null && input.aisleBy !== undefined && input.aisleBy !== null) return err("invalid-aisle");
   if (aisleBy !== null && !(AISLE_SETTERS as readonly string[]).includes(aisleBy)) return err("invalid-aisle");
 
+  const nutriScore = nutriScoreOf(input.nutriScore, input.basis, values as NutrientAmounts);
+  if (!nutriScore.ok) return nutriScore;
+  const photo = photoOf(input.photo);
+  if (!photo.ok) return photo;
+
   return ok(Object.freeze({
     id: input.id,
     name,
@@ -134,7 +239,71 @@ export function createFood(input: FoodInput): Result<Food, FoodError> {
     description,
     aisle,
     aisleBy,
+    nutriScore: nutriScore.value,
+    photo: photo.value,
   }) as Food);
+}
+
+const isObject = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The fingerprint as stored: every nutrient key present, each a finite non-negative number or null. */
+function fingerprintOf(raw: unknown): NutriScoreBasis | null {
+  if (!isObject(raw) || (raw["basis"] !== "g" && raw["basis"] !== "ml") || !isObject(raw["per100"])) return null;
+  const amounts: Record<string, number | null> = {};
+  for (const key of NUTRIENT_KEYS) {
+    const v = raw["per100"][key];
+    if (v === undefined || v === null) { amounts[key] = null; continue; }
+    if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return null;
+    amounts[key] = v;
+  }
+  return Object.freeze({ basis: raw["basis"], per100: Object.freeze(amounts) as NutrientAmounts });
+}
+
+function nutriScoreOf(input: NutriScoreInput | null | undefined, basis: "g" | "ml", per100: NutrientAmounts): Result<NutriScore | null, FoodError> {
+  if (input === undefined || input === null) return ok(null);
+  if (!isObject(input)) return err("invalid-nutri-score");
+  if (!(NUTRI_SCORE_GRADES as readonly string[]).includes(input.grade)) return err("invalid-nutri-score");
+  if (!(NUTRI_SCORE_SOURCES as readonly string[]).includes(input.source)) return err("invalid-nutri-score");
+  let readFrom: NutriScoreBasis | null;
+  if (input.readFrom === undefined || input.readFrom === null) {
+    // A letter read from Open Food Facts always says which values it was read with; one typed now refers to today's.
+    if (input.source === "open-food-facts") return err("invalid-nutri-score");
+    readFrom = Object.freeze({ basis, per100 });
+  } else {
+    readFrom = fingerprintOf(input.readFrom);
+    if (readFrom === null) return err("invalid-nutri-score");
+  }
+  return ok(Object.freeze({ grade: input.grade, source: input.source, readFrom }));
+}
+
+function photoOf(input: FoodPhotoInput | null | undefined): Result<FoodPhoto | null, FoodError> {
+  if (input === undefined || input === null) return ok(null);
+  if (!isObject(input)) return err("invalid-photo");
+  if (input.source === "open-food-facts") {
+    if (!isOffImageUrl(input.url)) return err("invalid-photo");
+    const large = input.largeUrl ?? null;
+    if (large !== null && !isOffImageUrl(large)) return err("invalid-photo");
+    return ok(Object.freeze({ source: "open-food-facts" as const, url: input.url, largeUrl: large, attribution: OFF_PHOTO_ATTRIBUTION }));
+  }
+  if (input.source === "own") {
+    if (!isPhotoPath(input.path)) return err("invalid-photo");
+    if (!Number.isInteger(input.bytes) || input.bytes < 1 || input.bytes > MAX_PHOTO_BYTES) return err("invalid-photo");
+    if (!Number.isSafeInteger(input.updatedAt) || input.updatedAt < 0) return err("invalid-photo");
+    return ok(Object.freeze({ source: "own" as const, path: input.path, bytes: input.bytes, updatedAt: input.updatedAt }));
+  }
+  return err("invalid-photo");
+}
+
+/**
+ * True when the food has a Nutri-Score letter and its nutrients (or its basis) are no longer the ones the letter was
+ * read with: the letter is kept, but it describes a product that has been edited since. The screen says so; nothing is
+ * recomputed and nothing is dropped silently. A food without a letter is never stale.
+ */
+export function nutriScoreIsStale(food: Pick<Food, "basis" | "per100" | "nutriScore">): boolean {
+  const score = food.nutriScore;
+  if (score === null) return false;
+  if (score.readFrom.basis !== food.basis) return true;
+  return NUTRIENT_KEYS.some((key) => score.readFrom.per100[key] !== food.per100[key]);
 }
 
 const BASIS_UNITS: Readonly<Record<"g" | "ml", Unit>> = { g: "g", ml: "ml" };
