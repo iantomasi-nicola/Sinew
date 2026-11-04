@@ -30,8 +30,8 @@ export interface FoodThumbProps {
   readonly photo: FoodPhotoInput | null;
   /** Spoken description; leave it out where the row already names the food and the picture is decoration. */
   readonly alt?: string;
-  /** `row` fills the 40 px mark of a list row; `card` is the larger picture of the food's own screen. */
-  readonly size?: "row" | "card";
+  /** `row` fills the 40 px mark of a list row; `card` is the larger picture of an import's preview; `field` is the compact one of the editor's photo row. */
+  readonly size?: "row" | "card" | "field";
 }
 
 /**
@@ -41,10 +41,10 @@ export interface FoodThumbProps {
 export function FoodThumb({ photo, alt = "", size = "row" }: FoodThumbProps) {
   const own = useOwnPhotoUrl(photo);
   const [broken, setBroken] = useState<string | null>(null);
-  const url = photo === null ? null : photo.source === "open-food-facts" ? (size === "card" ? (photo.largeUrl ?? photo.url) : photo.url) : own;
+  const url = photo === null ? null : photo.source === "open-food-facts" ? (size === "row" ? photo.url : (photo.largeUrl ?? photo.url)) : own;
   const shown = url !== null && url !== broken;
   return (
-    <span className={size === "card" ? `${styles["thumb"]} ${styles["card"]}` : styles["thumb"]} data-state={shown ? "image" : "placeholder"}>
+    <span className={size === "row" ? styles["thumb"] : `${styles["thumb"]} ${styles[size]}`} data-state={shown ? "image" : "placeholder"}>
       {shown ? <img src={url} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(url)} /> : <Icon name="food" />}
     </span>
   );
