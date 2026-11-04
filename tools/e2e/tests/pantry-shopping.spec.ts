@@ -264,3 +264,77 @@ test("the screens are in English too", async ({ page }) => {
   await expect(rowOf(page, "Pasta di prova")).toContainText("1 pack (500 g)");
   await expect(page.getByRole("button", { name: "Bought: Pasta di prova" })).toBeVisible();
 });
+
+test("what was really bought: two packs and the price paid go in, a partial purchase leaves the rest, and undo works", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await page.goto("/shopping");
+  await rowOf(page, "Pasta di prova").getByText("Prezzo e dettagli").click();
+  const form = rowOf(page, "Pasta di prova").getByRole("group", { name: "Ho comprato altro" });
+  await expect(form).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  expect(await noSidewaysScroll(page)).toBe(true);
+  await shot(page, "shopping-actual");
+
+  // Two packs of 500 g paid 4,50: 1 kg more at home (100 + 1000 g), and 2,25 a pack is now the price.
+  await form.getByLabel("Quantità comprata").fill("2");
+  await form.getByLabel("Quanto hai pagato, in euro").fill("4,50");
+  await form.getByRole("button", { name: "Registra l'acquisto" }).click();
+  await expect(page.getByText("Comprato: Pasta di prova. È in dispensa.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Comprato: Pasta di prova" })).toHaveCount(0);
+  await page.goto("/pantry");
+  await expect(rowOf(page, "Pasta di prova")).toContainText("1,1 kg");
+
+  // Sauce: only 100 g of the 300 g needed. The row stays, with what is still missing.
+  await page.goto("/shopping");
+  await rowOf(page, "Sugo di prova").getByText("Prezzo e dettagli").click();
+  const sauce = rowOf(page, "Sugo di prova").getByRole("group", { name: "Ho comprato altro" });
+  await sauce.getByLabel("Unità").selectOption("g");
+  await sauce.getByLabel("Quantità comprata").fill("100");
+  await sauce.getByRole("button", { name: "Registra l'acquisto" }).click();
+  await expect(page.getByText("Comprato: Sugo di prova, ma non tutto. Ne manca ancora in lista.")).toBeVisible();
+  await expect(rowOf(page, "Sugo di prova")).toContainText("la dispensa ne copre 100 g");
+  await shot(page, "shopping-partial");
+  await page.getByRole("button", { name: "Annulla" }).click();
+  await expect(rowOf(page, "Sugo di prova")).toContainText("Servono 300 g");
+
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Comprato: Pasta di prova" })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("the pantry: «Ho usato» takes stock off, the list can be ordered and filtered, and the choice survives a reload", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await page.goto("/pantry");
+  await expect(rowOf(page, "Pasta di prova")).toContainText("Secondo il piano finisce il");
+  expect(await axeViolations(page)).toEqual([]);
+  // The row links are stretched over the whole row, so only the other controls are measured.
+  expect((await smallTargets(page)).filter((m) => !m.startsWith("a «"))).toEqual([]);
+  expect(await noSidewaysScroll(page)).toBe(true);
+  await shot(page, "pantry-view");
+
+  const links = page.locator('a[href^="/pantry/"]');
+  await page.getByLabel("Ordina").selectOption("quantity");
+  await page.getByRole("button", { name: "Da comprare" }).click();
+  await expect(links).toHaveCount(3);
+  await expect(links.first()).toHaveText("Uova di prova");
+  await page.reload();
+  await expect(page.getByLabel("Ordina")).toHaveValue("quantity");
+  await expect(page.getByRole("button", { name: "Da comprare" })).toHaveAttribute("aria-pressed", "true");
+  await expect(links).toHaveCount(3);
+  await page.getByRole("button", { name: "Da comprare" }).click();
+  await page.getByLabel("Ordina").selectOption("az");
+
+  await rowOf(page, "Pasta di prova").getByRole("link", { name: "Pasta di prova" }).click();
+  await page.getByRole("radio", { name: "Ho usato" }).click({ force: true });
+  await page.getByLabel("Quantità", { exact: true }).fill("30");
+  await page.getByRole("button", { name: "Salva" }).click();
+  await expect(page.getByText("Consumo registrato.")).toBeVisible();
+  await expect(page.getByText("In casa").locator("..")).toContainText("70 g");
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await shot(page, "pantry-used");
+  expect(errors).toEqual([]);
+});

@@ -115,7 +115,7 @@ describe("Shopping list", () => {
     const amount = within(form).getByLabelText("Quantità comprata");
     await userEvent.clear(amount);
     await userEvent.type(amount, "2");
-    await userEvent.type(within(form).getByLabelText("Totale pagato in euro"), "4,50");
+    await userEvent.type(within(form).getByLabelText("Quanto hai pagato, in euro"), "4,50");
     await userEvent.click(within(form).getByRole("button", { name: "Registra l'acquisto" }));
 
     await waitFor(() => expect(hasRow("Pasta di prova")).toBe(false));
@@ -164,7 +164,7 @@ describe("Shopping list", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Registra l'acquisto" }));
     expect(await within(form).findByText("Scrivi la quantità comprata.")).toBeTruthy();
     await userEvent.type(within(form).getByLabelText("Quantità comprata"), "1");
-    await userEvent.type(within(form).getByLabelText("Totale pagato in euro"), "abc");
+    await userEvent.type(within(form).getByLabelText("Quanto hai pagato, in euro"), "abc");
     await userEvent.click(within(form).getByRole("button", { name: "Registra l'acquisto" }));
     expect(await within(form).findByText("Scrivi un prezzo come 2,40.")).toBeTruthy();
     expect((await ledger(test)).filter((m) => m.data["kind"] === "purchase")).toHaveLength(0);
