@@ -1,0 +1,176 @@
+@layer components {
+  /* Phone: one column, the phase first. Desktop: the phase on the left, the figures and the quiet sections on the right. */
+  .layout {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .main,
+  .side {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    min-inline-size: 0;
+  }
+  @media (min-width: 64rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr) 24rem;
+      align-items: start;
+    }
+  }
+
+  /* The card of the phase is made for a hand that is moving: bigger buttons and bigger words than the rest of the app. */
+  .phase {
+    --touch-target: 4rem;
+    --font-size-label: var(--font-size-title);
+    gap: var(--space-5);
+    justify-items: stretch;
+  }
+  .head {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: center;
+    text-align: center;
+  }
+  .eyebrow {
+    margin: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .name {
+    margin: 0;
+    font-size: var(--font-size-headline);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--leading-tight);
+    overflow-wrap: anywhere;
+  }
+  .detail {
+    margin: 0;
+    font-size: var(--font-size-body);
+    color: var(--color-on-surface-variant);
+  }
+  .paused {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: center;
+    text-align: center;
+  }
+  .pausedTitle {
+    margin: 0;
+    font-size: var(--font-size-figure);
+    font-weight: var(--font-weight-strong);
+    color: var(--color-primary);
+  }
+
+  /* The key figure: the same Metric as everywhere, only larger, because it is read at arm's length. */
+  .hero {
+    --font-size-display: clamp(3.5rem, 20vw, 9rem);
+    text-align: center;
+  }
+  .hero dt,
+  .hero dd {
+    text-align: center;
+  }
+  .hero span {
+    justify-content: center;
+  }
+
+  .track {
+    block-size: var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-container-high);
+    overflow: hidden;
+  }
+  .fill {
+    inline-size: calc(var(--progress) * 100%);
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--color-primary);
+  }
+  .rest {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .next {
+    margin: 0;
+    text-align: center;
+    font-size: var(--font-size-title-s);
+    color: var(--color-on-surface-variant);
+  }
+  .controls {
+    display: grid;
+    gap: var(--space-3);
+  }
+  /* The main buttons share the whole width on every device, not only on a phone: they are pressed without looking. */
+  .controls > [role="group"]:first-child > div:first-child > * {
+    flex: 1 1 0;
+  }
+  /* The figures beside the phase stay two to a row: the side column is narrow. */
+  .side > [role="group"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The numbers of a set are the hero of the set: large, centred, with a button on each side. */
+  .editor {
+    --font-size-input: clamp(2.5rem, 13vw, 4.5rem);
+    display: grid;
+    gap: var(--space-4);
+  }
+  .editor input {
+    min-block-size: calc(var(--touch-target) * 1.5);
+    text-align: center;
+    font-weight: var(--font-weight-display);
+    letter-spacing: var(--tracking-display);
+  }
+  .editor label {
+    text-align: center;
+  }
+  .stepper {
+    display: grid;
+    grid-template-columns: var(--touch-target) minmax(0, 1fr) var(--touch-target);
+    gap: var(--space-3);
+    align-items: end;
+  }
+  .stepper > button {
+    min-block-size: calc(var(--touch-target) * 1.5);
+    padding: 0;
+    font-size: var(--font-size-figure);
+  }
+  .hint {
+    margin: 0;
+    text-align: center;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+
+  .confirm {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .confirmTitle {
+    margin: 0;
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-strong);
+  }
+
+  .signals {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .note {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+  .warning {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    font-size: var(--font-size-label);
+    color: var(--color-error);
+  }
+}
