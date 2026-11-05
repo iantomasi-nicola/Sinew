@@ -82,12 +82,12 @@ describe("Training — the week", () => {
     expect(within(dialog).getByText("Creato qui")).toBeTruthy();
     // Monday is where it is: shown, but not a destination.
     expect((within(dialog).getByRole("radio", { name: /lun 2 nov/ }) as HTMLInputElement).disabled).toBe(true);
-    expect((within(dialog).getByRole("button", { name: "Sposta", exact: true }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(dialog).getByRole("button", { name: "Sposta" }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(dialog).getByText("Scegli il giorno.")).toBeTruthy();
     await userEvent.click(within(dialog).getByRole("radio", { name: /gio 5 nov/ }));
     await userEvent.clear(within(dialog).getByRole("textbox", { name: "Orario (facoltativo)" }));
     await userEvent.type(within(dialog).getByRole("textbox", { name: "Orario (facoltativo)" }), "1845");
-    await userEvent.click(within(dialog).getByRole("button", { name: "Sposta a gio 5 nov", exact: true }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Sposta a gio 5 nov" }));
     await waitFor(async () => expect(await dayOfRecord(test, A.id)).toBe("2026-11-05"));
     const row = (await test.runtime.data.store.list("planned_workouts")).find((r) => r.id === A.id);
     expect((row?.data as { startTime?: string }).startTime).toBe("18:45");
