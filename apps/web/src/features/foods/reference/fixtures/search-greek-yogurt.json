@@ -1,0 +1,193 @@
+{
+ "totalHits": 242,
+ "foods": [
+  {
+   "fdcId": 330137,
+   "description": "Yogurt, Greek, plain, nonfat",
+   "dataType": "Foundation",
+   "publishedDate": "2019-04-01",
+   "foodCategory": "Dairy and Egg Products",
+   "foodNutrients": [
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "nutrientNumber": "203",
+     "unitName": "G",
+     "value": 10.3
+    },
+    {
+     "nutrientId": 1062,
+     "nutrientName": "Energy",
+     "nutrientNumber": "268",
+     "unitName": "kJ",
+     "value": 256
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "nutrientNumber": "606",
+     "unitName": "G",
+     "value": 0.108
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "nutrientNumber": "307",
+     "unitName": "MG",
+     "value": 36.0
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "nutrientNumber": "204",
+     "unitName": "G",
+     "value": 0.37
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "nutrientNumber": "205",
+     "unitName": "G",
+     "value": 3.64
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "nutrientNumber": "208",
+     "unitName": "KCAL",
+     "value": 61.0
+    },
+    {
+     "nutrientId": 1051,
+     "nutrientName": "Water",
+     "nutrientNumber": "255",
+     "unitName": "G",
+     "value": 85.0
+    },
+    {
+     "nutrientId": 1063,
+     "nutrientName": "Sugars, Total",
+     "nutrientNumber": "269.3",
+     "unitName": "G",
+     "value": 3.27
+    }
+   ]
+  },
+  {
+   "fdcId": 171312,
+   "description": "Yogurt, Greek, nonfat, plain, CHOBANI",
+   "dataType": "SR Legacy",
+   "publishedDate": "2019-04-01",
+   "foodCategory": "Dairy and Egg Products",
+   "foodNutrients": [
+    {
+     "nutrientId": 1258,
+     "nutrientName": "Fatty acids, total saturated",
+     "nutrientNumber": "606",
+     "unitName": "G",
+     "value": 0.145
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "nutrientNumber": "203",
+     "unitName": "G",
+     "value": 9.53
+    },
+    {
+     "nutrientId": 1062,
+     "nutrientName": "Energy",
+     "nutrientNumber": "268",
+     "unitName": "kJ",
+     "value": 226
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientName": "Fiber, total dietary",
+     "nutrientNumber": "291",
+     "unitName": "G",
+     "value": 0.2
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "nutrientNumber": "307",
+     "unitName": "MG",
+     "value": 37.0
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "nutrientNumber": "204",
+     "unitName": "G",
+     "value": 0.24
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "nutrientNumber": "205",
+     "unitName": "G",
+     "value": 3.43
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientName": "Energy",
+     "nutrientNumber": "208",
+     "unitName": "KCAL",
+     "value": 54.0
+    },
+    {
+     "nutrientId": 1051,
+     "nutrientName": "Water",
+     "nutrientNumber": "255",
+     "unitName": "G",
+     "value": 86.1
+    }
+   ]
+  },
+  {
+   "fdcId": 2647437,
+   "description": "Yogurt, plain, nonfat",
+   "dataType": "Foundation",
+   "publishedDate": "2023-10-26",
+   "foodCategory": "Dairy and Egg Products",
+   "foodNutrients": [
+    {
+     "nutrientId": 1093,
+     "nutrientName": "Sodium, Na",
+     "nutrientNumber": "307",
+     "unitName": "MG",
+     "value": 51.5
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientName": "Total lipid (fat)",
+     "nutrientNumber": "204",
+     "unitName": "G",
+     "value": 0.0875
+    },
+    {
+     "nutrientId": 1051,
+     "nutrientName": "Water",
+     "nutrientNumber": "255",
+     "unitName": "G",
+     "value": 86.6
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientName": "Protein",
+     "nutrientNumber": "203",
+     "unitName": "G",
+     "value": 4.23
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientName": "Carbohydrate, by difference",
+     "nutrientNumber": "205",
+     "unitName": "G",
+     "value": 8.08
+    }
+   ]
+  }
+ ]
+}

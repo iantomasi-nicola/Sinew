@@ -1,0 +1,211 @@
+import type { NutrientKey, ReferenceDataType } from "@sinew/domain";
+import { err, ok, REFERENCE_DATA_TYPES, type Result } from "@sinew/domain";
+
+/*
+  USDA FoodData Central, read from the browser. `ReferenceClient` is the port the screens depend on: tests hand them a
+  fake and never touch the network. The real client reads the person's free key from the device secrets at the moment of
+  each call (without one it uses the shared DEMO_KEY and says so), asks only for Foundation (laboratory analyses) and SR
+  Legacy (reference tables), and turns every failure into one readable kind. The text of a failure from the service is
+  never shown. The shape of the answer was observed on a real answer (see docs/SCIENTIFIC_METHODS.md).
+*/
+
+export const FDC_HOST = "https://api.nal.usda.gov";
+/** Name of the device secret that holds the person's FoodData Central key. */
+export const FDC_SECRET = "reference.fdc.key";
+/** The key everybody shares: 30 requests an hour and 50 a day per address, enough to try, not to use every day. */
+export const FDC_DEMO_KEY = "DEMO_KEY";
+/** Where the person gets a key, free (api.data.gov). */
+export const FDC_KEY_PAGE = "https://fdc.nal.usda.gov/api-key.html";
+
+const SEARCH_PAGE_SIZE = 8;
+const DEFAULT_TIMEOUT_MS = 12_000;
+const KJ_PER_KCAL = 4.184;
+/** Table salt is 39.34 % sodium by weight: salt (g) = sodium (g) × 2.5 (rounded as nutrition labels do, EU 1169/2011 annex I). */
+const SALT_PER_SODIUM = 2.5;
+
+export type ReferenceErrorKind = "rate-limited" | "auth" | "server" | "network" | "timeout" | "aborted" | "invalid";
+export interface ReferenceError {
+  readonly kind: ReferenceErrorKind;
+  /** Whether the shared DEMO_KEY was in use: the message then says the limit is the shared one. */
+  readonly demoKey: boolean;
+}
+
+/** What was worked out rather than read: shown to the person so nothing looks more direct than it is. */
+export type DerivedNote = "kcal-from-kj" | "kcal-atwater" | "salt-from-sodium";
+
+/** One record of the database, with the values per 100 g that could be read. A value the record does not have is absent (unknown, never 0). */
+export interface ReferenceCandidate {
+  readonly id: string;
+  readonly name: string;
+  readonly dataType: ReferenceDataType;
+  readonly per100: Readonly<Partial<Record<NutrientKey, number>>>;
+  readonly derived: readonly DerivedNote[];
+}
+
+export interface ReferenceClient {
+  /** Records for a search text (English), most relevant first. */
+  search(query: string, signal?: AbortSignal): Promise<Result<readonly ReferenceCandidate[], ReferenceError>>;
+  /** Whether the shared DEMO_KEY would be used now. */
+  usesDemoKey(): Promise<boolean>;
+}
+
+// ---------------------------------------------------------------- reading an answer
+
+const isRecord = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === "object" && v !== null && !Array.isArray(v);
+/** Rounded as the databases print them: three decimals at most. */
+const round3 = (n: number): number => Math.round(n * 1000) / 1000;
+const round1 = (n: number): number => Math.round(n * 10) / 10;
+
+interface Reading {
+  readonly number: string;
+  readonly unit: string;
+  readonly value: number;
+}
+
+function readings(raw: unknown): readonly Reading[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Reading[] = [];
+  for (const item of raw) {
+    if (!isRecord(item)) continue;
+    const number = item["nutrientNumber"];
+    const unit = item["unitName"];
+    const value = item["value"];
+    if ((typeof number !== "string" && typeof number !== "number") || typeof unit !== "string" || typeof value !== "number" || !Number.isFinite(value) || value < 0) continue;
+    out.push({ number: String(number), unit: unit.toUpperCase(), value });
+  }
+  return out;
+}
+
+/**
+ * The values per 100 g from the nutrients of one record. Energy is taken in kcal (number 208; only if absent the
+ * Atwater energies 958/957 in kcal, then kJ divided by 4.184), never a kJ value read as kcal. Carbohydrate is «by
+ * difference» (205), fibre is 291, sugars 269 (269.3 in Foundation), saturated fat 606, salt from sodium (307, mg).
+ */
+export function per100FromNutrients(raw: unknown): { readonly per100: Partial<Record<NutrientKey, number>>; readonly derived: readonly DerivedNote[] } {
+  const list = readings(raw);
+  const find = (numbers: readonly string[], unit: string): number | null => {
+    for (const number of numbers) {
+      const hit = list.find((r) => r.number === number && r.unit === unit);
+      if (hit !== undefined) return hit.value;
+    }
+    return null;
+  };
+  const per100: Partial<Record<NutrientKey, number>> = {};
+  const derived: DerivedNote[] = [];
+  const grams: readonly (readonly [NutrientKey, readonly string[]])[] = [
+    ["protein", ["203"]],
+    ["carbs", ["205"]],
+    ["fat", ["204"]],
+    ["fibre", ["291"]],
+    ["sugars", ["269", "269.3"]],
+    ["saturated", ["606"]],
+  ];
+  for (const [key, numbers] of grams) {
+    const value = find(numbers, "G");
+    if (value !== null) per100[key] = round3(value);
+  }
+  const kcal = find(["208"], "KCAL");
+  const atwater = find(["958", "957"], "KCAL");
+  const kj = find(["268"], "KJ");
+  if (kcal !== null) per100.kcal = round1(kcal);
+  else if (atwater !== null) {
+    per100.kcal = round1(atwater);
+    derived.push("kcal-atwater");
+  } else if (kj !== null) {
+    per100.kcal = round1(kj / KJ_PER_KCAL);
+    derived.push("kcal-from-kj");
+  }
+  const sodium = find(["307"], "MG");
+  if (sodium !== null) {
+    per100.salt = round3((sodium * SALT_PER_SODIUM) / 1000);
+    derived.push("salt-from-sodium");
+  }
+  return { per100, derived };
+}
+
+/** The records of a search answer that can be used: a real id, a name, a reference data type and an energy value. The others are left out. */
+export function candidatesFromSearch(body: unknown): readonly ReferenceCandidate[] {
+  if (!isRecord(body) || !Array.isArray(body["foods"])) return [];
+  const out: ReferenceCandidate[] = [];
+  for (const food of body["foods"]) {
+    if (!isRecord(food)) continue;
+    const id = food["fdcId"];
+    const name = food["description"];
+    const dataType = food["dataType"];
+    if (typeof id !== "number" || !Number.isSafeInteger(id) || id <= 0 || typeof name !== "string" || name.trim() === "") continue;
+    const type = REFERENCE_DATA_TYPES.find((t) => t === dataType);
+    if (type === undefined) continue;
+    const { per100, derived } = per100FromNutrients(food["foodNutrients"]);
+    if (per100.kcal === undefined) continue;
+    out.push({ id: String(id), name: name.trim().slice(0, 200), dataType: type, per100, derived });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- the real client
+
+export interface FdcDeps {
+  readonly fetch: typeof fetch;
+  /** The device secrets (`store.secrets()`). */
+  readonly readSecrets: () => Promise<Readonly<Record<string, string>>>;
+  readonly timeoutMs?: number;
+}
+
+async function keyOf(deps: FdcDeps): Promise<{ readonly key: string; readonly demo: boolean }> {
+  const secrets = await deps.readSecrets();
+  const typed = secrets[FDC_SECRET];
+  return typeof typed === "string" && typed.trim() !== "" ? { key: typed.trim(), demo: false } : { key: FDC_DEMO_KEY, demo: true };
+}
+
+export function createFdcClient(deps: FdcDeps): ReferenceClient {
+  const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  return {
+    async usesDemoKey() {
+      return (await keyOf(deps)).demo;
+    },
+    async search(query, outer) {
+      const { key, demo } = await keyOf(deps);
+      const fail = (kind: ReferenceErrorKind): Result<never, ReferenceError> => err({ kind, demoKey: demo });
+      if (outer?.aborted === true) return fail("aborted");
+      const controller = new AbortController();
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, timeoutMs);
+      const stop = (): void => controller.abort();
+      outer?.addEventListener("abort", stop, { once: true });
+      // The documented form of the request: the key is a parameter of the address (it goes to this one host over TLS and is never logged).
+      const url = `${FDC_HOST}/fdc/v1/foods/search?api_key=${encodeURIComponent(key)}&query=${encodeURIComponent(query)}&dataType=Foundation,SR%20Legacy&pageSize=${SEARCH_PAGE_SIZE}`;
+      try {
+        const response = await deps.fetch(url, { method: "GET", signal: controller.signal });
+        if (response.status === 429) return fail("rate-limited");
+        if (response.status === 401 || response.status === 403) return fail("auth");
+        if (response.status >= 500) return fail("server");
+        if (response.status < 200 || response.status >= 300) return fail("invalid");
+        let body: unknown;
+        try {
+          body = JSON.parse(await response.text());
+        } catch {
+          return fail("invalid");
+        }
+        return ok(candidatesFromSearch(body));
+      } catch {
+        if (outer?.aborted === true) return fail("aborted");
+        return fail(timedOut ? "timeout" : "network");
+      } finally {
+        clearTimeout(timer);
+        outer?.removeEventListener("abort", stop);
+      }
+    },
+  };
+}
+
+export type ReferenceErrorText = `ref.error.${ReferenceErrorKind}` | "ref.error.rate-limited.demo" | "ref.error.auth.demo";
+
+/** The readable line for a failure, as a catalog key. */
+export function referenceErrorKey(error: ReferenceError): ReferenceErrorText {
+  if (error.demoKey && error.kind === "rate-limited") return "ref.error.rate-limited.demo";
+  if (error.demoKey && error.kind === "auth") return "ref.error.auth.demo";
+  return `ref.error.${error.kind}`;
+}
