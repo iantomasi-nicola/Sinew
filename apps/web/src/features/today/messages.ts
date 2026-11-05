@@ -25,12 +25,12 @@ const it = {
   "td.macroOf": "{eaten} / {planned} {unit}",
 
   "td.workout": "Allenamento",
-  "td.planner": "Planner",
+  "td.planner": "Programma",
   "td.start": "Avvia",
   "td.startAria": "Avvia: {title}",
   "td.noWorkout": "Nessun allenamento oggi",
   "td.noWorkoutBody": "Pianifica la settimana e lo troverai qui, pronto da avviare.",
-  "td.openPlanner": "Apri il planner",
+  "td.openPlanner": "Apri il programma",
   "td.noScript": "Senza script non può partire",
   "td.unknownDuration": "?",
 
@@ -98,12 +98,12 @@ const en: Record<TodayKey, string> = {
   "td.macroOf": "{eaten} / {planned} {unit}",
 
   "td.workout": "Workout",
-  "td.planner": "Planner",
+  "td.planner": "Program",
   "td.start": "Start",
   "td.startAria": "Start: {title}",
   "td.noWorkout": "No workout today",
   "td.noWorkoutBody": "Plan the week and it will be here, ready to start.",
-  "td.openPlanner": "Open the planner",
+  "td.openPlanner": "Open the program",
   "td.noScript": "It cannot start without a script",
   "td.unknownDuration": "?",
 
