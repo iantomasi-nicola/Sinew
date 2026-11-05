@@ -55,7 +55,6 @@ const it = {
   "shop.negative": "Scrivi un numero positivo.",
   "shop.notANumber": "Scrivi un numero, per esempio 250 o 1,5.",
   "shop.incompatible": "Questa unità non si può convertire: manca la dimensione del pezzo o della confezione.",
-  "shop.priceSection": "Prezzo e dettagli",
   "shop.priceLabel": "Prezzo in euro",
   "shop.priceUnit": "Per",
   "shop.priceHint": "Il prezzo che hai visto o pagato. Resta tuo: non cambia da solo.",
@@ -86,6 +85,14 @@ const it = {
   "shop.share": "Condividi la lista",
   "shop.copied": "Lista copiata: incollala dove vuoi.",
   "shop.shareFailed": "Non sono riuscito a condividere la lista.",
+  "shop.close": "Chiudi",
+  "shop.priceTitle": "Prezzo",
+  "shop.removal": "Aggiunto a mano",
+  "shop.removeAsk": "Togliere {name} dalla lista?",
+  "shop.removeConfirm": "Togli",
+  "shop.keep": "Tienilo",
+  "shop.addKind": "Che cosa aggiungi",
+  "shop.addNamed": "Aggiungi {name}",
 } as const;
 
 const en: Record<keyof typeof it, string> = {
@@ -142,7 +149,6 @@ const en: Record<keyof typeof it, string> = {
   "shop.negative": "Write a positive number.",
   "shop.notANumber": "Write a number, for example 250 or 1.5.",
   "shop.incompatible": "This unit cannot be converted: the piece or pack size is missing.",
-  "shop.priceSection": "Price and details",
   "shop.priceLabel": "Price in euro",
   "shop.priceUnit": "Per",
   "shop.priceHint": "The price you saw or paid. It stays yours: it never changes by itself.",
@@ -173,6 +179,15 @@ const en: Record<keyof typeof it, string> = {
   "shop.share": "Share the list",
   "shop.copied": "List copied: paste it wherever you like.",
   "shop.shareFailed": "I could not share the list.",
+  "shop.close": "Close",
+  "shop.priceTitle": "Price",
+  "shop.removal": "Added by hand",
+  "shop.removeAsk": "Take {name} off the list?",
+  "shop.removeConfirm": "Take off",
+  "shop.keep": "Keep it",
+  "shop.addKind": "What you add",
+  "shop.addNamed": "Add {name}",
 };
 
-export const SHOPPING_MESSAGES: Catalog<keyof typeof it> = { it, en };
+export type ShoppingKey = keyof typeof it;
+export const SHOPPING_MESSAGES: Catalog<ShoppingKey> = { it, en };

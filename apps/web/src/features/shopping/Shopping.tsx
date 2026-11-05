@@ -1,8 +1,7 @@
-import type { DataContext } from "@sinew/data";
 import { AISLES, type Aisle, type ExtraItem, type Food, type ShoppingRow, type StockMovement } from "@sinew/domain";
-import { Button, Card, Disclosure, EmptyState, ErrorState, IconButton, List, ListItem, Metric, PageHeader, ProvenanceBadge, Section, SegmentedControl, Skeleton, Snackbar, Split } from "@sinew/ui";
+import { Badge, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, IconButton, List, ListItem, Metric, PageHeader, ProvenanceBadge, Section, SegmentedControl, Skeleton, Snackbar, Split } from "@sinew/ui";
 import { useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import { Icon } from "../../icons/Icon";
 import type { AppRuntime } from "../../data/types";
@@ -13,13 +12,12 @@ import { fill, useFormat, type Format } from "../pantry/format";
 import { DEFAULT_DAYS, type Kitchen } from "../pantry/kitchen";
 import { Problems } from "../pantry/Problems";
 import { useKitchen } from "../pantry/useKitchen";
-import { buyExtra, buyRow, removeWishes, saveExtra } from "./actions";
-import { ActualPurchaseForm } from "./ActualPurchaseForm";
+import { buyExtra, buyRow, saveExtra } from "./actions";
 import { proposedPurchase, type ActualPurchase } from "./purchase";
 import { listAsText, shareText } from "./share";
-import { AddToList } from "./AddToList";
+import { AddSheet } from "./AddSheet";
 import { SHOPPING_MESSAGES } from "./messages";
-import { PriceEditor } from "./PriceEditor";
+import { RowSheet } from "./RowSheet";
 import styles from "./Shopping.module.css";
 
 /** `/shopping` — the list for the next days, built from the plan and the recipes against the pantry. */
@@ -43,9 +41,22 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(SHOPPING_MESSAGES);
   const format = useFormat();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const days = horizonFrom(params.get("days"));
   const state = useKitchen(runtime, days);
   const [done, setDone] = useState<Done | null>(null);
+  const sheet = params.get("sheet");
+  const sheetFood = params.get("food");
+  /** The address of this list with the given sheet open (or none): the days stay, every sheet is a place of its own. */
+  const href = (change: { readonly sheet?: "add" | "row"; readonly food?: string } = {}): string => {
+    const next = new URLSearchParams();
+    if (days !== DEFAULT_DAYS) next.set("days", String(days));
+    if (change.sheet !== undefined) next.set("sheet", change.sheet);
+    if (change.food !== undefined) next.set("food", change.food);
+    const query = next.toString();
+    return `/shopping${query === "" ? "" : `?${query}`}`;
+  };
+  const close = (): void => void navigate(href());
 
   if (state.status === "loading") return <Skeleton />;
   if (state.status === "failed") return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
@@ -113,6 +124,8 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
     else if (result === "failed") say(t("shop.shareFailed"), true);
   };
 
+  const openRow = sheet === "row" ? kitchen.list.rows.find((r) => r.foodId === sheetFood) : undefined;
+  const openFood = openRow === undefined ? undefined : kitchen.foods.get(openRow.foodId);
   const boughtToday = boughtTodayOf(data.movements, kitchen);
   const total = kitchen.grandTotal;
 
@@ -149,17 +162,16 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
 
   return (
     <>
-      <PageHeader title={t("shop.title")} subtitle={t("shop.lead")} />
-      <Split
-        aside={
-          <>
-            {summary}
-            <Disclosure title={t("shop.add")}>
-              <AddToList ctx={ctx} foods={kitchen.foods} today={kitchen.today} onDone={(text) => say(text)} />
-            </Disclosure>
-          </>
+      <PageHeader
+        title={t("shop.title")}
+        subtitle={t("shop.lead")}
+        action={
+          <Link className={buttonClassName("tonal")} to={href({ sheet: "add" })}>
+            {t("shop.add")}
+          </Link>
         }
-      >
+      />
+      <Split aside={summary}>
         {kitchen.plannedFoods === 0 && <EmptyState title={t("shop.emptyTitle")}>{fill(t("shop.emptyBody"), { days: String(days) })}</EmptyState>}
         {kitchen.plannedFoods > 0 && kitchen.list.rows.length === 0 && <p className={styles["note"]}>{t("shop.allCovered")}</p>}
 
@@ -171,7 +183,7 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
             <Section key={aisle ?? "none"} title={format.aisle(aisle)} meta={format.number(sorted.length)}>
               <List label={format.aisle(aisle)}>
                 {sorted.map(({ row, food }) => (
-                  <RowItem key={row.foodId} row={row} food={food} kitchen={kitchen} ctx={ctx} format={format} onBuy={(actual) => buy(row, food, actual)} onRemoved={() => say(t("shop.removedManual"))} />
+                  <RowItem key={row.foodId} row={row} food={food} kitchen={kitchen} format={format} href={href({ sheet: "row", food: food.id })} onBuy={(actual) => buy(row, food, actual)} />
                 ))}
               </List>
             </Section>
@@ -232,6 +244,22 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <Problems problems={kitchen.problems} foods={kitchen.foods} />
       </Split>
 
+      {sheet === "add" && <AddSheet ctx={ctx} foods={kitchen.foods} today={kitchen.today} onDone={(text) => say(text)} onClose={close} />}
+      {openRow !== undefined && openFood !== undefined && (
+        <RowSheet
+          key={openRow.foodId}
+          ctx={ctx}
+          food={openFood}
+          row={openRow}
+          price={kitchen.prices.get(openFood.id)}
+          today={kitchen.today}
+          wishes={kitchen.openWishes.get(openFood.id) ?? []}
+          onClose={close}
+          onBuy={(actual) => buy(openRow, openFood, actual)}
+          onRemoved={() => say(t("shop.removedManual"))}
+        />
+      )}
+
       {done !== null && (
         <Snackbar
           error={done.kind === "text" && done.error === true}
@@ -289,66 +317,48 @@ interface RowProps {
   readonly row: ShoppingRow;
   readonly food: Food;
   readonly kitchen: Kitchen;
-  readonly ctx: DataContext;
   readonly format: Format;
+  /** Where the row's sheet opens (what was really bought, the price). */
+  readonly href: string;
   readonly onBuy: (actual: ActualPurchase) => Promise<string | null>;
-  readonly onRemoved: () => void;
 }
 
-function RowItem({ row, food, kitchen, ctx, format, onBuy, onRemoved }: RowProps) {
+/**
+ * A row of the list: the name opens its sheet; what to buy is the figure in front (packs when the food has them), the cost under it;
+ * the tick registers the purchase exactly as the list proposes it, in one tap.
+ */
+function RowItem({ row, food, kitchen, format, href, onBuy }: RowProps) {
   const t = useCatalog(SHOPPING_MESSAGES);
-  const price = kitchen.prices.get(food.id);
   const wishes = kitchen.openWishes.get(food.id) ?? [];
   const packs = row.purchase.packs;
-  const amount =
-    packs === null
-      ? format.quantity(row.purchase.quantity)
-      : fill(t("shop.packs"), { packs: `${format.number(packs)} ${format.unit("pack", packs)}`, quantity: format.quantity(row.purchase.quantity) });
+  const why = row.covered.amount > 0 ? fill(t("shop.why"), { needed: format.quantity(row.needed), covered: format.quantity(row.covered) }) : fill(t("shop.whyNone"), { needed: format.quantity(row.needed) });
 
   return (
     <ListItem
-      title={food.name}
+      title={<Link to={href}>{food.name}</Link>}
       description={
         <>
-          <span>
-            {amount}
-            {wishes.length > 0 && <span className={styles["tag"]}>{t("shop.manual")}</span>}
-          </span>
-          <span>
-            {row.covered.amount > 0 ? fill(t("shop.why"), { needed: format.quantity(row.needed), covered: format.quantity(row.covered) }) : fill(t("shop.whyNone"), { needed: format.quantity(row.needed) })}
-          </span>
+          {packs !== null && <span>{format.quantity(row.purchase.quantity)}</span>}
+          <span>{why}</span>
+          {wishes.length > 0 && (
+            <span>
+              <Badge>{t("shop.manual")}</Badge>
+            </span>
+          )}
         </>
       }
-      {...(row.cost === null
-        ? { valueNote: t("shop.noPrice") }
-        : {
-            value: format.money(row.cost.money),
-            // A row says where its price comes from only when it is an estimate; the total always says it.
-            ...(row.cost.estimated ? { valueNote: <ProvenanceBadge provenance="estimated" label={t("shop.estimated")} /> } : {}),
-          })}
+      value={packs === null ? format.quantity(row.purchase.quantity) : `${format.number(packs)} ${format.unit("pack", packs)}`}
+      valueNote={
+        row.cost === null ? (
+          t("shop.noPrice")
+        ) : (
+          <>
+            {format.money(row.cost.money)}
+            {row.cost.estimated && <ProvenanceBadge provenance="estimated" label={t("shop.estimated")} />}
+          </>
+        )
+      }
       action={<BoughtButton label={fill(t("shop.boughtLabel"), { name: food.name })} onClick={() => void onBuy(proposedPurchase(row))} />}
-    >
-      <details className={styles["more"]}>
-        <summary>{t("shop.priceSection")}</summary>
-        <div className={styles["moreBody"]}>
-          <ActualPurchaseForm key={`${row.foodId}-${String(row.toBuy.amount)}`} food={food} row={row} onBuy={onBuy} />
-          <PriceEditor ctx={ctx} food={food} price={price} today={kitchen.today} />
-          {wishes.length > 0 && (
-            <div>
-              <Button
-                variant="text"
-                onClick={() =>
-                  void removeWishes(ctx, wishes).then((removed) => {
-                    if (removed.ok) onRemoved();
-                  })
-                }
-              >
-                {t("shop.removeManual")}
-              </Button>
-            </div>
-          )}
-        </div>
-      </details>
-    </ListItem>
+    />
   );
 }

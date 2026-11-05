@@ -26,11 +26,17 @@ afterEach(() => {
 });
 
 const rowOf = (name: string): HTMLElement => {
-  const li = screen.getAllByText(name).find((el) => el.closest("details") === null)?.closest("li") ?? null;
+  const li = screen.getAllByText(name).find((el) => el.closest("li") !== null && el.closest("dialog") === null && el.closest("details") === null)?.closest("li") ?? null;
   if (li === null) throw new Error(`no row for ${name}`);
   return li;
 };
-const hasRow = (name: string): boolean => screen.queryAllByText(name).some((el) => el.closest("li") !== null && el.closest("details") === null);
+const hasRow = (name: string): boolean => screen.queryAllByText(name).some((el) => el.closest("li") !== null && el.closest("dialog") === null && el.closest("details") === null);
+
+/** Opens the sheet of a row (its name is the link) and returns the sheet. */
+async function openRowSheet(name: string): Promise<HTMLElement> {
+  await userEvent.click(within(await waitFor(() => rowOf(name))).getByRole("link", { name }));
+  return screen.findByRole("dialog");
+}
 
 describe("Shopping list", () => {
   it("is built from the plan and the recipes, minus the pantry, in whole packs, with the cost of each row and the total", async () => {
@@ -39,12 +45,12 @@ describe("Shopping list", () => {
     await open("/shopping", test);
 
     const pasta = await waitFor(() => rowOf("Pasta di prova"));
-    expect(pasta.textContent).toMatch(/1\sconfezione \(500\sg\)/);
+    expect(pasta.textContent).toMatch(/(?=.*1\sconfezione)(?=.*500\sg)/);
     expect(pasta.textContent).toMatch(/Servono 240\sg, la dispensa ne copre 100\sg/);
     expect(pasta.textContent).toMatch(/1,20\s€/);
-    expect(rowOf("Sugo di prova").textContent).toMatch(/1\sconfezione \(400\sg\)/);
+    expect(rowOf("Sugo di prova").textContent).toMatch(/(?=.*1\sconfezione)(?=.*400\sg)/);
     expect(rowOf("Sugo di prova").textContent).toMatch(/1,50\s€/);
-    expect(rowOf("Uova di prova").textContent).toMatch(/1\sconfezione \(360\sg\)/);
+    expect(rowOf("Uova di prova").textContent).toMatch(/(?=.*1\sconfezione)(?=.*360\sg)/);
     expect(rowOf("Uova di prova").textContent).toMatch(/Servono 300\sg, la dispensa ne copre 120\sg/);
     expect(rowOf("Uova di prova").textContent).toMatch(/1,80\s€/);
 
@@ -87,7 +93,7 @@ describe("Shopping list", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     await waitFor(() => expect(hasRow("Pasta di prova")).toBe(true));
-    expect(rowOf("Pasta di prova").textContent).toMatch(/1\sconfezione \(500\sg\)/);
+    expect(rowOf("Pasta di prova").textContent).toMatch(/(?=.*1\sconfezione)(?=.*500\sg)/);
     expect((await ledger(test)).filter((m) => m.data["kind"] === "reversal")).toHaveLength(1);
 
     // A second device undoes the same purchase from stale data: it writes the same record, not a second undo.
@@ -110,13 +116,12 @@ describe("Shopping list", () => {
     const test = await createTestRuntime();
     await seed(test);
     await open("/shopping", test);
-    await userEvent.click(within(await waitFor(() => rowOf("Pasta di prova"))).getByText("Prezzo e dettagli"));
-    const form = within(rowOf("Pasta di prova")).getByRole("group", { name: "Ho comprato altro" });
-    const amount = within(form).getByLabelText("Quantità comprata");
+    const form = within(await openRowSheet("Pasta di prova"));
+    const amount = form.getByLabelText("Quantità comprata");
     await userEvent.clear(amount);
     await userEvent.type(amount, "2");
-    await userEvent.type(within(form).getByLabelText("Quanto hai pagato, in euro"), "4,50");
-    await userEvent.click(within(form).getByRole("button", { name: "Registra l'acquisto" }));
+    await userEvent.type(form.getByLabelText("Quanto hai pagato, in euro"), "4,50");
+    await userEvent.click(form.getByRole("button", { name: "Registra l'acquisto" }));
 
     await waitFor(() => expect(hasRow("Pasta di prova")).toBe(false));
     const purchase = (await ledger(test)).find((m) => m.data["kind"] === "purchase");
@@ -136,13 +141,12 @@ describe("Shopping list", () => {
     const test = await createTestRuntime();
     await seed(test);
     await open("/shopping", test);
-    await userEvent.click(within(await waitFor(() => rowOf("Pasta di prova"))).getByText("Prezzo e dettagli"));
-    const form = within(rowOf("Pasta di prova")).getByRole("group", { name: "Ho comprato altro" });
-    await userEvent.selectOptions(within(form).getByLabelText("Unità"), "g");
-    const amount = within(form).getByLabelText("Quantità comprata");
+    const form = within(await openRowSheet("Pasta di prova"));
+    await userEvent.selectOptions(form.getByLabelText("Unità"), "g");
+    const amount = form.getByLabelText("Quantità comprata");
     await userEvent.clear(amount);
     await userEvent.type(amount, "100");
-    await userEvent.click(within(form).getByRole("button", { name: "Registra l'acquisto" }));
+    await userEvent.click(form.getByRole("button", { name: "Registra l'acquisto" }));
 
     expect(await screen.findByText("Comprato: Pasta di prova, ma non tutto. Ne manca ancora in lista.")).toBeTruthy();
     const purchase = (await ledger(test)).find((m) => m.data["kind"] === "purchase");
@@ -151,22 +155,21 @@ describe("Shopping list", () => {
     expect(purchase?.data["paid"]).toBeUndefined();
     // 240 g needed, 200 g at home now: 40 g still missing -> one pack.
     await waitFor(() => expect(rowOf("Pasta di prova").textContent).toMatch(/la dispensa ne copre 200\sg/));
-    expect(rowOf("Pasta di prova").textContent).toMatch(/1\sconfezione \(500\sg\)/);
+    expect(rowOf("Pasta di prova").textContent).toMatch(/(?=.*1\sconfezione)(?=.*500\sg)/);
   });
 
   it("refuses a quantity that is not a quantity, without writing anything", async () => {
     const test = await createTestRuntime();
     await seed(test);
     await open("/shopping", test);
-    await userEvent.click(within(await waitFor(() => rowOf("Pasta di prova"))).getByText("Prezzo e dettagli"));
-    const form = within(rowOf("Pasta di prova")).getByRole("group", { name: "Ho comprato altro" });
-    await userEvent.clear(within(form).getByLabelText("Quantità comprata"));
-    await userEvent.click(within(form).getByRole("button", { name: "Registra l'acquisto" }));
-    expect(await within(form).findByText("Scrivi la quantità comprata.")).toBeTruthy();
-    await userEvent.type(within(form).getByLabelText("Quantità comprata"), "1");
-    await userEvent.type(within(form).getByLabelText("Quanto hai pagato, in euro"), "abc");
-    await userEvent.click(within(form).getByRole("button", { name: "Registra l'acquisto" }));
-    expect(await within(form).findByText("Scrivi un prezzo come 2,40.")).toBeTruthy();
+    const form = within(await openRowSheet("Pasta di prova"));
+    await userEvent.clear(form.getByLabelText("Quantità comprata"));
+    await userEvent.click(form.getByRole("button", { name: "Registra l'acquisto" }));
+    expect(await form.findByText("Scrivi la quantità comprata.")).toBeTruthy();
+    await userEvent.type(form.getByLabelText("Quantità comprata"), "1");
+    await userEvent.type(form.getByLabelText("Quanto hai pagato, in euro"), "abc");
+    await userEvent.click(form.getByRole("button", { name: "Registra l'acquisto" }));
+    expect(await form.findByText("Scrivi un prezzo come 2,40.")).toBeTruthy();
     expect((await ledger(test)).filter((m) => m.data["kind"] === "purchase")).toHaveLength(0);
   });
 
@@ -209,14 +212,14 @@ describe("Shopping list", () => {
     // Monday lunch for 8 servings (factor 4): pasta 640 + 80 = 720 g, 620 missing -> 2 packs (1 kg) = 2.40; sauce 800 + 100 = 900 g -> 3 packs (1.2 kg) = 4.50.
     const bigger = must(createPlanItem({ id: ID.monLunch, day: MON, slot: "lunch", ref: { kind: "recipe", recipeId: RECIPE.id, servings: 8 } }));
     await put(test, "plan_items", bigger.id, planItemToData(bigger));
-    await waitFor(() => expect(rowOf("Pasta di prova").textContent).toMatch(/2\sconfezioni \(1\skg\)/));
+    await waitFor(() => expect(rowOf("Pasta di prova").textContent).toMatch(/(?=.*2\sconfezioni)(?=.*1\skg)/));
     expect(rowOf("Pasta di prova").textContent).toMatch(/2,40\s€/);
-    expect(rowOf("Sugo di prova").textContent).toMatch(/3\sconfezioni \(1,2\skg\)/);
+    expect(rowOf("Sugo di prova").textContent).toMatch(/(?=.*3\sconfezioni)(?=.*1,2\skg)/);
     expect(rowOf("Sugo di prova").textContent).toMatch(/4,50\s€/);
 
     // Removing the Wednesday lunch: pasta 640 g needed, 540 missing -> still 2 packs; sauce 800 g -> 2 packs (800 g) = 3.00.
     await removeRecord(test.runtime.data.ctx, { collection: "plan_items", id: ID.wedLunch });
-    await waitFor(() => expect(rowOf("Sugo di prova").textContent).toMatch(/2\sconfezioni \(800\sg\)/));
+    await waitFor(() => expect(rowOf("Sugo di prova").textContent).toMatch(/(?=.*2\sconfezioni)(?=.*800\sg)/));
     expect(rowOf("Sugo di prova").textContent).toMatch(/3,00\s€/);
 
     // Finding 2 kg of pasta in the cupboard covers it all: the row leaves the list.
@@ -230,11 +233,12 @@ describe("Shopping list", () => {
     await open("/shopping", test);
     await waitFor(() => rowOf("Pasta di prova"));
 
-    await userEvent.click(screen.getByText("Aggiungi alla lista"));
-    const form = screen.getByRole("group", { name: "Prodotto non alimentare" });
-    await userEvent.type(within(form).getByLabelText(/Nome/), "Sacchetti per l'immondizia");
-    await userEvent.type(within(form).getByLabelText(/Prezzo previsto/), "2,50");
-    await userEvent.click(within(form).getByRole("button", { name: "Aggiungi prodotto" }));
+    await userEvent.click(screen.getByRole("link", { name: "Aggiungi alla lista" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Prodotto non alimentare" }));
+    const form = within(screen.getByRole("dialog"));
+    await userEvent.type(form.getByLabelText(/Nome/), "Sacchetti per l'immondizia");
+    await userEvent.type(form.getByLabelText(/Prezzo previsto/), "2,50");
+    await userEvent.click(form.getByRole("button", { name: "Aggiungi prodotto" }));
 
     const extra = await waitFor(() => rowOf("Sacchetti per l'immondizia"));
     expect(extra.textContent).toMatch(/2,50\s€/);
@@ -252,14 +256,16 @@ describe("Shopping list", () => {
     const test = await createTestRuntime();
     await seed(test, { foods: FOODS });
     await open("/shopping", test);
-    await userEvent.click(await screen.findByText("Aggiungi alla lista"));
-    const form = screen.getByRole("group", { name: "Prodotto non alimentare" });
-    await userEvent.click(within(form).getByRole("button", { name: "Aggiungi prodotto" }));
-    expect(await within(form).findByText("Scrivi il nome del prodotto.")).toBeTruthy();
-    await userEvent.type(within(form).getByLabelText(/Nome/), "Spugne");
-    await userEvent.type(within(form).getByLabelText(/Prezzo previsto/), "abc");
-    await userEvent.click(within(form).getByRole("button", { name: "Aggiungi prodotto" }));
-    expect(await within(form).findByText("Scrivi un prezzo come 2,50.")).toBeTruthy();
+    await userEvent.click(await screen.findByRole("link", { name: "Aggiungi alla lista" }));
+    await userEvent.click(await screen.findByRole("radio", { name: "Prodotto non alimentare" }));
+    const form = within(screen.getByRole("dialog"));
+    await userEvent.type(form.getByLabelText(/Nome/), "Spugne");
+    await userEvent.type(form.getByLabelText(/Prezzo previsto/), "abc");
+    await userEvent.click(form.getByRole("button", { name: "Aggiungi prodotto" }));
+    expect(await form.findByText("Scrivi un prezzo come 2,50.")).toBeTruthy();
+    await userEvent.clear(form.getByLabelText(/Nome/));
+    // Without a name there is nothing to add: the button waits for it.
+    expect((form.getByRole("button", { name: "Aggiungi prodotto" }) as HTMLButtonElement).disabled).toBe(true);
     expect(await test.runtime.data.store.list("shopping_extras")).toHaveLength(0);
   });
 
@@ -269,17 +275,17 @@ describe("Shopping list", () => {
     await open("/shopping", test);
     await waitFor(() => rowOf("Pasta di prova"));
 
-    await userEvent.click(screen.getByText("Aggiungi alla lista"));
-    const form = screen.getByRole("group", { name: "Alimento" });
-    await userEvent.type(within(form).getByLabelText("Cerca un alimento"), "latte");
-    await userEvent.click(within(form).getByRole("button", { name: "Latte di prova" }));
-    await userEvent.type(within(form).getByLabelText("Quantità"), "2");
-    await userEvent.selectOptions(within(form).getByLabelText("Unità"), "pack");
-    await userEvent.click(within(form).getByRole("button", { name: "Aggiungi alimento" }));
+    await userEvent.click(screen.getByRole("link", { name: "Aggiungi alla lista" }));
+    const form = within(await screen.findByRole("dialog"));
+    await userEvent.type(form.getByLabelText("Cerca un alimento"), "latte");
+    await userEvent.click(form.getByRole("button", { name: "Latte di prova" }));
+    await userEvent.type(form.getByLabelText("Quantità"), "2");
+    await userEvent.selectOptions(form.getByLabelText("Unità"), "pack");
+    await userEvent.click(form.getByRole("button", { name: "Aggiungi Latte di prova" }));
 
     // 2 packs = 2000 ml wanted today + 250 ml planned on Tuesday; 500 ml at home -> 1750 ml missing -> 2 packs (2 l) = 2 * 1.20.
     await waitFor(() => expect(hasRow("Latte di prova")).toBe(true));
-    expect(rowOf("Latte di prova").textContent).toMatch(/2\sconfezioni \(2\sl\)/);
+    expect(rowOf("Latte di prova").textContent).toMatch(/(?=.*2\sconfezioni)(?=.*2\sl)/);
     expect(rowOf("Latte di prova").textContent).toMatch(/2,40\s€/);
     expect(rowOf("Latte di prova").textContent).toMatch(/aggiunto a mano/);
 
@@ -290,7 +296,7 @@ describe("Shopping list", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     await waitFor(() => expect(hasRow("Latte di prova")).toBe(true));
-    expect(rowOf("Latte di prova").textContent).toMatch(/2\sconfezioni \(2\sl\)/);
+    expect(rowOf("Latte di prova").textContent).toMatch(/(?=.*2\sconfezioni)(?=.*2\sl)/);
   });
 
   it("sets a price for a food and the cost follows", async () => {
@@ -301,10 +307,12 @@ describe("Shopping list", () => {
     expect(rowOf("Pasta di prova").textContent).toMatch(/senza prezzo/);
     expect(screen.getByText("Totale").parentElement?.textContent).toMatch(/Costo non noto/);
 
-    await userEvent.click(within(rowOf("Pasta di prova")).getByText("Prezzo e dettagli"));
-    await userEvent.type(within(rowOf("Pasta di prova")).getByLabelText("Prezzo in euro"), "3");
-    await userEvent.selectOptions(within(rowOf("Pasta di prova")).getByLabelText("Per"), "pack");
-    await userEvent.click(within(rowOf("Pasta di prova")).getByRole("button", { name: "Salva il prezzo" }));
+    const sheet = within(await openRowSheet("Pasta di prova"));
+    await userEvent.type(sheet.getByLabelText("Prezzo in euro"), "3");
+    await userEvent.click(sheet.getByRole("radio", { name: "a confezione" }));
+    await userEvent.click(sheet.getByRole("button", { name: "Salva il prezzo" }));
+    expect(await sheet.findByText("Prezzo salvato.")).toBeTruthy();
+    await userEvent.click(sheet.getByRole("button", { name: "Chiudi" }));
     await waitFor(() => expect(rowOf("Pasta di prova").textContent).toMatch(/3,00\s€/));
     // The other rows still have no price, so the total is a lower bound and says so.
     expect(screen.getByText("Totale").parentElement?.parentElement?.textContent).toMatch(/Mancano 2 prezzi/);
@@ -339,7 +347,7 @@ describe("Shopping list", () => {
     await open("/shopping", test, "en");
     expect(await screen.findByRole("heading", { level: 1, name: "Shopping list" })).toBeTruthy();
     await waitFor(() => rowOf("Pasta di prova"));
-    expect(rowOf("Pasta di prova").textContent).toMatch(/1\spack \(500\sg\)/);
+    expect(rowOf("Pasta di prova").textContent).toMatch(/(?=.*1\spack)(?=.*500\sg)/);
     expect(rowOf("Pasta di prova").textContent).toMatch(/€1\.20/);
     expect(screen.getByRole("button", { name: "Bought: Pasta di prova" })).toBeTruthy();
   });

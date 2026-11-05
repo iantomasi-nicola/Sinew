@@ -14,74 +14,9 @@
     flex-wrap: wrap;
     gap: var(--space-2);
   }
-  /* «Added by hand»: a small neutral label after the quantity, never a coloured pill. */
-  .tag {
-    margin-inline-start: var(--space-2);
-    font-size: var(--font-size-eyebrow);
-    font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
-  }
-  .editor,
-  .form {
+  /* Fields and notes of a sheet, one column. */
+  .stack {
     display: grid;
     gap: var(--space-3);
-  }
-  .form + .form {
-    padding-block-start: var(--space-4);
-  }
-  .formTitle {
-    margin: 0;
-    font-size: var(--font-size-eyebrow);
-    font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
-  }
-  .selectRow {
-    display: grid;
-    gap: var(--space-1);
-    font-size: var(--font-size-caption);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-on-surface-variant);
-  }
-  .select {
-    min-block-size: var(--touch-target);
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: var(--radius-m);
-    background: var(--color-surface-container-high);
-    color: var(--color-on-surface);
-    font: inherit;
-    font-size: var(--font-size-input);
-    outline: 0.0625rem solid var(--color-hairline);
-    outline-offset: -0.0625rem;
-  }
-  /* A row's own expander: a quiet text line under the row, lighter than the section ones. */
-  .more > summary {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-block-size: var(--touch-target);
-    color: var(--color-on-surface-variant);
-    font-size: var(--font-size-caption);
-    font-weight: var(--font-weight-medium);
-    text-decoration: underline;
-    text-decoration-color: var(--color-outline-variant);
-    text-underline-offset: 0.25em;
-    list-style: none;
-    cursor: pointer;
-  }
-  .more > summary::-webkit-details-marker {
-    display: none;
-  }
-  .more > summary:hover {
-    color: var(--color-on-surface);
-  }
-  .moreBody {
-    display: grid;
-    gap: var(--space-3);
-    padding-block-end: var(--space-3);
   }
 }
