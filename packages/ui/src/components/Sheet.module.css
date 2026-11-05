@@ -1,0 +1,108 @@
+@layer components {
+  /* Phone: a sheet that rises from the bottom. The browser puts it above everything, navigation included. */
+  .sheet {
+    --layout-bottom-inset: 0rem;
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 40rem;
+    max-block-size: 92dvh;
+    margin: auto auto 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background: var(--color-surface-container);
+    color: var(--color-on-surface);
+    box-shadow: var(--elevation-float);
+    overflow: hidden;
+  }
+  .sheet:focus {
+    outline: none;
+  }
+  .sheet[open] {
+    display: flex;
+    animation: rise var(--motion-base) var(--easing-emphasized);
+  }
+  .sheet::backdrop {
+    background: var(--color-glass-header);
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(var(--space-8));
+      opacity: 0;
+    }
+  }
+
+  /* Three parts in a column: the heading and the actions keep their height, the body takes the rest and scrolls. */
+  .panel {
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    min-block-size: 0;
+  }
+  .head {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-4) var(--space-3);
+  }
+  .heading {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding-block-start: var(--space-2);
+  }
+  .title {
+    margin: 0;
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-strong);
+    color: var(--color-on-surface);
+    overflow-wrap: anywhere;
+  }
+  .subtitle {
+    margin: 0;
+    font-size: var(--font-size-body);
+    color: var(--color-on-surface-variant);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block-start: var(--space-1);
+  }
+  .body {
+    flex: 1 1 auto;
+    display: grid;
+    align-content: start;
+    gap: var(--space-5);
+    min-block-size: 0;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* A tonal step, not a line: the actions sit on a surface one level up from the body. */
+  .foot {
+    flex: none;
+    padding: var(--space-3) var(--space-4);
+    padding-block-end: calc(var(--space-3) + env(safe-area-inset-bottom));
+    background: var(--color-surface-container-high);
+  }
+
+  @media (min-width: 37.5rem) {
+    .sheet {
+      margin: auto;
+      border-radius: var(--radius-xl);
+    }
+    .head {
+      padding: var(--space-5) var(--space-5) var(--space-3);
+    }
+    .body {
+      padding: var(--space-2) var(--space-5) var(--space-5);
+    }
+    .foot {
+      padding: var(--space-4) var(--space-5);
+    }
+  }
+}

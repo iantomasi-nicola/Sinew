@@ -59,35 +59,15 @@
     padding-inline-start: var(--space-2);
   }
 
-  /* Sheets: forms that open in the page, above the plan. */
-  .sheet {
-    display: grid;
-    gap: var(--space-3);
-    margin-block-end: var(--space-5);
-  }
+  /* The form of a sheet: one column of controls, evenly spaced. */
   .form {
     display: grid;
     gap: var(--space-3);
     max-inline-size: 36rem;
   }
-  .formTitle {
-    margin: 0;
-    font-size: var(--font-size-eyebrow);
-    font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
-  }
-  .choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-  .caption {
-    flex-basis: 100%;
-    font-size: var(--font-size-caption);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-on-surface-variant);
+  .stack {
+    display: grid;
+    gap: var(--space-3);
   }
 
   .pair {

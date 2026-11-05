@@ -18,7 +18,7 @@ export const SCRIPT = "10m Z1\n3x (3m Z4, 2m Z1)\n5m Z1\n";
 
 const uuid = (n: number): string => `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 
-export const ids = { lungo: uuid(1), forza: uuid(2), session: uuid(10), manual: uuid(11), icu: uuid(12) } as const;
+export const ids = { lungo: uuid(1), forza: uuid(2), session: uuid(10), manual: uuid(11), icu: uuid(12), calis: uuid(13) } as const;
 
 /** Days from today back to this week's Monday. */
 const sinceMonday = (): number => -((new Date().getDay() + 6) % 7);
@@ -36,7 +36,7 @@ function record(collection: string, id: string, data: Json): Json {
 const best = (n: number, subject: string, seconds: number): Json =>
   record("personal_records", uuid(n), { id: uuid(n), kind: "best-time", subject, value: seconds, unit: "s", day: weekDay(0) });
 
-export function trainingBackup(options: { readonly withRecords?: boolean } = {}): Buffer {
+export function trainingBackup(options: { readonly withRecords?: boolean; readonly withIntervals?: boolean } = {}): Buffer {
   sequence = 0;
   const monday = new Date(`${weekDay(0)}T12:00:00`).getTime();
   const records: Json[] = [
@@ -63,6 +63,10 @@ export function trainingBackup(options: { readonly withRecords?: boolean } = {})
       counts: { done: 1, skipped: 0, partial: 0, notDone: 2 },
     }),
   ];
+  if (options.withIntervals ?? false) {
+    // The workout of the design review: planned on intervals.icu (read only here), a short strength session.
+    records.push(record("planned_workouts", ids.calis, { id: ids.calis, day: weekDay(3), title: "CALIS", sport: "strength", script: "", durationSeconds: 300, source: "intervals", sync: "in-sync", externalId: "icu-4242" }));
+  }
   if (options.withRecords ?? true) {
     records.push(best(20, "400 m", 75), best(21, "800 m", 165), best(22, "5 km", 1200));
     records.push(record("personal_records", uuid(23), { id: uuid(23), kind: "max-reps", subject: "Trazioni", value: 12, unit: "reps", day: weekDay(0) }));

@@ -1,9 +1,8 @@
 import { type AiAnswerError, type AiFailure } from "@sinew/data";
 import { foodAiContext, ok, type KnownFoodField, type Result } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Card, EmptyState, ErrorState, Facts, List, ListItem, Section, Snackbar, Switch } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, EmptyState, ErrorState, Facts, List, ListItem, Section, Sheet, Snackbar, Switch } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Sheet } from "../../../components/Sheet";
 import type { AppRuntime } from "../../../data/types";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
