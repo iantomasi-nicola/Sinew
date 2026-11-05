@@ -22,7 +22,6 @@ const it = {
   "pantry.notFoundBody": "Questo alimento non esiste o non si legge. Torna alla dispensa.",
   "pantry.noPlan": "Nessun pasto del piano usa questo alimento nei prossimi {days} giorni.",
   "entry.title": "Registra",
-  "entry.mode": "Che cosa è successo",
   "entry.count": "Ho contato",
   "entry.bought": "Ho comprato",
   "entry.used": "Ho usato",
@@ -33,7 +32,6 @@ const it = {
   "entry.usedHint": "Mangiato o usato fuori dal diario: si toglie dalla scorta. Per i pasti segnati nel piano non serve.",
   "entry.amount": "Quantità",
   "entry.unit": "Unità",
-  "entry.save": "Salva",
   "entry.negative": "Scrivi un numero positivo.",
   "entry.notANumber": "Scrivi un numero, per esempio 250 o 1,5.",
   "entry.incompatible": "Questa unità non si può convertire: manca la dimensione del pezzo o della confezione.",
@@ -67,6 +65,11 @@ const it = {
   "history.reverses": "annulla il movimento del {day}",
   "history.undoFailed": "Non sono riuscito ad annullare: {reason}",
   "history.undoDone": "Movimento annullato.",
+  "entry.close": "Chiudi",
+  "entry.do.count": "Aggiorna la scorta",
+  "entry.do.bought": "Registra l'acquisto",
+  "entry.do.used": "Registra l'uso",
+  "entry.do.waste": "Registra lo spreco",
 } as const;
 
 const en: Record<keyof typeof it, string> = {
@@ -90,7 +93,6 @@ const en: Record<keyof typeof it, string> = {
   "pantry.notFoundBody": "This food does not exist or cannot be read. Go back to the pantry.",
   "pantry.noPlan": "No meal in the plan uses this food in the next {days} days.",
   "entry.title": "Record",
-  "entry.mode": "What happened",
   "entry.count": "I counted",
   "entry.bought": "I bought",
   "entry.used": "I used it",
@@ -101,7 +103,6 @@ const en: Record<keyof typeof it, string> = {
   "entry.usedHint": "Eaten or used outside the diary: it is taken off the stock. Not needed for meals marked in the plan.",
   "entry.amount": "Quantity",
   "entry.unit": "Unit",
-  "entry.save": "Save",
   "entry.negative": "Write a positive number.",
   "entry.notANumber": "Write a number, for example 250 or 1.5.",
   "entry.incompatible": "This unit cannot be converted: the piece or pack size is missing.",
@@ -135,6 +136,11 @@ const en: Record<keyof typeof it, string> = {
   "history.reverses": "undoes the movement of {day}",
   "history.undoFailed": "I could not undo: {reason}",
   "history.undoDone": "Movement undone.",
+  "entry.close": "Close",
+  "entry.do.count": "Update the stock",
+  "entry.do.bought": "Record the purchase",
+  "entry.do.used": "Record the use",
+  "entry.do.waste": "Record the waste",
 };
 
 export const PANTRY_MESSAGES: Catalog<keyof typeof it> = { it, en };

@@ -25,6 +25,12 @@ const rowOf = (name: string): HTMLElement => {
   return li;
 };
 
+/** Opens the sheet of one thing that happened to the food («Ho usato») from the food page and returns it. */
+async function openEntry(name: string): Promise<ReturnType<typeof within>> {
+  await userEvent.click(screen.getByRole("link", { name }));
+  return within(await screen.findByRole("dialog"));
+}
+
 describe("Pantry", () => {
   it("shows each food's stock from the ledger, what the plan reserves and what is missing", async () => {
     const test = await createTestRuntime();
@@ -72,8 +78,9 @@ describe("Pantry", () => {
     const start = (await ledger(test)).length;
 
     // Counted 250 g where the ledger says 100 g: a correction of +150 g.
-    await userEvent.type(screen.getByLabelText("Quantità"), "250");
-    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    let sheet = await openEntry("Ho contato");
+    await userEvent.type(sheet.getByLabelText("Quantità"), "250");
+    await userEvent.click(sheet.getByRole("button", { name: "Aggiorna la scorta" }));
     expect(await screen.findByText("Scorta corretta.")).toBeTruthy();
     await waitFor(() => expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/250\sg/));
     const added = (await ledger(test)).filter((m) => m.data["kind"] === "correction-add" && m.data["foodId"] === ID.pasta && m.id !== ID.stockPasta);
@@ -82,27 +89,28 @@ describe("Pantry", () => {
     expect(await ledger(test)).toHaveLength(start + 1);
 
     // Counted the same again: nothing to correct, nothing written.
-    await userEvent.type(screen.getByLabelText("Quantità"), "250");
-    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
-    expect(await screen.findByText("La scorta è già questa: nessuna correzione necessaria.")).toBeTruthy();
+    sheet = await openEntry("Ho contato");
+    await userEvent.type(sheet.getByLabelText("Quantità"), "250");
+    await userEvent.click(sheet.getByRole("button", { name: "Aggiorna la scorta" }));
+    expect(await sheet.findByText("La scorta è già questa: nessuna correzione necessaria.")).toBeTruthy();
     expect(await ledger(test)).toHaveLength(start + 1);
 
     // Counted 60 g: a correction of -190 g.
-    await userEvent.clear(screen.getByLabelText("Quantità"));
-    await userEvent.type(screen.getByLabelText("Quantità"), "60");
-    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    await userEvent.clear(sheet.getByLabelText("Quantità"));
+    await userEvent.type(sheet.getByLabelText("Quantità"), "60");
+    await userEvent.click(sheet.getByRole("button", { name: "Aggiorna la scorta" }));
     await waitFor(() => expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/60\sg/));
     expect((await ledger(test)).filter((m) => m.data["kind"] === "correction-remove")[0]?.data["quantity"]).toEqual({ amount: 190, unit: "g" });
 
     // Waste cannot exceed what is at home.
-    await userEvent.click(screen.getByRole("radio", { name: "Spreco" }));
-    await userEvent.type(screen.getByLabelText("Quantità"), "100");
-    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
-    expect(await screen.findByText("Non puoi togliere più di quello che hai in casa.")).toBeTruthy();
+    sheet = await openEntry("Spreco");
+    await userEvent.type(sheet.getByLabelText("Quantità"), "100");
+    await userEvent.click(sheet.getByRole("button", { name: "Registra lo spreco" }));
+    expect(await sheet.findByText("Non puoi togliere più di quello che hai in casa.")).toBeTruthy();
     expect((await ledger(test)).filter((m) => m.data["kind"] === "waste")).toHaveLength(0);
-    await userEvent.clear(screen.getByLabelText("Quantità"));
-    await userEvent.type(screen.getByLabelText("Quantità"), "10");
-    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    await userEvent.clear(sheet.getByLabelText("Quantità"));
+    await userEvent.type(sheet.getByLabelText("Quantità"), "10");
+    await userEvent.click(sheet.getByRole("button", { name: "Registra lo spreco" }));
     await waitFor(() => expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/50\sg/));
   });
 
@@ -111,9 +119,9 @@ describe("Pantry", () => {
     await seed(test);
     await open(`/pantry/${ID.pasta}`, test);
     await screen.findByRole("heading", { level: 1, name: "Pasta di prova" });
-    await userEvent.click(screen.getByRole("radio", { name: "Ho usato" }));
-    await userEvent.type(screen.getByLabelText("Quantità"), "30");
-    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    let sheet = await openEntry("Ho usato");
+    await userEvent.type(sheet.getByLabelText("Quantità"), "30");
+    await userEvent.click(sheet.getByRole("button", { name: "Registra l'uso" }));
     expect(await screen.findByText("Consumo registrato.")).toBeTruthy();
     await waitFor(() => expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/70\sg/));
     const used = (await ledger(test)).filter((m) => m.data["kind"] === "consumption" && m.data["foodId"] === ID.pasta);
@@ -121,10 +129,12 @@ describe("Pantry", () => {
     expect(used[0]?.data["quantity"]).toEqual({ amount: 30, unit: "g" });
 
     // More than is at home is refused and writes nothing.
-    await userEvent.type(screen.getByLabelText("Quantità"), "500");
-    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
-    expect(await screen.findByText("Non puoi togliere più di quello che hai in casa.")).toBeTruthy();
+    sheet = await openEntry("Ho usato");
+    await userEvent.type(sheet.getByLabelText("Quantità"), "500");
+    await userEvent.click(sheet.getByRole("button", { name: "Registra l'uso" }));
+    expect(await sheet.findByText("Non puoi togliere più di quello che hai in casa.")).toBeTruthy();
     expect((await ledger(test)).filter((m) => m.data["kind"] === "consumption" && m.data["foodId"] === ID.pasta)).toHaveLength(1);
+    await userEvent.click(sheet.getByRole("button", { name: "Chiudi" }));
 
     await userEvent.click(screen.getByText(/Storico \(/));
     await userEvent.click(screen.getByRole("button", { name: /^Annulla Consumo/ }));
@@ -183,10 +193,10 @@ describe("Pantry", () => {
     await open(`/pantry/${ID.pasta}`, test);
     await screen.findByRole("heading", { level: 1, name: "Pasta di prova" });
     // I bought 2 packs outside the list: 2 x 500 g on top of the 100 g at home.
-    await userEvent.click(screen.getByRole("radio", { name: "Ho comprato" }));
-    await userEvent.type(screen.getByLabelText("Quantità"), "2");
-    await userEvent.selectOptions(screen.getByLabelText("Unità"), "pack");
-    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    const sheet = await openEntry("Ho comprato");
+    await userEvent.type(sheet.getByLabelText("Quantità"), "2");
+    await userEvent.selectOptions(sheet.getByLabelText("Unità"), "pack");
+    await userEvent.click(sheet.getByRole("button", { name: "Registra l'acquisto" }));
     await waitFor(() => expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/1,1\skg/));
   });
 

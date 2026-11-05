@@ -48,4 +48,15 @@
     flex-wrap: wrap;
     gap: var(--space-2);
   }
+  /* The four things that can happen to a food at home: two columns, large targets. */
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  /* Fields and notes of a sheet, one column. */
+  .stack {
+    display: grid;
+    gap: var(--space-3);
+  }
 }

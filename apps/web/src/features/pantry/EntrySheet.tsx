@@ -1,0 +1,100 @@
+import type { Food, Quantity, StockMovement } from "@sinew/domain";
+import { ActionBar, Button, Facts, QuantityField, Sheet } from "@sinew/ui";
+import type { DataContext } from "@sinew/data";
+import { useState } from "react";
+import { useCatalog } from "../../i18n/catalog";
+import { useLocale } from "../../i18n/LocaleProvider";
+import { movementForEntry, recordMovement, type EntryError, type EntryMode } from "./actions";
+import { fill, useFormat } from "./format";
+import type { FoodState } from "./kitchen";
+import { PANTRY_MESSAGES } from "./messages";
+import styles from "./Pantry.module.css";
+import { unitsFor } from "./units";
+
+interface Props {
+  readonly ctx: DataContext;
+  readonly food: Food;
+  readonly state: FoodState;
+  readonly mode: EntryMode;
+  readonly today: StockMovement["day"];
+  readonly onClose: () => void;
+  /** Said once, on the screen below, after the sheet has closed. */
+  readonly onSaved: (text: string) => void;
+}
+
+/**
+ * One thing that happened to a food at home («I counted», «I bought», «I used», waste), in a sheet: the amount, with what it does to the stock
+ * said in a line under it, and one filled button that says the action. It always writes a movement of the ledger, never a number.
+ */
+export function EntrySheet({ ctx, food, state, mode, today, onClose, onSaved }: Props) {
+  const t = useCatalog(PANTRY_MESSAGES);
+  const format = useFormat();
+  const { locale } = useLocale();
+  const [typed, setTyped] = useState<Quantity | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const save = async (): Promise<void> => {
+    if (typed === null) {
+      setError(t("entry.needQuantity"));
+      return;
+    }
+    const movement = movementForEntry(mode, food, state.available, typed, ctx.newId(), today);
+    if (!movement.ok) {
+      const reason: EntryError = movement.error;
+      setError(t(`entry.${reason}`));
+      return;
+    }
+    if (movement.value === null) {
+      setError(t("entry.nochange"));
+      return;
+    }
+    setSaving(true);
+    const written = await recordMovement(ctx, movement.value);
+    setSaving(false);
+    if (!written.ok) {
+      setError(fill(t("entry.failed"), { reason: written.error }));
+      return;
+    }
+    onSaved(t(`entry.saved.${mode}`));
+    onClose();
+  };
+
+  return (
+    <Sheet
+      title={t(`entry.${mode}`)}
+      subtitle={food.name}
+      closeLabel={t("entry.close")}
+      onClose={onClose}
+      actions={
+        <ActionBar
+          label={t(`entry.${mode}`)}
+          primary={
+            <Button busy={saving} onClick={() => void save()}>
+              {t(`entry.do.${mode}`)}
+            </Button>
+          }
+        />
+      }
+    >
+      <Facts layout="grid" items={[{ label: t("pantry.stock"), value: format.quantity(state.available) }]} />
+      <div className={styles["stack"]}>
+        <QuantityField
+            label={t("entry.amount")}
+            unitLabel={t("entry.unit")}
+            units={unitsFor(food)}
+            unitName={(u) => format.unit(u)}
+            messages={{ negative: t("entry.negative"), notANumber: t("entry.notANumber"), incompatible: t("entry.incompatible") }}
+            decimalSeparator={locale === "it" ? "," : "."}
+            hint={t(`entry.${mode}Hint`)}
+            onChange={(value) => setTyped(value)}
+          />
+        {error !== null && (
+          <p className={styles["error"]} role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    </Sheet>
+  );
+}
