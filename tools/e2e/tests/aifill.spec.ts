@@ -41,7 +41,7 @@ const reviewShown = (page: Page) => expect(sheet(page).getByText(/Risposta di .*
 async function ask(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Compila con AI" }).click();
   await expect(page).toHaveURL("/foods/new#ai-fill");
-  await page.getByRole("button", { name: "Chiedi all'AI" }).click();
+  await page.getByRole("button", { name: "Genera con IA Gemini" }).click();
   await reviewShown(page);
 }
 
@@ -63,7 +63,7 @@ test("fills the empty fields: ask, choose which to take, apply, save, reload —
   await checkScreen(page, "ask");
 
   ai.hold = true;
-  await page.getByRole("button", { name: "Chiedi all'AI" }).click();
+  await page.getByRole("button", { name: "Genera con IA Gemini" }).click();
   await expect(page.getByText(/Chiedo all'AI…/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Annulla" })).toBeVisible();
   await shot(page, "aifill-sending");
@@ -71,8 +71,9 @@ test("fills the empty fields: ask, choose which to take, apply, save, reload —
 
   await reviewShown(page);
   // The key went in a header, the typed words as data, no picture.
-  expect(ai.keys).toEqual([KEY]);
-  expect(ai.bodies).toHaveLength(1);
+  expect(ai.keys).toEqual([KEY, KEY]);
+  // Two pinned models are asked at the same time.
+  expect(ai.bodies).toHaveLength(2);
   expect(ai.bodies[0]).toContain("Yogurt greco");
   expect(ai.bodies[0]).toContain("intero, vasetto da 150 g");
   expect(ai.bodies[0]).not.toContain("inline_data");
@@ -221,7 +222,7 @@ test("values the person confirmed by hand are never offered: they are only menti
   await page.getByRole("button", { name: "Compila con AI" }).click();
   await page.getByRole("switch", { name: "Compila i campi vuoti" }).click();
   await page.getByRole("switch", { name: "Stima il prezzo" }).click();
-  await page.getByRole("button", { name: "Chiedi all'AI" }).click();
+  await page.getByRole("button", { name: "Genera con IA Gemini" }).click();
   await reviewShown(page);
   await expect(sheet(page).getByText("Nessuna proposta")).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
@@ -243,7 +244,7 @@ test("a correction of a value not confirmed is offered as «corregge un valore»
   await page.getByRole("button", { name: "Compila con AI" }).click();
   await page.getByRole("switch", { name: "Compila i campi vuoti" }).click();
   await page.getByRole("switch", { name: "Stima il prezzo" }).click();
-  await page.getByRole("button", { name: "Chiedi all'AI" }).click();
+  await page.getByRole("button", { name: "Genera con IA Gemini" }).click();
   const row = page.getByRole("checkbox", { name: /Energia/ }).locator("xpath=ancestor::label");
   await expect(row).toContainText("corregge un valore");
   await expect(row).toContainText("100 kcal");
@@ -273,12 +274,12 @@ test("a quota error is one readable line with Retry; stopping the wait changes n
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
     calls++;
-    if (calls <= 2) return route.fulfill({ status: 429, headers, body: JSON.stringify({ error: { message: "quota" } }) });
+    if (calls <= 4) return route.fulfill({ status: 429, headers, body: JSON.stringify({ error: { message: "quota" } }) });
     return route.fulfill({ status: 200, headers, body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(YOGURT) }] } }], modelVersion: "gemini-fake-001" }) });
   });
   await startNewFood(page);
   await page.getByRole("button", { name: "Compila con AI" }).click();
-  await page.getByRole("button", { name: "Chiedi all'AI" }).click();
+  await page.getByRole("button", { name: "Genera con IA Gemini" }).click();
   await expect(page.getByText("Non sono riuscito a compilare")).toBeVisible();
   await expect(page.getByText(/Il servizio AI ha finito la quota/)).toBeVisible();
   await shot(page, "aifill-error");
@@ -296,7 +297,7 @@ test("a malformed answer is put aside with a message and nothing is applied", as
   });
   await startNewFood(page);
   await page.getByRole("button", { name: "Compila con AI" }).click();
-  await page.getByRole("button", { name: "Chiedi all'AI" }).click();
+  await page.getByRole("button", { name: "Genera con IA Gemini" }).click();
   await expect(page.getByText("La risposta del servizio AI non è leggibile.")).toBeVisible();
   await page.getByRole("button", { name: "Cambia cosa chiedere" }).click();
   await sheet(page).getByRole("button", { name: "Chiudi", exact: true }).click();
@@ -308,16 +309,16 @@ test("offline it says so and asks nothing; back online it works", async ({ page,
   await addKey(page);
   await startNewFood(page);
   await page.getByRole("button", { name: "Compila con AI" }).click();
-  await expect(page.getByRole("button", { name: "Chiedi all'AI" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Genera con IA Gemini" })).toBeEnabled();
   await context.setOffline(true);
-  await page.getByRole("button", { name: "Chiedi all'AI" }).click();
+  await page.getByRole("button", { name: "Genera con IA Gemini" }).click();
   await expect(page.getByText(/Sei offline/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Chiedi all'AI" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Genera con IA Gemini" })).toBeDisabled();
   await shot(page, "aifill-offline");
   expect(ai.bodies).toHaveLength(0);
   await context.setOffline(false);
-  await expect(page.getByRole("button", { name: "Chiedi all'AI" })).toBeEnabled();
-  await page.getByRole("button", { name: "Chiedi all'AI" }).click();
+  await expect(page.getByRole("button", { name: "Genera con IA Gemini" })).toBeEnabled();
+  await page.getByRole("button", { name: "Genera con IA Gemini" }).click();
   await reviewShown(page);
 });
 
