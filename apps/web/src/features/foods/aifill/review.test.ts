@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyForm, type FoodForm } from "../lib/food-form";
 import type { Asked, FillReviewState } from "./nav";
+import { GREEK_YOGURT } from "../reference/test-support";
 import { applyAccepted, buildFillReview, readFillAnswer, type FillReview } from "./review";
 
 /*
@@ -216,5 +217,70 @@ describe("the proposals for a form", () => {
   it("does not build a review from an unreadable answer", () => {
     const built = buildFillReview(state({}, "niente di leggibile"));
     expect(built.ok).toBe(false);
+  });
+});
+
+describe("a reference record", () => {
+  const referenceState = (form: Partial<FoodForm>): FillReviewState => ({
+    via: "reference",
+    id: null,
+    form: { ...emptyForm(), name: "Yogurt greco 0%", ...form },
+    asked: ALL,
+    at: AT,
+    match: { candidate: GREEK_YOGURT, reason: "stesso alimento", queries: ["yogurt"], model: "gemini-test-001" },
+  });
+  const build = (form: Partial<FoodForm>): FillReview => {
+    const built = buildFillReview(referenceState(form));
+    if (!built.ok) throw new Error(built.error);
+    return built.value;
+  };
+
+  it("proposes the seven values of the record as reference rows, with no confidence and no reason of an AI, all selected", () => {
+    const r = build({});
+    expect(r.rows.map((row) => row.field)).toEqual(["kcal", "protein", "carbs", "fat", "sugars", "saturated", "salt"]);
+    expect(r.rows.every((row) => row.from === "reference" && row.confidence === null && row.reason === null && row.warning === null && row.checked)).toBe(true);
+    expect(r.values.get(r.rows[0]?.id ?? "")?.proposed).toBe(61);
+  });
+
+  it("asks for no price and corrects nothing: only the empty nutrient fields", () => {
+    const r = build({ per100: { ...emptyForm().per100, kcal: "70" } });
+    expect(r.rows.map((row) => row.field)).not.toContain("kcal");
+    expect(r.kept).toContain("kcal");
+    expect(r.priceProposal).toBeNull();
+  });
+
+  it("applied to an empty form, the food becomes «from the reference», not confirmed, and keeps the record and the day", () => {
+    const r = build({});
+    const applied = applyAccepted(r, r.rows.map((row) => row.id), referenceState({}).form);
+    expect(applied.ok && applied.value.changed).toBe(7);
+    expect(applied.ok && applied.value.form).toMatchObject({ source: "reference", confirmed: false, reference: { provider: "usda-fdc", id: "330137", name: "Yogurt, Greek, plain, nonfat", dataType: "Foundation", accessedAt: AT } });
+    expect(applied.ok && applied.value.form.per100).toMatchObject({ kcal: "61", protein: "10.3", salt: "0.09", fibre: "" });
+  });
+
+  it("when the person had typed another value, the food keeps its source and gets the record only as a note", () => {
+    const form = { ...emptyForm(), name: "Yogurt", source: "label" as const, confirmed: true, per100: { ...emptyForm().per100, fibre: "0.5" } };
+    const r = build(form);
+    const applied = applyAccepted(r, r.rows.map((row) => row.id), form);
+    expect(applied.ok && applied.value.form).toMatchObject({ source: "label", confirmed: true, reference: { id: "330137" } });
+    expect(applied.ok && applied.value.form.per100.fibre).toBe("0.5");
+  });
+});
+
+describe("an AI estimate with two answers", () => {
+  it("puts the middle value and warns on rows that do not add up, leaving them unselected", () => {
+    const a = JSON.stringify({ kcal: 100, protein: 5, carbs: 10, fat: 2, sugars: 12 });
+    const b = JSON.stringify({ kcal: 104, protein: 5, carbs: 10, fat: 2, sugars: 12 });
+    const built = buildFillReview({ via: "gemini", id: null, form: { ...emptyForm(), name: "x" }, asked: { fill: true, correct: false, price: false }, at: AT, answers: [{ text: a, model: "m1" }, { text: b, model: "m2" }] });
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    const byField = new Map(built.value.rows.map((row) => [row.field, row]));
+    // kcal: middle of 100 and 104 is 102; Atwater is 4 x 5 + 4 x 10 + 9 x 2 = 78, gap 24 above 20 and above 15 % (11.7): flagged on the energy row.
+    expect(built.value.values.get(byField.get("kcal")?.id ?? "")?.proposed).toBe(102);
+    expect(byField.get("kcal")?.warning).toEqual({ kind: "incoherent", code: "atwater" });
+    // sugars 12 exceed carbohydrate 10 (by more than 0.5).
+    expect(byField.get("sugars")?.warning).toEqual({ kind: "incoherent", code: "sugars-over-carbs" });
+    expect(byField.get("fat")?.warning).toEqual({ kind: "incoherent", code: "atwater" });
+    expect(byField.get("kcal")?.checked).toBe(false);
+    expect(built.value.source).toEqual({ via: "gemini", models: ["m1", "m2"] });
   });
 });

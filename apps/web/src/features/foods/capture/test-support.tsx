@@ -1,3 +1,6 @@
+import { ReferenceClientProvider } from "../reference/ReferenceClientContext";
+import { fakeReference } from "../reference/test-support";
+import type { ReferenceClient } from "../reference/usda";
 import { err, ok, type Result } from "@sinew/domain";
 import type { AiProviderError } from "@sinew/data";
 import { render, screen } from "@testing-library/react";
@@ -150,6 +153,7 @@ export interface OpenCapture {
   readonly off?: FakeOff;
   readonly env?: FakeEnv;
   readonly ai?: FakeAi;
+  readonly reference?: ReferenceClient;
   readonly state?: unknown;
 }
 
@@ -168,7 +172,9 @@ export async function openCapture(path: string, test: TestRuntime, options: Open
           <OffClientProvider client={off}>
             <AiClientProvider client={ai}>
               <CaptureEnvProvider env={env}>
-                <RouterProvider router={router} />
+                <ReferenceClientProvider client={options.reference ?? fakeReference()}>
+                  <RouterProvider router={router} />
+                </ReferenceClientProvider>
               </CaptureEnvProvider>
             </AiClientProvider>
           </OffClientProvider>

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
 import { fakeAi, openCapture } from "../foods/capture/test-support";
+import { fakeReference } from "../foods/reference/test-support";
 
 /*
   Settings › AI keys. The key below is invented; the tests check where it goes (the device secrets) and where it never goes.
@@ -27,8 +28,8 @@ describe("Settings › AI keys", () => {
     expect((summary.closest("details") as HTMLDetailsElement).open).toBe(false);
     await user.click(summary);
     expect(await screen.findByText(/La chiave resta solo su questo dispositivo/)).toBeTruthy();
-    expect(screen.getByText("Nessuna chiave salvata.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ottieni una chiave" }).getAttribute("href")).toBe("https://aistudio.google.com/apikey");
+    expect(screen.getAllByText("Nessuna chiave salvata.")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Ottieni una chiave", exact: true }).getAttribute("href")).toBe("https://aistudio.google.com/apikey");
   });
 
   it("opens by itself when reached from the Photo button (the address ends in #ai-keys)", async () => {
@@ -84,6 +85,26 @@ describe("Settings › AI keys", () => {
     await user.click(screen.getByRole("button", { name: "Elimina" }));
     expect(await screen.findByText("Chiave eliminata da questo dispositivo.")).toBeTruthy();
     expect(await test.runtime.data.store.secrets()).toEqual({});
-    expect(screen.getByText("Nessuna chiave salvata.")).toBeTruthy();
+    expect(screen.getAllByText("Nessuna chiave salvata.")).toHaveLength(2);
+  });
+
+  it("keeps the USDA key in its own device secret, masked, never in the backup, and tests it against the database", async () => {
+    const test = await createTestRuntime();
+    const reference = fakeReference({ kind: "rate-limited", demoKey: false });
+    await openCapture("/settings", test, { ai: fakeAi({ key: false }), reference });
+    const user = userEvent.setup();
+    await user.click(await screen.findByText("Chiavi AI", { selector: "summary" }));
+    expect(screen.getByText(/Senza, Sinew usa la chiave di prova condivisa, che permette 30 richieste all'ora e 50 al giorno/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Ottieni una chiave gratuita" }).getAttribute("href")).toBe("https://fdc.nal.usda.gov/api-key.html");
+    await user.click(screen.getByLabelText("Chiave USDA"));
+    await user.paste("usda-key-not-real-0123456789");
+    await user.click(screen.getByRole("button", { name: "Memorizza la chiave USDA" }));
+    expect(await screen.findByText("Chiave salvata su questo dispositivo.")).toBeTruthy();
+    expect(await test.runtime.data.store.secrets()).toEqual({ "reference.fdc.key": "usda-key-not-real-0123456789" });
+    expect(document.body.textContent).not.toContain("usda-key-not-real-0123456789");
+    expect(await exportBackup(test.runtime.data.ctx)).not.toContain("usda-key-not-real-0123456789");
+    await user.click(screen.getByRole("button", { name: "Prova connessione" }));
+    expect(await screen.findByText("USDA ha raggiunto il limite di richieste: riprova più tardi.")).toBeTruthy();
+    expect(reference.searches).toEqual(["apple"]);
   });
 });
