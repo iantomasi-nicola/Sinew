@@ -44,7 +44,7 @@ export function AppShell() {
 
   /** The tabs scroll sideways on a phone: the open page is brought into view, so it is never the one cut off at the edge. */
   useEffect(() => {
-    tabsRef.current?.querySelector("[aria-current=page]")?.scrollIntoView?.({ inline: "center", block: "nearest" });
+    tabsRef.current?.querySelector("[aria-current=page]")?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
   }, [pathname]);
 
   /** Ctrl/Cmd+K opens the search-and-go screen from anywhere. */

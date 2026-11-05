@@ -104,6 +104,7 @@
     scrollbar-width: none;
     /* The row goes on past the edge: the last tab fades out instead of being cut off, so the person knows to scroll. */
     padding-inline-end: var(--space-6);
+    scroll-padding-inline: var(--space-6);
     mask-image: linear-gradient(to right, black calc(100% - var(--space-6)), transparent);
   }
   .tab {
