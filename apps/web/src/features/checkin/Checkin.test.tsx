@@ -108,7 +108,9 @@ describe("Check-in", () => {
     await openRoute("/checkin", test);
     const row = (await screen.findByText("72,9 kg")).closest("li") as HTMLElement;
     expect(within(row).getByText("intervals.icu")).toBeTruthy();
-    expect(within(row).getByText(/Misurato/)).toBeTruthy();
+    // «Measured» is said once for the whole history, not on every row.
+    expect(within(row).queryByText(/Misurato/)).toBeNull();
+    expect(screen.getAllByText(/Misurato/)).toHaveLength(1);
     // The import owns that reading: no correct or delete on it.
     expect(within(row).queryByRole("button")).toBeNull();
     expect(screen.getByText(/ha la precedenza/)).toBeTruthy();

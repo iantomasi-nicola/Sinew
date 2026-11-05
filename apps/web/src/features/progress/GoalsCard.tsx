@@ -1,0 +1,216 @@
+import { goalToData, putRecord, removeRecord } from "@sinew/data";
+import { goalProgress, isIsoDate, type Goal, type IsoDate } from "@sinew/domain";
+import { Button, Card, Disclosure, Facts, Field, Ring, SegmentedControl, Snackbar } from "@sinew/ui";
+import { useMemo, useState } from "react";
+import type { AppRuntime } from "../../data/types";
+import { useCatalog } from "../../i18n/catalog";
+import type { WeighInRow } from "../checkin/records";
+import { fill, formatNumber, formatShortDay, parseDecimal } from "../checkin/format";
+import { BODY_GOAL_KINDS, goalValues, isBodyGoal, newGoal, type BodyGoalKind, type NewGoalError } from "./indicators";
+import { PROGRESS_MESSAGES } from "./messages";
+import styles from "./Progress.module.css";
+
+const GOALS = "goals";
+
+type Notice = { readonly text: "saved" | "deleted" | "failed"; readonly undo?: Goal };
+
+/** Goals of the body (weight, body fat): where the person started, where they are, where they want to be. */
+export function GoalsCard({
+  runtime,
+  goals,
+  rows,
+  today,
+  locale,
+}: {
+  readonly runtime: AppRuntime;
+  readonly goals: readonly Goal[];
+  readonly rows: readonly WeighInRow[];
+  readonly today: IsoDate;
+  readonly locale: string;
+}) {
+  const t = useCatalog(PROGRESS_MESSAGES);
+  const [kind, setKind] = useState<BodyGoalKind>("weight");
+  const [target, setTarget] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [error, setError] = useState<NewGoalError | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [busy, setBusy] = useState(false);
+  const own = useMemo(() => goals.filter(isBodyGoal).sort((a, b) => (a.startDay < b.startDay ? 1 : a.startDay > b.startDay ? -1 : a.id < b.id ? -1 : 1)), [goals]);
+
+  async function save(): Promise<void> {
+    const made = newGoal({
+      id: runtime.data.ctx.newId(),
+      kind,
+      target: parseDecimal(target),
+      deadline: isIsoDate(deadline) ? deadline : null,
+      rows,
+      today,
+    });
+    if (!made.ok) {
+      setError(made.error);
+      return;
+    }
+    setBusy(true);
+    const done = await putRecord(runtime.data.ctx, { collection: GOALS, id: made.value.id }, goalToData(made.value));
+    setBusy(false);
+    if (!done.ok) {
+      setNotice({ text: "failed" });
+      return;
+    }
+    setError(null);
+    setTarget("");
+    setDeadline("");
+    setNotice({ text: "saved" });
+  }
+
+  async function remove(goal: Goal): Promise<void> {
+    setBusy(true);
+    const done = await removeRecord(runtime.data.ctx, { collection: GOALS, id: goal.id });
+    setBusy(false);
+    setNotice(done.ok ? { text: "deleted", undo: goal } : { text: "failed" });
+  }
+
+  async function undo(goal: Goal): Promise<void> {
+    setBusy(true);
+    const done = await putRecord(runtime.data.ctx, { collection: GOALS, id: goal.id }, goalToData(goal));
+    setBusy(false);
+    setNotice(done.ok ? null : { text: "failed" });
+  }
+
+  return (
+    <Card>
+      <h2 className={styles["heading"]}>{t("progress.goals")}</h2>
+      {own.length === 0 && <p className={styles["small"]}>{t("progress.goalsEmpty")}</p>}
+      {own.map((goal) => (
+        <GoalRow key={goal.id} goal={goal} rows={rows} today={today} locale={locale} busy={busy} onDelete={() => void remove(goal)} />
+      ))}
+      <Disclosure title={t("progress.goalNew")}>
+        <form
+          className={styles["form"]}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <SegmentedControl
+            label={t("progress.goalKind")}
+            value={kind}
+            options={BODY_GOAL_KINDS.map((k) => ({ value: k, label: t(`progress.goalKind.${k}`) }))}
+            onChange={(value) => {
+              setKind(value);
+              setError(null);
+            }}
+          />
+          <div className={styles["pair"]}>
+            <Field
+              label={t(`progress.goalTarget.${kind}`)}
+              name="goalTarget"
+              inputMode="decimal"
+              autoComplete="off"
+              value={target}
+              onChange={(event) => {
+                setTarget(event.target.value);
+                setError(null);
+              }}
+              {...(error !== null && error !== "bad-deadline" ? { error: t(`progress.goalErr.${error}`) } : {})}
+            />
+            <Field
+              label={t("progress.goalDeadline")}
+              name="goalDeadline"
+              type="date"
+              min={today}
+              value={deadline}
+              onChange={(event) => {
+                setDeadline(event.target.value);
+                setError(null);
+              }}
+              {...(error === "bad-deadline" ? { error: t("progress.goalErr.bad-deadline") } : {})}
+            />
+          </div>
+          <div>
+            <Button busy={busy} onClick={() => void save()}>
+              {t("progress.goalSave")}
+            </Button>
+          </div>
+        </form>
+      </Disclosure>
+      {notice !== null && (
+        <Snackbar
+          error={notice.text === "failed"}
+          {...(notice.undo !== undefined
+            ? {
+                action: (
+                  <Button variant="text" busy={busy} onClick={() => void undo(notice.undo as Goal)}>
+                    {t("progress.goalUndo")}
+                  </Button>
+                ),
+              }
+            : {})}
+        >
+          {notice.text === "failed" ? t("progress.goalFailed") : notice.text === "saved" ? t("progress.goalSaved") : t("progress.goalDeleted")}
+        </Snackbar>
+      )}
+    </Card>
+  );
+}
+
+function GoalRow({
+  goal,
+  rows,
+  today,
+  locale,
+  busy,
+  onDelete,
+}: {
+  readonly goal: Goal & { readonly kind: BodyGoalKind };
+  readonly rows: readonly WeighInRow[];
+  readonly today: IsoDate;
+  readonly locale: string;
+  readonly busy: boolean;
+  readonly onDelete: () => void;
+}) {
+  const t = useCatalog(PROGRESS_MESSAGES);
+  const progress = useMemo(() => goalProgress(goal, goalValues(goal.kind, rows, goal.startDay, today), today), [goal, rows, today]);
+  const value = (v: number): string => fill(t(`progress.goalValue.${goal.kind}`), { value: formatNumber(v, locale, 1) });
+  const percent = formatNumber(Math.max(0, Math.round(progress.fraction * 100)), locale, 0);
+  return (
+    <div className={styles["goal"]}>
+      <Ring
+        value={progress.fraction * 100}
+        goal={100}
+        size="6rem"
+        label={fill(t("progress.goalRing"), { kind: t(`progress.goalKind.${goal.kind}`), percent, target: value(goal.target) })}
+        valueText={`${percent} %`}
+        loadingLabel={t("progress.chart.loading")}
+        headers={{ metric: t("progress.goalHeader.metric"), value: t("progress.goalHeader.value") }}
+        rows={[
+          { label: t("progress.goalTargetFact"), value: value(goal.target) },
+          { label: t("progress.goalNow"), value: progress.current === null ? t("progress.goalNoCurrent") : value(progress.current) },
+        ]}
+      />
+      <div className={styles["goalBody"]}>
+        <Facts
+          items={[
+            { label: t("progress.goalFrom"), value: `${value(goal.startValue)} · ${formatShortDay(goal.startDay, locale)}` },
+            { label: t("progress.goalNow"), value: progress.current === null ? t("progress.goalNoCurrent") : value(progress.current) },
+            { label: t("progress.goalTargetFact"), value: value(goal.target) },
+            ...(goal.deadline === undefined
+              ? []
+              : [
+                  {
+                    label: t("progress.goalDeadlineFact"),
+                    value: fill(t(progress.daysLeft === 0 ? "progress.goalExpired" : "progress.goalDaysLeft"), { day: formatShortDay(goal.deadline, locale), days: progress.daysLeft ?? 0 }),
+                  },
+                ]),
+          ]}
+        />
+        {progress.achievedOn !== null && <p className={styles["small"]}>{fill(t("progress.goalAchieved"), { day: formatShortDay(progress.achievedOn, locale) })}</p>}
+        <div>
+          <Button variant="text" busy={busy} onClick={onDelete}>
+            {t("progress.goalDelete")}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
