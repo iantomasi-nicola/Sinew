@@ -3,6 +3,8 @@ import { AddSheet } from "./AddSheet";
 import type { Controls } from "./controls";
 import { FillSheet } from "./FillSheet";
 import { DaySheet } from "./DaySheet";
+import { EatSheet } from "./EatSheet";
+import { OtherSheet } from "./OtherSheet";
 import { ItemSheet } from "./ItemSheet";
 import styles from "./MealPlan.module.css";
 import { TargetsSheet } from "./TargetsSheet";
@@ -17,6 +19,8 @@ export function Sheet({ controls, targetsRead }: { readonly controls: Controls; 
       {place.sheet === "add" && <AddSheet controls={controls} />}
       {place.sheet === "item" && <ItemSheet controls={controls} />}
       {place.sheet === "day" && <DaySheet controls={controls} />}
+      {place.sheet === "other" && <OtherSheet controls={controls} />}
+      {place.sheet === "eat" && <EatSheet controls={controls} />}
       {place.sheet === "fill" && <FillSheet controls={controls} />}
       {place.sheet === "targets" && <TargetsSheet controls={controls} read={targetsRead} />}
     </Card>

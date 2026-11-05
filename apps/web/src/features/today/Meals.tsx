@@ -18,6 +18,7 @@ import styles from "./Today.module.css";
 /** Today is always the day view of the plan. */
 const PLAN_HREF = "/meals?view=day";
 const LIMITS_HREF = "/meals?view=day&sheet=targets";
+const OTHER_HREF = "/meals?view=day&sheet=other";
 
 type Undo = { readonly entries: readonly MealLogEntry[]; readonly meal: string };
 type Notice = { readonly text: string; readonly error?: boolean; readonly undo?: Undo };
@@ -80,8 +81,20 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
 
   return (
     <>
-      <Section title={t("td.meals")} action={<Link className={buttonClassName("text")} to={PLAN_HREF}>{t("td.openPlan")}</Link>}>
-        {day.items === 0 ? (
+      <Section
+        title={t("td.meals")}
+        action={
+          <>
+            <Link className={buttonClassName("tonal")} to={OTHER_HREF}>
+              {format.t("other.open")}
+            </Link>
+            <Link className={buttonClassName("text")} to={PLAN_HREF}>
+              {t("td.openPlan")}
+            </Link>
+          </>
+        }
+      >
+        {day.items === 0 && eaten === null ? (
           <EmptyState title={t("td.noPlan")} action={<Link className={buttonClassName("tonal")} to={PLAN_HREF}>{t("td.planMeals")}</Link>}>
             {t("td.noPlanBody")}
           </EmptyState>
@@ -92,12 +105,15 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
               label={format.t("mp.eaten")}
               value={eaten === null || eaten.kcal === null ? null : format.figure(eaten.kcal)}
               unit="kcal"
-              note={fill(t(eaten === null ? "td.notLoggedOf" : "td.eatenOf"), { value: format.figure(day.planned.kcal) })}
+              {...(day.items === 0 ? {} : { note: fill(t(eaten === null ? "td.notLoggedOf" : "td.eatenOf"), { value: format.figure(day.planned.kcal) }) })}
             />
             <Facts
               items={TARGET_KEYS.filter((key) => key !== "kcal").map((key) => ({
                 label: format.t(`n.${key}`),
-                value: fill(t("td.macroOf"), { eaten: eaten === null ? "–" : format.figure(eaten[key]), planned: format.figure(day.planned[key]), unit: unit(key) }),
+                value:
+                  day.items === 0
+                    ? fill(t("td.macroEaten"), { eaten: eaten === null ? "–" : format.figure(eaten[key]), unit: unit(key) })
+                    : fill(t("td.macroOf"), { eaten: eaten === null ? "–" : format.figure(eaten[key]), planned: format.figure(day.planned[key]), unit: unit(key) }),
               }))}
             />
             {limitsSet ? (

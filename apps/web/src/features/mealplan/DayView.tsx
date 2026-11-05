@@ -1,4 +1,4 @@
-import { Card, Chip, EmptyState, List, ListItem, Section, Split } from "@sinew/ui";
+import { Button, buttonClassName, Card, Chip, EmptyState, List, ListItem, Section, Split } from "@sinew/ui";
 import { Link } from "react-router";
 import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
@@ -6,7 +6,7 @@ import type { Controls } from "./controls";
 import { Deltas } from "./Deltas";
 import { MealClip } from "./MealClip";
 import { LimitsInvite } from "./LimitsInvite";
-import { buildDay, type Line } from "./mealplan";
+import { buildDay, type Line, type OffPlanLine } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { QuietLink } from "./QuietLink";
 import { TARGET_KEYS } from "./targets";
@@ -99,6 +99,15 @@ export function DayView({ controls }: { readonly controls: Controls }) {
           </div>
         );
       })}
+      <Section title={t("other.section")} action={<Link className={buttonClassName("tonal")} to={controls.href({ sheet: "other", slot: null, item: null, pick: null })}>{t("other.open")}</Link>}>
+        {model.offPlan.length > 0 && (
+          <List label={t("other.section")}>
+            {model.offPlan.map((line) => (
+              <OffPlanRow key={line.entry.id} line={line} controls={controls} />
+            ))}
+          </List>
+        )}
+      </Section>
     </Split>
   );
 }
@@ -121,7 +130,7 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
       }
       description={
         <>
-          {format.quantity(line.ref)}
+          {line.eatenAs === null ? format.quantity(line.ref) : fill(t("eatas.instead"), { eaten: format.quantity(line.eatenAs), planned: format.quantity(line.ref) })}
           {macros.length > 0 && ` · ${macros.join(" · ")}`}
           {line.cost !== null && ` · ${format.cost(line.cost)}`}
           {line.item.locked === true && ` · ${t("mp.locked")}`}
@@ -129,9 +138,42 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
       }
       value={line.kcal === null ? "?" : `${format.fmt.number(Math.round(line.kcal))} kcal`}
       action={
-        <Chip selected={line.eaten} onToggle={() => void controls.toggleEaten(line)}>
-          {line.eaten ? t("eat.marked") : t("eat.mark")}
-        </Chip>
+        <>
+          <Chip selected={line.eaten} onToggle={() => void controls.toggleEaten(line)}>
+            {line.eaten ? t("eat.marked") : t("eat.mark")}
+          </Chip>
+          {!line.eaten && line.problem === null && <QuietLink icon="more" label={fill(t("eatas.openAria"), { name: line.name === "" ? t("mp.unknownFood") : line.name })} to={controls.href({ sheet: "eat", item: line.item.id })} />}
+        </>
+      }
+    />
+  );
+}
+
+/** Something eaten outside the plan: what it was, how much, where its numbers come from (for free energy), and a way to take it back. */
+function OffPlanRow({ line, controls }: { readonly line: OffPlanLine; readonly controls: Controls }) {
+  const { format } = controls;
+  const { t } = format;
+  const { entry } = line;
+  const free = entry.free;
+  const name = free !== undefined ? (line.name === "" ? t("other.freeKcal") : line.name) : line.name === "" ? t("mp.unknownFood") : line.name;
+  const macros =
+    free === undefined
+      ? []
+      : [
+          free.protein === null ? null : `${t("n.short.protein")} ${format.fmt.number(Math.round(free.protein))} g`,
+          free.carbs === null ? null : `${t("n.short.carbs")} ${format.fmt.number(Math.round(free.carbs))} g`,
+          free.fat === null ? null : `${t("n.short.fat")} ${format.fmt.number(Math.round(free.fat))} g`,
+        ].filter((x) => x !== null);
+  const detail = free === undefined ? format.quantity(entry.ref) : [t(free.source === "estimated" ? "other.sourceEstimated" : "other.sourceDeclared"), ...macros].join(" · ");
+  return (
+    <ListItem
+      title={name}
+      description={`${format.slot(entry.slot)} · ${detail}`}
+      value={line.kcal === null ? "?" : `${format.fmt.number(Math.round(line.kcal))} kcal`}
+      action={
+        <Button variant="text" aria-label={fill(t("other.takeBackAria"), { name })} onClick={() => void controls.takeBack(entry)}>
+          {t("other.takeBack")}
+        </Button>
       }
     />
   );
