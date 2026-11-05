@@ -75,6 +75,8 @@ const NONE: Figures = { kcal: null, protein: null, carbs: null, fat: null };
 /** `null` when nothing is planned (not zero), and a lower bound when the data is incomplete. */
 function figureOf(total: NutrientTotal, items: number): Figure | null {
   if (items === 0) return null;
+  // Nothing that was counted has this datum: the sum of nothing known is not «0, at least», it is unknown.
+  if (total.coverage === 0) return null;
   return { amount: total.total, partial: total.coverage < 1 };
 }
 
