@@ -47,6 +47,10 @@
     gap: var(--space-3);
     padding: var(--space-4) var(--space-4) var(--space-3);
   }
+  /* The close button keeps its 44 px whatever the length of the subtitle beside it. */
+  .head > button {
+    flex: none;
+  }
   .heading {
     display: grid;
     gap: var(--space-1);

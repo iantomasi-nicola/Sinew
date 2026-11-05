@@ -12,8 +12,8 @@ import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from 
 
 async function setLimits(page: import("@playwright/test").Page): Promise<void> {
   await page.goto("/meals?view=day&sheet=targets");
-  await page.getByRole("textbox", { name: "Energia (kcal) · Massimo" }).fill("400");
-  await page.getByRole("textbox", { name: "Proteine (g) · Minimo" }).fill("30");
+  await page.getByRole("region", { name: "Energia (kcal)" }).getByRole("textbox", { name: "Massimo" }).fill("400");
+  await page.getByRole("region", { name: "Proteine (g)" }).getByRole("textbox", { name: "Minimo" }).fill("30");
   await page.getByRole("button", { name: "Salva i limiti" }).click();
   await expect(page.getByText("Limiti salvati.")).toBeVisible();
 }
@@ -43,7 +43,7 @@ test("the day shows quantities, kcal and macros and the gap from the limits as n
   await page.getByRole("searchbox", { name: "Cerca un alimento o una ricetta" }).fill("latte");
   await page.getByRole("button", { name: "Latte di prova" }).click();
   await shot(page, "mealplan-add");
-  await page.getByRole("button", { name: "Aggiungi", exact: true }).click();
+  await page.getByRole("button", { name: "Aggiungi a Cena" }).click();
   const dinner = page.locator("section", { has: page.getByRole("heading", { name: "Cena" }) });
   await expect(dinner).toContainText("Latte di prova");
   // The milk was planned at 250 ml before, so 250 ml is suggested (not 100). 480 + 250 = 730 kcal now: over by 330.
@@ -91,10 +91,10 @@ test("the week has seven days, each with its numbers; a day is copied, moved and
 
   // Copy today onto another day of the week with the day sheet (no dragging).
   await today.getByRole("link", { name: /Copia, sposta, scambia/ }).click();
-  const chips = page.getByRole("group", { name: "Verso quale giorno?" }).getByRole("button");
-  await chips.first().click();
+  // The strip shows the week; today is marked «qui» and cannot be chosen, any other day can.
+  await page.getByRole("radiogroup", { name: "Verso quale giorno?" }).locator("input:not([disabled])").first().check({ force: true });
   await shot(page, "mealplan-day-sheet");
-  await page.getByRole("button", { name: "Applica" }).click();
+  await page.getByRole("button", { name: /^Copia su / }).click();
   await expect(page.getByText(/^Copiato: /)).toBeVisible();
   // The copy has the same 480 kcal and the same gaps.
   await expect(page.getByText("+80 kcal")).toHaveCount(2);
@@ -112,10 +112,10 @@ test("the week has seven days, each with its numbers; a day is copied, moved and
   // Swap two meals of the same day (breakfast and lunch of today), then the whole day with another.
   await today.getByRole("link", { name: /Copia, sposta, scambia/ }).click();
   await page.getByRole("radio", { name: "Scambia pasti" }).check({ force: true });
-  await page.getByRole("group", { name: "Questo pasto" }).getByRole("button", { name: "Colazione" }).click();
-  await page.getByRole("group", { name: "Con quale pasto?" }).getByRole("button", { name: "Pranzo" }).click();
+  await page.getByRole("radiogroup", { name: "Questo pasto" }).getByRole("radio", { name: "Colazione" }).check({ force: true });
+  await page.getByRole("radiogroup", { name: "Con quale pasto?" }).getByRole("radio", { name: "Pranzo" }).check({ force: true });
   await shot(page, "mealplan-swap-meals");
-  await page.getByRole("button", { name: "Applica" }).click();
+  await page.getByRole("button", { name: "Scambia i pasti" }).click();
   await expect(page.getByText("Scambiati: Colazione ↔ Pranzo.")).toBeVisible();
   await expect(today.locator("section", { has: page.getByRole("heading", { name: "Colazione" }) })).toContainText("Pasta al sugo di prova");
   await page.getByRole("button", { name: /^Annulla: scambia Colazione/ }).first().click();
@@ -124,10 +124,12 @@ test("the week has seven days, each with its numbers; a day is copied, moved and
   // One meal of today with one meal of another day (lunch of today with the snack of a neighbouring day): any label on either side.
   await today.getByRole("link", { name: /Copia, sposta, scambia/ }).click();
   await page.getByRole("radio", { name: "Scambia pasti" }).check({ force: true });
-  await page.getByRole("group", { name: "Questo pasto" }).getByRole("button", { name: "Pranzo" }).click();
-  await page.getByRole("group", { name: "Con quale giorno?" }).getByRole("button").nth(1).click();
-  await page.getByRole("group", { name: "Con quale pasto?" }).getByRole("button", { name: "Spuntino" }).click();
-  await page.getByRole("button", { name: "Applica" }).click();
+  await page.getByRole("radiogroup", { name: "Questo pasto" }).getByRole("radio", { name: "Pranzo" }).check({ force: true });
+  // Any other day of the week: the strip lists today too (a meal can be swapped within the day), so the radio of today is left out.
+  const todayLabel = (await today.getAttribute("aria-label"))!;
+  await page.getByRole("radiogroup", { name: "Con quale giorno?" }).locator(`input:not([aria-label="${todayLabel}"])`).first().check({ force: true });
+  await page.getByRole("radiogroup", { name: "Con quale pasto?" }).getByRole("radio", { name: "Spuntino" }).check({ force: true });
+  await page.getByRole("button", { name: "Scambia i pasti" }).click();
   await expect(page.getByText(/^Scambiati: Pranzo .* ↔ Spuntino /)).toBeVisible();
   await expect(today.locator("section", { has: page.getByRole("heading", { name: "Pranzo" }) })).not.toContainText("Pasta al sugo di prova");
   await page.getByRole("button", { name: /^Annulla: scambia Pranzo/ }).first().click();
@@ -257,7 +259,7 @@ test("the library beside the week: a recipe dragged onto a meal brings its ingre
   await page.getByRole("button", { name: "½ confezione" }).click();
   await expect(page.getByRole("button", { name: "½ confezione" })).toHaveAttribute("aria-pressed", "true");
   await shot(page, "mealplan-add-pack");
-  await page.getByRole("button", { name: "Aggiungi", exact: true }).click();
+  await page.getByRole("button", { name: /^Aggiungi a / }).click();
   await expect(page.getByText("Aggiunto: Latte di prova.")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("complementary", { name: "Libreria" })).toBeVisible();
@@ -267,7 +269,7 @@ test("an entry is locked from its sheet, and «fill the gaps» says honestly whe
   await importBackup(page, kitchenBackup());
   await page.goto("/meals?view=day");
   await page.getByRole("link", { name: /^Uova di prova/ }).click();
-  await page.getByRole("button", { name: "Bloccata" }).click();
+  await page.getByRole("switch", { name: "Bloccata" }).click();
   await expect(page.getByText("Bloccata: Uova di prova.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Togli dal piano" })).toBeDisabled();
   expect(await axeViolations(page)).toEqual([]);
@@ -278,4 +280,31 @@ test("an entry is locked from its sheet, and «fill the gaps» says honestly whe
   await shot(page, "mealplan-fill");
   expect(await axeViolations(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
+});
+
+test("every sheet of the plan is a real window: named, with one filled button, no sideways scroll, no accessibility violation, targets of 44 px", async ({ page }) => {
+  await importBackup(page, kitchenBackup());
+  await page.goto("/meals?view=week");
+  await expect(page.locator("article[data-today]")).toBeVisible();
+  const sheets: readonly (readonly [string, string, RegExp])[] = [
+    ["add", "/meals?view=day&sheet=add&slot=dinner", /^Aggiungi a Cena$/],
+    ["day", "/meals?view=day&sheet=day", /^Applica$/],
+    ["other", "/meals?view=day&sheet=other", /^Registra in /],
+    ["fill", "/meals?view=week&sheet=fill", /^Aggiungi \d+$/],
+    ["targets", "/meals?view=day&sheet=targets", /^Salva i limiti$/],
+  ];
+  for (const [name, path, primary] of sheets) {
+    await page.goto(path);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog, name).toBeVisible();
+    await expect(dialog.getByRole("button", { name: primary }), name).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Chiudi" }), name).toBeVisible();
+    expect(await noSidewaysScroll(page), name).toBe(true);
+    expect(await axeViolations(page), name).toEqual([]);
+    expect((await smallTargets(page)).filter((m) => !m.startsWith("a «")), name).toEqual([]);
+    await shot(page, `mealplan-sheet-${name}`);
+    // The sheet is a place, not a state: closing it with the X goes back to the plan.
+    await dialog.getByRole("button", { name: "Chiudi" }).click();
+    await expect(dialog, name).toBeHidden();
+  }
 });
