@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { FAKE_BARCODE_JPEG, FAKE_CAMERA_ARGS, FAKE_CODE, FAKE_FRONT_JPEG } from "./support/fake-camera";
 import { addKey, installFakeAi, installFakeOff, KEY } from "./support/fake-capture";
-import { expectLevel } from "./support/page-checks";
 
 /*
   Scan and photo in a real browser at 390, 820 and 1440 px. The camera is Chromium's fake device playing a picture of an
