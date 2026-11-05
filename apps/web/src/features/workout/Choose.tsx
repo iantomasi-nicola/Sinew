@@ -173,6 +173,7 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
           {startError}
         </p>
       )}
+      {sourceText.trim() === "" && startError === null && <p className={styles["hint"]}>{t("pick.needChoice")}</p>}
       <ActionBar
         sticky
         label={t("pick.title")}

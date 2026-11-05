@@ -59,7 +59,10 @@ function EnergyView({ runtime, today, data }: { readonly runtime: AppRuntime; re
         <RestingCard rmr={rmr} profileInvalid={data.profile.status === "invalid"} locale={locale} />
         <ObservedCard observed={observed} locale={locale} />
         <TargetCard runtime={runtime} target={target} saved={data.targets} locale={locale} />
-        <Callout title={t("energy.factorial")}>{t("energy.factorialBody")}</Callout>
+        <Card>
+          <h2 className={styles["heading"]}>{t("energy.factorial")}</h2>
+          <p className={styles["small"]}>{t("energy.factorialBody")}</p>
+        </Card>
       </div>
       <Disclosure title={t("energy.how")}>
         <p className={styles["small"]}>{t("energy.howLead")}</p>
