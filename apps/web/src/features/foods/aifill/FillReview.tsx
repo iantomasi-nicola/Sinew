@@ -17,6 +17,11 @@ export interface FillItem {
   readonly confidence: string | null;
   /** The model's one-line reason, when it gave one. */
   readonly reason: string | null;
+  /** How the value is known: a reference record (derived) or an AI estimate; `provenanceLabel` says it in words. */
+  readonly provenance: "derived" | "estimated";
+  readonly provenanceLabel: string;
+  /** Why it does not start selected («numbers do not add up», «the two models disagree»); `null` when nothing is wrong. */
+  readonly warning: string | null;
 }
 
 export interface FillReviewLabels {
@@ -28,8 +33,6 @@ export interface FillReviewLabels {
   readonly discard: string;
   /** Said of a field with no value today. */
   readonly empty: string;
-  /** «estimated by the AI». */
-  readonly provenance: string;
   readonly emptyTitle: string;
   readonly emptyBody: string;
 }
@@ -46,12 +49,13 @@ export interface FillReviewProps {
 
 /**
  * The choice step for AI proposals, one compact row each: a native checkbox (keyboard and screen reader for free), what it
- * is, today's value beside the proposed one. Everything starts selected, so agreeing takes one tap; «Accept all» and «Reject
+ * is, today's value beside the proposed one. Everything starts selected except what has a warning, so agreeing takes one tap; «Accept all» and «Reject
  * all» sit on top with the count; Apply needs at least one selected and gives back exactly the selected ones.
  */
 export function FillReview({ items, summary = null, labels, onConfirm, onCancel }: FillReviewProps) {
   const titleId = useId();
-  const [rejected, setRejected] = useState<ReadonlySet<string>>(new Set());
+  // A proposal with a warning is read before it is taken: it starts unselected.
+  const [rejected, setRejected] = useState<ReadonlySet<string>>(() => new Set(items.filter((item) => item.warning !== null).map((item) => item.id)));
   const selected = items.filter((item) => !rejected.has(item.id));
   const toggle = (id: string): void =>
     setRejected((previous) => {
@@ -111,9 +115,14 @@ export function FillReview({ items, summary = null, labels, onConfirm, onCancel 
                     <span className={styles["proposed"]}>{item.proposed}</span>
                   </span>
                   <span className={styles["meta"]}>
-                    <ProvenanceBadge provenance="estimated" label={labels.provenance} />
+                    <ProvenanceBadge provenance={item.provenance} label={item.provenanceLabel} />
                     {item.confidence !== null && <span>{item.confidence}</span>}
                   </span>
+                  {item.warning !== null && (
+                    <span className={styles["warning"]} role="note">
+                      {item.warning}
+                    </span>
+                  )}
                   {item.reason !== null && <span className={styles["reason"]}>{item.reason}</span>}
                 </span>
               </label>

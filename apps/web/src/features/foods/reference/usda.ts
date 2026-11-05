@@ -166,7 +166,8 @@ export function createFdcClient(deps: FdcDeps): ReferenceClient {
     async search(query, outer) {
       const { key, demo } = await keyOf(deps);
       const fail = (kind: ReferenceErrorKind): Result<never, ReferenceError> => err({ kind, demoKey: demo });
-      if (outer?.aborted === true) return fail("aborted");
+      const stopped = (): boolean => outer?.aborted === true;
+      if (stopped()) return fail("aborted");
       const controller = new AbortController();
       let timedOut = false;
       const timer = setTimeout(() => {
@@ -191,7 +192,7 @@ export function createFdcClient(deps: FdcDeps): ReferenceClient {
         }
         return ok(candidatesFromSearch(body));
       } catch {
-        if (outer?.aborted === true) return fail("aborted");
+        if (stopped()) return fail("aborted");
         return fail(timedOut ? "timeout" : "network");
       } finally {
         clearTimeout(timer);

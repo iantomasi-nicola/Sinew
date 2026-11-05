@@ -1,4 +1,4 @@
-import { AISLES, NUTRIENT_KEYS, createQuantity, normalizeBarcode, type FoodInput, type NutrientKey, type PhotoAcceptOutcome, type Quantity } from "@sinew/domain";
+import { AISLES, NUTRIENT_KEYS, createQuantity, isIsoDate, normalizeBarcode, type FoodInput, type NutrientKey, type PhotoAcceptOutcome, type Quantity } from "@sinew/domain";
 import { defaultPricePer, type FoodForm, type SizeValue } from "../lib/food-form";
 import { parseDecimal } from "../lib/numbers";
 
@@ -38,6 +38,7 @@ export function draftFromForm(form: FoodForm, id: string | null): FoodInput {
     description: form.description === "" ? null : form.description,
     aisle: form.aisle === "" ? null : form.aisle,
     aisleBy: form.aisle === "" ? null : form.aisleBy,
+    reference: form.reference !== null && isIsoDate(form.reference.accessedAt) ? { ...form.reference, accessedAt: form.reference.accessedAt } : null,
   };
 }
 

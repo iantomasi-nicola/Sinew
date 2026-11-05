@@ -36,7 +36,7 @@ export type FoodReferenceInput = FoodReference;
 const MAX_REFERENCE_NAME = 200;
 
 /** The page of the record in the database. */
-export function referenceUrl(reference: FoodReference): string {
+export function referenceUrl(reference: Pick<FoodReference, "id">): string {
   return `https://fdc.nal.usda.gov/fdc-app.html#/food-details/${reference.id}/nutrients`;
 }
 

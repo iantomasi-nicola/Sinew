@@ -1,5 +1,5 @@
-import { type AiAnswerError, type AiFailure } from "@sinew/data";
-import { foodAiContext, ok, type KnownFoodField, type Result } from "@sinew/domain";
+import { type AiFailure } from "@sinew/data";
+import { foodAiContext, NUTRIENT_KEYS, type KnownFoodField } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, Card, EmptyState, ErrorState, Facts, List, ListItem, Section, Snackbar, Switch } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -7,7 +7,6 @@ import { Sheet } from "../../../components/Sheet";
 import type { AppRuntime } from "../../../data/types";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
-import { askAi } from "../../ai/ask";
 import { useAiClient } from "../../ai/AiClientContext";
 import { AI_KEYS_PATH } from "../../ai/AiKeys";
 import { aiErrorKey, AI_MESSAGES } from "../../ai/messages";
@@ -18,12 +17,17 @@ import type { Applied } from "../capture/nav";
 import type { FoodForm } from "../lib/food-form";
 import { localIsoDate } from "../lib/numbers";
 import { FOODS_MESSAGES } from "../messages";
+import { groundFood } from "../reference/ground";
+import { REFERENCE_MESSAGES } from "../reference/messages";
+import { useReferenceClient } from "../reference/ReferenceClientContext";
+import { ReferenceSource } from "../reference/ReferenceSource";
+import { referenceErrorKey } from "../reference/usda";
+import { runEstimate } from "./estimate";
 import { FillReview, type FillItem, type FillReviewLabels } from "./FillReview";
 import { fieldName, valueText, type Words } from "./format";
 import { FILL_MESSAGES } from "./messages";
 import type { Asked, FillReviewState } from "./nav";
-import { fillRequest } from "./prompt";
-import { applyAccepted, buildFillReview, readFillAnswer, type FillReview as FillReviewModel, type FillRow } from "./review";
+import { applyAccepted, buildFillReview, type FillReview as FillReviewModel, type FillRow, type RowWarning } from "./review";
 
 export interface FillSheetProps {
   readonly runtime: AppRuntime;
@@ -55,9 +59,17 @@ interface Answered {
   readonly state: FillReviewState;
   /** How long the call took, in milliseconds, as the person lived it (all the models that were tried). */
   readonly ms: number;
+  /** Whether the shared trial key of the reference database was used. */
+  readonly demoKey: boolean;
 }
 
-type Phase = { readonly kind: "setup" } | { readonly kind: "sending" } | { readonly kind: "failed"; readonly text: string } | { readonly kind: "review"; readonly answered: Answered };
+type Via = "gemini" | "reference";
+type Phase =
+  | { readonly kind: "setup" }
+  | { readonly kind: "sending"; readonly via: Via }
+  | { readonly kind: "failed"; readonly text: string; readonly via: Via }
+  | { readonly kind: "nomatch"; readonly why: "no-candidates" | "none-suitable"; readonly reason: string | null }
+  | { readonly kind: "review"; readonly answered: Answered };
 type Key = "checking" | "yes" | "no";
 
 /** The fields a person sees as «values» (brand and barcode go out as context but are not checked). */
@@ -70,14 +82,17 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
   const { locale } = useLocale();
   const env = useCaptureEnv();
   const client = useAiClient(runtime);
+  const reference = useReferenceClient(runtime);
+  const tr = useCatalog(REFERENCE_MESSAGES);
   const context = useMemo(() => foodAiContext(draftFromForm(form, id)), [form, id]);
-  const available = useMemo(() => ({ fill: context.missing.length > 0, correct: context.known.some(isValue) }), [context]);
+  const available = useMemo(() => ({ fill: context.missing.length > 0, correct: context.known.some(isValue), reference: context.missing.some((field) => (NUTRIENT_KEYS as readonly string[]).includes(field)) }), [context]);
   const [asked, setAsked] = useState<Asked>({ fill: available.fill, correct: available.correct, price: form.priceAmount.trim() === "" });
   const [phase, setPhase] = useState<Phase>({ kind: "setup" });
   const [key, setKey] = useState<Key>("checking");
   const [online, setOnline] = useState(() => env.isOnline());
   const [seconds, setSeconds] = useState(0);
   const [cancelled, setCancelled] = useState(false);
+  const [demo, setDemo] = useState(false);
   const stopper = useRef<AbortController | null>(null);
   const words: Words = useMemo(() => ({ food: tf, fill: t }), [tf, t]);
 
@@ -91,6 +106,16 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
     };
   }, [client]);
 
+  useEffect(() => {
+    let alive = true;
+    void reference.usesDemoKey().then((value) => {
+      if (alive) setDemo(value);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [reference]);
+
   // Nothing goes on after the sheet is closed.
   useEffect(() => () => stopper.current?.abort(), []);
 
@@ -103,7 +128,7 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
   }, [phase.kind]);
 
   const failWith = useCallback(
-    (failure: AiFailure): void => {
+    (failure: AiFailure, via: Via): void => {
       if (failure.error.kind === "aborted") {
         setCancelled(true);
         setPhase({ kind: "setup" });
@@ -114,35 +139,84 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
         setPhase({ kind: "setup" });
         return;
       }
-      setPhase({ kind: "failed", text: ta(aiErrorKey(failure.error)) });
+      setPhase({ kind: "failed", text: ta(aiErrorKey(failure.error)), via });
     },
     [env, ta],
   );
 
-  const send = useCallback(async (): Promise<void> => {
-    setCancelled(false);
-    if (!env.isOnline()) {
-      setOnline(false);
-      return;
-    }
-    const controller = new AbortController();
-    stopper.current = controller;
-    setSeconds(0);
-    setPhase({ kind: "sending" });
+  /** Starts a request: the stop button, the clock and the offline check are the same for both ways. */
+  const begin = useCallback(
+    (via: Via): AbortController | null => {
+      setCancelled(false);
+      if (!env.isOnline()) {
+        setOnline(false);
+        return null;
+      }
+      const controller = new AbortController();
+      stopper.current = controller;
+      setSeconds(0);
+      setPhase({ kind: "sending", via });
+      return controller;
+    },
+    [env],
+  );
+
+  const today = (): string => localIsoDate(runtime.data.ctx.now());
+
+  /** «Generate with Gemini AI»: two models estimate, the answers are compared in the review. */
+  const sendGemini = useCallback(async (): Promise<void> => {
+    const controller = begin("gemini");
+    if (controller === null) return;
     const started = performance.now();
-    const asking = await askAi(client, fillRequest(context, asked, locale, controller.signal), (text): Result<{ readonly text: string }, AiAnswerError> => {
-      const read = readFillAnswer(text, asked);
-      return read.ok ? ok({ text }) : read;
-    });
+    const result = await runEstimate(client, context, asked, locale, controller.signal);
     if (stopper.current !== controller) return;
     stopper.current = null;
-    if (!asking.ok) {
-      failWith(asking.error);
+    if (!result.ok) {
+      failWith(result.error, "gemini");
       return;
     }
-    const state: FillReviewState = { id, form, asked, answer: { text: asking.value.value.text, model: asking.value.model.slice(0, 80) }, at: localIsoDate(runtime.data.ctx.now()) };
-    setPhase({ kind: "review", answered: { state, ms: Math.round(performance.now() - started) } });
-  }, [env, client, context, asked, locale, id, form, runtime, failWith]);
+    const state: FillReviewState = { via: "gemini", id, form, asked, at: today(), answers: result.value.map((a) => ({ text: a.text, model: a.model.slice(0, 80) })) };
+    setPhase({ kind: "review", answered: { state, ms: Math.round(performance.now() - started), demoKey: false } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [begin, client, context, asked, locale, id, form, runtime, failWith]);
+
+  /** «Generate from USDA»: the AI finds the record, the numbers are the record's. */
+  const sendReference = useCallback(async (): Promise<void> => {
+    const controller = begin("reference");
+    if (controller === null) return;
+    const started = performance.now();
+    const grounded = await groundFood({ ai: client, reference }, { name: context.userText.name ?? "", description: context.userText.description }, locale, controller.signal);
+    if (stopper.current !== controller) return;
+    stopper.current = null;
+    if (grounded.kind === "failed" && grounded.step === "ai") {
+      failWith(grounded.failure, "reference");
+      return;
+    }
+    if (grounded.kind === "failed") {
+      if (grounded.error.kind === "aborted") {
+        setCancelled(true);
+        setPhase({ kind: "setup" });
+      } else if (grounded.error.kind === "network" && !env.isOnline()) {
+        setOnline(false);
+        setPhase({ kind: "setup" });
+      } else setPhase({ kind: "failed", text: tr(referenceErrorKey(grounded.error)), via: "reference" });
+      return;
+    }
+    if (grounded.kind === "none") {
+      setPhase({ kind: "nomatch", why: grounded.why, reason: grounded.reason });
+      return;
+    }
+    const state: FillReviewState = {
+      via: "reference",
+      id,
+      form,
+      asked: { fill: true, correct: false, price: false },
+      at: today(),
+      match: { candidate: grounded.candidate, reason: grounded.reason, queries: grounded.queries, model: grounded.model.slice(0, 80) },
+    };
+    setPhase({ kind: "review", answered: { state, ms: Math.round(performance.now() - started), demoKey: await reference.usesDemoKey() } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [begin, client, reference, context, locale, id, form, runtime, failWith, env, tr]);
 
   if (phase.kind === "review") return <Loaded answered={phase.answered} onApply={onApply} onClose={onClose} />;
 
@@ -166,7 +240,7 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
       <Card>
         <div className={capture["progress"]} aria-hidden="true" />
         <p className={capture["note"]} role="status">
-          {t("ask.sending").replace("{n}", String(seconds))}
+          {t(phase.via === "reference" ? "ask.ref.sending" : "ask.sending").replace("{n}", String(seconds))}
         </p>
         <ActionBar
           secondary={
@@ -179,12 +253,31 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
     );
   }
 
+  if (phase.kind === "nomatch") {
+    return (
+      <>
+        <EmptyState title={t("ask.nomatch.title")}>
+          {t(`ask.nomatch.${phase.why}`)}
+          {phase.reason !== null && ` ${t("ask.nomatch.reason").replace("{reason}", phase.reason)}`}
+        </EmptyState>
+        <ActionBar
+          primary={<Button onClick={() => void sendGemini()}>{t("ask.nomatch.gemini")}</Button>}
+          tertiary={
+            <Button variant="text" onClick={() => setPhase({ kind: "setup" })}>
+              {t("ask.change")}
+            </Button>
+          }
+        />
+      </>
+    );
+  }
+
   if (phase.kind === "failed") {
     return (
       <>
         <ErrorState title={t("ask.failedTitle")}>{phase.text}</ErrorState>
         <ActionBar
-          primary={<Button onClick={() => void send()}>{t("ask.retry")}</Button>}
+          primary={<Button onClick={() => void (phase.via === "reference" ? sendReference() : sendGemini())}>{t("ask.retry")}</Button>}
           tertiary={
             <Button variant="text" onClick={() => setPhase({ kind: "setup" })}>
               {t("ask.change")}
@@ -198,14 +291,16 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
   const named = context.userText.name !== null;
   const anything = asked.fill || asked.correct || asked.price;
   const knownText = context.known.map((k) => `${fieldName(k.field, words)} ${valueText(k.field, k.value, locale, words)}`);
-  const problem = !named ? t("ask.needName") : !anything ? t("ask.noTask") : !online ? t("ask.offline") : null;
+  const common = !named ? t("ask.needName") : !online ? t("ask.offline") : null;
+  const geminiProblem = common ?? (!anything ? t("ask.noTask") : null);
+  const referenceProblem = common ?? (form.basis !== "g" ? t("ask.ref.ml") : !available.reference ? t("ask.ref.full") : null);
 
   return (
     <>
       <p className={capture["note"]}>{t("ask.lead")}</p>
-      {problem !== null && (
+      {common !== null && (
         <Card level="container" role="status">
-          <p className={capture["note"]}>{problem}</p>
+          <p className={capture["note"]}>{common}</p>
         </Card>
       )}
       <Card aria-labelledby="fill-sent">
@@ -221,10 +316,19 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
           ]}
         />
       </Card>
+      <Card aria-labelledby="fill-ref">
+        <h3 id="fill-ref" className={capture["cardTitle"]}>
+          {t("ask.ref.title")}
+        </h3>
+        <p className={capture["note"]}>{t("ask.ref.body")}</p>
+        {demo && <p className={capture["note"]}>{t("ask.ref.demo")}</p>}
+        {common === null && referenceProblem !== null && <p className={capture["note"]}>{referenceProblem}</p>}
+      </Card>
       <Card aria-labelledby="fill-tasks">
         <h3 id="fill-tasks" className={capture["cardTitle"]}>
-          {t("ask.tasksTitle")}
+          {t("ask.gem.title")}
         </h3>
+        <p className={capture["note"]}>{t("ask.gem.body")}</p>
         <Switch checked={asked.fill} disabled={!available.fill} onChange={(fill) => setAsked({ ...asked, fill })}>
           {t("ask.task.fill")}
         </Switch>
@@ -240,7 +344,12 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
       </Card>
       <ActionBar
         primary={
-          <Button disabled={problem !== null || key === "checking"} onClick={() => void send()}>
+          <Button disabled={referenceProblem !== null || key === "checking"} onClick={() => void sendReference()}>
+            {t("ask.ref.go")}
+          </Button>
+        }
+        secondary={
+          <Button variant="tonal" disabled={geminiProblem !== null || key === "checking"} onClick={() => void sendGemini()}>
             {t("ask.go")}
           </Button>
         }
@@ -275,13 +384,14 @@ function Loaded({ answered, onApply, onClose }: { readonly answered: Answered; r
 function Proposals({ answered, review, onApply, onClose }: { readonly answered: Answered; readonly review: FillReviewModel; readonly onApply: (applied: Applied) => void; readonly onClose: () => void }) {
   const t = useCatalog(FILL_MESSAGES);
   const tf = useCatalog(FOODS_MESSAGES);
+  const tr = useCatalog(REFERENCE_MESSAGES);
   const { locale } = useLocale();
   const [problem, setProblem] = useState<string | null>(null);
   const words: Words = { food: tf, fill: t };
 
   // What every food proposal has in common is said once; a row keeps its own confidence or reason only when it differs.
   // A correction always keeps its own reason: it is the point of the row.
-  const fills = review.rows.filter((row) => row.field !== "price" && row.kind === "fill");
+  const fills = review.rows.filter((row) => row.field !== "price" && row.kind === "fill" && row.from === "ai");
   const shared = <T,>(pick: (row: FillRow) => T | null): T | null => {
     const first = fills.length < 2 || fills[0] === undefined ? null : pick(fills[0]);
     return first !== null && fills.every((row) => pick(row) === first) ? first : null;
@@ -291,6 +401,10 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
   const summary = [sharedConfidence === null ? null : t(`review.confidence.${sharedConfidence}`), sharedReason].filter((x) => x !== null).join(" · ");
 
   const show = (row: FillRow, value: unknown): string => valueText(row.field, value, locale, words);
+  const warningText = (row: FillRow, warning: RowWarning): string =>
+    warning.kind === "discordant"
+      ? t("review.warn.discordant").replace("{a}", valueText(row.field, warning.a, locale, words)).replace("{b}", valueText(row.field, warning.b, locale, words))
+      : t(`review.warn.incoherent.${warning.code}`);
   const item = (row: FillRow): FillItem => {
     const values = review.values.get(row.id);
     return {
@@ -302,6 +416,9 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
       proposed: show(row, values?.proposed),
       confidence: row.confidence === null || (row.kind === "fill" && row.confidence === sharedConfidence) ? null : t(`review.confidence.${row.confidence}`),
       reason: row.reason === null || (row.kind === "fill" && row.reason === sharedReason) ? null : row.reason,
+      provenance: row.from === "reference" ? "derived" : "estimated",
+      provenanceLabel: t(row.from === "reference" ? "review.provRef" : "review.prov"),
+      warning: row.warning === null ? null : warningText(row, row.warning),
     };
   };
 
@@ -313,7 +430,6 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
     apply: t("review.apply"),
     discard: t("review.discard"),
     empty: t("review.empty"),
-    provenance: t("review.prov"),
     emptyTitle: t("review.emptyTitle"),
     emptyBody: t("review.emptyBody"),
   };
@@ -328,12 +444,27 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
   }
 
   const keptList = review.kept.map((field) => fieldName(field, words)).join(", ");
-  const lines = [...(review.kept.length > 0 ? [t("review.kept").replace("{list}", keptList)] : []), ...review.notes.map((note) => t(`review.note.${note}`))];
+  const source = review.source;
+  const derived = source.via === "reference" ? source.match.candidate.derived.map((d) => tr(`ref.derived.${d}`)) : [];
+  const lines = [
+    ...(review.kept.length > 0 ? [t("review.kept").replace("{list}", keptList)] : []),
+    ...review.notes.map((note) => t(`review.note.${note}`)),
+    ...derived,
+    ...(source.via === "reference" && answered.demoKey ? [t("review.demoKey")] : []),
+    ...(source.via === "gemini" ? [t(source.models.length > 1 ? "review.models.two" : "review.models.one")] : []),
+  ];
   const seconds = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(answered.ms / 1000);
+  const models = source.via === "gemini" ? [...new Set(source.models)].join(" e ") : source.match.model;
 
   return (
     <>
-      <p className={capture["note"]}>{t("review.lead")}</p>
+      <p className={capture["note"]}>{t(source.via === "reference" ? "review.leadRef" : "review.lead")}</p>
+      {source.via === "reference" && (
+        <Card level="container" aria-label={tr("ref.provider")}>
+          <ReferenceSource reference={{ provider: "usda-fdc", id: source.match.candidate.id, name: source.match.candidate.name, dataType: source.match.candidate.dataType, accessedAt: review.today }} generic />
+          {source.match.reason !== null && <p className={capture["note"]}>{t("review.refChosen").replace("{reason}", source.match.reason)}</p>}
+        </Card>
+      )}
       <FillReview items={review.rows.map(item)} summary={summary === "" ? null : summary} labels={labels} onConfirm={apply} onCancel={onClose} />
       {lines.length > 0 && (
         <Card level="container">
@@ -362,7 +493,7 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
           </List>
         </Section>
       )}
-      <p className={capture["note"]}>{t("review.model").replace("{model}", review.model).replace("{s}", seconds)}</p>
+      <p className={capture["note"]}>{t(source.via === "reference" ? "review.refModel" : "review.model").replace("{model}", models).replace("{s}", seconds)}</p>
       {problem !== null && <Snackbar error>{problem}</Snackbar>}
     </>
   );

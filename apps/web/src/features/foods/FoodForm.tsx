@@ -6,6 +6,7 @@ import { SelectField, TextAreaField, ValueField } from "./components/controls";
 import styles from "./Foods.module.css";
 import { defaultPricePer, type FieldKey, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
 import { FOODS_MESSAGES, type FoodsKey } from "./messages";
+import { ReferenceSource } from "./reference/ReferenceSource";
 
 export type SizeField = "piece" | "pack" | "price";
 
@@ -188,6 +189,11 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
             <p className={styles["fieldHint"]}>
               <span>{t("form.nutritionHint")}</span> <span>{t(`source.${form.source}`)}</span>
             </p>
+            {form.reference !== null && (
+              <div className={`${styles["fieldHint"]} ${styles["wide"]}`}>
+                <ReferenceSource reference={form.reference} generic />
+              </div>
+            )}
             {letter !== null && <div className={`${styles["fieldHint"]} ${styles["wide"]}`}>{letter}</div>}
             {staleLetter !== null && (
               <p className={`${styles["fieldHint"]} ${styles["wide"]}`} role="status">

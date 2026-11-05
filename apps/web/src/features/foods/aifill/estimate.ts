@@ -66,7 +66,7 @@ export async function runEstimate(
 
   const left = budgetMs - (now() - started);
   if (left < FALLBACK_MIN_MS) return pickFailure(attempts);
-  const chain = AbortSignal.any([signal, AbortSignal.timeout(left)]);
+  const chain = AbortSignal.any([signal, AbortSignal.timeout(Math.max(1, Math.floor(left)))]);
   const fallback = await askAi(client, fillRequest(context, asked, locale, chain), (text) => {
     const read = readFillAnswer(text, asked);
     return read.ok ? ok({ text }) : read;

@@ -159,4 +159,10 @@
     color: var(--color-on-surface-variant);
     overflow-wrap: anywhere;
   }
+  .warning {
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-error);
+    overflow-wrap: anywhere;
+  }
 }

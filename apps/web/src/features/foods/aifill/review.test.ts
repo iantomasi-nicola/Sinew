@@ -24,7 +24,7 @@ const YOGURT = JSON.stringify({
 });
 
 function state(form: Partial<FoodForm>, text: string, asked: Asked = ALL): FillReviewState {
-  return { id: null, form: { ...emptyForm(), name: "Yogurt greco", ...form }, asked, answer: { text, model: "gemini-test-001" }, at: AT };
+  return { id: null, form: { ...emptyForm(), name: "Yogurt greco", ...form }, asked, via: "gemini", answers: [{ text, model: "gemini-test-001" }], at: AT };
 }
 
 function review(form: Partial<FoodForm>, text: string, asked: Asked = ALL): FillReview {

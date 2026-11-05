@@ -8,6 +8,7 @@ import {
   createQuantity,
   err,
   isIsoDate,
+  NUTRIENT_KEYS,
   ok,
   proposeFoodFill,
   proposePrice,
@@ -16,6 +17,7 @@ import {
   type AiFoodFillAnswer,
   type AiPriceEstimate,
   type FoodFillField,
+  type NutrientKey,
   type FoodFillProposal,
   type FoodInput,
   type Price,
@@ -26,9 +28,10 @@ import {
   type Unit,
 } from "@sinew/domain";
 import { draftFromForm } from "../capture/draft";
-import { CURRENCY, type FoodForm } from "../lib/food-form";
+import { CURRENCY, type FoodForm, type FormReference } from "../lib/food-form";
 import { minorToText, parseMinorUnits } from "../lib/numbers";
-import type { Asked, FillReviewState } from "./nav";
+import { coherenceIssues, mergeEstimates, type Discord, type IssueCode } from "./checks";
+import type { Asked, FillReviewState, ReferenceMatch } from "./nav";
 
 /*
   From what the AI answered to what the person reviews, and from what the person accepted back to the form. Pure: the
@@ -97,13 +100,23 @@ export function readFillAnswer(text: string, asked: Asked): Result<FillAnswer, A
 
 // ---------------------------------------------------------------- the proposals
 
+/** Why a proposal is not selected to start with: the numbers do not add up, or the two models disagree (both values are kept). */
+export type RowWarning = { readonly kind: "incoherent"; readonly code: IssueCode } | { readonly kind: "discordant"; readonly a: number; readonly b: number };
+
+/** Where the values of a row come from: the reference database, or an AI estimate. Never mixed within a row. */
+export type RowFrom = "reference" | "ai";
+
 /** One proposal as the review lists it. The id is the one of the domain proposal (`food:<id>:<field>`, `food-price:<id>:price`). */
 export interface FillRow {
   readonly id: string;
   readonly field: FoodFillField | "price";
   readonly kind: ProposalKind;
+  readonly from: RowFrom;
   readonly confidence: AiConfidence | null;
   readonly reason: string | null;
+  readonly warning: RowWarning | null;
+  /** Whether the review starts with it selected: a warning is read before it is taken. */
+  readonly checked: boolean;
 }
 
 /** Why a part of the answer was left out, for the line the review shows. */
@@ -126,6 +139,8 @@ export interface FillReview {
   /** The proposed values by id, to show them. */
   readonly values: ReadonlyMap<string, { readonly current: unknown; readonly proposed: unknown }>;
   readonly model: string;
+  /** Where the values come from, for the line that says so. */
+  readonly source: { readonly via: "reference"; readonly match: ReferenceMatch } | { readonly via: "gemini"; readonly models: readonly string[] };
 }
 
 export type ReviewFailure = "unreadable" | "impossible";
@@ -145,23 +160,49 @@ export function priceOfForm(form: FoodForm, today: string): Price | null {
   return made.ok ? made.value : null;
 }
 
-const rowOf = (p: FoodFillProposal | PriceProposal): FillRow => ({ id: p.id, field: p.field, kind: p.kind, confidence: p.confidence, reason: p.reason });
+const NUTRIENT_SET: ReadonlySet<string> = new Set(NUTRIENT_KEYS);
+const isNutrientProposal = (p: FoodFillProposal | PriceProposal): p is FoodFillProposal & { readonly field: NutrientKey } => NUTRIENT_SET.has(p.field);
 
 export function buildFillReview(state: FillReviewState): Result<FillReview, ReviewFailure> {
-  const read = readFillAnswer(state.answer.text, state.asked);
-  if (!read.ok || !isIsoDate(state.at)) return err("unreadable");
-  const origin = createAiOrigin(state.answer.model, state.at);
-  if (!origin.ok) return err("unreadable");
+  if (!isIsoDate(state.at)) return err("unreadable");
   const { form, id } = state;
-  const { asked } = state;
   const draft = draftFromForm(form, id);
   const notes: FillNote[] = [];
   const values = new Map<string, { current: unknown; proposed: unknown }>();
 
+  let food: AiFoodFillAnswer | null;
+  let estimate: AiPriceEstimate | null = null;
+  let asked: Asked = state.asked;
+  let discordant: ReadonlyMap<FoodFillField, Discord> = new Map();
+  let originModel: string;
+  let source: FillReview["source"];
+  if (state.via === "reference") {
+    // The numbers are the record's. Only the empty nutrient fields are filled; nothing is corrected and no price is asked.
+    food = { fill: state.match.candidate.per100, corrections: {}, confidence: null, reason: null };
+    asked = { fill: true, correct: false, price: false };
+    originModel = `usda-fdc:${state.match.candidate.id}`;
+    source = { via: "reference", match: state.match };
+  } else {
+    const reads = state.answers.flatMap((answer) => {
+      const read = readFillAnswer(answer.text, state.asked);
+      return read.ok ? [{ answer, read: read.value }] : [];
+    });
+    const last = reads.at(-1);
+    if (last === undefined) return err("unreadable");
+    const merged = mergeEstimates(reads.flatMap((r) => (r.read.food === null ? [] : [r.read.food])));
+    food = merged === null ? null : merged.answer;
+    discordant = merged === null ? new Map() : merged.discordant;
+    estimate = [...reads].reverse().find((r) => r.read.price !== null)?.read.price ?? null;
+    originModel = last.answer.model;
+    source = { via: "gemini", models: reads.map((r) => r.answer.model) };
+  }
+  const origin = createAiOrigin(originModel, state.at);
+  if (!origin.ok) return err("unreadable");
+
   let foodProposals: readonly FoodFillProposal[] = [];
   let kept: readonly FoodFillField[] = [];
-  if (read.value.food !== null) {
-    const outcome = proposeFoodFill(draft, read.value.food, origin.value);
+  if (food !== null) {
+    const outcome = proposeFoodFill(draft, food, origin.value);
     if (!outcome.ok) return err("impossible");
     foodProposals = outcome.value.proposals;
     kept = outcome.value.kept;
@@ -170,8 +211,7 @@ export function buildFillReview(state: FillReviewState): Result<FillReview, Revi
 
   const currentPrice = priceOfForm(form, state.at);
   let priceProposal: PriceProposal | null = null;
-  if (read.value.price !== null) {
-    const estimate = read.value.price;
+  if (estimate !== null) {
     if (estimate.currency !== CURRENCY) notes.push("price-currency");
     else if (!PRICE_UNITS[draft.basis].includes(estimate.perUnit as Unit)) notes.push("price-unit");
     else {
@@ -185,8 +225,28 @@ export function buildFillReview(state: FillReviewState): Result<FillReview, Revi
       }
     }
   }
-  if (asked.price && read.value.price === null) notes.push("price-unreadable");
+  if (asked.price && estimate === null) notes.push("price-unreadable");
 
+  // The numbers of an AI estimate are checked together with the ones already in the form. A record of the database is not second-guessed.
+  const together: Partial<Record<NutrientKey, number>> = {};
+  for (const key of NUTRIENT_KEYS) {
+    const typed = draft.per100[key];
+    if (typeof typed === "number") together[key] = typed;
+  }
+  for (const p of foodProposals) if (isNutrientProposal(p)) together[p.field] = p.proposed;
+  const issues = source.via === "gemini" ? coherenceIssues(together) : [];
+  const warningOf = (field: string): RowWarning | null => {
+    const split = discordant.get(field as FoodFillField);
+    if (split !== undefined) return { kind: "discordant", a: split.a, b: split.b };
+    const issue = issues.find((i) => (i.fields as readonly string[]).includes(field));
+    return issue === undefined ? null : { kind: "incoherent", code: issue.code };
+  };
+
+  const from: RowFrom = source.via === "reference" ? "reference" : "ai";
+  const rowOf = (p: FoodFillProposal | PriceProposal): FillRow => {
+    const warning = p.kind === "fill" && p.field !== "price" ? warningOf(p.field) : null;
+    return { id: p.id, field: p.field, kind: p.kind, from, confidence: from === "reference" ? null : p.confidence, reason: from === "reference" ? null : p.reason, warning, checked: warning === null };
+  };
   const chosen = [...foodProposals, ...(priceProposal === null ? [] : [priceProposal])];
   const rows = chosen.filter((p) => p.preselected).map(rowOf);
   const doubts = chosen.filter((p) => !p.preselected).map(rowOf);
@@ -200,7 +260,8 @@ export function buildFillReview(state: FillReviewState): Result<FillReview, Revi
     priceProposal,
     today: state.at,
     values,
-    model: state.answer.model,
+    model: originModel,
+    source,
   });
 }
 
@@ -247,7 +308,15 @@ export function applyAccepted(review: FillReview, accepted: readonly string[], f
   let next = writeFoodChanges(form, outcome.value);
   let changed = outcome.value.changes.length;
   let conflicts = outcome.value.conflicts.length;
-  if (outcome.value.changes.some((c) => NUTRIENT_FIELDS.includes(c.field))) next = { ...next, source: "ai-estimate", confirmed: false };
+  const wroteNutrient = outcome.value.changes.some((c) => NUTRIENT_FIELDS.includes(c.field));
+  if (wroteNutrient && review.source.via === "reference") {
+    // The record is kept with the food. The food is «from the reference» only if every value it has now was written here; otherwise its source is left as it was.
+    const written = new Set<string>(outcome.value.changes.map((c) => c.field));
+    const others = NUTRIENT_FIELDS.some((f) => form.per100[f as NutrientKey].trim() !== "" && !written.has(f));
+    const candidate = review.source.match.candidate;
+    const record: FormReference = { provider: "usda-fdc", id: candidate.id, name: candidate.name, dataType: candidate.dataType, accessedAt: review.today };
+    next = { ...next, reference: record, ...(others ? {} : { source: "reference" as const, confirmed: false }) };
+  } else if (wroteNutrient) next = { ...next, source: "ai-estimate", confirmed: false };
 
   const proposal = review.priceProposal;
   if (proposal !== null && chosen.includes(proposal.id)) {

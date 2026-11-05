@@ -16,7 +16,7 @@ function scriptedAi(answers: { queries?: string; choice?: string }): AiClient & 
     async complete(_service, request) {
       requests.push(request);
       const text = request.system.includes("look up") ? answers.queries : answers.choice;
-      return text === undefined ? err({ kind: "server", message: "down" }) : ok({ text, model: "gemini-test-001" });
+      return text === undefined ? err({ kind: "server", status: 503, message: "down" }) : ok({ text, model: "gemini-test-001" });
     },
     async check() {
       return ok(undefined);

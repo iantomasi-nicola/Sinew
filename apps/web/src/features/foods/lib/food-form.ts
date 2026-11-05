@@ -2,6 +2,8 @@ import {
   AISLES,
   AISLE_SETTERS,
   FOOD_SOURCES,
+  REFERENCE_DATA_TYPES,
+  REFERENCE_PROVIDERS,
   NUTRIENT_KEYS,
   NUTRI_SCORE_GRADES,
   createFood,
@@ -48,6 +50,10 @@ const NutrientTextSchema = z.object({
   salt: z.string(),
 });
 
+/** The record of a reference database the values were taken from (the form keeps the day as text; the domain checks it when the food is built). */
+export const FormReferenceSchema = z.object({ provider: z.enum(REFERENCE_PROVIDERS), id: z.string(), name: z.string(), dataType: z.enum(REFERENCE_DATA_TYPES), accessedAt: z.string() });
+export type FormReference = z.infer<typeof FormReferenceSchema>;
+
 export const FoodFormSchema = z.object({
   name: z.string(),
   brand: z.string(),
@@ -65,6 +71,8 @@ export const FoodFormSchema = z.object({
   pricePer: SizeSchema,
   /** The day an AI estimated the price shown, or `null` when it is stored or typed: the price then keeps its «estimated» origin until the person types another. */
   priceAiAt: z.string().nullable().default(null),
+  /** The reference record the values came from, or `null`. A draft saved before this existed has none. */
+  reference: FormReferenceSchema.nullable().default(null),
 });
 export type FoodForm = z.infer<typeof FoodFormSchema>;
 
@@ -106,6 +114,7 @@ export function emptyForm(basis: "g" | "ml" = "g"): FoodForm {
     priceAmount: "",
     pricePer: defaultPricePer(basis),
     priceAiAt: null,
+    reference: null,
   };
 }
 
@@ -131,6 +140,7 @@ export function formFromFood(food: Food, price: FoodPrice | undefined): FoodForm
     priceAmount: price === undefined ? "" : minorToText(price.price.money.minor),
     pricePer: price === undefined ? defaultPricePer(food.basis) : { amount: price.price.per.amount, unit: price.price.per.unit },
     priceAiAt: price !== undefined && price.price.source === "ai-estimate" ? price.price.asOf : null,
+    reference: food.reference === null ? null : { provider: food.reference.provider, id: food.reference.id, name: food.reference.name, dataType: food.reference.dataType, accessedAt: food.reference.accessedAt },
   };
 }
 
@@ -155,7 +165,7 @@ export function missingNutrients(form: FoodForm): readonly NutrientKey[] {
 
 /** Two forms are the same when their canonical text is: used to tell a draft from the saved food. */
 export function sameForm(a: FoodForm, b: FoodForm): boolean {
-  const canon = (f: FoodForm): string => JSON.stringify([f.name, f.brand, f.barcode, f.basis, f.source, f.confirmed, NUTRIENT_KEYS.map((k) => f.per100[k]), f.piece, f.pack, f.description, f.aisle, f.aisleBy, f.priceAmount, f.pricePer, f.priceAiAt]);
+  const canon = (f: FoodForm): string => JSON.stringify([f.name, f.brand, f.barcode, f.basis, f.source, f.confirmed, NUTRIENT_KEYS.map((k) => f.per100[k]), f.piece, f.pack, f.description, f.aisle, f.aisleBy, f.priceAmount, f.pricePer, f.priceAiAt, f.reference]);
   return canon(a) === canon(b);
 }
 
@@ -243,6 +253,7 @@ export function buildFood(form: FoodForm, id: string, kept: KeptFields = NOTHING
     aisleBy: form.aisle === "" ? null : (form.aisleBy ?? "user"),
     nutriScore: kept.nutriScore,
     photo: kept.photo,
+    reference: form.reference !== null && isIsoDate(form.reference.accessedAt) ? { ...form.reference, accessedAt: form.reference.accessedAt } : null,
   });
   if (made.ok) return made;
   const byError: Partial<Record<typeof made.error, FormProblem>> = {
