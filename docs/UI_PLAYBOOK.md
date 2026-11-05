@@ -5,7 +5,7 @@ Scopo: chiunque (principale, secondaria, sub-agente) costruisca una schermata pr
 ## 1. Dove sta il codice
 - Una cartella per area: `apps/web/src/features/<area>/` con le schermate (`<Nome>.tsx` + `<Nome>.module.css`), i test, un catalogo testi `messages.ts` (it+en) e, se serve, `read.ts`/`actions.ts` (lettura e scrittura dei record) e un modello PURO (`<area>.ts`) senza React.
 - Una sola riga di rotta lazy in `apps/web/src/routes.tsx` (o una voce `...<area>Routes` se l'area ha più percorsi); gli URL sono stabili. Ogni schermata e ogni foglio è una rotta.
-- Destinazioni di navigazione: mappa unica `apps/web/src/shell/destinations.ts` (telefono: capsula in basso; tablet/desktop: rail/sidebar). Non aggiungere voci a mano altrove.
+- Destinazioni di navigazione: mappa unica `apps/web/src/shell/destinations.ts` (telefono: capsula in basso; tablet/desktop: rail/sidebar). Non aggiungere voci a mano altrove. **Un nome per cosa, ovunque** (menu, titolo, schede, Cerca, scorciatoie, Oggi): «Allenati»/«Train now» = sessione dal vivo (`/workout`), «Programma»/«Program» = settimana, registro, massimali e gara (`/training`); ogni schermata ha un sottotitolo di una riga che dice cosa contiene.
 - **Mai** modificare `packages/domain|data|sync|science` da una schermata: se serve un cambio o trovi un bug, scrivi un test che lo riproduce, descrivilo in `docs/AGENT_HANDOFF.md` («Richieste tra sessioni») e aggira nel modo più semplice dentro `features/<area>`.
 
 ## 2. Dati

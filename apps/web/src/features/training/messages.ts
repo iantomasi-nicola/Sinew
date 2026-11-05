@@ -2,15 +2,15 @@ import type { Catalog } from "../../i18n/catalog";
 
 /** Texts of the training screens. They load with the screens (lazy routes), not with the app. */
 const it = {
-  "tabs.label": "Allenamenti",
+  "tabs.label": "Programma",
   "tabs.plan": "Settimana",
   "tabs.log": "Registro",
   "tabs.records": "Massimali",
   "tabs.race": "Gara",
 
   // The week
-  "title": "Allenamenti",
-  "lead": "Cosa è in programma giorno per giorno: sposta, copia, cambia ed elimina, con «Annulla».",
+  "title": "Programma",
+  "lead": "Settimana, registro, massimali e gara",
   "new": "Nuovo allenamento",
   "week": "Settimana",
   "prev": "Settimana precedente",
@@ -110,7 +110,7 @@ const it = {
   "sport.calisthenics": "Calisthenics",
   "sport.rowing": "Remo",
 
-  "e.back": "Allenamenti",
+  "e.back": "Programma",
   "e.titleNew": "Nuovo allenamento",
   "e.titleEdit": "Modifica allenamento",
   "e.leadNew": "Scrivi lo script: l'anteprima e la spiegazione si aggiornano mentre scrivi.",
@@ -390,14 +390,14 @@ const it = {
 type Key = keyof typeof it;
 
 const en: Record<Key, string> = {
-  "tabs.label": "Training",
+  "tabs.label": "Program",
   "tabs.plan": "Week",
   "tabs.log": "Log",
   "tabs.records": "Records",
   "tabs.race": "Race",
 
-  "title": "Workouts",
-  "lead": "What is planned, day by day: move, copy, change and delete, with Undo.",
+  "title": "Program",
+  "lead": "Week, log, records and race",
   "new": "New workout",
   "week": "Week",
   "prev": "Previous week",
@@ -496,7 +496,7 @@ const en: Record<Key, string> = {
   "sport.calisthenics": "Calisthenics",
   "sport.rowing": "Rowing",
 
-  "e.back": "Workouts",
+  "e.back": "Program",
   "e.titleNew": "New workout",
   "e.titleEdit": "Edit workout",
   "e.leadNew": "Write the script: the preview and the explanation update as you type.",

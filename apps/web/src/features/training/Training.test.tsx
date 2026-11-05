@@ -392,7 +392,7 @@ describe("Training — navigation", () => {
   it("is a page of the Body destination and the other pages of the area are one tap away", async () => {
     const test = await createTestRuntime();
     await open("/training", test);
-    const nav = await screen.findByRole("navigation", { name: "Allenamenti" });
+    const nav = await screen.findByRole("navigation", { name: "Programma" });
     expect(within(nav).getByRole("link", { name: "Registro" }).getAttribute("href")).toBe("/training/log");
     expect(within(nav).getByRole("link", { name: "Massimali" }).getAttribute("href")).toBe("/training/records");
     expect(within(nav).getByRole("link", { name: "Settimana" }).getAttribute("aria-current")).toBe("page");

@@ -71,7 +71,7 @@ Direzione «strumento di precisione» con vetro sobrio (vedi sopra): superfici g
 | `EmptyState`/`ErrorState` | Pannello sobrio: titolo, perché, cosa fare; l'errore ha un segno e il titolo nel colore d'errore. |
 
 **Navigazione** (`apps/web/src/shell/destinations.ts`, unica mappa per barra, rail, sidebar, tab e Ctrl+K):
-- Cinque destinazioni: **Oggi** · **Cibo** (Alimenti, Ricette, Dispensa) · **Spesa** · **Corpo** (Check-in, Progressi, Energia) · **Altro** (`/more`: Impostazioni, Account, Ripristino, Stile, Cerca). Gli URL esistenti non cambiano.
+- Cinque destinazioni: **Oggi** · **Cibo** (Alimenti, Ricette, Dispensa) · **Spesa** · **Corpo** (Check-in, Progressi, Energia, **Allenati** `/workout` = la sessione dal vivo con timer e recuperi, **Programma** `/training` = settimana, registro, massimali e gara) · **Altro** (`/more`: Impostazioni, Account, Ripristino, Stile, Cerca). Gli URL esistenti non cambiano.
 - Telefono: **capsula di vetro flottante** in basso (icona in un indicatore tinto quando attiva). Tablet/desktop: **pannello di vetro** a sinistra, **compattabile** con il pulsante vicino al logo (solo icone con nome accessibile e tooltip / icone + etichette + pagine della destinazione aperta); predefinito compatto su tablet ed esteso su desktop, la scelta resta sul dispositivo.
 - Le pagine di una destinazione sono **tab in cima** quando la barra laterale non le elenca.
 - Topbar di vetro su ogni schermata: marchio (telefono), stato «dati al sicuro», aggiornamento dell'app, Cerca (Ctrl K).

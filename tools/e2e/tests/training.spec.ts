@@ -94,7 +94,7 @@ test("the week shows the planned workouts on their days, a day is copied, moved 
   const errors = watchErrors(page);
   await importBackup(page, trainingBackup());
   await page.goto("/training");
-  await expect(page.getByRole("heading", { level: 1, name: "Allenamenti" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Programma" })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(7);
   const monday = page.getByRole("article").nth(0);
   await expect(monday).toContainText("Lungo di prova");
@@ -176,7 +176,7 @@ test("the log lists what was done once, shows the week, and the detail of an act
   const errors = watchErrors(page);
   await importBackup(page, trainingBackup());
   await page.goto("/training/log");
-  await expect(page.getByRole("heading", { level: 1, name: "Allenamenti" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Programma" })).toBeVisible();
   const list = page.getByRole("list", { name: "Registro" });
   // One session and one activity: the intervals.icu copy of the same run is hidden and counted.
   await expect(list.getByRole("link")).toHaveCount(2);
