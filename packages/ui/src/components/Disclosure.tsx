@@ -5,13 +5,15 @@ export interface DisclosureProps {
   readonly title: string;
   /** A count or a short fact at the end of the row, before the chevron. */
   readonly meta?: ReactNode;
+  /** Starts open, for a section that already holds something the person entered. Later changes of the prop open it; the person can always close it. */
+  readonly open?: boolean;
   readonly children: ReactNode;
 }
 
 /** A section that starts closed: secondary detail stays out of the way until asked for. */
-export function Disclosure({ title, meta, children }: DisclosureProps) {
+export function Disclosure({ title, meta, open, children }: DisclosureProps) {
   return (
-    <details className={styles["section"]}>
+    <details className={styles["section"]} open={open}>
       {/* The title is the summary's own text, so the summary is found and named by it alone. */}
       <summary className={styles["summary"]}>
         {title}

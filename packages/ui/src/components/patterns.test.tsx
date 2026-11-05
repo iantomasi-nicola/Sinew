@@ -45,6 +45,22 @@ describe("Button", () => {
   });
 });
 
+describe("Disclosure", () => {
+  it("starts closed, and open when told the section already holds something", () => {
+    const { container } = render(
+      <>
+        <Disclosure title="Chiuso">a</Disclosure>
+        <Disclosure title="Aperto" open>
+          b
+        </Disclosure>
+      </>,
+    );
+    const [closed, opened] = Array.from(container.querySelectorAll("details"));
+    expect(closed?.open).toBe(false);
+    expect(opened?.open).toBe(true);
+  });
+});
+
 describe("SegmentedControl", () => {
   function Harness({ onChange }: { readonly onChange: (v: string) => void }) {
     const [value, setValue] = useState<"7" | "30" | "90">("30");

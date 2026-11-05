@@ -43,6 +43,7 @@
   }
   /* The dot before the label of a choice that is a colour (the palettes). */
   .swatch {
+    /* The colour comes from the owner as the inline variable --swatch (a declared component input). */
     flex: none;
     inline-size: var(--space-4);
     block-size: var(--space-4);

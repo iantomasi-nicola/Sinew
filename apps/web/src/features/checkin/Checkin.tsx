@@ -265,6 +265,7 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected }: FormPr
   };
 
   const dayWellness = day === null ? undefined : wellness.get(day);
+  const wellFilled = (["sleepMinutes", "restingHeartRate", "hrv", "waterMl", "doms"] as const).filter((f) => form.values.wellness[f].trim() !== "").length;
   const moreFilled = (["hrv", "waterMl", "doms"] as const).filter((f) => form.values.wellness[f].trim() !== "").length;
   /** Where a stored reading comes from, and what a device said when the person's own number differs. */
   const sourceHint = (field: TypedField): string | undefined => {
@@ -359,24 +360,25 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected }: FormPr
           onChange={(event) => edit({ note: event.target.value })}
           {...(errors.note !== undefined ? { error: message(errors.note) ?? "" } : { hint: t("checkin.noteHint") })}
         />
-        <fieldset className={styles["group"]}>
-          <legend className={styles["groupTitle"]}>{t("checkin.wellness")}</legend>
-          <p className={styles["hint"]}>{t("checkin.wellnessLead")}</p>
-          <div className={styles["pair"]}>
-            {wellnessField("sleepMinutes", "checkin.sleep")}
-            {wellnessField("restingHeartRate", "checkin.restingHr")}
-          </div>
-          <Disclosure title={t("checkin.wellnessMore")} meta={moreFilled > 0 ? String(moreFilled) : undefined}>
-            <div className={styles["form"]}>
-              {wellnessField("hrv", "checkin.hrv", t("checkin.hrvHint"))}
-              <div className={styles["pair"]}>
-                {wellnessField("waterMl", "checkin.water")}
-                {wellnessField("doms", "checkin.doms")}
-              </div>
+        <Disclosure title={t("checkin.wellness")} meta={wellFilled > 0 ? String(wellFilled) : undefined} open={wellFilled > 0}>
+          <div className={styles["group"]}>
+            <p className={styles["hint"]}>{t("checkin.wellnessLead")}</p>
+            <div className={styles["pair"]}>
+              {wellnessField("sleepMinutes", "checkin.sleep")}
+              {wellnessField("restingHeartRate", "checkin.restingHr")}
             </div>
-          </Disclosure>
-          {day !== null && steps.has(day) && <p className={styles["hint"]}>{fill(t("checkin.steps"), { steps: formatNumber(steps.get(day) ?? 0, locale, 0) })}</p>}
-        </fieldset>
+            <Disclosure title={t("checkin.wellnessMore")} meta={moreFilled > 0 ? String(moreFilled) : undefined} open={moreFilled > 0}>
+              <div className={styles["form"]}>
+                {wellnessField("hrv", "checkin.hrv", t("checkin.hrvHint"))}
+                <div className={styles["pair"]}>
+                  {wellnessField("waterMl", "checkin.water")}
+                  {wellnessField("doms", "checkin.doms")}
+                </div>
+              </div>
+            </Disclosure>
+            {day !== null && steps.has(day) && <p className={styles["hint"]}>{fill(t("checkin.steps"), { steps: formatNumber(steps.get(day) ?? 0, locale, 0) })}</p>}
+          </div>
+        </Disclosure>
         {day !== null && !rows.some((r) => r.weighIn.day === day) && (
           <div className={styles["skip"]}>
             {skips.has(day) ? (
