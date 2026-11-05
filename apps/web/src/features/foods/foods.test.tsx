@@ -14,7 +14,7 @@ describe("Foods list", () => {
   it("says there are no foods yet, with a way to create one, instead of a blank page", async () => {
     await openAt("/foods", await createTestRuntime());
     expect(await screen.findByText("Nessun alimento")).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "Nuovo alimento" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Manuale" }).length).toBeGreaterThan(0);
   });
 
   it("lists foods with their values, an unknown value as a question mark and never as 0", async () => {
@@ -58,7 +58,7 @@ describe("Foods list", () => {
     const user = userEvent.setup();
     await openAt("/foods", test);
     await screen.findByText("3 alimenti");
-    const names = () => screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/foods/") && !a.getAttribute("href")?.startsWith("/foods/off") && a.getAttribute("href") !== "/foods/new").map((a) => a.textContent?.split(" kcal")[0]?.replace(/\d.*/, "").trim());
+    const names = () => screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/foods/") && !a.getAttribute("href")?.startsWith("/foods/off") && !["/foods/new", "/foods/scan", "/foods/photo"].includes(a.getAttribute("href") ?? "")).map((a) => a.textContent?.split(" kcal")[0]?.replace(/\d.*/, "").trim());
     expect(names()).toEqual(["Àcqua", "mela", "zucchine"]);
     await user.click(screen.getByRole("radio", { name: "Recenti" }));
     expect(names()).toEqual(["mela", "Àcqua", "zucchine"]);
