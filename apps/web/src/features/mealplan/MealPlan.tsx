@@ -20,7 +20,7 @@ import { mondayOf, type Action, type Line } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { perform as performStep, redoStep, undoStep, type PlanHistory, type Step } from "./planHistory";
 import { QuietLink } from "./QuietLink";
-import { Sheet } from "./Sheet";
+import { OpenSheet } from "./Sheet";
 import { WeekView } from "./WeekView";
 import { useMealPlan } from "./useMealPlan";
 import { parsePlace, toSearch, type Place } from "./url";
@@ -255,7 +255,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
         </div>
       </div>
 
-      <Sheet controls={controls} targetsRead={state.targets} />
+      <OpenSheet controls={controls} targetsRead={state.targets} />
 
       {place.view === "week" && !limitsSet && place.sheet !== "targets" && <LimitsInvite controls={controls} />}
 

@@ -71,6 +71,13 @@ describe("SegmentedControl", () => {
     expect(screen.getByRole("radio", { name: "7 giorni" })).toHaveProperty("checked", true);
   });
 
+  it("can fill the width in equal columns without changing what it exposes", () => {
+    render(<SegmentedControl layout="fill" label="Pasto" value="lunch" options={[{ value: "breakfast", label: "Colazione" }, { value: "lunch", label: "Pranzo" }]} onChange={() => undefined} />);
+    const group = screen.getByRole("radiogroup", { name: "Pasto" });
+    expect(within(group).getAllByRole("radio")).toHaveLength(2);
+    expect(within(group).getByRole("radio", { name: "Pranzo" })).toHaveProperty("checked", true);
+  });
+
   it("is one Tab stop that lands on the checked segment, and Space chooses (arrows are the browser's own radio behaviour)", async () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);

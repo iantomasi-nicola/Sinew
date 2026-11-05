@@ -1,12 +1,14 @@
-import { isIsoDate, type FreeIntakeInput, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, Disclosure, Field, SegmentedControl } from "@sinew/ui";
+import { type FreeIntakeInput, type IsoDate } from "@sinew/domain";
+import { ActionBar, Button, Disclosure, Field, Section, SegmentedControl, Sheet } from "@sinew/ui";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
-import { CloseLink } from "./CloseLink";
+import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
+import { DayPick } from "./DayPick";
 import { slotsOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { RefPicker, type PickerState } from "./RefPicker";
+import { SlotPick } from "./SlotPick";
 
 type Mode = "food" | "free";
 type Source = "estimated" | "declared";
@@ -42,6 +44,7 @@ export function OtherSheet({ controls }: { readonly controls: Controls }) {
   const [saving, setSaving] = useState(false);
   const onPick = useCallback((state: PickerState) => setPick(state), []);
   const slots = slotsOf(data.plan.filter((i) => i.day === day));
+  const close = (): void => void navigate(controls.closeHref);
 
   const save = async (): Promise<void> => {
     setError(null);
@@ -61,66 +64,80 @@ export function OtherSheet({ controls }: { readonly controls: Controls }) {
     setSaving(true);
     const done = await controls.logOther({ day, slot, meal });
     setSaving(false);
-    if (done) void navigate(controls.closeHref);
+    if (done) close();
   };
 
+  const ready = mode === "food" ? pick.ref !== null : kcal.trim() !== "";
+
   return (
-    <div className={styles["form"]} role="group" aria-label={t("other.title")}>
-      <h2 className={styles["formTitle"]}>
-        {t("other.title")} · {format.dayLabel(day)}
-      </h2>
+    <Sheet
+      title={t("other.title")}
+      subtitle={format.meal({ day, slot }, true)}
+      closeLabel={t("mp.close")}
+      onClose={close}
+      actions={
+        <ActionBar
+          label={t("other.title")}
+          primary={
+            <Button busy={saving} disabled={!ready} onClick={() => void save()}>
+              {fill(t("other.saveTo"), { slot: format.slot(slot) })}
+            </Button>
+          }
+        />
+      }
+    >
       <p className={styles["muted"]}>{t("other.hint")}</p>
-      <SegmentedControl
-        label={t("other.mode")}
-        value={mode}
-        options={[
-          { value: "food", label: t("other.modeFood") },
-          { value: "free", label: t("other.modeFree") },
-        ]}
-        onChange={setMode}
-      />
-      {mode === "food" ? (
-        <RefPicker controls={controls} onChange={onPick} />
-      ) : (
-        <>
-          <Field label={t("other.kcal")} inputMode="decimal" autoComplete="off" value={kcal} onChange={(event) => setKcal(event.target.value)} />
-          <Field label={t("other.label")} autoComplete="off" value={label} onChange={(event) => setLabel(event.target.value)} />
+      <Section flush title={t("other.what")}>
+        <div className={styles["stack"]}>
           <SegmentedControl
-            label={t("other.source")}
-            value={source}
+            layout="fill"
+            label={t("other.mode")}
+            value={mode}
             options={[
-              { value: "estimated", label: t("other.estimated") },
-              { value: "declared", label: t("other.declared") },
+              { value: "food", label: t("other.modeFood") },
+              { value: "free", label: t("other.modeFree") },
             ]}
-            onChange={setSource}
+            onChange={setMode}
           />
-          <Disclosure title={t("other.macros")}>
-            <div className={styles["form"]}>
-              <p className={styles["muted"]}>{t("other.macrosHint")}</p>
-              <Field label={t("n.protein")} inputMode="decimal" autoComplete="off" value={protein} onChange={(event) => setProtein(event.target.value)} />
-              <Field label={t("n.carbs")} inputMode="decimal" autoComplete="off" value={carbs} onChange={(event) => setCarbs(event.target.value)} />
-              <Field label={t("n.fat")} inputMode="decimal" autoComplete="off" value={fat} onChange={(event) => setFat(event.target.value)} />
-            </div>
-          </Disclosure>
-        </>
-      )}
-      <Field label={t("add.day")} type="date" value={day} onChange={(event) => { if (isIsoDate(event.target.value)) setDay(event.target.value); }} />
-      <label className={styles["selectRow"]}>
-        {t("add.meal")}
-        <select className={styles["select"]} value={slot} onChange={(event) => setSlot(event.target.value)}>
-          {(slots.includes(slot) ? slots : [...slots, slot]).map((s) => (
-            <option key={s} value={s}>
-              {format.slot(s)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <ActionBar tertiary={<CloseLink controls={controls} />} primary={<Button busy={saving} onClick={() => void save()}>{t("other.save")}</Button>} />
-      {error !== null && (
-        <p className={styles["error"]} role="alert">
-          {error}
-        </p>
-      )}
-    </div>
+          {mode === "food" ? (
+            <RefPicker controls={controls} onChange={onPick} />
+          ) : (
+            <>
+              <Field label={t("other.kcal")} inputMode="decimal" autoComplete="off" value={kcal} onChange={(event) => setKcal(event.target.value)} />
+              <Field label={t("other.label")} autoComplete="off" value={label} onChange={(event) => setLabel(event.target.value)} />
+              <SegmentedControl
+                layout="fill"
+                label={t("other.source")}
+                value={source}
+                options={[
+                  { value: "estimated", label: t("other.estimated") },
+                  { value: "declared", label: t("other.declared") },
+                ]}
+                onChange={setSource}
+              />
+              <Disclosure title={t("other.macros")}>
+                <div className={styles["stack"]}>
+                  <p className={styles["muted"]}>{t("other.macrosHint")}</p>
+                  <Field label={t("n.protein")} inputMode="decimal" autoComplete="off" value={protein} onChange={(event) => setProtein(event.target.value)} />
+                  <Field label={t("n.carbs")} inputMode="decimal" autoComplete="off" value={carbs} onChange={(event) => setCarbs(event.target.value)} />
+                  <Field label={t("n.fat")} inputMode="decimal" autoComplete="off" value={fat} onChange={(event) => setFat(event.target.value)} />
+                </div>
+              </Disclosure>
+            </>
+          )}
+        </div>
+      </Section>
+      <Section flush title={t("other.when")}>
+        <div className={styles["stack"]}>
+          <DayPick format={format} label={t("add.day")} anchor={place.date} value={day} onChange={setDay} />
+          <SlotPick format={format} label={t("add.meal")} slots={slots} value={slot} onChange={setSlot} />
+          {error !== null && (
+            <p className={styles["error"]} role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      </Section>
+    </Sheet>
   );
 }

@@ -34,6 +34,13 @@ const planIds = async (test: Awaited<ReturnType<typeof createTestRuntime>>): Pro
   return Object.fromEntries(rows.map((r) => [r.id, (r.data as { day: string }).day]));
 };
 
+/** The minimum or maximum field of one nutrient in the limits sheet: each nutrient is a named section with two fields. */
+const limit = (nutrient: string, which: "Minimo" | "Massimo"): HTMLElement => within(screen.getByRole("region", { name: nutrient })).getByRole("textbox", { name: which });
+const findLimit = async (nutrient: string, which: "Minimo" | "Massimo"): Promise<HTMLElement> => {
+  await screen.findByRole("region", { name: nutrient });
+  return limit(nutrient, which);
+};
+
 /** The «Annulla» of the confirmation (the toolbar has one too, disabled while the plan has nothing to undo). */
 const snackbarUndo = (): HTMLElement => {
   const found = screen.getAllByRole("button", { name: "Annulla" }).find((b) => !b.hasAttribute("disabled"));
@@ -114,7 +121,7 @@ describe("Meal plan — day", () => {
     await userEvent.click(await screen.findByRole("radio", { name: "Kcal libere" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Kcal" }), "640");
     await userEvent.type(screen.getByRole("textbox", { name: "Che cos'era (facoltativo)" }), "pizza");
-    await userEvent.click(screen.getByRole("button", { name: "Registra" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Registra in / }));
     await waitFor(async () => expect(await test.runtime.data.store.list("meal_log")).toHaveLength(1));
     const log = await test.runtime.data.store.list("meal_log");
     // No food, no plan link, only the numbers given: protein, carbs and fat are unknown (absent), not 0.
@@ -137,7 +144,7 @@ describe("Meal plan — day", () => {
     await open("/meals?view=day&sheet=other&slot=snack", test);
     await userEvent.type(await screen.findByRole("searchbox", { name: "Cerca un alimento o una ricetta" }), "pasta");
     await userEvent.click(await screen.findByRole("button", { name: "Pasta di prova" }));
-    await userEvent.click(screen.getByRole("button", { name: "Registra" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Registra in / }));
     await waitFor(async () => expect(await test.runtime.data.store.list("meal_log")).toHaveLength(1));
     const entry = (await test.runtime.data.store.list("meal_log"))[0];
     expect(entry?.data).toMatchObject({ slot: "snack", ref: { kind: "food", foodId: ID.pasta } });
@@ -155,7 +162,7 @@ describe("Meal plan — day", () => {
     await open("/meals?view=day&sheet=other", test);
     await userEvent.click(await screen.findByRole("radio", { name: "Kcal libere" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Kcal" }), "0");
-    await userEvent.click(screen.getByRole("button", { name: "Registra" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Registra in / }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/kcal/);
     expect(await test.runtime.data.store.list("meal_log")).toHaveLength(0);
   });
@@ -185,7 +192,7 @@ describe("Meal plan — day", () => {
     await open("/meals?view=day&sheet=add&slot=dinner", test);
     await userEvent.type(await screen.findByRole("searchbox", { name: "Cerca un alimento o una ricetta" }), "pasta");
     await userEvent.click(await screen.findByRole("button", { name: "Pasta di prova" }));
-    await userEvent.click(screen.getByRole("button", { name: "Aggiungi" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Aggiungi a / }));
     await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(6));
     const added = (await test.runtime.data.store.list("plan_items")).find((r) => (r.data as { slot: string }).slot === "dinner");
     // Never planned before: 100 g of its basis is suggested.
@@ -224,7 +231,7 @@ describe("Meal plan — week and days", () => {
     const test = await createTestRuntime();
     await seed(test);
     await open(`/meals?view=day&sheet=item&item=${ID.monBreakfast}`, test);
-    await userEvent.click(await screen.findByRole("button", { name: "Bloccata" }));
+    await userEvent.click(await screen.findByRole("switch", { name: "Bloccata" }));
     await waitFor(async () => {
       const row = (await test.runtime.data.store.list("plan_items")).find((r) => r.id === ID.monBreakfast);
       expect((row?.data as { locked?: boolean }).locked).toBe(true);
@@ -242,8 +249,8 @@ describe("Meal plan — week and days", () => {
     await open("/meals?view=week&sheet=fill", test);
     // Seven empty dinners from today: Tuesday follows its weekday, the others the most frequent dinner.
     const apply = await screen.findByRole("button", { name: "Aggiungi 7" });
-    expect(screen.getByRole("button", { name: /^Cena lun 2 nov: Pasta di prova/ }).getAttribute("aria-pressed")).toBe("true");
-    await userEvent.click(screen.getByRole("button", { name: /^Cena lun 2 nov: Pasta di prova/ }));
+    expect(screen.getByRole("switch", { name: /^Cena lun 2 nov: Pasta di prova/ }).getAttribute("aria-checked")).toBe("true");
+    await userEvent.click(screen.getByRole("switch", { name: /^Cena lun 2 nov: Pasta di prova/ }));
     await userEvent.click(screen.getByRole("button", { name: "Aggiungi 6" }));
     expect(apply).toBeTruthy();
     await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(11));
@@ -302,7 +309,7 @@ describe("Meal plan — week and days", () => {
     await open(`/meals?view=day&sheet=add&slot=dinner&pick=food%3A${ID.pasta}`, test);
     await userEvent.click(await screen.findByRole("button", { name: "½ confezione" }));
     expect(screen.getByRole("button", { name: "½ confezione" }).getAttribute("aria-pressed")).toBe("true");
-    await userEvent.click(screen.getByRole("button", { name: "Aggiungi" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Aggiungi a / }));
     await waitFor(async () => {
       const rows = await test.runtime.data.store.list("plan_items");
       const added = rows.find((r) => (r.data as { slot: string }).slot === "dinner");
@@ -379,8 +386,8 @@ describe("Meal plan — week and days", () => {
     const test = await createTestRuntime();
     await seed(test);
     await open(`/meals?view=day&date=${MON}&sheet=day`, test);
-    await userEvent.click(await screen.findByRole("button", { name: /^mar/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Applica" }));
+    await userEvent.click(await screen.findByRole("radio", { name: /^mar/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Copia su mar/ }));
     await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(7));
     const copies = (await test.runtime.data.store.list("plan_items")).filter((r) => (r.data as { day: string }).day === TUE);
     expect(copies).toHaveLength(4);
@@ -396,8 +403,8 @@ describe("Meal plan — week and days", () => {
     await seed(test);
     await open(`/meals?view=day&date=${MON}&sheet=day`, test);
     await userEvent.click(await screen.findByRole("radio", { name: "Scambia giorno" }));
-    await userEvent.click(screen.getByRole("button", { name: /^mar/ }));
-    await userEvent.click(screen.getByRole("button", { name: "Applica" }));
+    await userEvent.click(screen.getByRole("radio", { name: /^mar/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^Scambia con mar/ }));
     await waitFor(async () => expect((await planIds(test))[ID.monLunch]).toBe(TUE));
     expect((await planIds(test))[ID.tueSnack]).toBe(MON);
     await userEvent.click(await screen.findByRole("button", { name: /^Annulla: scambia/ }));
@@ -412,9 +419,9 @@ describe("Meal plan — swap meals of one day", () => {
     await seed(test);
     await open(`/meals?view=day&date=${MON}&sheet=day`, test);
     await userEvent.click(await screen.findByText("Scambia pasti"));
-    await userEvent.click(within(screen.getByRole("group", { name: "Questo pasto" })).getByRole("button", { name: "Colazione" }));
-    await userEvent.click(within(screen.getByRole("group", { name: "Con quale pasto?" })).getByRole("button", { name: "Pranzo" }));
-    await userEvent.click(screen.getByRole("button", { name: "Applica" }));
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Questo pasto" })).getByRole("radio", { name: "Colazione" }));
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Con quale pasto?" })).getByRole("radio", { name: "Pranzo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Scambia i pasti" }));
     const slotOf = async (id: string): Promise<string> => ((await test.runtime.data.store.list("plan_items")).find((r) => r.id === id)?.data as { slot: string }).slot;
     await waitFor(async () => expect(await slotOf(ID.monBreakfast)).toBe("lunch"));
     expect(await slotOf(ID.monLunch)).toBe("breakfast");
@@ -432,10 +439,10 @@ describe("Meal plan — swap meals of one day", () => {
     await seed(test);
     await open(`/meals?view=day&date=${MON}&sheet=day`, test);
     await userEvent.click(await screen.findByText("Scambia pasti"));
-    await userEvent.click(within(screen.getByRole("group", { name: "Questo pasto" })).getByRole("button", { name: "Pranzo" }));
-    await userEvent.click(within(screen.getByRole("group", { name: "Con quale giorno?" })).getByRole("button", { name: /^mar/ }));
-    await userEvent.click(within(screen.getByRole("group", { name: "Con quale pasto?" })).getByRole("button", { name: "Spuntino" }));
-    await userEvent.click(screen.getByRole("button", { name: "Applica" }));
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Questo pasto" })).getByRole("radio", { name: "Pranzo" }));
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Con quale giorno?" })).getByRole("radio", { name: /^mar/ }));
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Con quale pasto?" })).getByRole("radio", { name: "Spuntino" }));
+    await userEvent.click(screen.getByRole("button", { name: "Scambia i pasti" }));
     const place = async (id: string): Promise<string> => {
       const d = ((await test.runtime.data.store.list("plan_items")).find((r) => r.id === id)?.data as { day: string; slot: string });
       return `${d.day}/${d.slot}`;
@@ -455,7 +462,8 @@ describe("Meal plan — swap meals of one day", () => {
     await seed(test);
     await open(`/meals?view=day&date=${MON}&sheet=day`, test);
     await userEvent.click(await screen.findByText("Scambia pasti"));
-    await userEvent.click(screen.getByRole("button", { name: "Applica" }));
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Con quale pasto?" })).getByRole("radio", { name: "Colazione" }));
+    await userEvent.click(screen.getByRole("button", { name: "Scambia i pasti" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/due pasti diversi/);
   });
 });
@@ -485,7 +493,7 @@ describe("Meal plan — limits and states", () => {
     const test = await createTestRuntime();
     await seed(test);
     await open("/meals?view=day&sheet=targets", test);
-    await userEvent.type(await screen.findByRole("textbox", { name: "Energia (kcal) · Massimo" }), "400");
+    await userEvent.type(await findLimit("Energia (kcal)", "Massimo"), "400");
     await userEvent.click(screen.getByRole("button", { name: "Salva i limiti" }));
     await waitFor(async () => expect((await test.runtime.data.store.list(NUTRITION_TARGETS_COLLECTION))[0]?.data).toEqual({ kcal: { max: 400 }, kcalSource: "declared" }));
     expect(await screen.findByText("+80 kcal")).toBeTruthy();
@@ -497,11 +505,11 @@ describe("Meal plan — limits and states", () => {
     await put(test, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, { kcal: { max: 2681 }, kcalSource: "derived" });
     await open("/meals?view=day&sheet=targets", test);
     expect(await screen.findByText(/viene dal fabbisogno osservato/)).toBeTruthy();
-    await userEvent.type(screen.getByRole("textbox", { name: "Proteine (g) · Minimo" }), "140");
+    await userEvent.type(limit("Proteine (g)", "Minimo"), "140");
     await userEvent.click(screen.getByRole("button", { name: "Salva i limiti" }));
     await waitFor(async () => expect((await test.runtime.data.store.list(NUTRITION_TARGETS_COLLECTION))[0]?.data).toEqual({ kcal: { max: 2681 }, protein: { min: 140 }, kcalSource: "derived" }));
     await open("/meals?view=day&sheet=targets", test);
-    const max = await screen.findByRole("textbox", { name: "Energia (kcal) · Massimo" });
+    const max = await findLimit("Energia (kcal)", "Massimo");
     await userEvent.clear(max);
     await userEvent.type(max, "2500");
     await userEvent.click(screen.getByRole("button", { name: "Salva i limiti" }));
@@ -512,12 +520,12 @@ describe("Meal plan — limits and states", () => {
     const test = await createTestRuntime();
     await seed(test);
     await open("/meals?view=day&sheet=targets", test);
-    await userEvent.type(await screen.findByRole("textbox", { name: "Energia (kcal) · Massimo" }), "abc");
+    await userEvent.type(await findLimit("Energia (kcal)", "Massimo"), "abc");
     await userEvent.click(screen.getByRole("button", { name: "Salva i limiti" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/Controlla i numeri/);
-    await userEvent.clear(screen.getByRole("textbox", { name: "Energia (kcal) · Massimo" }));
-    await userEvent.type(screen.getByRole("textbox", { name: "Energia (kcal) · Massimo" }), "1000");
-    await userEvent.type(screen.getByRole("textbox", { name: "Energia (kcal) · Minimo" }), "2000");
+    await userEvent.clear(limit("Energia (kcal)", "Massimo"));
+    await userEvent.type(limit("Energia (kcal)", "Massimo"), "1000");
+    await userEvent.type(limit("Energia (kcal)", "Minimo"), "2000");
     await userEvent.click(screen.getByRole("button", { name: "Salva i limiti" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/Controlla i numeri/);
     expect(await test.runtime.data.store.list(NUTRITION_TARGETS_COLLECTION)).toHaveLength(0);
