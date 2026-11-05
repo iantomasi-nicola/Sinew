@@ -19,9 +19,13 @@
     justify-self: stretch;
     inline-size: auto;
   }
+  /* Long words wrap inside their column instead of running into the next one. */
   .fill .segment {
     min-inline-size: 0;
-    padding-inline: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    white-space: normal;
+    text-align: center;
+    line-height: var(--leading-snug);
   }
   .segment {
     position: relative;
