@@ -204,7 +204,7 @@ describe("the photo of a food in its editor", () => {
     const user = userEvent.setup();
     await openAt(`/foods/${yogurt.id}`, test, { photos: photos.service });
     await screen.findByLabelText("Nome");
-    expect(screen.getByText("La tua foto, conservata nel tuo spazio privato.")).toBeTruthy();
+    expect(screen.getByText("La tua foto, una miniatura (256 KB al massimo) nel tuo spazio privato.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Togli la foto" }));
     await user.click(screen.getByRole("button", { name: "Salva" }));
     await screen.findByText("Salvato «Yogurt»");

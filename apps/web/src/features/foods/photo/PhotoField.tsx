@@ -46,63 +46,52 @@ export function PhotoField({ current, edit, onEdit, barcode }: PhotoFieldProps) 
 
   const source = edit.kind === "keep" ? current?.source : edit.kind === "own" ? "own" : undefined;
   return (
-    <Card className={formStyles["panel"]} aria-labelledby="food-photo">
-      <div className={formStyles["panelHead"]}>
-        <h2 id="food-photo" className={formStyles["sectionTitle"]}>
-          {t("photo.title")}
-        </h2>
-      </div>
+    <Card className={`${formStyles["panel"]} ${formStyles["photoPanel"]}`} aria-labelledby="food-photo">
       <div className={styles["block"]}>
         {edit.kind === "own" && chosenUrl !== null ? (
-          <span className={`${styles["thumb"]} ${styles["card"]}`} data-state="image">
+          <span className={`${styles["thumb"]} ${styles["field"]}`} data-state="image">
             <img src={chosenUrl} alt="" />
           </span>
         ) : (
-          <FoodThumb size="card" photo={edit.kind === "keep" ? current : null} />
+          <FoodThumb size="field" photo={edit.kind === "keep" ? current : null} />
         )}
         <div className={styles["blockText"]}>
-          <p className={styles["small"]}>
-            {source === "open-food-facts" ? (
-              t("photo.off")
-            ) : source === "own" ? (
-              t("photo.own")
-            ) : (
-              t("photo.none")
-            )}
-          </p>
-          <div className={styles["actions"]}>
-            <Button variant="tonal" busy={busy} onClick={() => input.current?.click()}>
-              {hasPhoto ? t("photo.pickAgain") : t("photo.pickNew")}
-            </Button>
-            {hasPhoto && (
-              <Button variant="text" onClick={() => onEdit({ kind: "none" })}>
-                {t("photo.remove")}
-              </Button>
-            )}
-            {source === "open-food-facts" && /^\d{8,14}$/.test(barcode) && (
-              <a className={buttonClassName("text")} href={`https://world.openfoodfacts.org/product/${barcode}`} target="_blank" rel="noopener noreferrer">
-                {t("photo.offLink")}
-              </a>
-            )}
-          </div>
-          <input
-            ref={input}
-            hidden
-            type="file"
-            accept="image/*"
-            data-testid="photo-file"
-            onChange={(event) => {
-              void choose(event.target.files?.[0]);
-              event.target.value = "";
-            }}
-          />
+          <h2 id="food-photo" className={formStyles["sectionTitle"]}>
+            {t("photo.title")}
+          </h2>
+          <p className={styles["small"]}>{source === "open-food-facts" ? t("photo.off") : source === "own" ? t("photo.own") : t("photo.none")}</p>
           {problem !== null && (
             <p className={formStyles["fieldError"]} role="alert">
               {t(problem === "too-big" ? "photo.tooBig" : "photo.unreadable")}
             </p>
           )}
-          <p className={styles["small"]}>{t("photo.hint")}</p>
         </div>
+        <div className={styles["actions"]}>
+          <Button variant="tonal" busy={busy} onClick={() => input.current?.click()}>
+            {hasPhoto ? t("photo.pickAgain") : t("photo.pickNew")}
+          </Button>
+          {hasPhoto && (
+            <Button variant="text" onClick={() => onEdit({ kind: "none" })}>
+              {t("photo.remove")}
+            </Button>
+          )}
+          {source === "open-food-facts" && /^\d{8,14}$/.test(barcode) && (
+            <a className={buttonClassName("text")} href={`https://world.openfoodfacts.org/product/${barcode}`} target="_blank" rel="noopener noreferrer">
+              {t("photo.offLink")}
+            </a>
+          )}
+        </div>
+        <input
+          ref={input}
+          hidden
+          type="file"
+          accept="image/*"
+          data-testid="photo-file"
+          onChange={(event) => {
+            void choose(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
       </div>
     </Card>
   );

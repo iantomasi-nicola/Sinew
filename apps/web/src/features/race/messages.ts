@@ -87,7 +87,7 @@ const it = {
   "plan.timeAtLeast": "Tempo previsto: almeno {time}",
   "plan.unknown": "{count} senza durata dichiarata",
   "plan.none": "Nessun allenamento in programma fino alla gara.",
-  "plan.open": "Apri la settimana",
+  "plan.open": "Apri il programma",
   "plan.past": "La gara è passata.",
 
   "loading.failed": "Non riesco a caricare i dati",
@@ -182,7 +182,7 @@ const en: Record<Key, string> = {
   "plan.timeAtLeast": "Planned time: at least {time}",
   "plan.unknown": "{count} with no declared duration",
   "plan.none": "No workouts planned until the race.",
-  "plan.open": "Open the week",
+  "plan.open": "Open the program",
   "plan.past": "The race is over.",
 
   "loading.failed": "Cannot load the data",

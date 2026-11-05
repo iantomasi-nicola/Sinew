@@ -182,7 +182,7 @@ test("a strength session from script to the log, with pause, rests and an early 
   expect(await storedSessions(page)).toHaveLength(1);
   await page.getByRole("button", { name: "Chiudi", exact: true }).click();
   await expect(page).toHaveURL("/workout");
-  await expect(page.getByRole("heading", { level: 1, name: "Allenamento" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Allenati" })).toBeVisible();
   expect(await storedSessions(page)).toHaveLength(1);
   expect(errors).toEqual([]);
   void info;
@@ -359,7 +359,7 @@ test("every screen of Workout Live is usable on this device: touch targets, no s
   const clock = await openOnClock(page, "/workout");
   const states: [string, () => Promise<void>][] = [];
 
-  await expect(page.getByRole("heading", { level: 1, name: "Allenamento" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Allenati" })).toBeVisible();
   await expectClean(page, "choice, empty");
   await shot(page, "choose-empty");
   await chooseScript(page, "# Forza e corsa\n10m Z1 \"riscaldamento\"\n3x8 Pull-up +10kg rir 2 rest 90s\nemom 6m (1x10 Push-up)\n4x (400mtr Z4, rest 60s)");
