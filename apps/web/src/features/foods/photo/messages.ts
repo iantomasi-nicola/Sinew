@@ -11,6 +11,10 @@ const it = {
 
   "photo.title": "Foto del prodotto",
   "photo.none": "Nessuna foto",
+  "photo.invite": "Aggiungine una: serve a riconoscere l'alimento nelle liste.",
+  "photo.willSave": "Nuova foto: si salva insieme all'alimento.",
+  "photo.willRemove": "La foto verrà tolta quando salvi.",
+  "photo.removeShort": "Togli",
   "photo.alt": "Foto di {name}",
   "photo.off": "Foto: Open Food Facts contributors, licenza CC BY-SA 3.0.",
   "photo.offLink": "Pagina del prodotto",
@@ -36,6 +40,10 @@ const en: Record<keyof typeof it, string> = {
 
   "photo.title": "Product photo",
   "photo.none": "No photo",
+  "photo.invite": "Add one: it helps you recognise the food in lists.",
+  "photo.willSave": "New photo: it is saved with the food.",
+  "photo.willRemove": "The photo will be removed when you save.",
+  "photo.removeShort": "Remove",
   "photo.alt": "Photo of {name}",
   "photo.off": "Photo: Open Food Facts contributors, CC BY-SA 3.0 licence.",
   "photo.offLink": "Product page",
