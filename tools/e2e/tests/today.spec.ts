@@ -15,7 +15,7 @@ import { TODAY_WORKOUT, todayBackup } from "./support/today-backup";
 
 async function setLimit(page: Page): Promise<void> {
   await page.goto("/meals?view=day&sheet=targets");
-  await page.getByRole("textbox", { name: "Energia (kcal) · Massimo" }).fill("400");
+  await page.getByRole("region", { name: "Energia (kcal)" }).getByRole("textbox", { name: "Massimo" }).fill("400");
   await page.getByRole("button", { name: "Salva i limiti" }).click();
   await expect(page.getByText("Limiti salvati.")).toBeVisible();
 }

@@ -64,7 +64,7 @@ async function addToPlan(page: Page, what: { readonly offset: number; readonly s
   await page.getByRole("button", { name: what.name, exact: true }).click();
   if (what.grams !== undefined) await page.getByLabel("Quantità").fill(what.grams);
   if (what.servings !== undefined) await page.getByLabel("Porzioni").fill(what.servings);
-  await page.getByRole("button", { name: "Aggiungi", exact: true }).click();
+  await page.getByRole("button", { name: /^Aggiungi a / }).click();
   await expect(page.getByText(`Aggiunto: ${what.name}.`)).toBeVisible();
 }
 
@@ -271,8 +271,11 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await expect(rowOf(page, PASTA.name)).toContainText("Da comprare: 340 g");
     await rowOf(page, PASTA.name).getByRole("link").click();
     await expect(page.getByText("In casa").locator("+ dd")).toHaveText("0 g");
-    await page.getByLabel("Quantità").fill("100");
-    await page.getByRole("button", { name: "Salva", exact: true }).click();
+    await page.getByRole("link", { name: "Ho contato" }).click();
+    const count = page.getByRole("dialog");
+    await count.getByLabel("Quantità").fill("100");
+    await count.getByRole("button", { name: "Aggiorna la scorta" }).click();
+    await expect(count).toBeHidden();
     await expect(page.getByText("Scorta corretta.")).toBeVisible();
     await expect(page.getByText("In casa").locator("+ dd")).toHaveText("100 g");
     await page.goto("/pantry");
@@ -288,19 +291,25 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
   await test.step("Shopping list: built from the plan minus the pantry, in packs and with the cost; a purchase moves into the pantry, is undone and done again", async () => {
     await page.goto("/shopping");
     await expect(page.getByRole("heading", { level: 1, name: "Lista della spesa" })).toBeVisible();
-    await expect(rowOf(page, PASTA.name)).toContainText("1 confezione (500 g)");
+    await expect(rowOf(page, PASTA.name)).toContainText("1 confezione");
+    await expect(rowOf(page, PASTA.name)).toContainText("500 g");
     await expect(rowOf(page, PASTA.name)).toContainText("Servono 340 g, la dispensa ne copre 100 g");
-    await expect(rowOf(page, SUGO.name)).toContainText("1 confezione (400 g)");
+    await expect(rowOf(page, SUGO.name)).toContainText("1 confezione");
+    await expect(rowOf(page, SUGO.name)).toContainText("400 g");
     await expect(rowOf(page, SUGO.name)).toContainText("Servono 300 g");
-    await expect(rowOf(page, GRANA.name)).toContainText("1 confezione (150 g)");
+    await expect(rowOf(page, GRANA.name)).toContainText("1 confezione");
+    await expect(rowOf(page, GRANA.name)).toContainText("150 g");
     await expect(rowOf(page, GRANA.name)).toContainText("Servono 40 g");
     await expect(page.getByText("Costo non noto: aggiungi i prezzi.")).toBeVisible();
 
     // A price typed by hand: 1,20 a pack of pasta. The total is that, and says two prices are missing.
-    await rowOf(page, PASTA.name).getByText("Prezzo e dettagli").click();
-    await rowOf(page, PASTA.name).getByLabel("Prezzo in euro").fill("1,20");
-    await rowOf(page, PASTA.name).getByLabel("Per").selectOption("pack");
-    await rowOf(page, PASTA.name).getByRole("button", { name: "Salva il prezzo" }).click();
+    await rowOf(page, PASTA.name).getByRole("link", { name: PASTA.name }).click();
+    const priceSheet = page.getByRole("dialog");
+    await priceSheet.getByLabel("Prezzo in euro").fill("1,20");
+    await priceSheet.getByRole("radio", { name: "a confezione" }).check({ force: true });
+    await priceSheet.getByRole("button", { name: "Salva il prezzo" }).click();
+    await expect(priceSheet.getByText("Prezzo salvato.")).toBeVisible();
+    await priceSheet.getByRole("button", { name: "Chiudi" }).click();
     await expect(rowOf(page, PASTA.name)).toContainText("1,20");
     await expect(page.getByText("Totale", { exact: true }).locator("..")).toContainText("1,20");
     await expect(page.getByText("Mancano 2 prezzi: il totale è un minimo.")).toBeVisible();
@@ -325,7 +334,8 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await page.getByRole("button", { name: /^Annulla Acquisto/ }).click();
     await expect(page.getByText("In casa").locator("+ dd")).toHaveText("100 g");
     await page.goto("/shopping");
-    await expect(rowOf(page, PASTA.name)).toContainText("1 confezione (500 g)");
+    await expect(rowOf(page, PASTA.name)).toContainText("1 confezione");
+    await expect(rowOf(page, PASTA.name)).toContainText("500 g");
     // And done again.
     await page.getByRole("button", { name: `Comprato: ${PASTA.name}` }).click();
     await expect(page.getByRole("button", { name: `Comprato: ${PASTA.name}` })).toHaveCount(0);

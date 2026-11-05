@@ -31,8 +31,8 @@ async function look(page: Page, name: string, palette: string, project: string):
 async function seed(page: Page): Promise<void> {
   await importBackup(page, kitchenBackup({ withPlan: true, withPrices: true }));
   await page.goto("/meals?view=day&sheet=targets");
-  await page.getByRole("textbox", { name: "Energia (kcal) · Massimo" }).fill("400");
-  await page.getByRole("textbox", { name: "Proteine (g) · Minimo" }).fill("30");
+  await page.getByRole("region", { name: "Energia (kcal)" }).getByRole("textbox", { name: "Massimo" }).fill("400");
+  await page.getByRole("region", { name: "Proteine (g)" }).getByRole("textbox", { name: "Minimo" }).fill("30");
   await page.getByRole("button", { name: "Salva i limiti" }).click();
   await expect(page.getByText("Limiti salvati.")).toBeVisible();
   await page.goto("/intervals/connect");

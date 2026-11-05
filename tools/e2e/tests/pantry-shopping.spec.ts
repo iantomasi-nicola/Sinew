@@ -354,6 +354,7 @@ test("the pantry: «Ho usato» takes stock off, the list can be ordered and filt
   const used = page.getByRole("dialog");
   await used.getByLabel("Quantità", { exact: true }).fill("30");
   await used.getByRole("button", { name: "Registra l'uso" }).click();
+  await expect(used).toBeHidden();
   await expect(page.getByText("Consumo registrato.")).toBeVisible();
   await expect(page.getByText("In casa").locator("..")).toContainText("70 g");
   expect(await axeViolations(page)).toEqual([]);
