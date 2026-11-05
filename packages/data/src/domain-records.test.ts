@@ -610,3 +610,27 @@ describe("foods: Nutri-Score and photo", () => {
     expectOneLine(foodFromData({ ...validFoodData(), ...patch }));
   });
 });
+
+describe("food with a reference source", () => {
+  const reference = { provider: "usda-fdc", id: "170903", name: "Yogurt, Greek, plain, nonfat", dataType: "SR Legacy", accessedAt: "2026-11-05" } as const;
+
+  it("round-trips the reference record, and the source stays «reference»", () => {
+    const made = createFood({ id: uuid(901), name: "Yogurt greco", basis: "g", per100: { kcal: 59 }, source: "reference", confirmed: false, reference });
+    expect(made.ok).toBe(true);
+    if (!made.ok) return;
+    const data = foodToData(made.value);
+    expect(data).toMatchObject({ source: "reference", reference });
+    expect(foodFromData(data)).toEqual({ ok: true, value: made.value });
+  });
+
+  it("a food saved before the reference source existed reads as it did, without a reference", () => {
+    const old = { id: uuid(902), name: "Pane", basis: "g", per100: { kcal: 250 }, source: "user", confirmed: true };
+    const back = foodFromData(old);
+    expect(back.ok && back.value.reference).toBeNull();
+    expect(back.ok && foodToData(back.value)).not.toHaveProperty("reference");
+  });
+
+  it("a «reference» food without its record is refused, not repaired", () => {
+    expect(foodFromData({ id: uuid(903), name: "x", basis: "g", per100: {}, source: "reference" }).ok).toBe(false);
+  });
+});

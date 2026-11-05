@@ -1,10 +1,55 @@
+import { isIsoDate, type IsoDate } from "./calendar";
 import { convertQuantity, createConversion, type Conversion, type Quantity, type Unit } from "./quantity";
 import { NUTRIENT_KEYS, scaleNutrients, type NutrientAmounts, type NutrientKey } from "./nutrition";
 import { err, ok, type Result } from "./result";
 
 /** Where the nutrition values of a food come from. A generated estimate is never presented as a label value. */
-export const FOOD_SOURCES = ["user", "open-food-facts", "label", "ai-estimate"] as const;
+export const FOOD_SOURCES = ["user", "open-food-facts", "label", "ai-estimate", "reference"] as const;
 export type FoodSource = (typeof FOOD_SOURCES)[number];
+
+// ---------------------------------------------------------------- reference source
+
+/** The reference databases the values of a food can be taken from. Only USDA FoodData Central for now. */
+export const REFERENCE_PROVIDERS = ["usda-fdc"] as const;
+export type ReferenceProvider = (typeof REFERENCE_PROVIDERS)[number];
+/** Only laboratory analyses (Foundation) and reference tables (SR Legacy): never branded or survey data. */
+export const REFERENCE_DATA_TYPES = ["Foundation", "SR Legacy"] as const;
+export type ReferenceDataType = (typeof REFERENCE_DATA_TYPES)[number];
+
+/**
+ * The record of a reference database a food's values were taken from: a GENERIC food (not the athlete's brand). The
+ * address of the page is derived from the id (`referenceUrl`), never stored, so it cannot point anywhere else.
+ */
+export type FoodReference = Readonly<{
+  provider: ReferenceProvider;
+  /** The record's number in the database (FoodData Central `fdcId`). */
+  id: string;
+  /** The record's own description, as the database words it (English). */
+  name: string;
+  dataType: ReferenceDataType;
+  /** The day the values were read. */
+  accessedAt: IsoDate;
+}>;
+
+export type FoodReferenceInput = FoodReference;
+
+const MAX_REFERENCE_NAME = 200;
+
+/** The page of the record in the database. */
+export function referenceUrl(reference: FoodReference): string {
+  return `https://fdc.nal.usda.gov/fdc-app.html#/food-details/${reference.id}/nutrients`;
+}
+
+function referenceOf(raw: FoodReferenceInput | null | undefined): Result<FoodReference | null, FoodError> {
+  if (raw === undefined || raw === null) return ok(null);
+  const name = typeof raw.name === "string" ? raw.name.trim() : "";
+  if (!(REFERENCE_PROVIDERS as readonly string[]).includes(raw.provider)) return err("invalid-reference");
+  if (!(REFERENCE_DATA_TYPES as readonly string[]).includes(raw.dataType)) return err("invalid-reference");
+  if (typeof raw.id !== "string" || !/^\d{1,12}$/.test(raw.id)) return err("invalid-reference");
+  if (name === "" || name.length > MAX_REFERENCE_NAME) return err("invalid-reference");
+  if (!isIsoDate(raw.accessedAt)) return err("invalid-reference");
+  return ok(Object.freeze({ provider: raw.provider, id: raw.id, name, dataType: raw.dataType, accessedAt: raw.accessedAt }));
+}
 
 /** Supermarket aisles, the same ten as the old Engine; a food belongs to at most one. */
 export const AISLES = ["produce", "meat", "fish", "dairy", "bakery", "pantry", "frozen", "snacks", "drinks", "other"] as const;
@@ -130,6 +175,8 @@ export type Food = Readonly<{
   nutriScore: NutriScore | null;
   /** The picture of the product (a reference, never the image itself); null when there is none. */
   photo: FoodPhoto | null;
+  /** The reference record the values were taken from; null when none. Present on every food whose `source` is `reference`. */
+  reference: FoodReference | null;
   [foodBrand]: true;
 }>;
 
@@ -152,6 +199,8 @@ export type FoodInput = Readonly<{
   nutriScore?: NutriScoreInput | null;
   /** Omitted or null: no picture. */
   photo?: FoodPhotoInput | null;
+  /** Omitted or null: none. Required when `source` is `reference`. */
+  reference?: FoodReferenceInput | null;
 }>;
 
 export type FoodError =
@@ -167,6 +216,7 @@ export type FoodError =
   | "invalid-description"
   | "invalid-nutri-score"
   | "invalid-photo"
+  | "invalid-reference"
   | "conversion-required"
   | "invalid-amount"
   | "out-of-range";
@@ -224,6 +274,9 @@ export function createFood(input: FoodInput): Result<Food, FoodError> {
   if (!nutriScore.ok) return nutriScore;
   const photo = photoOf(input.photo);
   if (!photo.ok) return photo;
+  const reference = referenceOf(input.reference);
+  if (!reference.ok) return reference;
+  if (input.source === "reference" && reference.value === null) return err("invalid-reference");
 
   return ok(Object.freeze({
     id: input.id,
@@ -241,6 +294,7 @@ export function createFood(input: FoodInput): Result<Food, FoodError> {
     aisleBy,
     nutriScore: nutriScore.value,
     photo: photo.value,
+    reference: reference.value,
   }) as Food);
 }
 

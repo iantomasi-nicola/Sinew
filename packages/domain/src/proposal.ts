@@ -173,6 +173,7 @@ const FOOD_ERROR_TEXT: Readonly<Record<FoodError, { code: ProposalErrorCode; tex
   "invalid-description": { code: "invalid-food", text: "the description is longer than 500 characters" },
   "invalid-nutri-score": { code: "invalid-food", text: "the Nutri-Score letter must be a to e with its source" },
   "invalid-photo": { code: "invalid-food", text: "the product photo reference is not valid" },
+  "invalid-reference": { code: "invalid-food", text: "the reference record is not valid" },
   "conversion-required": { code: "invalid-size", text: "the size needs a conversion" },
   "invalid-amount": { code: "invalid-value", text: "invalid amount" },
   "out-of-range": { code: "invalid-value", text: "out of range" },

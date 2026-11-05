@@ -254,6 +254,7 @@ export function buildFood(form: FoodForm, id: string, kept: KeptFields = NOTHING
     "invalid-size": { field: "form", code: "size" },
     "invalid-nutri-score": { field: "form", code: "nutri-score" },
     "invalid-photo": { field: "form", code: "photo" },
+    "invalid-reference": { field: "form", code: "unknown" },
   };
   return err([byError[made.error] ?? { field: "form", code: "unknown" }]);
 }

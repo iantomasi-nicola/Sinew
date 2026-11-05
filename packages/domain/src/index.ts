@@ -13,8 +13,8 @@ export { createRecipe, recipeCost, recipeNutrients, scaleRecipe } from "./recipe
 export type { Recipe, RecipeCost, RecipeError, RecipeIngredient, RecipeInput, RecipeNutrients } from "./recipe";
 export { NUTRIENT_KEYS, isNutrientKey, isReliable, perPortion, scaleNutrients, sumNutrients, unknownNutrients } from "./nutrition";
 export type { NutrientAmounts, NutrientKey, NutrientTotal, NutrientTotals } from "./nutrition";
-export { AISLES, AISLE_SETTERS, FOOD_SOURCES, MAX_DESCRIPTION, MAX_PHOTO_BYTES, NUTRI_SCORE_GRADES, NUTRI_SCORE_SOURCES, OFF_PHOTO_ATTRIBUTION, amountInBasis, conversionFor, createFood, isOffImageUrl, isPhotoPath, nutrientsOf, nutriScoreIsStale } from "./food";
-export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodPhoto, FoodPhotoInput, FoodSource, NutriScore, NutriScoreBasis, NutriScoreGrade, NutriScoreInput, NutriScoreSource } from "./food";
+export { AISLES, AISLE_SETTERS, FOOD_SOURCES, MAX_DESCRIPTION, MAX_PHOTO_BYTES, NUTRI_SCORE_GRADES, NUTRI_SCORE_SOURCES, OFF_PHOTO_ATTRIBUTION, amountInBasis, conversionFor, REFERENCE_DATA_TYPES, REFERENCE_PROVIDERS, createFood, isOffImageUrl, isPhotoPath, nutrientsOf, nutriScoreIsStale, referenceUrl } from "./food";
+export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodPhoto, FoodPhotoInput, FoodReference, FoodReferenceInput, FoodSource, NutriScore, NutriScoreBasis, NutriScoreGrade, NutriScoreInput, NutriScoreSource, ReferenceDataType, ReferenceProvider } from "./food";
 export { buildShoppingList, createExtraItem, dueExtras, purchaseMovement, shoppingTotal, stockSpecOf } from "./shopping";
 export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
 export { clearDay, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, moveItem, planItemCost, planItemNutrients, repeatWeek, swapMeals, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";

@@ -7,6 +7,8 @@ import {
   AISLES,
   AISLE_SETTERS,
   FOOD_SOURCES,
+  REFERENCE_DATA_TYPES,
+  REFERENCE_PROVIDERS,
   NUTRI_SCORE_GRADES,
   NUTRI_SCORE_SOURCES,
   isCurrency,
@@ -15,6 +17,7 @@ import {
   type Food,
   type FoodPhoto,
   type FoodPhotoInput,
+  type FoodReferenceInput,
   type Money,
   type PlannedConsumption,
   type Quantity,
@@ -97,6 +100,8 @@ export const FoodDataSchema = z.object({
     })
     .nullish(),
   // `attribution` is accepted and ignored: the domain writes it (a stored one cannot change what the screen credits).
+  /** Absent on every food saved before the reference source existed. */
+  reference: z.object({ provider: z.enum(REFERENCE_PROVIDERS), id: z.string(), name: z.string(), dataType: z.enum(REFERENCE_DATA_TYPES), accessedAt: z.string() }).nullish(),
   photo: z
     .discriminatedUnion("source", [
       z.object({ source: z.literal("open-food-facts"), url: z.string(), largeUrl: z.string().nullish(), attribution: z.string().optional() }),
@@ -123,6 +128,7 @@ export function foodToData(food: Food): Json {
       ? {}
       : { nutriScore: { grade: food.nutriScore.grade, source: food.nutriScore.source, readFrom: { basis: food.nutriScore.readFrom.basis, per100: { ...food.nutriScore.readFrom.per100 } } } }),
     ...(food.photo === null ? {} : { photo: photoToData(food.photo) }),
+    ...(food.reference === null ? {} : { reference: { provider: food.reference.provider, id: food.reference.id, name: food.reference.name, dataType: food.reference.dataType, accessedAt: food.reference.accessedAt } }),
   };
 }
 
@@ -172,6 +178,7 @@ export function foodFromData(data: unknown): Result<Food, string> {
     aisleBy: raw.aisleBy ?? null,
     nutriScore: raw.nutriScore === null || raw.nutriScore === undefined ? null : { grade: raw.nutriScore.grade, source: raw.nutriScore.source, readFrom: raw.nutriScore.readFrom ?? null },
     photo: photoFromData(raw.photo),
+    reference: raw.reference === null || raw.reference === undefined ? null : (raw.reference as FoodReferenceInput),
   });
   return made.ok ? made : fail("food", made.error);
 }
