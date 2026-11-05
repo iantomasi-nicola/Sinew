@@ -172,7 +172,7 @@ function GoalRow({
   const t = useCatalog(PROGRESS_MESSAGES);
   const progress = useMemo(() => goalProgress(goal, goalValues(goal.kind, rows, goal.startDay, today), today), [goal, rows, today]);
   const value = (v: number): string => fill(t(`progress.goalValue.${goal.kind}`), { value: formatNumber(v, locale, 1) });
-  const percent = formatNumber(Math.round(progress.fraction * 100), locale, 0);
+  const percent = formatNumber(Math.max(0, Math.round(progress.fraction * 100)), locale, 0);
   return (
     <div className={styles["goal"]}>
       <Ring

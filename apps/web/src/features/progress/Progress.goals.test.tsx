@@ -44,7 +44,7 @@ describe("Progress: goals", () => {
     expect(stored).toHaveLength(1);
     expect(stored[0]?.data).toMatchObject({ kind: "weight", direction: "decrease", target: 70, startValue: 72 });
     // Start 72 (the latest weigh-in), now 72, target 70: 0 % of the way.
-    expect((await within(goals).findAllByText(/0\s%/)).length).toBeGreaterThan(0);
+    expect((await within(goals).findAllByText("0 %")).length).toBeGreaterThan(0);
 
     await userEvent.click(within(goals).getByRole("button", { name: "Elimina" }));
     expect(await screen.findByText(/Obiettivo eliminato\./)).toBeTruthy();

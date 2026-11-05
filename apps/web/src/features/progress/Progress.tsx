@@ -1,5 +1,5 @@
 import { addDays, type DietReport, type IsoDate } from "@sinew/domain";
-import { BarChart, Button, Card, Disclosure, EmptyState, ErrorState, Facts, LineChart, Metric, MetricGrid, PageHeader, ProvenanceBadge, SegmentedControl, Skeleton } from "@sinew/ui";
+import { BarChart, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, Facts, LineChart, Metric, MetricGrid, PageHeader, ProvenanceBadge, SegmentedControl, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -228,14 +228,16 @@ function BmiCard({ average, profile, locale }: { readonly average: number | null
     <Card>
       <h2 className={styles["heading"]}>{t("progress.bmi")}</h2>
       {bmi === null ? (
-        <p className={styles["small"]}>
-          {average === null ? t("progress.bmiNeedWeight") : t("progress.bmiNeedHeight")}{" "}
+        <>
+          <p className={styles["small"]}>{average === null ? t("progress.bmiNeedWeight") : t("progress.bmiNeedHeight")}</p>
           {average !== null && (
-            <Link to="/energy/profile" className={styles["link"]}>
-              {t("progress.bmiProfile")}
-            </Link>
+            <div>
+              <Link to="/energy/profile" className={buttonClassName("tonal")}>
+                {t("progress.bmiProfile")}
+              </Link>
+            </div>
           )}
-        </p>
+        </>
       ) : (
         <Metric
           size="display"
