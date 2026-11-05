@@ -88,6 +88,8 @@ export interface Line {
   readonly carbs: number | null;
   readonly fat: number | null;
   readonly eaten: boolean;
+  /** What was really eaten when it differs from `ref` (150 g eaten of 200 g planned); `null` when it is as planned or not eaten. */
+  readonly eatenAs: PlanRef | null;
   /** What it costs by the recorded prices; `null` when none of it has a price. */
   readonly cost: CostFigure | null;
   /** Why this line is not in the totals; `null` when it is. */
@@ -114,17 +116,46 @@ export interface DayModel {
   readonly deltas: Partial<Record<TargetKey, TargetDelta>>;
   /** Lines that could not be calculated. */
   readonly problems: readonly Line[];
+  /** What was eaten outside the plan that day: a food or recipe nobody planned, or free energy. */
+  readonly offPlan: readonly OffPlanLine[];
 }
 
-function lineOf(item: PlanItem, data: Data, eaten: ReadonlySet<string>): Line {
+/** One thing eaten outside the plan. */
+export interface OffPlanLine {
+  readonly entry: MealLogEntry;
+  /** The food or recipe, or what the person called free energy; `""` when there is no name. */
+  readonly name: string;
+  /** Unknown is `null`, never 0. */
+  readonly kcal: number | null;
+}
+
+function offPlanOf(day: IsoDate, data: Data): readonly OffPlanLine[] {
+  const lines: OffPlanLine[] = [];
+  for (const entry of data.log) {
+    if (entry.day !== day || entry.plannedItemId !== undefined) continue;
+    if (entry.free !== undefined) {
+      lines.push({ entry, name: entry.free.label ?? "", kcal: entry.free.kcal });
+      continue;
+    }
+    const ref = entry.ref;
+    const name = ref.kind === "food" ? (data.foods.get(ref.foodId)?.name ?? "") : (data.recipes.get(ref.recipeId)?.name ?? "");
+    const nutrients = planItemNutrients({ id: entry.id, day: entry.day, slot: entry.slot, ref }, data.foods, data.recipes);
+    lines.push({ entry, name, kcal: nutrients.ok ? nutrients.value.kcal : null });
+  }
+  return lines;
+}
+
+function lineOf(item: PlanItem, data: Data, eaten: ReadonlyMap<string, MealLogEntry>): Line {
   const ref = item.ref;
+  const entry = eaten.get(item.id);
+  const eatenAs = entry?.ref !== undefined && JSON.stringify(entry.ref) !== JSON.stringify(ref) ? entry.ref : null;
   const name = ref.kind === "food" ? (data.foods.get(ref.foodId)?.name ?? "") : (data.recipes.get(ref.recipeId)?.name ?? "");
   const priced = planItemCost(item, data.foods, data.recipes, data.prices);
   const cost: CostFigure | null = priced.ok && priced.value.cost !== null ? { money: priced.value.cost.money, partial: priced.value.missingPrice.length > 0, estimated: priced.value.cost.estimated } : null;
   const nutrients = planItemNutrients(item, data.foods, data.recipes);
-  if (!nutrients.ok) return { item, name, ref, kcal: null, protein: null, carbs: null, fat: null, eaten: eaten.has(item.id), cost, problem: nutrients.error };
+  if (!nutrients.ok) return { item, name, ref, kcal: null, protein: null, carbs: null, fat: null, eaten: entry !== undefined, eatenAs, cost, problem: nutrients.error };
   const n = nutrients.value;
-  return { item, name, ref, kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, eaten: eaten.has(item.id), cost, problem: null };
+  return { item, name, ref, kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, eaten: entry !== undefined, eatenAs, cost, problem: null };
 }
 
 /** The cost of some entries of one day; `null` when there are none or none has a price (or the prices mix currencies: no total is made up). */
@@ -150,7 +181,7 @@ export function slotsOf(items: readonly PlanItem[]): readonly string[] {
 }
 
 export function buildDay(day: IsoDate, data: Data, targets: NutrientTargets, extraSlots: readonly string[] = []): DayModel {
-  const eaten = new Set(data.log.flatMap((e) => (e.plannedItemId === undefined ? [] : [e.plannedItemId])));
+  const eaten = new Map(data.log.flatMap((e): [string, MealLogEntry][] => (e.plannedItemId === undefined ? [] : [[e.plannedItemId, e]])));
   const ofDay = data.plan.filter((i) => i.day === day);
   const lines = ofDay.map((item) => lineOf(item, data, eaten));
   const usable = ofDay.filter((item) => lines.find((l) => l.item === item)?.problem === null);
@@ -176,7 +207,7 @@ export function buildDay(day: IsoDate, data: Data, targets: NutrientTargets, ext
     const totals = dayTotals(usable, day, data.foods, data.recipes);
     if (totals.ok) deltas = targetDeltas(totals.value.nutrients, targets, TARGET_OPTIONS) as Partial<Record<TargetKey, TargetDelta>>;
   }
-  return { day, slots, items: ofDay.length, planned, cost: costOf(usable, day, data), consumed, deltas, problems: lines.filter((l) => l.problem !== null) };
+  return { day, slots, items: ofDay.length, planned, cost: costOf(usable, day, data), consumed, deltas, problems: lines.filter((l) => l.problem !== null), offPlan: offPlanOf(day, data) };
 }
 
 export function buildWeek(start: IsoDate, data: Data, targets: NutrientTargets): readonly DayModel[] {
@@ -314,7 +345,7 @@ export function suggestedQuantity(food: Food, plan: readonly PlanItem[]): Quanti
 export function habitsOf(plan: readonly PlanItem[], log: readonly MealLogEntry[]): ReadonlyMap<string, number> {
   const counts = new Map<string, number>();
   for (const entry of [...plan, ...log]) {
-    const ids = entry.ref.kind === "food" ? [entry.ref.foodId] : [];
+    const ids = entry.ref?.kind === "food" ? [entry.ref.foodId] : [];
     for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
   }
   return counts;
