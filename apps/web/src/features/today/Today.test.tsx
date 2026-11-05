@@ -44,8 +44,9 @@ describe("Today", () => {
     await put(test, "meal_log", uuid(300), mealLogToData(must(createMealLogEntry({ id: uuid(300), day: MON, slot: "snack", free: { kcal: 640, protein: null, carbs: null, fat: null, source: "estimated" } }))));
     await open("/", test);
 
+    // The section appears before its data does: wait for the number, then read the rest from the same section.
+    await waitFor(async () => expect((await sectionOf("Alimentazione")).textContent).toMatch(/640\s*kcal/));
     const meals = await sectionOf("Alimentazione");
-    expect(meals.textContent).toMatch(/640\s*kcal/);
     // The macros were not given: «–» (unknown), never 0.
     expect(meals.textContent).toMatch(/Proteine\s*–/);
     expect(meals.textContent).not.toMatch(/Proteine\s*0/);
