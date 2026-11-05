@@ -100,3 +100,13 @@ Direzione «strumento di precisione» con vetro sobrio (vedi sopra): superfici g
 6. Movimento da token (`rise` dura `--motion-base`, zero con `prefers-reduced-motion`); sfondo oscurato dal token `--color-glass-header` (opaco con `prefers-reduced-transparency`); bersagli ≥ 44 px; il focus entra sul foglio (non su «Chiudi») e torna al controllo che lo ha aperto.
 
 **Esempio**: `apps/web/src/features/training/WorkoutSheet.tsx` e `DaySheet.tsx`; i pezzi sono tutti nella pagina `/style` (sezione «Fogli e scelta del giorno»).
+
+### Corpo dell'app (passata del 5/11/2026, seconda parte)
+Stesso standard dei fogli applicato a Oggi, Check-in, Progress, Energia, Programma (Settimana, Registro, Massimali, Gara), Allenati, Impostazioni e Altro.
+- **Un numero per scheda, una volta sola**: se la media coincide con l'ultimo valore (Oggi › Peso) si scrive «Come la media di 7 giorni», non lo stesso numero due volte. Eventuali variazioni stanno nella riga del valore (`Metric trend`).
+- **Stati vuoti che spiegano**: un grafico con un solo punto non si disegna; una `Callout` dice perché e porta al gesto che serve (Progress › Peso). Le attese di dati (Energia) sono `Callout`, la spiegazione di cosa è la grandezza va sotto il numero, non sopra.
+- **Moduli = `Sheet`**: Gara, Registro, Massimali e Obiettivi si aprono come fogli (rotta con `?sheet=add`), una sola azione primaria nel piede, la X/Esc/Indietro chiudono. Nessun «Annulla» ripetuto.
+- **Azioni mai sovrapposte ai campi**: nel Check-in la barra azioni non è più sticky; il Benessere del giorno è una `Disclosure` (`open` quando contiene già valori) così «Salva» resta in vista.
+- **Pezzi aggiunti a `@sinew/ui`**: `SegmentedControl` accetta `swatch` per opzione (pallino colore per le palette; l'etichetta resta il nome accessibile); `Disclosure` accetta `open` (parte aperta se contiene già qualcosa); i grafici arrivano a 34 rem.
+- **Tab di area**: su telefono scorrono, il corrente si porta in vista e l'ultimo sfuma al bordo.
+
