@@ -128,12 +128,14 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
         ]}
       />
       {trend.daysWithWeight < 2 ? (
-        <Callout title={t("progress.chartOne")}>
-          {t("progress.chartOneBody")}{" "}
-          <Link to="/checkin" className={styles["link"]}>
-            {t("progress.toCheckin")}
-          </Link>
-        </Callout>
+        <>
+          <Callout title={t("progress.chartOne")}>{t("progress.chartOneBody")}</Callout>
+          <div>
+            <Link to="/checkin" className={buttonClassName("tonal")}>
+              {t("progress.toCheckin")}
+            </Link>
+          </div>
+        </>
       ) : (
         <>
       <SegmentedControl
