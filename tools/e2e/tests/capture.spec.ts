@@ -64,7 +64,7 @@ test("scans a bar code with the camera, finds the product on Open Food Facts and
   await page.goto("/foods/new");
   await page.getByRole("button", { name: "Scansiona" }).click();
   await expect(page).toHaveURL("/foods/photo");
-  await expect(page.getByRole("heading", { level: 1, name: "Foto del prodotto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Foto", exact: true })).toBeVisible();
   await expect(page.locator("video")).toBeVisible();
   await page.screenshot({ path: info.outputPath(`scan-${info.project.name}.png`) });
   await checkScreen(page, "scan screen");
@@ -123,7 +123,7 @@ test("several gallery photos: a drop adds them, a code in one of them goes to Op
   await page.goto("/foods/photo");
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG]);
   await expect(page.getByText("1 foto pronta")).toBeVisible();
-  await expect(page.getByText(/Nessun codice a barre in queste foto/)).toBeVisible();
+  await expect(page.getByText(/Non trovo un codice a barre in queste foto/)).toBeVisible();
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_BARCODE_JPEG]);
   await expect(page.getByText("Open Food Facts non conosce questo codice")).toBeVisible();
   await page.screenshot({ path: info.outputPath(`photo-unknown-code-${info.project.name}.png`) });
@@ -137,6 +137,7 @@ test("without a key the photo screen says how to add one and the link opens the 
   await denyCamera(page);
   await page.goto("/foods/new");
   await page.getByRole("button", { name: "Foto o galleria" }).click();
+  await page.getByRole("radio", { name: "Etichetta" }).check({ force: true });
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG]);
   await expect(page.getByText("Serve una chiave AI")).toBeVisible();
   await page.screenshot({ path: info.outputPath(`photo-nokey-${info.project.name}.png`) });
@@ -156,7 +157,8 @@ test("photos → AI → review with read and estimated values → editor, the co
   await page.goto("/foods/new");
   await page.getByLabel("Note", { exact: true }).fill("Frollini al burro");
   await page.getByRole("button", { name: "Foto o galleria" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Foto del prodotto" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Foto", exact: true })).toBeVisible();
+  await page.getByRole("radio", { name: "Etichetta" }).check({ force: true });
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG, FAKE_BARCODE_JPEG]);
   // The code in the second photo is read on the device and looked up first; Open Food Facts does not know it, so the AI reads both photos.
   await expect(page.getByText("Open Food Facts non conosce questo codice")).toBeVisible();
@@ -179,7 +181,7 @@ test("photos → AI → review with read and estimated values → editor, the co
   expect((ai.bodies[0]?.match(/inline_data/g) ?? []).length).toBe(2);
   expect(page.url()).not.toContain(KEY);
 
-  await expect(page.getByText("Letto dalla foto · da verificare").first()).toBeVisible();
+  await expect(page.getByText("Letto dall'etichetta · da verificare").first()).toBeVisible();
   const review = page.getByRole("region", { name: "Proposte dalle foto" });
   await expect(review.getByText("Stimato").first()).toBeVisible();
   await expect(review.getByText("Scansionato")).toBeVisible();
@@ -214,11 +216,12 @@ test("stopping the AI keeps the photos; offline they wait on the device and go o
   await denyCamera(page);
   await page.goto("/foods/new");
   await page.getByRole("button", { name: "Foto o galleria" }).click();
+  await page.getByRole("radio", { name: "Etichetta" }).check({ force: true });
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG]);
   await expect(page.getByText("1 foto pronta")).toBeVisible();
 
   ai.hold = true;
-  await page.getByRole("button", { name: "Leggi con l'AI" }).click();
+  await page.getByRole("button", { name: "Leggi l'etichetta" }).click();
   await page.getByRole("button", { name: "Annulla" }).click();
   await expect(page.getByText("Interrotto. Le foto sono ancora qui.")).toBeVisible();
   await expect(page.getByText("1 foto pronta")).toBeVisible();
@@ -226,7 +229,7 @@ test("stopping the AI keeps the photos; offline they wait on the device and go o
 
   await context.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-  await page.getByRole("button", { name: "Leggi con l'AI" }).click();
+  await page.getByRole("button", { name: "Leggi l'etichetta" }).click();
   await expect(page.getByText("In attesa di connessione")).toBeVisible();
   await page.screenshot({ path: info.outputPath(`photo-waiting-${info.project.name}.png`) });
   await checkScreen(page, "waiting");
@@ -235,4 +238,73 @@ test("stopping the AI keeps the photos; offline they wait on the device and go o
   await context.setOffline(false);
   await expect(page.getByRole("heading", { level: 1, name: "Controlla cosa ho letto" })).toBeVisible({ timeout: 20_000 });
   expect(ai.bodies.length).toBe(before + 1);
+});
+
+// ---------------------------------------------------------------- the three modes
+
+
+test("the label and product modes explain themselves and keep the shutter and the gallery on one row (live camera)", async ({ page, context }, info) => {
+  const errors = watchErrors(page);
+  await installFakeOff(context, false);
+  await page.goto("/foods/photo");
+  // Switch at once: in the bar code mode the live camera reads the invented code by itself and leaves the screen.
+  await page.getByRole("radio", { name: "Etichetta" }).check({ force: true });
+  await expect(page.getByRole("radiogroup", { name: "Cosa stai fotografando" })).toBeVisible();
+  for (const [mode, help] of [
+    ["Etichetta", /tabella dei valori nutrizionali/],
+    ["Prodotto", /fronte della confezione/],
+  ] as const) {
+    await page.getByRole("radio", { name: mode }).check({ force: true });
+    await expect(page.getByText(help)).toBeVisible();
+    await expect(page.locator("video")).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`modes-${mode}-${info.project.name}.png`), fullPage: true });
+    await checkScreen(page, `mode ${mode}`);
+  }
+  const shutter = await page.getByRole("button", { name: "Scatta" }).boundingBox();
+  const gallery = await page.getByRole("button", { name: "Dalla galleria" }).boundingBox();
+  expect(Math.abs((shutter?.y ?? 0) - (gallery?.y ?? 99))).toBeLessThan(2);
+  expect(Math.abs((shutter?.height ?? 0) - (gallery?.height ?? 99))).toBeLessThan(2);
+  expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
+});
+
+test("the bar code mode is the first: its help, and the code typed inside the screen (a wrong check number is explained, a good one is looked up)", async ({ page, context }, info) => {
+  const errors = watchErrors(page);
+  await installFakeOff(context, false);
+  await denyCamera(page);
+  await page.goto("/foods/photo");
+  await expect(page.getByRole("radio", { name: "Codice a barre" })).toBeChecked();
+  await expect(page.getByText(/lo leggo da solo/)).toBeVisible();
+  await page.screenshot({ path: info.outputPath(`modes-barcode-${info.project.name}.png`), fullPage: true });
+  await checkScreen(page, "bar code mode");
+  await expect(page.getByRole("button", { name: "Cerca il codice" })).toBeDisabled();
+  await page.getByLabel("Scrivi il codice").fill("8001234567890");
+  await page.getByRole("button", { name: "Cerca il codice" }).click();
+  await expect(page.getByText(/L'ultima cifra non torna/)).toBeVisible();
+  await page.getByLabel("Scrivi il codice").fill(FAKE_CODE);
+  await page.getByRole("button", { name: "Cerca il codice" }).click();
+  await expect(page.getByText("Open Food Facts non conosce questo codice")).toBeVisible();
+  expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
+});
+
+test("«Photo of the label» in the values opens the label mode, reads, and comes back to the same draft; the editor has no typed-code or describe buttons", async ({ page, context }, info) => {
+  const ai = await installFakeAi(context);
+  await installFakeOff(context, false);
+  await denyCamera(page);
+  await addKey(page);
+  await page.goto("/foods/new");
+  await page.getByLabel("Nome", { exact: true }).fill("Frollini miei");
+  for (const gone of ["Scrivi il codice", "Descrivi con AI"]) await expect(page.getByRole("button", { name: gone })).toHaveCount(0);
+  await page.getByRole("button", { name: "Foto dell'etichetta" }).click();
+  await expect(page).toHaveURL("/foods/photo");
+  await expect(page.getByRole("radio", { name: "Etichetta" })).toBeChecked();
+  await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG]);
+  await page.getByRole("button", { name: "Leggi l'etichetta" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Controlla cosa ho letto" })).toBeVisible();
+  await expect(page.getByText(/^Risposta di .+ in \d+([.,]\d)? s$/)).toBeVisible();
+  await page.screenshot({ path: info.outputPath(`label-review-${info.project.name}.png`), fullPage: true });
+  await page.getByRole("button", { name: "Applica le scelte" }).click();
+  await expect(page).toHaveURL("/foods/new");
+  await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Frollini miei");
+  await expect(page.getByLabel("Energia (kcal)")).toHaveValue("452");
+  expect(ai.bodies.length).toBeGreaterThanOrEqual(1);
 });

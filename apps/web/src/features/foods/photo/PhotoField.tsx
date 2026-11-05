@@ -80,7 +80,11 @@ export function PhotoField({ current, edit, onEdit, barcode }: PhotoFieldProps) 
           </h2>
           <p className={styles["small"]}>
             <span>{t(status)}</span>
-            {status === "photo.none" && <span> {t("photo.invite")}</span>}
+            {status === "photo.none" && (
+              <>
+                . <span>{t("photo.invite")}</span>
+              </>
+            )}
           </p>
           {problem !== null && (
             <p className={formStyles["fieldError"]} role="alert">
