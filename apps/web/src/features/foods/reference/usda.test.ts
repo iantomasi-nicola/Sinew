@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import sample from "./fixtures/search-greek-yogurt.json";
 import { candidatesFromSearch, createFdcClient, per100FromNutrients, referenceErrorKey, FDC_SECRET } from "./usda";
 
@@ -80,10 +80,32 @@ describe("the client", () => {
     expect(result).toEqual({ ok: false, error: { kind, demoKey: false } });
   });
 
-  it("offline is network, an answer that is not JSON is invalid, a stop is aborted, a slow answer is timeout", async () => {
+  it("a request that never arrives while the device says it is online is «blocked or not arrived» (network), with the error's name, never «offline»", async () => {
     const key = secrets({ [FDC_SECRET]: "k".repeat(30) });
-    expect((await createFdcClient({ fetch: async () => { throw new TypeError("offline"); }, readSecrets: key }).search("x"))).toMatchObject({ ok: false, error: { kind: "network" } });
-    expect((await createFdcClient({ fetch: async () => new Response("<html>", { status: 200 }), readSecrets: key }).search("x"))).toMatchObject({ ok: false, error: { kind: "invalid" } });
+    const result = await createFdcClient({ fetch: async () => { throw new TypeError("Failed to fetch"); }, readSecrets: key, isOnline: () => true }).search("x");
+    expect(result).toEqual({ ok: false, error: { kind: "network", demoKey: false, detail: "TypeError" } });
+    expect(result.ok ? "" : referenceErrorKey(result.error)).toBe("ref.error.network");
+  });
+
+  it("the same failure while the device says it has no connection is «offline» (also through navigator.onLine)", async () => {
+    const key = secrets({ [FDC_SECRET]: "k".repeat(30) });
+    const failing: typeof fetch = async () => { throw new TypeError("Failed to fetch"); };
+    expect(await createFdcClient({ fetch: failing, readSecrets: key, isOnline: () => false }).search("x")).toMatchObject({ ok: false, error: { kind: "offline" } });
+    const spy = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      expect(await createFdcClient({ fetch: failing, readSecrets: key }).search("x")).toMatchObject({ ok: false, error: { kind: "offline" } });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("a body that cannot be read as JSON is invalid, never a network failure, even when the device is offline", async () => {
+    const key = secrets({ [FDC_SECRET]: "k".repeat(30) });
+    expect(await createFdcClient({ fetch: async () => new Response("<html>", { status: 200 }), readSecrets: key, isOnline: () => false }).search("x")).toEqual({ ok: false, error: { kind: "invalid", demoKey: false } });
+  });
+
+  it("a stop is aborted and a slow answer is timeout", async () => {
+    const key = secrets({ [FDC_SECRET]: "k".repeat(30) });
     const stopped = new AbortController();
     stopped.abort();
     expect((await createFdcClient({ fetch: reply(200), readSecrets: key }).search("x", stopped.signal))).toMatchObject({ ok: false, error: { kind: "aborted" } });

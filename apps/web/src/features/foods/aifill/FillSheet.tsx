@@ -66,7 +66,7 @@ type Via = "gemini" | "reference";
 type Phase =
   | { readonly kind: "setup" }
   | { readonly kind: "sending"; readonly via: Via }
-  | { readonly kind: "failed"; readonly text: string; readonly via: Via }
+  | { readonly kind: "failed"; readonly text: string; readonly via: Via; readonly detail?: string }
   | { readonly kind: "nomatch"; readonly why: "no-candidates" | "none-suitable"; readonly reason: string | null }
   | { readonly kind: "review"; readonly answered: Answered };
 type Key = "checking" | "yes" | "no";
@@ -221,7 +221,7 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
       } else if (grounded.error.kind === "network" && !env.isOnline()) {
         setOnline(false);
         setPhase({ kind: "setup" });
-      } else setPhase({ kind: "failed", text: tr(referenceErrorKey(grounded.error)), via: "reference" });
+      } else setPhase({ kind: "failed", text: tr(referenceErrorKey(grounded.error)), via: "reference", ...(grounded.error.detail === undefined ? {} : { detail: grounded.error.detail }) });
       return;
     }
     if (grounded.kind === "none") {
@@ -297,6 +297,7 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
     return (
       <>
         <ErrorState title={t("ask.failedTitle")}>{phase.text}</ErrorState>
+        {phase.detail !== undefined && <p className={capture["note"]}><code>{phase.detail}</code></p>}
         <ActionBar
           primary={<Button onClick={() => void (phase.via === "reference" ? sendReference() : sendGemini())}>{t("ask.retry")}</Button>}
           tertiary={

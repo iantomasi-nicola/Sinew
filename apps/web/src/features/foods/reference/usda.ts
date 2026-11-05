@@ -23,9 +23,12 @@ const KJ_PER_KCAL = 4.184;
 /** Table salt is 39.34 % sodium by weight: salt (g) = sodium (g) × 2.5 (rounded as nutrition labels do, EU 1169/2011 annex I). */
 const SALT_PER_SODIUM = 2.5;
 
-export type ReferenceErrorKind = "rate-limited" | "auth" | "server" | "network" | "timeout" | "aborted" | "invalid";
+/** `offline`: the device says it has no connection. `network`: it says it has one, yet the request did not arrive (an extension, a filter, a firewall, the network). */
+export type ReferenceErrorKind = "rate-limited" | "auth" | "server" | "offline" | "network" | "timeout" | "aborted" | "invalid";
 export interface ReferenceError {
   readonly kind: ReferenceErrorKind;
+  /** For a request that did not arrive: the name of the error the browser raised (for example `TypeError`), shown small so it can be copied. */
+  readonly detail?: string;
   /** Whether the shared DEMO_KEY was in use: the message then says the limit is the shared one. */
   readonly demoKey: boolean;
 }
@@ -149,6 +152,8 @@ export interface FdcDeps {
   /** The device secrets (`store.secrets()`). */
   readonly readSecrets: () => Promise<Readonly<Record<string, string>>>;
   readonly timeoutMs?: number;
+  /** Whether the device says it is connected (default: `navigator.onLine`). */
+  readonly isOnline?: () => boolean;
 }
 
 async function keyOf(deps: FdcDeps): Promise<{ readonly key: string; readonly demo: boolean }> {
@@ -159,6 +164,7 @@ async function keyOf(deps: FdcDeps): Promise<{ readonly key: string; readonly de
 
 export function createFdcClient(deps: FdcDeps): ReferenceClient {
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const isOnline = deps.isOnline ?? ((): boolean => typeof navigator === "undefined" || navigator.onLine !== false);
   return {
     async usesDemoKey() {
       return (await keyOf(deps)).demo;
@@ -178,31 +184,41 @@ export function createFdcClient(deps: FdcDeps): ReferenceClient {
       outer?.addEventListener("abort", stop, { once: true });
       // The documented form of the request: the key is a parameter of the address (it goes to this one host over TLS and is never logged).
       const url = `${FDC_HOST}/fdc/v1/foods/search?api_key=${encodeURIComponent(key)}&query=${encodeURIComponent(query)}&dataType=Foundation,SR%20Legacy&pageSize=${SEARCH_PAGE_SIZE}`;
+      let response: Response;
+      let text: string;
       try {
-        const response = await deps.fetch(url, { method: "GET", signal: controller.signal });
-        if (response.status === 429) return fail("rate-limited");
-        if (response.status === 401 || response.status === 403) return fail("auth");
-        if (response.status >= 500) return fail("server");
-        if (response.status < 200 || response.status >= 300) return fail("invalid");
-        let body: unknown;
-        try {
-          body = JSON.parse(await response.text());
-        } catch {
-          return fail("invalid");
-        }
-        return ok(candidatesFromSearch(body));
-      } catch {
+        response = await deps.fetch(url, { method: "GET", signal: controller.signal });
+        text = await response.text();
+      } catch (cause) {
         if (stopped()) return fail("aborted");
-        return fail(timedOut ? "timeout" : "network");
+        if (timedOut) return fail("timeout");
+        // The request did not arrive. Only the device's own word makes it «offline»; otherwise something between the page and USDA stopped it.
+        if (!isOnline()) return fail("offline");
+        return err({ kind: "network", demoKey: demo, detail: cause instanceof Error && cause.name !== "" ? cause.name : "Error" });
       } finally {
         clearTimeout(timer);
         outer?.removeEventListener("abort", stop);
       }
+      if (response.status === 429) return fail("rate-limited");
+      if (response.status === 401 || response.status === 403) return fail("auth");
+      if (response.status >= 500) return fail("server");
+      if (response.status < 200 || response.status >= 300) return fail("invalid");
+      // Reading what came back is never a network matter: a bad answer is «invalid».
+      let body: unknown;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        return fail("invalid");
+      }
+      return ok(candidatesFromSearch(body));
     },
   };
 }
 
 export type ReferenceErrorText = `ref.error.${ReferenceErrorKind}` | "ref.error.rate-limited.demo" | "ref.error.auth.demo";
+
+/** The short technical name to show small beside a request that did not arrive, so it can be copied; `null` when there is none. */
+export const referenceErrorDetail = (error: ReferenceError): string | null => error.detail ?? null;
 
 /** The readable line for a failure, as a catalog key. */
 export function referenceErrorKey(error: ReferenceError): ReferenceErrorText {

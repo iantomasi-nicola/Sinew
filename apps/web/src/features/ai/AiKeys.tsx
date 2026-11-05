@@ -92,7 +92,7 @@ function FdcKey({ runtime }: { readonly runtime: AppRuntime }) {
       saveLabel={t("keys.fdcSave")}
       test={async () => {
         const result = await reference.search("apple");
-        return result.ok ? null : tr(referenceErrorKey(result.error));
+        return result.ok ? null : `${tr(referenceErrorKey(result.error))}${result.error.detail === undefined ? "" : ` (${result.error.detail})`}`;
       }}
     />
   );
