@@ -61,8 +61,9 @@ describe("quick add (on the Foods page)", () => {
     await user.click(go);
     await waitFor(() => expect(path(router)).toBe("/foods/new#ai-fill"));
     expect(await screen.findByRole("dialog")).toBeTruthy();
-    await router.navigate(-1);
+    await router.navigate(path(router).replace("#ai-fill", ""), { replace: true });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect((screen.getByLabelText("Nome") as HTMLInputElement).value).toBe("yogurt greco 0% da 170 g");
   });
 
   it("passes the typed search to Open Food Facts", async () => {
