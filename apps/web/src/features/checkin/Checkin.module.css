@@ -41,6 +41,10 @@
     text-transform: uppercase;
     color: var(--color-on-surface-variant);
   }
+  /* The actions close the form on a line of their own: they never float over the fields they save. */
+  .form > :last-child {
+    padding-block-start: var(--space-2);
+  }
   .skip {
     display: grid;
     gap: var(--space-2);

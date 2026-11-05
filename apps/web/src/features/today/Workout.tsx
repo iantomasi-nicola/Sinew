@@ -56,7 +56,11 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
                     <Link className={buttonClassName("tonal")} to={`/workout?planned=${workout.id}`} aria-label={fill(t("td.startAria"), { title: workout.title })}>
                       {t("td.start")}
                     </Link>
-                  ) : undefined
+                  ) : (
+                    <Link className={buttonClassName("tonal")} to={`/training?sheet=workout&id=${workout.id}`} aria-label={fill(t("td.openAria"), { title: workout.title })}>
+                      {t("td.empty.open")}
+                    </Link>
+                  )
                 }
               />
             );

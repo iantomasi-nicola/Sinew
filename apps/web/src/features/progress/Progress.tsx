@@ -1,6 +1,6 @@
 import { kcalReference } from "@sinew/data";
 import { addDays, type DietReport, type IsoDate } from "@sinew/domain";
-import { BarChart, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, Facts, LineChart, Metric, MetricGrid, PageHeader, ProvenanceBadge, SegmentedControl, Skeleton } from "@sinew/ui";
+import { BarChart, Button, buttonClassName, Callout, Card, Disclosure, EmptyState, ErrorState, Facts, LineChart, Metric, MetricGrid, PageHeader, ProvenanceBadge, SegmentedControl, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -117,6 +117,7 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
         {...(trend.currentAverage === null ? {} : { note: <ProvenanceBadge provenance="derived" label={t("progress.provenance.derived")} /> })}
       />
       <Facts
+        layout="grid"
         items={[
           {
             label: t("progress.weeklyChange"),
@@ -126,6 +127,15 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
           ...(skipped > 0 ? [{ label: t("progress.skipped"), value: fill(t("progress.skippedValue"), { count: skipped }) }] : []),
         ]}
       />
+      {trend.daysWithWeight < 2 ? (
+        <Callout title={t("progress.chartOne")}>
+          {t("progress.chartOneBody")}{" "}
+          <Link to="/checkin" className={styles["link"]}>
+            {t("progress.toCheckin")}
+          </Link>
+        </Callout>
+      ) : (
+        <>
       <SegmentedControl
         label={t("progress.view")}
         value={view}
@@ -159,6 +169,8 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
           formatValue={(v) => formatSigned(v, locale, 2)}
           bars={trend.weeks.map((w) => ({ label: formatShortDay(w.end, locale), value: w.changeKg }))}
         />
+      )}
+        </>
       )}
       <Disclosure title={t("progress.how")}>
         <p className={styles["small"]}>{t("progress.howMean")}</p>
@@ -251,7 +263,7 @@ function BmiCard({ average, profile, locale }: { readonly average: number | null
           }
         />
       )}
-      <p className={styles["small"]}>{t("progress.bmiLimits")}</p>
+      {bmi !== null && <p className={styles["small"]}>{t("progress.bmiLimits")}</p>}
     </Card>
   );
 }

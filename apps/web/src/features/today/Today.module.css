@@ -28,6 +28,17 @@
     grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
     gap: var(--space-4) var(--space-5);
   }
+  /* One key figure with its trend, and under it a quiet line for what it rests on. */
+  .hero {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .hero .note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
   .actions {
     display: flex;
     flex-wrap: wrap;

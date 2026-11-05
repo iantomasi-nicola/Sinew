@@ -103,7 +103,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
             <Metric
               size="display"
               label={format.t("mp.eaten")}
-              value={eaten === null || eaten.kcal === null ? null : format.figure(eaten.kcal)}
+              value={eaten === null ? "0" : eaten.kcal === null ? null : format.figure(eaten.kcal)}
               unit="kcal"
               {...(day.items === 0 ? {} : { note: fill(t(eaten === null ? "td.notLoggedOf" : "td.eatenOf"), { value: format.figure(day.planned.kcal) }) })}
             />
@@ -112,8 +112,8 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
                 label: format.t(`n.${key}`),
                 value:
                   day.items === 0
-                    ? fill(t("td.macroEaten"), { eaten: eaten === null ? "–" : format.figure(eaten[key]), unit: unit(key) })
-                    : fill(t("td.macroOf"), { eaten: eaten === null ? "–" : format.figure(eaten[key]), planned: format.figure(day.planned[key]), unit: unit(key) }),
+                    ? fill(t("td.macroEaten"), { eaten: eaten === null ? "0" : format.figure(eaten[key]), unit: unit(key) })
+                    : fill(t("td.macroOf"), { eaten: eaten === null ? "0" : format.figure(eaten[key]), planned: format.figure(day.planned[key]), unit: unit(key) }),
               }))}
             />
             {limitsSet ? (

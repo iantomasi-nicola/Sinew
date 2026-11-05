@@ -91,16 +91,28 @@
     padding-inline-start: var(--space-4);
   }
 
-  /* A goal: its ring beside the facts; on a narrow phone the facts go under the ring. */
+  /* A goal: the ring and its name on one line, then the facts as tiles, then the removal on its own. */
   .goal {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-4);
-    align-items: center;
+    padding: var(--space-4);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container);
   }
-  .goalBody {
+  .goalHead {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .goalTitle {
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .goalName {
+    margin: 0;
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
   }
 
   @media (min-width: 600px) {

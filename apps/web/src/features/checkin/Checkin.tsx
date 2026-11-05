@@ -399,7 +399,6 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected }: FormPr
           </div>
         )}
         <ActionBar
-          sticky
           primary={
             <Button busy={busy} onClick={() => void submit()}>
               {target === undefined ? t("checkin.save") : t("checkin.correct")}

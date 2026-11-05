@@ -1,6 +1,6 @@
 import { goalToData, putRecord, removeRecord } from "@sinew/data";
 import { goalProgress, isIsoDate, type Goal, type IsoDate } from "@sinew/domain";
-import { Button, Card, Disclosure, Facts, Field, Ring, SegmentedControl, Snackbar } from "@sinew/ui";
+import { Button, Callout, Card, Disclosure, Facts, Field, Ring, SegmentedControl, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
@@ -80,7 +80,7 @@ export function GoalsCard({
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("progress.goals")}</h2>
-      {own.length === 0 && <p className={styles["small"]}>{t("progress.goalsEmpty")}</p>}
+      {own.length === 0 && <Callout>{t("progress.goalsEmpty")}</Callout>}
       {own.map((goal) => (
         <GoalRow key={goal.id} goal={goal} rows={rows} today={today} locale={locale} busy={busy} onDelete={() => void remove(goal)} />
       ))}
@@ -175,41 +175,45 @@ function GoalRow({
   const percent = formatNumber(Math.max(0, Math.round(progress.fraction * 100)), locale, 0);
   return (
     <div className={styles["goal"]}>
-      <Ring
-        value={progress.fraction * 100}
-        goal={100}
-        size="6rem"
-        label={fill(t("progress.goalRing"), { kind: t(`progress.goalKind.${goal.kind}`), percent, target: value(goal.target) })}
-        valueText={`${percent} %`}
-        loadingLabel={t("progress.chart.loading")}
-        headers={{ metric: t("progress.goalHeader.metric"), value: t("progress.goalHeader.value") }}
-        rows={[
-          { label: t("progress.goalTargetFact"), value: value(goal.target) },
-          { label: t("progress.goalNow"), value: progress.current === null ? t("progress.goalNoCurrent") : value(progress.current) },
-        ]}
-      />
-      <div className={styles["goalBody"]}>
-        <Facts
-          items={[
-            { label: t("progress.goalFrom"), value: `${value(goal.startValue)} · ${formatShortDay(goal.startDay, locale)}` },
-            { label: t("progress.goalNow"), value: progress.current === null ? t("progress.goalNoCurrent") : value(progress.current) },
+      <div className={styles["goalHead"]}>
+        <Ring
+          value={progress.fraction * 100}
+          goal={100}
+          size="5.5rem"
+          label={fill(t("progress.goalRing"), { kind: t(`progress.goalKind.${goal.kind}`), percent, target: value(goal.target) })}
+          valueText={`${percent} %`}
+          loadingLabel={t("progress.chart.loading")}
+          headers={{ metric: t("progress.goalHeader.metric"), value: t("progress.goalHeader.value") }}
+          rows={[
             { label: t("progress.goalTargetFact"), value: value(goal.target) },
-            ...(goal.deadline === undefined
-              ? []
-              : [
-                  {
-                    label: t("progress.goalDeadlineFact"),
-                    value: fill(t(progress.daysLeft === 0 ? "progress.goalExpired" : "progress.goalDaysLeft"), { day: formatShortDay(goal.deadline, locale), days: progress.daysLeft ?? 0 }),
-                  },
-                ]),
+            { label: t("progress.goalNow"), value: progress.current === null ? t("progress.goalNoCurrent") : value(progress.current) },
           ]}
         />
-        {progress.achievedOn !== null && <p className={styles["small"]}>{fill(t("progress.goalAchieved"), { day: formatShortDay(progress.achievedOn, locale) })}</p>}
-        <div>
-          <Button variant="text" busy={busy} onClick={onDelete}>
-            {t("progress.goalDelete")}
-          </Button>
+        <div className={styles["goalTitle"]}>
+          <h3 className={styles["goalName"]}>{t(`progress.goalKind.${goal.kind}`)}</h3>
+          {progress.achievedOn !== null && <p className={styles["small"]}>{fill(t("progress.goalAchieved"), { day: formatShortDay(progress.achievedOn, locale) })}</p>}
         </div>
+      </div>
+      <Facts
+        layout="grid"
+        items={[
+          { label: t("progress.goalFrom"), value: `${value(goal.startValue)} · ${formatShortDay(goal.startDay, locale)}` },
+          { label: t("progress.goalNow"), value: progress.current === null ? t("progress.goalNoCurrent") : value(progress.current) },
+          { label: t("progress.goalTargetFact"), value: value(goal.target) },
+          ...(goal.deadline === undefined
+            ? []
+            : [
+                {
+                  label: t("progress.goalDeadlineFact"),
+                  value: fill(t(progress.daysLeft === 0 ? "progress.goalExpired" : "progress.goalDaysLeft"), { day: formatShortDay(goal.deadline, locale), days: progress.daysLeft ?? 0 }),
+                },
+              ]),
+        ]}
+      />
+      <div>
+        <Button variant="text" busy={busy} onClick={onDelete}>
+          {t("progress.goalDelete")}
+        </Button>
       </div>
     </div>
   );

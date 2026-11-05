@@ -32,6 +32,17 @@ describe("Progress", () => {
     expect(screen.getByRole("button", { name: "Vai al Check-in" })).toBeTruthy();
   });
 
+  it("with a single weigh-in explains why there is no line and invites a second one, instead of an empty chart", async () => {
+    const test = await createTestRuntime();
+    await seedWeighIn(test, today(), 72);
+    await openRoute("/progress", test);
+    const weight = await card("Peso");
+    expect(await within(weight).findByText("Un solo punto, ancora nessun andamento")).toBeTruthy();
+    expect(within(weight).getByRole("link", { name: "Vai al Check-in" })).toBeTruthy();
+    expect(within(weight).queryByRole("img")).toBeNull();
+    expect(within(weight).queryByRole("radio", { name: "Settimana" })).toBeNull();
+  });
+
   it("shows the 7-day mean and the weekly change computed by hand, with the weigh-in days out of the period", async () => {
     const test = await createTestRuntime();
     await seedSeries(test);
