@@ -1,6 +1,6 @@
 import { kcalReference, type NutritionTargetsLookup } from "@sinew/data";
 import type { IsoDate, Provenance } from "@sinew/domain";
-import { ActionBar, Button, Card, Disclosure, ErrorState, Metric, PageHeader, ProvenanceBadge, Skeleton } from "@sinew/ui";
+import { ActionBar, Button, Callout, Card, Disclosure, ErrorState, Metric, PageHeader, ProvenanceBadge, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -86,7 +86,6 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
   return (
     <Card>
         <h2 className={styles["heading"]}>{t("energy.resting")}</h2>
-        <p className={styles["small"]}>{t("energy.restingBody")}</p>
         {rmr.status === "ok" && (
           <>
             <Metric size="display" value={fill(t("energy.kcalDay"), { value: formatNumber(rmr.rmr.value, locale, 0) })} note={<Badge provenance={rmr.rmr.provenance} />} />
@@ -96,42 +95,39 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
         )}
         {rmr.status === "no-profile" && (
           <>
-            <p className={styles["small"]}>
-              {profileInvalid ? `${t("energy.profileInvalid")}. ${t("energy.profileInvalidBody")}` : `${t("energy.needProfile")}. ${t("energy.needProfileBody")}`}
-            </p>
-            <ActionBar
-              secondary={
-                <Button variant="tonal" onClick={() => void navigate("/energy/profile")}>
-                  {t("energy.fillProfile")}
-                </Button>
-              }
-            />
+            <Callout>{profileInvalid ? `${t("energy.profileInvalid")}. ${t("energy.profileInvalidBody")}` : `${t("energy.needProfile")}. ${t("energy.needProfileBody")}`}</Callout>
+            <div>
+              <Button variant="tonal" onClick={() => void navigate("/energy/profile")}>
+                {t("energy.fillProfile")}
+              </Button>
+            </div>
           </>
         )}
         {rmr.status === "no-weight" && (
           <>
-            <p className={styles["small"]}>
+            <Callout>
               {t("energy.needWeight")}. {t("energy.needWeightBody")}
-            </p>
-            <ActionBar
-              secondary={
-                <Button variant="tonal" onClick={() => void navigate("/checkin")}>
-                  {t("progress.toCheckin")}
-                </Button>
-              }
-            />
+            </Callout>
+            <div>
+              <Button variant="tonal" onClick={() => void navigate("/checkin")}>
+                {t("progress.toCheckin")}
+              </Button>
+            </div>
           </>
         )}
         {rmr.status === "no-age" && (
-          <p className={styles["small"]}>
+          <Callout>
             {t("energy.needAge")}. {t("energy.needAgeBody")}
-          </p>
+          </Callout>
         )}
         {rmr.status === "invalid" && (
-          <p className={styles["small"]} role="alert">
-            {t("energy.formulaRefuses")}. {t("energy.formulaRefusesBody")}
-          </p>
+          <div role="alert">
+            <Callout>
+              {t("energy.formulaRefuses")}. {t("energy.formulaRefusesBody")}
+            </Callout>
+          </div>
         )}
+        <p className={styles["small"]}>{t("energy.restingBody")}</p>
     </Card>
   );
 }
@@ -141,7 +137,6 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
   return (
     <Card>
         <h2 className={styles["heading"]}>{t("energy.observed")}</h2>
-        <p className={styles["small"]}>{t("energy.observedBody")}</p>
         {observed.status === "ok" && (
           <>
             <Metric size="display" value={fill(t("energy.kcalDay"), { value: formatNumber(observed.tdee.value, locale, 0) })} note={<Badge provenance={observed.tdee.provenance} />} />
@@ -155,29 +150,31 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
           </>
         )}
         {observed.status === "insufficient" && (
-          <>
-            <p className={styles["small"]}>{t("energy.observedWait")}</p>
-            <p className={styles["small"]}>
-              {fill(t("energy.observedWaitBody"), {
-                days: observed.counts.windowDays,
-                weighIns: observed.counts.weighIns,
-                needWeighIns: observed.counts.needWeighIns,
-                diaryDays: observed.counts.diaryDays,
-                needDiaryDays: observed.counts.needDiaryDays,
-              })}
-            </p>
-          </>
+          <Callout title={t("energy.observedWait")}>
+            {fill(t("energy.observedWaitBody"), {
+              days: observed.counts.windowDays,
+              weighIns: observed.counts.weighIns,
+              needWeighIns: observed.counts.needWeighIns,
+              diaryDays: observed.counts.diaryDays,
+              needDiaryDays: observed.counts.needDiaryDays,
+            })}
+          </Callout>
         )}
         {observed.status === "invalid" && (
-          <p className={styles["small"]} role="alert">
-            {t("energy.observedInvalid")}. {t("energy.observedInvalidBody")}
-          </p>
+          <div role="alert">
+            <Callout>
+              {t("energy.observedInvalid")}. {t("energy.observedInvalidBody")}
+            </Callout>
+          </div>
         )}
         {observed.status === "unreadable" && (
-          <p className={styles["small"]} role="alert">
-            {t("energy.observedUnreadable")}. {t("energy.observedUnreadableBody")}
-          </p>
+          <div role="alert">
+            <Callout>
+              {t("energy.observedUnreadable")}. {t("energy.observedUnreadableBody")}
+            </Callout>
+          </div>
         )}
+        <p className={styles["small"]}>{t("energy.observedBody")}</p>
     </Card>
   );
 }
@@ -239,8 +236,8 @@ function TargetCard({ runtime, target, saved, locale }: { readonly runtime: AppR
           {message.text}
         </p>
       )}
-      {target.status === "no-goal" && <p className={styles["small"]}>{t("energy.targetNoGoal")}</p>}
-      {target.status === "no-tdee" && <p className={styles["small"]}>{t("energy.targetNoTdee")}</p>}
+      {target.status === "no-goal" && <Callout>{t("energy.targetNoGoal")}</Callout>}
+      {target.status === "no-tdee" && <Callout>{t("energy.targetNoTdee")}</Callout>}
     </Card>
   );
 }

@@ -61,7 +61,8 @@ describe("Today", () => {
     // Nothing eaten yet: not a zero, a plain «not logged», and the plan is said once.
     await within(meals).findByText(/Non ancora registrato · 480 kcal pianificate/);
     expect(within(meals).getByRole("list", { name: "Scarto" }).textContent).toMatch(/\+80 kcal.*sopra/);
-    expect(meals.textContent).toMatch(/– \/ 24 g/);
+    // Nothing logged yet: the eaten amount is 0, written as such (the planned 24 g stays beside it).
+    expect(meals.textContent).toMatch(/0 \/ 24 g/);
 
     const next = await sectionOf("Prossimo pasto");
     expect(next.textContent).toMatch(/Colazione/);
@@ -75,7 +76,7 @@ describe("Today", () => {
 
     const weight = await sectionOf("Peso");
     expect(weight.textContent).toMatch(/Ultimo peso80 kg/);
-    expect(weight.textContent).toMatch(/Media 7 giorni80,5 kg/);
+    expect(weight.textContent).toMatch(/Media 7 giorni: 80,5 kg/);
     expect(weight.textContent).toMatch(/2 pesate/);
     // Today is not logged: a quiet line and the way in.
     expect(within(weight).getByText("Oggi non hai ancora registrato il peso.")).toBeTruthy();

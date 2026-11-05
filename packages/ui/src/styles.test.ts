@@ -17,10 +17,10 @@ function cssFiles(dir: string): string[] {
 const FILES = cssFiles(SRC).map((path) => ({ path: path.slice(SRC.length + 1), css: readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "") }));
 
 /** Custom properties that a component receives from its caller (set as a CSS variable), not design tokens. */
-const COMPONENT_INPUTS = new Set(["--ring-size"]);
+const COMPONENT_INPUTS = new Set(["--ring-size", "--swatch"]);
 
 const COLOUR_PROPERTIES = /^(color|background|background-color|fill|stroke|outline|outline-color|border|border-color|caret-color|accent-color)$/;
-const TOKEN_OR_KEYWORD = /^(none|transparent|currentcolor|inherit|0|var\(--color-[a-z-]+\)|(\d|\.)[\d.a-z]*\s+solid\s+var\(--color-[a-z-]+\))$/i;
+const TOKEN_OR_KEYWORD = /^(none|transparent|currentcolor|inherit|0|var\(--color-[a-z-]+\)|var\(--swatch\)|(\d|\.)[\d.a-z]*\s+solid\s+var\(--color-[a-z-]+\))$/i;
 
 describe("stylesheets use design tokens only", () => {
   it("finds the stylesheets of the package, charts included", () => {

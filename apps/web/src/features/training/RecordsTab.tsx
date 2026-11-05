@@ -1,5 +1,5 @@
 import { bestBySubject, createPersonalRecord, isIsoDate, RECORD_KINDS, type IsoDate, type PersonalRecord, type RecordKind, type SubjectRecords } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Card, Disclosure, EmptyState, Field, List, ListItem, ProvenanceBadge, Section } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Disclosure, EmptyState, Field, List, ListItem, ProvenanceBadge, Section, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -53,15 +53,12 @@ export function RecordsTab({
 
   return (
     <>
-      {adding ? (
-        <AddRecord runtime={runtime} today={today} format={format} say={say} />
-      ) : (
-        <div className={shared["actionRow"]}>
-          <Link className={buttonClassName("filled")} to="/training/records?sheet=add">
-            {t("rec.add")}
-          </Link>
-        </div>
-      )}
+      {adding && <AddRecord runtime={runtime} today={today} format={format} say={say} />}
+      <div className={shared["actionRow"]}>
+        <Link className={buttonClassName("filled")} to="/training/records?sheet=add">
+          {t("rec.add")}
+        </Link>
+      </div>
       {groups.length === 0 ? (
         <EmptyState title={t("rec.empty")}>{t("rec.emptyBody")}</EmptyState>
       ) : (
@@ -139,9 +136,8 @@ function AddRecord({ runtime, today, format, say }: { readonly runtime: AppRunti
   };
 
   return (
-    <Card level="container" className={shared["sheet"]} aria-label={t("rec.add")}>
+    <Sheet title={t("rec.add")} closeLabel={t("close")} onClose={() => void navigate("/training/records")} actions={<ActionBar primary={<Button onClick={() => void save()}>{t("rec.save")}</Button>} />}>
       <div className={shared["form"]}>
-        <h2 className={shared["formTitle"]}>{t("rec.add")}</h2>
         <label className={shared["selectRow"]}>
           {t("rec.kind")}
           <select className={shared["select"]} value={kind} onChange={(event) => setKind(RECORD_KINDS.find((k) => k === event.target.value) ?? "max-reps")}>
@@ -158,20 +154,12 @@ function AddRecord({ runtime, today, format, say }: { readonly runtime: AppRunti
           <Field label={t("f.day")} type="date" value={day} max={today} onChange={(event) => setDay(event.target.value)} />
         </div>
         <Field label={t("rec.context")} value={context} hint={t("log.optional")} onChange={(event) => setContext(event.target.value)} />
-        <ActionBar
-          secondary={
-            <Link className={buttonClassName("tonal")} to="/training/records">
-              {t("e.cancel")}
-            </Link>
-          }
-          primary={<Button onClick={() => void save()}>{t("rec.save")}</Button>}
-        />
         {error !== null && (
           <p className={shared["error"]} role="alert">
             {error}
           </p>
         )}
       </div>
-    </Card>
+    </Sheet>
   );
 }

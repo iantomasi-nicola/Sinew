@@ -4,7 +4,7 @@
     display: grid;
     gap: var(--space-3);
     margin: 0;
-    max-inline-size: 24rem;
+    max-inline-size: 34rem;
   }
   .compact {
     max-inline-size: 12rem;

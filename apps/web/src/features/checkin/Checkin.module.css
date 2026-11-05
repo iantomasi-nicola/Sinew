@@ -24,7 +24,7 @@
     font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }
-  /* The wellness fields of the day: a group with its own title, borderless. */
+  /* The wellness fields of the day, inside their own fold. */
   .group {
     display: grid;
     gap: var(--space-3);
@@ -33,13 +33,9 @@
     border: 0;
     min-inline-size: 0;
   }
-  .groupTitle {
-    padding: 0;
-    font-size: var(--font-size-eyebrow);
-    font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
+  /* The actions close the form on a line of their own: they never float over the fields they save. */
+  .form > :last-child {
+    padding-block-start: var(--space-2);
   }
   .skip {
     display: grid;

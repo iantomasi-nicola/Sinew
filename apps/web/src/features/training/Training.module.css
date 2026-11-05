@@ -52,11 +52,13 @@
   .history {
     margin-inline-start: auto;
   }
+  /* The week is the title of the toolbar, between the arrows that move it. */
   .range {
-    font-size: var(--font-size-label);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-on-surface-variant);
-    padding-inline-start: var(--space-2);
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface);
+    padding-inline: var(--space-2);
   }
 
   /* The form of a sheet: one column of controls, evenly spaced. */

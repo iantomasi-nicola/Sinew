@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useRef, type ComponentType } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { useT } from "../i18n/LocaleProvider";
 import { Icon } from "../icons/Icon";
@@ -40,6 +40,12 @@ export function AppShell() {
   const active = destinationOf(pathname);
   const tabs = active !== null && active.tabs ? active.pages : [];
   const { width, toggle } = useNavWidth();
+  const tabsRef = useRef<HTMLElement>(null);
+
+  /** The tabs scroll sideways on a phone: the open page is brought into view, so it is never the one cut off at the edge. */
+  useEffect(() => {
+    tabsRef.current?.querySelector("[aria-current=page]")?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  }, [pathname]);
 
   /** Ctrl/Cmd+K opens the search-and-go screen from anywhere. */
   useEffect(() => {
@@ -114,7 +120,7 @@ export function AppShell() {
       <main id="main" className={styles["main"]} tabIndex={-1}>
         <div className={styles["content"]}>
           {tabs.length > 1 && (
-            <nav className={styles["tabs"]} aria-label={t("nav.pages")}>
+            <nav ref={tabsRef} className={styles["tabs"]} aria-label={t("nav.pages")}>
               {tabs.map((page) => (
                 <Link key={page.to} to={page.to} className={styles["tab"] ?? ""} aria-current={isUnder(pathname, page.to) ? "page" : undefined}>
                   {t(page.label)}

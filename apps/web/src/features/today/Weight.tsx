@@ -42,6 +42,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
 
   const kg = (value: number): string => formatNumber(value, locale, 1);
   const { latest } = summary;
+  const sameAsAverage = summary.average !== null && latest !== null && kg(summary.average) === kg(latest.weightKg);
   const checkin = <Link className={buttonClassName("text")} to={CHECKIN_HREF}>{t("td.checkin")}</Link>;
   return (
     <Section title={t("td.weight")} action={checkin}>
@@ -51,11 +52,13 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
         </EmptyState>
       ) : (
         <Card>
-          <div className={styles["tiles"]} role="group" aria-label={t("td.weight")}>
+          <div className={styles["hero"]} role="group" aria-label={t("td.weight")}>
             <Metric
               label={t("td.lastWeight")}
               value={kg(latest.weightKg)}
               unit="kg"
+              size="display"
+              {...(summary.weeklyChangeKg === null ? {} : { trend: fill(t("td.weekly"), { value: formatSigned(summary.weeklyChangeKg, locale, 1) }) })}
               note={
                 <>
                   <span>{summary.recordedToday ? t("td.today") : format.day(latest.day)}</span>
@@ -63,23 +66,19 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
                 </>
               }
             />
-            <Metric
-              label={t("td.average")}
-              value={summary.average === null ? null : kg(summary.average)}
-              missing="?"
-              unit="kg"
-              {...(summary.weeklyChangeKg === null ? {} : { trend: fill(t("td.weekly"), { value: formatSigned(summary.weeklyChangeKg, locale, 1) }) })}
-              note={
-                summary.average === null ? (
-                  <span>{t("td.noAverage")}</span>
-                ) : (
-                  <>
-                    <span>{fill(t("td.samples"), { count: String(summary.samples) })}</span>
-                    <ProvenanceBadge provenance="derived" label={t("td.derived")} />
-                  </>
-                )
-              }
-            />
+            {/* The mean is shown only when it tells something the figure above does not: one number, once. */}
+            <p className={styles["note"]}>
+              {summary.average === null ? (
+                t("td.noAverage")
+              ) : (
+                <>
+                  {sameAsAverage ? t("td.sameAsAverage") : `${t("td.average")}: ${kg(summary.average)} kg`}
+                  {" · "}
+                  {fill(t("td.samples"), { count: String(summary.samples) })}
+                  <ProvenanceBadge provenance="derived" label={t("td.derived")} />
+                </>
+              )}
+            </p>
           </div>
           {!summary.recordedToday && (
             <>

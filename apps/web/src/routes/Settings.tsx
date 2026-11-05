@@ -1,5 +1,5 @@
 import { Card, PageHeader, SegmentedControl } from "@sinew/ui";
-import { PALETTE_IDS } from "@sinew/tokens/palettes";
+import { PALETTE_IDS, PALETTES } from "@sinew/tokens/palettes";
 import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
 import { LOCALES, type MessageKey } from "../i18n/messages";
@@ -17,22 +17,26 @@ export function Settings() {
   const { palette, setPalette } = usePalette();
   return (
     <>
-      <PageHeader title={ts("settings.title")} />
+      <PageHeader title={ts("settings.title")} subtitle={ts("settings.subtitle")} />
       <div className={styles["grid"]}>
         <div className={styles["stack"]}>
           <Card>
-            <h2 className={styles["heading"]}>{ts("settings.language")}</h2>
-            <SegmentedControl label={ts("settings.language")} value={locale} options={LOCALES.map((l) => ({ value: l, label: t(`settings.language.${l}` satisfies MessageKey) }))} onChange={setLocale} />
-            <p className={styles["lead"]}>{ts("settings.languageHint")}</p>
-          </Card>
-          <Card>
-            <h2 className={styles["heading"]}>{ts("settings.palette")}</h2>
-            <SegmentedControl label={ts("settings.palette")} value={palette} options={PALETTE_IDS.map((id) => ({ value: id, label: t(`palette.${id}` satisfies MessageKey) }))} onChange={setPalette} />
-            <p className={styles["lead"]}>{ts("settings.paletteHint")}</p>
-          </Card>
-          <Card>
-            <h2 className={styles["heading"]}>{ts("settings.motion")}</h2>
-            <p className={styles["lead"]}>{ts("settings.motionBody")}</p>
+            <div className={styles["block"]}>
+              <h2 className={styles["heading"]}>{ts("settings.language")}</h2>
+              <SegmentedControl label={ts("settings.language")} value={locale} options={LOCALES.map((l) => ({ value: l, label: t(`settings.language.${l}` satisfies MessageKey) }))} onChange={setLocale} />
+              <p className={styles["lead"]}>{ts("settings.languageHint")}</p>
+            </div>
+            <div className={styles["block"]}>
+              <h2 className={styles["heading"]}>{ts("settings.palette")}</h2>
+              <SegmentedControl
+                label={ts("settings.palette")}
+                value={palette}
+                options={PALETTE_IDS.map((id) => ({ value: id, label: t(`palette.${id}` satisfies MessageKey), swatch: PALETTES[id].seed }))}
+                onChange={setPalette}
+              />
+              <p className={styles["lead"]}>{ts("settings.paletteHint")}</p>
+              <p className={styles["lead"]}>{ts("settings.motionBody")}</p>
+            </div>
           </Card>
         </div>
         <AiKeys />

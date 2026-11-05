@@ -206,14 +206,9 @@ test("the screens are accessible, reachable by keyboard and have touch-sized con
   await expect(page.getByLabel("Grasso corporeo (%)")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Nota")).toBeFocused();
-  // Then the wellness fields, the folded «more data», the skip button and finally save.
+  // Then the folded wellness section (closed until opened, so save is one Tab away) and finally save (today has a weigh-in, so there is no skip button).
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Sonno (ore)")).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByLabel("FC a riposo (bpm)")).toBeFocused();
-  // Folded «more data» summary, then save (today has a weigh-in, so there is no skip button).
-  await page.keyboard.press("Tab");
-  await expect(page.getByText("Altri dati")).toBeFocused();
+  await expect(page.getByText("Benessere del giorno")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.locator("form").getByRole("button", { name: /^(Salva|Correggi)$/ })).toBeFocused();
 
@@ -263,6 +258,7 @@ test("skip the day, wellness without a weight, and a body goal persist after a r
   await expect(page.getByRole("button", { name: "Salta oggi" })).toBeVisible();
 
   await page.getByLabel("Peso (kg)").fill("");
+  await page.getByText("Benessere del giorno").click();
   await page.getByLabel("Sonno (ore)").fill("7,5");
   await page.getByLabel("FC a riposo (bpm)").fill("52");
   await page.getByRole("button", { name: "Salva", exact: true }).click();

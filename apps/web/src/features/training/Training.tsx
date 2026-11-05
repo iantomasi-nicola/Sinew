@@ -138,24 +138,26 @@ function TrainingScreen({ runtime }: { readonly runtime: AppRuntime }) {
           <IconButton label={t("prev")} onClick={() => void navigate(step(-7))}>
             <Icon name="back" />
           </IconButton>
-          <Link className={buttonClassName("text")} to={href({ date: today, sheet: null, id: null })}>
-            {t("today")}
-          </Link>
-          <IconButton label={t("next")} onClick={() => void navigate(step(7))}>
-            <Icon name="forward" />
-          </IconButton>
           <span className={styles["range"]} aria-live="polite">
             {fill(t("weekOf"), { from: fmt.day(monday), to: fmt.day(addDays(monday, 6)) })}
           </span>
+          <IconButton label={t("next")} onClick={() => void navigate(step(7))}>
+            <Icon name="forward" />
+          </IconButton>
+          <Link className={buttonClassName("tonal")} to={href({ date: today, sheet: null, id: null })}>
+            {t("today")}
+          </Link>
         </div>
-        <div className={styles["history"]}>
-          <Button variant="text" disabled={undoStep(history) === null} onClick={() => void undo()} aria-label={undoText} title={undoText}>
-            {t("undo")}
-          </Button>
-          <Button variant="text" disabled={redoStep(history) === null} onClick={() => void redo()} aria-label={redoText} title={redoText}>
-            {t("redo")}
-          </Button>
-        </div>
+        {(undoStep(history) !== null || redoStep(history) !== null) && (
+          <div className={styles["history"]}>
+            <Button variant="text" disabled={undoStep(history) === null} onClick={() => void undo()} aria-label={undoText} title={undoText}>
+              {t("undo")}
+            </Button>
+            <Button variant="text" disabled={redoStep(history) === null} onClick={() => void redo()} aria-label={redoText} title={redoText}>
+              {t("redo")}
+            </Button>
+          </div>
+        )}
       </div>
 
       {place.sheet === "workout" && <WorkoutSheet controls={controls} />}

@@ -1,5 +1,5 @@
 import { createGoal, goalProgress, isIsoDate, type Goal, type GoalKind, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Card, EmptyState, Field, List, ListItem, Section } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, EmptyState, Field, List, ListItem, Section, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -31,15 +31,12 @@ export function GoalsTab({ runtime, goals, today, format, params, say }: { reado
 
   return (
     <>
-      {adding ? (
-        <AddGoal runtime={runtime} today={today} format={format} say={say} />
-      ) : (
-        <div className={shared["actionRow"]}>
-          <Link className={buttonClassName("filled")} to="/training/records?tab=goals&sheet=add">
-            {t("g.add")}
-          </Link>
-        </div>
-      )}
+      {adding && <AddGoal runtime={runtime} today={today} format={format} say={say} />}
+      <div className={shared["actionRow"]}>
+        <Link className={buttonClassName("filled")} to="/training/records?tab=goals&sheet=add">
+          {t("g.add")}
+        </Link>
+      </div>
       {shown.length === 0 ? (
         <EmptyState title={t("g.empty")}>{t("g.emptyBody")}</EmptyState>
       ) : (
@@ -111,9 +108,8 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
   };
 
   return (
-    <Card level="container" className={shared["sheet"]} aria-label={t("g.add")}>
+    <Sheet title={t("g.add")} closeLabel={t("close")} onClose={() => void navigate("/training/records?tab=goals")} actions={<ActionBar primary={<Button onClick={() => void save()}>{t("g.save")}</Button>} />}>
       <div className={shared["form"]}>
-        <h2 className={shared["formTitle"]}>{t("g.add")}</h2>
         <label className={shared["selectRow"]}>
           {t("g.kind")}
           <select className={shared["select"]} value={kind} onChange={(event) => setKind(KINDS.find((k) => k === event.target.value) ?? "distance")}>
@@ -132,20 +128,12 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
           <Field label={t("g.unit")} value={unit} hint={t("g.unitHint")} onChange={(event) => setUnit(event.target.value)} />
           <Field label={t("g.deadline")} type="date" value={deadline} min={today} hint={t("log.optional")} onChange={(event) => setDeadline(event.target.value)} />
         </div>
-        <ActionBar
-          secondary={
-            <Link className={buttonClassName("tonal")} to="/training/records?tab=goals">
-              {t("e.cancel")}
-            </Link>
-          }
-          primary={<Button onClick={() => void save()}>{t("g.save")}</Button>}
-        />
         {error !== null && (
           <p className={shared["error"]} role="alert">
             {error}
           </p>
         )}
       </div>
-    </Card>
+    </Sheet>
   );
 }

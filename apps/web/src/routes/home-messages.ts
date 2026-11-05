@@ -11,7 +11,10 @@ export type HomeKey =
   | "more.import"
   | "more.intervals"
   | "more.style"
-  | "more.search";
+  | "more.search"
+  | "more.groupData"
+  | "more.groupSources"
+  | "more.groupTools";
 
 export const HOME_MESSAGES: Catalog<HomeKey> = {
   it: {
@@ -25,6 +28,9 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
     "more.intervals": "Attività, allenamenti pianificati e wellness da intervals.icu, in sola lettura",
     "more.style": "Componenti e colori dell'interfaccia",
     "more.search": "Vai a una schermata o a un'azione (Ctrl K)",
+    "more.groupData": "Dispositivo e dati",
+    "more.groupSources": "Fonti collegate",
+    "more.groupTools": "Strumenti",
   },
   en: {
     "more.title": "More",
@@ -37,5 +43,8 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
     "more.intervals": "Activities, planned workouts and wellness from intervals.icu, read-only",
     "more.style": "Interface components and colours",
     "more.search": "Go to a screen or an action (Ctrl K)",
+    "more.groupData": "Device and data",
+    "more.groupSources": "Connected sources",
+    "more.groupTools": "Tools",
   },
 };
