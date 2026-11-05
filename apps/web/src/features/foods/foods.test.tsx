@@ -14,7 +14,7 @@ describe("Foods list", () => {
   it("says there are no foods yet, with a way to create one, instead of a blank page", async () => {
     await openAt("/foods", await createTestRuntime());
     expect(await screen.findByText("Nessun alimento")).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "Manuale" }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("link", { name: "Aggiungi alimento" }).length).toBeGreaterThan(0);
   });
 
   it("lists foods with their values, an unknown value as a question mark and never as 0", async () => {
