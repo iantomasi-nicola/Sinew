@@ -1,5 +1,5 @@
 import type { ScanError } from "@sinew/domain";
-import { Button, Callout } from "@sinew/ui";
+import { Button, Card } from "@sinew/ui";
 import { useEffect, useRef, useState } from "react";
 import { useCatalog } from "../../../i18n/catalog";
 import { Icon } from "../../../icons/Icon";
@@ -129,7 +129,10 @@ export function CameraView({ onCode, onShot, onUsable, shutterDisabled, ignoreCo
     const retryable = phase.problem === "denied" || phase.problem === "busy" || phase.problem === "failed";
     return (
       <>
-        <Callout title={t(`problem.${phase.problem}.title`)}>{t(`problem.${phase.problem}.body`)}</Callout>
+        <Card level="container" role="status">
+          <h2 className={styles["cardTitle"]}>{t(`problem.${phase.problem}.title`)}</h2>
+          <p className={styles["note"]}>{t(`problem.${phase.problem}.body`)}</p>
+        </Card>
         {retryable && (
           <div>
             <Button variant="tonal" onClick={() => setAttempt((n) => n + 1)}>

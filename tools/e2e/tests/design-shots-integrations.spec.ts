@@ -88,12 +88,11 @@ test("design screenshots of the integrated screens", async ({ page, context }, i
     await expect(page.getByRole("status").filter({ hasText: "Importazione completata" })).toBeVisible();
     await look(page, "import-4-report", palette, project);
 
-    await shoot("scan", "/foods/scan");
     await shoot("photo", "/foods/photo");
     await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG, FAKE_BARCODE_JPEG]);
-    await expect(page.getByText("2 foto pronte")).toBeVisible();
+    await expect(page.getByText("Open Food Facts non conosce questo codice")).toBeVisible();
     await look(page, "photo-ready", palette, project);
-    await page.getByRole("button", { name: "Fine: leggi con l'AI" }).click();
+    await page.getByRole("button", { name: "Leggi l'etichetta con l'AI" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Controlla cosa ho letto" })).toBeVisible();
     await look(page, "review", palette, project);
     await shoot("settings", "/settings#ai-keys");
@@ -101,7 +100,7 @@ test("design screenshots of the integrated screens", async ({ page, context }, i
   expect(ai.bodies.length).toBeGreaterThan(0);
 });
 
-test("design screenshots of the scan screen before and without the camera", async ({ page, context }, info) => {
+test("design screenshots of the photo screen before and without the camera", async ({ page, context }, info) => {
   test.skip(DIR === undefined, "set E2E_SHOTS to take the design screenshots");
   await installFakeOff(context, true);
   // The camera never answers: the frame is on screen with «opening the camera».
@@ -109,7 +108,7 @@ test("design screenshots of the scan screen before and without the camera", asyn
     navigator.mediaDevices.getUserMedia = () => new Promise(() => undefined);
   });
   for (const palette of PALETTES) {
-    await page.goto("/foods/scan");
+    await page.goto("/foods/photo");
     await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
     await page.reload();
     await look(page, "scan-starting", palette, info.project.name);
@@ -119,7 +118,7 @@ test("design screenshots of the scan screen before and without the camera", asyn
   });
   for (const palette of PALETTES) {
     await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
-    await page.goto("/foods/scan");
+    await page.goto("/foods/photo");
     await expect(page.getByText("Permesso per la fotocamera negato")).toBeVisible();
     await look(page, "scan-denied", palette, info.project.name);
   }

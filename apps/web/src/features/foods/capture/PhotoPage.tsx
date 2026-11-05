@@ -1,6 +1,6 @@
 import { parseAiPhotoFood, type AiAnswerError, type AiFailure } from "@sinew/data";
 import { foodAiContext, ok, type Result } from "@sinew/domain";
-import { ActionBar, Button, Callout, Card, ErrorState, List, ListItem, PageHeader, Section, Snackbar } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, ErrorState, List, ListItem, PageHeader, Section, Snackbar } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Icon } from "../../../icons/Icon";
@@ -337,9 +337,13 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
       )}
       {hasPhotos && preparing === 0 && scannedCode(photos) === null && <p className={styles["note"]}>{t("photo.noCode")}</p>}
       {hasPhotos && key === "no" && (
-        <Callout title={t("photo.noKeyTitle")}>
-          {t("photo.noKeyBody")} <Link to={AI_KEYS_PATH}>{t("photo.noKeyLink")}</Link>
-        </Callout>
+        <Card level="container" role="status">
+          <h2 className={styles["cardTitle"]}>{t("photo.noKeyTitle")}</h2>
+          <p className={styles["note"]}>{t("photo.noKeyBody")}</p>
+          <Link to={AI_KEYS_PATH} className={buttonClassName("tonal")}>
+            {t("photo.noKeyLink")}
+          </Link>
+        </Card>
       )}
       <input ref={gallery} className={styles["fileInput"]} type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" data-testid="photo-gallery" onChange={pick} />
       <ActionBar
