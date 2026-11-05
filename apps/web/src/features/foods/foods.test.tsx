@@ -382,40 +382,26 @@ describe("FoodForm hook-up points", () => {
     onQuantityStatus: () => undefined,
   };
 
-  it("has no Scan and no Photo button until a handler is given: no handler, no dead button", () => {
+  it("has no shortcut beside the barcode until a handler is given: no handler, no dead button", () => {
     render(
       <LocaleProvider initial="it">
         <FoodForm {...props} />
       </LocaleProvider>,
     );
     expect(screen.queryByRole("button", { name: "Scansiona" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Foto" })).toBeNull();
   });
 
-  it("shows them next to the barcode and the nutrition table once handlers exist, and calls them", async () => {
-    const onScan = vi.fn();
+  it("shows the shortcut beside the barcode once a handler exists, in the same row as the input and apart from its label, and calls it", async () => {
     const onPhoto = vi.fn();
     render(
       <LocaleProvider initial="it">
-        <FoodForm {...props} onScan={onScan} onPhoto={onPhoto} />
-      </LocaleProvider>,
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Scansiona" }));
-    await userEvent.click(screen.getByRole("button", { name: "Foto" }));
-    expect(onScan).toHaveBeenCalledTimes(1);
-    expect(onPhoto).toHaveBeenCalledTimes(1);
-  });
-
-  it("puts Scan in the same row as the barcode input, apart from its label, and Photo with the values", () => {
-    render(
-      <LocaleProvider initial="it">
-        <FoodForm {...props} onScan={() => undefined} onPhoto={() => undefined} />
+        <FoodForm {...props} onPhoto={onPhoto} />
       </LocaleProvider>,
     );
     const row = screen.getByLabelText("Codice a barre").parentElement as HTMLElement;
     expect(row.contains(screen.getByRole("button", { name: "Scansiona" }))).toBe(true);
     expect(row.contains(screen.getByText("Codice a barre", { selector: "label" }))).toBe(false);
-    const values = screen.getByRole("heading", { name: "Valori per" }).closest("section") as HTMLElement;
-    expect(within(values).getByRole("button", { name: "Foto" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Scansiona" }));
+    expect(onPhoto).toHaveBeenCalledTimes(1);
   });
 });

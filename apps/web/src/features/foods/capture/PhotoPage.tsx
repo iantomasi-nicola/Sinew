@@ -1,8 +1,9 @@
 import { parseAiPhotoFood, type AiAnswerError, type AiFailure } from "@sinew/data";
 import { foodAiContext, ok, type Result } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Card, EmptyState, ErrorState, List, ListItem, PageHeader, Section, Snackbar } from "@sinew/ui";
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { ActionBar, Button, Callout, Card, ErrorState, List, ListItem, PageHeader, Section, Snackbar } from "@sinew/ui";
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { Icon } from "../../../icons/Icon";
 import { BackLink } from "../../../components/BackLink";
 import { WithRuntime } from "../../../data/Ready";
 import type { AppRuntime } from "../../../data/types";
@@ -13,11 +14,13 @@ import { aiErrorKey, AI_MESSAGES } from "../../ai/messages";
 import { AI_KEYS_PATH } from "../../ai/AiKeys";
 import { localIsoDate, pluralOf } from "../lib/numbers";
 import styles from "./Capture.module.css";
+import { CameraView } from "./CameraView";
 import { judgeScan } from "./decode";
 import { draftFromForm } from "./draft";
+import { Lookup } from "./Lookup";
 import { useCaptureEnv } from "./env";
 import { CAPTURE_MESSAGES } from "./messages";
-import { readEntry, REVIEW_PATH, SCAN_PATH, type CaptureEntry } from "./nav";
+import { readEntry, REVIEW_PATH, type CaptureEntry } from "./nav";
 import type { PreparedPhoto } from "./photo";
 import { photoRequest } from "./photo-prompt";
 import { useLocale } from "../../../i18n/LocaleProvider";
@@ -26,10 +29,11 @@ import { useLocale } from "../../../i18n/LocaleProvider";
 export const MAX_PHOTOS = 4;
 
 /**
- * `/foods/photo`: one or more photos of the product (camera or gallery). Each is reduced and compressed on the device
- * and a code in it is decoded there; the AI then reads brand, name, pack and label, and estimates what it cannot see.
- * The result always opens the review. Photos are not saved, except while the connection is down: then they wait on the
- * device and go out as soon as it is back.
+ * `/foods/photo`: the one way in to capture a product. The live camera looks for a bar code by itself, and its shutter (or the
+ * gallery, a drop or a paste) adds photos. Each photo is reduced and compressed on the device and a code in it is decoded
+ * there, free and offline: a valid code goes to Open Food Facts; no code (or a product Open Food Facts does not know) is one
+ * tap from the AI reading the label. The AI result always opens the review. Photos are not saved, except while the connection
+ * is down: then they wait on the device and go out as soon as it is back.
  */
 export function PhotoPage() {
   const t = useCatalog(CAPTURE_MESSAGES);
@@ -77,7 +81,11 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
   const [preparing, setPreparing] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [seconds, setSeconds] = useState(0);
-  const take = useRef<HTMLInputElement>(null);
+  // The code being looked up on Open Food Facts, the one read live (kept for the review), the camera's state, a drag over the screen.
+  const [lookup, setLookup] = useState<string | null>(null);
+  const [liveCode, setLiveCode] = useState<string | null>(null);
+  const [cameraUsable, setCameraUsable] = useState<boolean | null>(null);
+  const [dragging, setDragging] = useState(false);
   const gallery = useRef<HTMLInputElement>(null);
   const stopper = useRef<AbortController | null>(null);
   const photosRef = useRef(photos);
@@ -125,13 +133,14 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
         return;
       }
       await env.pending.clear(entry.from);
-      const scan = scannedCode(list);
+      const found = scannedCode(list);
+      const scan = found !== null ? { text: found.text, format: found.format } : liveCode === null ? null : { text: liveCode, format: "gtin" };
       void navigate(REVIEW_PATH, {
         replace: true,
-        state: { entry, answers: [{ text: asked.value.value.text, model: asked.value.model.slice(0, 80) }], at: localIsoDate(runtime.data.ctx.now()), scan: scan === null ? null : { text: scan.text, format: scan.format } },
+        state: { entry, answers: [{ text: asked.value.value.text, model: asked.value.model.slice(0, 80) }], at: localIsoDate(runtime.data.ctx.now()), scan },
       });
     },
-    [env, entry, client, navigate, runtime, failWith],
+    [env, entry, client, navigate, runtime, failWith, liveCode],
   );
 
   // Is there a key; are there photos kept from an earlier, offline try.
@@ -167,51 +176,59 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
     return () => clearInterval(timer);
   }, [phase.kind]);
 
-  async function add(event: ChangeEvent<HTMLInputElement>): Promise<void> {
-    const files = [...(event.target.files ?? [])].slice(0, MAX_PHOTOS - photos.length);
-    event.target.value = "";
+  async function addFiles(all: readonly Blob[]): Promise<void> {
+    const files = all.filter((file) => file.type.startsWith("image/") || file.type === "").slice(0, MAX_PHOTOS - photosRef.current.length);
     if (files.length === 0) return;
     setOutcome(null);
     setPreparing((n) => n + files.length);
     for (const file of files) {
       const prepared = await env.preparePhoto(file);
       setPreparing((n) => n - 1);
-      if (prepared.ok) setPhotos((current) => (current.length < MAX_PHOTOS ? [...current, prepared.value] : current));
-      else setOutcome({ text: t("photo.unreadable"), error: true });
+      if (!prepared.ok) {
+        setOutcome({ text: t("photo.unreadable"), error: true });
+        continue;
+      }
+      setPhotos((current) => (current.length < MAX_PHOTOS ? [...current, prepared.value] : current));
+      // A valid code in the photo is looked up first: it is free and exact.
+      const verdict = prepared.value.scan === null ? null : judgeScan(prepared.value.scan);
+      if (verdict?.kind === "gtin") {
+        setLiveCode(verdict.gtin);
+        setLookup((current) => current ?? verdict.gtin);
+      }
     }
   }
 
-  async function drop(): Promise<void> {
+  function pick(event: ChangeEvent<HTMLInputElement>): void {
+    const files = [...(event.target.files ?? [])];
+    event.target.value = "";
+    void addFiles(files);
+  }
+
+  function drop(event: DragEvent<HTMLDivElement>): void {
+    event.preventDefault();
+    setDragging(false);
+    void addFiles([...event.dataTransfer.files]);
+  }
+
+  // A picture pasted from the clipboard (a screenshot of a pack on a desktop) is a photo like the others.
+  useEffect(() => {
+    if (phase.kind !== "collect" || lookup !== null) return;
+    const listener = (event: ClipboardEvent): void => {
+      const files = [...(event.clipboardData?.files ?? [])];
+      if (files.length === 0) return;
+      event.preventDefault();
+      void addFiles(files);
+    };
+    document.addEventListener("paste", listener);
+    return () => document.removeEventListener("paste", listener);
+  });
+
+  async function discardPhotos(): Promise<void> {
     await env.pending.clear(entry.from);
     setPhotos([]);
     setPhase({ kind: "collect" });
   }
 
-  if (key === "no") {
-    return (
-      <EmptyState
-        title={t("photo.noKeyTitle")}
-        action={
-          <ActionBar
-            primary={
-              <Link to={AI_KEYS_PATH} className={buttonClassName("filled")}>
-                {t("photo.noKeyLink")}
-              </Link>
-            }
-            tertiary={
-              <Link to={SCAN_PATH} state={{ entry }} className={buttonClassName("text")}>
-                {t("photo.orScan")}
-              </Link>
-            }
-          />
-        }
-      >
-        {t("photo.noKeyBody")}
-      </EmptyState>
-    );
-  }
-
-  const code = scannedCode(photos);
   const full = photos.length >= MAX_PHOTOS;
 
   if (phase.kind === "sending") {
@@ -244,7 +261,7 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
           sticky
           primary={<Button onClick={() => void send(photos)}>{t("photo.sendNow")}</Button>}
           destructive={
-            <Button variant="danger" onClick={() => void drop()}>
+            <Button variant="danger" onClick={() => void discardPhotos()}>
               {t("photo.drop")}
             </Button>
           }
@@ -271,46 +288,64 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
     );
   }
 
-  const blocked = full || key === "checking";
+  if (lookup !== null) {
+    return (
+      <Lookup
+        code={lookup}
+        entry={entry}
+        next={photos.length > 0 ? "read-photos" : "take-photos"}
+        noKey={key === "no"}
+        onAi={() => {
+          setLookup(null);
+          void send(photos);
+        }}
+        onPhotos={() => setLookup(null)}
+        onAgain={() => {
+          setLookup(null);
+          setLiveCode(null);
+        }}
+      />
+    );
+  }
+
+  const hasPhotos = photos.length > 0;
+  const galleryButton = (variant: "filled" | "tonal") => (
+    <Button variant={variant} disabled={full} onClick={() => gallery.current?.click()}>
+      <Icon name="image" />
+      {t("photo.gallery")}
+    </Button>
+  );
   return (
-    <>
-      {photos.length > 0 && (
+    <div
+      className={styles["dropzone"]}
+      data-dragging={dragging}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={drop}
+    >
+      {!full && <CameraView onCode={(gtin) => {
+        setLiveCode(gtin);
+        setLookup(gtin);
+      }} onShot={(still) => void addFiles([still])} onUsable={setCameraUsable} shutterDisabled={preparing > 0} ignoreCode={liveCode} />}
+      {hasPhotos && (
         <Section title={t("photo.section")} meta={t(`photo.count.${pluralOf(photos.length, locale)}`).replace("{n}", String(photos.length))}>
           <Thumbs photos={photos} onRemove={(id) => setPhotos((current) => current.filter((p) => p.id !== id))} />
         </Section>
       )}
-      {code !== null && (
-        <Card level="container">
-          <p className={styles["note"]}>{t("photo.codeFound").replace("{code}", code.gtin)}</p>
-        </Card>
+      {hasPhotos && preparing === 0 && scannedCode(photos) === null && <p className={styles["note"]}>{t("photo.noCode")}</p>}
+      {hasPhotos && key === "no" && (
+        <Callout title={t("photo.noKeyTitle")}>
+          {t("photo.noKeyBody")} <Link to={AI_KEYS_PATH}>{t("photo.noKeyLink")}</Link>
+        </Callout>
       )}
-      <input ref={take} className={styles["fileInput"]} type="file" accept="image/*" capture="environment" tabIndex={-1} aria-hidden="true" data-testid="photo-take" onChange={(event) => void add(event)} />
-      <input ref={gallery} className={styles["fileInput"]} type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" data-testid="photo-gallery" onChange={(event) => void add(event)} />
+      <input ref={gallery} className={styles["fileInput"]} type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" data-testid="photo-gallery" onChange={pick} />
       <ActionBar
         sticky
-        primary={
-          photos.length === 0 ? (
-            <Button disabled={blocked} onClick={() => take.current?.click()}>
-              {t("photo.take")}
-            </Button>
-          ) : (
-            <Button busy={preparing > 0} onClick={() => void send(photos)}>
-              {t("photo.done")}
-            </Button>
-          )
-        }
-        secondary={
-          <>
-            {photos.length > 0 && (
-              <Button variant="tonal" disabled={blocked} onClick={() => take.current?.click()}>
-                {t("photo.another")}
-              </Button>
-            )}
-            <Button variant="tonal" disabled={blocked} onClick={() => gallery.current?.click()}>
-              {t("photo.gallery")}
-            </Button>
-          </>
-        }
+        primary={hasPhotos ? <Button busy={preparing > 0} disabled={key !== "yes"} onClick={() => void send(photos)}>{t("photo.readAi")}</Button> : cameraUsable === false ? galleryButton("filled") : undefined}
+        secondary={hasPhotos || cameraUsable !== false ? galleryButton("tonal") : undefined}
       />
       {preparing > 0 && (
         <p className={styles["note"]} role="status">
@@ -318,7 +353,7 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
         </p>
       )}
       {full && <p className={styles["note"]}>{t("photo.max").replace("{n}", String(MAX_PHOTOS))}</p>}
-      <p className={styles["note"]}>{t("photo.noSave")}</p>
+      <p className={styles["note"]}>{t("photo.dropHint")} {t("photo.noSave")}</p>
       {outcome !== null && (
         <Snackbar
           error={outcome.error}
@@ -331,7 +366,7 @@ function PhotoFlow({ runtime, entry }: { readonly runtime: AppRuntime; readonly 
           {outcome.text}
         </Snackbar>
       )}
-    </>
+    </div>
   );
 }
 

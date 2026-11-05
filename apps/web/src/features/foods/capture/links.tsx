@@ -7,12 +7,10 @@ import styles from "../Foods.module.css";
 import { useCaptureEnv } from "./env";
 import { CAPTURE_MESSAGES } from "./messages";
 import { AI_FILL_HASH } from "../aifill/nav";
-import { PHOTO_PATH, SCAN_PATH, type Applied, type CaptureEntry } from "./nav";
+import { PHOTO_PATH, type Applied, type CaptureEntry } from "./nav";
 
 export interface CaptureLinks {
-  /** Opens the scan screen with the form as it is now. */
-  readonly scan: () => void;
-  /** Opens the photo screen with the form as it is now. */
+  /** Opens the photo screen (camera, gallery, bar code, label) with the form as it is now. */
   readonly photo: () => void;
   /** Opens the «Fill in with AI» sheet over the editor (an address of its own: Back closes it). */
   readonly aiFill: () => void;
@@ -25,7 +23,7 @@ export interface CaptureLinks {
 }
 
 /**
- * The editor's side of the scan and photo screens: the two buttons, the message about what a capture just did, and the
+ * The editor's side of the photo screen: its button, the message about what a capture just did, and the
  * reminder of photos kept for an offline moment. The form travels with the buttons (router state) so the capture knows
  * what is already filled in, and comes back through `applied` (read by the editor before it opens).
  */
@@ -85,7 +83,6 @@ export function useCapture({ routeKey, id, form, applied }: { readonly routeKey:
   );
 
   return {
-    scan: () => void navigate(SCAN_PATH, { state: { entry } }),
     photo: () => void navigate(PHOTO_PATH, { state: { entry } }),
     aiFill: () => void navigate(`${routeKey}${AI_FILL_HASH}`),
     showApplied: setShown,

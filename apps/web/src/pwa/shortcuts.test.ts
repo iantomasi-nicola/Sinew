@@ -5,7 +5,7 @@ import { SHORTCUTS } from "./shortcuts";
 
 describe("icon shortcuts", () => {
   it("are the four daily actions, each pointing at its own screen", () => {
-    expect(SHORTCUTS.map((s) => s.url)).toEqual(["/checkin", "/foods/scan", "/meals", "/shopping"]);
+    expect(SHORTCUTS.map((s) => s.url)).toEqual(["/checkin", "/foods/photo", "/meals", "/shopping"]);
   });
 
   it("lead to a real route, never to the «page not found» catch-all", () => {

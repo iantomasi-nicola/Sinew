@@ -15,7 +15,7 @@ const icons = [{ src: "icon-192.png", sizes: "192x192", type: "image/png" }] as 
 
 export const SHORTCUTS: readonly Shortcut[] = [
   { name: "Check-in", short_name: "Check-in", description: "Registra il peso di oggi", url: "/checkin", icons },
-  { name: "Scansiona un alimento", short_name: "Scansiona", description: "Leggi il codice a barre di un prodotto", url: "/foods/scan", icons },
+  { name: "Foto di un alimento", short_name: "Foto", description: "Leggi il codice a barre o l'etichetta di un prodotto", url: "/foods/photo", icons },
   { name: "Piano pasti", short_name: "Piano pasti", description: "I pasti di oggi e della settimana", url: "/meals", icons },
   { name: "Lista della spesa", short_name: "Spesa", description: "Cosa comprare per i prossimi giorni", url: "/shopping", icons },
 ];

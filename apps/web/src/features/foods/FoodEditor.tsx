@@ -10,6 +10,7 @@ import { DuplicateList } from "./components/DuplicateList";
 import { FoodForm, type SizeField } from "./FoodForm";
 import styles from "./Foods.module.css";
 import { buildFood, buildPrice, FoodDraftSchema, keptFromOrigin, missingNutrients, NOTHING_KEPT, sameForm, type FoodDraft, type KeptFields, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
+import { CaptureStrip } from "./capture/CaptureStrip";
 import { useCapture } from "./capture/links";
 import type { Applied } from "./capture/nav";
 import { FillSheet } from "./aifill/FillSheet";
@@ -120,6 +121,12 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
     closeSheet();
   }
 
+  /** «Describe with AI»: the line becomes the name (when there is none yet) and the description, and the AI sheet opens over them. */
+  function describe(text: string): void {
+    change({ name: form.name.trim() === "" ? text : form.name, description: text });
+    capture.aiFill();
+  }
+
   function discardChanges(): void {
     discard();
     setProblems([]);
@@ -213,9 +220,8 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
         onChange={change}
         onNutrient={setNutrient}
         onQuantityStatus={setQuantityStatus}
-        onScan={capture.scan}
         onPhoto={capture.photo}
-        onAiFill={capture.aiFill}
+        strip={<CaptureStrip mode={id === null ? "new" : "edit"} onPhoto={capture.photo} onAiFill={capture.aiFill} onDescribe={describe} />}
         staleLetter={staleLetter}
         letter={withLetter === null ? null : <FoodNutriBadge food={withLetter} size="m" titled />}
         photoSlot={<PhotoField current={kept.photo} edit={photoEdit} onEdit={setPhotoEdit} barcode={form.barcode.trim()} />}

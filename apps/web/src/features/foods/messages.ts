@@ -58,6 +58,8 @@ const it = {
   "price.ai-estimate": "Stimato",
 
   "foods.title": "Alimenti",
+  "foods.add": "Aggiungi alimento",
+  "foods.photo": "Foto",
   "foods.new": "Nuovo alimento",
   "foods.searchOff": "Cerca su Open Food Facts",
   "foods.search": "Cerca per nome, marca o codice a barre",
@@ -102,7 +104,6 @@ const it = {
   "form.barcode": "Codice a barre",
   "form.barcodeFormat": "8, 12, 13 o 14 cifre",
   "form.scan": "Scansiona",
-  "form.photo": "Foto",
   "form.basis": "Valori riferiti a",
   "form.basisHint": "Cambiando base, porzione, confezione e prezzo vanno riscritti.",
   "form.nutrition": "Valori per",
@@ -312,6 +313,8 @@ const en: Record<keyof typeof it, string> = {
   "price.ai-estimate": "Estimated",
 
   "foods.title": "Foods",
+  "foods.add": "Add a food",
+  "foods.photo": "Photo",
   "foods.new": "New food",
   "foods.searchOff": "Search Open Food Facts",
   "foods.search": "Search by name, brand or barcode",
@@ -356,7 +359,6 @@ const en: Record<keyof typeof it, string> = {
   "form.barcode": "Barcode",
   "form.barcodeFormat": "8, 12, 13 or 14 digits",
   "form.scan": "Scan",
-  "form.photo": "Photo",
   "form.basis": "Values refer to",
   "form.basisHint": "If you change the basis, portion, pack and price must be typed again.",
   "form.nutrition": "Values per",

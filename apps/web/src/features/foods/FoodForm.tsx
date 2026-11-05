@@ -22,12 +22,10 @@ export interface FoodFormProps {
   readonly onChange: (patch: Partial<FoodFormValue>) => void;
   readonly onNutrient: (key: NutrientKey, text: string) => void;
   readonly onQuantityStatus: (field: SizeField, invalid: boolean) => void;
-  /** A camera scan of the barcode. The button exists only when a handler is given: no handler, no dead button. */
-  readonly onScan?: () => void;
-  /** A photo of the label or the pack. Same rule as `onScan`. */
+  /** The shortcut beside the barcode: it opens the one photo screen. The button exists only when a handler is given: no handler, no dead button. */
   readonly onPhoto?: () => void;
-  /** Asks the AI to fill in the food (empty fields, doubtful values, price). Same rule as `onScan`. */
-  readonly onAiFill?: () => void;
+  /** The strip of ways to start or update the food (photo, code, description, AI fill): the first thing on the screen. */
+  readonly strip?: ReactNode;
   /** Set when the stored Nutri-Score letter was read from values that are no longer the food's: it stays, and the screen says where it comes from. */
   readonly staleLetter?: NutriScoreSource | null;
   /** The Nutri-Score badge of the food, shown with the values it describes. */
@@ -47,7 +45,7 @@ const NUTRIENT_UNIT: Readonly<Record<NutrientKey, string>> = { kcal: "kcal", pro
  * The fields of a food, all in view and close together: identity, the values per 100 g/ml, and pack and price. It holds no
  * state of its own: the editor owns the form, the draft and the saving.
  */
-export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onScan, onPhoto, onAiFill, staleLetter = null, letter = null, photoSlot, footer }: FoodFormProps) {
+export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onPhoto, strip, staleLetter = null, letter = null, photoSlot, footer }: FoodFormProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const separator = locale === "it" ? "," : ".";
   const massOrVolume: readonly [Unit, ...Unit[]] = form.basis === "g" ? ["g", "kg"] : ["ml", "l"];
@@ -73,6 +71,8 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
   const hasSizes = form.piece !== null || form.pack !== null || form.priceAmount.trim() !== "";
 
   return (
+    <>
+    {strip}
     <div className={styles["editor"]}>
       <div className={styles["editorMain"]}>
         <Card className={styles["panel"]} aria-labelledby="food-basics">
@@ -80,13 +80,6 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
             <h2 id="food-basics" className={styles["sectionTitle"]}>
               {t("form.basics")}
             </h2>
-            {onAiFill !== undefined && (
-              <span className={styles["panelHeadEnd"]}>
-                <Button variant="tonal" onClick={onAiFill}>
-                  {t("form.aiFill")}
-                </Button>
-              </span>
-            )}
           </div>
           <div className={styles["identity"]}>
             <Field label={t("form.name")} name="name" autoComplete="off" value={form.name} onChange={(event) => onChange({ name: event.target.value })} {...errorOf(problemOf("name"))} />
@@ -98,11 +91,11 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
               placeholder={t("form.barcodeFormat")}
               value={form.barcode}
               onChange={(event) => onChange({ barcode: event.target.value })}
-              {...(onScan === undefined
+              {...(onPhoto === undefined
                 ? {}
                 : {
                     action: (
-                      <Button variant="tonal" onClick={onScan}>
+                      <Button variant="tonal" onClick={onPhoto}>
                         {t("form.scan")}
                       </Button>
                     ),
@@ -143,13 +136,6 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
                 onChange({ basis: value, piece: null, pack: null, pricePer: defaultPricePer(value) });
               }}
             />
-            {onPhoto !== undefined && (
-              <span className={styles["panelHeadEnd"]}>
-                <Button variant="tonal" onClick={onPhoto}>
-                  {t("form.photo")}
-                </Button>
-              </span>
-            )}
           </div>
           {wiped && (
             <p className={styles["fieldHint"]} role="status">
@@ -283,6 +269,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
         {footer}
       </div>
     </div>
+    </>
   );
 }
 

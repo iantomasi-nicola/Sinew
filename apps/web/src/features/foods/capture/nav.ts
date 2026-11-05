@@ -7,7 +7,6 @@ import { ScanHitSchema } from "./photo";
   It is read through a schema every time: state from an older version, or hand-made, never breaks a screen.
 */
 
-export const SCAN_PATH = "/foods/scan";
 export const PHOTO_PATH = "/foods/photo";
 export const REVIEW_PATH = "/foods/photo/review";
 export const NEW_FOOD_PATH = "/foods/new";

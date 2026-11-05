@@ -454,4 +454,10 @@
       align-content: start;
     }
   }
+  /* «Add a food» and the one-tap «Photo» under the title of the list. */
+  .addRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
 }

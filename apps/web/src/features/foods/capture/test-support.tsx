@@ -31,6 +31,8 @@ export interface FakeCamera {
   opened: number;
   stopped: number;
   torchOn: boolean;
+  /** Stills taken with the shutter: the file is named `shot-N.jpg`. */
+  shots: number;
 }
 
 export interface FakeEnv extends CaptureEnv {
@@ -44,7 +46,7 @@ export interface FakeEnv extends CaptureEnv {
 }
 
 export function fakeEnv(): FakeEnv {
-  const camera: FakeCamera = { frames: [], problem: null, torch: false, opened: 0, stopped: 0, torchOn: false };
+  const camera: FakeCamera = { frames: [], problem: null, torch: false, opened: 0, stopped: 0, torchOn: false, shots: 0 };
   const state = { online: true, vibrations: [] as number[], pendingBroken: false };
   const listeners = new Set<() => void>();
   const kept = new Map<string, readonly PreparedPhoto[]>();
@@ -71,6 +73,7 @@ export function fakeEnv(): FakeEnv {
       return ok({
         attach: () => undefined,
         grab: () => camera.frames[Math.min(shown++, camera.frames.length - 1)] ?? null,
+        snapshot: async () => new File(["x"], `shot-${++camera.shots}.jpg`, { type: "image/jpeg" }),
         torch: camera.torch,
         setTorch: async (on) => {
           camera.torchOn = on;
