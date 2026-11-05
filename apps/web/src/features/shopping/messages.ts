@@ -3,7 +3,7 @@ import type { Catalog } from "../../i18n/catalog";
 /** Texts of the shopping list. */
 const it = {
   "shop.title": "Lista della spesa",
-  "shop.lead": "Nasce dal piano pasti e dalle ricette, tolto ciò che hai già in dispensa. Cambia da sola quando cambiano il piano, le ricette o le scorte.",
+  "shop.lead": "Dal piano pasti e dalle ricette, meno ciò che hai in dispensa.",
   "shop.horizon": "Quanti giorni del piano",
   "shop.days": "{days} giorni",
   "shop.total": "Totale",
@@ -61,7 +61,7 @@ const it = {
   "shop.priceSave": "Salva il prezzo",
   "shop.priceSaved": "Prezzo salvato.",
   "shop.priceInvalid": "Scrivi un prezzo come 2,40.",
-  "shop.priceCurrent": "Ora: {price} {per} ({source})",
+  "shop.priceCurrent": "Ora: {price} {per}",
   "shop.priceSource.user": "inserito da te",
   "shop.priceSource.observed": "osservato",
   "shop.priceSource.ai-estimate": "stima, non confermata",
@@ -97,7 +97,7 @@ const it = {
 
 const en: Record<keyof typeof it, string> = {
   "shop.title": "Shopping list",
-  "shop.lead": "Built from the meal plan and the recipes, minus what is already in the pantry. It updates by itself when the plan, the recipes or the stock change.",
+  "shop.lead": "From the meal plan and the recipes, minus what is in the pantry.",
   "shop.horizon": "Days of the plan",
   "shop.days": "{days} days",
   "shop.total": "Total",
@@ -155,7 +155,7 @@ const en: Record<keyof typeof it, string> = {
   "shop.priceSave": "Save the price",
   "shop.priceSaved": "Price saved.",
   "shop.priceInvalid": "Write a price like 2.40.",
-  "shop.priceCurrent": "Now: {price} {per} ({source})",
+  "shop.priceCurrent": "Now: {price} {per}",
   "shop.priceSource.user": "entered by you",
   "shop.priceSource.observed": "observed",
   "shop.priceSource.ai-estimate": "estimate, not confirmed",

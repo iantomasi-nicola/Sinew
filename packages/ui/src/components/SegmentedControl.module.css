@@ -14,7 +14,8 @@
   /* Equal columns across the whole width; a narrow row wraps to a second line of equal columns, never to ragged chips. */
   .fill {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr));
+    gap: var(--space-1);
     justify-self: stretch;
     inline-size: auto;
   }

@@ -157,7 +157,7 @@ export function RowSheet({ ctx, food, row, price, today, wishes, onClose, onBuy,
       </Section>
       <Section flush title={t("shop.priceTitle")} {...(price === undefined ? {} : { meta: <ProvenanceBadge provenance={price.source === "ai-estimate" ? "estimated" : "measured"} label={t(`shop.priceSource.${price.source}`)} /> })}>
         <div className={styles["stack"]}>
-          {price !== undefined && <p className={styles["note"]}>{fill(t("shop.priceCurrent"), { price: format.money(price.money), per: perText(t, price.per.unit), source: t(`shop.priceSource.${price.source}`) })}</p>}
+          {price !== undefined && <p className={styles["note"]}>{fill(t("shop.priceCurrent"), { price: format.money(price.money), per: perText(t, price.per.unit) })}</p>}
           <Field label={t("shop.priceLabel")} hint={t("shop.priceHint")} inputMode="decimal" autoComplete="off" value={priceText} onChange={(event) => setPriceText(event.target.value)} />
           <SegmentedControl layout="fill" label={t("shop.priceUnit")} value={per} options={units.map((u) => ({ value: u, label: perText(t, u) }))} onChange={setPer} />
           {priceMessage !== null && (

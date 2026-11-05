@@ -80,15 +80,15 @@ export function EntrySheet({ ctx, food, state, mode, today, onClose, onSaved }: 
       <Facts layout="grid" items={[{ label: t("pantry.stock"), value: format.quantity(state.available) }]} />
       <div className={styles["stack"]}>
         <QuantityField
-            label={t("entry.amount")}
-            unitLabel={t("entry.unit")}
-            units={unitsFor(food)}
-            unitName={(u) => format.unit(u)}
-            messages={{ negative: t("entry.negative"), notANumber: t("entry.notANumber"), incompatible: t("entry.incompatible") }}
-            decimalSeparator={locale === "it" ? "," : "."}
-            hint={t(`entry.${mode}Hint`)}
-            onChange={(value) => setTyped(value)}
-          />
+          label={t("entry.amount")}
+          unitLabel={t("entry.unit")}
+          units={unitsFor(food)}
+          unitName={(u) => format.unit(u)}
+          messages={{ negative: t("entry.negative"), notANumber: t("entry.notANumber"), incompatible: t("entry.incompatible") }}
+          decimalSeparator={locale === "it" ? "," : "."}
+          hint={t(`entry.${mode}Hint`)}
+          onChange={(value) => setTyped(value)}
+        />
         {error !== null && (
           <p className={styles["error"]} role="alert">
             {error}

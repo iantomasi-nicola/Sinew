@@ -1,6 +1,6 @@
 import { type IsoDate, type MealLogEntry, type PlanError, type PlanItem, type PlanRef, type Result } from "@sinew/domain";
 import { addDays } from "@sinew/domain";
-import { Button, buttonClassName, EmptyState, ErrorState, IconButton, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
+import { Button, buttonClassName, Chip, EmptyState, ErrorState, IconButton, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -237,14 +237,16 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           </span>
           {place.view === "day" && <QuietLink icon="more" label={`${format.dayLabel(place.date)}: ${t("mp.dayActions")}`} to={href({ sheet: "day" })} />}
         </div>
-        <Link className={buttonClassName("text")} to={href({ sheet: "fill", slot: null, item: null, pick: null })}>
-          {t("fill.open")}
-        </Link>
-        {place.view === "week" && (
-          <Button variant="text" aria-pressed={place.library} onClick={() => void navigate(href({ library: !place.library }), { replace: true })}>
-            {t("lib.toggle")}
-          </Button>
-        )}
+        <div className={styles["actions"]}>
+          <Link className={buttonClassName("tonal")} to={href({ sheet: "fill", slot: null, item: null, pick: null })}>
+            {t("fill.open")}
+          </Link>
+          {place.view === "week" && (
+            <Chip selected={place.library} onToggle={(open) => void navigate(href({ library: open }), { replace: true })}>
+              {t("lib.toggle")}
+            </Chip>
+          )}
+        </div>
         <div className={styles["history"]}>
           <Button variant="text" disabled={undoStep(history) === null} onClick={() => void undo()} aria-label={undoText} title={undoText}>
             {t("mp.undo")}

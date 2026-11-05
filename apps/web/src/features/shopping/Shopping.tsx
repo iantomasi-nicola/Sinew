@@ -132,6 +132,7 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const summary = (
     <Card>
       <SegmentedControl
+        layout="fill"
         label={t("shop.horizon")}
         value={String(days)}
         options={HORIZONS.map((h) => ({ value: String(h), label: fill(t("shop.days"), { days: String(h) }) }))}

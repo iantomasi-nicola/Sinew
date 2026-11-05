@@ -23,20 +23,24 @@
     color: var(--color-on-surface-variant);
   }
 
-  /* View, navigation and history: one row on a wide screen, wrapping on a phone. */
+  /* View, navigation, shortcuts and history: one row on a desktop; on a smaller screen the view and the history share the first line, then the dates, then the shortcuts. */
   .toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1) var(--space-5);
-    margin-block-end: var(--space-3);
+    gap: var(--space-1) var(--space-4);
+    margin-block-end: var(--space-4);
   }
   .nav,
-  .history {
+  .history,
+  .actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1);
+  }
+  .actions {
+    gap: var(--space-2);
   }
   .history {
     margin-inline-start: auto;
@@ -48,63 +52,20 @@
     padding-inline-start: var(--space-2);
   }
 
-  /* Sheets: forms that open in the page, above the plan. */
-  .sheet {
+  /* Fields and notes of a sheet, one column. */
+  .stack {
     display: grid;
     gap: var(--space-3);
-    margin-block-end: var(--space-5);
-  }
-  .sheetClose {
-    display: flex;
-    justify-content: flex-end;
-  }
-  .form {
-    display: grid;
-    gap: var(--space-3);
-    max-inline-size: 36rem;
-  }
-  .formTitle {
-    margin: 0;
-    font-size: var(--font-size-eyebrow);
-    font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
   }
   .choices {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
   }
-  .caption {
-    flex-basis: 100%;
-    font-size: var(--font-size-caption);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-on-surface-variant);
-  }
   .pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
-  }
-  .selectRow {
-    display: grid;
-    gap: var(--space-1);
-    font-size: var(--font-size-caption);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-on-surface-variant);
-  }
-  .select {
-    min-block-size: var(--touch-target);
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: var(--radius-m);
-    background: var(--color-surface-container-high);
-    color: var(--color-on-surface);
-    font: inherit;
-    font-size: var(--font-size-input);
-    outline: 0.0625rem solid var(--color-hairline);
-    outline-offset: -0.0625rem;
   }
   /* The summary of a day: planned against eaten, in two columns of figures. */
   .summary {
@@ -132,6 +93,11 @@
   .summary tbody th {
     text-align: start;
     color: var(--color-on-surface-variant);
+  }
+  /* Energy leads: it is the number the day is about; the macros follow in the regular size. */
+  .summary tbody tr:first-child td {
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
   }
 
   /* The distance from the limits: a mark, a name and a NUMBER with a sign, never colour alone. */
@@ -179,7 +145,7 @@
     inline-size: var(--touch-target);
     block-size: var(--touch-target);
     border-radius: var(--radius-m);
-    color: var(--color-on-surface-variant);
+    color: var(--color-outline);
     text-decoration: none;
     padding: 0;
     border: 0;
@@ -391,6 +357,12 @@
     color: var(--color-on-surface-variant);
   }
   .cellKcal {
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-strong);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface);
+  }
+  .cellCost {
     font-size: var(--font-size-caption);
     font-variant-numeric: tabular-nums;
     color: var(--color-on-surface-variant);
@@ -499,13 +471,17 @@
     }
   }
 
-  /* Below a desktop the history sits beside the view switch and the date line goes under both. */
+  /* Below a desktop: view and history on the first line, the dates under them, the shortcuts last. */
   @media (max-width: 63.99rem) {
     .history {
       order: 1;
     }
     .nav {
       order: 2;
+      flex-basis: 100%;
+    }
+    .actions {
+      order: 3;
       flex-basis: 100%;
     }
   }
@@ -515,7 +491,7 @@
     }
   }
 
-  @media (min-width: 64rem) {
+  @media (min-width: 48rem) {
     .weekDay {
       grid-template-columns: 9.5rem minmax(0, 1fr);
       align-items: start;

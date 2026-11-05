@@ -25,7 +25,10 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["mp-targets", "/meals?view=day&sheet=targets"],
   ["pantry", "/pantry"],
   ["pantry-food", `/pantry/${PASTA}`],
+  ["pantry-used", `/pantry/${PASTA}?sheet=used`],
   ["shopping", "/shopping"],
+  ["shop-row", `/shopping?sheet=row&food=${PASTA}`],
+  ["shop-add", "/shopping?sheet=add"],
 ];
 
 test("design screenshots of meal plan, pantry and shopping", async ({ page }, info) => {
