@@ -1,3 +1,4 @@
+import { NUTRITION_TARGET_KEYS } from "@sinew/data";
 import type { IsoDate, MealLogEntry } from "@sinew/domain";
 import { Button, buttonClassName, Card, EmptyState, ErrorState, Facts, List, ListItem, Metric, Section, Skeleton, Snackbar } from "@sinew/ui";
 import { useState } from "react";
@@ -8,7 +9,6 @@ import { markEaten, unmarkEaten } from "../mealplan/actions";
 import { Deltas } from "../mealplan/Deltas";
 import { useMealFormat } from "../mealplan/format";
 import { buildDay } from "../mealplan/mealplan";
-import { TARGET_KEYS } from "../mealplan/targets";
 import { useMealPlan } from "../mealplan/useMealPlan";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
@@ -53,7 +53,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   const day = buildDay(today, data, targets);
   const next = nextMeal(day);
   const eaten = day.consumed;
-  const unit = (key: (typeof TARGET_KEYS)[number]): string => format.unit(key);
+  const unit = (key: (typeof NUTRITION_TARGET_KEYS)[number]): string => format.unit(key);
 
   const mark = async (meal: NextMeal): Promise<void> => {
     setBusy(true);
@@ -108,7 +108,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
               {...(day.items === 0 ? {} : { note: fill(t(eaten === null ? "td.notLoggedOf" : "td.eatenOf"), { value: format.figure(day.planned.kcal) }) })}
             />
             <Facts
-              items={TARGET_KEYS.filter((key) => key !== "kcal").map((key) => ({
+              items={NUTRITION_TARGET_KEYS.filter((key) => key !== "kcal").map((key) => ({
                 label: format.t(`n.${key}`),
                 value:
                   day.items === 0

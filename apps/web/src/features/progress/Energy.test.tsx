@@ -1,4 +1,4 @@
-import { putRecord } from "@sinew/data";
+import { NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, putRecord } from "@sinew/data";
 import { addDays } from "@sinew/domain";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -108,15 +108,51 @@ describe("Energy", () => {
     expect(await within(await card("Obiettivo energetico")).findByText(/Scegli di quanto stare sopra o sotto/)).toBeTruthy();
   });
 
-  it("shows where Progress gets its target from: the same number", async () => {
+  it("Progress compares the average with the ONE saved limit (the record of the Meal Plan), not with a number of its own", async () => {
     const test = await createTestRuntime();
+    // The energy screen would suggest 3081, but the person's saved limit is 3000: that is the number Progress uses.
     await seedProfile(test, { energyOffsetKcal: 0 });
     await seedBalance(test);
+    const saved = await putRecord(test.runtime.data.ctx, { collection: NUTRITION_TARGETS_COLLECTION, id: NUTRITION_TARGETS_ID }, { kcal: { max: 3000 } });
+    expect(saved.ok).toBe(true);
     await openRoute("/progress", test);
     const nutrition = (await screen.findByRole("heading", { name: "Alimentazione consumata" })).closest("section") as HTMLElement;
-    expect(await within(nutrition).findByText("3081 kcal/giorno")).toBeTruthy();
+    expect(await within(nutrition).findByText("3000 kcal/giorno")).toBeTruthy();
     expect(within(nutrition).getByText("2800 kcal/giorno")).toBeTruthy();
-    expect(within(nutrition).getByText("−281 kcal/giorno")).toBeTruthy();
+    expect(within(nutrition).getByText("−200 kcal/giorno")).toBeTruthy();
+    expect(within(nutrition).queryByText("3081 kcal/giorno")).toBeNull();
+  });
+
+  it("the suggestion is written into the same record in one tap (source derived), keeping the other limits; then Energy shows it as the limit", async () => {
+    const test = await createTestRuntime();
+    await seedProfile(test, { energyOffsetKcal: -400 });
+    await seedBalance(test);
+    await putRecord(test.runtime.data.ctx, { collection: NUTRITION_TARGETS_COLLECTION, id: NUTRITION_TARGETS_ID }, { protein: { min: 140 } });
+    await openRoute("/energy", test);
+    const target = await card("Obiettivo energetico");
+    await userEvent.click(await within(target).findByRole("button", { name: "Usa come limite di kcal" }));
+    await within(target).findByText(/Limite di kcal salvato/);
+    const records = await test.runtime.data.store.list(NUTRITION_TARGETS_COLLECTION);
+    // One record under the fixed id: the ceiling is the suggestion (2681), the protein floor is untouched.
+    expect(records).toHaveLength(1);
+    expect(records[0]?.id).toBe(NUTRITION_TARGETS_ID);
+    expect(records[0]?.data).toEqual({ kcal: { max: 2681 }, protein: { min: 140 }, kcalSource: "derived" });
+    expect(await within(await card("Obiettivo energetico")).findByText("2681 kcal/giorno")).toBeTruthy();
+    expect(within(await card("Obiettivo energetico")).queryByRole("button", { name: /limite di kcal/ })).toBeNull();
+  });
+
+  it("when the saved limit differs from the suggestion both are said, and the person decides to update", async () => {
+    const test = await createTestRuntime();
+    await seedProfile(test, { energyOffsetKcal: -400 });
+    await seedBalance(test);
+    await putRecord(test.runtime.data.ctx, { collection: NUTRITION_TARGETS_COLLECTION, id: NUTRITION_TARGETS_ID }, { kcal: { max: 2500 }, kcalSource: "declared" });
+    await openRoute("/energy", test);
+    const target = await card("Obiettivo energetico");
+    expect(await within(target).findByText("2500 kcal/giorno")).toBeTruthy();
+    expect(within(target).getByText(/suggerisce 2681 kcal\/giorno/)).toBeTruthy();
+    await userEvent.click(within(target).getByRole("button", { name: "Aggiorna il limite di kcal" }));
+    await within(target).findByText(/Limite di kcal salvato/);
+    expect((await test.runtime.data.store.list(NUTRITION_TARGETS_COLLECTION))[0]?.data).toEqual({ kcal: { max: 2681 }, kcalSource: "derived" });
   });
 
   it("says in words when the saved profile cannot be read", async () => {

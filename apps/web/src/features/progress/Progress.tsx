@@ -1,3 +1,4 @@
+import { kcalReference } from "@sinew/data";
 import type { DietReport, IsoDate } from "@sinew/domain";
 import { BarChart, Button, Card, Disclosure, EmptyState, ErrorState, Facts, LineChart, Metric, MetricGrid, PageHeader, ProvenanceBadge, SegmentedControl, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
@@ -8,7 +9,6 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatNumber, formatShortDay, formatSigned, todayIso } from "../checkin/format";
 import { useBodyData, type BodyData } from "./data";
-import { energyTarget, observedEnergy } from "./energy";
 import { PROGRESS_MESSAGES } from "./messages";
 import { nutritionSummary } from "./nutrition";
 import { weightTrend, WEEKLY_MIN_SAMPLES, type WeightTrend } from "./trend";
@@ -45,10 +45,8 @@ function ProgressView({ today, data }: { readonly today: IsoDate; readonly data:
   const weighIns = useMemo(() => data.weighIns.map((r) => r.weighIn), [data.weighIns]);
   const trend = useMemo(() => weightTrend(weighIns, today, range), [weighIns, today, range]);
   const summary = useMemo(() => nutritionSummary(data.meals, data.foods, data.recipes, today, range), [data, today, range]);
-  const target = useMemo(
-    () => energyTarget(observedEnergy(weighIns, data.meals, data.foods, data.recipes, today), data.profile.status === "ok" ? data.profile.profile : null),
-    [weighIns, data, today],
-  );
+  // The only kcal target is the limit saved in the Meal Plan's record; Energy only suggests a number for it.
+  const target = useMemo(() => (data.targets.status === "ok" ? kcalReference(data.targets.targets) : null), [data.targets]);
 
   return (
     <>
@@ -153,7 +151,7 @@ function WeightCard({ trend, locale }: { readonly trend: WeightTrend; readonly l
   );
 }
 
-function NutritionCard({ report, target, days, locale }: { readonly report: DietReport; readonly target: ReturnType<typeof energyTarget>; readonly days: number; readonly locale: string }) {
+function NutritionCard({ report, target, days, locale }: { readonly report: DietReport; readonly target: number | null; readonly days: number; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
 
   if (report.loggedDays === 0) return <EmptyState title={t("progress.nutritionEmpty")}>{t("progress.nutritionEmptyBody")}</EmptyState>;
@@ -181,16 +179,16 @@ function NutritionCard({ report, target, days, locale }: { readonly report: Diet
           {
             label: t("progress.target"),
             value:
-              target.status === "ok" ? (
-                fill(t("progress.targetValue"), { kcal: formatNumber(target.kcalPerDay, locale, 0) })
+              target !== null ? (
+                fill(t("progress.targetValue"), { kcal: formatNumber(target, locale, 0) })
               ) : (
-                <Link to="/energy" className={styles["link"]}>
+                <Link to="/meals?view=day&sheet=targets" className={styles["link"]}>
                   {t("progress.toEnergy")}
                 </Link>
               ),
           },
-          ...(target.status === "ok" && kcal !== null
-            ? [{ label: t("progress.targetDiffer"), value: fill(t("progress.targetDifferValue"), { value: formatSigned(kcal - target.kcalPerDay, locale, 0) }) }]
+          ...(target !== null && kcal !== null
+            ? [{ label: t("progress.targetDiffer"), value: fill(t("progress.targetDifferValue"), { value: formatSigned(kcal - target, locale, 0) }) }]
             : []),
         ]}
       />

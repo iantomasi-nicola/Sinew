@@ -1,8 +1,7 @@
-import { checkRecord, mealLogToData, movementToData, planItemToData, putRecord, type DataContext, type StoredRecord } from "@sinew/data";
+import { checkRecord, type DataContext, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord } from "@sinew/data";
 import { consumptionFromLog, createMealLogEntry, err, ok, reversalMovement, type FreeIntakeInput, type MealLogEntry, type PlanItem, type PlanRef, type IsoDate, type Recipe, type Result, type StockMovement } from "@sinew/domain";
 import { consumptionIdFor, reversalIdFor } from "../pantry/actions";
 import type { Changes } from "./mealplan";
-import { TARGETS_COLLECTION, TARGETS_ID, targetsToData, type NutrientTargets } from "./targets";
 
 /*
   Everything the Meal Plan screen WRITES. The plan is edited as a list of items in memory (so it can be undone), and what is
@@ -110,9 +109,21 @@ export async function unmarkEaten(ctx: DataContext, entries: readonly MealLogEnt
   return writeAll(ctx, records);
 }
 
-export async function saveTargets(ctx: DataContext, targets: NutrientTargets): Promise<Result<true, string>> {
-  const written = await putRecord(ctx, { collection: TARGETS_COLLECTION, id: TARGETS_ID }, targetsToData(targets));
+/** Writes the person's limits: the one record every screen reads (the Meal Plan, Today, Progress). */
+export async function saveTargets(ctx: DataContext, targets: NutritionTargets): Promise<Result<true, string>> {
+  const written = await putRecord(ctx, { collection: NUTRITION_TARGETS_COLLECTION, id: NUTRITION_TARGETS_ID }, nutritionTargetsToData(targets));
   if (written.ok) return ok(true);
   return err(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
 }
 
+/**
+ * Takes the energy suggestion as the daily kcal limit, in one tap: the kcal ceiling becomes the suggestion (rounded to whole kcal),
+ * its source is «derived», and every other limit stays as it was. A minimum above the new ceiling is dropped, because the
+ * suggestion is the person's confirmation of the ceiling and a floor above it would contradict it.
+ */
+export async function adoptKcalSuggestion(ctx: DataContext, current: NutritionTargets, kcal: number): Promise<Result<true, string>> {
+  const max = Math.round(kcal);
+  const min = current.limits.kcal?.min;
+  const range = min !== undefined && min <= max ? { min, max } : { max };
+  return saveTargets(ctx, { limits: { ...current.limits, kcal: range }, kcalSource: "derived" });
+}

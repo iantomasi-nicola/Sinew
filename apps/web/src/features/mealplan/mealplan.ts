@@ -1,3 +1,4 @@
+import { NUTRITION_TARGET_KEYS, type NutritionLimits, type NutritionTargetKey } from "@sinew/data";
 import {
   addDays,
   createPlanItem,
@@ -25,8 +26,6 @@ import {
   type TargetDelta,
   type TargetOptions,
 } from "@sinew/domain";
-import type { NutrientTargets, TargetKey } from "./targets";
-import { TARGET_KEYS } from "./targets";
 
 /*
   The model of the Meal Plan screen. It is a PURE view: it reads the plan, the meal log, the foods and the recipes and works out,
@@ -68,7 +67,7 @@ export interface Figure {
   readonly amount: number;
   readonly partial: boolean;
 }
-export type Figures = Readonly<Record<TargetKey, Figure | null>>;
+export type Figures = Readonly<Record<NutritionTargetKey, Figure | null>>;
 
 const NONE: Figures = { kcal: null, protein: null, carbs: null, fat: null };
 
@@ -115,7 +114,7 @@ export interface DayModel {
   /** What was eaten; `null` when nothing was logged that day (not a day of zero). */
   readonly consumed: Figures | null;
   /** How far the PLAN is from the limits; empty when nothing is planned or there are no limits. */
-  readonly deltas: Partial<Record<TargetKey, TargetDelta>>;
+  readonly deltas: Partial<Record<NutritionTargetKey, TargetDelta>>;
   /** Lines that could not be calculated. */
   readonly problems: readonly Line[];
   /** What was eaten outside the plan that day: a food or recipe nobody planned, or free energy. */
@@ -182,7 +181,7 @@ export function slotsOf(items: readonly PlanItem[]): readonly string[] {
   return [...DEFAULT_SLOTS, ...extra];
 }
 
-export function buildDay(day: IsoDate, data: Data, targets: NutrientTargets, extraSlots: readonly string[] = []): DayModel {
+export function buildDay(day: IsoDate, data: Data, targets: NutritionLimits, extraSlots: readonly string[] = []): DayModel {
   const eaten = new Map(data.log.flatMap((e): [string, MealLogEntry][] => (e.plannedItemId === undefined ? [] : [[e.plannedItemId, e]])));
   const ofDay = data.plan.filter((i) => i.day === day);
   const lines = ofDay.map((item) => lineOf(item, data, eaten));
@@ -204,15 +203,15 @@ export function buildDay(day: IsoDate, data: Data, targets: NutrientTargets, ext
       consumed = { kcal: figureOf(n.kcal, logged.length), protein: figureOf(n.protein, logged.length), carbs: figureOf(n.carbs, logged.length), fat: figureOf(n.fat, logged.length) };
     }
   }
-  let deltas: Partial<Record<TargetKey, TargetDelta>> = {};
+  let deltas: Partial<Record<NutritionTargetKey, TargetDelta>> = {};
   if (usable.length > 0 && Object.keys(targets).length > 0) {
     const totals = dayTotals(usable, day, data.foods, data.recipes);
-    if (totals.ok) deltas = targetDeltas(totals.value.nutrients, targets, TARGET_OPTIONS) as Partial<Record<TargetKey, TargetDelta>>;
+    if (totals.ok) deltas = targetDeltas(totals.value.nutrients, targets, TARGET_OPTIONS) as Partial<Record<NutritionTargetKey, TargetDelta>>;
   }
   return { day, slots, items: ofDay.length, planned, cost: costOf(usable, day, data), consumed, deltas, problems: lines.filter((l) => l.problem !== null), offPlan: offPlanOf(day, data) };
 }
 
-export function buildWeek(start: IsoDate, data: Data, targets: NutrientTargets): readonly DayModel[] {
+export function buildWeek(start: IsoDate, data: Data, targets: NutritionLimits): readonly DayModel[] {
   const monday = mondayOf(start);
   // The same meals on every row of the week, so the columns line up.
   const used = slotsOf(data.plan.filter((i) => i.day >= monday && i.day <= addDays(monday, 6)));
@@ -228,18 +227,18 @@ export function mondayOf(day: IsoDate): IsoDate {
   return addDays(day, -((weekday + 6) % 7));
 }
 
-/** A day's limits that were crossed or not reachable, in the order of `TARGET_KEYS`, for showing as numbers and words. */
-export function deltaList(model: DayModel): readonly { readonly key: TargetKey; readonly delta: TargetDelta }[] {
-  const out: { key: TargetKey; delta: TargetDelta }[] = [];
-  for (const key of TARGET_KEYS) {
+/** A day's limits that were crossed or not reachable, in the order of `NUTRITION_TARGET_KEYS`, for showing as numbers and words. */
+export function deltaList(model: DayModel): readonly { readonly key: NutritionTargetKey; readonly delta: TargetDelta }[] {
+  const out: { key: NutritionTargetKey; delta: TargetDelta }[] = [];
+  for (const key of NUTRITION_TARGET_KEYS) {
     const delta = model.deltas[key];
     if (delta !== undefined) out.push({ key, delta });
   }
   return out;
 }
 
-export function isNutrientKey(key: NutrientKey): key is TargetKey {
-  return (TARGET_KEYS as readonly string[]).includes(key);
+export function isNutrientKey(key: NutrientKey): key is NutritionTargetKey {
+  return (NUTRITION_TARGET_KEYS as readonly string[]).includes(key);
 }
 
 // ---------------------------------------------------------------------------------------------

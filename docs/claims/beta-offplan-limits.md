@@ -3,6 +3,6 @@ owner: sub-agente Sonnet «beta-offplan-limits» (worktree agent-a928915cb2be34a
 branch: ai/beta/offplan-limits (SOLO LOCALE, non pushato)
 paths: packages/domain/src/{checkin,mealplan,habits,autoplan}.ts(+test), packages/data/src/{training-records,export-tables,nutrition-targets-records}.ts(+test), apps/web/src/features/{mealplan,today,progress}, tools/e2e/tests
 status: in-progress
-progress: 25%
+progress: 70%
 updated: 2026-11-04
 notes: non tocca features/checkin, shopping, pantry. Dominio: MealLogEntry diventa FoodLogEntry | FreeLogEntry (kcal libere, sconosciuto = null, mai 0).

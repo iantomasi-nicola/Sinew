@@ -1,3 +1,4 @@
+import { type NutritionTargetKey } from "@sinew/data";
 import type { IsoDate, PlanRef, TargetDelta } from "@sinew/domain";
 import { useMemo } from "react";
 import { useCatalog } from "../../i18n/catalog";
@@ -5,7 +6,6 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, useFormat, type Format } from "../pantry/format";
 import { MEALPLAN_MESSAGES, type MealPlanKey } from "./messages";
 import type { Action, CostFigure, Figure } from "./mealplan";
-import type { TargetKey } from "./targets";
 
 const BCP47 = { it: "it-IT", en: "en-GB" } as const;
 const MINUS = "−";
@@ -21,9 +21,9 @@ export interface MealFormat {
   readonly figure: (figure: Figure | null) => string;
   /** «1,73 €», «almeno 1,73 €» when part has no price, «~1,73 €» when a price is not confirmed; «–» when nothing has a price. */
   readonly cost: (cost: CostFigure | null) => string;
-  readonly unit: (key: TargetKey) => string;
+  readonly unit: (key: NutritionTargetKey) => string;
   /** «+230 kcal», «−6 g». */
-  readonly signed: (key: TargetKey, amount: number) => string;
+  readonly signed: (key: NutritionTargetKey, amount: number) => string;
   readonly deltaWord: (delta: TargetDelta) => string;
   readonly quantity: (ref: PlanRef) => string;
   /** «Cena» on its own, or «Cena lun 2 nov» when the day must be said. */
@@ -46,7 +46,7 @@ export function useMealFormat(): MealFormat {
     const date = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
     const weekday = (day: IsoDate, style: "short" | "long" = "short"): string => new Intl.DateTimeFormat(tag, { weekday: style, timeZone: "UTC" }).format(date(day));
     const dayLabel = (day: IsoDate): string => `${weekday(day)} ${fmt.day(day)}`;
-    const unit = (key: TargetKey): string => (key === "kcal" ? "kcal" : "g");
+    const unit = (key: NutritionTargetKey): string => (key === "kcal" ? "kcal" : "g");
     const figure = (f: Figure | null): string => {
       if (f === null) return "–";
       const text = fmt.number(rounded(f.amount), 1);
@@ -57,7 +57,7 @@ export function useMealFormat(): MealFormat {
       const text = `${c.estimated ? "~" : ""}${fmt.money(c.money)}`;
       return c.partial ? fill(t("mp.atLeast"), { value: text }) : text;
     };
-    const signed = (key: TargetKey, amount: number): string => `${amount > 0 ? "+" : amount < 0 ? MINUS : ""}${fmt.number(Math.abs(rounded(amount)), 1)} ${unit(key)}`;
+    const signed = (key: NutritionTargetKey, amount: number): string => `${amount > 0 ? "+" : amount < 0 ? MINUS : ""}${fmt.number(Math.abs(rounded(amount)), 1)} ${unit(key)}`;
     const deltaWord = (delta: TargetDelta): string => t(delta.status === "over" ? "d.over" : delta.status === "under" ? "d.under" : delta.status === "ok" ? "d.ok" : "d.unknown");
     const slot = (name: string): string => {
       const key = `slot.${name}` as MealPlanKey;

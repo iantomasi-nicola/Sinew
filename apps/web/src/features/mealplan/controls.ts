@@ -1,17 +1,17 @@
+import { type NutritionLimits } from "@sinew/data";
 import type { DataContext } from "@sinew/data";
 import type { IsoDate, MealLogEntry, PlanError, PlanItem, PlanRef, Result } from "@sinew/domain";
 import type { OtherMeal } from "./actions";
 import type { Clip, MealPlace } from "./clipboard";
 import type { MealFormat } from "./format";
 import type { Action, Data, Line } from "./mealplan";
-import type { NutrientTargets } from "./targets";
 import type { Place } from "./url";
 
 /** Everything a view or a sheet of the Meal Plan needs, handed down once so no screen reads the store or the URL on its own. */
 export interface Controls {
   readonly format: MealFormat;
   readonly data: Data;
-  readonly targets: NutrientTargets;
+  readonly targets: NutritionLimits;
   /** Whether the person has saved limits (an empty set of limits is not «set»). */
   readonly limitsSet: boolean;
   readonly place: Place;

@@ -1,12 +1,11 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mealLogToData } from "@sinew/data";
+import { mealLogToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID } from "@sinew/data";
 import { createMealLogEntry } from "@sinew/domain";
 import { createTestRuntime } from "../../test-support/runtime";
 import { FOODS, ID, MON, NOON, PLAN, RECIPE, TUE, day, open, put, qty, seed } from "../../test-support/kitchen";
 import { MEALPLAN_MESSAGES } from "./messages";
-import { TARGETS_COLLECTION, TARGETS_ID } from "./targets";
 
 /*
   The synthetic week of the tests (Monday 2 Nov 2026 is «today»), worked out by hand. Every food has 100 kcal, 5 P, 10 C, 3 F per 100 g.
@@ -27,7 +26,7 @@ afterEach(() => {
 });
 
 async function withLimits(test: Awaited<ReturnType<typeof createTestRuntime>>): Promise<void> {
-  await put(test, TARGETS_COLLECTION, TARGETS_ID, { kcal: { max: 400 }, protein: { min: 30 } });
+  await put(test, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, { kcal: { max: 400 }, protein: { min: 30 } });
 }
 
 const planIds = async (test: Awaited<ReturnType<typeof createTestRuntime>>): Promise<Record<string, string>> => {
@@ -488,8 +487,25 @@ describe("Meal plan — limits and states", () => {
     await open("/meals?view=day&sheet=targets", test);
     await userEvent.type(await screen.findByRole("textbox", { name: "Energia (kcal) · Massimo" }), "400");
     await userEvent.click(screen.getByRole("button", { name: "Salva i limiti" }));
-    await waitFor(async () => expect((await test.runtime.data.store.list(TARGETS_COLLECTION))[0]?.data).toEqual({ kcal: { max: 400 } }));
+    await waitFor(async () => expect((await test.runtime.data.store.list(NUTRITION_TARGETS_COLLECTION))[0]?.data).toEqual({ kcal: { max: 400 }, kcalSource: "declared" }));
     expect(await screen.findByText("+80 kcal")).toBeTruthy();
+  });
+
+  it("a kcal limit taken from Energy stays «derived» while its numbers are left alone, and becomes the person's own when they change it", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await put(test, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, { kcal: { max: 2681 }, kcalSource: "derived" });
+    await open("/meals?view=day&sheet=targets", test);
+    expect(await screen.findByText(/viene dal fabbisogno osservato/)).toBeTruthy();
+    await userEvent.type(screen.getByRole("textbox", { name: "Proteine (g) · Minimo" }), "140");
+    await userEvent.click(screen.getByRole("button", { name: "Salva i limiti" }));
+    await waitFor(async () => expect((await test.runtime.data.store.list(NUTRITION_TARGETS_COLLECTION))[0]?.data).toEqual({ kcal: { max: 2681 }, protein: { min: 140 }, kcalSource: "derived" }));
+    await open("/meals?view=day&sheet=targets", test);
+    const max = await screen.findByRole("textbox", { name: "Energia (kcal) · Massimo" });
+    await userEvent.clear(max);
+    await userEvent.type(max, "2500");
+    await userEvent.click(screen.getByRole("button", { name: "Salva i limiti" }));
+    await waitFor(async () => expect((await test.runtime.data.store.list(NUTRITION_TARGETS_COLLECTION))[0]?.data).toEqual({ kcal: { max: 2500 }, protein: { min: 140 }, kcalSource: "declared" }));
   });
 
   it("refuses a limit that is not a number and a minimum above the maximum, and writes nothing", async () => {
@@ -504,7 +520,7 @@ describe("Meal plan — limits and states", () => {
     await userEvent.type(screen.getByRole("textbox", { name: "Energia (kcal) · Minimo" }), "2000");
     await userEvent.click(screen.getByRole("button", { name: "Salva i limiti" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/Controlla i numeri/);
-    expect(await test.runtime.data.store.list(TARGETS_COLLECTION)).toHaveLength(0);
+    expect(await test.runtime.data.store.list(NUTRITION_TARGETS_COLLECTION)).toHaveLength(0);
   });
 
   it("sets an unreadable row aside with a warning and the rest still works", async () => {

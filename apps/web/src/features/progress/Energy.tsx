@@ -1,12 +1,14 @@
+import { kcalReference, type NutritionTargetsLookup } from "@sinew/data";
 import type { IsoDate, Provenance } from "@sinew/domain";
 import { ActionBar, Button, Card, Disclosure, ErrorState, Metric, PageHeader, ProvenanceBadge, Skeleton } from "@sinew/ui";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatNumber, formatSigned, todayIso } from "../checkin/format";
+import { adoptKcalSuggestion } from "../mealplan/actions";
 import { useBodyData, type BodyData } from "./data";
 import { energyTarget, observedEnergy, restingEnergy, type Observed, type Rmr, type Target } from "./energy";
 import { METHODS, type MethodId } from "./methods";
@@ -38,10 +40,10 @@ function EnergyData({ runtime }: { readonly runtime: AppRuntime }) {
   const state = useBodyData(runtime);
   if (state.status === "failed") return <ErrorState title={t("progress.failed")}>{t("progress.failedBody")}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
-  return <EnergyView today={todayIso(runtime.data.ctx.now())} data={state.data} />;
+  return <EnergyView runtime={runtime} today={todayIso(runtime.data.ctx.now())} data={state.data} />;
 }
 
-function EnergyView({ today, data }: { readonly today: IsoDate; readonly data: BodyData }) {
+function EnergyView({ runtime, today, data }: { readonly runtime: AppRuntime; readonly today: IsoDate; readonly data: BodyData }) {
   const t = useCatalog(PROGRESS_MESSAGES);
   const { locale } = useLocale();
   const profile = data.profile.status === "ok" ? data.profile.profile : null;
@@ -56,7 +58,7 @@ function EnergyView({ today, data }: { readonly today: IsoDate; readonly data: B
       <div className={styles["metrics"]}>
         <RestingCard rmr={rmr} profileInvalid={data.profile.status === "invalid"} locale={locale} />
         <ObservedCard observed={observed} locale={locale} />
-        <TargetCard target={target} locale={locale} />
+        <TargetCard runtime={runtime} target={target} saved={data.targets} locale={locale} />
         <Card>
           <h2 className={styles["heading"]}>{t("energy.factorial")}</h2>
           <p className={styles["small"]}>{t("energy.factorialBody")}</p>
@@ -180,19 +182,65 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
   );
 }
 
-function TargetCard({ target, locale }: { readonly target: Target; readonly locale: string }) {
+/**
+ * The energy goal. The number that counts lives in ONE place, the limits of the Meal Plan: this card shows it, and offers the
+ * suggestion of the observed need as a one-tap confirmation that is written THERE (source «derived»). It never keeps a number of its own.
+ */
+function TargetCard({ runtime, target, saved, locale }: { readonly runtime: AppRuntime; readonly target: Target; readonly saved: NutritionTargetsLookup; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ readonly text: string; readonly error: boolean } | null>(null);
+  const limit = saved.status === "ok" ? kcalReference(saved.targets) : null;
+  const suggestion = target.status === "ok" ? Math.round(target.kcalPerDay) : null;
+
+  const adopt = async (): Promise<void> => {
+    if (suggestion === null) return;
+    setBusy(true);
+    const current = saved.status === "ok" ? { limits: saved.targets, kcalSource: saved.kcalSource } : { limits: {}, kcalSource: null };
+    const written = await adoptKcalSuggestion(runtime.data.ctx, current, suggestion);
+    setBusy(false);
+    setMessage(written.ok ? { text: t("energy.adopted"), error: false } : { text: fill(t("energy.adoptFailed"), { reason: written.error }), error: true });
+  };
+
   return (
     <Card>
-        <h2 className={styles["heading"]}>{t("energy.target")}</h2>
-        {target.status === "ok" && (
-          <>
-            <Metric size="display" value={fill(t("energy.kcalDay"), { value: formatNumber(target.kcalPerDay, locale, 0) })} note={<Badge provenance="derived" />} />
-            <p className={styles["small"]}>{fill(t("energy.targetBody"), { offset: formatSigned(target.offsetKcal, locale, 0) })}</p>
-          </>
-        )}
-        {target.status === "no-goal" && <p className={styles["small"]}>{t("energy.targetNoGoal")}</p>}
-        {target.status === "no-tdee" && <p className={styles["small"]}>{t("energy.targetNoTdee")}</p>}
+      <h2 className={styles["heading"]}>{t("energy.target")}</h2>
+      {limit !== null && (
+        <>
+          <Metric
+            size="display"
+            label={t("energy.savedLimit")}
+            value={fill(t("energy.kcalDay"), { value: formatNumber(limit, locale, 0) })}
+            {...(saved.status === "ok" && saved.kcalSource === "derived" ? { note: <Badge provenance="derived" /> } : {})}
+          />
+          <p className={styles["small"]}>{t(saved.status === "ok" && saved.kcalSource === "derived" ? "energy.savedDerived" : "energy.savedDeclared")}</p>
+        </>
+      )}
+      {limit === null && target.status === "ok" && (
+        <>
+          <Metric size="display" value={fill(t("energy.kcalDay"), { value: formatNumber(target.kcalPerDay, locale, 0) })} note={<Badge provenance="derived" />} />
+          <p className={styles["small"]}>{fill(t("energy.targetBody"), { offset: formatSigned(target.offsetKcal, locale, 0) })}</p>
+        </>
+      )}
+      {limit !== null && target.status === "ok" && suggestion !== null && limit !== suggestion && (
+        <p className={styles["small"]}>{fill(t("energy.suggested"), { value: formatNumber(suggestion, locale, 0), offset: formatSigned(target.offsetKcal, locale, 0) })}</p>
+      )}
+      {suggestion !== null && limit !== suggestion && (
+        <ActionBar
+          primary={
+            <Button variant="tonal" busy={busy} onClick={() => void adopt()}>
+              {t(limit === null ? "energy.adopt" : "energy.adoptUpdate")}
+            </Button>
+          }
+        />
+      )}
+      {message !== null && (
+        <p className={styles["small"]} role={message.error ? "alert" : "status"}>
+          {message.text}
+        </p>
+      )}
+      {target.status === "no-goal" && <p className={styles["small"]}>{t("energy.targetNoGoal")}</p>}
+      {target.status === "no-tdee" && <p className={styles["small"]}>{t("energy.targetNoTdee")}</p>}
     </Card>
   );
 }

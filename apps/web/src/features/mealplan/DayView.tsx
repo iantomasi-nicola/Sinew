@@ -1,3 +1,4 @@
+import { NUTRITION_TARGET_KEYS } from "@sinew/data";
 import { Button, buttonClassName, Card, Chip, EmptyState, List, ListItem, Section, Split } from "@sinew/ui";
 import { Link } from "react-router";
 import { Icon } from "../../icons/Icon";
@@ -9,7 +10,6 @@ import { LimitsInvite } from "./LimitsInvite";
 import { buildDay, type Line, type OffPlanLine } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { QuietLink } from "./QuietLink";
-import { TARGET_KEYS } from "./targets";
 
 /** One day: the meals with their foods and quantities, and a panel that sets what is planned against what was eaten and the limits. */
 export function DayView({ controls }: { readonly controls: Controls }) {
@@ -31,7 +31,7 @@ export function DayView({ controls }: { readonly controls: Controls }) {
           </tr>
         </thead>
         <tbody>
-          {TARGET_KEYS.map((key) => (
+          {NUTRITION_TARGET_KEYS.map((key) => (
             <tr key={key}>
               <th scope="row">{t(`n.${key}`)}</th>
               <td>

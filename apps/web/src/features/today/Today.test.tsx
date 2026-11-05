@@ -1,4 +1,4 @@
-import { activityToData, dailyStepsToData, mealLogToData, plannedWorkoutToData, weighInToData } from "@sinew/data";
+import { activityToData, dailyStepsToData, mealLogToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, plannedWorkoutToData, weighInToData } from "@sinew/data";
 import { createMealLogEntry } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ID, MON, NOON, day, ledger, must, open, put, seed, uuid } from "../../test-support/kitchen";
 import { createTestRuntime, type TestRuntime } from "../../test-support/runtime";
 import { connect } from "../icu/test-support";
-import { TARGETS_COLLECTION, TARGETS_ID } from "../mealplan/targets";
 
 /*
   Today on the synthetic week of test-support/kitchen.ts (Monday 2 Nov 2026, noon, is «now»). Worked out by hand, every food
@@ -31,7 +30,7 @@ const sectionOf = async (name: string): Promise<HTMLElement> => (await screen.fi
 
 async function withWeek(test: TestRuntime): Promise<void> {
   await seed(test);
-  await put(test, TARGETS_COLLECTION, TARGETS_ID, { kcal: { max: 400 } });
+  await put(test, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, { kcal: { max: 400 } });
   for (const [n, on, weightKg] of [[1, "2026-10-30", 81], [2, "2026-11-01", 80]] as const) {
     await put(test, "weigh_ins", uuid(100 + n), weighInToData({ id: uuid(100 + n), day: day(on), weightKg, source: "manual" }));
   }
