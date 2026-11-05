@@ -42,7 +42,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
 
   const kg = (value: number): string => formatNumber(value, locale, 1);
   const { latest } = summary;
-  const sameAsAverage = summary.average !== null && kg(summary.average) === kg(latest.weightKg);
+  const sameAsAverage = summary.average !== null && latest !== null && kg(summary.average) === kg(latest.weightKg);
   const checkin = <Link className={buttonClassName("text")} to={CHECKIN_HREF}>{t("td.checkin")}</Link>;
   return (
     <Section title={t("td.weight")} action={checkin}>

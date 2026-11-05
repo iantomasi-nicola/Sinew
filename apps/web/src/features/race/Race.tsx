@@ -1,6 +1,6 @@
 import { activityFromData, personalRecordFromData, plannedWorkoutFromData, putRecord, raceGoalFromData, raceGoalToData, removeRecord } from "@sinew/data";
 import { createRaceGoal, err, isIsoDate, ok, type IsoDate, type RaceGoal, type Result } from "@sinew/domain";
-import { Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, Field, Facts, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, ActionBar, Section, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
+import { Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, Field, Facts, List, ListItem, Metric, PageHeader, ProvenanceBadge, ActionBar, Section, SegmentedControl, Sheet, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -96,7 +96,7 @@ function RaceScreen({ runtime }: { readonly runtime: AppRuntime }) {
     <>
       <PageHeader title={t("title")} subtitle={t("lead")} />
       <TrainingTabs current="race" format={format} />
-      {sheet === "add" || (sheet === "edit" && selected !== null) ? (
+      {(sheet === "add" || (sheet === "edit" && selected !== null)) && (
         <RaceForm
           key={sheet === "edit" ? selected?.id : "new"}
           existing={sheet === "edit" ? selected : null}
@@ -111,15 +111,18 @@ function RaceScreen({ runtime }: { readonly runtime: AppRuntime }) {
             return null;
           }}
         />
-      ) : (
-        <div className={shared["actionRow"]}>
-          <Link className={buttonClassName(selected === null ? "filled" : "tonal")} to="/training/race?sheet=add">
-            {t("add")}
-          </Link>
-        </div>
       )}
       {selected === null ? (
-        <EmptyState title={t("empty")}>{t("emptyBody")}</EmptyState>
+        <EmptyState
+          title={t("empty")}
+          action={
+            <Link className={buttonClassName("filled")} to="/training/race?sheet=add">
+              {t("add")}
+            </Link>
+          }
+        >
+          {t("emptyBody")}
+        </EmptyState>
       ) : (
         <Selected
           race={selected}
@@ -199,19 +202,24 @@ function Selected({ race, others, today, read, t, tf, plural, km, weekday, fmt, 
         title={race.name}
         description={tf("cd.on", { day: `${weekday(race.day)} ${fmt.day(race.day)}`, distance: km(race.distanceMeters) })}
       >
-        <MetricGrid label={t("cd.title")}>
-          {down.phase === "upcoming" && <Metric label={t("cd.title")} value={plural("cd.days", down.days)} note={down.weeks > 0 ? plural("cd.weeks", down.weeks) : undefined} size="figure" />}
-          {down.phase === "today" && <Metric label={t("cd.title")} value={t("cd.today")} note={t("cd.todayNote")} size="display" />}
-          {down.phase === "past" && <Metric label={t("cd.title")} value={t("cd.past")} note={tf("cd.pastNote", { count: String(-down.days) })} size="display" />}
-        </MetricGrid>
-        <div className={styles["raceActions"]}>
-          <Link className={buttonClassName("tonal")} to={`/training/race?race=${race.id}&sheet=edit`}>
-            {t("edit")}
-          </Link>
-          <Button variant="text" aria-label={tf("removeLabel", { name: race.name })} onClick={onRemove}>
-            {t("remove")}
-          </Button>
-        </div>
+        <Card>
+          <div role="group" aria-label={t("cd.title")}>
+            {down.phase === "upcoming" && <Metric label={t("cd.title")} value={plural("cd.days", down.days)} note={down.weeks > 0 ? plural("cd.weeks", down.weeks) : undefined} size="display" />}
+            {down.phase === "today" && <Metric label={t("cd.title")} value={t("cd.today")} note={t("cd.todayNote")} size="display" />}
+            {down.phase === "past" && <Metric label={t("cd.title")} value={t("cd.past")} note={tf("cd.pastNote", { count: String(-down.days) })} size="display" />}
+          </div>
+          <div className={styles["raceActions"]}>
+            <Link className={buttonClassName("tonal")} to={`/training/race?race=${race.id}&sheet=edit`}>
+              {t("edit")}
+            </Link>
+            <Link className={buttonClassName("text")} to="/training/race?sheet=add">
+              {t("add")}
+            </Link>
+            <Button variant="text" aria-label={tf("removeLabel", { name: race.name })} onClick={onRemove}>
+              {t("remove")}
+            </Button>
+          </div>
+        </Card>
         {others.length > 0 && (
           <nav className={styles["others"]} aria-label={t("others")}>
             {others.map((o) => (
@@ -363,6 +371,7 @@ function RaceForm({ existing, today, t, newId, onSave }: FormProps) {
   const [custom, setCustom] = useState(existing !== null && presetOf(existing.distanceMeters) === "other" ? String(existing.distanceMeters / 1000).replace(".", ",") : "");
   const [target, setTarget] = useState(existing?.targetSeconds === undefined ? "" : clock(existing.targetSeconds));
   const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
   const back = existing === null ? "/training/race" : `/training/race?race=${existing.id}`;
 
   const submit = async (): Promise<void> => {
@@ -379,9 +388,13 @@ function RaceForm({ existing, today, t, newId, onSave }: FormProps) {
   };
 
   return (
-    <Card level="container" className={shared["sheet"]} aria-label={existing === null ? t("f.add") : t("f.edit")}>
+    <Sheet
+      title={existing === null ? t("f.add") : t("f.edit")}
+      closeLabel={t("f.close")}
+      onClose={() => void navigate(back)}
+      actions={<ActionBar primary={<Button onClick={() => void submit()}>{t("f.save")}</Button>} />}
+    >
       <div className={shared["form"]}>
-        <h2 className={shared["formTitle"]}>{existing === null ? t("f.add") : t("f.edit")}</h2>
         <Field label={t("f.name")} value={name} onChange={(event) => setName(event.target.value)} />
         <div className={shared["pair"]}>
           <Field label={t("f.day")} type="date" value={day} min={existing === null ? today : undefined} onChange={(event) => setDay(event.target.value)} />
@@ -399,20 +412,12 @@ function RaceForm({ existing, today, t, newId, onSave }: FormProps) {
           </select>
         </label>
         {preset === "other" && <Field label={t("f.custom")} value={custom} inputMode="decimal" hint={t("f.customHint")} onChange={(event) => setCustom(event.target.value)} />}
-        <ActionBar
-          secondary={
-            <Link className={buttonClassName("tonal")} to={back}>
-              {t("f.cancel")}
-            </Link>
-          }
-          primary={<Button onClick={() => void submit()}>{t("f.save")}</Button>}
-        />
         {error !== null && (
           <p className={shared["error"]} role="alert">
             {error}
           </p>
         )}
       </div>
-    </Card>
+    </Sheet>
   );
 }

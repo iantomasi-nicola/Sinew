@@ -1,5 +1,5 @@
 import { addDays, createActivity, isIsoDate, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Card, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, Skeleton, Snackbar } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, Sheet, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -52,11 +52,9 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
         title={t("title")}
         subtitle={t("log.lead")}
         action={
-          adding ? undefined : (
-            <Link className={buttonClassName("filled")} to="/training/log?sheet=add">
-              {t("log.add")}
-            </Link>
-          )
+          <Link className={buttonClassName("filled")} to="/training/log?sheet=add">
+            {t("log.add")}
+          </Link>
         }
       />
       <TrainingTabs current="log" format={format} />
@@ -180,9 +178,8 @@ function AddActivity({ runtime, today, format, onSaved }: { readonly runtime: Ap
   };
 
   return (
-    <Card level="container" className={shared["sheet"]} aria-label={t("log.add")}>
+    <Sheet title={t("log.add")} closeLabel={t("close")} onClose={() => void navigate("/training/log")} actions={<ActionBar primary={<Button onClick={() => void save()}>{t("log.save")}</Button>} />}>
       <div className={shared["form"]}>
-        <h2 className={shared["formTitle"]}>{t("log.add")}</h2>
         <div className={shared["pair"]}>
           <label className={shared["selectRow"]}>
             {t("f.sport")}
@@ -201,20 +198,12 @@ function AddActivity({ runtime, today, format, onSaved }: { readonly runtime: Ap
           <Field label={t("log.km")} value={km} inputMode="decimal" hint={t("log.optional")} onChange={(event) => setKm(event.target.value)} />
           <Field label={t("log.heartRate")} value={heartRate} inputMode="numeric" hint={t("log.optional")} onChange={(event) => setHeartRate(event.target.value)} />
         </div>
-        <ActionBar
-          secondary={
-            <Link className={buttonClassName("tonal")} to="/training/log">
-              {t("e.cancel")}
-            </Link>
-          }
-          primary={<Button onClick={() => void save()}>{t("log.save")}</Button>}
-        />
         {error !== null && (
           <p className={shared["error"]} role="alert">
             {error}
           </p>
         )}
       </div>
-    </Card>
+    </Sheet>
   );
 }
