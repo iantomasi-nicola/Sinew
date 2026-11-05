@@ -2,6 +2,7 @@ import { AISLES, NUTRIENT_KEYS, createQuantity, type Aisle, type NutrientKey, ty
 import { Button, Card, Field, ProvenanceBadge, QuantityField, SegmentedControl, Switch } from "@sinew/ui";
 import { useState, type ReactNode } from "react";
 import { useCatalog } from "../../i18n/catalog";
+import { Icon } from "../../icons/Icon";
 import { SelectField, TextAreaField, ValueField } from "./components/controls";
 import styles from "./Foods.module.css";
 import { defaultPricePer, type FieldKey, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
@@ -25,6 +26,8 @@ export interface FoodFormProps {
   readonly onQuantityStatus: (field: SizeField, invalid: boolean) => void;
   /** The shortcut beside the barcode: it opens the one photo screen. The button exists only when a handler is given: no handler, no dead button. */
   readonly onPhoto?: () => void;
+  /** The «Photo of the label» button of the values panel: it opens the photo screen on the label mode. No handler, no button. */
+  readonly onLabelPhoto?: () => void;
   /** The strip of ways to start or update the food (photo, code, description, AI fill): the first thing on the screen. */
   readonly strip?: ReactNode;
   /** Set when the stored Nutri-Score letter was read from values that are no longer the food's: it stays, and the screen says where it comes from. */
@@ -46,7 +49,7 @@ const NUTRIENT_UNIT: Readonly<Record<NutrientKey, string>> = { kcal: "kcal", pro
  * The fields of a food, all in view and close together: identity, the values per 100 g/ml, and pack and price. It holds no
  * state of its own: the editor owns the form, the draft and the saving.
  */
-export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onPhoto, strip, staleLetter = null, letter = null, photoSlot, footer }: FoodFormProps) {
+export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onPhoto, onLabelPhoto, strip, staleLetter = null, letter = null, photoSlot, footer }: FoodFormProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const separator = locale === "it" ? "," : ".";
   const massOrVolume: readonly [Unit, ...Unit[]] = form.basis === "g" ? ["g", "kg"] : ["ml", "l"];
@@ -137,6 +140,13 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
                 onChange({ basis: value, piece: null, pack: null, pricePer: defaultPricePer(value) });
               }}
             />
+            {onLabelPhoto !== undefined && (
+              <span className={styles["panelHeadEnd"]}>
+                <Button variant="tonal" icon={<Icon name="camera" />} onClick={onLabelPhoto}>
+                  {t("form.labelPhoto")}
+                </Button>
+              </span>
+            )}
           </div>
           {wiped && (
             <p className={styles["fieldHint"]} role="status">

@@ -30,6 +30,9 @@ async function openScan(frames: typeof good[], options: { off?: ReturnType<typeo
   return { ...opened, env, off };
 }
 
+/** The camera is open and delivering pictures: the shutter is enabled. */
+const cameraLive = (): Promise<void> => waitFor(() => expect((screen.getByRole("button", { name: "Scatta" }) as HTMLButtonElement).disabled).toBe(false));
+
 describe("scanning a code live", () => {
   it("stops by itself at the first valid code, vibrates, shuts the camera and opens the Open Food Facts preview", async () => {
     const off = fakeOff();
@@ -124,13 +127,13 @@ describe("scanning a code live", () => {
 
   it("has no torch button when the camera has no torch", async () => {
     await openScan([blank]);
-    await screen.findByText("Inquadra il codice a barre, oppure scatta una foto");
+    await cameraLive();
     expect(screen.queryByRole("button", { name: /torcia/ })).toBeNull();
   });
 
   it("closes the camera when the person leaves the screen", async () => {
     const { env, router } = await openScan([blank]);
-    await screen.findByText("Inquadra il codice a barre, oppure scatta una foto");
+    await cameraLive();
     await router.navigate("/foods");
     await waitFor(() => expect(env.camera.stopped).toBe(1));
   });
@@ -164,7 +167,7 @@ describe("when the camera cannot be used", () => {
     await openScan([blank], { env });
     env.camera.problem = null;
     await user.click(await screen.findByRole("button", { name: "Riprova" }));
-    await screen.findByText("Inquadra il codice a barre, oppure scatta una foto");
+    await cameraLive();
     expect(env.camera.opened).toBe(1);
 
     const nocamera = fakeEnv();

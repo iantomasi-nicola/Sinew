@@ -110,7 +110,7 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
 
   /** Closes the AI sheet: Back when the sheet was opened from this editor, else the editor's own address in its place. */
   function closeSheet(): void {
-    // Opened with the sheet already on (by address, or by «Describe with AI», which seeds the draft): there is no editor entry to go back to.
+    // Opened with the sheet already on (by address): there is no editor entry to go back to.
     if (location.key === "default" || seed !== null) void navigate(routeKey, { replace: true });
     else void navigate(-1);
   }
@@ -119,12 +119,6 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
     replace((current) => ({ ...current, form: result.form }));
     capture.showApplied(result);
     closeSheet();
-  }
-
-  /** «Describe with AI»: the line becomes the name (when there is none yet) and the description, and the AI sheet opens over them. */
-  function describe(text: string): void {
-    change({ name: form.name.trim() === "" ? text : form.name, description: text });
-    capture.aiFill();
   }
 
   function discardChanges(): void {
@@ -221,7 +215,8 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
         onNutrient={setNutrient}
         onQuantityStatus={setQuantityStatus}
         onPhoto={capture.photo}
-        strip={<CaptureStrip mode={id === null ? "new" : "edit"} onPhoto={capture.photo} onAiFill={capture.aiFill} onDescribe={describe} />}
+        onLabelPhoto={capture.labelPhoto}
+        strip={<CaptureStrip mode={id === null ? "new" : "edit"} onPhoto={capture.photo} onAiFill={capture.aiFill} />}
         staleLetter={staleLetter}
         letter={withLetter === null ? null : <FoodNutriBadge food={withLetter} size="m" titled />}
         photoSlot={<PhotoField current={kept.photo} edit={photoEdit} onEdit={setPhotoEdit} barcode={form.barcode.trim()} />}

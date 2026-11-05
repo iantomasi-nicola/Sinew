@@ -1,6 +1,6 @@
 import { type AiFailure } from "@sinew/data";
 import { foodAiContext, NUTRIENT_KEYS, type KnownFoodField } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Card, EmptyState, ErrorState, Facts, List, ListItem, Section, Sheet, Snackbar, Switch } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, EmptyState, ErrorState, Facts, Field, List, ListItem, Section, Sheet, Snackbar, Switch } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../../data/types";
@@ -74,7 +74,29 @@ type Key = "checking" | "yes" | "no";
 /** The fields a person sees as «values» (brand and barcode go out as context but are not checked). */
 const isValue = (known: KnownFoodField): boolean => known.field !== "brand" && known.field !== "barcode";
 
-function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
+/** The longest description the sheet takes (the notes of a food hold 500). */
+export const DESCRIBE_MAX = 300;
+
+const tidy = (text: string): string => text.trim().replace(/\s+/g, " ");
+
+/** The description box starts as the name and the notes together, one line. */
+export const describedOf = (form: FoodForm): string => [tidy(form.name), tidy(form.description)].filter((part) => part !== "").join(" — ").slice(0, DESCRIBE_MAX);
+
+/**
+ * The food as the sheet will send it. The description box starts as `describedOf(form)`; left as it was, the form is
+ * untouched. Changed, it becomes the notes (the name part at its start is not repeated there), and the name too when there
+ * is none yet.
+ */
+export function formWithDescription(form: FoodForm, text: string): FoodForm {
+  const clean = tidy(text).slice(0, DESCRIBE_MAX);
+  if (clean === describedOf(form)) return form;
+  const name = tidy(form.name);
+  if (name === "") return { ...form, name: clean, description: clean };
+  const rest = clean.startsWith(name) ? clean.slice(name.length).replace(/^[\s—–:,-]+/, "") : clean;
+  return { ...form, description: rest };
+}
+
+function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
   const t = useCatalog(FILL_MESSAGES);
   const ta = useCatalog(AI_MESSAGES);
   const tf = useCatalog(FOODS_MESSAGES);
@@ -83,6 +105,8 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
   const client = useAiClient(runtime);
   const reference = useReferenceClient(runtime);
   const tr = useCatalog(REFERENCE_MESSAGES);
+  const [described, setDescribed] = useState(() => describedOf(opened));
+  const form = useMemo(() => formWithDescription(opened, described), [opened, described]);
   const context = useMemo(() => foodAiContext(draftFromForm(form, id)), [form, id]);
   const available = useMemo(() => ({ fill: context.missing.length > 0, correct: context.known.some(isValue), reference: context.missing.some((field) => (NUTRIENT_KEYS as readonly string[]).includes(field)) }), [context]);
   const [asked, setAsked] = useState<Asked>({ fill: available.fill, correct: available.correct, price: form.priceAmount.trim() === "" });
@@ -295,6 +319,16 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
   return (
     <>
       <p className={capture["note"]}>{t("ask.lead")}</p>
+      <Field
+        label={t("ask.describeField")}
+        name="fill-describe"
+        autoComplete="off"
+        enterKeyHint="done"
+        maxLength={DESCRIBE_MAX}
+        value={described}
+        onChange={(event) => setDescribed(event.target.value)}
+        hint={t("ask.describeHint")}
+      />
       {common !== null && (
         <Card level="container" role="status">
           <p className={capture["note"]}>{common}</p>

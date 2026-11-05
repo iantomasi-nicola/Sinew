@@ -1,15 +1,13 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createTestRuntime } from "../../../test-support/runtime";
 import { food, openAt, seedFood } from "../test-support";
 
 /*
-  The strip of ways in at the top of the food editor: Photo first, then the typed code, the description and the AI fill.
+  The strip of ways in at the top of the food editor: Photo and the AI fill.
   The Foods list keeps only «Add a food» and a one-tap «Photo».
 */
-
-const path = (router: Awaited<ReturnType<typeof openAt>>["router"]): string => router.state.location.pathname + router.state.location.search + router.state.location.hash;
 
 describe("the Foods list", () => {
   it("has only «Add a food» and «Photo», no grid of buttons", async () => {
@@ -22,11 +20,12 @@ describe("the Foods list", () => {
 });
 
 describe("the strip in the editor of a new food", () => {
-  it("shows Photo, Type the code, Describe with AI and Fill in with AI; Photo and the shortcut beside the barcode open the one photo screen", async () => {
+  it("shows only Photo and Fill in with AI (the typed code lives in the photo screen, the description in the AI sheet); Photo and the shortcut beside the barcode open the one photo screen", async () => {
     const user = userEvent.setup();
     const { router } = await openAt("/foods/new", await createTestRuntime());
     await screen.findByRole("region", { name: "Aggiungi alimento da" });
-    for (const name of ["Foto o galleria", "Scrivi il codice", "Descrivi con AI", "Compila con AI"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    for (const name of ["Foto o galleria", "Compila con AI"]) expect(screen.getByRole("button", { name })).toBeTruthy();
+    for (const gone of ["Scrivi il codice", "Descrivi con AI"]) expect(screen.queryByRole("button", { name: gone })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Foto$/ })).toBeNull();
     await user.click(screen.getByRole("button", { name: "Scansiona" }));
     expect(router.state.location.pathname).toBe("/foods/photo");
@@ -35,35 +34,15 @@ describe("the strip in the editor of a new food", () => {
     expect(router.state.location.pathname).toBe("/foods/photo");
   });
 
-  it("types a code: a wrong check digit is explained, a valid one (leading zero kept) opens Open Food Facts", async () => {
+  it("has a «Photo of the label» button in the values panel that opens the photo screen already on the label, with the form as it is", async () => {
     const user = userEvent.setup();
     const { router } = await openAt("/foods/new", await createTestRuntime());
-    await user.click(await screen.findByRole("button", { name: "Scrivi il codice" }));
-    const field = screen.getByLabelText("Codice a barre (EAN o UPC)");
-    await user.type(field, "8001234567890");
-    await user.click(screen.getByRole("button", { name: "Cerca" }));
-    expect(screen.getByText(/L'ultima cifra non torna/)).toBeTruthy();
-    expect(router.state.location.pathname).toBe("/foods/new");
-    await user.clear(field);
-    await user.type(field, "8001234567897");
-    await user.click(screen.getByRole("button", { name: "Cerca" }));
-    await waitFor(() => expect(router.state.location.pathname).toBe("/foods/off/8001234567897"));
-  });
-
-  it("describes a food: the line becomes name and description and the AI sheet opens over the editor; closing it leaves them", async () => {
-    const user = userEvent.setup();
-    const { router } = await openAt("/foods/new", await createTestRuntime());
-    await user.click(await screen.findByRole("button", { name: "Descrivi con AI" }));
-    const field = screen.getByLabelText("Descrivi l'alimento");
-    const go = field.closest("form")?.querySelector("button[type=submit]") as HTMLButtonElement;
-    expect(go.disabled).toBe(true);
-    await user.type(field, "yogurt greco 0% da 170 g");
-    await user.click(go);
-    await waitFor(() => expect(path(router)).toContain("#ai-fill"));
-    expect(await screen.findByRole("dialog")).toBeTruthy();
-    await router.navigate(path(router).replace("#ai-fill", ""), { replace: true });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect((screen.getByLabelText("Nome") as HTMLInputElement).value).toBe("yogurt greco 0% da 170 g");
+    await user.type(await screen.findByLabelText("Nome"), "Biscotti");
+    await user.click(screen.getByRole("button", { name: "Foto dell'etichetta" }));
+    expect(router.state.location.pathname).toBe("/foods/photo");
+    const state = router.state.location.state as { mode: string; entry: { form: { name: string } } };
+    expect(state.mode).toBe("label");
+    expect(state.entry.form.name).toBe("Biscotti");
   });
 });
 

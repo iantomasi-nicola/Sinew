@@ -45,6 +45,8 @@
     block-size: 100%;
     object-fit: cover;
   }
+  /* The guide on the picture changes with what is photographed: a wide strip for the bar code, a tall sheet with rows for the
+     label, a squarer frame with corners for the front of the pack. */
   .viewfinder {
     position: absolute;
     inset: 22% 8%;
@@ -53,16 +55,54 @@
     box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--color-surface) 55%, transparent);
     pointer-events: none;
   }
+  .camera[data-mode="barcode"] .viewfinder {
+    inset: 34% 8%;
+  }
+  .camera[data-mode="barcode"] .viewfinder::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--space-3);
+    inset-block-start: 50%;
+    block-size: 0.125rem;
+    background: var(--color-primary);
+    opacity: 0.7;
+  }
+  .camera[data-mode="label"] .viewfinder {
+    inset: 6% 26%;
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 1.25rem, color-mix(in srgb, var(--color-primary) 35%, transparent) 1.25rem, color-mix(in srgb, var(--color-primary) 35%, transparent) 1.3125rem);
+  }
+  .camera[data-mode="product"] .viewfinder {
+    inset: 8% 20%;
+    border-radius: var(--radius-l);
+    outline-style: dashed;
+  }
   .camera[data-hit="true"] .viewfinder {
     outline-color: var(--color-tertiary);
   }
-  /* The shutter sits on the picture, at the bottom, like any camera. */
-  .shutter {
-    position: absolute;
-    inset-inline: 0;
-    inset-block-end: var(--space-3);
-    display: flex;
-    justify-content: center;
+
+  /* What is being photographed: three choices and one sentence about the one chosen. */
+  .modes {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  /* Shutter and gallery side by side, the same size and height. */
+  .captureRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .captureRow[data-solo="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .captureRow > * {
+    inline-size: 100%;
+    white-space: normal;
+  }
+  .typeCode {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
   }
   /* The whole screen takes dropped photos; it says so while something is dragged over it. */
   .dropzone {

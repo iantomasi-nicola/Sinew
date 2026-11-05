@@ -12,6 +12,8 @@ import { PHOTO_PATH, type Applied, type CaptureEntry } from "./nav";
 export interface CaptureLinks {
   /** Opens the photo screen (camera, gallery, bar code, label) with the form as it is now. */
   readonly photo: () => void;
+  /** Opens the photo screen already on the label (from the values panel): the AI reads the table and the review comes back here. */
+  readonly labelPhoto: () => void;
   /** Opens the «Fill in with AI» sheet over the editor (an address of its own: Back closes it). */
   readonly aiFill: () => void;
   /** Shows the message about what the AI sheet just applied (scan and photo bring theirs through the address). */
@@ -84,6 +86,7 @@ export function useCapture({ routeKey, id, form, applied }: { readonly routeKey:
 
   return {
     photo: () => void navigate(PHOTO_PATH, { state: { entry } }),
+    labelPhoto: () => void navigate(PHOTO_PATH, { state: { entry, mode: "label" } }),
     aiFill: () => void navigate(`${routeKey}${AI_FILL_HASH}`),
     showApplied: setShown,
     justApplied: shown !== null,

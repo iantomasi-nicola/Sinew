@@ -146,6 +146,11 @@ function Proposals({ state, review }: { readonly state: ReviewState; readonly re
           </ul>
         </Card>
       )}
+      {state.ms !== undefined && (
+        <p className={styles["note"]}>
+          {t("review.answered").replace("{model}", review.model).replace("{s}", new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(state.ms / 1000))}
+        </p>
+      )}
       <ProposalReview proposals={items} labels={labels} onConfirm={apply} onCancel={() => void navigate(state.entry.from, { replace: true })} />
       {doubts.length > 0 && (
         <Section title={t("review.doubtsTitle")} description={t("review.doubtsBody")}>

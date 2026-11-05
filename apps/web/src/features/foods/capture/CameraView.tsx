@@ -1,12 +1,12 @@
 import type { ScanError } from "@sinew/domain";
 import { Button, Card } from "@sinew/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCatalog } from "../../../i18n/catalog";
-import { Icon } from "../../../icons/Icon";
 import styles from "./Capture.module.css";
 import { judgeScan, SCAN_INTERVAL_MS } from "./decode";
 import { useCaptureEnv, type CameraProblem } from "./env";
 import { CAPTURE_MESSAGES } from "./messages";
+import type { PhotoKind } from "./photo";
 
 /** How long a «I saw a code but it is no good» hint stays after the code leaves the frame. */
 const HINT_MS = 2000;
@@ -14,16 +14,18 @@ const HINT_MS = 2000;
 type Phase = { readonly kind: "starting" } | { readonly kind: "live"; readonly torch: boolean } | { readonly kind: "problem"; readonly problem: CameraProblem };
 
 export interface CameraViewProps {
+  /** What is being photographed: it sets the guide on the picture, and only the bar code mode looks for a code by itself. */
+  readonly mode: PhotoKind;
   /** A valid product code was read in the live picture: the camera has already stopped. */
   readonly onCode: (gtin: string) => void;
   /** The shutter was pressed: a still picture to prepare like any file from the gallery. */
   readonly onShot: (still: Blob) => void;
   /** Says whether the camera is usable, so the screen can put the gallery forward when it is not. */
   readonly onUsable: (usable: boolean) => void;
-  /** The shutter is refused (the most photos are taken, or one is being prepared). */
-  readonly shutterDisabled: boolean;
   /** A code already looked up and set aside (back from «take photos of the label»): not read again. */
   readonly ignoreCode: string | null;
+  /** The buttons under the picture (shutter and gallery): `shoot` is `null` until the camera is live. */
+  readonly children: (camera: { readonly shoot: (() => void) | null }) => ReactNode;
 }
 
 /**
@@ -31,7 +33,7 @@ export interface CameraViewProps {
  * one (check digit included; a QR with a GS1 link or a web address with a GTIN is reduced to the GTIN), and the shutter takes
  * a photo for the AI. When the camera cannot open it says why and leaves the gallery as the way on.
  */
-export function CameraView({ onCode, onShot, onUsable, shutterDisabled, ignoreCode }: CameraViewProps) {
+export function CameraView({ mode, onCode, onShot, onUsable, ignoreCode, children }: CameraViewProps) {
   const t = useCatalog(CAPTURE_MESSAGES);
   const env = useCaptureEnv();
   const video = useRef<HTMLVideoElement>(null);
@@ -40,6 +42,8 @@ export function CameraView({ onCode, onShot, onUsable, shutterDisabled, ignoreCo
   onCodeRef.current = onCode;
   const onUsableRef = useRef(onUsable);
   onUsableRef.current = onUsable;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const ignoreRef = useRef(ignoreCode);
   ignoreRef.current = ignoreCode;
   const [phase, setPhase] = useState<Phase>({ kind: "starting" });
@@ -79,7 +83,8 @@ export function CameraView({ onCode, onShot, onUsable, shutterDisabled, ignoreCo
       const tick = async (): Promise<void> => {
         if (!alive) return;
         const frame = camera.grab();
-        if (frame !== null) {
+        // Photographing a label or a pack: a bar code in the picture is not what the person is after (the photo is read for one afterwards).
+        if (frame !== null && modeRef.current === "barcode") {
           const found = await decoder.decode(frame);
           if (!alive) return;
           if (found !== null) {
@@ -125,6 +130,7 @@ export function CameraView({ onCode, onShot, onUsable, shutterDisabled, ignoreCo
     if (still !== null && still !== undefined) onShot(still);
   }
 
+  const shootNow = phase.kind === "live" ? () => void shoot() : null;
   if (phase.kind === "problem") {
     const retryable = phase.problem === "denied" || phase.problem === "busy" || phase.problem === "failed";
     return (
@@ -133,9 +139,10 @@ export function CameraView({ onCode, onShot, onUsable, shutterDisabled, ignoreCo
           <h2 className={styles["cardTitle"]}>{t(`problem.${phase.problem}.title`)}</h2>
           <p className={styles["note"]}>{t(`problem.${phase.problem}.body`)}</p>
         </Card>
+        {children({ shoot: null })}
         {retryable && (
           <div>
-            <Button variant="tonal" onClick={() => setAttempt((n) => n + 1)}>
+            <Button variant="text" onClick={() => setAttempt((n) => n + 1)}>
               {t("problem.retry")}
             </Button>
           </div>
@@ -143,10 +150,11 @@ export function CameraView({ onCode, onShot, onUsable, shutterDisabled, ignoreCo
       </>
     );
   }
+  const status = phase.kind === "starting" ? t("scan.starting") : mode === "barcode" && hint !== null ? t(`scan.ignored.${hint}`) : null;
   return (
     <>
-      <div className={styles["camera"]} data-hit={hit}>
-        <video ref={video} className={styles["video"]} playsInline muted autoPlay aria-label={t("scan.aim")} />
+      <div className={styles["camera"]} data-hit={hit} data-mode={mode}>
+        <video ref={video} className={styles["video"]} playsInline muted autoPlay aria-label={t(`mode.${mode}.aim`)} />
         <div className={styles["viewfinder"]} aria-hidden="true" />
         {phase.kind === "live" && phase.torch && (
           <div className={styles["cameraTools"]}>
@@ -155,18 +163,13 @@ export function CameraView({ onCode, onShot, onUsable, shutterDisabled, ignoreCo
             </Button>
           </div>
         )}
-        {phase.kind === "live" && (
-          <div className={styles["shutter"]}>
-            <Button disabled={shutterDisabled} onClick={() => void shoot()}>
-              <Icon name="camera" />
-              {t("photo.shoot")}
-            </Button>
-          </div>
-        )}
       </div>
-      <p className={styles["note"]} role="status">
-        {phase.kind === "starting" ? t("scan.starting") : hint === null ? t("scan.aim") : t(`scan.ignored.${hint}`)}
-      </p>
+      {status !== null && (
+        <p className={styles["note"]} role="status">
+          {status}
+        </p>
+      )}
+      {children({ shoot: shootNow })}
     </>
   );
 }

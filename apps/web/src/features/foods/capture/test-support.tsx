@@ -105,7 +105,7 @@ export function fakeEnv(): FakeEnv {
   };
 }
 
-export const photo = (id: string, scan: PreparedImage["scan"] = null): PreparedImage => ({ id, base64: `QUJD${id}`, thumb: "data:image/jpeg;base64,AAAA", scan });
+export const photo = (id: string, scan: PreparedImage["scan"] = null): PreparedPhoto => ({ id, base64: `QUJD${id}`, thumb: "data:image/jpeg;base64,AAAA", scan, kind: "label" });
 
 export interface FakeAi extends AiClient {
   /** What each call to the AI was given. */

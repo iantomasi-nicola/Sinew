@@ -51,7 +51,7 @@ function client(steps: Readonly<Record<string, Step>>) {
   return { fake, calls };
 }
 
-const overloaded: AiProviderError = { kind: "server", message: "503" };
+const overloaded: AiProviderError = { kind: "server", status: 503, message: "503" };
 
 describe("askHedged", () => {
   it("uses the first model alone when it answers in time, with its own thinking level", async () => {

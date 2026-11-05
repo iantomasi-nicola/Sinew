@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { emptyForm, FoodFormSchema } from "../lib/food-form";
-import { ScanHitSchema } from "./photo";
+import { PhotoKindSchema, ScanHitSchema, type PhotoKind } from "./photo";
 
 /*
   What the capture screens hand each other through the address (router state, which the browser keeps across a reload).
@@ -29,6 +29,12 @@ export function readEntry(state: unknown): CaptureEntry {
   return parsed.success ? parsed.data.entry : { from: NEW_FOOD_PATH, id: null, form: emptyForm() };
 }
 
+/** What the photo screen starts on: the bar code (camera reads it by itself) unless the caller asks for the label or the front of the pack. */
+export function readMode(state: unknown): PhotoKind {
+  const parsed = z.object({ mode: PhotoKindSchema }).safeParse(state);
+  return parsed.success ? parsed.data.mode : "barcode";
+}
+
 /** What a capture gives back to the editor: the form with the accepted values, and how many changed. */
 export const AppliedSchema = z.object({
   form: FoodFormSchema,
@@ -51,5 +57,7 @@ export const ReviewStateSchema = z.object({
   /** The day the photos were read (YYYY-MM-DD). */
   at: z.string(),
   scan: ScanHitSchema.nullable(),
+  /** How long the reading took, in milliseconds, as the person lived it. */
+  ms: z.number().int().min(0).max(600_000).optional(),
 });
 export type ReviewState = z.infer<typeof ReviewStateSchema>;

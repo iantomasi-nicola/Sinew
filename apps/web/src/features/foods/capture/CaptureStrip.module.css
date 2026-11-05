@@ -4,42 +4,18 @@
     gap: var(--space-3);
     min-inline-size: 0;
   }
-  /* The Photo button comes first and takes the whole first row on a phone; the others share the row below. */
+  /* Two ways in, side by side and the same size. */
   .row {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-2);
-  }
-  .row > :first-child {
-    grid-column: 1 / -1;
-  }
-  .row[data-mode="edit"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .row[data-mode="edit"] > :first-child {
-    grid-column: auto;
+    gap: var(--space-2);
   }
   .row > * {
     white-space: normal;
     text-align: center;
   }
-  @media (min-width: 40rem) {
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-    }
-    .row > :first-child {
-      flex: none;
-    }
-  }
   .glyph {
     display: inline-flex;
     flex: none;
-  }
-  .panel {
-    margin: 0;
-  }
-  .panel:empty {
-    display: none;
   }
 }
