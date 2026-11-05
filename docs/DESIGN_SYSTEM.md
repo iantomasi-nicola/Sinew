@@ -67,6 +67,14 @@ Direzione «strumento di precisione» con vetro sobrio (vedi sopra): superfici g
 | `Split` | Desktop: colonna principale + pannello laterale sticky (filtri, totale, modulo); telefono/tablet: il pannello viene prima. |
 | `Disclosure` | Sezioni ripiegabili, **chiuse di default**, con conteggio e chevron. Non per i moduli di uso quotidiano (editor alimento: tre pannelli sempre in vista). |
 | `Field` con `action` | Pulsante o link alla fine dell'input (Scansiona, Cerca, Applica): stessa linea e stessa altezza dell'input, non dell'etichetta; l'indicazione e l'errore stanno sotto la coppia; un'azione lunga scende sotto l'input invece di stringerlo (< 10 rem). |
+| `Sheet` | Foglio modale (`<dialog>`: focus intrappolato, Esc, tocco sullo sfondo, focus restituito) in **tre parti fisse**: intestazione (titolo, riga «di cosa parla», badge, «Chiudi» a icona), corpo che scorre, **azioni sempre in vista** (`actions`, una `ActionBar` su un gradino tonale più alto: nessun filetto). Telefono: sale dal basso; da 600 px al centro. Il foglio è una **rotta** (`?sheet=…`): chi lo usa chiude con `navigate(closeHref)`; gli errori si dicono **dentro** il foglio (lo snackbar starebbe dietro). |
+| `DayStrip` | Scelta di **un giorno** in una settimana: sette caselle (giorno breve, numero grande, nota «qui»), radio nativi (frecce, «n di m»), frecce di settimana con intervallo («2 nov – 8 nov»): ogni data è raggiungibile **senza date picker nativo**. Scelto = tono + peso + colore. Il giorno d'origine è disabilitato con la nota «qui». Nel modulo `features/training/WeekStrip.tsx` c'è la colla con il formato. |
+| `TimeField` | Ora in 24 h identica in ogni browser (l'input `time` nativo segue la lingua del browser: AM/PM e picker). Tastiera numerica, accetta «9», «930», «9.30», «18h05», restituisce «HH:MM» appena il testo è un'ora, sistema il testo all'uscita, errore annunciato se non è un'ora. `parseTime` è esportata e testata. |
+| `Badge` | Etichetta piccola e quieta per origine/stato («intervals.icu», «Creato qui»); con `description` la frase di spiegazione è letta dopo il badge e mostrata come tooltip. Non è un bottone. |
+| `Callout` | Nota che riguarda ciò che si vede (bloccato, modificato qui): blocco tonale con titolo facoltativo, al posto delle righe grigie sparse. |
+| `ConfirmAction` | Azione distruttiva **in due passi nello stesso punto**: il bottone «Elimina» diventa la domanda con «Annulla» ed «Elimina»; il focus va su Annulla (la risposta sicura) e torna sul primo bottone se si annulla. Dopo l'azione resta comunque l'«Annulla» dello snackbar. |
+| `Facts layout="grid"` | Dettagli come tessere: etichetta piccola in maiuscoletto sopra, valore in primo piano sotto; due colonne su telefono, fino a quattro da 600 px. Il layout `rows` resta per le liste a una riga. |
+| `Section flush` | Titolo di sezione senza rientro quando il contenuto condivide lo stesso bordo (dentro un foglio o un pannello). |
 | `Snackbar` | Esito dell'ultima azione in una capsula di vetro sopra la navigazione, con «Annulla». |
 | `EmptyState`/`ErrorState` | Pannello sobrio: titolo, perché, cosa fare; l'errore ha un segno e il titolo nel colore d'errore. |
 
@@ -79,3 +87,16 @@ Direzione «strumento di precisione» con vetro sobrio (vedi sopra): superfici g
 **Regole di composizione**: una sola azione piena per vista; le azioni stanno sempre nello stesso posto (intestazione per creare, barra azioni per il modulo, slot a destra per la riga); nessun link testuale colorato usato come azione; la provenienza di un prezzo si mostra solo quando è una stima (sul totale sempre); un numero compare una volta per schermata.
 
 **Verifica**: `tools/e2e/tests/design-shots.spec.ts` fotografa ogni schermata a 390/820/1440 nelle 3 palette su dati sintetici (`E2E_SHOTS=<cartella>`), controllando che nulla scorra di lato. Nota: Chromium headless disegna male il blur a densità 2×, quindi le catture sono a 1×.
+
+### Fogli e scelta del giorno (passata del 5/11/2026)
+**Perché**: il foglio di un allenamento pianificato era una colonna lunga di controlli sullo stesso livello (etichette/valori distanti, cinque azioni con stili misti, segmented + chip che vanno a capo + date picker nativo mm/dd/yyyy + ora nativa), aperto in cima alla pagina invece che sopra di essa, senza riepilogo di cosa sarebbe successo.
+
+**Regole** (valgono per ogni foglio nuovo o migrato; l'elenco dei fogli ancora da portare è in `docs/LEGACY_MAP.csv`, SNW-700…709):
+1. Un foglio è un `Sheet`: titolo = cosa è, sotto una riga o dei `Badge`, «Chiudi» a icona; **mai** un pannello nella pagina e mai una colonna di controlli senza sezioni.
+2. Il corpo è fatto di **sezioni con nome** (`Section flush`): prima ciò che l'elemento *è* (`Facts layout="grid"`, `Callout` per gli stati), poi ciò che si può *fare*, in fondo la **rimozione** a parte.
+3. Azioni: nel piede sticky **al massimo due** bottoni, una primaria piena che **dice verbo e destinazione** («Sposta a gio 5 nov», disabilitata finché manca la scelta, con la frase «Scegli il giorno.» sopra) e una tonale (navigazione: «Cambia»). Niente terziaria: si chiude con la X, con Esc o con Indietro. La distruttiva sta nel corpo, in una sezione propria, dietro `ConfirmAction`.
+4. Un giorno si sceglie con `DayStrip`; un'ora con `TimeField`. Non si usano `input type="date|time"` nei fogli.
+5. L'origine di un dato (intervals.icu, manuale) è un `Badge`, con la spiegazione nel punto in cui conta (qui: accanto a «Elimina»).
+6. Movimento da token (`rise` dura `--motion-base`, zero con `prefers-reduced-motion`); sfondo oscurato dal token `--color-glass-header` (opaco con `prefers-reduced-transparency`); bersagli ≥ 44 px; il focus entra sul foglio (non su «Chiudi») e torna al controllo che lo ha aperto.
+
+**Esempio**: `apps/web/src/features/training/WorkoutSheet.tsx` e `DaySheet.tsx`; i pezzi sono tutti nella pagina `/style` (sezione «Fogli e scelta del giorno»).

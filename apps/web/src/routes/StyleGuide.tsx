@@ -1,8 +1,8 @@
 import { createConversion, createQuantity, type Quantity, type Result, type Unit } from "@sinew/domain";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import {
-  ActionBar, BarChart, Button, Card, Chip, Disclosure, EmptyState, ErrorState, Facts, Field, IconButton, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, NutriScoreBadge, ProposalReview, ProvenanceBadge,
-  QuantityField, Ring, Section, SegmentedControl, Skeleton, Sparkline, Switch, ZoneBar,
+  ActionBar, Badge, BarChart, Button, Callout, Card, Chip, ConfirmAction, DayStrip, Disclosure, EmptyState, ErrorState, Facts, Field, IconButton, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, NutriScoreBadge, ProposalReview, ProvenanceBadge,
+  QuantityField, Ring, Section, SegmentedControl, Sheet, Skeleton, Sparkline, Switch, TimeField, ZoneBar,
   type Proposal, type ProposalReviewLabels, type QuantityStatus,
 } from "@sinew/ui";
 import { useCatalog } from "../i18n/catalog";
@@ -302,6 +302,58 @@ function PatternsDemo() {
   );
 }
 
+const DEMO_DAYS = [
+  { value: "1", label: "lun 2", weekday: "lun", day: "2" },
+  { value: "2", label: "mar 3", weekday: "mar", day: "3" },
+  { value: "3", label: "mer 4", weekday: "mer", day: "4" },
+  { value: "4", label: "gio 5", weekday: "gio", day: "5", disabled: true, note: "qui" },
+  { value: "5", label: "ven 6", weekday: "ven", day: "6" },
+  { value: "6", label: "sab 7", weekday: "sab", day: "7" },
+  { value: "7", label: "dom 8", weekday: "dom", day: "8" },
+] as const;
+
+/** The pieces of a sheet (day strip, time, origin, note, two-step removal) and the sheet itself, opened by a button (here a local state: in the app a sheet is a route). */
+function SheetsDemo() {
+  const t = useCatalog(STYLE_MESSAGES);
+  const [day, setDay] = useState<string | null>("5");
+  const [time, setTime] = useState("");
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Facts
+        layout="grid"
+        items={[
+          { label: t("style.shDay"), value: t("style.shDayValue") },
+          { label: t("style.shDuration"), value: "5 min" },
+        ]}
+      />
+      <div className={styles["row"]}>
+        <Badge>intervals.icu</Badge>
+        <Badge tone="accent">{t("style.shChosen")}</Badge>
+      </div>
+      <DayStrip label={t("style.shTo")} days={DEMO_DAYS} value={day} onChange={setDay} range="2 nov – 8 nov" previousLabel={t("style.shPrev")} nextLabel={t("style.shNext")} onPage={() => undefined} />
+      <TimeField label={t("style.shTime")} invalid={t("style.shTimeInvalid")} value={time} onChange={setTime} />
+      <Callout>{t("style.shNote")}</Callout>
+      <ConfirmAction label={t("style.btnDanger")} prompt={t("style.shAsk")} confirmLabel={t("style.btnDanger")} cancelLabel={t("style.btnTonal")} onConfirm={() => undefined} />
+      <Button variant="tonal" onClick={() => setOpen(true)}>
+        {t("style.shOpen")}
+      </Button>
+      {open && (
+        <Sheet
+          title={t("style.shTitle")}
+          subtitle={t("style.shSubtitle")}
+          meta={<Badge>intervals.icu</Badge>}
+          closeLabel={t("style.shClose")}
+          onClose={() => setOpen(false)}
+          actions={<ActionBar secondary={<Button variant="tonal">{t("style.shSecondary")}</Button>} primary={<Button onClick={() => setOpen(false)}>{t("style.shPrimary")}</Button>} />}
+        >
+          <Callout>{t("style.shNote")}</Callout>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
 export function StyleGuide() {
   const t = useCatalog(STYLE_MESSAGES);
   const [reminder, setReminder] = useState(true);
@@ -366,6 +418,10 @@ export function StyleGuide() {
           <Button busy>{t("style.btnBusy")}</Button>
           <Button disabled>{t("style.btnDisabled")}</Button>
         </div>
+      </Disclosure>
+
+      <Disclosure title={t("style.sheets")}>
+        <SheetsDemo />
       </Disclosure>
 
       <Disclosure title={t("style.fields")}>
