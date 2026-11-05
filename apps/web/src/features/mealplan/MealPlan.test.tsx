@@ -165,7 +165,7 @@ describe("Meal plan — day", () => {
     await seed(test);
     await open("/meals?view=day", test);
     const breakfast = (await screen.findByRole("heading", { name: "Colazione" })).closest("section") as HTMLElement;
-    await userEvent.click(within(breakfast).getByRole("link", { name: /^Uova di prova: segna mangiato con un'altra quantità/ }));
+    await userEvent.click(within(breakfast).getByRole("link", { name: /^Segna mangiato con un'altra dose: Uova di prova/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Metà" }));
     await userEvent.click(within(screen.getByRole("group", { name: /^Mangiato: Uova di prova/ })).getByRole("button", { name: "Segna mangiato" }));
     await waitFor(async () => expect(await test.runtime.data.store.list("meal_log")).toHaveLength(1));

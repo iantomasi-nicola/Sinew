@@ -222,7 +222,7 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     // Pasta is planned for 80 g and then corrected to 100 g from the entry's own sheet.
     await addToPlan(page, { offset: 2, slot: "Cena", name: PASTA.name, grams: "80" });
     await expect(meal(page, "Cena")).toContainText("80 g");
-    await meal(page, "Cena").getByRole("link", { name: PASTA.name }).click();
+    await meal(page, "Cena").getByRole("link", { name: PASTA.name, exact: true }).click();
     await page.getByLabel("Quantità").fill("100");
     await page.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(page.getByText(`Aggiornato: ${PASTA.name}.`)).toBeVisible();

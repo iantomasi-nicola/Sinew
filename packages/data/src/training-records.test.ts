@@ -197,7 +197,8 @@ describe("meal_log: free energy eaten off the plan", () => {
   ])("refuses %s", (_l, patch) => expectOneLine(mealLogFromData({ ...good, ...patch })));
 
   it("refuses an entry with neither a food nor free energy", () => {
-    const { free: _free, ...bare } = good;
+    const bare = { ...good };
+    delete bare["free"];
     expectOneLine(mealLogFromData(bare));
   });
 });
