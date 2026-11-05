@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "../cx";
 import styles from "./Button.module.css";
 
@@ -19,6 +19,8 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   readonly icon?: ReactNode;
   /** `submit` only inside a form whose submit event is the action. */
   readonly type?: "button" | "submit";
+  /** To move the focus onto the button (React 19 hands `ref` to the component as a prop). */
+  readonly ref?: Ref<HTMLButtonElement>;
 }
 
 /**

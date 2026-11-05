@@ -17,6 +17,8 @@ export interface Controls {
   readonly newId: () => string;
   /** Leaves the open sheet (a link target for «Chiudi»). */
   readonly closeHref: string;
+  /** What went wrong in the last action, to say it inside the open sheet (the snackbar sits behind a modal sheet). */
+  readonly error: string | null;
   readonly ctx: DataContext;
   /** Says something short (an error, a confirmation) without an undo. */
   readonly say: (text: string, error?: boolean) => void;

@@ -111,4 +111,33 @@
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
+
+  /* Tiles: the label is the small line, the value is what the eye reads first. */
+  .factsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-3);
+  }
+  .factsGrid .fact {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    min-block-size: 0;
+  }
+  .factsGrid .fact dt {
+    font-size: var(--font-size-eyebrow);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+  }
+  .factsGrid .fact dd {
+    justify-content: flex-start;
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
+    text-align: start;
+  }
+
+  @media (min-width: 37.5rem) {
+    .factsGrid {
+      grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    }
+  }
 }

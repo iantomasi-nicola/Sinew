@@ -1,0 +1,25 @@
+@layer components {
+  .ask {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .prompt {
+    margin: 0;
+    flex: 1 1 12rem;
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface);
+  }
+  .buttons {
+    display: flex;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+  /* A text button has room around its word; pull it back so the word sits on the edge shared with the text above. */
+  .first {
+    margin-inline-start: calc(-1 * var(--space-3));
+  }
+}

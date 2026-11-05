@@ -1,0 +1,29 @@
+@layer components {
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--space-6);
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-s);
+    background: var(--color-fill);
+    color: var(--color-on-surface-variant);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+  }
+  .accent {
+    background: var(--color-accent-fill);
+    color: var(--color-primary);
+  }
+  /* For assistive technology only: the sentence is read after the badge. */
+  .description {
+    position: absolute;
+    inline-size: 0.0625rem;
+    block-size: 0.0625rem;
+    margin: -0.0625rem;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

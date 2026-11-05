@@ -32,4 +32,8 @@
     font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }
+  .flush .head,
+  .flush .description {
+    padding-inline: 0;
+  }
 }
