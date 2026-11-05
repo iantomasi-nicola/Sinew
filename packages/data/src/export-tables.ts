@@ -17,6 +17,7 @@ import {
 } from "./domain-records";
 import { bodyMeasurementFromData } from "./measure-records";
 import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
+import { nutritionTargetsFromData } from "./nutrition-targets-records";
 import { profileFromData } from "./profile-records";
 import { raceGoalFromData } from "./race-records";
 import { personalRecordFromData } from "./record-records";
@@ -790,6 +791,33 @@ const SPECS: readonly CollectionSpec[] = [
         ],
       };
     },
+  ),
+  spec(
+    "nutrition_targets",
+    [
+      {
+        name: "nutrition_targets",
+        columns: [
+          { key: "id", id: true }, { key: "kcalMin", unit: "kcal" }, { key: "kcalMax", unit: "kcal" }, { key: "kcalSource" },
+          { key: "proteinMin", unit: "g" }, { key: "proteinMax", unit: "g" }, { key: "carbsMin", unit: "g" }, { key: "carbsMax", unit: "g" },
+          { key: "fatMin", unit: "g" }, { key: "fatMax", unit: "g" },
+        ],
+      },
+    ],
+    nutritionTargetsFromData,
+    () => null,
+    (t, id) => ({
+      nutrition_targets: [
+        {
+          sort: [id],
+          cells: {
+            id: text(id), kcalMin: num(t.limits.kcal?.min), kcalMax: num(t.limits.kcal?.max), kcalSource: text(t.kcalSource),
+            proteinMin: num(t.limits.protein?.min), proteinMax: num(t.limits.protein?.max), carbsMin: num(t.limits.carbs?.min), carbsMax: num(t.limits.carbs?.max),
+            fatMin: num(t.limits.fat?.min), fatMax: num(t.limits.fat?.max),
+          },
+        },
+      ],
+    }),
   ),
 ];
 

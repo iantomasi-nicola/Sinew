@@ -70,6 +70,7 @@ const fixture = (): StoredRecord[] => [
   live("race_goals", 52, { id: uuid(52), name: "StraMilano Sotto Zero", day: "2026-11-29", distanceMeters: 10000, targetSeconds: 2700 }),
   live("body_measurements", 48, { id: uuid(48), day: "2026-10-01", site: "waist", valueCm: 80.5 }),
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
+  live("nutrition_targets", 52, { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
   live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
 ];
 
@@ -127,6 +128,16 @@ describe("exportTables: examples by hand", () => {
     expect(column(log, "freeCarbs")[row]).toBeNull();
     expect(column(log, "freeSource")[row]).toEqual(T("estimated"));
     expect(column(log, "freeKcal")[column(log, "kind").findIndex((c) => c?.value === "food")]).toBeNull();
+  });
+
+  it("nutrition targets: one row, a bound that is not set is empty (not 0), the source of the kcal limit is shown", () => {
+    const targets = table(result, "nutrition_targets");
+    expect(column(targets, "kcalMin")).toEqual([N("2000")]);
+    expect(column(targets, "kcalMax")).toEqual([N("2400")]);
+    expect(column(targets, "kcalSource")).toEqual([T("derived")]);
+    expect(column(targets, "proteinMin")).toEqual([N("140")]);
+    expect(column(targets, "proteinMax")).toEqual([null]);
+    expect(column(targets, "fatMax")).toEqual([null]);
   });
 
   it("headers come from the caller, never from the module", () => {
