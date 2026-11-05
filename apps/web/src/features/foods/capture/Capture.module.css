@@ -56,20 +56,24 @@
   .camera[data-hit="true"] .viewfinder {
     outline-color: var(--color-tertiary);
   }
-  /* What the camera says, on glass over the picture: the one layer here that overlaps something. */
-  .cameraNote {
+  /* The shutter sits on the picture, at the bottom, like any camera. */
+  .shutter {
     position: absolute;
-    inset-inline: var(--space-3);
+    inset-inline: 0;
     inset-block-end: var(--space-3);
-    margin: 0;
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-m);
-    background: var(--color-glass-sheet);
-    -webkit-backdrop-filter: var(--glass-filter);
-    backdrop-filter: var(--glass-filter);
-    color: var(--color-on-surface);
-    font-size: var(--font-size-label);
-    text-align: center;
+    display: flex;
+    justify-content: center;
+  }
+  /* The whole screen takes dropped photos; it says so while something is dragged over it. */
+  .dropzone {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    border-radius: var(--radius-l);
+  }
+  .dropzone[data-dragging="true"] {
+    outline: 0.125rem dashed var(--color-primary);
+    outline-offset: var(--space-2);
   }
   .cameraTools {
     position: absolute;

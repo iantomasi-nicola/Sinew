@@ -7,6 +7,7 @@ import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
+import { Icon } from "../../icons/Icon";
 import { Chevron } from "../../components/Chevron";
 import { CollectionGate } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
@@ -18,7 +19,6 @@ import { FOODS_MESSAGES } from "./messages";
 import { FoodNutriBadge } from "./photo/FoodNutriBadge";
 import { FoodThumb } from "./photo/FoodThumb";
 import { PHOTO_MESSAGES } from "./photo/messages";
-import { QuickAddFood } from "./quickadd/QuickAddFood";
 import { PhotoScope, usePhotoStatus } from "./photo/PhotoScope";
 
 export function FoodsPage() {
@@ -26,7 +26,15 @@ export function FoodsPage() {
   return (
     <>
       <PageHeader title={t("foods.title")} />
-      <QuickAddFood offQuery={useSearchParams()[0].get("q") ?? ""} />
+      <div className={styles["addRow"]}>
+        <Link to="/foods/new" className={buttonClassName("filled")}>
+          {t("foods.add")}
+        </Link>
+        <Link to="/foods/photo" className={buttonClassName("tonal")}>
+          <Icon name="camera" />
+          {t("foods.photo")}
+        </Link>
+      </div>
       <WithRuntime>{(runtime) => <FoodsBody runtime={runtime} />}</WithRuntime>
     </>
   );

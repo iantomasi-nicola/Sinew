@@ -5,7 +5,6 @@ import { OffPreviewPage } from "./off/OffPreviewPage";
 import { OffSearchPage } from "./off/OffSearchPage";
 import { PhotoPage } from "./capture/PhotoPage";
 import { ReviewPage } from "./capture/ReviewPage";
-import { ScanPage } from "./capture/ScanPage";
 import { RecipeEditPage } from "./RecipeEditPage";
 import { RecipesPage } from "./RecipesPage";
 
@@ -21,7 +20,7 @@ function Back() {
 }
 
 /**
- * `/foods`, `/foods/new`, `/foods/off`, `/foods/off/:code`, `/foods/scan`, `/foods/photo`, `/foods/photo/review`, `/foods/:id` (with `#ai-fill` the AI sheet is open over it),
+ * `/foods`, `/foods/new`, `/foods/off`, `/foods/off/:code`, `/foods/photo`, `/foods/photo/review`, `/foods/:id` (with `#ai-fill` the AI sheet is open over it),
  * `/recipes`, `/recipes/new`, `/recipes/:id`.
  */
 export function Component() {
@@ -34,7 +33,7 @@ export function Component() {
   if (first === undefined) return <FoodsPage />;
   if (second === undefined) {
     if (first === "off") return <OffSearchPage />;
-    if (first === "scan") return <ScanPage />;
+    if (first === "scan") return <Navigate to="/foods/photo" replace />;
     if (first === "photo") return <PhotoPage />;
     return <FoodEditPage id={first === "new" ? null : first} />;
   }

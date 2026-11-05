@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { FAKE_BARCODE_JPEG, FAKE_CAMERA_ARGS, FAKE_CODE, FAKE_FRONT_JPEG } from "./support/fake-camera";
 import { addKey, installFakeAi, installFakeOff, KEY } from "./support/fake-capture";
-import { expectLevel } from "./support/page-checks";
 
 /*
   Scan and photo in a real browser at 390, 820 and 1440 px. The camera is Chromium's fake device playing a picture of an
@@ -50,15 +49,22 @@ async function checkScreen(page: Page, where: string): Promise<void> {
   await expectTouchTargets(page, where);
 }
 
-// ---------------------------------------------------------------- scan
+/** The camera refuses: photos then come from the gallery (the fake camera would otherwise read the bar code by itself). */
+async function denyCamera(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
+  });
+}
+
+// ---------------------------------------------------------------- live camera
 
 test("scans a bar code with the camera, finds the product on Open Food Facts and imports it", async ({ page, context }, info) => {
   const errors = watchErrors(page);
   await installFakeOff(context, true);
   await page.goto("/foods/new");
   await page.getByRole("button", { name: "Scansiona" }).click();
-  await expect(page).toHaveURL("/foods/scan");
-  await expect(page.getByRole("heading", { level: 1, name: "Scansiona un codice" })).toBeVisible();
+  await expect(page).toHaveURL("/foods/photo");
+  await expect(page.getByRole("heading", { level: 1, name: "Foto del prodotto" })).toBeVisible();
   await expect(page.locator("video")).toBeVisible();
   await page.screenshot({ path: info.outputPath(`scan-${info.project.name}.png`) });
   await checkScreen(page, "scan screen");
@@ -84,7 +90,8 @@ test("a code Open Food Facts does not know offers the photo of the label, or jus
   await expect(page.getByText("Open Food Facts non conosce questo codice")).toBeVisible({ timeout: 20_000 });
   await page.screenshot({ path: info.outputPath(`scan-notfound-${info.project.name}.png`) });
   await checkScreen(page, "scan not found");
-  await expect(page.getByRole("button", { name: "Fotografa l'etichetta" })).toBeVisible();
+  // Without an AI key the next step is the key; with one it is the photo of the label (covered by the test below).
+  await expect(page.getByRole("link", { name: "Aggiungi la chiave nelle Impostazioni" })).toBeVisible();
   await page.getByRole("button", { name: "Usa solo il codice" }).click();
   await expect(page).toHaveURL("/foods/new");
   await expect(page.getByText(`Codice a barre inserito: ${FAKE_CODE}.`)).toBeVisible();
@@ -97,29 +104,40 @@ test("a code Open Food Facts does not know offers the photo of the label, or jus
   expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
 });
 
-test("without the camera permission it says so and the code can be typed", async ({ page, context }, info) => {
+test("without the camera permission it says so, puts the gallery forward, and a code in a gallery photo is looked up", async ({ page, context }, info) => {
   await installFakeOff(context, true);
-  await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
-  });
-  await page.goto("/foods/scan");
+  await denyCamera(page);
+  await page.goto("/foods/photo");
   await expect(page.getByText("Permesso per la fotocamera negato")).toBeVisible();
-  await page.screenshot({ path: info.outputPath(`scan-denied-${info.project.name}.png`) });
+  await expect(page.getByRole("button", { name: "Scatta" })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath(`photo-denied-${info.project.name}.png`) });
   await checkScreen(page, "camera denied");
-  await expectLevel(page.getByLabel("Codice a barre"), page.getByRole("button", { name: "Cerca", exact: true }), "typed code and its button");
-  await page.getByLabel("Codice a barre").fill("8001234567890");
-  await page.getByRole("button", { name: "Cerca", exact: true }).click();
-  await expect(page.getByText("L'ultima cifra non torna: controlla di aver scritto bene il codice.")).toBeVisible();
-  await page.getByLabel("Codice a barre").fill(FAKE_CODE);
-  await page.getByRole("button", { name: "Cerca", exact: true }).click();
+  await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_BARCODE_JPEG]);
   await expect(page).toHaveURL(`/foods/off/${FAKE_CODE}`);
+});
+
+test("several gallery photos: a drop adds them, a code in one of them goes to Open Food Facts first, the AI is one tap away when it is unknown", async ({ page, context }, info) => {
+  await installFakeOff(context, false);
+  await denyCamera(page);
+  await addKey(page);
+  await page.goto("/foods/photo");
+  await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG]);
+  await expect(page.getByText("1 foto pronta")).toBeVisible();
+  await expect(page.getByText(/Nessun codice a barre in queste foto/)).toBeVisible();
+  await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_BARCODE_JPEG]);
+  await expect(page.getByText("Open Food Facts non conosce questo codice")).toBeVisible();
+  await page.screenshot({ path: info.outputPath(`photo-unknown-code-${info.project.name}.png`) });
+  await checkScreen(page, "unknown code with photos");
+  await expect(page.getByRole("button", { name: "Leggi l'etichetta con l'AI" })).toBeVisible();
 });
 
 // ---------------------------------------------------------------- photo
 
 test("without a key the photo screen says how to add one and the link opens the section", async ({ page }, info) => {
+  await denyCamera(page);
   await page.goto("/foods/new");
-  await page.getByRole("button", { name: "Foto", exact: true }).click();
+  await page.getByRole("button", { name: "Foto o galleria" }).click();
+  await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG]);
   await expect(page.getByText("Serve una chiave AI")).toBeVisible();
   await page.screenshot({ path: info.outputPath(`photo-nokey-${info.project.name}.png`) });
   await checkScreen(page, "photo without key");
@@ -131,20 +149,22 @@ test("without a key the photo screen says how to add one and the link opens the 
 test("photos → AI → review with read and estimated values → editor, the code from the bars wins, and it saves", async ({ page, context }, info) => {
   const errors = watchErrors(page);
   const ai = await installFakeAi(context);
+  await installFakeOff(context, false);
+  await denyCamera(page);
   await addKey(page);
 
   await page.goto("/foods/new");
   await page.getByLabel("Note", { exact: true }).fill("Frollini al burro");
-  await page.getByRole("button", { name: "Foto", exact: true }).click();
+  await page.getByRole("button", { name: "Foto o galleria" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Foto del prodotto" })).toBeVisible();
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG, FAKE_BARCODE_JPEG]);
-  await expect(page.getByText("2 foto pronte")).toBeVisible();
-  await expect(page.getByText(new RegExp(`Codice a barre letto sul dispositivo: ${FAKE_CODE}`))).toBeVisible();
+  // The code in the second photo is read on the device and looked up first; Open Food Facts does not know it, so the AI reads both photos.
+  await expect(page.getByText("Open Food Facts non conosce questo codice")).toBeVisible();
   await page.screenshot({ path: info.outputPath(`photo-ready-${info.project.name}.png`) });
   await checkScreen(page, "photo ready");
 
   ai.hold = true;
-  await page.getByRole("button", { name: "Fine: leggi con l'AI" }).click();
+  await page.getByRole("button", { name: "Leggi l'etichetta con l'AI" }).click();
   await expect(page.getByText(/Leggo le foto con l'AI/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Annulla" })).toBeVisible();
   await page.screenshot({ path: info.outputPath(`photo-sending-${info.project.name}.png`) });
@@ -171,7 +191,7 @@ test("photos → AI → review with read and estimated values → editor, the co
   await expect(page).toHaveURL("/foods/new");
   await expect(page.getByText(/Applicate \d+ modifiche dalla foto/)).toBeVisible();
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Biscotti Frollini Finti");
-  await expect(page.getByLabel("Codice a barre")).toHaveValue(FAKE_CODE);
+  await expect(page.getByLabel("Codice a barre", { exact: true })).toHaveValue(FAKE_CODE);
   await expect(page.getByLabel("Energia (kcal)")).toHaveValue("452");
   await expect(page.getByLabel("Fibre (g)")).toHaveValue("2.1");
   await expect(page.getByText("Valori dall'etichetta")).toBeVisible();
@@ -184,19 +204,21 @@ test("photos → AI → review with read and estimated values → editor, the co
   await expect(page.getByText(/Applicate \d+ modifiche dalla foto/)).toHaveCount(0);
   await page.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(page.getByText("Salvato «Biscotti Frollini Finti»")).toBeVisible();
-  expect(errors).toEqual([]);
+  // (the browser logs the 404 that the invented Open Food Facts answers on purpose for the unknown code)
+  expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
 });
 
 test("stopping the AI keeps the photos; offline they wait on the device and go out when the connection is back", async ({ page, context }, info) => {
   const ai = await installFakeAi(context);
   await addKey(page);
+  await denyCamera(page);
   await page.goto("/foods/new");
-  await page.getByRole("button", { name: "Foto", exact: true }).click();
-  await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_BARCODE_JPEG]);
+  await page.getByRole("button", { name: "Foto o galleria" }).click();
+  await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG]);
   await expect(page.getByText("1 foto pronta")).toBeVisible();
 
   ai.hold = true;
-  await page.getByRole("button", { name: "Fine: leggi con l'AI" }).click();
+  await page.getByRole("button", { name: "Leggi con l'AI" }).click();
   await page.getByRole("button", { name: "Annulla" }).click();
   await expect(page.getByText("Interrotto. Le foto sono ancora qui.")).toBeVisible();
   await expect(page.getByText("1 foto pronta")).toBeVisible();
@@ -204,7 +226,7 @@ test("stopping the AI keeps the photos; offline they wait on the device and go o
 
   await context.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-  await page.getByRole("button", { name: "Fine: leggi con l'AI" }).click();
+  await page.getByRole("button", { name: "Leggi con l'AI" }).click();
   await expect(page.getByText("In attesa di connessione")).toBeVisible();
   await page.screenshot({ path: info.outputPath(`photo-waiting-${info.project.name}.png`) });
   await checkScreen(page, "waiting");

@@ -1,8 +1,9 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createTestRuntime } from "../../../test-support/runtime";
 import { emptyForm, type FoodForm } from "../lib/food-form";
+import { fakeOff, offProduct } from "../test-support";
 import { fakeAi, fakeEnv, openCapture, photo, type FakeAi, type FakeEnv } from "./test-support";
 
 /*
@@ -53,13 +54,15 @@ async function addPhotos(env: FakeEnv, ...names: string[]): Promise<void> {
 }
 
 describe("the photo screen", () => {
-  it("asks for a key, with a link to where to add it, when there is none", async () => {
+  it("asks for a key, with a link to where to add it, once there are photos to read and none is set; the code still works without it", async () => {
     const ai = fakeAi({ key: false });
-    await openPhoto({ ai });
+    const { env } = await openPhoto({ ai });
+    await screen.findByRole("button", { name: "Dalla galleria" });
+    await addPhotos(env, "a.jpg");
     expect(await screen.findByText("Serve una chiave AI")).toBeTruthy();
     const link = screen.getByRole("link", { name: "Aggiungi la chiave nelle Impostazioni" });
     expect(link.getAttribute("href")).toBe("/settings#ai-keys");
-    expect(screen.getByRole("link", { name: "Intanto puoi scansionare il codice a barre." })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Leggi con l'AI" }) as HTMLButtonElement).disabled).toBe(true);
     expect(ai.requests).toHaveLength(0);
   });
 
@@ -68,22 +71,22 @@ describe("the photo screen", () => {
     const ai = fakeAi();
     ai.script = [LABEL_ANSWER];
     const { env } = await openPhoto({ ai, form: { description: "Frollini al burro" } });
-    await screen.findByRole("button", { name: "Scatta una foto" });
-    env.photos.set("front.jpg", photo("p1"));
+    await screen.findByRole("button", { name: "Dalla galleria" });
+    // The first photo comes from the shutter of the live camera, the other two from the gallery.
+    env.photos.set("shot-1.jpg", photo("p1"));
     env.photos.set("back.jpg", photo("p2"));
     env.photos.set("label.jpg", photo("p3"));
-    await user.upload(screen.getByTestId("photo-take"), file("front.jpg"));
+    await user.click(await screen.findByRole("button", { name: "Scatta" }));
     expect(await screen.findByText("1 foto pronta")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Aggiungi un'altra" })).toBeTruthy();
-    await user.upload(screen.getByTestId("photo-take"), file("back.jpg"));
-    await user.upload(screen.getByTestId("photo-take"), file("label.jpg"));
+    expect(env.camera.shots).toBe(1);
+    await user.upload(screen.getByTestId("photo-gallery"), [file("back.jpg"), file("label.jpg")]);
     expect(await screen.findByText("3 foto pronte")).toBeTruthy();
     // The thumbnails are the decorative mark of the rows (their names are «Foto 1», «Foto 2»…), so they are found by the rows.
     expect(screen.getAllByRole("listitem").filter((row) => row.querySelector("img") !== null)).toHaveLength(3);
     await user.click(screen.getByRole("button", { name: "Togli la foto 2" }));
     expect(await screen.findByText("2 foto pronte")).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "Fine: leggi con l'AI" }));
+    await user.click(screen.getByRole("button", { name: "Leggi con l'AI" }));
     await screen.findByRole("heading", { name: "Controlla cosa ho letto" });
     expect(ai.requests).toHaveLength(1);
     const request = ai.requests[0];
@@ -96,16 +99,17 @@ describe("the photo screen", () => {
 
   it("limits the photos and says so", async () => {
     const { env } = await openPhoto();
-    await screen.findByRole("button", { name: "Scatta una foto" });
+    await screen.findByRole("button", { name: "Dalla galleria" });
     await addPhotos(env, "a.jpg", "b.jpg", "c.jpg", "d.jpg");
     expect(await screen.findByText("4 foto pronte")).toBeTruthy();
     expect(screen.getByText("Hai raggiunto il massimo di 4 foto.")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Aggiungi un'altra" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Dalla galleria" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Scatta" })).toBeNull();
   });
 
   it("says a file that is not a photo cannot be read, and keeps the others", async () => {
     const { env } = await openPhoto();
-    await screen.findByRole("button", { name: "Scatta una foto" });
+    await screen.findByRole("button", { name: "Dalla galleria" });
     env.photos.set("ok.jpg", photo("p1"));
     env.photos.set("broken.jpg", "unreadable");
     const user = userEvent.setup();
@@ -114,12 +118,68 @@ describe("the photo screen", () => {
     expect(await screen.findByText("1 foto pronta")).toBeTruthy();
   });
 
-  it("tells the code decoded on the device", async () => {
-    const { env } = await openPhoto();
-    await screen.findByRole("button", { name: "Scatta una foto" });
+  it("looks a code decoded in a photo up first, free and on the device: unknown to Open Food Facts it offers the AI on the same photos", async () => {
+    const ai = fakeAi();
+    ai.script = [LABEL_ANSWER];
+    const user = userEvent.setup();
+    const { env, off } = await openPhoto({ ai });
+    await screen.findByRole("button", { name: "Dalla galleria" });
+    env.photos.set("code.jpg", photo("p1", { text: CODE, format: "ean_13" }));
+    await user.upload(screen.getByTestId("photo-gallery"), file("code.jpg"));
+    expect(await screen.findByText("Open Food Facts non conosce questo codice")).toBeTruthy();
+    expect(off.calls[0]).toBe(`product:${CODE}`);
+    expect(ai.requests).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Leggi l'etichetta con l'AI" }));
+    await screen.findByRole("heading", { name: "Controlla cosa ho letto" });
+    expect(ai.requests).toHaveLength(1);
+    expect(screen.getByText("Il codice a barre è stato decodificato sul dispositivo: vale più di quello letto dall'AI.")).toBeTruthy();
+  });
+
+  it("opens the Open Food Facts preview, without the AI, when a photo has a code the database knows", async () => {
+    const ai = fakeAi();
+    const test = await createTestRuntime();
+    const env = fakeEnv();
+    const off = fakeOff();
+    off.state.products.set(CODE, offProduct());
+    const opened = await openCapture("/foods/photo", test, { env, ai, off, state: entry() });
+    await screen.findByRole("button", { name: "Dalla galleria" });
     env.photos.set("code.jpg", photo("p1", { text: CODE, format: "ean_13" }));
     await userEvent.setup().upload(screen.getByTestId("photo-gallery"), file("code.jpg"));
-    expect(await screen.findByText(new RegExp(`Codice a barre letto sul dispositivo: ${CODE}`))).toBeTruthy();
+    await waitFor(() => expect(opened.router.state.location.pathname).toBe(`/foods/off/${CODE}`));
+    expect(ai.requests).toHaveLength(0);
+  });
+
+  it("tells there is no code in the photos, and takes a dropped photo like a gallery one", async () => {
+    const { env } = await openPhoto();
+    await screen.findByRole("button", { name: "Dalla galleria" });
+    env.photos.set("drop.jpg", photo("p1"));
+    const zone = screen.getByTestId("photo-gallery").parentElement as HTMLElement;
+    fireEvent.drop(zone, { dataTransfer: { files: [file("drop.jpg")] } });
+    expect(await screen.findByText("1 foto pronta")).toBeTruthy();
+    expect(screen.getByText(/Nessun codice a barre in queste foto/)).toBeTruthy();
+  });
+
+  it("takes a picture pasted from the clipboard", async () => {
+    const { env } = await openPhoto();
+    await screen.findByRole("button", { name: "Dalla galleria" });
+    env.photos.set("paste.png", photo("p1"));
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", { value: { files: [new File(["x"], "paste.png", { type: "image/png" })] } });
+    act(() => void document.dispatchEvent(event));
+    expect(await screen.findByText("1 foto pronta")).toBeTruthy();
+  });
+
+  it("without a usable camera (permission denied) puts the gallery forward and still works", async () => {
+    const env = fakeEnv();
+    env.camera.problem = "denied";
+    const user = userEvent.setup();
+    await openPhoto({ env });
+    expect(await screen.findByText("Permesso per la fotocamera negato")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Riprova" })).toBeTruthy();
+    env.photos.set("g.jpg", photo("p1"));
+    await user.upload(screen.getByTestId("photo-gallery"), file("g.jpg"));
+    expect(await screen.findByText("1 foto pronta")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Scatta" })).toBeNull();
   });
 
   it("shows progress and a stop while the AI works, and stopping returns to the photos, still there", async () => {
@@ -128,9 +188,9 @@ describe("the photo screen", () => {
     ai.script = [LABEL_ANSWER];
     const user = userEvent.setup();
     const { env } = await openPhoto({ ai });
-    await screen.findByRole("button", { name: "Scatta una foto" });
+    await screen.findByRole("button", { name: "Dalla galleria" });
     await addPhotos(env, "a.jpg");
-    await user.click(await screen.findByRole("button", { name: "Fine: leggi con l'AI" }));
+    await user.click(await screen.findByRole("button", { name: "Leggi con l'AI" }));
     expect(await screen.findByText(/Leggo le foto con l'AI/)).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Annulla" }));
     expect(await screen.findByText("Interrotto. Le foto sono ancora qui.")).toBeTruthy();
@@ -142,9 +202,9 @@ describe("the photo screen", () => {
     ai.script = [{ kind: "rate-limited", message: "x" }, LABEL_ANSWER];
     const user = userEvent.setup();
     const { env } = await openPhoto({ ai });
-    await screen.findByRole("button", { name: "Scatta una foto" });
+    await screen.findByRole("button", { name: "Dalla galleria" });
     await addPhotos(env, "a.jpg");
-    await user.click(await screen.findByRole("button", { name: "Fine: leggi con l'AI" }));
+    await user.click(await screen.findByRole("button", { name: "Leggi con l'AI" }));
     expect(await screen.findByText("Il servizio AI ha finito la quota per ora: riprova più tardi.")).toBeTruthy();
     expect(screen.getByText("Non sono riuscito a leggere le foto")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Riprova" }));
@@ -159,9 +219,9 @@ describe("the photo screen", () => {
     ai.script = [LABEL_ANSWER];
     const user = userEvent.setup();
     await openPhoto({ env, ai });
-    await screen.findByRole("button", { name: "Scatta una foto" });
+    await screen.findByRole("button", { name: "Dalla galleria" });
     await addPhotos(env, "a.jpg");
-    await user.click(await screen.findByRole("button", { name: "Fine: leggi con l'AI" }));
+    await user.click(await screen.findByRole("button", { name: "Leggi con l'AI" }));
     expect(await screen.findByText("In attesa di connessione")).toBeTruthy();
     expect(screen.getByText(/restano su questo dispositivo solo finché non vengono inviate/)).toBeTruthy();
     expect(env.kept.get("/foods/new")).toHaveLength(1);
@@ -179,9 +239,9 @@ describe("the photo screen", () => {
     env.state.pendingBroken = true;
     const user = userEvent.setup();
     await openPhoto({ env });
-    await screen.findByRole("button", { name: "Scatta una foto" });
+    await screen.findByRole("button", { name: "Dalla galleria" });
     await addPhotos(env, "a.jpg");
-    await user.click(await screen.findByRole("button", { name: "Fine: leggi con l'AI" }));
+    await user.click(await screen.findByRole("button", { name: "Leggi con l'AI" }));
     expect(await screen.findByText(/questo dispositivo non può tenere le foto/)).toBeTruthy();
   });
 
@@ -204,7 +264,7 @@ describe("the photo screen", () => {
     await openPhoto({ env });
     await user.click(await screen.findByRole("button", { name: "Scarta le foto" }));
     expect(env.kept.has("/foods/new")).toBe(false);
-    expect(await screen.findByRole("button", { name: "Scatta una foto" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Dalla galleria" })).toBeTruthy();
   });
 
   it("reminds the editor that photos are waiting", async () => {
@@ -225,11 +285,13 @@ describe("the review of what the photos gave", () => {
     const env = fakeEnv();
     const test = await createTestRuntime();
     const opened = await openCapture("/foods/photo", test, { env, ai, state: entry(form, from, id) });
-    await screen.findByRole("button", { name: "Scatta una foto" });
+    await screen.findByRole("button", { name: "Dalla galleria" });
     env.photos.set("a.jpg", photo("p1", scan));
     const user = userEvent.setup();
     await user.upload(screen.getByTestId("photo-gallery"), file("a.jpg"));
-    await user.click(await screen.findByRole("button", { name: "Fine: leggi con l'AI" }));
+    // A code in the photo is looked up first; Open Food Facts does not know it here, so the AI reads the same photo.
+    if (scan !== null) await user.click(await screen.findByRole("button", { name: "Leggi l'etichetta con l'AI" }));
+    else await user.click(await screen.findByRole("button", { name: "Leggi con l'AI" }));
     await screen.findByRole("heading", { name: "Controlla cosa ho letto" });
     return { ...opened, env, ai, user };
   }

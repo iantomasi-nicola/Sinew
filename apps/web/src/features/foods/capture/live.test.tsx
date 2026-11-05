@@ -9,7 +9,7 @@ import BarcodeFormat from "@zxing/library/esm/core/BarcodeFormat";
 import QRCodeWriter from "@zxing/library/esm/core/qrcode/QRCodeWriter";
 
 /*
-  The scan screen over a camera that shows synthetic pictures, the real JavaScript decoder, and an invented Open Food Facts.
+  The live camera of the photo screen over a camera that shows synthetic pictures, the real JavaScript decoder, and an invented Open Food Facts.
 */
 
 const CODE = "8001234567897";
@@ -26,23 +26,11 @@ async function openScan(frames: typeof good[], options: { off?: ReturnType<typeo
   env.camera.frames = frames;
   const off = options.off ?? fakeOff();
   const test = await createTestRuntime();
-  const opened = await openCapture("/foods/scan", test, { env, off });
+  const opened = await openCapture("/foods/photo", test, { env, off });
   return { ...opened, env, off };
 }
 
-describe("the editor", () => {
-  it("has a Scan button next to the barcode and a Photo button next to the label, which open their screens", async () => {
-    const user = userEvent.setup();
-    const { router } = await openCapture("/foods/new", await createTestRuntime());
-    await user.click(await screen.findByRole("button", { name: "Foto" }));
-    expect(router.state.location.pathname).toBe("/foods/photo");
-    await router.navigate("/foods/new");
-    await user.click(await screen.findByRole("button", { name: "Scansiona" }));
-    expect(router.state.location.pathname).toBe("/foods/scan");
-  });
-});
-
-describe("scanning a code", () => {
+describe("scanning a code live", () => {
   it("stops by itself at the first valid code, vibrates, shuts the camera and opens the Open Food Facts preview", async () => {
     const off = fakeOff();
     off.state.products.set(CODE, offProduct());
@@ -84,8 +72,11 @@ describe("scanning a code", () => {
     const user = userEvent.setup();
     const { router } = await openScan([good]);
     expect(await screen.findByText("Open Food Facts non conosce questo codice")).toBeTruthy();
+    // Nothing to read yet: the next step is the photo of the label, on the same screen, with the camera back (and the code set aside).
     await user.click(screen.getByRole("button", { name: "Fotografa l'etichetta" }));
     expect(router.state.location.pathname).toBe("/foods/photo");
+    expect(await screen.findByRole("button", { name: "Scatta" })).toBeTruthy();
+    expect(screen.queryByText("Open Food Facts non conosce questo codice")).toBeNull();
   });
 
   it("can use just the code: back to the form with the barcode filled in and the camera already closed", async () => {
@@ -116,7 +107,7 @@ describe("scanning a code", () => {
   it("scans again after a code that is not wanted", async () => {
     const user = userEvent.setup();
     const { env } = await openScan([good]);
-    await user.click(await screen.findByRole("button", { name: "Scansiona di nuovo" }));
+    await user.click(await screen.findByRole("button", { name: "Cerca un altro codice" }));
     await waitFor(() => expect(env.camera.opened).toBe(2));
   });
 
@@ -133,13 +124,13 @@ describe("scanning a code", () => {
 
   it("has no torch button when the camera has no torch", async () => {
     await openScan([blank]);
-    await screen.findByText("Inquadra il codice nel riquadro e tieni fermo");
+    await screen.findByText("Inquadra il codice a barre, oppure scatta una foto");
     expect(screen.queryByRole("button", { name: /torcia/ })).toBeNull();
   });
 
   it("closes the camera when the person leaves the screen", async () => {
     const { env, router } = await openScan([blank]);
-    await screen.findByText("Inquadra il codice nel riquadro e tieni fermo");
+    await screen.findByText("Inquadra il codice a barre, oppure scatta una foto");
     await router.navigate("/foods");
     await waitFor(() => expect(env.camera.stopped).toBe(1));
   });
@@ -156,32 +147,15 @@ describe("when the camera cannot be used", () => {
   ] as const;
 
   for (const [problem, title] of cases) {
-    it(`says why («${problem}») in words and leaves the code to be typed`, async () => {
+    it(`says why («${problem}») in words and puts the gallery forward`, async () => {
       const env = fakeEnv();
       env.camera.problem = problem;
       await openScan([], { env });
       expect(await screen.findByText(title)).toBeTruthy();
-      expect(screen.getByLabelText("Codice a barre")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Dalla galleria" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Scatta" })).toBeNull();
     });
   }
-
-  it("lets a code be typed, checks it, and looks it up", async () => {
-    const env = fakeEnv();
-    env.camera.problem = "denied";
-    const off = fakeOff();
-    off.state.products.set(CODE, offProduct());
-    const user = userEvent.setup();
-    await openScan([], { env, off });
-    await user.click(await screen.findByLabelText("Codice a barre"));
-    await user.type(screen.getByLabelText("Codice a barre"), "8001234567890");
-    await user.click(screen.getByRole("button", { name: "Cerca" }));
-    expect(await screen.findByText("L'ultima cifra non torna: controlla di aver scritto bene il codice.")).toBeTruthy();
-    expect(off.calls).toEqual([]);
-    await user.clear(screen.getByLabelText("Codice a barre"));
-    await user.type(screen.getByLabelText("Codice a barre"), "800 1234-567897");
-    await user.click(screen.getByRole("button", { name: "Cerca" }));
-    expect(await screen.findByText("Pasta di semola")).toBeTruthy();
-  });
 
   it("offers a new try when the problem can pass (denied, busy), and no try when it cannot (no camera)", async () => {
     const env = fakeEnv();
@@ -190,7 +164,7 @@ describe("when the camera cannot be used", () => {
     await openScan([blank], { env });
     env.camera.problem = null;
     await user.click(await screen.findByRole("button", { name: "Riprova" }));
-    await screen.findByText("Inquadra il codice nel riquadro e tieni fermo");
+    await screen.findByText("Inquadra il codice a barre, oppure scatta una foto");
     expect(env.camera.opened).toBe(1);
 
     const nocamera = fakeEnv();
@@ -198,5 +172,13 @@ describe("when the camera cannot be used", () => {
     await openScan([blank], { env: nocamera });
     await screen.findAllByText("Nessuna fotocamera trovata");
     expect(screen.queryByRole("button", { name: "Riprova" })).toBeNull();
+  });
+});
+
+describe("the old address", () => {
+  it("/foods/scan goes to the one photo screen (installed shortcuts and old links keep working)", async () => {
+    const test = await createTestRuntime();
+    const { router } = await openCapture("/foods/scan", test, { env: fakeEnv() });
+    await waitFor(() => expect(router.state.location.pathname).toBe("/foods/photo"));
   });
 });

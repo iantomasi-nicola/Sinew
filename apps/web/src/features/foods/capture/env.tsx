@@ -19,6 +19,8 @@ export interface CameraSession {
   attach(video: HTMLVideoElement): void;
   /** The current picture (at most about 800 px wide), or `null` while the camera has not delivered one yet. */
   grab(): Frame | null;
+  /** A still picture at the camera's full size (a photo of the product), or `null` while the camera has not delivered one yet. */
+  snapshot(): Promise<Blob | null>;
   /** The camera has a torch. */
   readonly torch: boolean;
   /** Switches the torch; says whether it is on now. */

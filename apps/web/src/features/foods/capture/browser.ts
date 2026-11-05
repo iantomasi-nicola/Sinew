@@ -67,6 +67,14 @@ async function openCamera(): Promise<Result<CameraSession, CameraProblem>> {
       const image = context.getImageData(0, 0, canvas.width, canvas.height);
       return { data: image.data, width: image.width, height: image.height };
     },
+    snapshot() {
+      if (shown === null || shown.videoWidth === 0 || shown.videoHeight === 0) return Promise.resolve(null);
+      const still = document.createElement("canvas");
+      still.width = shown.videoWidth;
+      still.height = shown.videoHeight;
+      still.getContext("2d")?.drawImage(shown, 0, 0);
+      return toJpeg(still, PHOTO_QUALITY);
+    },
     torch: hasTorch(track),
     async setTorch(on) {
       try {
