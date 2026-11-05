@@ -1,16 +1,15 @@
-import { foodFromData, foodPriceFromData, mealLogFromData, planItemFromData, recipeFromData } from "@sinew/data";
+import { findNutritionTargets, foodFromData, foodPriceFromData, mealLogFromData, NUTRITION_TARGETS_COLLECTION, type NutritionTargetsLookup, planItemFromData, recipeFromData } from "@sinew/data";
 import { useMemo } from "react";
 import { useCollection, type CollectionState } from "../../data/useCollection";
 import type { AppRuntime } from "../../data/types";
 import { currentPrices } from "../pantry/kitchen";
 import { readRows, type Unreadable } from "../pantry/read";
 import type { Data } from "./mealplan";
-import { readTargets, TARGETS_COLLECTION, type TargetsRead } from "./targets";
 
 export type MealPlanState =
   | { readonly status: "loading" }
   | { readonly status: "failed"; readonly message: string }
-  | { readonly status: "ready"; readonly data: Data; readonly targets: TargetsRead; readonly unreadable: readonly Unreadable[] };
+  | { readonly status: "ready"; readonly data: Data; readonly targets: NutritionTargetsLookup; readonly unreadable: readonly Unreadable[] };
 
 /** The plan, the meal log, the foods and recipes and the person's limits, live: read again after every local write and every sync. Rows a bridge refuses are set aside and reported. */
 export function useMealPlan(runtime: AppRuntime): MealPlanState {
@@ -19,7 +18,7 @@ export function useMealPlan(runtime: AppRuntime): MealPlanState {
   const plan = useCollection(runtime, "plan_items");
   const log = useCollection(runtime, "meal_log");
   const prices = useCollection(runtime, "food_prices");
-  const targets = useCollection(runtime, TARGETS_COLLECTION);
+  const targets = useCollection(runtime, NUTRITION_TARGETS_COLLECTION);
 
   return useMemo<MealPlanState>(() => {
     const all: readonly CollectionState[] = [foods, recipes, plan, log, prices, targets];
@@ -33,7 +32,7 @@ export function useMealPlan(runtime: AppRuntime): MealPlanState {
     return {
       status: "ready",
       data: { foods: new Map(f.items.map((x) => [x.id, x])), recipes: new Map(r.items.map((x) => [x.id, x])), plan: p.items, log: l.items, prices: currentPrices(pr.items) },
-      targets: readTargets(targets.records),
+      targets: findNutritionTargets(targets.records),
       unreadable: [...f.unreadable, ...r.unreadable, ...p.unreadable, ...l.unreadable, ...pr.unreadable],
     };
   }, [foods, recipes, plan, log, prices, targets]);

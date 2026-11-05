@@ -23,6 +23,7 @@ const it = {
   "td.noPlanBody": "Pianifica i pasti: qui vedrai le kcal, le macro e il prossimo pasto da segnare a un tocco.",
   "td.planMeals": "Pianifica i pasti",
   "td.macroOf": "{eaten} / {planned} {unit}",
+  "td.macroEaten": "{eaten} {unit}",
 
   "td.workout": "Allenamento",
   "td.planner": "Programma",
@@ -96,6 +97,7 @@ const en: Record<TodayKey, string> = {
   "td.noPlanBody": "Plan your meals: here you will see kcal, macros and the next meal to mark in one tap.",
   "td.planMeals": "Plan your meals",
   "td.macroOf": "{eaten} / {planned} {unit}",
+  "td.macroEaten": "{eaten} {unit}",
 
   "td.workout": "Workout",
   "td.planner": "Program",

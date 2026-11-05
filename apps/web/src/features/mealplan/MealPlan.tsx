@@ -1,4 +1,4 @@
-import { type PlanError, type PlanItem, type Result } from "@sinew/domain";
+import { type IsoDate, type MealLogEntry, type PlanError, type PlanItem, type PlanRef, type Result } from "@sinew/domain";
 import { addDays } from "@sinew/domain";
 import { Button, buttonClassName, EmptyState, ErrorState, IconButton, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +11,7 @@ import { Problems } from "../pantry/Problems";
 import type { Problem } from "../pantry/kitchen";
 import { useToday } from "../pantry/useKitchen";
 import { clipOf, pasteClip, type Clip, type MealPlace } from "./clipboard";
-import { commit, markEaten, unmarkEaten } from "./actions";
+import { commit, logOther, markEaten, unmarkEaten, type OtherMeal } from "./actions";
 import type { Controls } from "./controls";
 import { DayView } from "./DayView";
 import { useMealFormat } from "./format";
@@ -45,7 +45,8 @@ function useWide(): boolean {
   return wide;
 }
 
-type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean };
+/** `undoable`: the last plan step can be undone; `takeBack`: the entry that was just logged can be taken back. */
+type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean; readonly takeBack?: MealLogEntry };
 
 function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const format = useMealFormat();
@@ -159,8 +160,33 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     say(marked.ok ? fill(t("eat.done"), { name: line.name }) : fill(t("mp.failed"), { reason: marked.error }), !marked.ok);
   };
 
+  const eatAs = async (line: Line, eaten: PlanRef): Promise<boolean> => {
+    const marked = await markEaten(ctx, line.item, data.recipes, eaten);
+    if (!marked.ok) {
+      say(fill(t("mp.failed"), { reason: marked.error }), true);
+      return false;
+    }
+    setNotice({ text: fill(t("eat.done"), { name: line.name }), takeBack: marked.value });
+    return true;
+  };
+
+  const logOtherMeal = async (input: { readonly day: IsoDate; readonly slot: string; readonly meal: OtherMeal }): Promise<boolean> => {
+    const logged = await logOther(ctx, input, data.recipes);
+    if (!logged.ok) {
+      say(fill(t("mp.failed"), { reason: logged.error }), true);
+      return false;
+    }
+    setNotice({ text: fill(t("other.done"), { slot: format.slot(input.slot) }), takeBack: logged.value });
+    return true;
+  };
+
+  const takeBack = async (entry: MealLogEntry): Promise<void> => {
+    const removed = await unmarkEaten(ctx, [entry], data.recipes, today);
+    say(removed.ok ? t("other.undone") : fill(t("mp.failed"), { reason: removed.error }), !removed.ok);
+  };
+
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { format, data, targets, limitsSet, place, today, href, perform, clip, copyMeal, pasteMeal, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
+  const controls: Controls = { eatAs, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, place, today, href, perform, clip, copyMeal, pasteMeal, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;
@@ -244,7 +270,11 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <Snackbar
           {...(notice.error ? { error: true } : {})}
           action={
-            notice.undoable && history !== null ? (
+            notice.takeBack !== undefined ? (
+              <Button variant="text" onClick={() => void takeBack(notice.takeBack as MealLogEntry)}>
+                {t("mp.undo")}
+              </Button>
+            ) : notice.undoable && history !== null ? (
               <Button variant="text" onClick={() => void undo()}>
                 {t("mp.undo")}
               </Button>

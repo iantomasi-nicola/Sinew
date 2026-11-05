@@ -1,4 +1,4 @@
-import { foodFromData, goalFromData, mealLogFromData, recipeFromData, type StoredRecord } from "@sinew/data";
+import { findNutritionTargets, foodFromData, goalFromData, mealLogFromData, NUTRITION_TARGETS_COLLECTION, type NutritionTargetsLookup, recipeFromData, type StoredRecord } from "@sinew/data";
 import type { Food, Goal, IsoDate, MealLogEntry, Recipe } from "@sinew/domain";
 import { useMemo } from "react";
 import type { AppRuntime } from "../../data/types";
@@ -17,6 +17,8 @@ export interface BodyData {
   readonly goals: readonly Goal[];
   /** Days declared «I record nothing»: neither a zero nor a gap to chase. */
   readonly skippedDays: ReadonlySet<IsoDate>;
+  /** The daily limits (the single record the Meal Plan also reads): the only kcal target. */
+  readonly targets: NutritionTargetsLookup;
   /** Records of these collections that did not pass their bridge. */
   readonly rejected: number;
 }
@@ -45,11 +47,12 @@ export function useBodyData(runtime: AppRuntime): BodyState {
   const profile = useCollection(runtime, PROFILE_COLLECTION);
   const goals = useCollection(runtime, "goals");
   const skips = useCollection(runtime, CHECKIN_SKIPS);
+  const targets = useCollection(runtime, NUTRITION_TARGETS_COLLECTION);
   return useMemo<BodyState>(() => {
-    const all: readonly CollectionState[] = [weighIns, meals, foods, recipes, profile, goals, skips];
+    const all: readonly CollectionState[] = [weighIns, meals, foods, recipes, profile, goals, skips, targets];
     const failed = all.find((s) => s.status === "failed");
     if (failed !== undefined) return { status: "failed", message: failed.message };
-    if (weighIns.status !== "ready" || meals.status !== "ready" || foods.status !== "ready" || recipes.status !== "ready" || profile.status !== "ready" || goals.status !== "ready" || skips.status !== "ready") return { status: "loading" };
+    if (weighIns.status !== "ready" || meals.status !== "ready" || foods.status !== "ready" || recipes.status !== "ready" || profile.status !== "ready" || goals.status !== "ready" || skips.status !== "ready" || targets.status !== "ready") return { status: "loading" };
     const w = readWeighIns(weighIns.records);
     const m = readAll(meals.records, mealLogFromData);
     const f = readAll(foods.records, foodFromData);
@@ -65,9 +68,10 @@ export function useBodyData(runtime: AppRuntime): BodyState {
         recipes: new Map(r.values.map((recipe) => [recipe.id, recipe])),
         profile: readProfile(profile.records),
         goals: g.values,
+        targets: findNutritionTargets(targets.records),
         skippedDays: new Set(k.skips.keys()),
         rejected: w.rejected + m.rejected + f.rejected + r.rejected + g.rejected + k.rejected,
       },
     };
-  }, [weighIns, meals, foods, recipes, profile, goals, skips]);
+  }, [weighIns, meals, foods, recipes, profile, goals, skips, targets]);
 }

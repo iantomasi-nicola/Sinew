@@ -145,5 +145,18 @@ export type { Cell, CsvOptions, ExportOptions, ExportResult, ExportTable, Skippe
 export { WELLNESS_COLLECTION_SCHEMAS, DailyWellnessDataSchema, dailyWellnessFromData, dailyWellnessToData } from "./wellness-records";
 export { ATHLETE_PROFILE_ID, AthleteProfileDataSchema, findAthleteProfile, PROFILE_COLLECTION, PROFILE_COLLECTION_SCHEMAS, profileFromData, profileToData } from "./profile-records";
 export type { ProfileLookup } from "./profile-records";
+export {
+  findNutritionTargets,
+  KCAL_SOURCES,
+  kcalReference,
+  NUTRITION_TARGET_KEYS,
+  NUTRITION_TARGET_LIMIT,
+  NUTRITION_TARGETS_COLLECTION,
+  NUTRITION_TARGETS_COLLECTION_SCHEMAS,
+  NUTRITION_TARGETS_ID,
+  nutritionTargetsFromData,
+  nutritionTargetsToData,
+} from "./nutrition-targets-records";
+export type { KcalSource, NutritionLimits, NutritionTargetKey, NutritionTargets, NutritionTargetsLookup } from "./nutrition-targets-records";
 
 export { RACE_COLLECTION_SCHEMAS, RaceGoalDataSchema, raceGoalFromData, raceGoalToData } from "./race-records";

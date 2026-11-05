@@ -1,3 +1,4 @@
+import { kcalReference } from "@sinew/data";
 import { addDays, type DietReport, type IsoDate } from "@sinew/domain";
 import { BarChart, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, Facts, LineChart, Metric, MetricGrid, PageHeader, ProvenanceBadge, SegmentedControl, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
@@ -9,7 +10,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatNumber, formatShortDay, formatSigned, todayIso } from "../checkin/format";
 import { GoalsCard } from "./GoalsCard";
 import { useBodyData, type BodyData } from "./data";
-import { energyTarget, observedEnergy } from "./energy";
+import { observedEnergy } from "./energy";
 import { BALANCE_DAYS, BALANCE_MIN_DAYS, bodyMassIndex, weeklyBalance, type WeeklyBalance } from "./indicators";
 import { PROGRESS_MESSAGES } from "./messages";
 import { nutritionSummary } from "./nutrition";
@@ -48,7 +49,6 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
   const trend = useMemo(() => weightTrend(weighIns, today, range), [weighIns, today, range]);
   const summary = useMemo(() => nutritionSummary(data.meals, data.foods, data.recipes, today, range), [data, today, range]);
   const observed = useMemo(() => observedEnergy(weighIns, data.meals, data.foods, data.recipes, today), [weighIns, data, today]);
-  const target = useMemo(() => energyTarget(observed, data.profile.status === "ok" ? data.profile.profile : null), [observed, data.profile]);
   const week = useMemo(() => nutritionSummary(data.meals, data.foods, data.recipes, today, BALANCE_DAYS), [data, today]);
   const balance = useMemo(() => (week.ok ? weeklyBalance(week.value, observed) : null), [week, observed]);
   // Days declared «I record nothing» are not missing weigh-ins: they leave the denominator, unless a weight exists anyway.
@@ -58,6 +58,8 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
     for (const day of data.skippedDays) if (day >= addDays(today, -(range - 1)) && day <= today && !withWeight.has(day)) n += 1;
     return n;
   }, [data.skippedDays, weighIns, today, range]);
+  // The only kcal target is the limit saved in the Meal Plan's record; Energy only suggests a number for it.
+  const target = useMemo(() => (data.targets.status === "ok" ? kcalReference(data.targets.targets) : null), [data.targets]);
 
   return (
     <>
@@ -166,7 +168,7 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
   );
 }
 
-function NutritionCard({ report, target, days, locale }: { readonly report: DietReport; readonly target: ReturnType<typeof energyTarget>; readonly days: number; readonly locale: string }) {
+function NutritionCard({ report, target, days, locale }: { readonly report: DietReport; readonly target: number | null; readonly days: number; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
 
   if (report.loggedDays === 0) return <EmptyState title={t("progress.nutritionEmpty")}>{t("progress.nutritionEmptyBody")}</EmptyState>;
@@ -194,16 +196,16 @@ function NutritionCard({ report, target, days, locale }: { readonly report: Diet
           {
             label: t("progress.target"),
             value:
-              target.status === "ok" ? (
-                fill(t("progress.targetValue"), { kcal: formatNumber(target.kcalPerDay, locale, 0) })
+              target !== null ? (
+                fill(t("progress.targetValue"), { kcal: formatNumber(target, locale, 0) })
               ) : (
-                <Link to="/energy" className={styles["link"]}>
+                <Link to="/meals?view=day&sheet=targets" className={styles["link"]}>
                   {t("progress.toEnergy")}
                 </Link>
               ),
           },
-          ...(target.status === "ok" && kcal !== null
-            ? [{ label: t("progress.targetDiffer"), value: fill(t("progress.targetDifferValue"), { value: formatSigned(kcal - target.kcalPerDay, locale, 0) }) }]
+          ...(target !== null && kcal !== null
+            ? [{ label: t("progress.targetDiffer"), value: fill(t("progress.targetDifferValue"), { value: formatSigned(kcal - target, locale, 0) }) }]
             : []),
         ]}
       />

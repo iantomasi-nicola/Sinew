@@ -1,3 +1,4 @@
+import { NUTRITION_TARGET_KEYS } from "@sinew/data";
 import { useEffect, useState, type DragEvent } from "react";
 import { Link } from "react-router";
 import { moveItem, moveMealDay } from "@sinew/domain";
@@ -12,7 +13,6 @@ import { Deltas } from "./Deltas";
 import { buildWeek, type DayModel, type SlotModel } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { QuietLink } from "./QuietLink";
-import { TARGET_KEYS } from "./targets";
 
 const DAY_TYPE = "application/x-sinew-day";
 const ITEM_TYPE = "application/x-sinew-item";
@@ -130,7 +130,7 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
                     <strong>{format.figure(day.planned.kcal)}</strong> <span className={styles["unit"]}>kcal</span>
                   </p>
                   <p className={styles["dayMacros"]}>
-                    {TARGET_KEYS.filter((k) => k !== "kcal").map((key) => (
+                    {NUTRITION_TARGET_KEYS.filter((k) => k !== "kcal").map((key) => (
                       <span key={key}>
                         <span className={styles["unit"]}>{t(`n.short.${key}`)}</span> {format.figure(day.planned[key])}
                       </span>

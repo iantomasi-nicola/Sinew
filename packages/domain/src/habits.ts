@@ -1,5 +1,5 @@
 import { addDays, daysBetween, type IsoDate } from "./calendar";
-import type { MealLogEntry } from "./checkin";
+import { isFoodEntry, type FoodLogEntry, type MealLogEntry } from "./checkin";
 import type { PlanRef } from "./mealplan";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
 import { err, ok, type Result } from "./result";
@@ -31,9 +31,10 @@ export type HabitSuggestion = Readonly<{ ref: PlanRef; entries: number; lastDay:
 const keyOf = (ref: PlanRef): string => (ref.kind === "food" ? `food:${ref.foodId}` : `recipe:${ref.recipeId}`);
 const idOf = (ref: PlanRef): string => (ref.kind === "food" ? ref.foodId : ref.recipeId);
 
-function inWindow(log: readonly MealLogEntry[], window: HabitWindow): Result<MealLogEntry[], HabitError> {
+/** Habits are about foods and recipes: free energy has nothing to suggest back. */
+function inWindow(log: readonly MealLogEntry[], window: HabitWindow): Result<FoodLogEntry[], HabitError> {
   if (daysBetween(window.from, window.to) < 0) return err("invalid-window");
-  return ok(log.filter((e) => e.day >= window.from && e.day <= window.to));
+  return ok(log.filter(isFoodEntry).filter((e) => e.day >= window.from && e.day <= window.to));
 }
 
 /** Most used first; ties by the latest day, then by key so the order never depends on the input order. */

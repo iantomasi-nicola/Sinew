@@ -87,8 +87,8 @@ describe("Progress", () => {
     expect(f["Proteine"]).toBe("42 g/giorno");
     expect(f["Carboidrati"]).toBe("420 g/giorno");
     expect(f["Grassi"]).toBe("5 g/giorno");
-    // No target without the observed need: the screen points to Energy.
-    expect(within(nutrition).getByRole("link", { name: "Apri Energia" })).toBeTruthy();
+    // No limit saved: the screen points to where it is set, and invents none.
+    expect(within(nutrition).getByRole("link", { name: "Imposta il limite" })).toBeTruthy();
     const table = within(nutrition).getByRole("table", { name: /Energia mangiata ogni giorno/ });
     const cells = within(table).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0]?.textContent);
     expect(cells.filter((c) => c === "Nessun dato")).toHaveLength(28);

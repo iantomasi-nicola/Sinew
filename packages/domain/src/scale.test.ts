@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { autoPlan, AUTOPLAN_DEFAULTS, type AutoPlanCandidate, type AutoPlanInput, type FoodRole } from "./autoplan";
 import { addDays, mondayOf, type IsoDate } from "./calendar";
-import { adherence, dietReport, fulfilledByLog, intakeSeries, movingAverage, weightSeries } from "./checkin";
+import { adherence, dietReport, fulfilledByLog, intakeSeries, isFoodEntry, movingAverage, weightSeries } from "./checkin";
 import { stockLevel, type StockMovement } from "./ledger";
 import { habitFrequencies, habitsForSlot } from "./habits";
 import { dayTotals, toPlannedConsumption, weekTotals, type PlanItem } from "./mealplan";
@@ -142,7 +142,7 @@ describe("day, week and diet totals at scale", () => {
     const differences: number[] = [];
     for (const d of report.days) {
       if (d.totals === null) continue;
-      expect(d.totals).toEqual(value(dayTotals(world.log.filter((e) => e.day === d.day), d.day, world.foods, world.recipes, world.prices)));
+      expect(d.totals).toEqual(value(dayTotals(world.log.filter(isFoodEntry).filter((e) => e.day === d.day), d.day, world.foods, world.recipes, world.prices)));
       const a = value(adherence(world.plan, world.log, d.day, world.foods, world.recipes));
       if (a.itemsShare !== null) shares.push(a.itemsShare);
       if (a.differenceKcal !== null) differences.push(a.differenceKcal);

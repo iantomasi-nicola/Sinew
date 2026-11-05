@@ -41,6 +41,7 @@ const fixture = (): StoredRecord[] => [
   live("plan_items", 21, { id: uuid(21), day: "2026-10-01", slot: "snack", ref: { kind: "food", foodId: FOOD_B, quantity: { amount: 1, unit: "piece" } } }),
   live("planned_consumption", 22, { id: uuid(22), foodId: FOOD_A, day: "2026-10-01", quantity: { amount: 80, unit: "g" } }),
   live("meal_log", 23, { id: uuid(23), day: "2026-10-01", slot: "snack", ref: { kind: "food", foodId: FOOD_B, quantity: { amount: 1, unit: "piece" } } }),
+  live("meal_log", 24, { id: uuid(24), day: "2026-10-01", slot: "dinner", free: { kcal: 640, protein: 25, source: "estimated", label: "pizza" } }),
   live("stock_movements", 30, { id: uuid(30), foodId: FOOD_A, day: "2026-09-30", kind: "purchase", quantity: { amount: 500, unit: "g" }, paid: { minor: 199, currency: "EUR" } }),
   live("stock_movements", 31, { id: uuid(31), foodId: FOOD_A, day: "2026-09-30", kind: "reversal", reverses: uuid(30) }),
   live("weigh_ins", 40, { id: uuid(40), day: "2026-10-01", weightKg: 72.4, source: "manual" }),
@@ -69,6 +70,7 @@ const fixture = (): StoredRecord[] => [
   live("race_goals", 52, { id: uuid(52), name: "StraMilano Sotto Zero", day: "2026-11-29", distanceMeters: 10000, targetSeconds: 2700 }),
   live("body_measurements", 48, { id: uuid(48), day: "2026-10-01", site: "waist", valueCm: 80.5 }),
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
+  live("nutrition_targets", 52, { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
   live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
 ];
 
@@ -114,6 +116,28 @@ describe("exportTables: examples by hand", () => {
     expect(column(profile, "activityLevel")).toEqual([null]);
     expect(column(profile, "energyOffsetKcal")).toEqual([N("0")]);
     expect(profile.columns.find((c) => c.key === "heightCm")?.unit).toBe("cm");
+  });
+
+  it("meal log: free energy is a row of kind free with only the numbers given, unknown is empty", () => {
+    const log = table(result, "meal_log");
+    const row = column(log, "kind").findIndex((c) => c?.value === "free");
+    expect(row).toBeGreaterThanOrEqual(0);
+    expect(column(log, "item")[row]).toEqual(T("pizza"));
+    expect(column(log, "freeKcal")[row]).toEqual(N("640"));
+    expect(column(log, "freeProtein")[row]).toEqual(N("25"));
+    expect(column(log, "freeCarbs")[row]).toBeNull();
+    expect(column(log, "freeSource")[row]).toEqual(T("estimated"));
+    expect(column(log, "freeKcal")[column(log, "kind").findIndex((c) => c?.value === "food")]).toBeNull();
+  });
+
+  it("nutrition targets: one row, a bound that is not set is empty (not 0), the source of the kcal limit is shown", () => {
+    const targets = table(result, "nutrition_targets");
+    expect(column(targets, "kcalMin")).toEqual([N("2000")]);
+    expect(column(targets, "kcalMax")).toEqual([N("2400")]);
+    expect(column(targets, "kcalSource")).toEqual([T("derived")]);
+    expect(column(targets, "proteinMin")).toEqual([N("140")]);
+    expect(column(targets, "proteinMax")).toEqual([null]);
+    expect(column(targets, "fatMax")).toEqual([null]);
   });
 
   it("headers come from the caller, never from the module", () => {
