@@ -29,6 +29,8 @@ export interface AiRequest {
   readonly quick?: boolean | undefined;
   /** How much the model may think before answering (a model that does not know the level is asked again without it). Wins over `quick`'s own choice. */
   readonly thinkingLevel?: "minimal" | "low" | undefined;
+  /** The longest answer, in tokens (default 4096; a `quick` task 2048). A shorter limit also ends a runaway answer sooner. */
+  readonly maxOutputTokens?: number | undefined;
   /** Randomness, 0 to 1; 0 asks for the same answer every time. Default 0.1. */
   readonly temperature?: number | undefined;
 }
@@ -165,7 +167,7 @@ export function createFetchAiClient(deps: FetchAiDeps): AiClient {
         JSON.stringify({
           systemInstruction: { parts: [{ text: request.system }] },
           contents: [{ role: "user", parts: [{ text: request.text }, ...request.images.map((image) => ({ inline_data: { mime_type: image.mime, data: image.base64 } }))] }],
-          generationConfig: { responseMimeType: "application/json", temperature: request.temperature ?? 0.1, maxOutputTokens: quick ? QUICK_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS, ...(thinking === null ? {} : { thinkingConfig: thinking }) },
+          generationConfig: { responseMimeType: "application/json", temperature: request.temperature ?? 0.1, maxOutputTokens: request.maxOutputTokens ?? (quick ? QUICK_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS), ...(thinking === null ? {} : { thinkingConfig: thinking }) },
         });
       const limit = quick ? quickTimeoutMs : timeoutMs;
       const post = (body: string) => send(deps, url, { method: "POST", headers: { "content-type": "application/json" }, body }, key, limit, request.signal);

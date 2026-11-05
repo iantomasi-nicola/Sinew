@@ -3,7 +3,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import type { Frame, FrameDecoder } from "./decode";
 import { createBrowserEnv } from "./browser";
 import type { PendingStore } from "./pending";
-import type { PreparedPhoto } from "./photo";
+import type { PreparedImage } from "./photo";
 
 /*
   What the capture screens need from the device, behind one small port. The browser's implementation is in `browser.ts`;
@@ -32,7 +32,7 @@ export interface CaptureEnv {
   openCamera(): Promise<Result<CameraSession, CameraProblem>>;
   decoder(): Promise<FrameDecoder>;
   /** Reduces and compresses a picture from the camera or the gallery, and reads a code in it if there is one. */
-  preparePhoto(file: Blob): Promise<Result<PreparedPhoto, PhotoProblem>>;
+  preparePhoto(file: Blob): Promise<Result<PreparedImage, PhotoProblem>>;
   /** Photos waiting for a connection. */
   readonly pending: PendingStore;
   vibrate(milliseconds: number): void;

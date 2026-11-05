@@ -19,7 +19,7 @@ import { fakeOff, type FakeOff } from "../test-support";
 import { createFrameDecoder, type Frame } from "./decode";
 import { CaptureEnvProvider, type CameraProblem, type CameraSession, type CaptureEnv, type PhotoProblem } from "./env";
 import type { PendingStore } from "./pending";
-import type { PreparedPhoto } from "./photo";
+import type { PreparedImage, PreparedPhoto } from "./photo";
 
 /*
   Everything a capture test needs from the outside, invented: a camera that shows given pictures, photos that are already
@@ -42,7 +42,7 @@ export interface FakeEnv extends CaptureEnv {
   readonly camera: FakeCamera;
   readonly state: { online: boolean; vibrations: number[]; pendingBroken: boolean };
   /** Photos by file name, what `preparePhoto` makes of a file with that name. */
-  readonly photos: Map<string, PreparedPhoto | PhotoProblem>;
+  readonly photos: Map<string, PreparedImage | PhotoProblem>;
   readonly kept: Map<string, readonly PreparedPhoto[]>;
   /** Brings the connection back and tells the listeners. */
   goOnline(): void;
@@ -53,7 +53,7 @@ export function fakeEnv(): FakeEnv {
   const state = { online: true, vibrations: [] as number[], pendingBroken: false };
   const listeners = new Set<() => void>();
   const kept = new Map<string, readonly PreparedPhoto[]>();
-  const photos = new Map<string, PreparedPhoto | PhotoProblem>();
+  const photos = new Map<string, PreparedImage | PhotoProblem>();
   const pending: PendingStore = {
     load: async (key) => kept.get(key) ?? [],
     save: async (key, list) => {
@@ -105,7 +105,7 @@ export function fakeEnv(): FakeEnv {
   };
 }
 
-export const photo = (id: string, scan: PreparedPhoto["scan"] = null): PreparedPhoto => ({ id, base64: `QUJD${id}`, thumb: "data:image/jpeg;base64,AAAA", scan });
+export const photo = (id: string, scan: PreparedImage["scan"] = null): PreparedImage => ({ id, base64: `QUJD${id}`, thumb: "data:image/jpeg;base64,AAAA", scan });
 
 export interface FakeAi extends AiClient {
   /** What each call to the AI was given. */

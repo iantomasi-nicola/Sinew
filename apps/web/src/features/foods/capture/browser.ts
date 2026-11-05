@@ -2,16 +2,16 @@ import { err, ok, type Result } from "@sinew/domain";
 import { createFrameDecoder, type FrameDecoder, type NativeDetectorConstructor } from "./decode";
 import type { CameraProblem, CameraSession, CaptureEnv, PhotoProblem } from "./env";
 import { createIdbPendingStore } from "./pending";
-import type { PreparedPhoto } from "./photo";
+import type { PreparedImage } from "./photo";
+import { encodeUnder, fitWithin } from "./shrink";
 
 /*
   The device as the browser gives it: camera (getUserMedia), pictures (canvas) and connection. It is the only file that
   touches those APIs. Pictures are reduced and compressed here and live in memory; none is written anywhere.
 */
 
-/** The longest side of a picture sent to the AI: legible labels, a few hundred KB each. */
-export const PHOTO_MAX_SIDE = 1600;
-const PHOTO_QUALITY = 0.82;
+/** The shutter's still is only an intermediate: `preparePhoto` reduces it before anything is sent. */
+const SNAPSHOT_QUALITY = 0.9;
 const THUMB_SIDE = 96;
 const THUMB_QUALITY = 0.6;
 /** The live picture handed to the decoder: wide enough for a bar code held at arm's length, small enough to be fast. */
@@ -73,7 +73,7 @@ async function openCamera(): Promise<Result<CameraSession, CameraProblem>> {
       still.width = shown.videoWidth;
       still.height = shown.videoHeight;
       still.getContext("2d")?.drawImage(shown, 0, 0);
-      return toJpeg(still, PHOTO_QUALITY);
+      return toJpeg(still, SNAPSHOT_QUALITY);
     },
     torch: hasTorch(track),
     async setTorch(on) {
@@ -110,20 +110,20 @@ export function createBrowserEnv(): CaptureEnv {
   let decoder: Promise<FrameDecoder> | null = null;
   const getDecoder = (): Promise<FrameDecoder> => (decoder ??= createFrameDecoder({ native: (globalThis as { BarcodeDetector?: NativeDetectorConstructor }).BarcodeDetector }));
 
-  async function preparePhoto(file: Blob): Promise<Result<PreparedPhoto, PhotoProblem>> {
+  async function preparePhoto(file: Blob): Promise<Result<PreparedImage, PhotoProblem>> {
     try {
       const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-      const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+      const size = fitWithin(bitmap.width, bitmap.height);
       const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.width = size.width;
+      canvas.height = size.height;
       const context = canvas.getContext("2d", { willReadFrequently: true });
       if (context === null) return err("unreadable");
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       bitmap.close();
 
       // A code in the picture is read here, on the device: it wins over the digits a model would read.
-      let scan: PreparedPhoto["scan"] = null;
+      let scan: PreparedImage["scan"] = null;
       try {
         const image = context.getImageData(0, 0, canvas.width, canvas.height);
         const hit = await (await getDecoder()).decode({ data: image.data, width: image.width, height: image.height });
@@ -132,7 +132,7 @@ export function createBrowserEnv(): CaptureEnv {
         scan = null;
       }
 
-      const jpeg = await toJpeg(canvas, PHOTO_QUALITY);
+      const jpeg = await encodeUnder((quality) => toJpeg(canvas, quality));
       if (jpeg === null) return err("unreadable");
       const small = document.createElement("canvas");
       const ratio = THUMB_SIDE / Math.max(canvas.width, canvas.height);

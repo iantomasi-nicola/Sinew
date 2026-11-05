@@ -19,6 +19,12 @@ export interface AiProviderInfo {
    * purpose: an alias that moves would change the numbers without a trace.
    */
   readonly estimators: readonly { readonly model: string; readonly thinking: "minimal" | "low" }[];
+  /**
+   * Pinned models for READING A PHOTO (label, pack, bar code), with the least thinking each was measured to be good at
+   * (5/11/2026: a label in 2 to 3 s). The first goes out at once, the second joins if the first is slow or fails. The
+   * «latest» aliases are not used here: one of them answered «overloaded» after 2 to 23 s.
+   */
+  readonly readers: readonly { readonly model: string; readonly thinking: "minimal" | "low" }[];
   /** Where the person gets a key. */
   readonly keyPage: string;
 }
@@ -32,6 +38,10 @@ export const AI_PROVIDER_INFO: Readonly<Record<AiProviderId, AiProviderInfo>> = 
     estimators: [
       { model: "gemini-flash-lite-latest", thinking: "minimal" },
       { model: "gemini-3.5-flash", thinking: "low" },
+    ],
+    readers: [
+      { model: "gemini-3.5-flash", thinking: "low" },
+      { model: "gemini-flash-lite-latest", thinking: "minimal" },
     ],
     keyPage: "https://aistudio.google.com/apikey",
   },
