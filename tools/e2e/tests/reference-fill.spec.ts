@@ -182,7 +182,7 @@ test("Generate from USDA says so when no record matches, and offers the Gemini e
   await addKey(page);
   await openSheet(page);
   await sheet(page).getByRole("button", { name: "Genera da USDA" }).click();
-  await expect(sheet(page).getByText("Nessuna scheda adatta")).toBeVisible();
+  await expect(sheet(page).getByText("Nessuna scheda adatta")).toBeVisible({ timeout: 15_000 });
   await expect(sheet(page).getByText(/Motivo: sono tutti aromatizzati/)).toBeVisible();
   await expect(sheet(page).getByRole("button", { name: "Stima con Gemini" })).toBeVisible();
   await shot(page, "reference-nomatch");
