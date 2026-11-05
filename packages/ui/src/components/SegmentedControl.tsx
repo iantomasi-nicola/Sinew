@@ -1,9 +1,11 @@
-import { useId } from "react";
+import { useId, type CSSProperties } from "react";
 import styles from "./SegmentedControl.module.css";
 
 export interface Segment<T extends string> {
   readonly value: T;
   readonly label: string;
+  /** A colour shown as a dot before the label (a palette, a category): it only decorates, the label still names the choice. */
+  readonly swatch?: string;
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -25,6 +27,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
       {options.map((option) => (
         <label key={option.value} className={styles["segment"]}>
           <input className={styles["radio"]} type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />
+          {option.swatch !== undefined && <span className={styles["swatch"]} style={{ "--swatch": option.swatch } as CSSProperties} aria-hidden="true" />}
           <span>{option.label}</span>
         </label>
       ))}

@@ -61,6 +61,15 @@ describe("SegmentedControl", () => {
     );
   }
 
+  it("shows a colour dot before the label of a choice with a swatch; the radio is still named by its label alone", () => {
+    render(<SegmentedControl label="Palette" value="a" options={[{ value: "a", label: "Foresta", swatch: "#2f9e6a" }, { value: "b", label: "Minimal" }]} onChange={() => undefined} />);
+    const radio = screen.getByRole("radio", { name: "Foresta" });
+    const dot = radio.closest("label")?.querySelector("[aria-hidden=true]") as HTMLElement | null;
+    expect(dot).not.toBeNull();
+    expect(dot?.style.getPropertyValue("--swatch")).toBe("#2f9e6a");
+    expect(screen.getByRole("radio", { name: "Minimal" }).closest("label")?.querySelector("[aria-hidden=true]")).toBeNull();
+  });
+
   it("is one radio group: the checked segment is exposed and clicks change it", async () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);

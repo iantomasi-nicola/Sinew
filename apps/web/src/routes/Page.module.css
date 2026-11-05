@@ -20,6 +20,14 @@
     gap: var(--space-4);
     max-inline-size: var(--layout-content);
   }
+  /* A group inside one panel: its label, its control, its explanation. */
+  .block {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .block + .block {
+    margin-block-start: var(--space-5);
+  }
   .stack {
     display: grid;
     gap: var(--space-4);
