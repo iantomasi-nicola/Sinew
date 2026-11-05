@@ -29,7 +29,7 @@ describe("Settings › AI keys", () => {
     await user.click(summary);
     expect(await screen.findByText(/La chiave resta solo su questo dispositivo/)).toBeTruthy();
     expect(screen.getAllByText("Nessuna chiave salvata.")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Ottieni una chiave", exact: true }).getAttribute("href")).toBe("https://aistudio.google.com/apikey");
+    expect(screen.getByRole("link", { name: /^Ottieni una chiave$/ }).getAttribute("href")).toBe("https://aistudio.google.com/apikey");
   });
 
   it("opens by itself when reached from the Photo button (the address ends in #ai-keys)", async () => {

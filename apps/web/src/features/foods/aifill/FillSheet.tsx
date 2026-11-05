@@ -177,7 +177,6 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
     }
     const state: FillReviewState = { via: "gemini", id, form, asked, at: today(), answers: result.value.map((a) => ({ text: a.text, model: a.model.slice(0, 80) })) };
     setPhase({ kind: "review", answered: { state, ms: Math.round(performance.now() - started), demoKey: false } });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [begin, client, context, asked, locale, id, form, runtime, failWith]);
 
   /** «Generate from USDA»: the AI finds the record, the numbers are the record's. */
@@ -215,7 +214,6 @@ function Flow({ runtime, id, form, onApply, onClose }: FillSheetProps) {
       match: { candidate: grounded.candidate, reason: grounded.reason, queries: grounded.queries, model: grounded.model.slice(0, 80) },
     };
     setPhase({ kind: "review", answered: { state, ms: Math.round(performance.now() - started), demoKey: await reference.usesDemoKey() } });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [begin, client, reference, context, locale, id, form, runtime, failWith, env, tr]);
 
   if (phase.kind === "review") return <Loaded answered={phase.answered} onApply={onApply} onClose={onClose} />;

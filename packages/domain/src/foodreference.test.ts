@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import type { IsoDate } from "./calendar";
 import { createFood, referenceUrl, type FoodInput, type FoodReferenceInput } from "./food";
 
-const reference: FoodReferenceInput = { provider: "usda-fdc", id: "170903", name: "Yogurt, Greek, plain, nonfat", dataType: "SR Legacy", accessedAt: "2026-11-05" };
+const reference: FoodReferenceInput = { provider: "usda-fdc", id: "170903", name: "Yogurt, Greek, plain, nonfat", dataType: "SR Legacy", accessedAt: "2026-11-05" as IsoDate };
 const base: FoodInput = { id: "f1", name: "Yogurt greco 0%", basis: "g", per100: { kcal: 59 }, source: "reference", reference };
 
 describe("food reference record", () => {

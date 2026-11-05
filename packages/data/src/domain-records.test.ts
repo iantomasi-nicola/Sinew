@@ -612,7 +612,7 @@ describe("foods: Nutri-Score and photo", () => {
 });
 
 describe("food with a reference source", () => {
-  const reference = { provider: "usda-fdc", id: "170903", name: "Yogurt, Greek, plain, nonfat", dataType: "SR Legacy", accessedAt: "2026-11-05" } as const;
+  const reference = { provider: "usda-fdc", id: "170903", name: "Yogurt, Greek, plain, nonfat", dataType: "SR Legacy", accessedAt: fromDayNumber(20_397) } as const;
 
   it("round-trips the reference record, and the source stays «reference»", () => {
     const made = createFood({ id: uuid(901), name: "Yogurt greco", basis: "g", per100: { kcal: 59 }, source: "reference", confirmed: false, reference });
