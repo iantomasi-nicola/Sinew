@@ -20,10 +20,14 @@ export const FILL_SYSTEM_PROMPT = [
   " \"confidence\":\"low|medium|high\",\"reason\":\"short\"}",
   "",
   "Rules:",
-  "1. Nutrients are per 100 g or 100 ml (see \"basis\"); carbohydrates exclude fibre; salt in grams, not sodium; kcal never kJ.",
-  "2. pieceAmount = weight or volume of ONE piece, packAmount = a typical pack, in the unit of \"basis\".",
-  "3. tasks.fill: give values only for \"missingFields\". tasks.correct: in \"corrections\" put ONLY a known value clearly wrong for this food, with its reason; always include \"corrections\" ({} if none). tasks.price: average supermarket price in euros (like 2.30) with its reference quantity; otherwise leave \"price\" out.",
-  "4. Recognise the food from the name, the description and the known fields; estimate from typical values. If unsure, set a low \"confidence\" and a short \"reason\" in the language of \"reasonLanguage\".",
+  "1. Nutrients are per 100 g (or 100 ml, see \"basis\") of the EDIBLE part AS SOLD: raw or dry unless the name says cooked, drained or prepared. They must agree with USDA FoodData Central and national food tables for that generic food. Carbohydrates EXCLUDE fibre; \"sugars\" is part of carbohydrates and \"saturated\" part of fat; salt in grams (sodium x 2.5), not sodium; kcal never kJ.",
+  "2. Energy must be consistent with the macros: kcal is about 4 x protein + 4 x carbs + 9 x fat + 2 x fibre. Check your own numbers before answering.",
+  "3. pieceAmount = weight or volume of ONE piece, packAmount = a typical pack, in the unit of \"basis\".",
+  "4. tasks.fill: give values only for \"missingFields\". tasks.correct: in \"corrections\" put ONLY a known value clearly wrong for this food, with its reason; always include \"corrections\" ({} if none). tasks.price: average supermarket price in euros (like 2.30) with its reference quantity; otherwise leave \"price\" out.",
+  "5. Recognise the food from the name, the description and the known fields. If the product is generic, use the generic reference values; if a brand or a recipe makes it uncertain, still answer but set \"confidence\" to \"low\" and say why in \"reason\" (language of \"reasonLanguage\"). Never invent precision: round to what a food table prints.",
+  "",
+  "Example for \"Greek yogurt 0% fat\" (missingFields kcal, protein, carbs, fat, sugars, saturated, salt):",
+  "{\"kcal\":59,\"protein\":10.3,\"carbs\":3.6,\"fat\":0.4,\"sugars\":3.3,\"saturated\":0.1,\"salt\":0.09,\"corrections\":{},\"confidence\":\"high\",\"reason\":\"generic plain nonfat Greek yogurt\"}",
 ].join("\n");
 
 /** What the model is told about the food as it is now: the user's texts as data, the known fields, the fields still missing, the tasks. */
@@ -43,5 +47,5 @@ export function fillRequestText(context: FoodAiContext, asked: Asked, locale: "i
 }
 
 export function fillRequest(context: FoodAiContext, asked: Asked, locale: "it" | "en", signal?: AbortSignal): AiRequest {
-  return { system: FILL_SYSTEM_PROMPT, text: fillRequestText(context, asked, locale), images: [], signal, quick: true };
+  return { system: FILL_SYSTEM_PROMPT, text: fillRequestText(context, asked, locale), images: [], signal, quick: true, temperature: 0 };
 }

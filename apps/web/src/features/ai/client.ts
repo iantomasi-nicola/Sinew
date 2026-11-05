@@ -27,6 +27,10 @@ export interface AiRequest {
    * can, gives it a shorter time limit and a smaller answer, and `askAi` tries the light model first.
    */
   readonly quick?: boolean | undefined;
+  /** How much the model may think before answering (a model that does not know the level is asked again without it). Wins over `quick`'s own choice. */
+  readonly thinkingLevel?: "minimal" | "low" | undefined;
+  /** Randomness, 0 to 1; 0 asks for the same answer every time. Default 0.1. */
+  readonly temperature?: number | undefined;
 }
 
 export interface AiCompletion {
@@ -131,7 +135,7 @@ export function createFetchAiClient(deps: FetchAiDeps): AiClient {
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const quickTimeoutMs = deps.quickTimeoutMs ?? DEFAULT_QUICK_TIMEOUT_MS;
   const checkTimeoutMs = deps.checkTimeoutMs ?? DEFAULT_CHECK_TIMEOUT_MS;
-  /** For each model, the first variant of `THINKING_VARIANTS` still worth trying. */
+  /** For each model (and thinking level asked), the first variant still worth trying. */
   const thinkingKnown = new Map<string, number>();
 
   async function keyOf(provider: AiProviderId): Promise<string | null> {
@@ -155,28 +159,26 @@ export function createFetchAiClient(deps: FetchAiDeps): AiClient {
       const info = AI_PROVIDER_INFO[service.provider];
       const quick = request.quick === true;
       const url = `${info.host}/v1beta/models/${encodeURIComponent(service.model)}:generateContent`;
+      const variants: readonly (Readonly<Record<string, unknown>> | null)[] = request.thinkingLevel !== undefined ? [{ thinkingLevel: request.thinkingLevel }, null] : quick ? THINKING_VARIANTS : [null];
+      const knownKey = `${service.model}|${request.thinkingLevel ?? ""}`;
       const bodyWith = (thinking: Readonly<Record<string, unknown>> | null): string =>
         JSON.stringify({
           systemInstruction: { parts: [{ text: request.system }] },
           contents: [{ role: "user", parts: [{ text: request.text }, ...request.images.map((image) => ({ inline_data: { mime_type: image.mime, data: image.base64 } }))] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: quick ? QUICK_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS, ...(thinking === null ? {} : { thinkingConfig: thinking }) },
+          generationConfig: { responseMimeType: "application/json", temperature: request.temperature ?? 0.1, maxOutputTokens: quick ? QUICK_MAX_OUTPUT_TOKENS : MAX_OUTPUT_TOKENS, ...(thinking === null ? {} : { thinkingConfig: thinking }) },
         });
       const limit = quick ? quickTimeoutMs : timeoutMs;
       const post = (body: string) => send(deps, url, { method: "POST", headers: { "content-type": "application/json" }, body }, key, limit, request.signal);
 
       let sent: Result<Sent, AiProviderError>;
-      if (!quick) {
-        sent = await post(bodyWith(null));
-      } else {
-        let index = thinkingKnown.get(service.model) ?? 0;
-        for (;;) {
-          sent = await post(bodyWith(THINKING_VARIANTS[index] ?? null));
-          const refusedField = sent.ok && sent.value.status === 400 && aiHttpError(400, errorHint(sent.value.body)).kind === "http" && index < THINKING_VARIANTS.length - 1;
-          if (!refusedField) break;
-          index++;
-        }
-        if (sent.ok && sent.value.status >= 200 && sent.value.status < 300) thinkingKnown.set(service.model, index);
+      let index = thinkingKnown.get(knownKey) ?? 0;
+      for (;;) {
+        sent = await post(bodyWith(variants[index] ?? null));
+        const refusedField = sent.ok && sent.value.status === 400 && aiHttpError(400, errorHint(sent.value.body)).kind === "http" && index < variants.length - 1;
+        if (!refusedField) break;
+        index++;
       }
+      if (sent.ok && sent.value.status >= 200 && sent.value.status < 300) thinkingKnown.set(knownKey, index);
       if (!sent.ok) return sent;
       if (sent.value.status < 200 || sent.value.status >= 300) return err(aiHttpError(sent.value.status, errorHint(sent.value.body)));
       return ok(geminiText(sent.value.body, service.model));

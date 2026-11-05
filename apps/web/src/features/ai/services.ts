@@ -13,6 +13,12 @@ export interface AiProviderInfo {
   readonly secret: string;
   /** Models with vision, from the most capable to the lightest; photo reading tries them in this order, a `quick` text task in the reverse (the other answers when the first is out of quota, down or slow). */
   readonly models: readonly string[];
+  /**
+   * Pinned models for an ESTIMATE (the values of a food), each with the least thinking it was measured to be good at (5/11/2026,
+   * generic foods, kcal error 0 to 12 %). Two models answer in parallel and their answers are compared. Names are pinned on
+   * purpose: an alias that moves would change the numbers without a trace.
+   */
+  readonly estimators: readonly { readonly model: string; readonly thinking: "minimal" | "low" }[];
   /** Where the person gets a key. */
   readonly keyPage: string;
 }
@@ -23,6 +29,10 @@ export const AI_PROVIDER_INFO: Readonly<Record<AiProviderId, AiProviderInfo>> = 
     secret: "ai.gemini.key",
     // The «latest» aliases follow the current Flash models, so a retired model name does not break the feature.
     models: ["gemini-flash-latest", "gemini-flash-lite-latest"],
+    estimators: [
+      { model: "gemini-flash-lite-latest", thinking: "minimal" },
+      { model: "gemini-3.5-flash", thinking: "low" },
+    ],
     keyPage: "https://aistudio.google.com/apikey",
   },
 };

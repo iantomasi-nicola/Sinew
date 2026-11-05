@@ -1,0 +1,43 @@
+import { err, ok, type Result } from "@sinew/domain";
+import type { ReferenceCandidate, ReferenceClient, ReferenceError } from "./usda";
+
+/** A reference database that answers from a script: no network. Used by the tests of this feature and of the sheet. */
+export interface FakeReference extends ReferenceClient {
+  readonly searches: string[];
+  /** The answer to every search: records, or a failure. */
+  answer: readonly ReferenceCandidate[] | ReferenceError;
+  demo: boolean;
+}
+
+export function fakeReference(answer: FakeReference["answer"] = []): FakeReference {
+  const fake: FakeReference = {
+    searches: [],
+    answer,
+    demo: false,
+    async usesDemoKey() {
+      return fake.demo;
+    },
+    async search(query): Promise<Result<readonly ReferenceCandidate[], ReferenceError>> {
+      fake.searches.push(query);
+      return Array.isArray(fake.answer) ? ok(fake.answer as readonly ReferenceCandidate[]) : err(fake.answer as ReferenceError);
+    },
+  };
+  return fake;
+}
+
+/** The record of the real Greek yogurt (FoodData Central 330137, Foundation), values per 100 g as the database prints them. */
+export const GREEK_YOGURT: ReferenceCandidate = {
+  id: "330137",
+  name: "Yogurt, Greek, plain, nonfat",
+  dataType: "Foundation",
+  per100: { kcal: 61, protein: 10.3, carbs: 3.64, fat: 0.37, sugars: 3.27, saturated: 0.108, salt: 0.09 },
+  derived: ["salt-from-sodium"],
+};
+
+export const GREEK_YOGURT_CHOBANI: ReferenceCandidate = {
+  id: "171312",
+  name: "Yogurt, Greek, nonfat, plain, CHOBANI",
+  dataType: "SR Legacy",
+  per100: { kcal: 54, protein: 9.53, carbs: 3.43, fat: 0.24, fibre: 0.2, saturated: 0.145, salt: 0.093 },
+  derived: ["salt-from-sodium"],
+};
