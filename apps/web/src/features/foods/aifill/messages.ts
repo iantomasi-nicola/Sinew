@@ -81,7 +81,7 @@ const it = {
   "ask.nomatch.reason": "Motivo: {reason}",
   "ask.nomatch.gemini": "Stima con Gemini",
 
-  "review.leadRef": "Sono i valori di una scheda di riferimento, non misure del tuo prodotto. Togli la spunta a quelli che non vuoi: solo gli altri vanno nel modulo, che poi salvi tu.",
+  "review.leadRef": "Sono i valori di una scheda di riferimento. Togli la spunta a quelli che non vuoi: solo gli altri vanno nel modulo, che poi salvi tu.",
   "review.provRef": "da fonte di riferimento",
   "review.refChosen": "Scheda scelta dall'AI: {reason}",
   "review.refModel": "Scheda cercata e scelta da {model} in {s} s",
@@ -172,7 +172,7 @@ const en: Record<keyof typeof it, string> = {
   "ask.nomatch.reason": "Reason: {reason}",
   "ask.nomatch.gemini": "Estimate with Gemini",
 
-  "review.leadRef": "These are the values of a reference record, not measurements of your product. Untick the ones you do not want: only the others go into the form, which you then save.",
+  "review.leadRef": "These are the values of a reference record. Untick the ones you do not want: only the others go into the form, which you then save.",
   "review.provRef": "from a reference source",
   "review.refChosen": "Record chosen by the AI: {reason}",
   "review.refModel": "Record looked up and chosen by {model} in {s} s",
