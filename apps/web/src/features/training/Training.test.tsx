@@ -74,6 +74,37 @@ describe("Training — the week", () => {
     expect(await dayOfRecord(test, B.id)).toBe(MON);
   });
 
+  it("the sheet is a dialog named by the workout; the button says verb and day only once a day is chosen, the day it is on cannot be chosen, and the time is kept as HH:MM", async () => {
+    const test = await createTestRuntime();
+    await seedPlan(test);
+    await open(`/training?sheet=workout&id=${A.id}`, test);
+    const dialog = await screen.findByRole("dialog", { name: "Lungo" });
+    expect(within(dialog).getByText("Creato qui")).toBeTruthy();
+    // Monday is where it is: shown, but not a destination.
+    expect((within(dialog).getByRole("radio", { name: /lun 2 nov/ }) as HTMLInputElement).disabled).toBe(true);
+    expect((within(dialog).getByRole("button", { name: "Sposta", exact: true }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(dialog).getByText("Scegli il giorno.")).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole("radio", { name: /gio 5 nov/ }));
+    await userEvent.clear(within(dialog).getByRole("textbox", { name: "Orario (facoltativo)" }));
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Orario (facoltativo)" }), "1845");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Sposta a gio 5 nov", exact: true }));
+    await waitFor(async () => expect(await dayOfRecord(test, A.id)).toBe("2026-11-05"));
+    const row = (await test.runtime.data.store.list("planned_workouts")).find((r) => r.id === A.id);
+    expect((row?.data as { startTime?: string }).startTime).toBe("18:45");
+  });
+
+  it("Cancel in the removal question keeps the workout, and the sheet closes with its button", async () => {
+    const test = await createTestRuntime();
+    await seedPlan(test);
+    await open(`/training?sheet=workout&id=${A.id}`, test);
+    const dialog = await screen.findByRole("dialog", { name: "Lungo" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Elimina" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Annulla" }));
+    expect(await test.runtime.data.store.list("planned_workouts")).toHaveLength(3);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Chiudi" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("copies a workout: the copy is local-only and the original stays", async () => {
     const test = await createTestRuntime();
     await seedPlan(test);
