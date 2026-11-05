@@ -8,9 +8,11 @@ export const DraftSchema = z.object({
   weight: z.string(),
   bodyFat: z.string(),
   note: z.string(),
+  /** Absent in drafts saved before the wellness fields existed. */
+  wellness: z.object({ sleepMinutes: z.string(), restingHeartRate: z.string(), hrv: z.string(), waterMl: z.string(), doms: z.string() }).default({ sleepMinutes: "", restingHeartRate: "", hrv: "", waterMl: "", doms: "" }),
 });
 
-export type Draft = z.infer<typeof DraftSchema>;
+export type Draft = z.output<typeof DraftSchema>;
 
 /** The unsaved form, or `null`. Storage can be blocked or hold something else: either way the form just starts clean. */
 export function loadDraft(): Draft | null {

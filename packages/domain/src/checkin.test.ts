@@ -5,8 +5,11 @@ import {
   adherence,
   consumptionFromLog,
   fulfilledByLog,
+  createFreeIntake,
   createGoal,
   createMealLogEntry,
+  isFoodEntry,
+  type FoodLogEntry,
   createWeighIn,
   dietReport,
   goalProgress,
@@ -21,6 +24,7 @@ import {
   type WeightPoint,
 } from "./checkin";
 import { createFood, type Food } from "./food";
+import { habitFrequencies } from "./habits";
 import { createMoney, createPrice, type Price } from "./money";
 import { createPlanItem, planItemNutrients, type PlanItem, type PlanRef } from "./mealplan";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
@@ -62,8 +66,11 @@ const price = (cents: number): Price =>
 const prices: ReadonlyMap<string, Price> = new Map([["rice", price(200)], ["chicken", price(1000)]]);
 
 const food = (foodId: string, grams: number): PlanRef => ({ kind: "food", foodId, quantity: qty(grams) });
-const entry = (id: string, d: string, ref: PlanRef, plannedItemId?: string): MealLogEntry =>
-  value(createMealLogEntry({ id, day: day(d), slot: "lunch", ref, ...(plannedItemId === undefined ? {} : { plannedItemId }) }));
+const entry = (id: string, d: string, ref: PlanRef, plannedItemId?: string): FoodLogEntry => {
+  const made = value(createMealLogEntry({ id, day: day(d), slot: "lunch", ref, ...(plannedItemId === undefined ? {} : { plannedItemId }) }));
+  if (!isFoodEntry(made)) throw new Error("expected a food entry");
+  return made;
+};
 const planItem = (id: string, d: string, ref: PlanRef): PlanItem => value(createPlanItem({ id, day: day(d), slot: "lunch", ref }));
 const weigh = (id: string, d: string, kg: number): WeighIn =>
   value(createWeighIn({ id, day: day(d), weightKg: kg, source: "manual" }));
@@ -515,5 +522,53 @@ describe("fulfilledByLog and consumptionFromLog", () => {
     const plain = value(consumptionFromLog(entry("l4", "2026-10-27", food("oil", 15)), recipes, (f) => `c:${f}`));
     expect(plain).toEqual([{ id: "c:oil", foodId: "oil", day: "2026-10-27", kind: "consumption", quantity: qty(15) }]);
     expect(consumptionFromLog(entry("l5", "2026-10-27", { kind: "recipe", recipeId: "ghost", servings: 1 }), recipes, (f) => f)).toEqual({ ok: false, error: "unknown-recipe" });
+  });
+});
+
+describe("free energy eaten off the plan", () => {
+  const free = (id: string, d: string, input: Parameters<typeof createFreeIntake>[0]): MealLogEntry =>
+    value(createMealLogEntry({ id, day: day(d), slot: "snack", free: input }));
+
+  it("an entry is exactly a food or recipe, or free energy", () => {
+    expect(errorOf(createMealLogEntry({ id: "x", day: day("2026-10-27"), slot: "snack" }))).toBe("invalid-ref");
+    expect(errorOf(createMealLogEntry({ id: "x", day: day("2026-10-27"), slot: "snack", ref: food("rice", 10), free: { kcal: 100, source: "declared" } }))).toBe("invalid-ref");
+    expect(errorOf(createMealLogEntry({ id: "x", day: day("2026-10-27"), slot: "snack", free: { kcal: 100, source: "declared" }, plannedItemId: "p1" }))).toBe("invalid-planned-item");
+  });
+
+  it("kcal must be known and positive; a macro is known or null, never silently 0", () => {
+    for (const kcal of [0, -5, Number.NaN, Infinity, 20_001]) expect(errorOf(createFreeIntake({ kcal, source: "declared" }))).toBe("invalid-free-intake");
+    expect(errorOf(createFreeIntake({ kcal: 300, protein: -1, source: "declared" }))).toBe("invalid-free-intake");
+    expect(errorOf(createFreeIntake({ kcal: 300, source: "guess" as never }))).toBe("invalid-free-intake");
+    const made = value(createFreeIntake({ kcal: 300, fat: 12, source: "estimated", label: "  pizza " }));
+    expect(made).toEqual({ kcal: 300, protein: null, carbs: null, fat: 12, source: "estimated", label: "pizza" });
+  });
+
+  it("counts in the day's energy; the macros it does not give stay unknown (coverage drops), they do not become 0", () => {
+    const entries = [entry("l1", "2026-10-27", food("rice", 100)), free("f1", "2026-10-27", { kcal: 640, source: "estimated" })];
+    const totals = value(logDayTotals(entries, day("2026-10-27"), foods, recipes));
+    expect(totals.nutrients.kcal.total).toBeCloseTo(360 + 640, 6);
+    expect(totals.nutrients.kcal.coverage).toBe(1);
+    expect(totals.nutrients.protein.total).toBe(8); // only the known part
+    expect(totals.nutrients.protein.coverage).toBeLessThan(1);
+    expect(totals.items).toBe(2);
+  });
+
+  it("a day with only free energy is a logged day with a known kcal total", () => {
+    const series = value(intakeSeries([free("f1", "2026-10-27", { kcal: 500, protein: 20, carbs: 60, fat: 20, source: "declared" })], day("2026-10-26"), day("2026-10-28"), foods, recipes));
+    expect(series.loggedDays).toBe(1);
+    expect(series.days.map((d) => d.totals?.nutrients.kcal.total ?? null)).toEqual([null, 500, null]);
+  });
+
+  it("takes nothing out of the pantry and gives no habit suggestions", () => {
+    const f = free("f1", "2026-10-27", { kcal: 500, source: "declared" });
+    expect(value(consumptionFromLog(f, recipes, (id) => id))).toEqual([]);
+    expect(value(habitFrequencies([f], { from: day("2026-10-01"), to: day("2026-10-31") }))).toEqual([]);
+  });
+
+  it("the diet report averages energy with free energy and still lists food shares only for foods", () => {
+    const log = [entry("l1", "2026-10-27", food("rice", 100)), free("f1", "2026-10-27", { kcal: 640, source: "estimated" })];
+    const report = value(dietReport([], log, day("2026-10-27"), day("2026-10-27"), foods, recipes, undefined, { minimumCoverage: 0.5 }));
+    expect(report.averages.kcal.perDay).toBeCloseTo(1000, 6);
+    expect(report.topByEnergy.map((s) => s.foodId)).toEqual(["rice"]);
   });
 });

@@ -1,0 +1,70 @@
+import { createDailyWellness, type DailyWellness, type IsoDate } from "@sinew/domain";
+import { describe, expect, it } from "vitest";
+import { buildWellness, EMPTY_WELLNESS, wellnessValuesFor } from "./wellness";
+
+const DAY = "2026-11-04" as IsoDate;
+
+function stored(input: Parameters<typeof createDailyWellness>[0]): DailyWellness {
+  const made = createDailyWellness(input);
+  if (!made.ok) throw new Error(made.error);
+  return made.value;
+}
+
+describe("buildWellness", () => {
+  it("turns hours into whole minutes and keeps empty fields out (null is not 0)", () => {
+    const built = buildWellness("w1", DAY, { ...EMPTY_WELLNESS, sleepMinutes: "7,5", restingHeartRate: "52" }, undefined);
+    expect(built).toMatchObject({ ok: true, changed: true });
+    if (!built.ok || built.input === null) throw new Error("expected input");
+    // 7,5 h = 450 min, written by hand; the other fields are simply absent.
+    expect(built.input.sleepMinutes).toEqual({ value: 450, source: "user" });
+    expect(built.input.restingHeartRate).toEqual({ value: 52, source: "user" });
+    expect(built.input.waterMl).toBeUndefined();
+    expect(built.input.doms).toBeUndefined();
+  });
+
+  it("an all-empty day is nothing recorded", () => {
+    expect(buildWellness("w1", DAY, EMPTY_WELLNESS, undefined)).toEqual({ ok: true, input: null, changed: false });
+  });
+
+  it("refuses values outside the field's bounds and says which field", () => {
+    const built = buildWellness("w1", DAY, { ...EMPTY_WELLNESS, doms: "11", restingHeartRate: "abc" }, undefined);
+    expect(built).toEqual({ ok: false, errors: { doms: "errWellness", restingHeartRate: "errWellness" } });
+  });
+
+  it("zero water is a value, an empty field is not", () => {
+    const built = buildWellness("w1", DAY, { ...EMPTY_WELLNESS, waterMl: "0" }, undefined);
+    if (!built.ok || built.input === null) throw new Error("expected input");
+    expect(built.input.waterMl).toEqual({ value: 0, source: "user" });
+  });
+
+  it("a device value left untouched stays the device's; a different typed value keeps the device's as alternative", () => {
+    const before = stored({ id: "w1", day: DAY, restingHeartRate: { value: 50, source: "intervals" }, sleepMinutes: { value: 420, source: "intervals" } });
+    const untouched = buildWellness("w1", DAY, wellnessValuesFor(before, "it"), before);
+    expect(untouched).toMatchObject({ ok: true, changed: false });
+    if (!untouched.ok || untouched.input === null) throw new Error("expected input");
+    expect(untouched.input.restingHeartRate).toMatchObject({ value: 50, source: "intervals" });
+
+    const edited = buildWellness("w1", DAY, { ...wellnessValuesFor(before, "it"), restingHeartRate: "54" }, before);
+    if (!edited.ok || edited.input === null) throw new Error("expected input");
+    expect(edited.input.restingHeartRate).toEqual({ value: 54, source: "user", alternative: { value: 50, source: "intervals" } });
+    expect(edited.input.sleepMinutes).toMatchObject({ value: 420, source: "intervals" });
+  });
+
+  it("clearing a typed value removes it; clearing a device value does not", () => {
+    const before = stored({ id: "w1", day: DAY, restingHeartRate: { value: 50, source: "user" }, waterMl: { value: 1500, source: "user" } });
+    const built = buildWellness("w1", DAY, { ...wellnessValuesFor(before, "it"), restingHeartRate: "" }, before);
+    if (!built.ok || built.input === null) throw new Error("expected input");
+    expect(built.changed).toBe(true);
+    expect(built.input.restingHeartRate).toBeUndefined();
+    expect(built.input.waterMl).toMatchObject({ value: 1500 });
+    const cleared = buildWellness("w1", DAY, { ...wellnessValuesFor(before, "it"), restingHeartRate: "", waterMl: "" }, before);
+    expect(cleared).toEqual({ ok: true, input: null, changed: true });
+  });
+
+  it("shows sleep in hours and round-trips minutes that are not whole quarters", () => {
+    const before = stored({ id: "w1", day: DAY, sleepMinutes: { value: 440, source: "user" } });
+    expect(wellnessValuesFor(before, "it").sleepMinutes).toBe("7,33");
+    // 7,33 h = 439.8 min -> 440: re-saving an unchanged field does not rewrite the record.
+    expect(buildWellness("w1", DAY, wellnessValuesFor(before, "it"), before)).toMatchObject({ ok: true, changed: false });
+  });
+});

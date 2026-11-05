@@ -24,4 +24,36 @@
     font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }
+  /* The wellness fields of the day: a group with its own title, borderless. */
+  .group {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  .groupTitle {
+    padding: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .skip {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+  /* The one legend of the history: «Measured» is said once, each row says where its number comes from. */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
 }

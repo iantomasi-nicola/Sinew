@@ -1,8 +1,7 @@
-import { checkRecord, mealLogToData, movementToData, planItemToData, putRecord, type DataContext, type StoredRecord } from "@sinew/data";
-import { consumptionFromLog, createMealLogEntry, err, ok, reversalMovement, type MealLogEntry, type PlanItem, type IsoDate, type Recipe, type Result, type StockMovement } from "@sinew/domain";
+import { checkRecord, type DataContext, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord } from "@sinew/data";
+import { consumptionFromLog, createMealLogEntry, err, ok, reversalMovement, type FreeIntakeInput, type MealLogEntry, type PlanItem, type PlanRef, type IsoDate, type Recipe, type Result, type StockMovement } from "@sinew/domain";
 import { consumptionIdFor, reversalIdFor } from "../pantry/actions";
 import type { Changes } from "./mealplan";
-import { TARGETS_COLLECTION, TARGETS_ID, targetsToData, type NutrientTargets } from "./targets";
 
 /*
   Everything the Meal Plan screen WRITES. The plan is edited as a list of items in memory (so it can be undone), and what is
@@ -40,19 +39,13 @@ async function writeAll(ctx: DataContext, records: readonly StoredRecord[]): Pro
   return outcomes.length === records.length ? ok(true) : err("stale");
 }
 
-/**
- * «Eaten» is a fact, not a plan: a meal log entry that points at the plan item, with the same food and quantity, AND the
- * consumption it takes out of the pantry, written together in one atomic write (a meal that is eaten but still in the stock,
- * or the other way round, never exists). The stock itself is never touched: only movements are added.
- */
-export async function markEaten(ctx: DataContext, item: PlanItem, recipes: ReadonlyMap<string, Recipe>): Promise<Result<MealLogEntry, string>> {
-  const entry = createMealLogEntry({ id: ctx.newId(), day: item.day, slot: item.slot, ref: item.ref, plannedItemId: item.id });
-  if (!entry.ok) return err(entry.error);
-  const consumptions = consumptionsOf(entry.value, recipes);
+/** The log entry and the consumptions it takes out of the pantry, as the records of ONE atomic write. */
+async function writeEntry(ctx: DataContext, entry: MealLogEntry, recipes: ReadonlyMap<string, Recipe>): Promise<Result<MealLogEntry, string>> {
+  const consumptions = consumptionsOf(entry, recipes);
   if (!consumptions.ok) return err(consumptions.error);
   const records: StoredRecord[] = [];
-  const log = checkRecord(ctx, { collection: "meal_log", id: entry.value.id, data: mealLogToData(entry.value), hlc: ctx.clock.tick(), deleted: false });
-  if (!log.ok) return err(`meal_log/${entry.value.id}: ${log.error}`);
+  const log = checkRecord(ctx, { collection: "meal_log", id: entry.id, data: mealLogToData(entry), hlc: ctx.clock.tick(), deleted: false });
+  if (!log.ok) return err(`meal_log/${entry.id}: ${log.error}`);
   records.push(log.value);
   for (const movement of consumptions.value) {
     const checked = checkRecord(ctx, { collection: "stock_movements", id: movement.id, data: movementToData({ ...movement, recordedAt: movement.recordedAt ?? ctx.now() }), hlc: ctx.clock.tick(), deleted: false });
@@ -60,7 +53,36 @@ export async function markEaten(ctx: DataContext, item: PlanItem, recipes: Reado
     records.push(checked.value);
   }
   const written = await writeAll(ctx, records);
-  return written.ok ? ok(entry.value) : written;
+  return written.ok ? ok(entry) : written;
+}
+
+/**
+ * «Eaten» is a fact, not a plan: a meal log entry that points at the plan item, with the same food and quantity (or the
+ * quantity really eaten, `eaten`, when it was not the planned one), AND the consumption it takes out of the pantry, written
+ * together in one atomic write (a meal that is eaten but still in the stock, or the other way round, never exists). The
+ * stock itself is never touched: only movements are added, and they are as large as what was eaten, not as what was planned.
+ */
+export async function markEaten(ctx: DataContext, item: PlanItem, recipes: ReadonlyMap<string, Recipe>, eaten?: PlanRef): Promise<Result<MealLogEntry, string>> {
+  const entry = createMealLogEntry({ id: ctx.newId(), day: item.day, slot: item.slot, ref: eaten ?? item.ref, plannedItemId: item.id });
+  if (!entry.ok) return err(entry.error);
+  return writeEntry(ctx, entry.value, recipes);
+}
+
+/** What was eaten outside the plan: a food or a recipe with the amount, or free energy (kcal with the macros the person knows). */
+export type OtherMeal =
+  | { readonly kind: "ref"; readonly ref: PlanRef }
+  | { readonly kind: "free"; readonly free: FreeIntakeInput };
+
+/**
+ * Records something eaten OFF the plan, in ONE atomic write: the log entry and, for a food or recipe, the consumptions that leave the
+ * pantry (a food that is not in the pantry gets its consumption movement all the same, like a planned meal does). Free energy has no
+ * food, so it takes nothing out of any stock. It touches no plan item.
+ */
+export async function logOther(ctx: DataContext, input: { readonly day: IsoDate; readonly slot: string; readonly meal: OtherMeal }, recipes: ReadonlyMap<string, Recipe>): Promise<Result<MealLogEntry, string>> {
+  const base = { id: ctx.newId(), day: input.day, slot: input.slot };
+  const entry = createMealLogEntry(input.meal.kind === "ref" ? { ...base, ref: input.meal.ref } : { ...base, free: input.meal.free });
+  if (!entry.ok) return err(entry.error);
+  return writeEntry(ctx, entry.value, recipes);
 }
 
 /**
@@ -87,9 +109,21 @@ export async function unmarkEaten(ctx: DataContext, entries: readonly MealLogEnt
   return writeAll(ctx, records);
 }
 
-export async function saveTargets(ctx: DataContext, targets: NutrientTargets): Promise<Result<true, string>> {
-  const written = await putRecord(ctx, { collection: TARGETS_COLLECTION, id: TARGETS_ID }, targetsToData(targets));
+/** Writes the person's limits: the one record every screen reads (the Meal Plan, Today, Progress). */
+export async function saveTargets(ctx: DataContext, targets: NutritionTargets): Promise<Result<true, string>> {
+  const written = await putRecord(ctx, { collection: NUTRITION_TARGETS_COLLECTION, id: NUTRITION_TARGETS_ID }, nutritionTargetsToData(targets));
   if (written.ok) return ok(true);
   return err(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
 }
 
+/**
+ * Takes the energy suggestion as the daily kcal limit, in one tap: the kcal ceiling becomes the suggestion (rounded to whole kcal),
+ * its source is «derived», and every other limit stays as it was. A minimum above the new ceiling is dropped, because the
+ * suggestion is the person's confirmation of the ceiling and a floor above it would contradict it.
+ */
+export async function adoptKcalSuggestion(ctx: DataContext, current: NutritionTargets, kcal: number): Promise<Result<true, string>> {
+  const max = Math.round(kcal);
+  const min = current.limits.kcal?.min;
+  const range = min !== undefined && min <= max ? { min, max } : { max };
+  return saveTargets(ctx, { limits: { ...current.limits, kcal: range }, kcalSource: "derived" });
+}

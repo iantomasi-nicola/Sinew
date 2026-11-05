@@ -1,13 +1,19 @@
-import { Button } from "@sinew/ui";
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { IconButton } from "./Button";
 import styles from "./Sheet.module.css";
 
 export interface SheetProps {
   readonly title: string;
+  /** What the title is about, in a quiet line under it (a day, a count). */
+  readonly subtitle?: string;
+  /** Badges and the like, in one row under the title (the origin of the item, a state). */
+  readonly meta?: ReactNode;
   /** The name of the close button («Close»). */
   readonly closeLabel: string;
   /** Asked by the close button, the Escape key and a tap on the dim area. The owner takes the sheet away (usually by going Back in the history). */
   readonly onClose: () => void;
+  /** The actions of the sheet (an `ActionBar`): they stay in view while the body scrolls. */
+  readonly actions?: ReactNode;
   readonly children: ReactNode;
 }
 
@@ -15,9 +21,11 @@ export interface SheetProps {
  * A sheet over the screen it was opened from (a phone: rises from the bottom; larger screens: in the middle). The
  * screen below stays mounted and untouched. It is a native modal `<dialog>`: the browser keeps the focus inside, makes
  * the rest inert, closes on Escape; the sheet hands the focus back to the button that opened it. Whoever uses it gives the sheet
- * an address (a hash) so that Back closes it: the sheet exists only while that address is current.
+ * an address (a hash or a query) so that Back closes it: the sheet exists only while that address is current.
+ *
+ * Three fixed parts: the heading (title, what it is about, close), the body that scrolls, and the actions that never scroll away.
  */
-export function Sheet({ title, closeLabel, onClose, children }: SheetProps) {
+export function Sheet({ title, subtitle, meta, closeLabel, onClose, actions, children }: SheetProps) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -29,6 +37,8 @@ export function Sheet({ title, closeLabel, onClose, children }: SheetProps) {
     // A browser without the modal API (a test environment) still shows the sheet.
     if (typeof element.showModal === "function") element.showModal();
     else element.setAttribute("open", "");
+    // The focus starts on the sheet itself (it is named by its title), not on the first button: no ring on «Close» at opening.
+    element.focus({ preventScroll: true });
     return () => {
       if (typeof element.close === "function") element.close();
       else element.removeAttribute("open");
@@ -41,6 +51,7 @@ export function Sheet({ title, closeLabel, onClose, children }: SheetProps) {
       ref={dialog}
       className={styles["sheet"]}
       aria-labelledby={titleId}
+      tabIndex={-1}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -51,14 +62,21 @@ export function Sheet({ title, closeLabel, onClose, children }: SheetProps) {
     >
       <div className={styles["panel"]}>
         <header className={styles["head"]}>
-          <h2 id={titleId} className={styles["title"]}>
-            {title}
-          </h2>
-          <Button variant="text" onClick={onClose}>
-            {closeLabel}
-          </Button>
+          <div className={styles["heading"]}>
+            <h2 id={titleId} className={styles["title"]}>
+              {title}
+            </h2>
+            {subtitle !== undefined && <p className={styles["subtitle"]}>{subtitle}</p>}
+            {meta !== undefined && <div className={styles["meta"]}>{meta}</div>}
+          </div>
+          <IconButton label={closeLabel} onClick={onClose}>
+            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+              <path d="M5 5l10 10M15 5L5 15" />
+            </svg>
+          </IconButton>
         </header>
-        {children}
+        <div className={styles["body"]}>{children}</div>
+        {actions !== undefined && <footer className={styles["foot"]}>{actions}</footer>}
       </div>
     </dialog>
   );

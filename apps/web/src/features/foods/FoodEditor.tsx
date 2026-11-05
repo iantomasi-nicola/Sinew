@@ -109,7 +109,8 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
 
   /** Closes the AI sheet: Back when the sheet was opened from this editor, else the editor's own address in its place. */
   function closeSheet(): void {
-    if (location.key === "default") void navigate(routeKey, { replace: true });
+    // Opened with the sheet already on (by address, or by «Describe with AI», which seeds the draft): there is no editor entry to go back to.
+    if (location.key === "default" || seed !== null) void navigate(routeKey, { replace: true });
     else void navigate(-1);
   }
 

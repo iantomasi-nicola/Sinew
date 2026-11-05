@@ -53,12 +53,14 @@ export function MetricGrid({ children, label }: { readonly children: ReactNode; 
 
 export interface FactsProps {
   readonly items: readonly { readonly label: ReactNode; readonly value: ReactNode }[];
+  /** `rows`: label and value on one line (the default). `grid`: tiles with the label small above and the value in front, two columns on a phone. */
+  readonly layout?: "rows" | "grid";
 }
 
 /** Label and value pairs: labels at the start, values at the end with tabular digits, one pair per line. */
-export function Facts({ items }: FactsProps) {
+export function Facts({ items, layout = "rows" }: FactsProps) {
   return (
-    <dl className={styles["facts"]}>
+    <dl className={cx(styles["facts"], layout === "grid" && styles["factsGrid"])}>
       {items.map((item, index) => (
         <div key={index} className={styles["fact"]}>
           <dt>{item.label}</dt>

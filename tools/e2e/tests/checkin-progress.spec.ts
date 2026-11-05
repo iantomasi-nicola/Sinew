@@ -206,6 +206,14 @@ test("the screens are accessible, reachable by keyboard and have touch-sized con
   await expect(page.getByLabel("Grasso corporeo (%)")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Nota")).toBeFocused();
+  // Then the wellness fields, the folded «more data», the skip button and finally save.
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("Sonno (ore)")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("FC a riposo (bpm)")).toBeFocused();
+  // Folded «more data» summary, then save (today has a weigh-in, so there is no skip button).
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Altri dati")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.locator("form").getByRole("button", { name: /^(Salva|Correggi)$/ })).toBeFocused();
 
@@ -238,4 +246,46 @@ test("works offline: weigh-ins typed without a network persist and show in the t
   // Mean of 72.4 and 72.6 = 72.5.
   await expect(weight.locator("dt", { hasText: "Media degli ultimi 7 giorni" }).locator("+ dd")).toContainText("72,5 kg");
   expect(errors.filter((e) => !e.includes("net::ERR_INTERNET_DISCONNECTED"))).toEqual([]);
+});
+
+test("skip the day, wellness without a weight, and a body goal persist after a reload", async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await page.goto("/checkin");
+  await page.getByRole("button", { name: "Salta oggi" }).click();
+  await expect(page.getByText("Giorno saltato: non registro nulla. Non è un dato mancante.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Annulla il salto" })).toBeVisible();
+  await expectNoViolations(page);
+  await expectTouchTargets(page);
+  await noSidewaysScroll(page);
+  await shot(page, "checkin-skipped", info);
+  await page.getByRole("button", { name: "Annulla il salto" }).click();
+  await expect(page.getByRole("button", { name: "Salta oggi" })).toBeVisible();
+
+  await page.getByLabel("Peso (kg)").fill("");
+  await page.getByLabel("Sonno (ore)").fill("7,5");
+  await page.getByLabel("FC a riposo (bpm)").fill("52");
+  await page.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(page.getByText("Benessere salvato.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Sonno (ore)")).toHaveValue("7,5");
+  await expect(page.getByLabel("FC a riposo (bpm)")).toHaveValue("52");
+  await expect(page.getByText("Inserito da te").first()).toBeVisible();
+  await shot(page, "checkin-wellness", info);
+
+  await record(page, 0, "72,2");
+  await page.goto("/progress");
+  const goals = page.getByRole("heading", { name: "Obiettivi", exact: true }).locator("xpath=ancestor::section[1]");
+  await goals.getByText("Nuovo obiettivo").click();
+  await goals.getByLabel("Peso obiettivo (kg)").fill("70");
+  await goals.getByRole("button", { name: "Salva obiettivo" }).click();
+  await expect(page.getByText("Obiettivo salvato.")).toBeVisible();
+  await page.reload();
+  await expect(goals.getByText("Partenza")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Indice di massa corporea (BMI)" })).toBeVisible();
+  await expectNoViolations(page);
+  await expectTouchTargets(page);
+  await noSidewaysScroll(page);
+  await shot(page, "progress-goals", info);
+  expect(errors).toEqual([]);
 });

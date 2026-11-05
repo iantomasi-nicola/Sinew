@@ -58,14 +58,18 @@ test("creates a script, sees the preview, saves, reloads, finds it; moves it wit
   await shot(page, "training-sheet");
   const week = page.locator("article");
   await expect(week).toHaveCount(7);
-  const other = page.getByRole("group", { name: "A quale giorno" }).getByRole("button").filter({ hasNotText: "zzz" });
-  // Any other day of the week than today's.
-  const chips = await other.allTextContents();
-  const todayLabel = (await today.getAttribute("aria-label")) ?? "";
-  const target = chips.find((label) => label !== todayLabel);
-  expect(target).toBeDefined();
-  await page.getByRole("group", { name: "A quale giorno" }).getByRole("button", { name: target ?? "" }).click();
-  await page.getByRole("button", { name: /^Sposta$/ }).click();
+  // The sheet is a modal dialog; its day strip is a group of radios, the day the workout is on cannot be chosen, and the button says verb and day.
+  await expect(page.getByRole("dialog", { name: "Soglia di prova" })).toBeVisible();
+  const strip = page.getByRole("radiogroup", { name: "A quale giorno" });
+  await expect(strip.getByRole("radio")).toHaveCount(7);
+  await expect(strip.locator("input:disabled")).toHaveCount(1);
+  const target = (await strip.locator("input:not(:disabled)").first().getAttribute("aria-label")) ?? "";
+  expect(target).not.toBe("");
+  await expect(page.getByRole("button", { name: "Sposta", exact: true })).toBeDisabled();
+  await strip.getByRole("radio", { name: target }).click();
+  await expect(page.getByRole("button", { name: `Sposta a ${target}`, exact: true })).toBeEnabled();
+  await checks(page);
+  await page.getByRole("button", { name: `Sposta a ${target}`, exact: true }).click();
   await expect(page.getByText(/^Soglia di prova spostato a /)).toBeVisible();
   await expect(today).not.toContainText("Soglia di prova");
   await page.getByRole("button", { name: "Annulla", exact: true }).first().click();
@@ -94,7 +98,7 @@ test("the week shows the planned workouts on their days, a day is copied, moved 
   const errors = watchErrors(page);
   await importBackup(page, trainingBackup());
   await page.goto("/training");
-  await expect(page.getByRole("heading", { level: 1, name: "Allenamenti" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Programma" })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(7);
   const monday = page.getByRole("article").nth(0);
   await expect(monday).toContainText("Lungo di prova");
@@ -105,9 +109,10 @@ test("the week shows the planned workouts on their days, a day is copied, moved 
 
   // Copy Monday onto Tuesday with the day sheet.
   await page.goto(`/training?sheet=day&date=${weekDay(0)}`);
-  await page.getByRole("group", { name: "Con quale giorno" }).getByRole("button").first().click();
+  await page.getByRole("radiogroup", { name: "Con quale giorno" }).locator("input:not(:disabled)").first().click({ force: true });
   await shot(page, "training-day-sheet");
-  await page.getByRole("button", { name: "Applica" }).click();
+  await checks(page);
+  await page.getByRole("button", { name: /^Copia a / }).click();
   await expect(page.getByText(/^Copiato /)).toBeVisible();
   await expect(page.getByRole("article").nth(1)).toContainText("Lungo di prova");
   for (let round = 0; round < 2; round += 1) {
@@ -122,11 +127,72 @@ test("the week shows the planned workouts on their days, a day is copied, moved 
   // Swap Wednesday and Thursday.
   await page.goto(`/training?sheet=day&date=${weekDay(2)}`);
   await page.getByRole("radio", { name: "Scambia" }).check({ force: true });
-  await page.getByRole("group", { name: "Con quale giorno" }).getByRole("button", { name: /^gio / }).click();
-  await page.getByRole("button", { name: "Applica" }).click();
+  await page.getByRole("radiogroup", { name: "Con quale giorno" }).getByRole("radio", { name: /^gio / }).click();
+  await page.getByRole("button", { name: /^Scambia con gio / }).click();
   await expect(page.getByText(/^Scambiati /)).toBeVisible();
   await expect(page.getByRole("article").nth(2)).not.toContainText("Forza di prova");
   await expect(page.getByRole("article").nth(3)).toContainText("Forza di prova");
+  expect(noise(errors)).toEqual([]);
+});
+
+test("the workout sheet: a modal dialog with the origin, keyboard and Back/Escape close it, the time is tidied, the removal asks first", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, trainingBackup({ withIntervals: true }));
+  await page.goto("/training");
+  // Back closes the sheet (it is a route), and so does Escape.
+  await page.getByRole("link", { name: "CALIS: azioni" }).click();
+  const dialog = page.getByRole("dialog", { name: "CALIS" });
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(/sheet=workout/);
+  await page.goBack();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("link", { name: "CALIS: azioni" }).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page).not.toHaveURL(/sheet=/);
+
+  // The origin is a badge with its sentence; the details are a list of terms and values.
+  await page.getByRole("link", { name: "CALIS: azioni" }).click();
+  await expect(dialog.getByText("intervals.icu").first()).toBeVisible();
+  await expect(dialog.getByText("Pianificato su intervals.icu: Sinew lo legge soltanto.")).toBeAttached();
+  await expect(dialog.locator("dt")).toHaveText(["Giorno", "Sport", "Durata"]);
+  await checks(page);
+  await shot(page, "training-sheet-icu");
+
+  // The arrows move the day inside the strip (the browser's own radio behaviour), the time is tidied, the button says verb and day.
+  const strip = dialog.getByRole("radiogroup", { name: "A quale giorno" });
+  await strip.locator("input:not(:disabled)").first().click();
+  const first = await strip.locator("input:checked").getAttribute("aria-label");
+  await page.keyboard.press("ArrowRight");
+  const second = await strip.locator("input:checked").getAttribute("aria-label");
+  expect(second).not.toBe(first);
+  const time = dialog.getByRole("textbox", { name: "Orario (facoltativo)" });
+  await time.fill("1830");
+  await time.blur();
+  await expect(time).toHaveValue("18:30");
+  await time.fill("25:00");
+  await expect(dialog.getByRole("alert")).toHaveText("Orario non valido.");
+  await time.fill("18:30");
+  await dialog.getByRole("button", { name: `Sposta a ${second ?? ""}`, exact: true }).click();
+  await expect(page.getByText(/^CALIS spostato a /)).toBeVisible();
+  await expect(page.getByRole("article").filter({ hasText: "CALIS" })).toContainText("18:30");
+
+  // Removing asks first: Cancel keeps it, the second step removes it, Undo brings it back.
+  await page.getByRole("link", { name: "CALIS: azioni" }).click();
+  await dialog.getByRole("button", { name: "Elimina" }).click();
+  await expect(dialog.getByRole("group", { name: "Eliminare «CALIS»?" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Annulla" })).toBeFocused();
+  await checks(page);
+  await shot(page, "training-sheet-confirm");
+  await dialog.getByRole("button", { name: "Annulla" }).click();
+  await expect(page.getByRole("link", { name: /^CALIS(?!:)/ })).toBeVisible();
+  await dialog.getByRole("button", { name: "Elimina" }).click();
+  await dialog.getByRole("button", { name: "Elimina" }).click();
+  await expect(page.getByText("CALIS eliminato.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^CALIS(?!:)/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Annulla", exact: true }).first().click();
+  await expect(page.getByRole("link", { name: /^CALIS(?!:)/ })).toBeVisible();
   expect(noise(errors)).toEqual([]);
 });
 
@@ -176,7 +242,7 @@ test("the log lists what was done once, shows the week, and the detail of an act
   const errors = watchErrors(page);
   await importBackup(page, trainingBackup());
   await page.goto("/training/log");
-  await expect(page.getByRole("heading", { level: 1, name: "Allenamenti" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Programma" })).toBeVisible();
   const list = page.getByRole("list", { name: "Registro" });
   // One session and one activity: the intervals.icu copy of the same run is hidden and counted.
   await expect(list.getByRole("link")).toHaveCount(2);

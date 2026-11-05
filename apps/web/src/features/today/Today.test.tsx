@@ -1,11 +1,11 @@
-import { activityToData, dailyStepsToData, plannedWorkoutToData, weighInToData } from "@sinew/data";
+import { activityToData, dailyStepsToData, mealLogToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, plannedWorkoutToData, weighInToData } from "@sinew/data";
+import { createMealLogEntry } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, MON, NOON, day, ledger, open, put, seed, uuid } from "../../test-support/kitchen";
+import { ID, MON, NOON, day, ledger, must, open, put, seed, uuid } from "../../test-support/kitchen";
 import { createTestRuntime, type TestRuntime } from "../../test-support/runtime";
 import { connect } from "../icu/test-support";
-import { TARGETS_COLLECTION, TARGETS_ID } from "../mealplan/targets";
 
 /*
   Today on the synthetic week of test-support/kitchen.ts (Monday 2 Nov 2026, noon, is «now»). Worked out by hand, every food
@@ -30,7 +30,7 @@ const sectionOf = async (name: string): Promise<HTMLElement> => (await screen.fi
 
 async function withWeek(test: TestRuntime): Promise<void> {
   await seed(test);
-  await put(test, TARGETS_COLLECTION, TARGETS_ID, { kcal: { max: 400 } });
+  await put(test, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, { kcal: { max: 400 } });
   for (const [n, on, weightKg] of [[1, "2026-10-30", 81], [2, "2026-11-01", 80]] as const) {
     await put(test, "weigh_ins", uuid(100 + n), weighInToData({ id: uuid(100 + n), day: day(on), weightKg, source: "manual" }));
   }
@@ -38,6 +38,20 @@ async function withWeek(test: TestRuntime): Promise<void> {
 }
 
 describe("Today", () => {
+  it("free kcal eaten off the plan count in the eaten energy (also on a day with no plan), unknown macros stay unknown, and the way to log is one link", async () => {
+    const test = await createTestRuntime();
+    await seed(test, { foods: [], recipes: [], plan: [] });
+    await put(test, "meal_log", uuid(300), mealLogToData(must(createMealLogEntry({ id: uuid(300), day: MON, slot: "snack", free: { kcal: 640, protein: null, carbs: null, fat: null, source: "estimated" } }))));
+    await open("/", test);
+
+    const meals = await sectionOf("Alimentazione");
+    expect(meals.textContent).toMatch(/640\s*kcal/);
+    // The macros were not given: «–» (unknown), never 0.
+    expect(meals.textContent).toMatch(/Proteine\s*–/);
+    expect(meals.textContent).not.toMatch(/Proteine\s*0/);
+    expect(within(meals).getByRole("link", { name: "Ho mangiato altro" }).getAttribute("href")).toBe("/meals?view=day&sheet=other");
+  });
+
   it("shows planned against the limits, the next meal, the workout, the weight and the shopping, with the numbers worked out by hand", async () => {
     const test = await createTestRuntime();
     await withWeek(test);

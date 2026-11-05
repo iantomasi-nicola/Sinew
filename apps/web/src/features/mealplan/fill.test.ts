@@ -1,4 +1,4 @@
-import { addDays, createMealLogEntry, type MealLogEntry } from "@sinew/domain";
+import { addDays, createMealLogEntry, type MealLogEntry, type PlanRef } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { FOODS, ID, MON, PLAN, RECIPE, TUE, WED, day, must, qty, uuid } from "../../test-support/kitchen";
 import { proposeFill } from "./fill";
@@ -8,7 +8,7 @@ import { addItems, setLocked, type Data } from "./mealplan";
   The synthetic habits: on Tuesday 27 Oct 2026 (a Tuesday, like 3 Nov) dinner was 100 g of pasta; on Saturday 31 Oct breakfast was
   3 eggs. «Today» is Monday 2 Nov. The seeded plan fills Monday breakfast and lunch, Tuesday breakfast and snack, Wednesday lunch.
 */
-const logged = (n: number, d: string, slot: string, ref: MealLogEntry["ref"]): MealLogEntry => must(createMealLogEntry({ id: uuid(300 + n), day: day(d), slot, ref }));
+const logged = (n: number, d: string, slot: string, ref: PlanRef): MealLogEntry => must(createMealLogEntry({ id: uuid(300 + n), day: day(d), slot, ref }));
 const LOG = [
   logged(1, "2026-10-27", "dinner", { kind: "food", foodId: ID.pasta, quantity: qty(100, "g") }),
   logged(2, "2026-10-31", "breakfast", { kind: "food", foodId: ID.eggs, quantity: qty(3, "piece") }),

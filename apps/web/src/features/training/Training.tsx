@@ -1,5 +1,5 @@
 import { addDays, moveWorkout, type PlannedWorkout, type Result, type TrainingPlanError } from "@sinew/domain";
-import { Button, buttonClassName, Card, EmptyState, ErrorState, IconButton, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
+import { Button, buttonClassName, EmptyState, ErrorState, IconButton, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -86,6 +86,11 @@ function TrainingScreen({ runtime }: { readonly runtime: AppRuntime }) {
     setNotice(null);
   }, [history, write]);
 
+  // An error belongs to the sheet it happened in: opening or closing a sheet forgets it.
+  useEffect(() => {
+    setNotice((current) => (current?.error === true ? null : current));
+  }, [place.sheet, place.id]);
+
   // Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z, except while typing in a field.
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -102,8 +107,10 @@ function TrainingScreen({ runtime }: { readonly runtime: AppRuntime }) {
   if (state.status === "loading") return <Skeleton />;
   if (state.status === "failed") return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
 
+  // An error is said inside an open sheet: the sheet is modal, so a snackbar would sit behind it.
+  const sheetError = place.sheet !== null && notice?.error === true ? notice.text : null;
   const href = (change: Partial<Place>): string => `/training${toSearch({ date: place.date, ...change }, today)}`;
-  const controls: Controls = { format, plan: state.plan, place, today, href, perform, newId: () => ctx.newId(), closeHref: href({ sheet: null, id: null }), ctx, say };
+  const controls: Controls = { format, plan: state.plan, place, today, href, perform, newId: () => ctx.newId(), closeHref: href({ sheet: null, id: null }), error: sheetError, ctx, say };
 
   const monday = mondayOf(place.date);
   const week = buildWeek(state.plan, monday);
@@ -151,19 +158,15 @@ function TrainingScreen({ runtime }: { readonly runtime: AppRuntime }) {
         </div>
       </div>
 
-      {place.sheet !== null && (
-        <Card level="container" className={styles["sheet"]} aria-label={t("sheet")}>
-          {place.sheet === "workout" && <WorkoutSheet controls={controls} />}
-          {place.sheet === "day" && <DaySheet controls={controls} />}
-        </Card>
-      )}
+      {place.sheet === "workout" && <WorkoutSheet controls={controls} />}
+      {place.sheet === "day" && <DaySheet controls={controls} />}
 
       <WeekView controls={controls} week={week} />
 
       {state.plan.length === 0 && <EmptyState title={t("empty")}>{t("emptyBody")}</EmptyState>}
       <Problems problems={problems} foods={new Map()} />
 
-      {notice !== null && (
+      {notice !== null && sheetError === null && (
         <Snackbar
           {...(notice.error ? { error: true } : {})}
           action={

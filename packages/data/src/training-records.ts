@@ -5,6 +5,7 @@ import {
   createPlannedWorkout,
   createWorkoutSession,
   createWeighIn,
+  FREE_INTAKE_SOURCES,
   GOAL_KINDS,
   isIsoDate,
   ok,
@@ -25,6 +26,7 @@ import { RECORD_COLLECTION_SCHEMAS } from "./record-records";
 import { RACE_COLLECTION_SCHEMAS } from "./race-records";
 import { TEMPLATE_COLLECTION_SCHEMAS } from "./template-records";
 import { WELLNESS_COLLECTION_SCHEMAS } from "./wellness-records";
+import { NUTRITION_TARGETS_COLLECTION_SCHEMAS } from "./nutrition-targets-records";
 import { PROFILE_COLLECTION_SCHEMAS } from "./profile-records";
 import { DOMAIN_COLLECTION_SCHEMAS, fail, IdSchema, parseWith, PlanItemDataSchema, planItemFromData, planItemToData, viaFactory } from "./domain-records";
 import { toJson, type Json } from "./json";
@@ -84,10 +86,42 @@ export function weighInFromData(data: unknown): Result<WeighIn, string> {
 
 // ---------------------------------------------------------------- meal log
 
-/** An entry has the shape of a plan item (without `locked`) plus the link to the plan. */
-export const MealLogDataSchema = PlanItemDataSchema.omit({ locked: true }).extend({ plannedItemId: IdSchema.optional() });
+/**
+ * An entry has the shape of a plan item (without `locked`) plus the link to the plan, or, instead of `ref`, `free`: free energy
+ * eaten off the plan. A macro the person did not give is absent (unknown), never written as 0. Records written before free
+ * energy existed have `ref` and read unchanged.
+ */
+export const FreeIntakeDataSchema = z.object({
+  kcal: z.number(),
+  protein: z.number().nullish(),
+  carbs: z.number().nullish(),
+  fat: z.number().nullish(),
+  source: z.enum(FREE_INTAKE_SOURCES),
+  label: z.string().optional(),
+});
+export const MealLogDataSchema = PlanItemDataSchema.omit({ locked: true, ref: true }).extend({
+  ref: PlanItemDataSchema.shape.ref.optional(),
+  free: FreeIntakeDataSchema.optional(),
+  plannedItemId: IdSchema.optional(),
+});
 
 export function mealLogToData(entry: MealLogEntry): Json {
+  if (entry.free !== undefined) {
+    const f = entry.free;
+    return {
+      id: entry.id,
+      day: entry.day,
+      slot: entry.slot,
+      free: {
+        kcal: f.kcal,
+        ...(f.protein === null ? {} : { protein: f.protein }),
+        ...(f.carbs === null ? {} : { carbs: f.carbs }),
+        ...(f.fat === null ? {} : { fat: f.fat }),
+        source: f.source,
+        ...(f.label === undefined ? {} : { label: f.label }),
+      },
+    };
+  }
   const base = planItemToData({ id: entry.id, day: entry.day, slot: entry.slot, ref: entry.ref }) as Record<string, Json>;
   return entry.plannedItemId === undefined ? base : { ...base, plannedItemId: entry.plannedItemId };
 }
@@ -96,6 +130,19 @@ export function mealLogFromData(data: unknown): Result<MealLogEntry, string> {
   const parsed = parseWith(MealLogDataSchema, data);
   if (!parsed.ok) return parsed;
   const raw = parsed.value;
+  if (raw.free !== undefined) {
+    if (raw.ref !== undefined) return fail("meal log entry", "has both a food and free energy");
+    if (!isIsoDate(raw.day)) return fail("day", "not a real calendar date (YYYY-MM-DD)");
+    const f = raw.free;
+    const made = createMealLogEntry({
+      id: raw.id,
+      day: raw.day,
+      slot: raw.slot,
+      free: { kcal: f.kcal, protein: f.protein ?? null, carbs: f.carbs ?? null, fat: f.fat ?? null, source: f.source, ...(f.label === undefined ? {} : { label: f.label }) },
+    });
+    return made.ok ? made : fail("meal log entry", made.error);
+  }
+  if (raw.ref === undefined) return fail("meal log entry", "has neither a food nor free energy");
   // The reference, the day and the slot follow exactly the plan item rules: one reader, no parallel logic.
   const item = planItemFromData({ id: raw.id, day: raw.day, slot: raw.slot, ref: raw.ref });
   if (!item.ok) return item;
@@ -362,4 +409,5 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...RACE_COLLECTION_SCHEMAS,
   ...WELLNESS_COLLECTION_SCHEMAS,
   ...PROFILE_COLLECTION_SCHEMAS,
+  ...NUTRITION_TARGETS_COLLECTION_SCHEMAS,
 };

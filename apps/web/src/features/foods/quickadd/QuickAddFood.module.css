@@ -1,0 +1,46 @@
+@layer components {
+  .root {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .title {
+    margin: 0;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-strong);
+    color: var(--color-on-surface-variant);
+  }
+  /* A phone shows two buttons per row; wider screens put them in one row. */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 40rem) {
+    .grid {
+      grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    }
+  }
+  .tile {
+    inline-size: 100%;
+    padding-inline: var(--space-3);
+    white-space: normal;
+    text-align: center;
+  }
+  .tile[aria-expanded="true"] {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  .glyph {
+    display: inline-flex;
+    flex: none;
+  }
+  .panel {
+    margin: 0;
+  }
+  .panel:empty {
+    display: none;
+  }
+}

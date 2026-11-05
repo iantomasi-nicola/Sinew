@@ -962,7 +962,7 @@ function habitCombination(
   const wanted = slot.trim().toLowerCase();
   const byDay = new Map<IsoDate, Set<string>>();
   for (const e of habits.log) {
-    if (e.day < habits.window.from || e.day > habits.window.to || e.slot.trim().toLowerCase() !== wanted) continue;
+    if (e.ref === undefined || e.day < habits.window.from || e.day > habits.window.to || e.slot.trim().toLowerCase() !== wanted) continue;
     const set = byDay.get(e.day) ?? new Set<string>();
     set.add(refKey(e.ref));
     byDay.set(e.day, set);

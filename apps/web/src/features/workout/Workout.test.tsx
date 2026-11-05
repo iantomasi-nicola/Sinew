@@ -430,7 +430,7 @@ describe("Workout live: found again after a reload", () => {
   it("is in English when the language is English", async () => {
     const test = await createTestRuntime();
     await openRoute("/workout", test, "en");
-    expect(screen.getByRole("heading", { level: 1, name: "Workout" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Train now" })).toBeTruthy();
     await userEvent.click(await screen.findByRole("radio", { name: "Script" }));
     expect(await screen.findByLabelText("Workout script")).toBeTruthy();
   });
