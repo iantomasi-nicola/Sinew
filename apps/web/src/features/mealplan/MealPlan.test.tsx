@@ -114,9 +114,9 @@ describe("Meal plan — day", () => {
     expect((added?.data as { ref: { quantity: { amount: number; unit: string } } }).ref.quantity).toEqual({ amount: 100, unit: "g" });
 
     for (let round = 0; round < 3; round += 1) {
-      await userEvent.click(screen.getByRole("button", { name: /^Annulla: aggiungi Pasta di prova/ }));
+      await userEvent.click(await screen.findByRole("button", { name: /^Annulla: aggiungi Pasta di prova/ }));
       await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(5));
-      await userEvent.click(screen.getByRole("button", { name: /^Ripeti: aggiungi Pasta di prova/ }));
+      await userEvent.click(await screen.findByRole("button", { name: /^Ripeti: aggiungi Pasta di prova/ }));
       await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(6));
     }
   });
@@ -133,7 +133,7 @@ describe("Meal plan — day", () => {
       const row = (await test.runtime.data.store.list("plan_items")).find((r) => r.id === ID.monLunch);
       expect((row?.data as { ref: { servings: number } }).ref.servings).toBe(1);
     });
-    await userEvent.click(screen.getByRole("button", { name: /^Annulla: cambia Pasta al sugo di prova/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Annulla: cambia Pasta al sugo di prova/ }));
     await waitFor(async () => {
       const row = (await test.runtime.data.store.list("plan_items")).find((r) => r.id === ID.monLunch);
       expect((row?.data as { ref: { servings: number } }).ref.servings).toBe(2);
@@ -171,7 +171,7 @@ describe("Meal plan — week and days", () => {
     await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(11));
     const rows = await test.runtime.data.store.list("plan_items");
     expect(rows.some((r) => (r.data as { day: string; slot: string }).day === MON && (r.data as { slot: string }).slot === "dinner")).toBe(false);
-    await userEvent.click(screen.getByRole("button", { name: /^Annulla: riempi i buchi/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Annulla: riempi i buchi/ }));
     await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(5));
   });
 
@@ -214,7 +214,7 @@ describe("Meal plan — week and days", () => {
       // 160 g pasta + 200 g sauce make 2 servings: one serving is 80 g and 100 g.
       expect(added.map((r) => (r.data as { ref: { foodId: string; quantity: { amount: number } } }).ref.quantity.amount).sort((a, b) => a - b)).toEqual([80, 100]);
     });
-    await userEvent.click(screen.getByRole("button", { name: /^Annulla: aggiungi Pasta al sugo di prova/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Annulla: aggiungi Pasta al sugo di prova/ }));
     await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(5));
   });
 
@@ -247,7 +247,7 @@ describe("Meal plan — week and days", () => {
       expect(rows.filter((r) => (r.data as { day: string; slot: string }).slot === "dinner" && (r.data as { day: string }).day === MON)).toHaveLength(1);
     });
     expect(Object.keys(await planIds(test))).toHaveLength(6);
-    await userEvent.click(screen.getByRole("button", { name: /^Annulla: incolla in/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Annulla: incolla in/ }));
     await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(5));
   });
 
@@ -307,9 +307,9 @@ describe("Meal plan — week and days", () => {
     const copies = (await test.runtime.data.store.list("plan_items")).filter((r) => (r.data as { day: string }).day === TUE);
     expect(copies).toHaveLength(4);
 
-    await userEvent.click(screen.getByRole("button", { name: /^Annulla: copia/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Annulla: copia/ }));
     await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(5));
-    await userEvent.click(screen.getByRole("button", { name: /^Ripeti: copia/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Ripeti: copia/ }));
     await waitFor(async () => expect(Object.keys(await planIds(test))).toHaveLength(7));
   });
 
@@ -322,7 +322,7 @@ describe("Meal plan — week and days", () => {
     await userEvent.click(screen.getByRole("button", { name: "Applica" }));
     await waitFor(async () => expect((await planIds(test))[ID.monLunch]).toBe(TUE));
     expect((await planIds(test))[ID.tueSnack]).toBe(MON);
-    await userEvent.click(screen.getByRole("button", { name: /^Annulla: scambia/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Annulla: scambia/ }));
     await waitFor(async () => expect((await planIds(test))[ID.monLunch]).toBe(MON));
     expect((await planIds(test))[ID.tueSnack]).toBe(TUE);
   });
@@ -342,9 +342,9 @@ describe("Meal plan — swap meals of one day", () => {
     expect(await slotOf(ID.monLunch)).toBe("breakfast");
     expect(await slotOf(ID.tueBreakfast)).toBe("breakfast");
     for (let round = 0; round < 2; round += 1) {
-      await userEvent.click(screen.getByRole("button", { name: /^Annulla: scambia Colazione ↔ Pranzo/ }));
+      await userEvent.click(await screen.findByRole("button", { name: /^Annulla: scambia Colazione ↔ Pranzo/ }));
       await waitFor(async () => expect(await slotOf(ID.monBreakfast)).toBe("breakfast"));
-      await userEvent.click(screen.getByRole("button", { name: /^Ripeti: scambia Colazione ↔ Pranzo/ }));
+      await userEvent.click(await screen.findByRole("button", { name: /^Ripeti: scambia Colazione ↔ Pranzo/ }));
       await waitFor(async () => expect(await slotOf(ID.monBreakfast)).toBe("lunch"));
     }
   });
@@ -367,7 +367,7 @@ describe("Meal plan — swap meals of one day", () => {
     expect(await place(ID.tueSnack)).toBe(`${MON}/lunch`);
     expect(await place(ID.monBreakfast)).toBe(`${MON}/breakfast`);
     expect(await place(ID.tueBreakfast)).toBe(`${TUE}/breakfast`);
-    await userEvent.click(screen.getByRole("button", { name: /^Annulla: scambia Pranzo lun 2 nov ↔ Spuntino mar 3 nov/ }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Annulla: scambia Pranzo lun 2 nov ↔ Spuntino mar 3 nov/ }));
     await waitFor(async () => expect(await place(ID.monLunch)).toBe(`${MON}/lunch`));
     expect(await place(ID.tueSnack)).toBe(`${TUE}/snack`);
   });
