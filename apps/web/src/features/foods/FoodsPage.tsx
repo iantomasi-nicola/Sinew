@@ -18,20 +18,15 @@ import { FOODS_MESSAGES } from "./messages";
 import { FoodNutriBadge } from "./photo/FoodNutriBadge";
 import { FoodThumb } from "./photo/FoodThumb";
 import { PHOTO_MESSAGES } from "./photo/messages";
+import { QuickAddFood } from "./quickadd/QuickAddFood";
 import { PhotoScope, usePhotoStatus } from "./photo/PhotoScope";
 
 export function FoodsPage() {
   const t = useCatalog(FOODS_MESSAGES);
   return (
     <>
-      <PageHeader
-        title={t("foods.title")}
-        action={
-          <Link to="/foods/new" className={buttonClassName("filled")}>
-            {t("foods.new")}
-          </Link>
-        }
-      />
+      <PageHeader title={t("foods.title")} />
+      <QuickAddFood offQuery={useSearchParams()[0].get("q") ?? ""} />
       <WithRuntime>{(runtime) => <FoodsBody runtime={runtime} />}</WithRuntime>
     </>
   );
