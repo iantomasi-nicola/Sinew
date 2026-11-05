@@ -1,5 +1,5 @@
 import { NUTRITION_TARGET_KEYS, NUTRITION_TARGET_LIMIT, nutritionTargetsFromData, type NutritionTargetKey, type NutritionTargetsLookup } from "@sinew/data";
-import { ActionBar, Button, Field } from "@sinew/ui";
+import { ActionBar, Badge, Button, Callout, Field, Section, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { fill } from "../pantry/format";
@@ -7,7 +7,6 @@ import { saveTargets } from "./actions";
 import type { Controls } from "./controls";
 import { MIN_COVERAGE, TOLERANCE } from "./mealplan";
 import styles from "./MealPlan.module.css";
-import { CloseLink } from "./CloseLink";
 
 type Texts = Record<NutritionTargetKey, { min: string; max: string }>;
 
@@ -24,6 +23,7 @@ export function TargetsSheet({ controls, read }: { readonly controls: Controls; 
   const { format, targets } = controls;
   const { t, fmt } = format;
   const navigate = useNavigate();
+  const close = (): void => void navigate(controls.closeHref);
   const [texts, setTexts] = useState<Texts>(() =>
     Object.fromEntries(NUTRITION_TARGET_KEYS.map((key) => [key, { min: targets[key]?.min === undefined ? "" : String(targets[key]?.min), max: targets[key]?.max === undefined ? "" : String(targets[key]?.max) }])) as Texts,
   );
@@ -47,28 +47,37 @@ export function TargetsSheet({ controls, read }: { readonly controls: Controls; 
     const written = await saveTargets(controls.ctx, { limits: checked.value.limits, kcalSource });
     if (!written.ok) return setError(fill(t("mp.failed"), { reason: written.error }));
     controls.say(t("tg.saved"));
-    void navigate(controls.closeHref);
+    close();
   };
 
   return (
-    <div className={styles["form"]} role="group" aria-label={t("tg.title")}>
-      <h2 className={styles["formTitle"]}>{t("tg.title")}</h2>
-      <p className={styles["muted"]}>{t("tg.hint")}</p>
-      {read.status === "ok" && read.kcalSource === "derived" && <p className={styles["muted"]}>{t("tg.derived")}</p>}
-      {read.status === "invalid" && <p className={styles["error"]}>{fill(t("tg.unreadable"), { reason: read.reason })}</p>}
+    <Sheet
+      title={t("tg.title")}
+      subtitle={t("tg.hint")}
+      {...(read.status === "ok" && read.kcalSource === "derived" ? { meta: <Badge description={t("tg.derived")}>{t("tg.derivedBadge")}</Badge> } : {})}
+      closeLabel={t("mp.close")}
+      onClose={close}
+      actions={<ActionBar label={t("tg.title")} primary={<Button onClick={() => void save()}>{t("tg.save")}</Button>} />}
+    >
+      {read.status === "invalid" && (
+        <Callout>
+          <span role="alert">{fill(t("tg.unreadable"), { reason: read.reason })}</span>
+        </Callout>
+      )}
       {NUTRITION_TARGET_KEYS.map((key) => (
-        <div key={key} className={styles["pair"]}>
-          <Field label={`${t(`tg.${key}`)} · ${t("tg.min")}`} inputMode="decimal" autoComplete="off" value={texts[key].min} onChange={(event) => setTexts({ ...texts, [key]: { ...texts[key], min: event.target.value } })} />
-          <Field label={`${t(`tg.${key}`)} · ${t("tg.max")}`} inputMode="decimal" autoComplete="off" value={texts[key].max} onChange={(event) => setTexts({ ...texts, [key]: { ...texts[key], max: event.target.value } })} />
-        </div>
+        <Section key={key} flush title={t(`tg.${key}`)}>
+          <div className={styles["pair"]}>
+            <Field label={t("tg.min")} inputMode="decimal" autoComplete="off" value={texts[key].min} onChange={(event) => setTexts({ ...texts, [key]: { ...texts[key], min: event.target.value } })} />
+            <Field label={t("tg.max")} inputMode="decimal" autoComplete="off" value={texts[key].max} onChange={(event) => setTexts({ ...texts, [key]: { ...texts[key], max: event.target.value } })} />
+          </div>
+        </Section>
       ))}
       <p className={styles["muted"]}>{fill(t("tg.method"), { tolerance: fmt.number(TOLERANCE * 100), coverage: fmt.number(MIN_COVERAGE * 100) })}</p>
-      <ActionBar tertiary={<CloseLink controls={controls} />} primary={<Button onClick={() => void save()}>{t("tg.save")}</Button>} />
       {error !== null && (
         <p className={styles["error"]} role="alert">
           {error}
         </p>
       )}
-    </div>
+    </Sheet>
   );
 }

@@ -1,4 +1,5 @@
 import { useId, type CSSProperties } from "react";
+import { cx } from "../cx";
 import styles from "./SegmentedControl.module.css";
 
 export interface Segment<T extends string> {
@@ -14,16 +15,18 @@ export interface SegmentedControlProps<T extends string> {
   readonly options: readonly Segment<T>[];
   readonly value: T | null;
   readonly onChange: (value: T) => void;
+  /** `fill`: the segments share the full width in equal columns (a sheet: four meals, three modes), instead of being as wide as their words. */
+  readonly layout?: "fit" | "fill";
 }
 
 /**
  * One choice among a few (period, view, mode). Native radios underneath: arrows move the choice, Tab leaves the group,
  * and screen readers announce «n of m». Segments keep an 8 px gap so neighbours never touch.
  */
-export function SegmentedControl<T extends string>({ label, options, value, onChange }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({ label, options, value, onChange, layout = "fit" }: SegmentedControlProps<T>) {
   const name = useId();
   return (
-    <div className={styles["track"]} role="radiogroup" aria-label={label}>
+    <div className={cx(styles["track"], layout === "fill" && styles["fill"])} role="radiogroup" aria-label={label}>
       {options.map((option) => (
         <label key={option.value} className={styles["segment"]}>
           <input className={styles["radio"]} type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />

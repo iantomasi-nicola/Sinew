@@ -28,7 +28,7 @@ test("«Ho mangiato altro» from Today: free kcal are counted in the eaten energ
   expect(await axeViolations(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await shot(page, "offplan-sheet");
-  await page.getByRole("button", { name: "Registra" }).click();
+  await page.getByRole("button", { name: /^Registra in / }).click();
 
   // The day lists it off the plan, with where its numbers come from, and the confirmation offers Undo.
   const off = page.locator("section", { has: page.getByRole("heading", { name: "Fuori piano" }) });
@@ -62,7 +62,7 @@ test("«Ho mangiato altro» with a food: it is eaten and leaves the pantry in on
   await page.goto("/meals?view=day&sheet=other&slot=snack");
   await page.getByRole("searchbox", { name: "Cerca un alimento o una ricetta" }).fill("latte");
   await page.getByRole("button", { name: "Latte di prova" }).click();
-  await page.getByRole("button", { name: "Registra" }).click();
+  await page.getByRole("button", { name: /^Registra in / }).click();
   const off = page.locator("section", { has: page.getByRole("heading", { name: "Fuori piano" }) });
   await expect(off).toContainText("Latte di prova");
   await expect(off).toContainText("Spuntino");
@@ -79,7 +79,7 @@ test("«Altra quantità»: 1 egg eaten instead of 2 planned is what the log and 
   await page.goto("/meals?view=day");
   const breakfast = page.locator("section", { has: page.getByRole("heading", { name: "Colazione" }) });
   await breakfast.getByRole("link", { name: /^Segna mangiato con un'altra dose: Uova di prova/ }).click();
-  const sheet = page.getByRole("group", { name: /^Mangiato: Uova di prova/ });
+  const sheet = page.getByRole("dialog");
   await expect(sheet).toContainText("Previsto");
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
@@ -99,14 +99,14 @@ test("the kcal limit has one home: Progress without a limit points to where it i
   const errors = watchErrors(page);
   await importBackup(page, kitchenBackup());
   await page.goto("/meals?view=day&sheet=targets");
-  await page.getByRole("textbox", { name: "Energia (kcal) · Massimo" }).fill("2300");
+  await page.getByRole("region", { name: "Energia (kcal)" }).getByRole("textbox", { name: "Massimo" }).fill("2300");
   await page.getByRole("button", { name: "Salva i limiti" }).click();
   await expect(page.getByText("Limiti salvati.")).toBeVisible();
   // Log a day so Progress has something to compare: 640 free kcal today.
   await page.goto("/meals?view=day&sheet=other");
   await page.getByRole("radio", { name: "Kcal libere" }).check({ force: true });
   await page.getByRole("textbox", { name: "Kcal" }).fill("640");
-  await page.getByRole("button", { name: "Registra" }).click();
+  await page.getByRole("button", { name: /^Registra in / }).click();
   await expect(page.getByText("Registrato fuori piano")).toBeVisible();
   await page.goto("/progress");
   const nutrition = page.locator("section", { has: page.getByRole("heading", { name: "Alimentazione consumata" }) });

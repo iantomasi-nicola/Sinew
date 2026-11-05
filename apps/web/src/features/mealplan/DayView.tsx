@@ -78,7 +78,7 @@ export function DayView({ controls }: { readonly controls: Controls }) {
               meta={slot.totals.kcal === null || slot.lines.length < 2 ? undefined : `${format.figure(slot.totals.kcal)} ${format.unit("kcal")}${slot.cost === null ? "" : ` · ${format.cost(slot.cost)}`}`}
               action={
                 <>
-                  <MealClip controls={controls} place={{ day: place.date, slot: slot.slot }} reveal={false} />
+                  <MealClip controls={controls} place={{ day: place.date, slot: slot.slot }} reveal />
                   {slot.lines.length > 0 && <QuietLink reveal icon="plus" label={addLabel} to={addHref} />}
                 </>
               }

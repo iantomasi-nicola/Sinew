@@ -1,19 +1,18 @@
-import type { Quantity, StockMovement } from "@sinew/domain";
-import { ActionBar, Button, Card, Disclosure, ErrorState, Facts, List, ListItem, Metric, PageHeader, QuantityField, SegmentedControl, Skeleton, Split } from "@sinew/ui";
+import type { StockMovement } from "@sinew/domain";
+import { Button, buttonClassName, Card, Disclosure, ErrorState, Facts, List, ListItem, Metric, PageHeader, Skeleton, Snackbar, Split } from "@sinew/ui";
 import { useState } from "react";
-import { useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
-import { useLocale } from "../../i18n/LocaleProvider";
-import { movementForEntry, recordMovement, undoMovement, type EntryError, type EntryMode } from "./actions";
+import { undoMovement, type EntryMode } from "./actions";
+import { EntrySheet } from "./EntrySheet";
 import { fill, useFormat, type Format } from "./format";
 import { DEFAULT_DAYS, endsOn, type FoodState, type Kitchen } from "./kitchen";
 import { PANTRY_MESSAGES } from "./messages";
 import styles from "./Pantry.module.css";
 import { Problems } from "./Problems";
-import { unitsFor } from "./units";
 import { useKitchen } from "./useKitchen";
 
 /** `/pantry/:foodId` — one food: how much is at home, a way to correct it, and every movement with its undo. */
@@ -55,43 +54,14 @@ function FoodScreen({ runtime, foodId }: { readonly runtime: AppRuntime; readonl
 
 function FoodDetail({ runtime, kitchen, movements, state, format }: { readonly runtime: AppRuntime; readonly kitchen: Kitchen; readonly movements: readonly StockMovement[]; readonly state: FoodState; readonly format: Format }) {
   const t = useCatalog(PANTRY_MESSAGES);
-  const { locale } = useLocale();
   const { food } = state;
-  const [mode, setMode] = useState<EntryMode>("count");
-  const [typed, setTyped] = useState<Quantity | null>(null);
-  const [fieldKey, setFieldKey] = useState(0);
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
   const [message, setMessage] = useState<{ readonly kind: "status" | "error"; readonly text: string } | null>(null);
-  const [saving, setSaving] = useState(false);
   const history = historyOf(movements, food.id);
   const byId = new Map(movements.map((m) => [m.id, m]));
   const ctx = runtime.data.ctx;
-
-  const save = async (): Promise<void> => {
-    if (typed === null) {
-      setMessage({ kind: "error", text: t("entry.needQuantity") });
-      return;
-    }
-    const movement = movementForEntry(mode, food, state.available, typed, ctx.newId(), kitchen.today);
-    if (!movement.ok) {
-      const error: EntryError = movement.error;
-      setMessage({ kind: "error", text: t(`entry.${error}`) });
-      return;
-    }
-    if (movement.value === null) {
-      setMessage({ kind: "status", text: t("entry.nochange") });
-      return;
-    }
-    setSaving(true);
-    const written = await recordMovement(ctx, movement.value);
-    setSaving(false);
-    if (!written.ok) {
-      setMessage({ kind: "error", text: fill(t("entry.failed"), { reason: written.error }) });
-      return;
-    }
-    setMessage({ kind: "status", text: t(`entry.saved.${mode}`) });
-    setTyped(null);
-    setFieldKey((k) => k + 1);
-  };
+  const sheet = MODES.find((m) => m === params.get("sheet"));
 
   const undo = async (target: StockMovement): Promise<void> => {
     const done = await undoMovement(ctx, movements, target, kitchen.today);
@@ -128,30 +98,13 @@ function FoodDetail({ runtime, kitchen, movements, state, format }: { readonly r
             </Card>
             <Card>
               <h2 className={styles["eyebrow"]}>{t("entry.title")}</h2>
-              <SegmentedControl label={t("entry.mode")} value={mode} options={MODES.map((m) => ({ value: m, label: t(`entry.${m}`) }))} onChange={setMode} />
-              <QuantityField
-                key={fieldKey}
-                label={t("entry.amount")}
-                unitLabel={t("entry.unit")}
-                units={unitsFor(food)}
-                unitName={(u) => format.unit(u)}
-                messages={{ negative: t("entry.negative"), notANumber: t("entry.notANumber"), incompatible: t("entry.incompatible") }}
-                decimalSeparator={locale === "it" ? "," : "."}
-                hint={t(`entry.${mode}Hint`)}
-                onChange={(value) => setTyped(value)}
-              />
-              <ActionBar
-                primary={
-                  <Button busy={saving} onClick={() => void save()}>
-                    {t("entry.save")}
-                  </Button>
-                }
-              />
-              {message !== null && (
-                <p className={styles[message.kind]} role={message.kind === "error" ? "alert" : "status"}>
-                  {message.text}
-                </p>
-              )}
+              <div className={styles["actions"]}>
+                {MODES.map((m) => (
+                  <Link key={m} className={buttonClassName("tonal")} to={`?sheet=${m}`}>
+                    {t(`entry.${m}`)}
+                  </Link>
+                ))}
+              </div>
             </Card>
           </>
         }
@@ -183,6 +136,8 @@ function FoodDetail({ runtime, kitchen, movements, state, format }: { readonly r
         </Disclosure>
         <Problems problems={kitchen.problems} foods={kitchen.foods} />
       </Split>
+      {sheet !== undefined && <EntrySheet ctx={ctx} food={food} state={state} mode={sheet} today={kitchen.today} onClose={() => void navigate(`/pantry/${food.id}`)} onSaved={(text) => setMessage({ kind: "status", text })} />}
+      {message !== null && <Snackbar {...(message.kind === "error" ? { error: true } : {})}>{message.text}</Snackbar>}
     </>
   );
 }

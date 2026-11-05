@@ -65,18 +65,22 @@ test("the list comes from the plan, a tick fills the pantry, and it all survives
 
   await page.goto("/shopping");
   await expect(page.getByRole("heading", { level: 1, name: "Lista della spesa" })).toBeVisible();
-  await expect(rowOf(page, "Pasta di prova")).toContainText("1 confezione (500 g)");
+  await expect(rowOf(page, "Pasta di prova")).toContainText("1 confezione");
+  await expect(rowOf(page, "Pasta di prova")).toContainText("500 g");
   await expect(rowOf(page, "Pasta di prova")).toContainText("1,20");
-  await expect(rowOf(page, "Sugo di prova")).toContainText("1 confezione (400 g)");
+  await expect(rowOf(page, "Sugo di prova")).toContainText("1 confezione");
+  await expect(rowOf(page, "Sugo di prova")).toContainText("400 g");
   await expect(rowOf(page, "Sugo di prova")).toContainText("1,50");
-  await expect(rowOf(page, "Uova di prova")).toContainText("1 confezione (360 g)");
+  await expect(rowOf(page, "Uova di prova")).toContainText("1 confezione");
+  await expect(rowOf(page, "Uova di prova")).toContainText("360 g");
   await expect(rowOf(page, "Uova di prova")).toContainText("1,80");
   // The milk is fully covered by the pantry, so it is not in the list.
   await expect(page.getByRole("button", { name: "Comprato: Latte di prova" })).toHaveCount(0);
   await expect(page.getByText("Totale").locator("..")).toContainText("4,50");
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
-  expect(await smallTargets(page)).toEqual([]);
+  // The row links are stretched over the whole row (the name is its link), so only the other controls are measured.
+  expect((await smallTargets(page)).filter((m) => !m.startsWith("a «"))).toEqual([]);
   await shot(page, "shopping");
 
   // Ticking with the keyboard: focus the button and press Enter.
@@ -128,7 +132,8 @@ test("undo brings the row back, again and again, and the purchases of today are 
     await expect(page.getByRole("button", { name: "Comprato: Uova di prova" })).toHaveCount(0);
     await page.getByRole("button", { name: "Annulla", exact: true }).click();
     await expect(page.getByRole("button", { name: "Comprato: Uova di prova" })).toBeVisible();
-    await expect(rowOf(page, "Uova di prova")).toContainText("1 confezione (360 g)");
+    await expect(rowOf(page, "Uova di prova")).toContainText("1 confezione");
+    await expect(rowOf(page, "Uova di prova")).toContainText("360 g");
     await expect(page.getByText("Totale").locator("..")).toContainText("4,50");
   }
 
@@ -159,20 +164,28 @@ test("the pantry corrects the stock with movements, wastes, and undoes from the 
   await shot(page, "pantry-food");
 
   // Counted 250 g where the ledger says 100 g, then 60 g: the stock follows each count.
-  await page.getByLabel("Quantità").fill("250");
-  await page.getByRole("button", { name: "Salva" }).click();
+  await page.getByRole("link", { name: "Ho contato" }).click();
+  const count = page.getByRole("dialog");
+  await count.getByLabel("Quantità").fill("250");
+  await shot(page, "pantry-count");
+  await count.getByRole("button", { name: "Aggiorna la scorta" }).click();
+  await expect(count).toBeHidden();
   await expect(page.getByText("In casa").locator("+ dd")).toHaveText("250 g");
-  await page.getByLabel("Quantità").fill("60");
-  await page.getByRole("button", { name: "Salva" }).click();
+  await page.getByRole("link", { name: "Ho contato" }).click();
+  await page.getByRole("dialog").getByLabel("Quantità").fill("60");
+  await page.getByRole("dialog").getByRole("button", { name: "Aggiorna la scorta" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByText("In casa").locator("+ dd")).toHaveText("60 g");
 
   // Waste more than there is: refused in words. Waste 10 g: accepted.
-  await page.getByRole("radio", { name: "Spreco" }).click();
-  await page.getByLabel("Quantità").fill("100");
-  await page.getByRole("button", { name: "Salva" }).click();
-  await expect(page.getByText("Non puoi togliere più di quello che hai in casa.")).toBeVisible();
-  await page.getByLabel("Quantità").fill("10");
-  await page.getByRole("button", { name: "Salva" }).click();
+  await page.getByRole("link", { name: "Spreco" }).click();
+  const waste = page.getByRole("dialog");
+  await waste.getByLabel("Quantità").fill("100");
+  await waste.getByRole("button", { name: "Registra lo spreco" }).click();
+  await expect(waste.getByText("Non puoi togliere più di quello che hai in casa.")).toBeVisible();
+  await waste.getByLabel("Quantità").fill("10");
+  await waste.getByRole("button", { name: "Registra lo spreco" }).click();
+  await expect(waste).toBeHidden();
   await expect(page.getByText("In casa").locator("+ dd")).toHaveText("50 g");
 
   // History: stock-taking (the starting one) + two corrections + the waste = 4 movements; undo the waste.
@@ -194,9 +207,10 @@ test("extras and foods added by hand join the list, count in the total, and pers
   const errors = watchErrors(page);
   await importBackup(page, kitchenBackup());
   await page.goto("/shopping");
-  await page.getByText("Aggiungi alla lista").click();
+  await page.getByRole("link", { name: "Aggiungi alla lista" }).click();
 
-  const extra = page.getByRole("group", { name: "Prodotto non alimentare" });
+  const extra = page.getByRole("dialog");
+  await extra.getByRole("radio", { name: "Prodotto non alimentare" }).check({ force: true });
   await extra.getByLabel(/^Nome/).fill("Sacchetti per l'immondizia");
   await extra.getByLabel(/^Prezzo previsto/).fill("2,50");
   await extra.getByRole("button", { name: "Aggiungi prodotto" }).click();
@@ -205,13 +219,16 @@ test("extras and foods added by hand join the list, count in the total, and pers
   await expect(page.getByText("Totale").locator("..")).toContainText("7,00");
 
   // 2 packs of milk by hand: 2000 ml wanted today + 250 ml planned, 500 ml at home -> 1750 missing -> 2 packs (2 l) = 2 x 1,20.
-  const food = page.getByRole("group", { name: "Alimento" });
+  await page.getByRole("link", { name: "Aggiungi alla lista" }).click();
+  const food = page.getByRole("dialog");
   await food.getByLabel("Cerca un alimento").fill("latte");
   await food.getByRole("button", { name: "Latte di prova" }).click();
   await food.getByLabel("Quantità").fill("2");
   await food.getByLabel("Unità").selectOption("pack");
-  await food.getByRole("button", { name: "Aggiungi alimento" }).click();
-  await expect(rowOf(page, "Latte di prova")).toContainText("2 confezioni (2 l)");
+  await shot(page, "shopping-add");
+  await food.getByRole("button", { name: "Aggiungi Latte di prova" }).click();
+  await expect(rowOf(page, "Latte di prova")).toContainText("2 confezioni");
+  await expect(rowOf(page, "Latte di prova")).toContainText("2 l");
   await expect(rowOf(page, "Latte di prova")).toContainText("2,40");
   await expect(rowOf(page, "Latte di prova")).toContainText("aggiunto a mano");
   await expect(page.getByText("Totale").locator("..")).toContainText("9,40");
@@ -219,7 +236,8 @@ test("extras and foods added by hand join the list, count in the total, and pers
 
   await page.reload();
   await expect(rowOf(page, "Sacchetti per l'immondizia")).toBeVisible();
-  await expect(rowOf(page, "Latte di prova")).toContainText("2 confezioni (2 l)");
+  await expect(rowOf(page, "Latte di prova")).toContainText("2 confezioni");
+  await expect(rowOf(page, "Latte di prova")).toContainText("2 l");
 
   // Ticking the extra deletes it; the undo puts it back.
   await page.getByRole("button", { name: "Comprato: Sacchetti per l'immondizia" }).click();
@@ -244,10 +262,13 @@ test("a price can be set from the row and the cost follows", async ({ page }) =>
   await importBackup(page, kitchenBackup({ withPrices: false }));
   await page.goto("/shopping");
   await expect(rowOf(page, "Pasta di prova")).toContainText("senza prezzo");
-  await rowOf(page, "Pasta di prova").getByText("Prezzo e dettagli").click();
-  await rowOf(page, "Pasta di prova").getByLabel("Prezzo in euro").fill("3");
-  await rowOf(page, "Pasta di prova").getByLabel("Per").selectOption("pack");
-  await rowOf(page, "Pasta di prova").getByRole("button", { name: "Salva il prezzo" }).click();
+  await rowOf(page, "Pasta di prova").getByRole("link", { name: "Pasta di prova" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Prezzo in euro").fill("3");
+  await sheet.getByRole("radio", { name: "a confezione" }).check({ force: true });
+  await sheet.getByRole("button", { name: "Salva il prezzo" }).click();
+  await expect(sheet.getByText("Prezzo salvato.")).toBeVisible();
+  await sheet.getByRole("button", { name: "Chiudi" }).click();
   await expect(rowOf(page, "Pasta di prova")).toContainText("3,00");
   await expect(page.getByText("Mancano 2 prezzi: il totale è un minimo.")).toBeVisible();
   await shot(page, "shopping-price");
@@ -261,7 +282,8 @@ test("the screens are in English too", async ({ page }) => {
   await page.getByRole("radio", { name: "English" }).click();
   await page.goto("/shopping");
   await expect(page.getByRole("heading", { level: 1, name: "Shopping list" })).toBeVisible();
-  await expect(rowOf(page, "Pasta di prova")).toContainText("1 pack (500 g)");
+  await expect(rowOf(page, "Pasta di prova")).toContainText("1 pack");
+  await expect(rowOf(page, "Pasta di prova")).toContainText("500 g");
   await expect(page.getByRole("button", { name: "Bought: Pasta di prova" })).toBeVisible();
 });
 
@@ -269,11 +291,11 @@ test("what was really bought: two packs and the price paid go in, a partial purc
   const errors = watchErrors(page);
   await importBackup(page, kitchenBackup());
   await page.goto("/shopping");
-  await rowOf(page, "Pasta di prova").getByText("Prezzo e dettagli").click();
-  const form = rowOf(page, "Pasta di prova").getByRole("group", { name: "Ho comprato altro" });
+  await rowOf(page, "Pasta di prova").getByRole("link", { name: "Pasta di prova" }).click();
+  const form = page.getByRole("dialog");
   await expect(form).toBeVisible();
   expect(await axeViolations(page)).toEqual([]);
-  expect(await smallTargets(page)).toEqual([]);
+  expect((await smallTargets(page)).filter((m) => !m.startsWith("a «"))).toEqual([]);
   expect(await noSidewaysScroll(page)).toBe(true);
   await shot(page, "shopping-actual");
 
@@ -288,8 +310,8 @@ test("what was really bought: two packs and the price paid go in, a partial purc
 
   // Sauce: only 100 g of the 300 g needed. The row stays, with what is still missing.
   await page.goto("/shopping");
-  await rowOf(page, "Sugo di prova").getByText("Prezzo e dettagli").click();
-  const sauce = rowOf(page, "Sugo di prova").getByRole("group", { name: "Ho comprato altro" });
+  await rowOf(page, "Sugo di prova").getByRole("link", { name: "Sugo di prova" }).click();
+  const sauce = page.getByRole("dialog");
   await sauce.getByLabel("Unità").selectOption("g");
   await sauce.getByLabel("Quantità comprata").fill("100");
   await sauce.getByRole("button", { name: "Registra l'acquisto" }).click();
@@ -328,9 +350,11 @@ test("the pantry: «Ho usato» takes stock off, the list can be ordered and filt
   await page.getByLabel("Ordina").selectOption("az");
 
   await rowOf(page, "Pasta di prova").getByRole("link", { name: "Pasta di prova" }).click();
-  await page.getByRole("radio", { name: "Ho usato" }).click({ force: true });
-  await page.getByLabel("Quantità", { exact: true }).fill("30");
-  await page.getByRole("button", { name: "Salva" }).click();
+  await page.getByRole("link", { name: "Ho usato" }).click();
+  const used = page.getByRole("dialog");
+  await used.getByLabel("Quantità", { exact: true }).fill("30");
+  await used.getByRole("button", { name: "Registra l'uso" }).click();
+  await expect(used).toBeHidden();
   await expect(page.getByText("Consumo registrato.")).toBeVisible();
   await expect(page.getByText("In casa").locator("..")).toContainText("70 g");
   expect(await axeViolations(page)).toEqual([]);

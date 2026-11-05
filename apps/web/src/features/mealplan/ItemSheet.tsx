@@ -1,17 +1,21 @@
-import { moveItem, type Quantity } from "@sinew/domain";
-import { ActionBar, Button, Chip, Disclosure, Field, QuantityField } from "@sinew/ui";
+import { moveItem, type IsoDate, type Quantity } from "@sinew/domain";
+import { ActionBar, Badge, Button, Callout, ConfirmAction, Facts, Field, QuantityField, Section, Sheet, Switch } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
 import { unitsFor } from "../pantry/units";
 import type { Controls } from "./controls";
-import { removeItem, setLocked, setRef, slotsOf } from "./mealplan";
-import { PackChips } from "./PackChips";
+import { DayPick } from "./DayPick";
+import { buildDay, removeItem, setLocked, setRef, slotsOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
-import { CloseLink } from "./CloseLink";
+import { PackChips } from "./PackChips";
+import { SlotPick } from "./SlotPick";
 
-/** Change the quantity (or the servings) of one entry, move it to another meal, or take it off the plan. Each is one undoable step. */
+/**
+ * One entry of the plan: what it is (energy and macros), how much of it, where it goes, and its removal, apart and confirmed. Each
+ * action is one undoable step. The filled button saves the quantity; the tonal one appears when a new place was chosen and says where.
+ */
 export function ItemSheet({ controls }: { readonly controls: Controls }) {
   const { format, data, place } = controls;
   const { t, fmt } = format;
@@ -23,15 +27,36 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
   const [chosen, setChosen] = useState<Quantity | null>(null);
   const [servings, setServings] = useState(item?.ref.kind === "recipe" ? String(item.ref.servings) : "1");
   const [slot, setSlot] = useState(item?.slot ?? "lunch");
-  const [day, setDay] = useState(item?.day ?? place.date);
+  const [day, setDay] = useState<IsoDate>(item?.day ?? place.date);
   const [error, setError] = useState<string | null>(null);
+  const close = (): void => void navigate(controls.closeHref);
 
-  if (item === undefined) return <p className={styles["muted"]}>{t("item.missing")}</p>;
+  if (item === undefined) {
+    return (
+      <Sheet title={t("item.sheet")} closeLabel={t("mp.close")} onClose={close}>
+        <p className={styles["muted"]}>{t("item.missing")}</p>
+      </Sheet>
+    );
+  }
   const ref = item.ref;
   const food = ref.kind === "food" ? data.foods.get(ref.foodId) : undefined;
   const name = ref.kind === "food" ? (food?.name ?? t("mp.unknownFood")) : (data.recipes.get(ref.recipeId)?.name ?? t("mp.unknownFood"));
   const slots = slotsOf(data.plan);
   const locked = item.locked === true;
+  const line = buildDay(item.day, data, controls.targets).slots.flatMap((s) => s.lines).find((l) => l.item.id === item.id);
+  const moved = day !== item.day || slot !== item.slot;
+
+  const grams = (value: number | null): string => (value === null ? "–" : `${fmt.number(Math.round(value))} g`);
+  const facts =
+    line === undefined
+      ? []
+      : [
+          { label: t("n.kcal"), value: line.kcal === null ? "–" : `${fmt.number(Math.round(line.kcal))} kcal` },
+          { label: t("n.protein"), value: grams(line.protein) },
+          { label: t("n.carbs"), value: grams(line.carbs) },
+          { label: t("n.fat"), value: grams(line.fat) },
+        ];
+  const where = format.meal({ day: item.day, slot: item.slot }, true);
 
   const save = async (): Promise<void> => {
     const next = ref.kind === "food" ? (quantity === null ? null : ({ kind: "food", foodId: ref.foodId, quantity } as const)) : ({ kind: "recipe", recipeId: ref.recipeId, servings: Number(servings.replace(",", ".")) } as const);
@@ -40,13 +65,13 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
       return;
     }
     const done = await controls.perform({ kind: "quantity", name }, (items) => setRef(items, item.id, next), fill(t("item.done"), { name }));
-    if (done) void navigate(controls.closeHref);
+    if (done) close();
     else setError(t("add.need"));
   };
 
   const move = async (): Promise<void> => {
     const done = await controls.perform({ kind: "move-item", name, day, slot }, (items) => moveItem(items, item.id, day, slot), fill(t("item.done"), { name }));
-    if (done) void navigate(controls.closeHref);
+    if (done) close();
   };
 
   const toggleLock = async (next: boolean): Promise<void> => {
@@ -55,70 +80,85 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
 
   const remove = async (): Promise<void> => {
     const done = await controls.perform({ kind: "remove", name }, (items) => removeItem(items, item.id), fill(t("item.removed"), { name }));
-    if (done) void navigate(controls.closeHref);
+    if (done) close();
   };
 
   return (
-    <div className={styles["form"]} role="group" aria-label={fill(t("item.title"), { name })}>
-      <h2 className={styles["formTitle"]}>{fill(t("item.title"), { name })}</h2>
-      {ref.kind === "food" && food !== undefined && (
-        <QuantityField
-          key={`${item.id}:${turn}`}
-          label={t("add.amount")}
-          unitLabel={t("add.unit")}
-          units={unitsFor(food)}
-          unitName={(u) => fmt.unit(u)}
-          messages={{ negative: t("q.negative"), notANumber: t("q.notANumber"), incompatible: t("q.incompatible") }}
-          decimalSeparator={locale === "it" ? "," : "."}
-          defaultValue={chosen ?? ref.quantity}
-          onChange={(value) => setQuantity(value)}
+    <Sheet
+      title={name}
+      subtitle={line?.cost === null || line === undefined ? where : `${where} · ${format.cost(line.cost)}`}
+      meta={locked ? <Badge description={t("item.locked")}>{t("mp.locked")}</Badge> : undefined}
+      closeLabel={t("mp.close")}
+      onClose={close}
+      actions={
+        <ActionBar
+          label={fill(t("item.title"), { name })}
+          secondary={
+            moved ? (
+              <Button variant="tonal" disabled={locked} onClick={() => void move()}>
+                {fill(t("item.moveTo"), { meal: format.meal({ day, slot }, day !== item.day) })}
+              </Button>
+            ) : undefined
+          }
+          primary={<Button onClick={() => void save()}>{t("item.save")}</Button>}
         />
-      )}
-      {ref.kind === "food" && food !== undefined && (
-        <PackChips
-          food={food}
-          format={format}
-          current={quantity ?? ref.quantity}
-          onPick={(q) => {
-            setChosen(q);
-            setQuantity(q);
-            setTurn((n) => n + 1);
-          }}
-        />
-      )}
-      {ref.kind === "recipe" && <Field label={t("add.servings")} inputMode="decimal" autoComplete="off" value={servings} onChange={(event) => setServings(event.target.value)} />}
-      <div className={styles["choices"]}>
-        <Chip selected={locked} onToggle={(next) => void toggleLock(next)}>
-          {t("item.lock")}
-        </Chip>
-      </div>
-      {locked && <p className={styles["muted"]}>{t("item.locked")}</p>}
-      <Disclosure title={t("item.move")}>
-        <div className={styles["form"]}>
-          <Field label={t("add.day")} type="date" value={day} onChange={(event) => setDay(event.target.value as typeof day)} />
-          <label className={styles["selectRow"]}>
-            {t("add.meal")}
-            <select className={styles["select"]} value={slot} onChange={(event) => setSlot(event.target.value)}>
-              {(slots.includes(slot) ? slots : [...slots, slot]).map((s) => (
-                <option key={s} value={s}>
-                  {format.slot(s)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <ActionBar secondary={<Button variant="tonal" disabled={locked} onClick={() => void move()}>{t("item.moveButton")}</Button>} />
+      }
+    >
+      {facts.length > 0 && <Facts layout="grid" items={facts} />}
+      <Section flush title={t("item.quantity")}>
+        <div className={styles["stack"]}>
+          {ref.kind === "food" && food !== undefined && (
+            <>
+              <QuantityField
+                key={`${item.id}:${turn}`}
+                label={t("add.amount")}
+                unitLabel={t("add.unit")}
+                units={unitsFor(food)}
+                unitName={(u) => fmt.unit(u)}
+                messages={{ negative: t("q.negative"), notANumber: t("q.notANumber"), incompatible: t("q.incompatible") }}
+                decimalSeparator={locale === "it" ? "," : "."}
+                defaultValue={chosen ?? ref.quantity}
+                onChange={(value) => setQuantity(value)}
+              />
+              <PackChips
+                food={food}
+                format={format}
+                current={quantity ?? ref.quantity}
+                onPick={(q) => {
+                  setChosen(q);
+                  setQuantity(q);
+                  setTurn((n) => n + 1);
+                }}
+              />
+            </>
+          )}
+          {ref.kind === "recipe" && <Field label={t("add.servings")} inputMode="decimal" autoComplete="off" value={servings} onChange={(event) => setServings(event.target.value)} />}
+          {error !== null && (
+            <p className={styles["error"]} role="alert">
+              {error}
+            </p>
+          )}
         </div>
-      </Disclosure>
-      <ActionBar
-        tertiary={<CloseLink controls={controls} />}
-        primary={<Button onClick={() => void save()}>{t("item.save")}</Button>}
-        destructive={<Button variant="danger" disabled={locked} onClick={() => void remove()}>{t("item.remove")}</Button>}
-      />
-      {error !== null && (
-        <p className={styles["error"]} role="alert">
-          {error}
-        </p>
-      )}
-    </div>
+      </Section>
+      <Section flush title={t("item.move")}>
+        <div className={styles["stack"]}>
+          <DayPick format={format} label={t("add.day")} anchor={item.day} value={day} onChange={setDay} />
+          <SlotPick format={format} label={t("add.meal")} slots={slots} value={slot} onChange={setSlot} />
+        </div>
+      </Section>
+      <Section flush title={t("item.protect")}>
+        <div className={styles["stack"]}>
+          <Switch checked={locked} onChange={(next) => void toggleLock(next)}>
+            {t("item.lock")}
+          </Switch>
+          {locked && <Callout>{t("item.locked")}</Callout>}
+        </div>
+      </Section>
+      <Section flush title={t("item.removal")}>
+        <div>
+          <ConfirmAction label={t("item.remove")} prompt={fill(t("item.removeAsk"), { name })} confirmLabel={t("item.remove")} cancelLabel={t("item.keep")} disabled={locked} onConfirm={() => void remove()} />
+        </div>
+      </Section>
+    </Sheet>
   );
 }

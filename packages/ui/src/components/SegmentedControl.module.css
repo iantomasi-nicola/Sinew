@@ -11,6 +11,22 @@
     border-radius: var(--radius-l);
     background: var(--color-surface-container);
   }
+  /* Equal columns across the whole width; a narrow row wraps to a second line of equal columns, never to ragged chips. */
+  .fill {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr));
+    gap: var(--space-1);
+    justify-self: stretch;
+    inline-size: auto;
+  }
+  /* Long words wrap inside their column instead of running into the next one. */
+  .fill .segment {
+    min-inline-size: 0;
+    padding: var(--space-1) var(--space-2);
+    white-space: normal;
+    text-align: center;
+    line-height: var(--leading-snug);
+  }
   .segment {
     position: relative;
     display: inline-flex;

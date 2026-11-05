@@ -1,17 +1,18 @@
-import { isIsoDate, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, Field } from "@sinew/ui";
+import { type IsoDate } from "@sinew/domain";
+import { ActionBar, Button, Section, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { fill } from "../pantry/format";
-import type { Controls } from "./controls";
 import { addRefs } from "./clipboard";
+import type { Controls } from "./controls";
+import { DayPick } from "./DayPick";
 import { refsOfPick } from "./library";
 import { addItem, slotsOf } from "./mealplan";
-import { RefPicker, type PickerState } from "./RefPicker";
 import styles from "./MealPlan.module.css";
-import { CloseLink } from "./CloseLink";
+import { RefPicker, type PickerState } from "./RefPicker";
+import { SlotPick } from "./SlotPick";
 
-/** Choose a food or a recipe and how much (the shared picker), and add it to a meal of the day. */
+/** Choose a food or a recipe and how much (the shared picker), then the day and the meal; one filled button says where it goes. */
 export function AddSheet({ controls }: { readonly controls: Controls }) {
   const { format, data, place } = controls;
   const { t } = format;
@@ -22,6 +23,8 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const slots = slotsOf(data.plan);
+  const close = (): void => void navigate(controls.closeHref);
+  const ready = pick.picked !== null && (pick.ref !== null || (pick.picked.kind === "recipe" && pick.asIngredients));
 
   const add = async (): Promise<void> => {
     const { picked, ref, asIngredients } = pick;
@@ -36,7 +39,7 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
       setSaving(true);
       const done = await controls.perform({ kind: "add", name: label }, (items) => addRefs(items, refs.value, { day, slot }, ids), fill(t("add.done"), { name: label }));
       setSaving(false);
-      if (done) void navigate(controls.closeHref);
+      if (done) close();
       else setError(t("add.need"));
       return;
     }
@@ -48,34 +51,44 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
     setSaving(true);
     const done = await controls.perform({ kind: "add", name: label }, (items) => addItem(items, { id: controls.newId(), day, slot, ref }), fill(t("add.done"), { name: label }));
     setSaving(false);
-    if (done) void navigate(controls.closeHref);
+    if (done) close();
     else setError(t("add.need"));
   };
 
   return (
-    <div className={styles["form"]} role="group" aria-label={t("add.title")}>
-      <h2 className={styles["formTitle"]}>
-        {t("add.title")} · {format.dayLabel(day)}
-      </h2>
-      <RefPicker controls={controls} onChange={setPick} ingredientsChoice />
-      <Field label={t("add.day")} type="date" value={day} onChange={(event) => { if (isIsoDate(event.target.value)) setDay(event.target.value); }} />
-      <label className={styles["selectRow"]}>
-        {t("add.meal")}
-        <select className={styles["select"]} value={slot} onChange={(event) => setSlot(event.target.value)}>
-          {(slots.includes(slot) ? slots : [...slots, slot]).map((s) => (
-            <option key={s} value={s}>
-              {format.slot(s)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <ActionBar tertiary={<CloseLink controls={controls} />} primary={<Button busy={saving} onClick={() => void add()}>{t("add.button")}</Button>} />
-      {error !== null && (
-        <p className={styles["error"]} role="alert">
-          {error}
-        </p>
-      )}
-    </div>
+    <Sheet
+      title={t("add.title")}
+      subtitle={format.meal({ day, slot }, true)}
+      closeLabel={t("mp.close")}
+      onClose={close}
+      actions={
+        <ActionBar
+          label={t("add.title")}
+          primary={
+            <Button busy={saving} disabled={!ready} onClick={() => void add()}>
+              {fill(t("add.buttonTo"), { slot: format.slot(slot) })}
+            </Button>
+          }
+        />
+      }
+    >
+      <Section flush title={t("add.what")}>
+        <div className={styles["stack"]}>
+          <RefPicker controls={controls} onChange={setPick} ingredientsChoice />
+          {!ready && <p className={styles["muted"]}>{t("add.pickFirst")}</p>}
+        </div>
+      </Section>
+      <Section flush title={t("add.when")}>
+        <div className={styles["stack"]}>
+          <DayPick format={format} label={t("add.day")} anchor={place.date} value={day} onChange={setDay} />
+          <SlotPick format={format} label={t("add.meal")} slots={slots} value={slot} onChange={setSlot} />
+          {error !== null && (
+            <p className={styles["error"]} role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      </Section>
+    </Sheet>
   );
 }
-

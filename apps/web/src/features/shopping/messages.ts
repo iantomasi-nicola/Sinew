@@ -3,7 +3,7 @@ import type { Catalog } from "../../i18n/catalog";
 /** Texts of the shopping list. */
 const it = {
   "shop.title": "Lista della spesa",
-  "shop.lead": "Nasce dal piano pasti e dalle ricette, tolto ciò che hai già in dispensa. Cambia da sola quando cambiano il piano, le ricette o le scorte.",
+  "shop.lead": "Dal piano pasti e dalle ricette, meno ciò che hai in dispensa.",
   "shop.horizon": "Quanti giorni del piano",
   "shop.days": "{days} giorni",
   "shop.total": "Totale",
@@ -55,14 +55,13 @@ const it = {
   "shop.negative": "Scrivi un numero positivo.",
   "shop.notANumber": "Scrivi un numero, per esempio 250 o 1,5.",
   "shop.incompatible": "Questa unità non si può convertire: manca la dimensione del pezzo o della confezione.",
-  "shop.priceSection": "Prezzo e dettagli",
   "shop.priceLabel": "Prezzo in euro",
   "shop.priceUnit": "Per",
   "shop.priceHint": "Il prezzo che hai visto o pagato. Resta tuo: non cambia da solo.",
   "shop.priceSave": "Salva il prezzo",
   "shop.priceSaved": "Prezzo salvato.",
   "shop.priceInvalid": "Scrivi un prezzo come 2,40.",
-  "shop.priceCurrent": "Ora: {price} {per} ({source})",
+  "shop.priceCurrent": "Ora: {price} {per}",
   "shop.priceSource.user": "inserito da te",
   "shop.priceSource.observed": "osservato",
   "shop.priceSource.ai-estimate": "stima, non confermata",
@@ -86,11 +85,19 @@ const it = {
   "shop.share": "Condividi la lista",
   "shop.copied": "Lista copiata: incollala dove vuoi.",
   "shop.shareFailed": "Non sono riuscito a condividere la lista.",
+  "shop.close": "Chiudi",
+  "shop.priceTitle": "Prezzo",
+  "shop.removal": "Aggiunto a mano",
+  "shop.removeAsk": "Togliere {name} dalla lista?",
+  "shop.removeConfirm": "Togli",
+  "shop.keep": "Tienilo",
+  "shop.addKind": "Che cosa aggiungi",
+  "shop.addNamed": "Aggiungi {name}",
 } as const;
 
 const en: Record<keyof typeof it, string> = {
   "shop.title": "Shopping list",
-  "shop.lead": "Built from the meal plan and the recipes, minus what is already in the pantry. It updates by itself when the plan, the recipes or the stock change.",
+  "shop.lead": "From the meal plan and the recipes, minus what is in the pantry.",
   "shop.horizon": "Days of the plan",
   "shop.days": "{days} days",
   "shop.total": "Total",
@@ -142,14 +149,13 @@ const en: Record<keyof typeof it, string> = {
   "shop.negative": "Write a positive number.",
   "shop.notANumber": "Write a number, for example 250 or 1.5.",
   "shop.incompatible": "This unit cannot be converted: the piece or pack size is missing.",
-  "shop.priceSection": "Price and details",
   "shop.priceLabel": "Price in euro",
   "shop.priceUnit": "Per",
   "shop.priceHint": "The price you saw or paid. It stays yours: it never changes by itself.",
   "shop.priceSave": "Save the price",
   "shop.priceSaved": "Price saved.",
   "shop.priceInvalid": "Write a price like 2.40.",
-  "shop.priceCurrent": "Now: {price} {per} ({source})",
+  "shop.priceCurrent": "Now: {price} {per}",
   "shop.priceSource.user": "entered by you",
   "shop.priceSource.observed": "observed",
   "shop.priceSource.ai-estimate": "estimate, not confirmed",
@@ -173,6 +179,15 @@ const en: Record<keyof typeof it, string> = {
   "shop.share": "Share the list",
   "shop.copied": "List copied: paste it wherever you like.",
   "shop.shareFailed": "I could not share the list.",
+  "shop.close": "Close",
+  "shop.priceTitle": "Price",
+  "shop.removal": "Added by hand",
+  "shop.removeAsk": "Take {name} off the list?",
+  "shop.removeConfirm": "Take off",
+  "shop.keep": "Keep it",
+  "shop.addKind": "What you add",
+  "shop.addNamed": "Add {name}",
 };
 
-export const SHOPPING_MESSAGES: Catalog<keyof typeof it> = { it, en };
+export type ShoppingKey = keyof typeof it;
+export const SHOPPING_MESSAGES: Catalog<ShoppingKey> = { it, en };
