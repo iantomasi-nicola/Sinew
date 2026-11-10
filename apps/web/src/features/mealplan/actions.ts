@@ -1,5 +1,5 @@
-import { checkRecord, type DataContext, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord } from "@sinew/data";
-import { consumptionFromLog, createMealLogEntry, err, ok, reversalMovement, type FreeIntakeInput, type MealLogEntry, type PlanItem, type PlanRef, type IsoDate, type Recipe, type Result, type StockMovement } from "@sinew/domain";
+import { checkRecord, type DataContext, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, removeRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord, weekTemplateToData } from "@sinew/data";
+import { consumptionFromLog, createMealLogEntry, createWeekTemplate, err, ok, reversalMovement, type FreeIntakeInput, type MealLogEntry, type PlanItem, type PlanRef, type IsoDate, type Recipe, type Result, type StockMovement, type WeekTemplate } from "@sinew/domain";
 import { consumptionIdFor, reversalIdFor } from "../pantry/actions";
 import type { Changes } from "./mealplan";
 
@@ -126,4 +126,31 @@ export async function adoptKcalSuggestion(ctx: DataContext, current: NutritionTa
   const min = current.limits.kcal?.min;
   const range = min !== undefined && min <= max ? { min, max } : { max };
   return saveTargets(ctx, { limits: { ...current.limits, kcal: range }, kcalSource: "derived" });
+}
+
+/** The collection of the saved weeks. */
+export const TEMPLATES_COLLECTION = "week_templates";
+
+function writeError(error: { readonly code: string; readonly reason?: string }): string {
+  return error.code === "invalid-record" ? (error.reason ?? error.code) : error.code;
+}
+
+/** Saves a template (new or renamed): one record, checked by the bridge, so a template that breaks its rules is never stored. */
+export async function saveTemplate(ctx: DataContext, template: WeekTemplate): Promise<Result<true, string>> {
+  const written = await putRecord(ctx, { collection: TEMPLATES_COLLECTION, id: template.id }, weekTemplateToData(template));
+  return written.ok ? ok(true) : err(writeError(written.error));
+}
+
+/** Gives a template a new name; the entries are the ones it had. Resolves to the template as stored. */
+export async function renameTemplate(ctx: DataContext, template: WeekTemplate, name: string): Promise<Result<WeekTemplate, string>> {
+  const renamed = createWeekTemplate({ id: template.id, name, entries: template.entries });
+  if (!renamed.ok) return err(renamed.error);
+  const written = await saveTemplate(ctx, renamed.value);
+  return written.ok ? ok(renamed.value) : written;
+}
+
+/** Deletes a template (a tombstone, so other devices learn of it). Undo is `saveTemplate` of the same template again. */
+export async function deleteTemplate(ctx: DataContext, id: string): Promise<Result<true, string>> {
+  const removed = await removeRecord(ctx, { collection: TEMPLATES_COLLECTION, id });
+  return removed.ok ? ok(true) : err(writeError(removed.error));
 }

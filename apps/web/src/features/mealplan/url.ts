@@ -6,7 +6,7 @@ import { isIsoDate, type IsoDate } from "@sinew/domain";
 */
 
 export type ViewKind = "day" | "week";
-export type SheetKind = "add" | "item" | "day" | "targets" | "fill" | "other" | "eat";
+export type SheetKind = "add" | "item" | "day" | "targets" | "fill" | "other" | "eat" | "templates" | "template" | "keys";
 
 export interface Place {
   readonly view: ViewKind;
@@ -18,11 +18,13 @@ export interface Place {
   readonly item: string | null;
   /** A food or recipe of the library chosen for an «add» sheet (`food:<id>` / `recipe:<id>`). */
   readonly pick: string | null;
+  /** The week template a «template» sheet is about. */
+  readonly template: string | null;
   /** Whether the library is open beside the week. */
   readonly library: boolean;
 }
 
-const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets", "fill", "other", "eat"];
+const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets", "fill", "other", "eat", "templates", "template", "keys"];
 
 /** `wide` is the default view when none is chosen: the week on a desktop, one day on a phone or tablet. */
 export function parsePlace(params: URLSearchParams, today: IsoDate, wide: boolean): Place {
@@ -36,6 +38,7 @@ export function parsePlace(params: URLSearchParams, today: IsoDate, wide: boolea
     slot: params.get("slot"),
     item: params.get("item"),
     pick: params.get("pick"),
+    template: params.get("template"),
     library: params.get("library") === "1",
   };
 }
@@ -49,6 +52,7 @@ export function toSearch(place: Partial<Place> & Pick<Place, "view" | "date">, t
   if (place.slot !== undefined && place.slot !== null) params.set("slot", place.slot);
   if (place.item !== undefined && place.item !== null) params.set("item", place.item);
   if (place.pick !== undefined && place.pick !== null) params.set("pick", place.pick);
+  if (place.template !== undefined && place.template !== null) params.set("template", place.template);
   if (place.library === true) params.set("library", "1");
   const text = params.toString();
   return text === "" ? "" : `?${text}`;

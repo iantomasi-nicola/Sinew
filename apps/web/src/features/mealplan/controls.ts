@@ -1,11 +1,12 @@
 import { type NutritionLimits } from "@sinew/data";
 import type { DataContext } from "@sinew/data";
-import type { IsoDate, MealLogEntry, PlanError, PlanItem, PlanRef, Result } from "@sinew/domain";
+import type { IsoDate, MealLogEntry, PlanItem, PlanRef, Result, TemplateError, WeekTemplate } from "@sinew/domain";
 import type { OtherMeal } from "./actions";
 import type { Clip, MealPlace } from "./clipboard";
 import type { MealFormat } from "./format";
 import type { Action, Data, Line } from "./mealplan";
 import type { Place } from "./url";
+import type { Templates } from "./useTemplates";
 
 /** Everything a view or a sheet of the Meal Plan needs, handed down once so no screen reads the store or the URL on its own. */
 export interface Controls {
@@ -19,7 +20,7 @@ export interface Controls {
   /** The link to a place (the current one with the changes given), always a real URL. */
   readonly href: (change: Partial<Place>) => string;
   /** Applies an edit to the plan, records one undoable step and says so. Resolves to whether it worked. */
-  readonly perform: (action: Action, edit: (items: readonly PlanItem[]) => Result<readonly PlanItem[], PlanError>, done: string) => Promise<boolean>;
+  readonly perform: (action: Action, edit: (items: readonly PlanItem[]) => Result<readonly PlanItem[], TemplateError>, done: string) => Promise<boolean>;
   /** The meal copied last, if any (one at a time). */
   readonly clip: Clip | null;
   readonly copyMeal: (place: MealPlace) => void;
@@ -31,6 +32,10 @@ export interface Controls {
   readonly logOther: (input: { readonly day: IsoDate; readonly slot: string; readonly meal: OtherMeal }) => Promise<boolean>;
   /** Takes back a thing eaten off the plan. */
   readonly takeBack: (entry: MealLogEntry) => Promise<void>;
+  /** The saved weeks. */
+  readonly templates: Templates;
+  /** Deletes a saved week and says so with an «Annulla» that puts it back. */
+  readonly deleteTemplate: (template: WeekTemplate) => Promise<void>;
   readonly newId: () => string;
   /** Leaves the open sheet (a link target for «Chiudi»). */
   readonly closeHref: string;

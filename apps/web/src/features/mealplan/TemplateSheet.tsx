@@ -1,0 +1,166 @@
+import { addDays, err, ok, type IsoDate, type WeekTemplate } from "@sinew/domain";
+import { ActionBar, Button, buttonClassName, Callout, ConfirmAction, Facts, Field, List, ListItem, Section, SegmentedControl, Sheet } from "@sinew/ui";
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { fill } from "../pantry/format";
+import { renameTemplate } from "./actions";
+import type { Controls } from "./controls";
+import { DayPick } from "./DayPick";
+import { mondayOf } from "./mealplan";
+import styles from "./MealPlan.module.css";
+import { changesByDay, planTemplate, templateDays, type TemplateMode } from "./templates";
+
+/** One saved week: what it holds, how to apply it to a week (with a preview of what changes), its name, and its removal. */
+export function TemplateSheet({ controls }: { readonly controls: Controls }) {
+  const { format, place, templates } = controls;
+  const { t } = format;
+  const navigate = useNavigate();
+  const close = (): void => void navigate(controls.closeHref);
+  const template = templates.list.find((candidate) => candidate.id === place.template);
+  if (!templates.ready) return <Sheet title={t("tpl.title")} closeLabel={t("mp.close")} onClose={close}>{null}</Sheet>;
+  if (template === undefined) {
+    return (
+      <Sheet title={t("tpl.title")} closeLabel={t("mp.close")} onClose={close}>
+        <Callout>{t("tpl.missing")}</Callout>
+        <Link className={buttonClassName("tonal")} to={controls.href({ sheet: "templates", template: null })}>
+          {t("tpl.back")}
+        </Link>
+      </Sheet>
+    );
+  }
+  return <Apply controls={controls} template={template} close={close} />;
+}
+
+function Apply({ controls, template, close }: { readonly controls: Controls; readonly template: WeekTemplate; readonly close: () => void }) {
+  const { format, data, place, ctx } = controls;
+  const { t, fmt } = format;
+  const navigate = useNavigate();
+  const emptyWeek = (week: IsoDate): boolean => !data.plan.some((item) => item.day >= week && item.day <= addDays(week, 6));
+  const [target, setTarget] = useState<IsoDate>(place.date);
+  // Merging is the safe default when the week already has meals; on an empty week both do the same, and replacing is the usual intent.
+  const [mode, setMode] = useState<TemplateMode>(() => (emptyWeek(mondayOf(place.date)) ? "replace" : "add"));
+  const [name, setName] = useState(template.name);
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const monday = mondayOf(target);
+  // Ids are fixed for the life of the sheet, so the preview and the applied result are the same plan.
+  const ids = useMemo(() => template.entries.map(() => ctx.newId()), [template, ctx]);
+  const eatenIds = useMemo(() => new Set(data.log.flatMap((entry) => (entry.plannedItemId === undefined ? [] : [entry.plannedItemId]))), [data.log]);
+  const outcome = useMemo(() => planTemplate(template, data.plan, monday, eatenIds, mode, ids), [template, data.plan, monday, eatenIds, mode, ids]);
+  const changes = outcome.ok ? changesByDay(outcome.value, monday) : [];
+  const day = fmt.day(monday);
+
+  const apply = async (): Promise<void> => {
+    const done = await controls.perform(
+      { kind: "template", name: template.name },
+      (items) => {
+        const result = planTemplate(template, items, monday, eatenIds, mode, ids);
+        return result.ok ? ok(result.value.items) : err(result.error);
+      },
+      fill(t("tpl.applied"), { name: template.name, day }),
+    );
+    if (done) void navigate(controls.href({ date: monday, view: "week", sheet: null, slot: null, item: null, pick: null, template: null }), { replace: true });
+  };
+
+  const rename = async (): Promise<void> => {
+    const renamed = await renameTemplate(ctx, template, name);
+    if (!renamed.ok) {
+      setRenameError(renamed.error === "invalid-name" ? t("tpl.nameNeed") : fill(t("mp.failed"), { reason: renamed.error }));
+      return;
+    }
+    setRenameError(null);
+    controls.say(fill(t("tpl.renamed"), { name: renamed.value.name }));
+  };
+
+  const primary = fill(t(mode === "replace" ? "tpl.applyReplace" : "tpl.applyAdd"), { day });
+  const nothing = outcome.ok && changes.length === 0;
+  return (
+    <Sheet
+      title={template.name}
+      closeLabel={t("mp.close")}
+      onClose={close}
+      actions={
+        <ActionBar
+          label={template.name}
+          primary={
+            <Button disabled={!outcome.ok || nothing} onClick={() => void apply()}>
+              {primary}
+            </Button>
+          }
+        />
+      }
+    >
+      <Section flush title={t("tpl.title")}>
+        <Facts
+          layout="grid"
+          items={[
+            { label: t("tpl.entries"), value: String(template.entries.length) },
+            { label: t("tpl.days"), value: String(templateDays(template)) },
+          ]}
+        />
+      </Section>
+      <Section flush title={t("tpl.target")}>
+        <div className={styles["stack"]}>
+          <DayPick format={format} label={t("tpl.target")} anchor={place.date} value={target} onChange={setTarget} />
+          <SegmentedControl
+            layout="fill"
+            label={t("tpl.mode")}
+            value={mode}
+            options={[
+              { value: "replace", label: t("tpl.replace") },
+              { value: "add", label: t("tpl.add") },
+            ]}
+            onChange={setMode}
+          />
+          <p className={styles["muted"]}>{t(mode === "replace" ? "tpl.replaceHint" : "tpl.addHint")}</p>
+        </div>
+      </Section>
+      <Section flush title={t("tpl.preview")}>
+        {!outcome.ok ? (
+          <p className={styles["error"]} role="alert">
+            {fill(t("mp.failed"), { reason: outcome.error })}
+          </p>
+        ) : (
+          <div className={styles["stack"]}>
+            {nothing ? (
+              <Callout>{t("tpl.noChange")}</Callout>
+            ) : (
+              <List label={t("tpl.preview")}>
+                {changes.map((change) => (
+                  <ListItem key={change.day} title={format.dayLabel(change.day)} description={fill(t("tpl.dayChange"), { added: String(change.added), removed: String(change.removed) })} />
+                ))}
+              </List>
+            )}
+            {outcome.value.skipped > 0 && <Callout>{fill(t("tpl.skipped"), { count: String(outcome.value.skipped) })}</Callout>}
+          </div>
+        )}
+      </Section>
+      <Section flush title={t("tpl.rename")}>
+        <Field
+          label={t("tpl.rename")}
+          value={name}
+          maxLength={80}
+          autoComplete="off"
+          onChange={(event) => {
+            setName(event.target.value);
+            setRenameError(null);
+          }}
+          action={
+            <Button variant="tonal" disabled={name.trim() === "" || name.trim() === template.name} onClick={() => void rename()}>
+              {t("tpl.renameSave")}
+            </Button>
+          }
+          {...(renameError === null ? {} : { error: renameError })}
+        />
+      </Section>
+      <Section flush title={t("tpl.deleteSection")}>
+        <ConfirmAction
+          label={t("tpl.delete")}
+          prompt={fill(t("tpl.deletePrompt"), { name: template.name })}
+          confirmLabel={t("tpl.deleteConfirm")}
+          cancelLabel={t("tpl.cancel")}
+          onConfirm={() => void controls.deleteTemplate(template)}
+        />
+      </Section>
+    </Sheet>
+  );
+}

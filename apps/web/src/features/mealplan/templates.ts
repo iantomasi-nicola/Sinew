@@ -17,6 +17,9 @@ export interface TemplateOutcome {
   readonly skipped: number;
 }
 
+/** On how many different days of the week a template has meals. */
+export const templateDays = (template: WeekTemplate): number => new Set(template.entries.map((e) => e.offset)).size;
+
 /** How many ids `planTemplate` needs: one per entry of the template. */
 export const idsNeeded = (template: WeekTemplate): number => template.entries.length;
 
