@@ -18,6 +18,8 @@ import {
   movementFromData,
   movementToData,
   plannedFromData,
+  planItemFromData,
+  planItemToData,
   plannedToData,
 } from "./domain-records";
 import { createMemoryStore } from "./memory-store";
@@ -632,5 +634,29 @@ describe("food with a reference source", () => {
 
   it("a «reference» food without its record is refused, not repaired", () => {
     expect(foodFromData({ id: uuid(903), name: "x", basis: "g", per100: {}, source: "reference" }).ok).toBe(false);
+  });
+});
+
+describe("a planned treat (free kcal in a plan item)", () => {
+  const treat = (free: unknown) => ({ id: uuid(1), day: "2026-11-10", slot: "dinner", ref: { kind: "free", free } });
+
+  it("round-trips, keeping an unknown macro unknown (absent), never 0", () => {
+    const read = planItemFromData(treat({ kcal: 800, protein: 12, source: "estimated", label: "Pizza" }));
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(read.value.ref).toMatchObject({ kind: "free", free: { kcal: 800, protein: 12, carbs: null, fat: null, label: "Pizza" } });
+    const data = planItemToData(read.value) as { ref: { free: Record<string, unknown> } };
+    expect("carbs" in data.ref.free).toBe(false);
+    expect(planItemFromData(data).ok).toBe(true);
+  });
+
+  it.each([
+    ["zero kcal", { kcal: 0, source: "declared" }],
+    ["absurd kcal", { kcal: 99_999, source: "declared" }],
+    ["negative macro", { kcal: 300, carbs: -1, source: "declared" }],
+    ["unknown source", { kcal: 300, source: "guess" }],
+    ["kcal as text", { kcal: "300", source: "declared" }],
+  ])("rejects %s with a one-line message", (_label, free) => {
+    expectOneLine(planItemFromData(treat(free)));
   });
 });

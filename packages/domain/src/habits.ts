@@ -1,6 +1,6 @@
 import { addDays, daysBetween, type IsoDate } from "./calendar";
 import { isFoodEntry, type FoodLogEntry, type MealLogEntry } from "./checkin";
-import type { PlanRef } from "./mealplan";
+import type { FoodRef } from "./mealplan";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
 import { err, ok, type Result } from "./result";
 
@@ -26,10 +26,10 @@ export type HabitFrequency = Readonly<{
 }>;
 
 /** What to suggest for one slot: the ref a typical entry would have. */
-export type HabitSuggestion = Readonly<{ ref: PlanRef; entries: number; lastDay: IsoDate }>;
+export type HabitSuggestion = Readonly<{ ref: FoodRef; entries: number; lastDay: IsoDate }>;
 
-const keyOf = (ref: PlanRef): string => (ref.kind === "food" ? `food:${ref.foodId}` : `recipe:${ref.recipeId}`);
-const idOf = (ref: PlanRef): string => (ref.kind === "food" ? ref.foodId : ref.recipeId);
+const keyOf = (ref: FoodRef): string => (ref.kind === "food" ? `food:${ref.foodId}` : `recipe:${ref.recipeId}`);
+const idOf = (ref: FoodRef): string => (ref.kind === "food" ? ref.foodId : ref.recipeId);
 
 /** Habits are about foods and recipes: free energy has nothing to suggest back. */
 function inWindow(log: readonly MealLogEntry[], window: HabitWindow): Result<FoodLogEntry[], HabitError> {
@@ -73,7 +73,7 @@ export function habitsForSlot(log: readonly MealLogEntry[], slot: string, window
   const entries = inWindow(log, window);
   if (!entries.ok) return entries;
   const wanted = slot.trim().toLowerCase();
-  const groups = new Map<string, { sample: PlanRef; refs: PlanRef[]; lastDay: IsoDate }>();
+  const groups = new Map<string, { sample: FoodRef; refs: FoodRef[]; lastDay: IsoDate }>();
   for (const e of entries.value) {
     if (e.slot.trim().toLowerCase() !== wanted) continue;
     const key = keyOf(e.ref);
@@ -93,7 +93,7 @@ export function habitsForSlot(log: readonly MealLogEntry[], slot: string, window
   return ok(out);
 }
 
-function usual(refs: readonly PlanRef[]): PlanRef | null {
+function usual(refs: readonly FoodRef[]): FoodRef | null {
   const first = refs[0];
   if (first === undefined) return null;
   if (first.kind === "recipe") {

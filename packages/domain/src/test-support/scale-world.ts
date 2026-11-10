@@ -2,7 +2,7 @@ import { addDays, isIsoDate, type IsoDate } from "../calendar";
 import { createWeighIn, type MealLogEntry, type WeighIn } from "../checkin";
 import { createFood, type Aisle, type Food } from "../food";
 import type { FoodStockSpec, StockMovement } from "../ledger";
-import { createPlanItem, type PlanItem, type PlanRef } from "../mealplan";
+import { createPlanItem, type FoodRef, type PlanItem } from "../mealplan";
 import { createMoney, createPrice, type Price } from "../money";
 import { createQuantity, type Quantity, type Unit } from "../quantity";
 import { createRecipe, type Recipe } from "../recipe";
@@ -129,7 +129,7 @@ export function scaleWorld(overrides: Partial<ScaleOptions> = {}): ScaleWorld {
   const recipeIds = [...recipes.keys()];
 
   const today = addDays(START, o.days - 1);
-  const ref = (): PlanRef => {
+  const ref = (): FoodRef => {
     if (random() < 0.2 && recipeIds.length > 0) return { kind: "recipe", recipeId: recipeIds[popular(recipeIds.length)] ?? "", servings: 1 + below(3) };
     return { kind: "food", foodId: foodAt(popular(foodIds.length)), quantity: qty(40 + below(260), "g") };
   };

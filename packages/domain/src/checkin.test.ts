@@ -1,11 +1,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { createFreeIntake } from "./freeintake";
 import { addDays, isIsoDate, type IsoDate } from "./calendar";
 import {
   adherence,
   consumptionFromLog,
   fulfilledByLog,
-  createFreeIntake,
+
   createGoal,
   createMealLogEntry,
   isFoodEntry,

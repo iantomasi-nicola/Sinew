@@ -1,4 +1,5 @@
 import { addDays, isIsoDate, isMonday, toDayNumber, type IsoDate } from "./calendar";
+import { createFreeIntake, freeNutrients, type FreeIntake } from "./freeintake";
 import { conversionFor, nutrientsOf, type Food } from "./food";
 import { costOf, scaleMoney, sumCosts, type Cost, type Currency, type Price } from "./money";
 import { NUTRIENT_KEYS, scaleNutrients, sumNutrients, type NutrientAmounts, type NutrientKey, type NutrientTotals } from "./nutrition";
@@ -13,7 +14,15 @@ import { err, ok, type Result } from "./result";
  */
 export type PlanRef =
   | Readonly<{ kind: "food"; foodId: string; quantity: Quantity }>
-  | Readonly<{ kind: "recipe"; recipeId: string; servings: number }>;
+  | Readonly<{ kind: "recipe"; recipeId: string; servings: number }>
+  /**
+   * A planned treat: free energy (kcal, macros only if known) with no food chosen. It counts in the totals and the limits of
+   * its day, takes nothing from the pantry and adds nothing to the shopping list.
+   */
+  | Readonly<{ kind: "free"; free: FreeIntake }>;
+
+/** A reference to something from the app (a food or a recipe): what the log, the habits and the auto-fill work with. */
+export type FoodRef = Exclude<PlanRef, Readonly<{ kind: "free" }>>;
 
 export type PlanItem = Readonly<{
   id: string;
@@ -40,6 +49,7 @@ export type PlanError =
   | "invalid-ref"
   | "invalid-quantity"
   | "invalid-servings"
+  | "invalid-free-intake"
   | "unknown-food"
   | "unknown-recipe"
   | "unknown-item"
@@ -72,6 +82,10 @@ export function createPlanRef(ref: PlanRef): Result<PlanRef, PlanError> {
     if (blank(ref.recipeId)) return err("invalid-ref");
     if (typeof ref.servings !== "number" || !Number.isFinite(ref.servings) || !(ref.servings > 0)) return err("invalid-servings");
     return ok(Object.freeze({ kind: "recipe", recipeId: ref.recipeId, servings: ref.servings }));
+  }
+  if (ref.kind === "free") {
+    const free = createFreeIntake(ref.free);
+    return free.ok ? ok(Object.freeze({ kind: "free", free: free.value })) : free;
   }
   return err("invalid-ref");
 }
@@ -116,6 +130,7 @@ export function planItemNutrients(
     if (food === undefined) return err("unknown-food");
     return foodNutrients(food, ref.quantity);
   }
+  if (ref.kind === "free") return ok(freeNutrients(ref.free));
   const recipe = recipes.get(ref.recipeId);
   if (recipe === undefined) return err("unknown-recipe");
   const parts: NutrientAmounts[] = [];
@@ -158,6 +173,8 @@ export function planItemCost(
   prices: ReadonlyMap<string, Price>,
 ): Result<PlanItemCost, PlanError> {
   const ref = item.ref;
+  // A treat has no price: its cost is unknown, and `totalsOf` marks the cost of the day as a lower bound.
+  if (ref.kind === "free") return ok({ cost: null, missingPrice: [] });
   if (ref.kind === "food") {
     const food = foods.get(ref.foodId);
     if (food === undefined) return err("unknown-food");
@@ -219,6 +236,7 @@ function planItemParts(
     const amounts = planItemNutrients(item, foods, recipes);
     return amounts.ok ? ok([amounts.value]) : amounts;
   }
+  if (ref.kind === "free") return ok([freeNutrients(ref.free)]);
   const recipe = recipes.get(ref.recipeId);
   if (recipe === undefined) return err("unknown-recipe");
   const factor = ref.servings / recipe.servings;
@@ -254,6 +272,10 @@ function totalsOf(
     if (!pieces.ok) return pieces;
     parts.push(...pieces.value);
     if (prices === undefined) continue;
+    if (item.ref.kind === "free") {
+      partialCost = true;
+      continue;
+    }
     const cost = planItemCost(item, foods, recipes, prices);
     if (!cost.ok) return cost;
     if (cost.value.missingPrice.length > 0) partialCost = true;
@@ -283,6 +305,31 @@ export function dayTotals(
 ): Result<DayTotals, PlanError> {
   const totals = totalsOf(items.filter((i) => i.day === day), foods, recipes, prices, extra);
   return totals.ok ? ok({ ...totals.value, day }) : totals;
+}
+
+/** What a day carries as planned treats: declared, never folded silently into the foods. */
+export type DayTreat = Readonly<{
+  /** Treats planned that day. */
+  items: number;
+  /** Their energy, already included in `dayTotals` and so in the comparison with the limits. */
+  kcal: number;
+  /** True when at least one treat has a macro the person did not give: those macros of the day are a lower bound. */
+  macrosUnknown: boolean;
+}>;
+
+/** The treats planned on `day`, or `null` when there are none (no treat is not a treat of 0 kcal). */
+export function dayTreat(items: readonly PlanItem[], day: IsoDate): DayTreat | null {
+  let count = 0;
+  let kcal = 0;
+  let macrosUnknown = false;
+  for (const item of items) {
+    if (item.day !== day || item.ref.kind !== "free") continue;
+    const free = item.ref.free;
+    count += 1;
+    kcal += free.kcal;
+    if (free.protein === null || free.carbs === null || free.fat === null) macrosUnknown = true;
+  }
+  return count === 0 ? null : { items: count, kcal, macrosUnknown };
 }
 
 export function weekTotals(
@@ -524,6 +571,8 @@ export function toPlannedConsumption(
     const by = fulfilled.get(item.id);
     const fulfilment = by === undefined ? {} : { fulfilledBy: by };
     const ref = item.ref;
+    // A treat reserves nothing: it is not a food of the pantry.
+    if (ref.kind === "free") continue;
     if (ref.kind === "food") {
       out.push({ id: `${item.id}:${ref.foodId}`, foodId: ref.foodId, day: item.day, quantity: ref.quantity, ...fulfilment });
       continue;

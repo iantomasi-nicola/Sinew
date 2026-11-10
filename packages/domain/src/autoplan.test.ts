@@ -17,6 +17,10 @@ import { createQuantity, type Quantity, type Unit } from "./quantity";
 import { createRecipe, type Recipe } from "./recipe";
 import type { Result } from "./result";
 
+/** The auto-fill only plans foods and recipes: these narrow a reference for the assertions. */
+const servingsOf = (ref: PlanRef): number => (ref.kind === "recipe" ? ref.servings : Number.NaN);
+const recipeIdOf = (ref: PlanRef): string => (ref.kind === "recipe" ? ref.recipeId : "");
+
 function value<T, E>(r: Result<T, E>): T {
   if (!r.ok) throw new Error(`unexpected error: ${String(r.error)}`);
   return r.value;
@@ -135,7 +139,7 @@ function handTotals(items: readonly PlanItem[], d: IsoDate): Record<"kcal" | "pr
       const grams = unit === "piece" ? amount * (i.ref.foodId === "egg" ? 60 : 120) : amount;
       add(i.ref.foodId, grams);
     } else {
-      for (const ing of BOWL.ingredients) add(ing.foodId, (ing.quantity.amount * i.ref.servings) / BOWL.servings);
+      for (const ing of BOWL.ingredients) add(ing.foodId, (ing.quantity.amount * servingsOf(i.ref)) / BOWL.servings);
     }
   }
   return out;
@@ -228,9 +232,9 @@ describe("autoPlan", () => {
         expect(i.ref.quantity.amount).toBeGreaterThanOrEqual(c.min);
         expect(i.ref.quantity.amount).toBeLessThanOrEqual(c.max);
       } else {
-        expect(Number.isInteger(i.ref.servings / 0.25)).toBe(true);
-        expect(i.ref.servings).toBeGreaterThanOrEqual(0.5);
-        expect(i.ref.servings).toBeLessThanOrEqual(2.5);
+        expect(Number.isInteger(servingsOf(i.ref) / 0.25)).toBe(true);
+        expect(servingsOf(i.ref)).toBeGreaterThanOrEqual(0.5);
+        expect(servingsOf(i.ref)).toBeLessThanOrEqual(2.5);
       }
     }
   });
@@ -350,7 +354,7 @@ describe("autoPlan", () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const r = run(baseInput({ seed, preferences: { excludedFoods: ["tofu", "pasta"] } }));
       for (const i of r.items) {
-        expect(i.ref.kind === "food" ? ["tofu", "pasta"].includes(i.ref.foodId) : i.ref.recipeId === "bowl").toBe(false);
+        expect(i.ref.kind === "food" ? ["tofu", "pasta"].includes(i.ref.foodId) : recipeIdOf(i.ref) === "bowl").toBe(false);
       }
     }
   });
@@ -479,10 +483,10 @@ describe("autoPlan", () => {
           expect(run(input)).toEqual(r);
           expect(r.items).toContain(locked);
           for (const i of r.items) {
-            const amount = i.ref.kind === "food" ? i.ref.quantity.amount : i.ref.servings;
+            const amount = i.ref.kind === "food" ? i.ref.quantity.amount : servingsOf(i.ref);
             expect(Number.isFinite(amount) && amount > 0).toBe(true);
             if (i === locked) continue;
-            const c = limits.get(i.ref.kind === "food" ? i.ref.foodId : i.ref.recipeId);
+            const c = limits.get(i.ref.kind === "food" ? i.ref.foodId : recipeIdOf(i.ref));
             if (c === undefined) throw new Error("unknown");
             expect(amount).toBeGreaterThanOrEqual(c.min);
             expect(amount).toBeLessThanOrEqual(c.max);

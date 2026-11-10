@@ -202,12 +202,7 @@ function spec<T>(
   };
 }
 
-const refCells = (ref: PlanRef, labels: Labels): Readonly<Record<string, Cell>> =>
-  ref.kind === "food"
-    ? { kind: text("food"), foodId: text(ref.foodId), item: nameOf(labels, "foods", ref.foodId), amount: num(ref.quantity.amount), unit: text(ref.quantity.unit), servings: null }
-    : { kind: text("recipe"), recipeId: text(ref.recipeId), item: nameOf(labels, "recipes", ref.recipeId), amount: null, unit: null, servings: num(ref.servings) };
-
-/** Free energy eaten off the plan: a row of kind «free», the label as the item, and only the numbers the person gave (unknown stays empty). */
+/** Free energy (eaten, or a planned treat): a row of kind «free», the label as the item, and only the numbers the person gave (unknown stays empty). */
 const noFreeCells: Readonly<Record<string, Cell>> = { freeKcal: null, freeProtein: null, freeCarbs: null, freeFat: null, freeSource: null };
 const freeCells = (free: FreeIntake): Readonly<Record<string, Cell>> => ({
   kind: text("free"),
@@ -224,6 +219,13 @@ const freeCells = (free: FreeIntake): Readonly<Record<string, Cell>> => ({
   freeSource: text(free.source),
 });
 
+const refCells = (ref: PlanRef, labels: Labels): Readonly<Record<string, Cell>> => {
+  if (ref.kind === "free") return freeCells(ref.free);
+  return ref.kind === "food"
+    ? { kind: text("food"), foodId: text(ref.foodId), item: nameOf(labels, "foods", ref.foodId), amount: num(ref.quantity.amount), unit: text(ref.quantity.unit), servings: null, ...noFreeCells }
+    : { kind: text("recipe"), recipeId: text(ref.recipeId), item: nameOf(labels, "recipes", ref.recipeId), amount: null, unit: null, servings: num(ref.servings), ...noFreeCells };
+};
+
 const refColumns: readonly ColumnSpec[] = [
   { key: "kind" },
   { key: "foodId", id: true },
@@ -232,6 +234,11 @@ const refColumns: readonly ColumnSpec[] = [
   { key: "amount" },
   { key: "unit" },
   { key: "servings" },
+  { key: "freeKcal" },
+  { key: "freeProtein" },
+  { key: "freeCarbs" },
+  { key: "freeFat" },
+  { key: "freeSource" },
 ];
 
 const dayRow = (day: string, rest: readonly string[], id: string): readonly string[] => [day, ...rest, id];
@@ -368,11 +375,11 @@ const SPECS: readonly CollectionSpec[] = [
   ),
   spec(
     "meal_log",
-    [{ name: "meal_log", columns: [{ key: "id", id: true }, { key: "day" }, { key: "slot" }, ...refColumns, { key: "freeKcal" }, { key: "freeProtein" }, { key: "freeCarbs" }, { key: "freeFat" }, { key: "freeSource" }, { key: "plannedItemId", id: true }] }],
+    [{ name: "meal_log", columns: [{ key: "id", id: true }, { key: "day" }, { key: "slot" }, ...refColumns, { key: "plannedItemId", id: true }] }],
     mealLogFromData,
     () => null,
     (entry, id, labels) => ({
-      meal_log: [{ sort: dayRow(entry.day, [entry.slot], id), cells: { id: text(id), day: text(entry.day), slot: text(entry.slot), ...(entry.ref === undefined ? freeCells(entry.free) : { ...refCells(entry.ref, labels), ...noFreeCells }), plannedItemId: text(entry.plannedItemId) } }],
+      meal_log: [{ sort: dayRow(entry.day, [entry.slot], id), cells: { id: text(id), day: text(entry.day), slot: text(entry.slot), ...(entry.ref === undefined ? freeCells(entry.free) : refCells(entry.ref, labels)), plannedItemId: text(entry.plannedItemId) } }],
     }),
   ),
   spec(

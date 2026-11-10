@@ -1,6 +1,10 @@
 import { z } from "zod";
 import {
   createFood,
+  createFreeIntake,
+  FREE_INTAKE_SOURCES,
+  type FreeIntake,
+  type FreeIntakeInput,
   createMoney,
   createQuantity,
   err,
@@ -305,12 +309,43 @@ export function recipeFromData(data: unknown): Result<Recipe, string> {
 
 // ---------------------------------------------------------------- meal plan items
 
+/**
+ * Free energy (a treat, a meal out): kcal always, a macro the person did not give is absent (unknown), never written as 0.
+ * Shared by the meal log and by a planned treat.
+ */
+export const FreeIntakeDataSchema = z.object({
+  kcal: z.number(),
+  protein: z.number().nullish(),
+  carbs: z.number().nullish(),
+  fat: z.number().nullish(),
+  source: z.enum(FREE_INTAKE_SOURCES),
+  label: z.string().optional(),
+});
+
+export function freeIntakeToData(f: FreeIntake): Json {
+  return {
+    kcal: f.kcal,
+    ...(f.protein === null ? {} : { protein: f.protein }),
+    ...(f.carbs === null ? {} : { carbs: f.carbs }),
+    ...(f.fat === null ? {} : { fat: f.fat }),
+    source: f.source,
+    ...(f.label === undefined ? {} : { label: f.label }),
+  };
+}
+
+/** Reads free energy into the domain input (the factory that receives it checks the values). */
+export function freeIntakeInputFrom(f: z.infer<typeof FreeIntakeDataSchema>): FreeIntakeInput {
+  return { kcal: f.kcal, protein: f.protein ?? null, carbs: f.carbs ?? null, fat: f.fat ?? null, source: f.source, ...(f.label === undefined ? {} : { label: f.label }) };
+}
+
 export const PlanRefDataSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("food"), foodId: IdSchema, quantity: QuantityDataSchema }),
   z.object({ kind: z.literal("recipe"), recipeId: IdSchema, servings: z.number() }),
+  z.object({ kind: z.literal("free"), free: FreeIntakeDataSchema }),
 ]);
 
 export function planRefToData(ref: PlanRef): Json {
+  if (ref.kind === "free") return { kind: "free", free: freeIntakeToData(ref.free) };
   return ref.kind === "food"
     ? { kind: "food", foodId: ref.foodId, quantity: { amount: ref.quantity.amount, unit: ref.quantity.unit } }
     : { kind: "recipe", recipeId: ref.recipeId, servings: ref.servings };
@@ -319,6 +354,10 @@ export function planRefToData(ref: PlanRef): Json {
 /** Reads a reference; its value rules (positive quantity and servings) are checked by the domain factory that receives it. */
 export function planRefFromData(path: string, raw: z.infer<typeof PlanRefDataSchema>): Result<PlanRef, string> {
   if (raw.kind === "recipe") return ok({ kind: "recipe", recipeId: raw.recipeId, servings: raw.servings });
+  if (raw.kind === "free") {
+    const free = createFreeIntake(freeIntakeInputFrom(raw.free));
+    return free.ok ? ok({ kind: "free", free: free.value }) : fail(`${path}.free`, free.error);
+  }
   const quantity = quantityFrom(`${path}.quantity`, raw.quantity);
   return quantity.ok ? ok({ kind: "food", foodId: raw.foodId, quantity: quantity.value }) : quantity;
 }
