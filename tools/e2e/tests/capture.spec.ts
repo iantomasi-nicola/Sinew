@@ -246,8 +246,13 @@ test("stopping the AI keeps the photos; offline they wait on the device and go o
 test("the label and product modes explain themselves and keep the shutter and the gallery on one row (live camera)", async ({ page, context }, info) => {
   const errors = watchErrors(page);
   await installFakeOff(context, false);
+  // The camera opens late: in the bar code mode it reads the invented code by itself and leaves the screen,
+  // so the switch must happen before the first frame, whatever the load of the machine.
+  await page.addInitScript(() => {
+    const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = (c) => new Promise((resolve) => setTimeout(resolve, 2_000)).then(() => open(c));
+  });
   await page.goto("/foods/photo");
-  // Switch at once: in the bar code mode the live camera reads the invented code by itself and leaves the screen.
   await page.getByRole("radio", { name: "Etichetta" }).check({ force: true });
   await expect(page.getByRole("radiogroup", { name: "Cosa stai fotografando" })).toBeVisible();
   for (const [mode, help] of [
