@@ -78,3 +78,5 @@ export type { ActivityLevel, AthleteAge, AthleteBirth, AthleteProfile, AthletePr
 
 export { RACE_MAX_DISTANCE_M, RACE_MAX_TARGET_S, RACE_MIN_DISTANCE_M, createRaceGoal } from "./racegoal";
 export type { RaceGoal, RaceGoalError, RaceGoalInput } from "./racegoal";
+export { PHOTO_VIEWS, PROGRESS_PHOTO_FOLDER, createProgressPhoto, isPhotoView } from "./progressphoto";
+export type { PhotoView, ProgressPhoto, ProgressPhotoError, ProgressPhotoInput } from "./progressphoto";
