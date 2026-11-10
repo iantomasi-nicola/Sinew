@@ -3,6 +3,6 @@ owner: sub-agente Sonnet (worktree), integra la principale
 branch: ai/beta/shopping-store-mode
 paths: apps/web/src/features/shopping, apps/web/src/features/pantry, packages/data (price-records, ponte extra_purchases), tools/e2e/tests (shopping), docs/LEGACY_MAP.csv
 status: review
-progress: 95%
+progress: 100%
 updated: 2026-11-10
 notes: E2E_PORT 5130. Non pusha.
