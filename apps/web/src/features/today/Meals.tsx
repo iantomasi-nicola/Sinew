@@ -6,7 +6,7 @@ import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { markEaten, unmarkEaten } from "../mealplan/actions";
-import { Deltas } from "../mealplan/Deltas";
+import { Gaps } from "../mealplan/Deltas";
 import { useMealFormat } from "../mealplan/format";
 import { buildDay } from "../mealplan/mealplan";
 import { useMealPlan } from "../mealplan/useMealPlan";
@@ -119,7 +119,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
             {limitsSet ? (
               <div className={styles["block"]}>
                 <p className={styles["caption"]}>{t("td.vsLimits")}</p>
-                <Deltas model={day} format={format} compact />
+                <Gaps model={day} format={format} compact open />
               </div>
             ) : (
               <p className={styles["note"]}>

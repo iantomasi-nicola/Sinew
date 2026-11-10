@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
-import { Deltas } from "./Deltas";
+import { Gaps } from "./Deltas";
 import { MealClip } from "./MealClip";
 import { LimitsInvite } from "./LimitsInvite";
 import { buildDay, type Line, type OffPlanLine } from "./mealplan";
@@ -59,7 +59,7 @@ export function DayView({ controls }: { readonly controls: Controls }) {
           {t("mp.eaten")}: <span>{t("mp.notLogged")}</span>
         </p>
       )}
-      <Deltas model={model} format={format} />
+      <Gaps model={model} format={format} open={place.date >= controls.today} />
       {!controls.limitsSet && place.sheet !== "targets" && <LimitsInvite controls={controls} nested />}
     </Card>
   );

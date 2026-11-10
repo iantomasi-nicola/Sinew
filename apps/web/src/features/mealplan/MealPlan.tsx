@@ -1,4 +1,4 @@
-import { type IsoDate, type MealLogEntry, type PlanError, type PlanItem, type PlanRef, type Result } from "@sinew/domain";
+import { type IsoDate, type MealLogEntry, type PlanItem, type PlanRef, type Result, type TemplateError, type WeekTemplate } from "@sinew/domain";
 import { addDays } from "@sinew/domain";
 import { Button, buttonClassName, Chip, EmptyState, ErrorState, IconButton, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +11,7 @@ import { Problems } from "../pantry/Problems";
 import type { Problem } from "../pantry/kitchen";
 import { useToday } from "../pantry/useKitchen";
 import { clipOf, pasteClip, type Clip, type MealPlace } from "./clipboard";
-import { commit, logOther, markEaten, unmarkEaten, type OtherMeal } from "./actions";
+import { commit, deleteTemplate, logOther, markEaten, saveTemplate, unmarkEaten, type OtherMeal } from "./actions";
 import type { Controls } from "./controls";
 import { DayView } from "./DayView";
 import { useMealFormat } from "./format";
@@ -22,7 +22,9 @@ import { perform as performStep, redoStep, undoStep, type PlanHistory, type Step
 import { QuietLink } from "./QuietLink";
 import { OpenSheet } from "./Sheet";
 import { WeekView } from "./WeekView";
+import { isTyping, shortcutOf, type ShortcutId } from "./shortcuts";
 import { useMealPlan } from "./useMealPlan";
+import { useTemplates } from "./useTemplates";
 import { parsePlace, toSearch, type Place } from "./url";
 
 /** `/meals` — the meal plan: one day, or the seven days of a week on a desktop. */
@@ -46,7 +48,7 @@ function useWide(): boolean {
 }
 
 /** `undoable`: the last plan step can be undone; `takeBack`: the entry that was just logged can be taken back. */
-type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean; readonly takeBack?: MealLogEntry };
+type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean; readonly takeBack?: MealLogEntry; readonly restore?: WeekTemplate };
 
 function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const format = useMealFormat();
@@ -56,6 +58,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const state = useMealPlan(runtime);
+  const templates = useTemplates(runtime);
   const place = useMemo(() => parsePlace(params, today, wide), [params, today, wide]);
   const [history, setHistory] = useState<PlanHistory | null>(null);
   const [clip, setClip] = useState<Clip | null>(null);
@@ -82,7 +85,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   );
 
   const perform = useCallback(
-    async (action: Action, edit: (items: readonly PlanItem[]) => Result<readonly PlanItem[], PlanError>, done: string): Promise<boolean> => {
+    async (action: Action, edit: (items: readonly PlanItem[]) => Result<readonly PlanItem[], TemplateError>, done: string): Promise<boolean> => {
       const step = performStep(history, live.current, action, edit);
       if (!step.ok) {
         say(fill(t("mp.failed"), { reason: step.error }), true);
@@ -142,6 +145,19 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [undo, redo]);
 
+  // The shortcut handler reads the latest actions through a ref, so one listener serves every render.
+  const shortcut = useRef<(id: ShortcutId) => void>(() => undefined);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const id = shortcutOf(event);
+      if (id === null || isTyping(event.target) || document.querySelector("dialog[open]") !== null) return;
+      event.preventDefault();
+      shortcut.current(id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   if (state.status === "loading") return <Skeleton />;
   if (state.status === "failed") return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
 
@@ -185,17 +201,55 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     say(removed.ok ? t("other.undone") : fill(t("mp.failed"), { reason: removed.error }), !removed.ok);
   };
 
+  const removeTemplate = async (template: WeekTemplate): Promise<void> => {
+    const removed = await deleteTemplate(ctx, template.id);
+    if (!removed.ok) {
+      say(fill(t("mp.failed"), { reason: removed.error }), true);
+      return;
+    }
+    // Back to the plan: the template's own sheet has nothing left to show, and the «Annulla» of the snackbar is out of reach under an open sheet.
+    void navigate(href({ sheet: null, slot: null, item: null, pick: null, template: null }), { replace: true });
+    setNotice({ text: fill(t("tpl.deleted"), { name: template.name }), restore: template });
+  };
+
+  const restoreTemplate = async (template: WeekTemplate): Promise<void> => {
+    const saved = await saveTemplate(ctx, template);
+    say(saved.ok ? fill(t("tpl.restored"), { name: template.name }) : fill(t("mp.failed"), { reason: saved.error }), !saved.ok);
+  };
+
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { eatAs, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, place, today, href, perform, clip, copyMeal, pasteMeal, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
+  const controls: Controls = { templates, deleteTemplate: removeTemplate, eatAs, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, place, today, href, perform, clip, copyMeal, pasteMeal, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;
   const monday = mondayOf(place.date);
+  shortcut.current = (id) => {
+    switch (id) {
+      case "prev":
+        return void navigate(step(-size));
+      case "next":
+        return void navigate(step(size));
+      case "today":
+        return void navigate(href({ date: today, sheet: null, slot: null, item: null }));
+      case "view":
+        return void navigate(href({ view: place.view === "week" ? "day" : "week", sheet: null, slot: null, item: null }), { replace: true });
+      case "templates":
+        return void navigate(href({ sheet: "templates", slot: null, item: null }));
+      case "fill":
+        return void navigate(href({ sheet: "fill", slot: null, item: null, pick: null }));
+      case "library":
+        return place.view === "week" ? void navigate(href({ library: !place.library }), { replace: true }) : undefined;
+      case "limits":
+        return void navigate(href({ sheet: "targets" }));
+      case "keys":
+        return void navigate(href({ sheet: "keys" }));
+    }
+  };
   const undoText = history !== null && undoStep(history) !== null ? fill(t("mp.undoLabel"), { action: format.action(history.present.label ?? { kind: "add", name: "" }) }) : t("mp.undo");
   const nextRedo = history?.future[0]?.label;
   const redoText = nextRedo !== undefined ? fill(t("mp.redoLabel"), { action: format.action(nextRedo) }) : t("mp.redo");
 
-  const problems: Problem[] = state.unreadable.map((row) => ({ kind: "unreadable", row }));
+  const problems: Problem[] = [...state.unreadable, ...templates.unreadable].map((row) => ({ kind: "unreadable", row }));
 
   return (
     <>
@@ -241,6 +295,9 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           <Link className={buttonClassName("tonal")} to={href({ sheet: "fill", slot: null, item: null, pick: null })}>
             {t("fill.open")}
           </Link>
+          <Link className={buttonClassName("tonal")} to={href({ sheet: "templates", slot: null, item: null, pick: null })}>
+            {t("tpl.open")}
+          </Link>
           {place.view === "week" && (
             <Chip selected={place.library} onToggle={(open) => void navigate(href({ library: open }), { replace: true })}>
               {t("lib.toggle")}
@@ -248,6 +305,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           )}
         </div>
         <div className={styles["history"]}>
+          {wide && <QuietLink icon="keyboard" label={t("kb.open")} to={href({ sheet: "keys" })} />}
           <Button variant="text" disabled={undoStep(history) === null} onClick={() => void undo()} aria-label={undoText} title={undoText}>
             {t("mp.undo")}
           </Button>
@@ -272,7 +330,11 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <Snackbar
           {...(notice.error ? { error: true } : {})}
           action={
-            notice.takeBack !== undefined ? (
+            notice.restore !== undefined ? (
+              <Button variant="text" onClick={() => void restoreTemplate(notice.restore as WeekTemplate)}>
+                {t("mp.undo")}
+              </Button>
+            ) : notice.takeBack !== undefined ? (
               <Button variant="text" onClick={() => void takeBack(notice.takeBack as MealLogEntry)}>
                 {t("mp.undo")}
               </Button>

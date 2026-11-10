@@ -2,7 +2,7 @@ import { createFood, createMealLogEntry, createPlanItem, createRecipe, type Food
 import { describe, expect, it } from "vitest";
 import { createMoney, createPrice } from "@sinew/domain";
 import { day, must, qty, uuid } from "../../test-support/kitchen";
-import { addItem, buildDay, buildWeek, changesBetween, mondayOf, removeItem, setRef, slotsOf, type Data } from "./mealplan";
+import { addItem, buildDay, buildWeek, changesBetween, deltaList, mondayOf, removeItem, sameGap, setRef, slotsOf, verdictOf, type Data } from "./mealplan";
 import { perform, redoStep, undoStep, type PlanHistory } from "./planHistory";
 
 /*
@@ -88,11 +88,66 @@ describe("buildDay", () => {
     expect(buildDay(TUE, data({ log }), {}).consumed).toBeNull();
   });
 
+  it("states how far what was EATEN is from the limits, separately from the plan, with how much of the data is known", () => {
+    const logOf = (n: number, foodId: string, grams: number): MealLogEntry => must(createMealLogEntry({ id: uuid(n), day: MON, slot: "lunch", ref: { kind: "food", foodId, quantity: qty(grams, "g") } }));
+    // Rice 300 g eaten = 1050 kcal, 21 P. Limits: kcal max 900 (> 945 is over: +150), protein min 60 (21: -39), carbs max 300 (234: ok).
+    const model = buildDay(MON, data({ log: [logOf(210, RICE.id, 300)] }), { kcal: { max: 900 }, protein: { min: 60 }, carbs: { max: 300 } });
+    expect(model.eatenDeltas.kcal?.status).toBe("over");
+    expect(model.eatenDeltas.kcal?.amount).toBeCloseTo(150, 6);
+    expect(model.eatenDeltas.protein?.amount).toBeCloseTo(-39, 6);
+    expect(model.eatenDeltas.carbs?.status).toBe("ok");
+    // The plan keeps its own verdict: 980 kcal planned against a 900 maximum is +80.
+    expect(model.deltas.kcal?.amount).toBeCloseTo(80, 6);
+    expect(model.coverage.eaten.protein).toBe(1);
+    // Nothing logged: no eaten verdict at all (not «0 eaten, under»).
+    expect(buildDay(TUE, data({ log: [logOf(211, RICE.id, 300)] }), { kcal: { max: 900 } }).eatenDeltas).toEqual({});
+    // Unknown is not zero: mystery 100 g + rice 10 g = 135 kcal; protein is known for 35 of them (0.259), too thin for a verdict.
+    const thin = buildDay(MON, data({ log: [logOf(212, MYSTERY.id, 100), logOf(213, RICE.id, 10)] }), { protein: { min: 60 } });
+    expect(thin.eatenDeltas.protein).toEqual({ status: "unknown", amount: null, percent: null });
+    expect(thin.coverage.eaten.protein).toBeCloseTo(35 / 135, 6);
+    // Free energy with no macros: the energy counts, the macros stay unknown.
+    const free = must(createMealLogEntry({ id: uuid(214), day: MON, slot: "snack", free: { kcal: 640, protein: null, carbs: null, fat: null, source: "estimated" } }));
+    const treat = buildDay(MON, data({ log: [free] }), { kcal: { max: 500 }, protein: { min: 60 } });
+    expect(treat.eatenDeltas.kcal?.amount).toBeCloseTo(140, 6);
+    expect(treat.eatenDeltas.protein?.status).toBe("unknown");
+  });
+
   it("sets a broken line aside and still counts the others", () => {
     const broken = item(7, MON, "snack", { kind: "food", foodId: uuid(999), quantity: qty(50, "g") });
     const model = buildDay(MON, data({ plan: [...PLAN, broken] }), {});
     expect(model.problems.map((l) => [l.item.id, l.problem])).toEqual([[broken.id, "unknown-food"]]);
     expect(model.planned.kcal?.amount).toBe(980);
+  });
+});
+
+describe("verdictOf and deltaList", () => {
+  const d = (status: "over" | "under" | "ok" | "unknown", amount: number | null) => ({ status, amount, percent: null });
+  it("puts over before under before unknown before ok, and says nothing when there is nothing to compare", () => {
+    expect(verdictOf({})).toBeNull();
+    expect(verdictOf({ kcal: d("ok", 0), protein: d("ok", 0) })).toBe("ok");
+    expect(verdictOf({ kcal: d("ok", 0), protein: d("unknown", null) })).toBe("unknown");
+    expect(verdictOf({ kcal: d("unknown", null), protein: d("under", -5) })).toBe("under");
+    expect(verdictOf({ kcal: d("over", 10), protein: d("under", -5) })).toBe("over");
+  });
+
+  it("on a day that is not over, a minimum not reached is pending, never a failure; a maximum crossed is still over", () => {
+    expect(deltaList({ protein: d("under", -5) }, true)[0]?.delta.status).toBe("pending");
+    expect(deltaList({ protein: d("under", -5) }, false)[0]?.delta.status).toBe("under");
+    expect(verdictOf({ protein: d("under", -5) }, true)).toBe("pending");
+    expect(verdictOf({ kcal: d("over", 10), protein: d("under", -5) }, true)).toBe("over");
+  });
+});
+
+describe("sameGap", () => {
+  const d = (status: "over" | "under" | "ok" | "unknown", amount: number | null) => ({ status, amount, percent: null });
+  it("is true only for the same limits with the same verdicts and amounts", () => {
+    const plan = deltaList({ kcal: d("over", 80), protein: d("under", -6) });
+    expect(sameGap(plan, deltaList({ kcal: d("over", 80), protein: d("under", -6) }))).toBe(true);
+    expect(sameGap(plan, deltaList({ kcal: d("over", 81), protein: d("under", -6) }))).toBe(false);
+    expect(sameGap(plan, deltaList({ kcal: d("over", 80) }))).toBe(false);
+    // On an open day the same minimum reads «pending», which is not the plan's «under».
+    expect(sameGap(plan, deltaList({ kcal: d("over", 80), protein: d("under", -6) }, true))).toBe(false);
+    expect(sameGap(deltaList({ protein: d("unknown", null) }), deltaList({ protein: d("unknown", null) }))).toBe(true);
   });
 });
 

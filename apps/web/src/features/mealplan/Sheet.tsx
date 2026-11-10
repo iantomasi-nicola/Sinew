@@ -5,8 +5,11 @@ import { DaySheet } from "./DaySheet";
 import { EatSheet } from "./EatSheet";
 import { FillSheet } from "./FillSheet";
 import { ItemSheet } from "./ItemSheet";
+import { KeysSheet } from "./KeysSheet";
 import { OtherSheet } from "./OtherSheet";
 import { TargetsSheet } from "./TargetsSheet";
+import { TemplateSheet } from "./TemplateSheet";
+import { TemplatesSheet } from "./TemplatesSheet";
 
 /** The open sheet, chosen by the URL (`?sheet=`): Back closes it, and a reload brings it back. Each one is a `Sheet` of the design system, over the plan. */
 export function OpenSheet({ controls, targetsRead }: { readonly controls: Controls; readonly targetsRead: NutritionTargetsLookup }) {
@@ -26,6 +29,12 @@ export function OpenSheet({ controls, targetsRead }: { readonly controls: Contro
       return <FillSheet controls={controls} />;
     case "targets":
       return <TargetsSheet controls={controls} read={targetsRead} />;
+    case "templates":
+      return <TemplatesSheet controls={controls} />;
+    case "template":
+      return <TemplateSheet controls={controls} />;
+    case "keys":
+      return <KeysSheet controls={controls} />;
     case null:
       return null;
   }

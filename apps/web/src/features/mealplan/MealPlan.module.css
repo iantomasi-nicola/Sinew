@@ -100,7 +100,43 @@
     font-weight: var(--font-weight-strong);
   }
 
-  /* The distance from the limits: a mark, a name and a NUMBER with a sign, never colour alone. */
+  /* The distance from the limits: a verdict (mark + words on a tonal pill), then each limit as a mark, a name and a signed NUMBER. Never colour alone. */
+  .gap {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .verdict {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-self: start;
+    gap: var(--space-1) var(--space-2);
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-s);
+    font-size: var(--font-size-caption);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+  }
+  .verdict[data-status="over"] {
+    background: var(--color-error-container);
+    color: var(--color-on-error-container);
+  }
+  .verdict[data-status="under"] {
+    background: var(--color-tertiary-container);
+    color: var(--color-on-tertiary-container);
+  }
+  .verdict[data-status="ok"] {
+    background: var(--color-secondary-container);
+    color: var(--color-on-secondary-container);
+  }
+  .verdictCaption {
+    font-weight: var(--font-weight-regular);
+  }
+  .verdictCaption::after {
+    content: " ·";
+  }
   .deltas {
     display: grid;
     gap: var(--space-1);
@@ -127,6 +163,25 @@
   }
   .mark {
     inline-size: var(--space-4);
+    text-align: center;
+  }
+
+  /* The keys of a shortcut, drawn as caps side by side. */
+  .keys {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-1);
+  }
+  .key {
+    min-inline-size: var(--space-6);
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-s);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-strong);
     text-align: center;
   }
   .deltaValue {
