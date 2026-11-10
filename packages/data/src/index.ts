@@ -114,6 +114,9 @@ export {
 export { aiHttpError, aiNumber, aiRange, findJsonObjects, MAX_ANSWER_CHARS, parseAiCheatMeal, parseAiFoodEstimate, parseAiFoodFill, parseAiPrice, pickAiResult, shouldTryNext } from "./ai-records";
 export type { AiAnswerError, AiAttempt, AiError, AiFailure, AiParsed, AiPick, AiPriceOptions, AiProviderError, AiTried } from "./ai-records";
 export {
+  ExtraPurchaseDataSchema,
+  extraPurchaseFromData,
+  extraPurchaseToData,
   FoodPriceDataSchema,
   foodPriceFromData,
   foodPriceToData,
@@ -122,7 +125,7 @@ export {
   shoppingExtraFromData,
   shoppingExtraToData,
 } from "./price-records";
-export type { FoodPrice } from "./price-records";
+export type { ExtraPurchase, FoodPrice } from "./price-records";
 export { parseAiPhotoFood } from "./ai-photo";
 export { TEMPLATE_COLLECTION_SCHEMAS, WeekTemplateDataSchema, weekTemplateFromData, weekTemplateToData } from "./template-records";
 export { MEASURE_COLLECTION_SCHEMAS, BodyMeasurementDataSchema, bodyMeasurementFromData, bodyMeasurementToData } from "./measure-records";

@@ -16,7 +16,7 @@ import {
   recipeFromData,
 } from "./domain-records";
 import { bodyMeasurementFromData } from "./measure-records";
-import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
+import { extraPurchaseFromData, foodPriceFromData, shoppingExtraFromData } from "./price-records";
 import { nutritionTargetsFromData } from "./nutrition-targets-records";
 import { profileFromData } from "./profile-records";
 import { raceGoalFromData } from "./race-records";
@@ -675,11 +675,23 @@ const SPECS: readonly CollectionSpec[] = [
     "shopping_extras",
     [{ name: "shopping_extras", columns: [{ key: "id", id: true }, { key: "name" }, { key: "expectedPrice" }, { key: "currency" }, { key: "repeatEveryDays", unit: "d" }] }],
     shoppingExtraFromData,
-    () => null,
+    (e) => e.name,
     (e, id) => {
       const [price, currency] = moneyCells(e.expectedPrice);
       return {
         shopping_extras: [{ sort: [...sortText(e.name), id], cells: { id: text(id), name: text(e.name), expectedPrice: price, currency, repeatEveryDays: num(e.repeatEveryDays) } }],
+      };
+    },
+  ),
+  spec(
+    "extra_purchases",
+    [{ name: "extra_purchases", columns: [{ key: "id", id: true }, { key: "extraId", id: true }, { key: "extra" }, { key: "day" }, { key: "paid" }, { key: "currency" }] }],
+    extraPurchaseFromData,
+    () => null,
+    (p, id, labels) => {
+      const [paid, currency] = moneyCells(p.paid);
+      return {
+        extra_purchases: [{ sort: [...sortText(nameOf(labels, "shopping_extras", p.extraId)?.value), id], cells: { id: text(id), extraId: text(p.extraId), extra: nameOf(labels, "shopping_extras", p.extraId), day: text(p.day), paid, currency } }],
       };
     },
   ),

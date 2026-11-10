@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createExtraItem, createMoney, createPrice, createQuantity, isIsoDate, PRICE_SOURCES, type IsoDate } from "@sinew/domain";
-import { foodPriceFromData, foodPriceToData, PRICE_COLLECTION_SCHEMAS, shoppingExtraFromData, shoppingExtraToData, type FoodPrice } from "./price-records";
+import { extraPurchaseFromData, extraPurchaseToData, foodPriceFromData, foodPriceToData, PRICE_COLLECTION_SCHEMAS, shoppingExtraFromData, shoppingExtraToData, type FoodPrice } from "./price-records";
 import { validateRecord } from "./record";
 import { stamp, uuid } from "./test-support/fixtures";
 
@@ -72,6 +72,38 @@ describe("shopping_extras bridge", () => {
       const r = shoppingExtraFromData(data);
       if (!r.ok) expect(r.error).not.toContain("\n");
     }));
+  });
+});
+
+describe("extra_purchases bridge", () => {
+  const bought = day("2026-11-03");
+  it("round trips the last purchase of an extra, with and without what was paid", () => {
+    const paid = createMoney(450, "EUR");
+    if (!paid.ok) throw new Error("money");
+    for (const input of [{ id: uuid(8), extraId: uuid(6), day: bought }, { id: uuid(8), extraId: uuid(6), day: bought, paid: paid.value }]) {
+      expect(extraPurchaseFromData(JSON.parse(JSON.stringify(extraPurchaseToData(input))))).toEqual({ ok: true, value: input });
+    }
+    expect(Object.keys(extraPurchaseToData({ id: uuid(8), extraId: uuid(6), day: bought }) as object).sort()).toEqual(["day", "extraId", "id"]);
+  });
+
+  it.each([
+    ["a day that does not exist", { id: uuid(8), extraId: uuid(6), day: "2026-02-30" }],
+    ["a missing extra", { id: uuid(8), day: bought }],
+    ["a fractional amount of cents paid", { id: uuid(8), extraId: uuid(6), day: bought, paid: { minor: 1.5, currency: "EUR" } }],
+  ])("refuses %s with a one-line message", (_n, data) => {
+    const r = extraPurchaseFromData(data);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).not.toContain("\n");
+  });
+
+  it("never throws on hostile data and validates through validateRecord", () => {
+    fc.assert(fc.property(fc.anything(), (data) => {
+      const r = extraPurchaseFromData(data);
+      if (!r.ok) expect(r.error).not.toContain("\n");
+    }));
+    const record = { collection: "extra_purchases", id: uuid(8), hlc: stamp(3), deleted: false, data: { id: uuid(8), extraId: uuid(6), day: bought } };
+    expect(validateRecord(record, PRICE_COLLECTION_SCHEMAS).ok).toBe(true);
+    expect(validateRecord({ ...record, data: { id: uuid(8) } }, PRICE_COLLECTION_SCHEMAS).ok).toBe(false);
   });
 });
 

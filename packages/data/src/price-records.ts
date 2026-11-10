@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { createExtraItem, createPrice, isIsoDate, PRICE_SOURCES, ok, type ExtraItem, type Price, type Result } from "@sinew/domain";
+import { createExtraItem, createPrice, isIsoDate, PRICE_SOURCES, ok, type ExtraItem, type IsoDate, type Money, type Price, type Result } from "@sinew/domain";
 import { fail, IdSchema, moneyFrom, MoneyDataSchema, moneyTo, parseWith, QuantityDataSchema, quantityFrom, quantityTo, viaFactory } from "./domain-records";
 import type { Json } from "./json";
 import type { CollectionSchemas } from "./record";
 
 /**
  * The bridge for what things cost: `food_prices` (the current price of one food, with where it comes from) and
- * `shopping_extras` (things to buy that are not food). Same rules as the other bridges: reading goes through the domain
+ * `shopping_extras` (things to buy that are not food), and `extra_purchases` (the last time each extra was bought). Same rules as the other bridges: reading goes through the domain
  * factories and ends in a one-line error, writing emits only the fields this version knows, unknown fields are ignored.
  * An estimate stays an estimate across the round trip: `source` and `confirmed` are stored as they are.
  */
@@ -88,10 +88,41 @@ export function shoppingExtraFromData(data: unknown): Result<ExtraItem, string> 
   return made.ok ? made : fail("extra", made.error);
 }
 
+// ---------------------------------------------------------------- extra purchases
+
+/** The last purchase of one extra: ONE record per extra (its id is derived from the extra's), so two devices ticking the same extra write the same record. */
+export type ExtraPurchase = Readonly<{ id: string; extraId: string; day: IsoDate; paid?: Money }>;
+
+export const ExtraPurchaseDataSchema = z.object({
+  id: IdSchema,
+  extraId: IdSchema,
+  day: z.string(),
+  paid: MoneyDataSchema.optional(),
+});
+
+export function extraPurchaseToData(p: ExtraPurchase): Json {
+  return { id: p.id, extraId: p.extraId, day: p.day, ...(p.paid === undefined ? {} : { paid: moneyTo(p.paid) }) };
+}
+
+export function extraPurchaseFromData(data: unknown): Result<ExtraPurchase, string> {
+  const parsed = parseWith(ExtraPurchaseDataSchema, data);
+  if (!parsed.ok) return parsed;
+  const raw = parsed.value;
+  if (!isIsoDate(raw.day)) return fail("day", "not a real calendar date (YYYY-MM-DD)");
+  let paid: Money | undefined;
+  if (raw.paid !== undefined) {
+    const money = moneyFrom("paid", raw.paid);
+    if (!money.ok) return money;
+    paid = money.value;
+  }
+  return ok({ id: raw.id, extraId: raw.extraId, day: raw.day, ...(paid === undefined ? {} : { paid }) });
+}
+
 // ---------------------------------------------------------------- collection schemas
 
 /** Ready for `validateRecord` and `DataContext.schemas`. */
 export const PRICE_COLLECTION_SCHEMAS: CollectionSchemas = {
   food_prices: viaFactory(foodPriceFromData),
   shopping_extras: viaFactory(shoppingExtraFromData),
+  extra_purchases: viaFactory(extraPurchaseFromData),
 };
