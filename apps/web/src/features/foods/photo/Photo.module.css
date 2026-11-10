@@ -31,8 +31,8 @@
   }
 
   .field {
-    inline-size: var(--space-16);
-    block-size: var(--space-16);
+    inline-size: var(--space-12);
+    block-size: var(--space-12);
     flex: none;
     border-radius: var(--radius-m);
   }
@@ -45,13 +45,13 @@
      of actions and, under them, a quiet link. */
   .block {
     display: grid;
-    grid-template-columns: var(--space-16) minmax(0, 1fr);
+    grid-template-columns: var(--space-12) minmax(0, 1fr);
     align-items: start;
     gap: var(--space-4);
   }
   .media {
-    inline-size: var(--space-16);
-    block-size: var(--space-16);
+    inline-size: var(--space-12);
+    block-size: var(--space-12);
   }
   .blockText {
     display: grid;
