@@ -8,6 +8,7 @@ import styles from "./Page.module.css";
 import { SETTINGS_MESSAGES } from "./settings-messages";
 import { AiKeys } from "../features/ai/AiKeys";
 import { IcuSettingsLink } from "../features/icu/SettingsLink";
+import { ScaleSettingsLink } from "../features/scale/SettingsLink";
 import { BUILD_INFO } from "../build-info";
 import { SettingsData } from "./SettingsData";
 
@@ -41,6 +42,7 @@ export function Settings() {
         </div>
         <AiKeys />
         <IcuSettingsLink />
+        <ScaleSettingsLink />
         <SettingsData />
         <Card>
           <h2 className={styles["heading"]}>{ts("settings.about")}</h2>

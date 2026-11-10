@@ -1,0 +1,66 @@
+@layer components {
+  .stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .page {
+    display: grid;
+    gap: var(--space-6);
+    max-inline-size: var(--layout-content);
+  }
+  .form {
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: var(--layout-content);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .lead,
+  .note,
+  .status {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+    line-height: var(--leading-body);
+  }
+  .note,
+  .status {
+    font-size: var(--font-size-caption);
+  }
+  .problem {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-error);
+  }
+  .listening {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    color: var(--color-on-surface);
+  }
+  .pulse {
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--color-primary);
+    animation: pulse var(--motion-slow) infinite alternate;
+  }
+  @keyframes pulse {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.3;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pulse {
+      animation: none;
+    }
+  }
+}
