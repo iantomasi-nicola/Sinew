@@ -5,11 +5,11 @@ import { todayIso } from "../icu/dates";
 export const WEIGH_INS = "weigh_ins";
 
 /**
- * The record id of a weighing: the minute it started. Saving the same weighing twice writes the same record, so the day never
+ * The record id of a weighing: a fixed UUID whose last digits are the minute it started (record ids must be UUIDs). Saving the same weighing twice writes the same record, so the day never
  * gets a duplicate; two different people stepping on within one minute are not told apart (a limit, SNW-903).
  */
 export function weighInIdFor(weighing: Weighing): string {
-  return `scale-${Math.floor(weighing.startedAtMs / 60_000)}`;
+  return `5ca1e000-0000-4000-8000-${Math.floor(weighing.startedAtMs / 60_000).toString(16).padStart(12, "0")}`;
 }
 
 /**
