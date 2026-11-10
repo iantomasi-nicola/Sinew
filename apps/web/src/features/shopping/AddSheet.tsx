@@ -38,6 +38,7 @@ export function AddSheet({ ctx, foods, today, onDone, onClose }: Props) {
   const [quantity, setQuantity] = useState<Quantity | null>(null);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
+  const [repeat, setRepeat] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -72,8 +73,13 @@ export function AddSheet({ ctx, foods, today, onDone, onClose }: Props) {
       setError(t("shop.addExtraInvalidPrice"));
       return;
     }
+    const every = repeat.trim() === "" ? null : Number(repeat.trim());
+    if (every !== null && (!Number.isSafeInteger(every) || every < 1)) {
+      setError(t("shop.addExtraInvalidRepeat"));
+      return;
+    }
     setSaving(true);
-    const added = await addExtra(ctx, name, money);
+    const added = await addExtra(ctx, name, money, every);
     setSaving(false);
     if (!added.ok) {
       setError(added.error === "invalid-name" ? t("shop.addExtraInvalidName") : fill(t("shop.failed"), { reason: added.error }));
@@ -153,6 +159,7 @@ export function AddSheet({ ctx, foods, today, onDone, onClose }: Props) {
           <div className={styles["stack"]}>
             <Field label={t("shop.addExtraName")} value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" />
             <Field label={t("shop.addExtraPrice")} hint={t("shop.addExtraPriceHint")} inputMode="decimal" autoComplete="off" value={price} onChange={(event) => setPrice(event.target.value)} />
+            <Field label={t("shop.addExtraRepeat")} hint={t("shop.addExtraRepeatHint")} inputMode="numeric" autoComplete="off" value={repeat} onChange={(event) => setRepeat(event.target.value)} />
           </div>
         </Section>
       )}

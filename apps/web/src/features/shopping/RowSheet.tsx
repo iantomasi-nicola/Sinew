@@ -1,7 +1,8 @@
 import type { DataContext } from "@sinew/data";
 import { createQuantity, type Food, type IsoDate, type PlannedConsumption, type Price, type Quantity, type ShoppingRow, type Unit } from "@sinew/domain";
-import { ActionBar, Badge, Button, ConfirmAction, Field, ProvenanceBadge, QuantityField, Section, SegmentedControl, Sheet } from "@sinew/ui";
+import { ActionBar, Badge, Button, buttonClassName, ConfirmAction, Field, ProvenanceBadge, QuantityField, Section, SegmentedControl, Sheet } from "@sinew/ui";
 import { useState } from "react";
+import { Link } from "react-router";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, useFormat } from "../pantry/format";
@@ -21,6 +22,8 @@ interface Props {
   /** What was added by hand for this food (it can be taken off from here). */
   readonly wishes: readonly PlannedConsumption[];
   readonly onClose: () => void;
+  /** Where «Replace with…» opens. */
+  readonly replaceHref: string;
   /** Writes the purchase; resolves with the reason when it did not work. */
   readonly onBuy: (actual: ActualPurchase) => Promise<string | null>;
   readonly onRemoved: () => void;
@@ -52,7 +55,7 @@ function perText(t: (key: ShoppingKey) => string, unit: Unit): string {
  * and the price of the food. The filled button registers the purchase; the tonal one saves the price (an entered price is the person's own
  * and is never replaced by an estimate). What was added by hand is taken off apart, behind a confirmation.
  */
-export function RowSheet({ ctx, food, row, price, today, wishes, onClose, onBuy, onRemoved }: Props) {
+export function RowSheet({ ctx, food, row, price, today, wishes, onClose, replaceHref, onBuy, onRemoved }: Props) {
   const t = useCatalog(SHOPPING_MESSAGES);
   const format = useFormat();
   const { locale } = useLocale();
@@ -165,6 +168,13 @@ export function RowSheet({ ctx, food, row, price, today, wishes, onClose, onBuy,
               {priceMessage.text}
             </p>
           )}
+        </div>
+      </Section>
+      <Section flush title={t("sub.action")}>
+        <div>
+          <Link className={buttonClassName("tonal")} to={replaceHref}>
+            {t("sub.action")}
+          </Link>
         </div>
       </Section>
       {wishes.length > 0 && (

@@ -1,23 +1,23 @@
-import { AISLES, type Aisle, type ExtraItem, type Food, type ShoppingRow, type StockMovement } from "@sinew/domain";
-import { Badge, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, IconButton, List, ListItem, Metric, PageHeader, ProvenanceBadge, Section, SegmentedControl, Skeleton, Snackbar, Split } from "@sinew/ui";
-import { useState } from "react";
+import { AISLES, type Aisle, type ExtraItem, type Food, type ShoppingRow } from "@sinew/domain";
+import { Badge, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, IconButton, List, ListItem, Metric, PageHeader, ProvenanceBadge, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import { Icon } from "../../icons/Icon";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
-import { reversedIds } from "../pantry/kitchen";
-import { undoMovement } from "../pantry/actions";
 import { fill, useFormat, type Format } from "../pantry/format";
-import { DEFAULT_DAYS, type Kitchen } from "../pantry/kitchen";
+import { DEFAULT_DAYS, type Kitchen, type KitchenData } from "../pantry/kitchen";
 import { Problems } from "../pantry/Problems";
 import { useKitchen } from "../pantry/useKitchen";
-import { buyExtra, buyRow, saveExtra } from "./actions";
 import { proposedPurchase, type ActualPurchase } from "./purchase";
 import { listAsText, shareText } from "./share";
 import { AddSheet } from "./AddSheet";
 import { SHOPPING_MESSAGES } from "./messages";
+import { boughtTodayOf } from "./bought";
 import { RowSheet } from "./RowSheet";
+import { SubstituteSheet } from "./SubstituteSheet";
+import { scopeOf } from "./substitute";
+import { ShoppingSnackbar, useShoppingActions } from "./useShoppingActions";
 import styles from "./Shopping.module.css";
 
 /** `/shopping` — the list for the next days, built from the plan and the recipes against the pantry. */
@@ -32,23 +32,27 @@ function horizonFrom(value: string | null): number {
   return HORIZONS.find((h) => h === asNumber) ?? DEFAULT_DAYS;
 }
 
-type Done =
-  | { readonly kind: "purchase"; readonly purchaseId: string; readonly foodId: string; readonly name: string; readonly partial: boolean }
-  | { readonly kind: "extra"; readonly extra: ExtraItem }
-  | { readonly kind: "text"; readonly text: string; readonly error?: boolean };
-
 function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
+  const format = useFormat();
+  const [params] = useSearchParams();
+  const state = useKitchen(runtime, horizonFrom(params.get("days")));
+  if (state.status === "loading") return <Skeleton />;
+  if (state.status === "failed") return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  return <ShoppingView runtime={runtime} kitchen={state.kitchen} data={state.data} />;
+}
+
+function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime; readonly kitchen: Kitchen; readonly data: KitchenData }) {
   const t = useCatalog(SHOPPING_MESSAGES);
   const format = useFormat();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const days = horizonFrom(params.get("days"));
-  const state = useKitchen(runtime, days);
-  const [done, setDone] = useState<Done | null>(null);
+  const actions = useShoppingActions(runtime, kitchen, data);
+  const { say, buy, undoPurchase, buyExtraItem, undoExtra, substitute } = actions;
   const sheet = params.get("sheet");
   const sheetFood = params.get("food");
   /** The address of this list with the given sheet open (or none): the days stay, every sheet is a place of its own. */
-  const href = (change: { readonly sheet?: "add" | "row"; readonly food?: string } = {}): string => {
+  const href = (change: { readonly sheet?: "add" | "row" | "replace"; readonly food?: string } = {}): string => {
     const next = new URLSearchParams();
     if (days !== DEFAULT_DAYS) next.set("days", String(days));
     if (change.sheet !== undefined) next.set("sheet", change.sheet);
@@ -57,43 +61,7 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
     return `/shopping${query === "" ? "" : `?${query}`}`;
   };
   const close = (): void => void navigate(href());
-
-  if (state.status === "loading") return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
-
-  const { kitchen, data } = state;
   const ctx = runtime.data.ctx;
-  const say = (text: string, error = false): void => setDone({ kind: "text", text, error });
-  const failed = (reason: string): void => say(fill(t("shop.failed"), { reason }), true);
-
-  /** Writes the purchase (the list's own, or one corrected by the person); resolves with the reason when it did not work. */
-  const buy = async (row: ShoppingRow, food: Food, actual: ActualPurchase): Promise<string | null> => {
-    const bought = await buyRow(ctx, kitchen, data.movements, row, actual);
-    if (!bought.ok) {
-      failed(bought.error);
-      return bought.error;
-    }
-    setDone({ kind: "purchase", purchaseId: bought.value.purchaseId, foodId: food.id, name: food.name, partial: !actual.complete });
-    return null;
-  };
-
-  const undoPurchase = async (purchaseId: string, foodId: string, name: string): Promise<void> => {
-    const undone = await undoMovement(ctx, data.movements, { id: purchaseId, foodId }, kitchen.today);
-    if (!undone.ok) return failed(undone.error);
-    say(fill(t("shop.undone"), { name }));
-  };
-
-  const buyExtraItem = async (extra: ExtraItem): Promise<void> => {
-    const bought = await buyExtra(ctx, extra);
-    if (!bought.ok) return failed(bought.error);
-    setDone({ kind: "extra", extra });
-  };
-
-  const restoreExtra = async (extra: ExtraItem): Promise<void> => {
-    const saved = await saveExtra(ctx, extra);
-    if (!saved.ok) return failed(saved.error);
-    say(fill(t("shop.undone"), { name: extra.name }));
-  };
 
   // Rows by aisle, in the fixed order of the supermarket; foods without one come last.
   const groups = new Map<Aisle | null, { readonly row: ShoppingRow; readonly food: Food }[]>();
@@ -124,9 +92,23 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
     else if (result === "failed") say(t("shop.shareFailed"), true);
   };
 
-  const openRow = sheet === "row" ? kitchen.list.rows.find((r) => r.foodId === sheetFood) : undefined;
+  const openRow = sheet === "row" || sheet === "replace" ? kitchen.list.rows.find((r) => r.foodId === sheetFood) : undefined;
   const openFood = openRow === undefined ? undefined : kitchen.foods.get(openRow.foodId);
+  const replaceScope =
+    sheet === "replace" && openFood !== undefined
+      ? scopeOf({ foodId: openFood.id, wishes: kitchen.openWishes.get(openFood.id) ?? [], plan: data.plan, recipes: data.recipes, log: data.log, today: kitchen.today, until: kitchen.until })
+      : undefined;
   const boughtToday = boughtTodayOf(data.movements, kitchen);
+  /** «Ogni 14 giorni · ultimo acquisto 3 nov»: what a repeating or already bought extra says about itself. */
+  const extraNote = (extra: ExtraItem): string | null => {
+    const last = kitchen.extraLast.get(extra.id);
+    const parts = [
+      ...(extra.repeatEveryDays === undefined ? [] : [fill(t("shop.extraEvery"), { days: String(extra.repeatEveryDays) })]),
+      ...(last === undefined ? [] : [fill(t("shop.extraLast"), { day: format.day(last.day) })]),
+    ];
+    return parts.length === 0 ? null : parts.join(" · ");
+  };
+  const boughtCount = boughtToday.length + kitchen.extrasBoughtToday.length;
   const total = kitchen.grandTotal;
 
   const summary = (
@@ -154,9 +136,14 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
             })}
       />
       {kitchen.list.rows.length + kitchen.extras.length > 0 && (
-        <Button variant="tonal" onClick={() => void share()}>
-          {t("shop.share")}
-        </Button>
+        <>
+          <Link className={buttonClassName("filled")} to="/shopping/store">
+            {t("shop.store")}
+          </Link>
+          <Button variant="tonal" onClick={() => void share()}>
+            {t("shop.share")}
+          </Button>
+        </>
       )}
     </Card>
   );
@@ -200,6 +187,7 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
                   <ListItem
                     key={extra.id}
                     title={extra.name}
+                    {...(extraNote(extra) === null ? {} : { description: extraNote(extra) })}
                     value={extra.expectedPrice === undefined ? undefined : format.money(extra.expectedPrice)}
                     {...(extra.expectedPrice === undefined ? { valueNote: t("shop.noPrice") } : {})}
                     action={<BoughtButton label={fill(t("shop.extraLabel"), { name: extra.name })} onClick={() => void buyExtraItem(extra)} />}
@@ -209,8 +197,8 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
           </Section>
         )}
 
-        {boughtToday.length > 0 && (
-          <Disclosure title={fill(t("shop.today"), { count: String(boughtToday.length) })}>
+        {boughtCount > 0 && (
+          <Disclosure title={fill(t("shop.today"), { count: String(boughtCount) })}>
             <List>
               {boughtToday.map(({ movement, food }) => (
                 <ListItem
@@ -219,6 +207,18 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
                   value={format.quantity(movement.quantity)}
                   action={
                     <Button variant="text" aria-label={fill(t("shop.undoLabel"), { name: food.name })} onClick={() => void undoPurchase(movement.id, food.id, food.name)}>
+                      {t("shop.undo")}
+                    </Button>
+                  }
+                />
+              ))}
+              {kitchen.extrasBoughtToday.map(({ extra }) => (
+                <ListItem
+                  key={extra.id}
+                  title={extra.name}
+                  description={t("shop.extras")}
+                  action={
+                    <Button variant="text" aria-label={fill(t("shop.undoLabel"), { name: extra.name })} onClick={() => void undoExtra(extra, undefined)}>
                       {t("shop.undo")}
                     </Button>
                   }
@@ -246,7 +246,17 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
       </Split>
 
       {sheet === "add" && <AddSheet ctx={ctx} foods={kitchen.foods} today={kitchen.today} onDone={(text) => say(text)} onClose={close} />}
-      {openRow !== undefined && openFood !== undefined && (
+      {sheet === "replace" && openRow !== undefined && openFood !== undefined && replaceScope !== undefined && (
+        <SubstituteSheet
+          key={openRow.foodId}
+          food={openFood}
+          kitchen={kitchen}
+          scope={replaceScope}
+          onClose={close}
+          onApply={(to, withPlan) => substitute(openFood, to, replaceScope, withPlan)}
+        />
+      )}
+      {sheet === "row" && openRow !== undefined && openFood !== undefined && (
         <RowSheet
           key={openRow.foodId}
           ctx={ctx}
@@ -256,37 +266,13 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
           today={kitchen.today}
           wishes={kitchen.openWishes.get(openFood.id) ?? []}
           onClose={close}
+          replaceHref={href({ sheet: "replace", food: openFood.id })}
           onBuy={(actual) => buy(openRow, openFood, actual)}
           onRemoved={() => say(t("shop.removedManual"))}
         />
       )}
 
-      {done !== null && (
-        <Snackbar
-          error={done.kind === "text" && done.error === true}
-          {...(done.kind === "purchase"
-            ? {
-                action: (
-                  <Button variant="text" onClick={() => void undoPurchase(done.purchaseId, done.foodId, done.name)}>
-                    {t("shop.undo")}
-                  </Button>
-                ),
-              }
-            : done.kind === "extra"
-              ? {
-                  action: (
-                    <Button variant="text" onClick={() => void restoreExtra(done.extra)}>
-                      {t("shop.undo")}
-                    </Button>
-                  ),
-                }
-              : {})}
-        >
-          {done.kind === "purchase" && fill(t(done.partial ? "shop.boughtPartial" : "shop.boughtDone"), { name: done.name })}
-          {done.kind === "extra" && fill(t("shop.extraBought"), { name: done.extra.name })}
-          {done.kind === "text" && done.text}
-        </Snackbar>
-      )}
+      <ShoppingSnackbar actions={actions} />
     </>
   );
 }
@@ -298,20 +284,6 @@ function BoughtButton({ label, onClick }: { readonly label: string; readonly onC
       <Icon name="check" />
     </IconButton>
   );
-}
-
-type Purchased = Exclude<StockMovement, { readonly kind: "reversal" }>;
-
-/** The purchases of today that are still in force, newest id last: what «Comprati oggi» lets you undo, even after a reload. */
-function boughtTodayOf(movements: readonly StockMovement[], kitchen: Kitchen): readonly { readonly movement: Purchased; readonly food: Food }[] {
-  const undone = reversedIds(movements);
-  const out: { readonly movement: Purchased; readonly food: Food }[] = [];
-  for (const movement of movements) {
-    if (movement.kind !== "purchase" || movement.day !== kitchen.today || undone.has(movement.id)) continue;
-    const food = kitchen.foods.get(movement.foodId);
-    if (food !== undefined) out.push({ movement, food });
-  }
-  return out.sort((a, b) => a.food.name.localeCompare(b.food.name));
 }
 
 interface RowProps {
