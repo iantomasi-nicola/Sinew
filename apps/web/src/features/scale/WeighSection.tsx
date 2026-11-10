@@ -66,7 +66,7 @@ export function WeighSection({ runtime, secrets }: { readonly runtime: AppRuntim
   })();
 
   return (
-    <Section title={t("scale.weigh.title")}>
+    <Section title={t("scale.weigh.title")} description={t("scale.need.body")}>
       <div className={styles["stack"]}>
         {!port.supported && <Callout>{t("scale.weigh.unsupported")}</Callout>}
         {port.supported && !hasKey && <p className={styles["lead"]}>{t("scale.weigh.needKey")}</p>}

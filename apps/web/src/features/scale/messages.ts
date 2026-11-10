@@ -8,7 +8,6 @@ const it = {
   "scale.settings.lead": "Collega la bilancia S400 via Bluetooth: il peso entra nel check-in come misura reale.",
   "scale.settings.open": "Apri la bilancia",
 
-  "scale.need.title": "Cosa serve",
   "scale.need.body": "Un telefono Android con Chrome (il Pixel) e il Bluetooth acceso. Sinew ascolta solo ciò che la bilancia trasmette: non si collega e non la configura. Su iPad (Safari) e Firefox il browser non ha questo Bluetooth.",
   "scale.unproven.title": "Ancora da provare",
   "scale.unproven.body": "La lettura non è stata provata con la bilancia vera: formato dei pacchetti e scelta del dispositivo nel browser vanno verificati sul Pixel (SNW-900). Il peso si può sempre scrivere a mano nel check-in.",
@@ -85,7 +84,6 @@ const en: Record<ScaleKey, string> = {
   "scale.settings.lead": "Connect the S400 scale over Bluetooth: the weight enters the check-in as a real measurement.",
   "scale.settings.open": "Open the scale",
 
-  "scale.need.title": "What you need",
   "scale.need.body": "An Android phone with Chrome (the Pixel) and Bluetooth on. Sinew only listens to what the scale broadcasts: it does not connect to it or configure it. On iPad (Safari) and Firefox the browser has no such Bluetooth.",
   "scale.unproven.title": "Still to be tried",
   "scale.unproven.body": "Reading has not been tried with the real scale: the packet format and how the browser picks the device must be checked on the Pixel (SNW-900). You can always type the weight in the check-in.",

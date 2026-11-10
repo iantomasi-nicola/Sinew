@@ -46,7 +46,6 @@ function ScaleBody({ runtime }: { readonly runtime: AppRuntime }) {
     <div className={styles["page"]}>
       {saved ? weigh : key}
       {saved ? key : weigh}
-      <Callout title={t("scale.need.title")}>{t("scale.need.body")}</Callout>
       <Callout title={t("scale.unproven.title")}>{t("scale.unproven.body")}</Callout>
     </div>
   );
