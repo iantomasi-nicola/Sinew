@@ -100,6 +100,7 @@ export { planLegacyImport } from "./legacy-import";
 export type { LegacyDayParity, LegacyFileError, LegacyImportOptions, LegacyImportPlan, LegacyParityCheck } from "./legacy-import";
 export { applyLegacyImport, LEGACY_MARKS_COLLECTION, LegacyMarkSchema } from "./legacy-apply";
 export type { LegacyApplyError, LegacyApplySummary, LegacyConflict } from "./legacy-apply";
+export { legacyRecordId } from "./legacy-ids";
 export { MAX_LEGACY_PHOTO_CHARS } from "./legacy-photos";
 export type { LegacyPhotoSource } from "./legacy-photos";
 export { LEGACY_TARGET_COLLECTIONS } from "./legacy-plan";
