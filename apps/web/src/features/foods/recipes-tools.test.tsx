@@ -18,7 +18,7 @@ describe("scaling the servings of a recipe", () => {
     const user = userEvent.setup();
     await openAt(`/recipes/${recipe.id}`, test);
     await user.click(await screen.findByText("Cambia le porzioni"));
-    await user.type(screen.getByLabelText("Porzioni desiderate"), "5");
+    await user.type(screen.getByLabelText("Scala a"), "5");
     await user.click(screen.getByRole("button", { name: "Scala gli ingredienti" }));
     await waitFor(() => expect((screen.getByLabelText("Porzioni") as HTMLInputElement).value).toBe("5"));
     const quantities = screen.getAllByLabelText("Quantità").map((q) => (q as HTMLInputElement).value);
@@ -37,7 +37,7 @@ describe("scaling the servings of a recipe", () => {
     const user = userEvent.setup();
     await openAt(`/recipes/${recipe.id}`, test);
     await user.click(await screen.findByText("Cambia le porzioni"));
-    await user.type(screen.getByLabelText("Porzioni desiderate"), "2,5");
+    await user.type(screen.getByLabelText("Scala a"), "2,5");
     await user.click(screen.getByRole("button", { name: "Scala gli ingredienti" }));
     expect(await screen.findByText("Scrivi un numero intero di porzioni da 1 a 100")).toBeTruthy();
     expect((screen.getByLabelText("Porzioni") as HTMLInputElement).value).toBe("2");

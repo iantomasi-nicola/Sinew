@@ -104,7 +104,7 @@ test("create from the review, it survives a reload, and the recipe can be scaled
 
   // Scale: 2 -> 4 servings doubles the quantities.
   await page.getByText("Cambia le porzioni").click();
-  await page.getByLabel("Porzioni desiderate").fill("4");
+  await page.getByLabel("Scala a").fill("4");
   await page.getByRole("button", { name: "Scala gli ingredienti" }).click();
   await expect(page.getByLabel("Porzioni", { exact: true })).toHaveValue("4");
   await expect(page.getByLabel("Quantità").first()).toHaveValue("320");
@@ -135,6 +135,7 @@ test("photos: the camera and the gallery add pages, all go to the AI, and the re
   await page.getByRole("radio", { name: "Foto" }).click();
   await expect(page.locator("video")).toBeVisible();
   await expect(page.getByRole("button", { name: "Leggi le foto" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Scatta" })).toBeEnabled();
   await page.getByRole("button", { name: "Scatta" }).click();
   await expect(page.getByText("1 foto")).toBeVisible();
   await page.getByTestId("recipe-gallery").setInputFiles(FAKE_FRONT_JPEG);
