@@ -3,6 +3,7 @@ import { activityFromData } from "./activity-records";
 import { foodFromData, movementFromData, planItemFromData, recipeFromData } from "./domain-records";
 import { toJson, type Json } from "./json";
 import { legacyRecordId } from "./legacy-ids";
+import type { LegacyPhotoSource } from "./legacy-photos";
 import { bodyMeasurementFromData } from "./measure-records";
 import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
 import { profileFromData } from "./profile-records";
@@ -81,6 +82,8 @@ export class LegacyPlanBuilder {
   readonly discarded: LegacyNote[] = [];
   readonly skipped: LegacyNote[] = [];
   readonly warnings: LegacyWarning[] = [];
+  /** Progress photos to turn into thumbnails (needs a browser): they are not records yet. */
+  readonly photos: LegacyPhotoSource[] = [];
   private readonly unmapped = new Map<string, Map<string, number>>();
   private readonly seen = new Set<string>();
 
@@ -108,6 +111,10 @@ export class LegacyPlanBuilder {
       this.records.push({ collection, id: recordId, data, legacyPath });
     }
     return true;
+  }
+
+  addPhoto(photo: LegacyPhotoSource): void {
+    this.photos.push(photo);
   }
 
   /** Whether a record with this id is already planned in the collection. */

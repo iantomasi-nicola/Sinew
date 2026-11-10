@@ -27,6 +27,7 @@
  */
 import { dayTotals, isIsoDate, type Food, type FoodSource, type IsoDate, type PlanItem, type Recipe, type Result, ok } from "@sinew/domain";
 import { foodFromData, planItemFromData, recipeFromData } from "./domain-records";
+import type { LegacyPhotoSource } from "./legacy-photos";
 import { importBody, LEGACY_MEASURE_SITES } from "./legacy-body";
 import { LEGACY_PROFILE_DATA_FIELDS, legacyProfileShown } from "./legacy-profile";
 import { legacyWellnessCount, legacyWellnessValues } from "./legacy-wellness";
@@ -77,6 +78,8 @@ export interface LegacyDayParity {
 export interface LegacyImportPlan {
   readonly source: { readonly app: string | null; readonly version: number | null; readonly exported: string | null };
   readonly records: readonly LegacyRecord[];
+  /** Progress photos found in the file, to be made into thumbnails by the app (the planner does not decode images). */
+  readonly photos: readonly LegacyPhotoSource[];
   readonly quarantine: readonly LegacyQuarantined[];
   readonly discarded: readonly LegacyNote[];
   readonly skipped: readonly LegacyNote[];
@@ -117,6 +120,7 @@ export function planLegacyImport(rawBackup: unknown, options: LegacyImportOption
   return ok({
     source: { app: s.app, version: s.version, exported: s.exported },
     records,
+    photos: b.photos,
     quarantine: b.quarantine,
     discarded: b.discarded,
     skipped: b.skipped,

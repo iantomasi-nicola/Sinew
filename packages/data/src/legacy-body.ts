@@ -1,7 +1,8 @@
 import { createBodyMeasurement, createGoal, createPlannedWorkout, createWeighIn, type BodySite, type GoalKind, type IsoDate, type PlannedWorkout, type WeighInSource } from "@sinew/domain";
 import { canonicalJson, toJson } from "./json";
 import { fingerprint, pathKey } from "./legacy-ids";
-import { dayOf, entriesOf, field, isLegacyId, isObj, listOf, numberOf, textOf, type Obj } from "./legacy-read";
+import { dayOf, entriesOf, field, isLegacyId, isObj, listOf, numberOf, sub, textOf, type Obj } from "./legacy-read";
+import { importPhotos } from "./legacy-photos";
 import type { LegacyPlanBuilder } from "./legacy-plan";
 import { bodyMeasurementToData } from "./measure-records";
 import { importDoneSessions, importResults, RESULT_LISTS } from "./legacy-train";
@@ -64,11 +65,11 @@ export function importBody(
       } else if (key === "m") {
         importMeasurements(b, value);
       } else if (key === "photos") {
-        listOf(value).forEach((p, i) => b.quarantined(`body/photos/${i}`, "progress photo entry: photos are migrated separately (SNW-145)", p));
+        continue; // read with the images, below
       } else b.quarantined(`body/${pathKey(key, 80)}`, "part of the body document this importer does not know", value);
     }
   }
-  if (isObj(parts.photos)) for (const [id] of entriesOf(parts.photos)) b.skip(`photos/${pathKey(id, 80)}`, "photo image: migrated separately (SNW-145), not by this importer");
+  importPhotos(b, parts.photos, sub(parts.body, "photos"));
 
   // ---------------------------------------------------------------- the daily log
   const plannedExternal = new Set<string>();

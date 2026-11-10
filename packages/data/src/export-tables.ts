@@ -15,6 +15,7 @@ import {
   planItemFromData,
   recipeFromData,
 } from "./domain-records";
+import { progressPhotoFromData } from "./progress-photo-records";
 import { bodyMeasurementFromData } from "./measure-records";
 import { extraPurchaseFromData, foodPriceFromData, shoppingExtraFromData } from "./price-records";
 import { nutritionTargetsFromData } from "./nutrition-targets-records";
@@ -721,6 +722,15 @@ const SPECS: readonly CollectionSpec[] = [
     () => null,
     (m, id) => ({
       body_measurements: [{ sort: dayRow(m.day, [m.site], id), cells: { id: text(id), day: text(m.day), site: text(m.site), valueCm: num(m.value), note: text(m.note) } }],
+    }),
+  ),
+  spec(
+    "progress_photos",
+    [{ name: "progress_photos", columns: [{ key: "id", id: true }, { key: "day" }, { key: "view" }, { key: "bytes" }] }],
+    progressPhotoFromData,
+    () => null,
+    (p, id) => ({
+      progress_photos: [{ sort: dayRow(p.day, [p.view], id), cells: { id: text(id), day: text(p.day), view: text(p.view), bytes: num(p.bytes) } }],
     }),
   ),
   spec(
