@@ -146,7 +146,8 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
                       {t("mp.eaten")} {format.figure(day.consumed.kcal)} kcal
                     </p>
                   )}
-                  <Deltas model={day} format={format} compact />
+                  <Deltas deltas={day.deltas} coverage={day.coverage.planned} format={format} compact {...(day.consumed === null ? {} : { caption: t("gap.planned") })} />
+                  {day.consumed !== null && <Deltas deltas={day.eatenDeltas} coverage={day.coverage.eaten} format={format} compact open={day.day >= controls.today} caption={t("gap.eaten")} label={t("gap.eatenAria")} />}
                 </div>
               )}
             </header>

@@ -1,11 +1,11 @@
 import { type NutritionTargetKey } from "@sinew/data";
-import type { IsoDate, PlanRef, TargetDelta } from "@sinew/domain";
+import type { IsoDate, PlanRef } from "@sinew/domain";
 import { useMemo } from "react";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, useFormat, type Format } from "../pantry/format";
 import { MEALPLAN_MESSAGES, type MealPlanKey } from "./messages";
-import type { Action, CostFigure, Figure } from "./mealplan";
+import type { Action, CostFigure, Figure, ShownDelta, ShownStatus } from "./mealplan";
 
 const BCP47 = { it: "it-IT", en: "en-GB" } as const;
 const MINUS = "−";
@@ -24,7 +24,10 @@ export interface MealFormat {
   readonly unit: (key: NutritionTargetKey) => string;
   /** «+230 kcal», «−6 g». */
   readonly signed: (key: NutritionTargetKey, amount: number) => string;
-  readonly deltaWord: (delta: TargetDelta) => string;
+  /** «sopra», «sotto», «nel limite», «dato mancante (noto il 60 %)»; `coverage` (0..1) is said only for a missing verdict. */
+  readonly deltaWord: (delta: ShownDelta, coverage?: number) => string;
+  /** The one phrase for a day against its limits: «Sopra i limiti», «Nei limiti», «Dato incompleto». */
+  readonly verdictWord: (verdict: ShownStatus) => string;
   readonly quantity: (ref: PlanRef) => string;
   /** «Cena» on its own, or «Cena lun 2 nov» when the day must be said. */
   readonly meal: (place: { readonly day: IsoDate; readonly slot: string }, withDay: boolean) => string;
@@ -58,7 +61,11 @@ export function useMealFormat(): MealFormat {
       return c.partial ? fill(t("mp.atLeast"), { value: text }) : text;
     };
     const signed = (key: NutritionTargetKey, amount: number): string => `${amount > 0 ? "+" : amount < 0 ? MINUS : ""}${fmt.number(Math.abs(rounded(amount)), 1)} ${unit(key)}`;
-    const deltaWord = (delta: TargetDelta): string => t(delta.status === "over" ? "d.over" : delta.status === "under" ? "d.under" : delta.status === "ok" ? "d.ok" : "d.unknown");
+    const deltaWord = (delta: ShownDelta, coverage?: number): string => {
+      if (delta.status === "unknown" && coverage !== undefined && coverage > 0 && coverage < 1) return fill(t("d.coverage"), { pct: fmt.number(Math.floor(coverage * 100)) });
+      return t(delta.status === "over" ? "d.over" : delta.status === "under" ? "d.under" : delta.status === "ok" ? "d.ok" : delta.status === "pending" ? "d.pending" : "d.unknown");
+    };
+    const verdictWord = (verdict: ShownStatus): string => t(`v.${verdict}`);
     const slot = (name: string): string => {
       const key = `slot.${name}` as MealPlanKey;
       return key in MEALPLAN_MESSAGES.it ? t(key) : name;
@@ -85,6 +92,6 @@ export function useMealFormat(): MealFormat {
           return fill(t(`act.${a.kind}`), { name: a.name });
       }
     };
-    return { t, fmt, slot, weekday, dayLabel, dayNumber: (day) => String(Number(day.slice(8))), figure, cost, unit, signed, deltaWord, quantity, meal, action };
+    return { t, fmt, slot, weekday, dayLabel, dayNumber: (day) => String(Number(day.slice(8))), figure, cost, unit, signed, deltaWord, verdictWord, quantity, meal, action };
   }, [t, fmt, locale]);
 }

@@ -115,6 +115,10 @@ export interface DayModel {
   readonly consumed: Figures | null;
   /** How far the PLAN is from the limits; empty when nothing is planned or there are no limits. */
   readonly deltas: Partial<Record<NutritionTargetKey, TargetDelta>>;
+  /** How far what was EATEN is from the limits; empty when nothing was logged that day or there are no limits. */
+  readonly eatenDeltas: Partial<Record<NutritionTargetKey, TargetDelta>>;
+  /** The share (0..1) of each total whose data is known, for the plan and for what was eaten; shown next to «dato mancante». */
+  readonly coverage: Readonly<{ planned: Partial<Record<NutritionTargetKey, number>>; eaten: Partial<Record<NutritionTargetKey, number>> }>;
   /** Lines that could not be calculated. */
   readonly problems: readonly Line[];
   /** What was eaten outside the plan that day: a food or recipe nobody planned, or free energy. */
@@ -167,6 +171,12 @@ function costOf(items: readonly PlanItem[], day: IsoDate, data: Data): CostFigur
   return { money: totals.value.cost.money, partial: totals.value.partialCost, estimated: totals.value.cost.estimated };
 }
 
+function coverageOf(n: Readonly<Record<NutritionTargetKey, NutrientTotal>>): Partial<Record<NutritionTargetKey, number>> {
+  const out: Partial<Record<NutritionTargetKey, number>> = {};
+  for (const key of NUTRITION_TARGET_KEYS) out[key] = n[key].coverage;
+  return out;
+}
+
 function figuresOf(items: readonly PlanItem[], day: IsoDate, data: Data): Figures {
   const totals = dayTotals(items, day, data.foods, data.recipes);
   if (!totals.ok) return NONE;
@@ -196,19 +206,27 @@ export function buildDay(day: IsoDate, data: Data, targets: NutritionLimits, ext
   const planned = figuresOf(usable, day, data);
   const logged = data.log.filter((e) => e.day === day);
   let consumed: Figures | null = null;
+  let eatenDeltas: Partial<Record<NutritionTargetKey, TargetDelta>> = {};
+  let eatenCoverage: Partial<Record<NutritionTargetKey, number>> = {};
   if (logged.length > 0) {
     const totals = logDayTotals(logged, day, data.foods, data.recipes);
     if (totals.ok) {
       const n = totals.value.nutrients;
+      eatenCoverage = coverageOf(n);
+      if (Object.keys(targets).length > 0) eatenDeltas = targetDeltas(n, targets, TARGET_OPTIONS) as Partial<Record<NutritionTargetKey, TargetDelta>>;
       consumed = { kcal: figureOf(n.kcal, logged.length), protein: figureOf(n.protein, logged.length), carbs: figureOf(n.carbs, logged.length), fat: figureOf(n.fat, logged.length) };
     }
   }
   let deltas: Partial<Record<NutritionTargetKey, TargetDelta>> = {};
-  if (usable.length > 0 && Object.keys(targets).length > 0) {
+  let plannedCoverage: Partial<Record<NutritionTargetKey, number>> = {};
+  if (usable.length > 0) {
     const totals = dayTotals(usable, day, data.foods, data.recipes);
-    if (totals.ok) deltas = targetDeltas(totals.value.nutrients, targets, TARGET_OPTIONS) as Partial<Record<NutritionTargetKey, TargetDelta>>;
+    if (totals.ok) {
+      plannedCoverage = coverageOf(totals.value.nutrients);
+      if (Object.keys(targets).length > 0) deltas = targetDeltas(totals.value.nutrients, targets, TARGET_OPTIONS) as Partial<Record<NutritionTargetKey, TargetDelta>>;
+    }
   }
-  return { day, slots, items: ofDay.length, planned, cost: costOf(usable, day, data), consumed, deltas, problems: lines.filter((l) => l.problem !== null), offPlan: offPlanOf(day, data) };
+  return { day, slots, items: ofDay.length, planned, cost: costOf(usable, day, data), consumed, deltas, eatenDeltas, coverage: { planned: plannedCoverage, eaten: eatenCoverage }, problems: lines.filter((l) => l.problem !== null), offPlan: offPlanOf(day, data) };
 }
 
 export function buildWeek(start: IsoDate, data: Data, targets: NutritionLimits): readonly DayModel[] {
@@ -227,14 +245,39 @@ export function mondayOf(day: IsoDate): IsoDate {
   return addDays(day, -((weekday + 6) % 7));
 }
 
-/** A day's limits that were crossed or not reachable, in the order of `NUTRITION_TARGET_KEYS`, for showing as numbers and words. */
-export function deltaList(model: DayModel): readonly { readonly key: NutritionTargetKey; readonly delta: TargetDelta }[] {
-  const out: { key: NutritionTargetKey; delta: TargetDelta }[] = [];
+/** What a limit shows: the domain's verdicts, plus «pending» for a minimum not reached on a day that is not over yet. */
+export type ShownStatus = TargetDelta["status"] | "pending";
+export interface ShownDelta {
+  readonly status: ShownStatus;
+  /** Positive above a maximum, negative below a minimum, 0 inside; `null` when unknown. */
+  readonly amount: number | null;
+}
+
+/**
+ * A day's limits in the order of `NUTRITION_TARGET_KEYS`, for showing as numbers and words. `open`: the day is not over (what is
+ * eaten so far is below a minimum only because the day is not finished), so «under» becomes «pending», never a failure.
+ */
+export function deltaList(deltas: Partial<Record<NutritionTargetKey, TargetDelta>>, open = false): readonly { readonly key: NutritionTargetKey; readonly delta: ShownDelta }[] {
+  const out: { key: NutritionTargetKey; delta: ShownDelta }[] = [];
   for (const key of NUTRITION_TARGET_KEYS) {
-    const delta = model.deltas[key];
-    if (delta !== undefined) out.push({ key, delta });
+    const delta = deltas[key];
+    if (delta !== undefined) out.push({ key, delta: { status: open && delta.status === "under" ? "pending" : delta.status, amount: delta.amount } });
   }
   return out;
+}
+
+export type Verdict = ShownStatus;
+
+/**
+ * The one word for a day against its limits: «over» if any limit is crossed upwards, else «under», else «pending» (a minimum not
+ * reached on an open day), else «unknown» if a verdict is missing for lack of data, else «ok». `null` when there is nothing to compare.
+ * A missing datum is never «ok»: unknown outranks ok.
+ */
+export function verdictOf(deltas: Partial<Record<NutritionTargetKey, TargetDelta>>, open = false): Verdict | null {
+  const list = deltaList(deltas, open);
+  if (list.length === 0) return null;
+  for (const status of ["over", "under", "pending", "unknown"] as const) if (list.some(({ delta }) => delta.status === status)) return status;
+  return "ok";
 }
 
 export function isNutrientKey(key: NutrientKey): key is NutritionTargetKey {
@@ -252,6 +295,7 @@ export type Action =
   | { readonly kind: "swap-meals"; readonly a: { readonly day: IsoDate; readonly slot: string }; readonly b: { readonly day: IsoDate; readonly slot: string } }
   | { readonly kind: "copy-day"; readonly from: IsoDate; readonly to: IsoDate }
   | { readonly kind: "fill"; readonly count: number }
+  | { readonly kind: "template"; readonly name: string }
   | { readonly kind: "lock"; readonly name: string; readonly locked: boolean }
   | { readonly kind: "paste"; readonly to: { readonly day: IsoDate; readonly slot: string } }
   | { readonly kind: "add"; readonly name: string }

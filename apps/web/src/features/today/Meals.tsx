@@ -119,7 +119,8 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
             {limitsSet ? (
               <div className={styles["block"]}>
                 <p className={styles["caption"]}>{t("td.vsLimits")}</p>
-                <Deltas model={day} format={format} compact />
+                {eaten !== null && <Deltas deltas={day.eatenDeltas} coverage={day.coverage.eaten} format={format} open caption={format.t("gap.eaten")} label={format.t("gap.eatenAria")} />}
+                {day.items > 0 && <Deltas deltas={day.deltas} coverage={day.coverage.planned} format={format} compact {...(eaten === null ? {} : { caption: format.t("gap.planned") })} />}
               </div>
             ) : (
               <p className={styles["note"]}>

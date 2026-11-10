@@ -59,7 +59,8 @@ export function DayView({ controls }: { readonly controls: Controls }) {
           {t("mp.eaten")}: <span>{t("mp.notLogged")}</span>
         </p>
       )}
-      <Deltas model={model} format={format} />
+      <Deltas deltas={model.deltas} coverage={model.coverage.planned} format={format} {...(eaten === null ? {} : { caption: t("gap.planned") })} />
+      {eaten !== null && <Deltas deltas={model.eatenDeltas} coverage={model.coverage.eaten} format={format} open={place.date >= controls.today} caption={t("gap.eaten")} label={t("gap.eatenAria")} />}
       {!controls.limitsSet && place.sheet !== "targets" && <LimitsInvite controls={controls} nested />}
     </Card>
   );
