@@ -190,6 +190,31 @@
   .panelHeadEnd {
     margin-inline-start: auto;
   }
+  /* «Photo of the label»: on a phone the camera alone keeps the head of the panel on one line (the words stay for readers and as the tooltip). */
+  .labelPhoto {
+    min-inline-size: var(--touch-target);
+    padding-inline: var(--space-3);
+  }
+  .labelPhotoText {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (min-width: 40rem) {
+    .labelPhoto {
+      padding-inline: var(--space-4);
+    }
+    .labelPhotoText {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      overflow: visible;
+      clip-path: none;
+    }
+  }
   .identity,
   .values,
   .extrasGrid {

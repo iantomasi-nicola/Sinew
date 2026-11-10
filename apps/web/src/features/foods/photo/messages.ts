@@ -11,7 +11,7 @@ const it = {
 
   "photo.title": "Foto del prodotto",
   "photo.none": "Nessuna foto",
-  "photo.invite": "Aggiungine una: serve a riconoscere l'alimento nelle liste.",
+  "photo.invite": "Aggiungine una.",
   "photo.willSave": "Nuova foto: si salva insieme all'alimento.",
   "photo.willRemove": "La foto verrà tolta quando salvi.",
   "photo.removeShort": "Togli",
@@ -40,7 +40,7 @@ const en: Record<keyof typeof it, string> = {
 
   "photo.title": "Product photo",
   "photo.none": "No photo",
-  "photo.invite": "Add one: it helps you recognise the food in lists.",
+  "photo.invite": "Add one.",
   "photo.willSave": "New photo: it is saved with the food.",
   "photo.willRemove": "The photo will be removed when you save.",
   "photo.removeShort": "Remove",
