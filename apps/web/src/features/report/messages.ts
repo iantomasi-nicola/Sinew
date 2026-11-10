@@ -85,8 +85,8 @@ const it = {
 
   "report.spending": "Spesa",
   "report.spending.spent": "Speso nella settimana",
-  "report.spending.missing": "Mancano {count} prezzi: il totale è almeno questo.",
-  "report.spending.missingAll": "Mancano {count} prezzi: non posso dire quanto hai speso.",
+  "report.spending.missing": "Prezzi mancanti: {count}. Il totale è almeno questo.",
+  "report.spending.missingAll": "Prezzi mancanti: {count}. Non posso dire quanto hai speso.",
   "report.spending.purchases": "Acquisti",
   "report.spending.empty": "Nessun acquisto registrato",
   "report.spending.emptyBody": "Spunta gli acquisti nella Spesa, con il prezzo se lo conosci.",
@@ -114,14 +114,14 @@ const it = {
   "report.shareFailed": "Non sono riuscito a condividere. Prova a copiare il testo.",
   "report.text.title": "Sinew · settimana {from} – {to}",
   "report.text.notRecorded": "non registrato",
-  "report.text.kcal": "Energia: {value} kcal/giorno ({days} giorni registrati su {elapsed}, noto il {coverage} %)",
+  "report.text.kcal": "Energia: {value} kcal/giorno (giorni registrati {days} su {elapsed}, noto il {coverage} %)",
   "report.text.macros": "Proteine {protein} · Carboidrati {carbs} · Grassi {fat}",
-  "report.text.training": "Allenamento: {done} sedute fatte, {planned} pianificate, durata {time}",
+  "report.text.training": "Allenamento: sedute fatte {done}, pianificate {planned}, durata {time}",
   "report.text.records": "Record battuti: {count}",
   "report.text.weight": "Peso: media 7 giorni {value}",
   "report.text.spending": "Spesa: {value}",
-  "report.text.spendingMissing": "Spesa: {value} (mancano {count} prezzi)",
-  "report.text.habits": "Ritmo: check-in {checkin} giorni, pasti registrati {meals} giorni, allenamenti {workout} giorni",
+  "report.text.spendingMissing": "Spesa: {value} (prezzi mancanti: {count})",
+  "report.text.habits": "Ritmo (giorni): check-in {checkin}, pasti registrati {meals}, allenamenti {workout}",
 } as const;
 
 export type ReportKey = keyof typeof it;
@@ -210,8 +210,8 @@ const en: Readonly<Record<ReportKey, string>> = {
 
   "report.spending": "Spending",
   "report.spending.spent": "Spent this week",
-  "report.spending.missing": "{count} prices missing: the total is at least this.",
-  "report.spending.missingAll": "{count} prices missing: I cannot say how much you spent.",
+  "report.spending.missing": "Missing prices: {count}. The total is at least this.",
+  "report.spending.missingAll": "Missing prices: {count}. I cannot say how much you spent.",
   "report.spending.purchases": "Purchases",
   "report.spending.empty": "No purchase recorded",
   "report.spending.emptyBody": "Tick purchases off in Shopping, with the price if you know it.",
@@ -239,14 +239,14 @@ const en: Readonly<Record<ReportKey, string>> = {
   "report.shareFailed": "I could not share. Try copying the text.",
   "report.text.title": "Sinew · week {from} – {to}",
   "report.text.notRecorded": "not recorded",
-  "report.text.kcal": "Energy: {value} kcal/day ({days} days recorded of {elapsed}, {coverage} % known)",
+  "report.text.kcal": "Energy: {value} kcal/day (days recorded {days} of {elapsed}, {coverage} % known)",
   "report.text.macros": "Protein {protein} · Carbs {carbs} · Fat {fat}",
-  "report.text.training": "Training: {done} sessions done, {planned} planned, time {time}",
+  "report.text.training": "Training: sessions done {done}, planned {planned}, time {time}",
   "report.text.records": "Records beaten: {count}",
   "report.text.weight": "Weight: 7-day average {value}",
   "report.text.spending": "Spending: {value}",
-  "report.text.spendingMissing": "Spending: {value} ({count} prices missing)",
-  "report.text.habits": "Rhythm: check-in {checkin} days, meals recorded {meals} days, workouts {workout} days",
+  "report.text.spendingMissing": "Spending: {value} (missing prices: {count})",
+  "report.text.habits": "Rhythm (days): check-in {checkin}, meals recorded {meals}, workouts {workout}",
 };
 
 export const REPORT_MESSAGES: Catalog<ReportKey> = { it, en };
