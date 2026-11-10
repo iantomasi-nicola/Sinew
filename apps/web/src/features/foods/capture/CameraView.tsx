@@ -24,6 +24,8 @@ export interface CameraViewProps {
   readonly onUsable: (usable: boolean) => void;
   /** A code already looked up and set aside (back from «take photos of the label»): not read again. */
   readonly ignoreCode: string | null;
+  /** What the guide asks to frame, when it is not what the mode says (the page of a recipe). */
+  readonly aim?: string;
   /** The buttons under the picture (shutter and gallery): `shoot` is `null` until the camera is live. */
   readonly children: (camera: { readonly shoot: (() => void) | null }) => ReactNode;
 }
@@ -33,7 +35,7 @@ export interface CameraViewProps {
  * one (check digit included; a QR with a GS1 link or a web address with a GTIN is reduced to the GTIN), and the shutter takes
  * a photo for the AI. When the camera cannot open it says why and leaves the gallery as the way on.
  */
-export function CameraView({ mode, onCode, onShot, onUsable, ignoreCode, children }: CameraViewProps) {
+export function CameraView({ mode, onCode, onShot, onUsable, ignoreCode, aim, children }: CameraViewProps) {
   const t = useCatalog(CAPTURE_MESSAGES);
   const env = useCaptureEnv();
   const video = useRef<HTMLVideoElement>(null);
@@ -154,7 +156,7 @@ export function CameraView({ mode, onCode, onShot, onUsable, ignoreCode, childre
   return (
     <>
       <div className={styles["camera"]} data-hit={hit} data-mode={mode}>
-        <video ref={video} className={styles["video"]} playsInline muted autoPlay aria-label={t(`mode.${mode}.aim`)} />
+        <video ref={video} className={styles["video"]} playsInline muted autoPlay aria-label={aim ?? t(`mode.${mode}.aim`)} />
         <div className={styles["viewfinder"]} aria-hidden="true" />
         {phase.kind === "live" && phase.torch && (
           <div className={styles["cameraTools"]}>
