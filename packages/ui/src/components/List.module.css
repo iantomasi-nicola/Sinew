@@ -68,13 +68,30 @@
     position: absolute;
     inset: 0;
   }
-  .item:has(.title a):hover {
+  /* A button in the title does the same: the whole row is the tap target (ticking a row at the supermarket). */
+  .title button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    color: inherit;
+  }
+  .title button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .item:has(.title a, .title button):hover {
     background: var(--color-surface-container);
   }
-  .title a:focus-visible {
+  .title a:focus-visible,
+  .title button:focus-visible {
     outline: none;
   }
-  .title a:focus-visible::after {
+  .title a:focus-visible::after,
+  .title button:focus-visible::after {
     outline: 0.125rem solid var(--color-primary);
     outline-offset: -0.125rem;
     border-radius: inherit;
@@ -119,5 +136,19 @@
   .muted .figure {
     color: var(--color-on-surface-variant);
     text-decoration: line-through;
+  }
+  /* Large rows: the name and the quantity in front, readable at arm's length. */
+  .large .row {
+    min-block-size: calc(var(--space-16) + var(--space-4));
+  }
+  .large .title {
+    font-size: var(--font-size-title);
+  }
+  .large .figure {
+    font-size: var(--font-size-figure);
+  }
+  .large .description,
+  .large .note {
+    font-size: var(--font-size-label);
   }
 }

@@ -1,8 +1,9 @@
-import type { FoodPrice } from "@sinew/data";
+import type { ExtraPurchase, FoodPrice } from "@sinew/data";
 import {
   addDays,
   addMoney,
   buildShoppingList,
+  dueExtras,
   conversionFor,
   createMoney,
   fromDayNumber,
@@ -64,6 +65,8 @@ export interface KitchenData {
   readonly log: readonly MealLogEntry[];
   readonly prices: readonly FoodPrice[];
   readonly extras: readonly ExtraItem[];
+  /** The last purchase of each extra (one record per extra): what lets a bought extra come back after its interval. */
+  readonly extraPurchases?: readonly ExtraPurchase[];
   readonly unreadable: readonly Unreadable[];
 }
 
@@ -100,7 +103,12 @@ export interface Kitchen {
   /** Wishes that still count, by id: the ones a purchase will fulfil. */
   readonly openWishes: ReadonlyMap<string, readonly PlannedConsumption[]>;
   readonly prices: ReadonlyMap<string, Price>;
+  /** The extras still to buy: never bought, or bought long enough ago for their repeat interval (`dueExtras`). */
   readonly extras: readonly ExtraItem[];
+  /** The last purchase of each extra, by extra id. */
+  readonly extraLast: ReadonlyMap<string, ExtraPurchase>;
+  /** Extras ticked today, with the purchase that the undo takes back. */
+  readonly extrasBoughtToday: readonly { readonly extra: ExtraItem; readonly purchase: ExtraPurchase }[];
   readonly grandTotal: GrandTotal | null;
   /** Number of foods the plan (or a wish) asks for in the window. Zero means nothing to build a list from. */
   readonly plannedFoods: number;
@@ -281,6 +289,9 @@ export function computeKitchen(data: KitchenData, today: IsoDate, days: number):
     missingPrice.push(...built.value.missingPrice);
   }
 
+  const extraLast = new Map((data.extraPurchases ?? []).map((purchase) => [purchase.extraId, purchase]));
+  const dueNow = dueExtras(data.extras, new Map([...extraLast].map(([id, purchase]) => [id, purchase.day])), today);
+
   const list: ShoppingList = { rows, coveredByHome: covered, missingPrice };
   const total = shoppingTotal(list, CURRENCY);
   if (!total.ok) problems.push({ kind: "total", reason: describe(total.error) });
@@ -293,8 +304,13 @@ export function computeKitchen(data: KitchenData, today: IsoDate, days: number):
     list,
     openWishes: openByFood,
     prices,
-    extras: data.extras,
-    grandTotal: grandTotal(list, total.ok ? total.value.cost : null, data.extras),
+    extras: dueNow,
+    extraLast,
+    extrasBoughtToday: data.extras.flatMap((extra) => {
+      const purchase = extraLast.get(extra.id);
+      return purchase !== undefined && purchase.day === today ? [{ extra, purchase }] : [];
+    }),
+    grandTotal: grandTotal(list, total.ok ? total.value.cost : null, dueNow),
     plannedFoods: rows.length + covered.length,
     problems,
   };

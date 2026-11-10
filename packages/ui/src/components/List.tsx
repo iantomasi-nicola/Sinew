@@ -34,11 +34,13 @@ export interface ListItemProps {
   readonly children?: ReactNode;
   /** The row describes something no longer in force (undone, replaced). */
   readonly muted?: boolean;
+  /** Bigger type and a taller row, to use with one hand in a hurry (the shopping list at the supermarket). */
+  readonly large?: boolean;
 }
 
-export function ListItem({ leading, title, description, value, valueNote, action, children, muted = false }: ListItemProps) {
+export function ListItem({ leading, title, description, value, valueNote, action, children, muted = false, large = false }: ListItemProps) {
   return (
-    <li className={cx(styles["item"], muted && styles["muted"])}>
+    <li className={cx(styles["item"], muted && styles["muted"], large && styles["large"])}>
       <div className={styles["row"]}>
         {leading !== undefined && (
           <span className={styles["leading"]} aria-hidden="true">

@@ -1,4 +1,5 @@
 import {
+  extraPurchaseToData,
   foodPriceToData,
   movementToData,
   plannedToData,
@@ -6,6 +7,7 @@ import {
   putRecord,
   shoppingExtraToData,
   type DataContext,
+  type ExtraPurchase,
 } from "@sinew/data";
 import {
   createExtraItem,
@@ -25,7 +27,7 @@ import {
   type StockMovement,
   type Unit,
 } from "@sinew/domain";
-import { priceIdFor, purchaseIdFor, putRecords, type Item } from "../pantry/actions";
+import { extraPurchaseIdFor, priceIdFor, purchaseIdFor, putRecords, type Item } from "../pantry/actions";
 import type { Kitchen } from "../pantry/kitchen";
 import type { ActualPurchase } from "./purchase";
 
@@ -94,18 +96,33 @@ export async function saveExtra(ctx: DataContext, extra: ExtraItem): Promise<Res
   return err(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
 }
 
-export async function addExtra(ctx: DataContext, name: string, expectedPrice: Money | null): Promise<Result<ExtraItem, string>> {
-  const made = createExtraItem({ id: ctx.newId(), name, ...(expectedPrice === null ? {} : { expectedPrice }) });
+export async function addExtra(ctx: DataContext, name: string, expectedPrice: Money | null, repeatEveryDays: number | null = null): Promise<Result<ExtraItem, string>> {
+  const made = createExtraItem({ id: ctx.newId(), name, ...(expectedPrice === null ? {} : { expectedPrice }), ...(repeatEveryDays === null ? {} : { repeatEveryDays }) });
   if (!made.ok) return err(made.error);
   const saved = await saveExtra(ctx, made.value);
   return saved.ok ? ok(made.value) : saved;
 }
 
-/** An extra that is bought is done: its record is deleted (a tombstone, so other devices learn of it). Putting it back is the undo. */
-export async function buyExtra(ctx: DataContext, extra: ExtraItem): Promise<Result<true, string>> {
-  const removed = await removeRecord(ctx, { collection: "shopping_extras", id: extra.id });
-  if (removed.ok || removed.error.code === "not-found") return ok(true);
-  return err(removed.error.code);
+/**
+ * Ticking an extra does not delete it: it writes its single «last purchase» record (today), so a repeating extra comes back when its interval
+ * has passed (dueExtras) and says when it was last bought. Ticking again the same day rewrites the same record.
+ */
+export async function buyExtra(ctx: DataContext, extra: ExtraItem, today: IsoDate): Promise<Result<ExtraPurchase, string>> {
+  const purchase: ExtraPurchase = { id: extraPurchaseIdFor(extra.id), extraId: extra.id, day: today };
+  const written = await putRecord(ctx, { collection: "extra_purchases", id: purchase.id }, extraPurchaseToData(purchase));
+  if (written.ok) return ok(purchase);
+  return err(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
+}
+
+/** Takes back a tick: the previous last purchase comes back as it was, or, when there was none, the extra is to buy again. */
+export async function undoBuyExtra(ctx: DataContext, extra: ExtraItem, previous: ExtraPurchase | undefined): Promise<Result<true, string>> {
+  const id = extraPurchaseIdFor(extra.id);
+  if (previous !== undefined) {
+    const restored = await putRecord(ctx, { collection: "extra_purchases", id }, extraPurchaseToData(previous));
+    return restored.ok ? ok(true) : err(restored.error.code === "invalid-record" ? restored.error.reason : restored.error.code);
+  }
+  const removed = await removeRecord(ctx, { collection: "extra_purchases", id });
+  return removed.ok || removed.error.code === "not-found" ? ok(true) : err(removed.error.code);
 }
 
 /** The price the person typed for a food, per one unit of reference. It replaces the food's current price record. */

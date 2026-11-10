@@ -1,4 +1,5 @@
 import {
+  extraPurchaseFromData,
   foodFromData,
   foodPriceFromData,
   mealLogFromData,
@@ -53,12 +54,13 @@ export function useKitchen(runtime: AppRuntime, days: number): KitchenState {
   const log = useCollection(runtime, "meal_log");
   const prices = useCollection(runtime, "food_prices");
   const extras = useCollection(runtime, "shopping_extras");
+  const extraBuys = useCollection(runtime, "extra_purchases");
 
   return useMemo<KitchenState>(() => {
-    const all = [foods, movements, plan, recipes, wishes, log, prices, extras] as const;
+    const all = [foods, movements, plan, recipes, wishes, log, prices, extras, extraBuys] as const;
     const failed = failure(all);
     if (failed !== null) return { status: "failed", message: failed };
-    if (foods.status !== "ready" || movements.status !== "ready" || plan.status !== "ready" || recipes.status !== "ready" || wishes.status !== "ready" || log.status !== "ready" || prices.status !== "ready" || extras.status !== "ready") {
+    if (foods.status !== "ready" || movements.status !== "ready" || plan.status !== "ready" || recipes.status !== "ready" || wishes.status !== "ready" || log.status !== "ready" || prices.status !== "ready" || extras.status !== "ready" || extraBuys.status !== "ready") {
       return { status: "loading" };
     }
     const f = readRows("foods", foods.records, foodFromData);
@@ -69,6 +71,7 @@ export function useKitchen(runtime: AppRuntime, days: number): KitchenState {
     const l = readRows("meal_log", log.records, mealLogFromData);
     const pr = readRows("food_prices", prices.records, foodPriceFromData);
     const e = readRows("shopping_extras", extras.records, shoppingExtraFromData);
+    const eb = readRows("extra_purchases", extraBuys.records, extraPurchaseFromData);
     const data: KitchenData = {
       foods: f.items,
       movements: m.items,
@@ -78,8 +81,9 @@ export function useKitchen(runtime: AppRuntime, days: number): KitchenState {
       log: l.items,
       prices: pr.items,
       extras: e.items,
-      unreadable: [...f.unreadable, ...m.unreadable, ...p.unreadable, ...r.unreadable, ...w.unreadable, ...l.unreadable, ...pr.unreadable, ...e.unreadable],
+      extraPurchases: eb.items,
+      unreadable: [...f.unreadable, ...m.unreadable, ...p.unreadable, ...r.unreadable, ...w.unreadable, ...l.unreadable, ...pr.unreadable, ...e.unreadable, ...eb.unreadable],
     };
     return { status: "ready", kitchen: computeKitchen(data, today, days), data };
-  }, [foods, movements, plan, recipes, wishes, log, prices, extras, today, days]);
+  }, [foods, movements, plan, recipes, wishes, log, prices, extras, extraBuys, today, days]);
 }

@@ -34,6 +34,9 @@ export const consumptionIdFor = (entryId: string, foodId: string): string => nam
 /** The id of the single current price record of a food. */
 export const priceIdFor = (foodId: string): string => nameUuid(SHOPPING_NAMESPACE, `price:${foodId}`);
 
+/** The id of the single «last purchase» record of an extra: ticking it on two devices writes the same record. */
+export const extraPurchaseIdFor = (extraId: string): string => nameUuid(SHOPPING_NAMESPACE, `extra-purchase:${extraId}`);
+
 export interface Item {
   readonly collection: string;
   readonly id: string;

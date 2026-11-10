@@ -139,6 +139,19 @@ describe("List", () => {
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it("a button in the title makes the row one tap target, and a large row is marked as such", async () => {
+    const onClick = vi.fn();
+    render(
+      <List label="Corsia">
+        <ListItem large title={<button type="button" aria-pressed="false" onClick={onClick}>Pasta</button>} value="2 conf." />
+      </List>,
+    );
+    const row = within(screen.getByRole("list", { name: "Corsia" })).getByRole("listitem");
+    expect(row.className).toContain("large");
+    await userEvent.click(screen.getByRole("button", { name: "Pasta" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("Metric", () => {
