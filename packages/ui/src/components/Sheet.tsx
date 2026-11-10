@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { IconButton } from "./Button";
 import styles from "./Sheet.module.css";
 
@@ -25,9 +25,25 @@ export interface SheetProps {
  *
  * Three fixed parts: the heading (title, what it is about, close), the body that scrolls, and the actions that never scroll away.
  */
+const INTERACTIVE = "a[href], button, input, select, textarea, summary, [tabindex]";
+
 export function Sheet({ title, subtitle, meta, closeLabel, onClose, actions, children }: SheetProps) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  // A body that scrolls and holds nothing to focus (a list of keys, a long explanation) cannot be scrolled with the keyboard: it becomes a tab stop.
+  const [scrollsAlone, setScrollsAlone] = useState(false);
+
+  useEffect(() => {
+    const element = body.current;
+    if (element === null) return;
+    const measure = (): void => setScrollsAlone(element.scrollHeight > element.clientHeight && element.querySelector(INTERACTIVE) === null);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const element = dialog.current;
@@ -75,7 +91,9 @@ export function Sheet({ title, subtitle, meta, closeLabel, onClose, actions, chi
             </svg>
           </IconButton>
         </header>
-        <div className={styles["body"]}>{children}</div>
+        <div ref={body} className={styles["body"]} {...(scrollsAlone ? { tabIndex: 0 } : {})}>
+          {children}
+        </div>
         {actions !== undefined && <footer className={styles["foot"]}>{actions}</footer>}
       </div>
     </dialog>

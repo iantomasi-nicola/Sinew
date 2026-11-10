@@ -207,8 +207,8 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
       say(fill(t("mp.failed"), { reason: removed.error }), true);
       return;
     }
-    // Back to the list: the template's own sheet has nothing left to show.
-    void navigate(href({ sheet: "templates", template: null }), { replace: true });
+    // Back to the plan: the template's own sheet has nothing left to show, and the «Annulla» of the snackbar is out of reach under an open sheet.
+    void navigate(href({ sheet: null, slot: null, item: null, pick: null, template: null }), { replace: true });
     setNotice({ text: fill(t("tpl.deleted"), { name: template.name }), restore: template });
   };
 

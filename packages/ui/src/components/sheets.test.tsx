@@ -28,6 +28,29 @@ describe("Sheet", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("a body that scrolls and has nothing to focus becomes a tab stop, so the keyboard can scroll it; one with a control does not", () => {
+    const sizes = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(900);
+    const client = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(400);
+    try {
+      const { unmount } = render(
+        <Sheet title="Tasti" closeLabel="Chiudi" onClose={() => undefined}>
+          <p>Solo testo</p>
+        </Sheet>,
+      );
+      expect(screen.getByText("Solo testo").parentElement?.getAttribute("tabindex")).toBe("0");
+      unmount();
+      render(
+        <Sheet title="Modulo" closeLabel="Chiudi" onClose={() => undefined}>
+          <button type="button">Fai</button>
+        </Sheet>,
+      );
+      expect(screen.getByRole("button", { name: "Fai" }).parentElement?.hasAttribute("tabindex")).toBe(false);
+    } finally {
+      sizes.mockRestore();
+      client.mockRestore();
+    }
+  });
+
   it("asks to close on Escape (the cancel event) and on a tap on the dim area, and has no axe violations", async () => {
     const onClose = vi.fn();
     const { container } = render(
