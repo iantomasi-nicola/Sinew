@@ -619,3 +619,8 @@ SNW-804,NEW,"Pulsante «Foto dell'etichetta» nel pannello dei valori dell'edito
 SNW-805,NEW,"Errori di rete di USDA e dell'AI che dicono la causa vera (offline / bloccata o non arrivata / risposta illeggibile) con il nome dell'errore copiabile, invece di «sei offline?» (fatto)",K,V1-beta,features/foods/reference + features/ai,n/a
 SNW-806,NEW,"Cambiare il tipo (codice, etichetta, prodotto) di una foto già scattata dalla miniatura, invece di toglierla e rifarla",S,V1-stable,features/foods/capture,n/a
 SNW-807,NEW,"Misurare con la chiave reale la latenza della lettura foto (mediana e 95° percentile, quante volte entra il secondo modello) e regolare i 5 s di attesa del hedge",K,V1-beta,features/ai,n/a
+SNW-820,NEW,"Modelli di settimana: «Aggiorna con la settimana corrente» e «Duplica» un modello (oggi si salva sempre un nuovo modello e si rinomina)",S,V1-beta,features/mealplan templates,n/a
+SNW-821,NEW,"Applicare un modello a più settimane in un colpo (per esempio le prossime quattro) con l'anteprima per settimana e un solo annulla",S,V1-beta,features/mealplan templates,n/a
+SNW-822,NEW,"Scorciatoie del planner da PC: frecce per spostarsi tra le caselle dei pasti e tasto per aggiungere al pasto selezionato (oggi solo navigazione, vista e fogli con Alt+Maiusc)",S,V1-stable,features/mealplan shortcuts,n/a
+SNW-823,NEW,"Segni di sopra/sotto/nei limiti con icone vere dell'insieme di icone (oggi sono i glifi ▲ ▼ ✓ ? …, già con testo e numero) e tema alto contrasto per lo scarto",S,V1-stable,apps/web icons + features/mealplan,n/a
+SNW-824,NEW,"Scarto del mangiato sull'intera settimana nel Piano (somma dei sette giorni contro sette volte i limiti) e in Progress, con la copertura dei dati",K,V1-beta,features/mealplan + features/progress,n/a
