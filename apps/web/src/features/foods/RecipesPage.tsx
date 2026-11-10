@@ -1,4 +1,4 @@
-import { recipeNutrients, normalizeName, type Food, type Recipe } from "@sinew/domain";
+import type { Food, Recipe } from "@sinew/domain";
 import { buttonClassName, Disclosure, EmptyState, Field, List, ListItem, PageHeader } from "@sinew/ui";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -8,11 +8,12 @@ import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { Chevron } from "../../components/Chevron";
-import { CollectionGate } from "./components/controls";
+import { CollectionGate, SelectField } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
 import { formatAmount, pluralOf } from "./lib/numbers";
 import { readFoods, readRecipes, together, type Loaded } from "./lib/records";
+import { arrangeRecipes, energyOf, RECIPE_FILTERS, RECIPE_ORDERS, type RecipeFilter, type RecipeOrder } from "./lib/recipe-tools";
 import { FOODS_MESSAGES } from "./messages";
 
 export function RecipesPage() {
@@ -22,9 +23,14 @@ export function RecipesPage() {
       <PageHeader
         title={t("recipes.title")}
         action={
-          <Link to="/recipes/new" className={buttonClassName("filled")}>
-            {t("recipes.new")}
-          </Link>
+          <>
+            <Link to="/recipes/import" className={buttonClassName("tonal")}>
+              {t("recipes.import")}
+            </Link>
+            <Link to="/recipes/new" className={buttonClassName("filled")}>
+              {t("recipes.new")}
+            </Link>
+          </>
         }
       />
       <WithRuntime>{(runtime) => <RecipesBody runtime={runtime} />}</WithRuntime>
@@ -53,10 +59,9 @@ function RecipesBody({ runtime }: { readonly runtime: AppRuntime }) {
 function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recipe>; readonly foods: ReadonlyMap<string, Food>; readonly locale: string }) {
   const t = useCatalog(FOODS_MESSAGES);
   const [query, setQuery] = useState("");
-  const words = normalizeName(query).split(" ").filter((w) => w !== "");
-  const shown = recipes.items
-    .filter((r) => words.every((w) => normalizeName(r.name).includes(w)))
-    .sort((a, b) => a.name.localeCompare(b.name, locale, { sensitivity: "base", numeric: true }));
+  const [order, setOrder] = useState<RecipeOrder>("name");
+  const [filter, setFilter] = useState<RecipeFilter>("all");
+  const shown = arrangeRecipes(recipes.items, foods, recipes.touched, { query, order, filter, locale });
 
   const warning = recipes.unreadable.length > 0 && (
     <>
@@ -89,6 +94,10 @@ function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recip
     <>
       {warning}
       <Field label={t("recipes.search")} type="search" name="q" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} />
+      <Disclosure title={t("recipes.arrange")} meta={order === "name" && filter === "all" ? undefined : t("recipes.arrange.on")}>
+        <SelectField label={t("recipes.order")} value={order} options={RECIPE_ORDERS.map((value) => ({ value, label: t(`recipes.order.${value}`) }))} onChange={(value) => setOrder(value as RecipeOrder)} />
+        <SelectField label={t("recipes.filter")} value={filter} options={RECIPE_FILTERS.map((value) => ({ value, label: t(`recipes.filter.${value}`) }))} onChange={(value) => setFilter(value as RecipeFilter)} />
+      </Disclosure>
       <p className={styles["lead"]} role="status">
         {t(`recipes.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}
       </p>
@@ -113,9 +122,6 @@ function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recip
 
 /** Energy of one portion; a lower bound when some ingredient has no energy value, «n.d.» when nothing is known. */
 function kcalPerServing(recipe: Recipe, foods: ReadonlyMap<string, Food>, locale: string, unavailable: string): string {
-  const made = recipeNutrients(recipe, foods);
-  if (!made.ok || made.value.perServing.kcal.coverage <= 0) return unavailable;
-  const kcal = made.value.perServing.kcal;
-  const missing = recipe.ingredients.some((i) => foods.get(i.foodId)?.per100.kcal === null);
-  return `${missing || kcal.coverage < 1 ? "≥ " : ""}${formatAmount(kcal.total, locale, 0)} kcal`;
+  const { kcal, partial } = energyOf(recipe, foods);
+  return kcal === null ? unavailable : `${partial ? "≥ " : ""}${formatAmount(kcal, locale, 0)} kcal`;
 }

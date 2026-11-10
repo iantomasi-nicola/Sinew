@@ -8,6 +8,7 @@ import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { CollectionGate } from "./components/controls";
 import { emptyRecipeForm, formFromRecipe } from "./lib/recipe-form";
+import { copyRecipeForm } from "./lib/recipe-tools";
 import { readFoods, readPrices, readRecipes, together } from "./lib/records";
 import { FOODS_MESSAGES } from "./messages";
 import { RecipeEditor } from "./RecipeEditor";
@@ -61,7 +62,25 @@ function RecipeEditLoader({ runtime, id }: { readonly runtime: AppRuntime; reado
             </ErrorState>
           );
         }
-        const baseline = recipe === undefined ? emptyRecipeForm() : formFromRecipe(recipe, () => runtime.data.ctx.newId());
+        // `/recipes/new?from=<id>`: a copy of a saved recipe, nothing is written until it is saved.
+        const copyOf = id === null ? new URLSearchParams(location.search).get("from") : null;
+        const source = copyOf === null ? undefined : recipes.items.find((r) => r.id === copyOf);
+        if (copyOf !== null && source === undefined) {
+          return (
+            <EmptyState
+              title={t("recipe.notFoundTitle")}
+              action={
+                <Link to="/recipes" className={buttonClassName("tonal")}>
+                  {t("edit.back")}
+                </Link>
+              }
+            >
+              {t("recipe.copyOfGone")}
+            </EmptyState>
+          );
+        }
+        const newRowId = (): string => runtime.data.ctx.newId();
+        const baseline = source !== undefined ? copyRecipeForm(formFromRecipe(source, newRowId), t("recipe.copySuffix"), newRowId) : recipe === undefined ? emptyRecipeForm() : formFromRecipe(recipe, newRowId);
         return <RecipeEditor key={routeKey} runtime={runtime} id={id} baseline={baseline} foods={foods.items} prices={prices} routeKey={routeKey} />;
       }}
     </CollectionGate>

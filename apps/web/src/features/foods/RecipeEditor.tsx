@@ -13,6 +13,7 @@ import { deleteRecords } from "./lib/flash";
 import { parseDecimal } from "./lib/numbers";
 import { buildRecipe, previewRecipe, RecipeDraftSchema, sameRecipeForm, unitsFor, type RecipeDraft, type RecipeForm, type RecipeProblem } from "./lib/recipe-form";
 import { summarizeRecipe } from "./lib/recipe-totals";
+import { scaleRecipeForm } from "./lib/recipe-tools";
 import { matchesFood } from "./lib/search";
 import { useDraft } from "./lib/use-draft";
 import { FoodNutriBadge } from "./photo/FoodNutriBadge";
@@ -48,6 +49,8 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const [scaleTo, setScaleTo] = useState("");
+  const [scaleError, setScaleError] = useState(false);
 
   const foodById = useMemo(() => new Map(foods.map((f) => [f.id, f])), [foods]);
   const priceByFood = useMemo(() => new Map([...prices].map(([foodId, p]) => [foodId, p.price])), [prices]);
@@ -85,6 +88,14 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
     setRowStatus(rowId, false);
     change({ ingredients: form.ingredients.filter((row) => row.rowId !== rowId) });
   };
+
+  function scale(): void {
+    const scaled = scaleRecipeForm(form, scaleTo, () => runtime.data.ctx.newId());
+    setScaleError(scaled === null);
+    if (scaled === null) return;
+    setDraft(() => ({ form: scaled }));
+    setScaleTo("");
+  }
 
   function discardChanges(): void {
     discard();
@@ -151,6 +162,16 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
           <Field label={t("recipe.name")} name="name" autoComplete="off" value={form.name} onChange={(event) => change({ name: event.target.value })} {...(nameError === undefined ? {} : { error: nameError })} />
           <Field label={t("recipe.servings")} name="servings" inputMode="numeric" autoComplete="off" value={form.servings} onChange={(event) => change({ servings: event.target.value })} {...(servingsError === undefined ? {} : { error: servingsError })} />
         </section>
+
+        <Disclosure title={t("recipe.scale")}>
+          <p className={styles["fieldHint"]}>{t("recipe.scaleHint")}</p>
+          <Field label={t("recipe.scaleTo")} name="scale-to" inputMode="numeric" autoComplete="off" value={scaleTo} onChange={(event) => setScaleTo(event.target.value)} {...(scaleError ? { error: t("recipe.scaleInvalid") } : {})} />
+          <div>
+            <Button variant="tonal" disabled={form.ingredients.length === 0} onClick={scale}>
+              {t("recipe.scaleAction")}
+            </Button>
+          </div>
+        </Disclosure>
 
         <section className={styles["section"]} aria-labelledby="recipe-ingredients">
           <h2 id="recipe-ingredients" className={styles["sectionTitle"]}>
@@ -273,6 +294,15 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
             {t("edit.save")}
           </Button>
         }
+        {...(id === null
+          ? {}
+          : {
+              secondary: (
+                <Link to={`/recipes/new?from=${id}`} className={buttonClassName("tonal")}>
+                  {t("recipe.duplicate")}
+                </Link>
+              ),
+            })}
         {...(dirty
           ? {
               tertiary: (
@@ -292,7 +322,11 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
               ),
             })}
       />
-      {id !== null && <p className={styles["fieldHint"]}>{t("edit.deleteHint")}</p>}
+      {id !== null && (
+        <p className={styles["fieldHint"]}>
+          {t("recipe.duplicateHint")} {t("edit.deleteHint")}
+        </p>
+      )}
     </>
   );
 }

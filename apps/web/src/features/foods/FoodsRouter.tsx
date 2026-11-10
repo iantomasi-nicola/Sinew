@@ -6,6 +6,8 @@ import { OffSearchPage } from "./off/OffSearchPage";
 import { PhotoPage } from "./capture/PhotoPage";
 import { ReviewPage } from "./capture/ReviewPage";
 import { RecipeEditPage } from "./RecipeEditPage";
+import { ImportPage } from "./recipeimport/ImportPage";
+import { ImportReviewPage } from "./recipeimport/ReviewPage";
 import { RecipesPage } from "./RecipesPage";
 
 /*
@@ -21,13 +23,14 @@ function Back() {
 
 /**
  * `/foods`, `/foods/new`, `/foods/off`, `/foods/off/:code`, `/foods/photo`, `/foods/photo/review`, `/foods/:id` (with `#ai-fill` the AI sheet is open over it),
- * `/recipes`, `/recipes/new`, `/recipes/:id`.
+ * `/recipes`, `/recipes/new`, `/recipes/import`, `/recipes/import/review`, `/recipes/:id`.
  */
 export function Component() {
   const [group, first, second, ...more] = useLocation().pathname.split("/").filter((segment) => segment !== "");
   if (more.length > 0) return <Back />;
   if (group === "recipes") {
     if (first === undefined) return <RecipesPage />;
+    if (first === "import") return second === undefined ? <ImportPage /> : second === "review" ? <ImportReviewPage /> : <Back />;
     return second === undefined ? <RecipeEditPage id={first === "new" ? null : first} /> : <Back />;
   }
   if (first === undefined) return <FoodsPage />;
