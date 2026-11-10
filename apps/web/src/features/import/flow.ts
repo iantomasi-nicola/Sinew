@@ -1,6 +1,7 @@
 import type { LegacyApplyError, LegacyApplySummary, LegacyFileError, LegacyImportPlan } from "@sinew/data";
 import { createContext, useContext } from "react";
 import type { AppRuntime } from "../../data/types";
+import type { PhotoOutcome } from "./photos";
 
 export type WeightChoice = "quarantine" | "manual";
 
@@ -18,8 +19,8 @@ export type Check =
 
 export type Phase =
   | { readonly kind: "idle" }
-  | { readonly kind: "running"; readonly done: number; readonly total: number }
-  | { readonly kind: "done"; readonly summary: LegacyApplySummary; readonly at: Date }
+  | { readonly kind: "running"; readonly done: number; readonly total: number; readonly stage: "records" | "photos"; readonly stopping: boolean }
+  | { readonly kind: "done"; readonly summary: LegacyApplySummary; readonly photos: PhotoOutcome | null; readonly interrupted: boolean; readonly at: Date }
   | { readonly kind: "failed"; readonly error: LegacyApplyError };
 
 export type ChooseProblem = { readonly kind: "unreadable" } | { readonly kind: "file"; readonly error: LegacyFileError };
@@ -37,6 +38,8 @@ export interface Flow {
   choose(file: File | undefined): Promise<boolean>;
   setWeights(choice: WeightChoice): void;
   start(): void;
+  /** Stops after the piece being written; what is written stays and running again completes the rest. */
+  stop(): void;
   reset(): void;
 }
 

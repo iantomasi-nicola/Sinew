@@ -1,5 +1,5 @@
 import { createMemoryStore, planLegacyImport, progressPhotoFromData, type LegacyPhotoSource } from "@sinew/data";
-import { err, ok } from "@sinew/domain";
+import { err, isIsoDate, ok, type IsoDate } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { testPhotos, thumb } from "../foods/photo/test-support";
 import { createTestRuntime } from "../../test-support/runtime";
@@ -10,11 +10,16 @@ const URL_OK = "data:image/png;base64,AQID";
 const source = (n: number, patch: Partial<LegacyPhotoSource> = {}): LegacyPhotoSource => ({
   id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
   legacyPath: `photos/p${n}`,
-  day: "2026-10-01",
+  day: DAY,
   view: "front",
   dataUrl: URL_OK,
   ...patch,
 });
+const DAY: IsoDate = (() => {
+  const d = "2026-10-01";
+  if (!isIsoDate(d)) throw new Error(d);
+  return d;
+})();
 const small = async () => ok(thumb(1500));
 
 describe("blobFromDataUrl", () => {

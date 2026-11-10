@@ -27,7 +27,7 @@ function PreviewBody({ plan }: { readonly plan: LegacyImportPlan }) {
   const total = rows.reduce((sum, c) => sum + plan.counts[c], 0);
   const quarantine = groupRows(plan.quarantine.map((q) => ({ path: q.path, text: q.reason })));
   const hasWeightsQuestion = flow.weights === "manual" || quarantine.groups.some((g) => g.code === "weight-origin");
-  const empty = total === 0 && plan.quarantine.length === 0;
+  const empty = total === 0 && plan.quarantine.length === 0 && plan.photos.length === 0;
   const differing = plan.parity.filter((p) => !p.matches);
   const matching = plan.parity.filter((p) => p.matches);
   const entries = plan.dayParity.reduce((sum, d) => sum + d.quarantinedEntries, 0);
@@ -50,7 +50,12 @@ function PreviewBody({ plan }: { readonly plan: LegacyImportPlan }) {
   const groupsList = (groups: readonly CodeGroup[], label: string) => (
     <List label={label}>
       {groups.map((g) => (
-        <ListItem key={`${g.area}/${g.code}`} title={labelOf(t, "reason", g.code)} description={labelOf(t, "area", g.area)} value={number.format(g.count)} />
+        <ListItem
+          key={`${g.area}/${g.code}`}
+          title={labelOf(t, "reason", g.code)}
+          description={`${labelOf(t, "area", g.area)} · ${fill(t("preview.actionLabel"), { action: labelOf(t, "action", g.code) })}`}
+          value={number.format(g.count)}
+        />
       ))}
     </List>
   );
@@ -96,6 +101,7 @@ function PreviewBody({ plan }: { readonly plan: LegacyImportPlan }) {
               {rows.map((c) => (
                 <ListItem key={c} title={labelOf(t, "col", c)} value={number.format(plan.counts[c])} />
               ))}
+              {plan.photos.length > 0 && <ListItem title={t("preview.photos")} value={number.format(plan.photos.length)} />}
             </List>
           </Section>
 

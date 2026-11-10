@@ -74,4 +74,21 @@ describe("applyInChunks", () => {
     expect(result.value).toMatchObject({ dryRun: true, created: 10 });
     expect(await test.store.list("foods")).toEqual([]);
   });
+
+  it("can be stopped between slices: what is written stays, no quarantine and no orphans are claimed, and running again gives the full result", async () => {
+    const plan = planOf();
+    const test = await createTestRuntime({ store: createMemoryStore() });
+    const controller = new AbortController();
+    const stopped = await applyInChunks(test.runtime.data.ctx, plan, { chunkSize: 3, signal: controller.signal, onProgress: (done) => done >= 3 && controller.abort() });
+    if (!stopped.ok) throw new Error("ok");
+    expect(stopped.value).toMatchObject({ created: 3, quarantined: 0, orphans: [] });
+    expect(await test.store.listQuarantine()).toEqual([]);
+    const resumed = await applyInChunks(test.runtime.data.ctx, plan, { chunkSize: 3 });
+    const whole = await createTestRuntime({ store: createMemoryStore() });
+    const direct = await applyInChunks(whole.runtime.data.ctx, plan, { chunkSize: 3 });
+    if (!resumed.ok || !direct.ok) throw new Error("ok");
+    expect(resumed.value).toMatchObject({ created: 7, unchanged: 3, quarantined: direct.value.quarantined });
+    const ids = async (t: typeof whole) => (await t.store.list("plan_items")).map((r) => r.id).sort();
+    expect(await ids(test)).toEqual(await ids(whole));
+  });
 });

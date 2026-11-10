@@ -1,12 +1,14 @@
 import { planLegacyImport, type LegacyImportPlan } from "@sinew/data";
 import { PageHeader } from "@sinew/ui";
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
+import { PhotoScope, usePhotoService } from "../foods/photo/PhotoScope";
 import { applyInChunks } from "./apply";
+import { applyPhotos, type PhotoOutcome } from "./photos";
 import { FlowContext, type Check, type ChooseProblem, type Flow, type Phase, type Source, type WeightChoice } from "./flow";
 import { IMPORT_MESSAGES } from "./messages";
 import { StepTitle } from "./StepTitle";
@@ -17,7 +19,7 @@ export function ImportFlow({ children }: { readonly children: ReactNode }) {
   return (
     <>
       <PageHeader back={<BackLink to="/more">{t("import.back")}</BackLink>} title={t("import.title")} subtitle={<StepTitle />} />
-      <WithRuntime>{(runtime) => <Provider runtime={runtime}>{children}</Provider>}</WithRuntime>
+      <WithRuntime>{(runtime) => <PhotoScope runtime={runtime}><Provider runtime={runtime}>{children}</Provider></PhotoScope>}</WithRuntime>
     </>
   );
 }
@@ -31,6 +33,8 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
   const [weights, setWeightsState] = useState<WeightChoice>("quarantine");
   const [check, setCheck] = useState<Check>({ status: "loading" });
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
+  const photoService = usePhotoService();
+  const controller = useRef<AbortController | null>(null);
 
   const choose = useCallback(
     async (file: File | undefined): Promise<boolean> => {
@@ -86,19 +90,35 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
 
   const start = useCallback(() => {
     if (plan === null || phase.kind === "running") return;
-    setPhase({ kind: "running", done: 0, total: plan.records.length });
+    const abort = new AbortController();
+    controller.current = abort;
+    const photos = photoService === null ? [] : plan.photos;
+    const total = plan.records.length + photos.length;
+    setPhase({ kind: "running", done: 0, total, stage: "records", stopping: false });
     void navigate("/import/report");
-    void applyInChunks(runtime.data.ctx, plan, { onProgress: (done, total) => setPhase({ kind: "running", done, total }) }).then(
-      (result) => {
-        if (result.ok) {
-          setPhase({ kind: "done", summary: result.value, at: new Date(runtime.data.ctx.now()) });
-          // What came in is waiting to be sent: do not wait for the next trigger.
-          void runtime.sync.syncNow();
-        } else setPhase({ kind: "failed", error: result.error });
-      },
-      (cause: unknown) => setPhase({ kind: "failed", error: { code: "write-failed", collection: "-", id: "-", reason: cause instanceof Error ? cause.message : String(cause) } }),
-    );
-  }, [plan, phase.kind, runtime, navigate]);
+    const fail = (cause: unknown) => setPhase({ kind: "failed", error: { code: "write-failed", collection: "-", id: "-", reason: cause instanceof Error ? cause.message : String(cause) } });
+    void (async () => {
+      const result = await applyInChunks(runtime.data.ctx, plan, { signal: abort.signal, onProgress: (done) => setPhase({ kind: "running", done, total, stage: "records", stopping: abort.signal.aborted }) });
+      if (!result.ok) return setPhase({ kind: "failed", error: result.error });
+      let outcome: PhotoOutcome | null = null;
+      if (photoService !== null && photos.length > 0 && !abort.signal.aborted) {
+        outcome = await applyPhotos(runtime.data.ctx, photos, {
+          service: photoService,
+          signal: abort.signal,
+          onProgress: (done) => setPhase({ kind: "running", done: plan.records.length + done, total, stage: "photos", stopping: abort.signal.aborted }),
+        });
+      }
+      setPhase({ kind: "done", summary: result.value, photos: outcome, interrupted: abort.signal.aborted, at: new Date(runtime.data.ctx.now()) });
+      // What came in is waiting to be sent: do not wait for the next trigger.
+      void runtime.sync.syncNow();
+      void photoService?.flush();
+    })().catch(fail);
+  }, [plan, phase.kind, runtime, navigate, photoService]);
+
+  const stop = useCallback(() => {
+    controller.current?.abort();
+    setPhase((current) => (current.kind === "running" ? { ...current, stopping: true } : current));
+  }, []);
 
   const reset = useCallback(() => {
     setSource(null);
@@ -108,8 +128,8 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
   }, []);
 
   const flow = useMemo<Flow>(
-    () => ({ runtime, source, plan, reading, problem, weights, check, phase, choose, setWeights, start, reset }),
-    [runtime, source, plan, reading, problem, weights, check, phase, choose, setWeights, start, reset],
+    () => ({ runtime, source, plan, reading, problem, weights, check, phase, choose, setWeights, start, stop, reset }),
+    [runtime, source, plan, reading, problem, weights, check, phase, choose, setWeights, start, stop, reset],
   );
   return <FlowContext.Provider value={flow}>{children}</FlowContext.Provider>;
 }

@@ -1,5 +1,6 @@
 import type { LegacyApplySummary } from "@sinew/data";
-import { ActionBar, Button, buttonClassName, Card, Disclosure, ErrorState, Facts, Section } from "@sinew/ui";
+import type { PhotoOutcome } from "./photos";
+import { ActionBar, Button, buttonClassName, Card, Disclosure, ErrorState, Facts, List, ListItem, Section } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { download } from "../../components/download";
@@ -7,8 +8,8 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { useFlow, type Phase } from "./flow";
 import styles from "./Import.module.css";
-import { fill, IMPORT_MESSAGES } from "./messages";
-import { buildReport, reportText } from "./report";
+import { fill, IMPORT_MESSAGES, labelOf } from "./messages";
+import { buildReport, familyRows, reportText } from "./report";
 
 /** `/import/report` — step 4: progress while it writes, then the result and the report to share. */
 export function Report() {
@@ -35,9 +36,10 @@ function ReportBody({ phase }: { readonly phase: Exclude<Phase, { kind: "idle" }
           <span className={styles["meterFill"]} />
         </div>
         <p className={styles["lead"]} role="status">
-          {fill(t("report.progress"), { done: number.format(phase.done), total: number.format(phase.total) })}
+          {phase.stopping ? t("report.stopping") : fill(t(phase.stage === "photos" ? "report.progressPhotos" : "report.progress"), { done: number.format(phase.done), total: number.format(phase.total) })}
         </p>
         <p className={styles["note"]}>{t("report.dontClose")}</p>
+        <ActionBar tertiary={<Button variant="text" disabled={phase.stopping} onClick={flow.stop}>{t("report.stop")}</Button>} />
       </div>
     );
   }
@@ -58,16 +60,17 @@ function ReportBody({ phase }: { readonly phase: Exclude<Phase, { kind: "idle" }
     );
   }
 
-  return <Done summary={phase.summary} at={phase.at} onRestart={() => { flow.reset(); void navigate("/import"); }} />;
+  return <Done summary={phase.summary} photos={phase.photos} interrupted={phase.interrupted} at={phase.at} onRestart={() => { flow.reset(); void navigate("/import"); }} />;
 }
 
-function Done({ summary, at, onRestart }: { readonly summary: LegacyApplySummary; readonly at: Date; readonly onRestart: () => void }) {
+function Done({ summary, photos, interrupted, at, onRestart }: { readonly summary: LegacyApplySummary; readonly photos: PhotoOutcome | null; readonly interrupted: boolean; readonly at: Date; readonly onRestart: () => void }) {
   const t = useCatalog(IMPORT_MESSAGES);
   const { locale } = useLocale();
   const flow = useFlow();
   const number = new Intl.NumberFormat(locale);
   const [note, setNote] = useState<"copied" | "copyFailed" | "downloaded" | null>(null);
-  const text = useMemo(() => (flow.plan === null ? "" : reportText(buildReport(flow.plan, summary, at))), [flow.plan, summary, at]);
+  const text = useMemo(() => (flow.plan === null ? "" : reportText(buildReport(flow.plan, summary, at, { photos, interrupted }))), [flow.plan, summary, at, photos, interrupted]);
+  const families = useMemo(() => (flow.plan === null ? [] : familyRows(flow.plan)), [flow.plan]);
 
   async function copy(): Promise<void> {
     try {
@@ -81,9 +84,10 @@ function Done({ summary, at, onRestart }: { readonly summary: LegacyApplySummary
   return (
     <div className={styles["stack"]}>
       <div className={styles["narrow"]} role="status">
-        <h2 className={styles["heading"]}>{t("report.done")}</h2>
-        <p className={styles["lead"]}>{t("report.doneBody")}</p>
+        <h2 className={styles["heading"]}>{t(interrupted ? "report.interruptedTitle" : "report.done")}</h2>
+        <p className={styles["lead"]}>{t(interrupted ? "report.interruptedBody" : "report.doneBody")}</p>
       </div>
+      {interrupted && <ActionBar primary={<Button onClick={flow.start}>{t("report.resume")}</Button>} />}
       <Card>
         <Facts
           items={[
@@ -97,6 +101,29 @@ function Done({ summary, at, onRestart }: { readonly summary: LegacyApplySummary
           ]}
         />
       </Card>
+      <Section title={t("report.families")} description={t("report.familiesBody")}>
+        <List label={t("report.families")}>
+          {families.map((f) => (
+            <ListItem
+              key={f.area}
+              title={labelOf(t, "area", f.area)}
+              description={fill(t("report.familyLine"), { imported: number.format(f.imported), quarantined: number.format(f.quarantined), discarded: number.format(f.discarded), skipped: number.format(f.skipped) })}
+            />
+          ))}
+        </List>
+      </Section>
+      {photos !== null && (
+        <Section title={t("report.photos")} description={t("report.photosNote")}>
+          <Facts
+            items={[
+              { label: t("report.photosCreated"), value: number.format(photos.created) },
+              { label: t("report.photosAlready"), value: number.format(photos.already) },
+              { label: t("report.photosDeleted"), value: number.format(photos.deleted) },
+              { label: t("report.photosFailed"), value: number.format(photos.failed.length) },
+            ]}
+          />
+        </Section>
+      )}
       <Section title={t("report.share")} description={t("report.shareBody")}>
         <ActionBar
           secondary={

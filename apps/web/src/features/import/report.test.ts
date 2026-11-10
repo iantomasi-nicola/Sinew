@@ -88,4 +88,22 @@ describe("buildReport", () => {
     const at = new Date("2026-10-28T10:00:00Z");
     expect(reportText(buildReport(plan(), null, at))).toBe(reportText(buildReport(plan(), null, at)));
   });
+
+  it("counts the families (records, quarantine, decisions, not-data) and the photos, with counts only", () => {
+    const withPhotos = planLegacyImport({ ...syntheticBackup(), photos: { "2026-10-01_front": "data:image/png;base64,AQID", "bad": "x" } });
+    if (!withPhotos.ok) throw new Error("readable");
+    const report = buildReport(withPhotos.value, null, new Date("2026-10-28T10:00:00Z"), { photos: { created: 1, already: 0, deleted: 0, failed: [] }, interrupted: true });
+    expect(report.families.find((f) => f.area === "photos")).toEqual({ area: "photos", imported: 1, quarantined: 1, discarded: 0, skipped: 0 });
+    expect(report.families.find((f) => f.area === "foods")?.imported).toBe(2);
+    expect(report.photos).toEqual({ found: 1, created: 1, already: 0, deleted: 0, failed: 0 });
+    expect(report.interrupted).toBe(true);
+    const text = reportText(report);
+    expect(ReportSchema.safeParse(JSON.parse(text)).success).toBe(true);
+    expect(text).not.toContain("AQID");
+    expect(text).not.toContain("2026-10-01_front");
+  });
+
+  it("reads a progress photo kept only in the cloud as its own reason", () => {
+    expect(reasonCode("progress photo whose image is not in the file (only in the old cloud bucket): the importer does not read the old Supabase")).toBe("photo-cloud");
+  });
 });
