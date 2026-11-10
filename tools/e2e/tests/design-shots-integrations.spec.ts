@@ -88,6 +88,10 @@ test("design screenshots of the integrated screens", async ({ page, context }, i
     await expect(page.getByRole("status").filter({ hasText: "Importazione completata" })).toBeVisible();
     await look(page, "import-4-report", palette, project);
 
+    // The live fake camera reads the bar code by itself and the screen moves on: the camera refuses, photos come from the gallery.
+    await page.addInitScript(() => {
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
+    });
     await shoot("photo", "/foods/photo");
     await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG, FAKE_BARCODE_JPEG]);
     await expect(page.getByText("Open Food Facts non conosce questo codice")).toBeVisible();
