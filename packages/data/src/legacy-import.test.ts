@@ -90,7 +90,7 @@ describe("planLegacyImport: the file", () => {
       expect((r.data as { id: string }).id).toBe(r.id);
     }
     expect(new Set(p.records.map((r) => `${r.collection}/${r.id}`)).size).toBe(p.records.length);
-    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, activities: 6, personal_records: 9, record_dismissals: 1, daily_wellness: 1, profile: 1 });
+    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, activities: 6, personal_records: 9, record_dismissals: 1, daily_wellness: 1, profile: 1, nutrition_targets: 0 });
   });
 
   it("never lets a key of the file out: settings keys are stripped from every payload", () => {
@@ -276,7 +276,7 @@ describe("planLegacyImport: body, training and the rest", () => {
 
   it("the functions the user removed are reported as discarded, not imported", () => {
     expect(p.discarded.map((d) => d.path).sort()).toEqual(["foods/t-chicken.stores", "logm/2026-10/2026-10-04.naps", "settings.feat.battery", "settings.player.pushCount", "settings.sleep", "shop/receipts"]);
-    const settings = p.quarantine.find((q) => q.path === "settings")?.payload as Record<string, unknown>;
+    const settings = p.quarantine.find((q) => q.path === "settings#other")?.payload as Record<string, unknown>;
     expect(settings["sleep"]).toBeUndefined();
     expect(settings["feat"]).toEqual({ journal: true });
     expect(settings["player"]).toEqual({ voice: 0.8 });
@@ -755,7 +755,7 @@ describe("planLegacyImport: athlete profile", () => {
   it("a birth date comes too; the other profile fields stay in the settings quarantine, the read ones do not", () => {
     const p = plan(withProfile({ name: "N", sex: "Female", dob: "1994-03-02", height: "165,5", startWeight: 60, bf: null, maxHr: 190 }));
     expect(data(profileOf(p))).toEqual({ id: ATHLETE_PROFILE_ID, sex: "female", birthDate: "1994-03-02", heightCm: 165.5, heightProvenance: "declared" });
-    const settings = p.quarantine.find((q) => q.path === "settings")?.payload as { fit: { profile: Record<string, unknown> } };
+    const settings = p.quarantine.find((q) => q.path === "settings#energy")?.payload as { fit: { profile: Record<string, unknown> } };
     expect(settings.fit.profile).toEqual({ name: "N", startWeight: 60, bf: null, maxHr: 190 });
   });
 

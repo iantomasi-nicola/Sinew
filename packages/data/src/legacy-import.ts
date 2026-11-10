@@ -31,6 +31,7 @@ import type { LegacyPhotoSource } from "./legacy-photos";
 import { importBody, LEGACY_MEASURE_SITES } from "./legacy-body";
 import { LEGACY_PROFILE_DATA_FIELDS, legacyProfileShown } from "./legacy-profile";
 import { legacyWellnessCount, legacyWellnessValues } from "./legacy-wellness";
+import type { LegacySettingsOffer } from "./legacy-settings";
 import { importNutrition } from "./legacy-nutrition";
 import {
   LEGACY_TARGET_COLLECTIONS,
@@ -55,6 +56,8 @@ export interface LegacyImportOptions {
   readonly builtinFoodSource?: FoodSource;
   /** Extra legacy-shaped foods (`{ id: food }`), used only when an imported row refers to them. */
   readonly referenceFoods?: unknown;
+  /** The daily target taken from the old settings: `week`, `type:<id>` (see `plan.settings.candidates`), or `none`. Absent: not imported. */
+  readonly targets?: string;
 }
 
 /** One comparison between the old data and what the plan creates. `matches` is false when something is not accounted for. */
@@ -88,6 +91,8 @@ export interface LegacyImportPlan {
   readonly counts: Readonly<Record<LegacyTargetCollection, number>>;
   readonly parity: readonly LegacyParityCheck[];
   readonly dayParity: readonly LegacyDayParity[];
+  /** The daily targets the settings offer and the one taken into the plan. */
+  readonly settings: LegacySettingsOffer;
 }
 
 export type { LegacyFileError } from "./legacy-read";
@@ -107,10 +112,10 @@ export function planLegacyImport(rawBackup: unknown, options: LegacyImportOption
     { foods: part("foods"), recipes: part("recipes"), days: part("days"), shop: part("shop"), referenceFoods: options.referenceFoods },
     { stockDay, ...(options.builtinFoodSource === undefined ? {} : { builtinFoodSource: options.builtinFoodSource }) },
   );
-  importBody(
+  const settings = importBody(
     b,
     { body: part("body"), logm: part("logm"), train: part("train"), settings: part("settings"), shop: part("shop"), photos: part("photos") },
-    { unknownWeightSource: options.unknownWeightSource ?? "quarantine" },
+    { unknownWeightSource: options.unknownWeightSource ?? "quarantine", ...(options.targets === undefined ? {} : { targets: options.targets }) },
   );
   for (const [key, value] of s.unknown) b.quarantined(pathKey(key, 80), "a part this importer does not know", value);
 
@@ -129,6 +134,7 @@ export function planLegacyImport(rawBackup: unknown, options: LegacyImportOption
     counts,
     parity,
     dayParity,
+    settings,
   });
 }
 

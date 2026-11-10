@@ -6,6 +6,7 @@ import { importPhotos } from "./legacy-photos";
 import type { LegacyPlanBuilder } from "./legacy-plan";
 import { bodyMeasurementToData } from "./measure-records";
 import { importDoneSessions, importResults, RESULT_LISTS } from "./legacy-train";
+import { importSettingsRest, type LegacySettingsOffer } from "./legacy-settings";
 import { importProfile, LEGACY_PROFILE_FIELDS, legacyProfileOf } from "./legacy-profile";
 import { importWellness, LEGACY_WELLNESS_DAY_KEYS } from "./legacy-wellness";
 import { goalToData, plannedWorkoutToData, weighInToData } from "./training-records";
@@ -18,6 +19,8 @@ import { goalToData, plannedWorkoutToData, weighInToData } from "./training-reco
 export interface BodyOptions {
   /** A logged weight without `weightSrc` (older data): quarantined by default, since its origin is not known. */
   readonly unknownWeightSource: "quarantine" | "manual";
+  /** The daily target chosen from the settings (`week`, `type:<id>`), or `none`/absent for no target. */
+  readonly targets?: string;
 }
 
 /** Fields of a log day removed from the product by the user's decision (27/10, G3): energy battery and naps. */
@@ -47,7 +50,7 @@ export function importBody(
   b: LegacyPlanBuilder,
   parts: { readonly body: unknown; readonly logm: unknown; readonly train: unknown; readonly settings: unknown; readonly shop: unknown; readonly photos: unknown },
   options: BodyOptions,
-): void {
+): LegacySettingsOffer {
   const weights = new Map<IsoDate, WeightCandidate>();
   const fromBody = new Map<IsoDate, { path: string; kg: number; payload: unknown }>();
 
@@ -103,8 +106,9 @@ export function importBody(
   }
 
   importTrain(b, parts.train);
-  importSettings(b, parts.settings);
+  const offer = importSettings(b, parts.settings, options.targets);
   importShopRest(b, parts.shop);
+  return offer;
 }
 
 /**
@@ -337,11 +341,12 @@ function withoutSecrets(settings: Obj): { readonly clean: Record<string, unknown
   return { clean, hadKeys };
 }
 
-function importSettings(b: LegacyPlanBuilder, settings: unknown): void {
-  if (settings === undefined || settings === null) return;
+function importSettings(b: LegacyPlanBuilder, settings: unknown, targets: string | undefined): LegacySettingsOffer {
+  const none: LegacySettingsOffer = { candidates: [], chosen: null, smart: false };
+  if (settings === undefined || settings === null) return none;
   if (!isObj(settings)) {
     b.quarantined("settings", "not an object", settings);
-    return;
+    return none;
   }
   const { clean, hadKeys } = withoutSecrets(settings);
   if (hadKeys) b.warn("settings", "the file holds API keys: they are not imported nor kept in the quarantine (bringing them to the device is SNW-242)");
@@ -367,7 +372,7 @@ function importSettings(b: LegacyPlanBuilder, settings: unknown): void {
     const rest = Object.fromEntries(entriesOf(profile).filter(([k]) => !(LEGACY_PROFILE_FIELDS as readonly string[]).includes(k)));
     clean["fit"] = { ...Object.fromEntries(entriesOf(fit)), profile: rest };
   }
-  b.quarantined("settings", "targets and preferences (and the profile fields Sinew does not keep): no Sinew collection yet", clean);
+  return importSettingsRest(b, clean, settings, targets);
 }
 
 function importShopRest(b: LegacyPlanBuilder, shop: unknown): void {

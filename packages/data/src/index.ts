@@ -101,6 +101,8 @@ export type { LegacyDayParity, LegacyFileError, LegacyImportOptions, LegacyImpor
 export { applyLegacyImport, LEGACY_MARKS_COLLECTION, LegacyMarkSchema } from "./legacy-apply";
 export type { LegacyApplyError, LegacyApplySummary, LegacyConflict } from "./legacy-apply";
 export { legacyRecordId } from "./legacy-ids";
+export { legacyTargetCandidates } from "./legacy-settings";
+export type { LegacySettingsOffer, LegacyTargetCandidate } from "./legacy-settings";
 export { MAX_LEGACY_PHOTO_CHARS } from "./legacy-photos";
 export type { LegacyPhotoSource } from "./legacy-photos";
 export { LEGACY_TARGET_COLLECTIONS } from "./legacy-plan";

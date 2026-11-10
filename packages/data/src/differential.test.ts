@@ -227,7 +227,7 @@ describe("legacy import as a bridge: the old state, read back through Sinew, giv
 
   it("S-35 equal: nothing is lost on the way in (every legacy item is a plan item, every food and recipe a record)", () => {
     // only the settings block has no Sinew collection yet (a stated importer decision), nothing of the nutrition data is set aside
-    expect(before.plan.quarantine.map((q) => q.path)).toEqual(["settings"]);
+    expect(before.plan.quarantine.map((q) => q.path)).toEqual(["settings#other"]);
     expect(before.plan.counts).toMatchObject({ foods: 3, recipes: 1, plan_items: 14, stock_movements: 1 });
     // the importer's own parity checks, run on this state, all hold
     expect(before.plan.parity.filter((c) => !c.matches)).toEqual([]);
@@ -279,7 +279,7 @@ describe("legacy import: the prices of the old Engine", () => {
   it("S-39 equal: the imported prices give the cost the old Engine printed for the lunch (rice 100 g + chicken 200 g = EUR 2.60)", () => {
     // Engine, executed: rice EUR 2 / 1000 g, chicken EUR 6 / 500 g -> mealCost(lunch) = EUR 2.60 (domain half, S-12)
     const imported = withPrices({ "t-rice": { eur: 2, g: 1000, at: "2026-10-20" }, "t-chicken": { eur: 6, g: 500, at: "2026-10-20" } });
-    expect(imported.plan.quarantine.map((q) => q.path)).toEqual(["settings"]);
+    expect(imported.plan.quarantine.map((q) => q.path)).toEqual(["settings#other"]);
     const prices = imported.plan.records.filter((r) => r.collection === "food_prices").map((r) => value(foodPriceFromData(r.data)));
     expect(prices).toHaveLength(2);
     const unit = (legacy: string) => prices.find((p) => p.foodId === imported.foodId(legacy))?.price;
