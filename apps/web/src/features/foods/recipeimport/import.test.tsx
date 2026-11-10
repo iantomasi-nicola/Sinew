@@ -62,7 +62,7 @@ describe("importing a recipe", () => {
     // «pomodoro» fits two foods: nothing is chosen for the person, and the button waits.
     const create = screen.getByRole("button", { name: "Crea la ricetta" }) as HTMLButtonElement;
     expect(create.disabled).toBe(true);
-    expect(screen.getByText(/1 righe aspettano la tua scelta/)).toBeTruthy();
+    expect(screen.getByText(/Righe che aspettano la tua scelta dell'alimento: 1/)).toBeTruthy();
     expect(screen.getByText(/quantità stimata dall'AI/)).toBeTruthy();
     expect(screen.getByText(/q\.b\.: nessuna quantità/)).toBeTruthy();
 

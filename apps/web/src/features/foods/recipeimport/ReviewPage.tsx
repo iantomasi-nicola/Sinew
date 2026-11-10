@@ -183,7 +183,7 @@ function Review({ runtime, state, reading, foods }: { readonly runtime: AppRunti
                         options={options}
                         onChange={(value) => setChoice(line.index, { use: value === NEW ? "new-food" : value.startsWith("food:") ? { foodId: value.slice(5) } : undefined })}
                       />
-                      {line.use.kind === "new-food" && <Badge>{t("line.newBadge")}</Badge>}
+                      {line.use.kind === "new-food" && line.quantityStatus !== "to-taste" && <Badge>{t("line.newBadge")}</Badge>}
                       {(line.use.kind === "food" || line.use.kind === "new-food") && line.amount.kind !== "to-taste" && (
                         <QuantityField
                           key={`${line.index}-${selectorOf(line)}`}
