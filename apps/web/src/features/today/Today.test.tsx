@@ -3,7 +3,7 @@ import { createMealLogEntry } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ID, MON, NOON, day, ledger, must, open, put, seed, uuid } from "../../test-support/kitchen";
+import { ID, MON, NOON, day, ledger, must, open, put, qty, seed, uuid } from "../../test-support/kitchen";
 import { createTestRuntime, type TestRuntime } from "../../test-support/runtime";
 import { connect } from "../icu/test-support";
 
@@ -38,6 +38,25 @@ async function withWeek(test: TestRuntime): Promise<void> {
 }
 
 describe("Today", () => {
+  it("sets what was EATEN against the limits, apart from the plan: a signed number, a word, and unknown macros stay unknown", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await put(test, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, { kcal: { max: 400 }, protein: { min: 30 } });
+    // 500 g of pasta eaten today = 500 kcal and 25 P (100 kcal / 5 P per 100 g), plus 100 free kcal with no macros known.
+    await put(test, "meal_log", uuid(330), mealLogToData(must(createMealLogEntry({ id: uuid(330), day: MON, slot: "lunch", ref: { kind: "food", foodId: ID.pasta, quantity: qty(500, "g") } }))));
+    await put(test, "meal_log", uuid(331), mealLogToData(must(createMealLogEntry({ id: uuid(331), day: MON, slot: "snack", free: { kcal: 100, protein: null, carbs: null, fat: null, source: "estimated" } }))));
+    await open("/", test);
+
+    const meals = await sectionOf("Alimentazione");
+    // 600 kcal eaten against a maximum of 400 (420 with the 5 % tolerance): +200.
+    const eaten = await within(meals).findByRole("list", { name: "Scarto del mangiato" });
+    expect(eaten.textContent).toMatch(/\+200 kcal.*sopra/);
+    // Protein is known for 500 of the 600 kcal (coverage 0.83 >= 0.8): a verdict. 25 g of 30 on a day not over: still to reach.
+    expect(eaten.textContent).toMatch(/−5 g.*da raggiungere/);
+    // The plan keeps its own list, named apart.
+    expect(within(meals).getByRole("list", { name: "Scarto" })).toBeTruthy();
+  });
+
   it("free kcal eaten off the plan count in the eaten energy (also on a day with no plan), unknown macros stay unknown, and the way to log is one link", async () => {
     const test = await createTestRuntime();
     await seed(test, { foods: [], recipes: [], plan: [] });
