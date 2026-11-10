@@ -70,6 +70,7 @@ const fixture = (): StoredRecord[] => [
   live("personal_records", 49, { id: uuid(49), kind: "max-reps", subject: "Pull-up", value: 12, unit: "reps", day: "2026-10-02" }),
   live("race_goals", 52, { id: uuid(52), name: "StraMilano Sotto Zero", day: "2026-11-29", distanceMeters: 10000, targetSeconds: 2700 }),
   live("body_measurements", 48, { id: uuid(48), day: "2026-10-01", site: "waist", valueCm: 80.5 }),
+  live("progress_photos", 49, { id: uuid(49), day: "2026-10-01", view: "front", path: "progress/a.webp", bytes: 1200, updatedAt: 1 }),
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
   live("nutrition_targets", 52, { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
   live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),

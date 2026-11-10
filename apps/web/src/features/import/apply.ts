@@ -6,6 +6,8 @@ export interface ChunkOptions {
   /** Records written between two reports of progress (and two breaths for the screen). */
   readonly chunkSize?: number;
   readonly onProgress?: (done: number, total: number) => void;
+  /** Aborting stops after the slice being written: what is written stays, nothing is half-written, and running again completes it. */
+  readonly signal?: AbortSignal;
 }
 
 const DEFAULT_CHUNK = 150;
@@ -30,6 +32,7 @@ export async function applyInChunks(ctx: DataContext, plan: LegacyImportPlan, op
   let orphans: LegacyApplySummary["orphans"][number][] | null = null;
 
   for (let start = 0; start < total; start += size) {
+    if (options.signal?.aborted === true) break;
     const part = await applyLegacyImport(ctx, { ...plan, records: plan.records.slice(start, start + size), quarantine: [] }, { dryRun });
     if (!part.ok) return err(part.error);
     created += part.value.created;
@@ -43,6 +46,8 @@ export async function applyInChunks(ctx: DataContext, plan: LegacyImportPlan, op
     await breathe();
   }
 
+  // Interrupted: no quarantine and no orphans (both need the whole plan); the next run writes them.
+  if (options.signal?.aborted === true) return ok({ dryRun, created, updated, unchanged, keptSinew, conflicts, quarantined: 0, orphans: [] });
   // The quarantine (and, when no record was planned, the orphans) come from a last call with no records.
   const last = await applyLegacyImport(ctx, { ...plan, records: [] }, { dryRun });
   if (!last.ok) return err(last.error);

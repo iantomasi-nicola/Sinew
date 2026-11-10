@@ -100,6 +100,9 @@ export { planLegacyImport } from "./legacy-import";
 export type { LegacyDayParity, LegacyFileError, LegacyImportOptions, LegacyImportPlan, LegacyParityCheck } from "./legacy-import";
 export { applyLegacyImport, LEGACY_MARKS_COLLECTION, LegacyMarkSchema } from "./legacy-apply";
 export type { LegacyApplyError, LegacyApplySummary, LegacyConflict } from "./legacy-apply";
+export { legacyRecordId } from "./legacy-ids";
+export { MAX_LEGACY_PHOTO_CHARS } from "./legacy-photos";
+export type { LegacyPhotoSource } from "./legacy-photos";
 export { LEGACY_TARGET_COLLECTIONS } from "./legacy-plan";
 export type { LegacyNote, LegacyQuarantined, LegacyRecord, LegacyTargetCollection, LegacyUnmappedField, LegacyWarning } from "./legacy-plan";
 export {
@@ -129,6 +132,7 @@ export type { ExtraPurchase, FoodPrice } from "./price-records";
 export { parseAiPhotoFood } from "./ai-photo";
 export { TEMPLATE_COLLECTION_SCHEMAS, WeekTemplateDataSchema, weekTemplateFromData, weekTemplateToData } from "./template-records";
 export { MEASURE_COLLECTION_SCHEMAS, BodyMeasurementDataSchema, bodyMeasurementFromData, bodyMeasurementToData } from "./measure-records";
+export { PROGRESS_PHOTO_COLLECTION_SCHEMAS, ProgressPhotoDataSchema, progressPhotoFromData, progressPhotoToData } from "./progress-photo-records";
 export {
   PersonalRecordDataSchema,
   personalRecordFromData,

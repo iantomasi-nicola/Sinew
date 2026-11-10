@@ -1,5 +1,6 @@
 import { LEGACY_TARGET_COLLECTIONS, type LegacyApplySummary, type LegacyImportPlan, type LegacyTargetCollection } from "@sinew/data";
 import { z } from "zod";
+import type { PhotoOutcome } from "./photos";
 
 /*
   The report the user can copy or download and send back. It holds COUNTS AND CODES ONLY: the importer's own texts
@@ -26,6 +27,7 @@ const RULES: readonly (readonly [RegExp, string])[] = [
   [/taken as typed by hand/, "weight-assumed"],
   [/without a known origin|without weightsrc/, "weight-origin"],
   [/superseded by|same weight as/, "weight-superseded"],
+  [/old cloud bucket/, "photo-cloud"],
   [/progress photo|photo image|photos are migrated/, "photos"],
   [/in the old engine's bin/, "bin"],
   [/nothing in stock|negative stock/, "stock"],
@@ -50,6 +52,32 @@ const RULES: readonly (readonly [RegExp, string])[] = [
 ];
 
 /** Every code the rules can give, plus «other»: the screen and the tests need a label for each. */
+/** The collections of each family of the old data, for the per-family table (a family is the first segment of the legacy path). */
+const FAMILY_OF: Readonly<Record<LegacyTargetCollection, Area>> = {
+  foods: "foods", recipes: "recipes", plan_items: "days", meal_log: "days", stock_movements: "shop", food_prices: "shop", shopping_extras: "shop",
+  weigh_ins: "body", body_measurements: "body", daily_wellness: "logm", planned_workouts: "logm", activities: "logm",
+  goals: "train", personal_records: "train", record_dismissals: "train", profile: "settings",
+};
+
+export const FamilyRowSchema = z.object({ area: z.enum(AREAS), imported: z.number().int().nonnegative(), quarantined: z.number().int().nonnegative(), discarded: z.number().int().nonnegative(), skipped: z.number().int().nonnegative() });
+export type FamilyRow = z.infer<typeof FamilyRowSchema>;
+
+/** Per family of the old data: what became records, what is in quarantine, what was left out by decision, what was not data. Counts only. */
+export function familyRows(plan: LegacyImportPlan): FamilyRow[] {
+  const rows = new Map<Area, { imported: number; quarantined: number; discarded: number; skipped: number }>();
+  const row = (area: Area) => {
+    const found = rows.get(area) ?? { imported: 0, quarantined: 0, discarded: 0, skipped: 0 };
+    rows.set(area, found);
+    return found;
+  };
+  for (const c of LEGACY_TARGET_COLLECTIONS) if (plan.counts[c] > 0) row(FAMILY_OF[c]).imported += plan.counts[c];
+  if (plan.photos.length > 0) row("photos").imported += plan.photos.length;
+  for (const q of plan.quarantine) row(areaOf(q.path)).quarantined += 1;
+  for (const d of plan.discarded) row(areaOf(d.path)).discarded += 1;
+  for (const k of plan.skipped) row(areaOf(k.path)).skipped += 1;
+  return AREAS.filter((a) => rows.has(a)).map((area) => ({ area, ...(rows.get(area) as NonNullable<ReturnType<typeof rows.get>>) }));
+}
+
 export const REASON_CODES: readonly string[] = [...new Set([...RULES.map(([, code]) => code), "other"])];
 
 export function reasonCode(text: string): string {
@@ -63,7 +91,7 @@ const GroupsSchema = z.object({ total: z.number().int().nonnegative(), groups: z
 
 export const ReportSchema = z.object({
   kind: z.literal("sinew-legacy-import-report"),
-  version: z.literal(1),
+  version: z.literal(2),
   generatedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   source: z.object({ app: z.string().regex(/^[A-Za-z]{1,12}$/).nullable(), version: z.number().int().nullable() }),
   counts: z.record(z.string(), z.number().int().nonnegative()),
@@ -73,6 +101,9 @@ export const ReportSchema = z.object({
   warnings: GroupsSchema,
   unmappedFields: z.number().int().nonnegative(),
   parity: z.array(z.object({ code: z.string().regex(/^[a-z-]{1,80}$/), matches: z.boolean(), legacy: z.number().optional(), imported: z.number().optional() })),
+  families: z.array(FamilyRowSchema),
+  photos: z.object({ found: z.number().int().nonnegative(), created: z.number().int().nonnegative(), already: z.number().int().nonnegative(), deleted: z.number().int().nonnegative(), failed: z.number().int().nonnegative() }).nullable(),
+  interrupted: z.boolean(),
   dayParity: z.object({ days: z.number().int().nonnegative(), quarantinedEntries: z.number().int().nonnegative() }),
   apply: z
     .object({ created: z.number().int(), updated: z.number().int(), unchanged: z.number().int(), keptSinew: z.number().int(), conflicts: z.number().int(), quarantined: z.number().int(), orphans: z.number().int() })
@@ -100,11 +131,11 @@ const isSum = (name: string): boolean => /sum of|total|energy of/.test(name);
 
 export const slug = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 
-export function buildReport(plan: LegacyImportPlan, applied: LegacyApplySummary | null, now: Date): ImportReport {
+export function buildReport(plan: LegacyImportPlan, applied: LegacyApplySummary | null, now: Date, extra: { readonly photos?: PhotoOutcome | null; readonly interrupted?: boolean } = {}): ImportReport {
   const counts = Object.fromEntries(LEGACY_TARGET_COLLECTIONS.map((c: LegacyTargetCollection) => [c, plan.counts[c]]));
   return {
     kind: "sinew-legacy-import-report",
-    version: 1,
+    version: 2,
     generatedOn: now.toISOString().slice(0, 10),
     source: { app: plan.source.app, version: plan.source.version },
     counts,
@@ -114,6 +145,9 @@ export function buildReport(plan: LegacyImportPlan, applied: LegacyApplySummary 
     warnings: groupRows(plan.warnings.map((w) => ({ path: w.path, text: w.message }))),
     unmappedFields: plan.unmapped.reduce((total, u) => total + u.count, 0),
     parity: plan.parity.map((p) => (isSum(p.name) ? { code: slug(p.name), matches: p.matches } : { code: slug(p.name), matches: p.matches, legacy: p.legacy, imported: p.imported })),
+    families: familyRows(plan),
+    photos: extra.photos === undefined || extra.photos === null ? null : { found: plan.photos.length, created: extra.photos.created, already: extra.photos.already, deleted: extra.photos.deleted, failed: extra.photos.failed.length },
+    interrupted: extra.interrupted === true,
     dayParity: { days: plan.dayParity.length, quarantinedEntries: plan.dayParity.reduce((total, d) => total + d.quarantinedEntries, 0) },
     apply:
       applied === null

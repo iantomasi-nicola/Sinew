@@ -18,7 +18,10 @@ describe("import messages", () => {
       const t = (key: string): string => (IMPORT_MESSAGES[locale] as Record<string, string>)[key] ?? "";
       for (const c of LEGACY_TARGET_COLLECTIONS) expect(labelOf(t, "col", c), c).not.toBe(c);
       for (const a of AREAS) expect(labelOf(t, "area", a), a).not.toBe(a);
-      for (const r of REASON_CODES) expect(labelOf(t, "reason", r), r).not.toBe(r);
+      for (const r of REASON_CODES) {
+        expect(labelOf(t, "reason", r), r).not.toBe(r);
+        expect(labelOf(t, "action", r), r).not.toBe(r);
+      }
     }
   });
 

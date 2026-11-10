@@ -27,6 +27,7 @@ import { RACE_COLLECTION_SCHEMAS } from "./race-records";
 import { TEMPLATE_COLLECTION_SCHEMAS } from "./template-records";
 import { WELLNESS_COLLECTION_SCHEMAS } from "./wellness-records";
 import { NUTRITION_TARGETS_COLLECTION_SCHEMAS } from "./nutrition-targets-records";
+import { PROGRESS_PHOTO_COLLECTION_SCHEMAS } from "./progress-photo-records";
 import { PROFILE_COLLECTION_SCHEMAS } from "./profile-records";
 import { DOMAIN_COLLECTION_SCHEMAS, fail, IdSchema, parseWith, PlanItemDataSchema, planItemFromData, planItemToData, viaFactory } from "./domain-records";
 import { toJson, type Json } from "./json";
@@ -410,4 +411,5 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...WELLNESS_COLLECTION_SCHEMAS,
   ...PROFILE_COLLECTION_SCHEMAS,
   ...NUTRITION_TARGETS_COLLECTION_SCHEMAS,
+  ...PROGRESS_PHOTO_COLLECTION_SCHEMAS,
 };
