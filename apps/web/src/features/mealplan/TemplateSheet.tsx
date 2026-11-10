@@ -89,7 +89,7 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
         />
       }
     >
-      <Section flush title={t("tpl.title")}>
+      <Section flush title={t("tpl.about")}>
         <Facts
           layout="grid"
           items={[
@@ -98,7 +98,7 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
           ]}
         />
       </Section>
-      <Section flush title={t("tpl.target")}>
+      <Section flush title={t("tpl.applyTo")}>
         <div className={styles["stack"]}>
           <DayPick format={format} label={t("tpl.target")} anchor={place.date} value={target} onChange={setTarget} />
           <SegmentedControl

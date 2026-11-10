@@ -2,7 +2,7 @@ import type { NutritionTargetKey } from "@sinew/data";
 import type { TargetDelta } from "@sinew/domain";
 import { VisuallyHidden } from "@sinew/ui";
 import type { MealFormat } from "./format";
-import { deltaList, verdictOf, type ShownStatus } from "./mealplan";
+import { deltaList, sameGap, verdictOf, type DayModel, type ShownStatus } from "./mealplan";
 import styles from "./MealPlan.module.css";
 
 const MARKS: Readonly<Record<ShownStatus, string>> = { over: "▲", under: "▼", ok: "✓", unknown: "?", pending: "…" };
@@ -62,5 +62,26 @@ export function Deltas({ deltas, coverage = {}, format, compact = false, open = 
         </ul>
       )}
     </div>
+  );
+}
+
+/**
+ * The gap of a day, once per fact: the plan's, what was eaten, or both when they read the same («Previsto e mangiato»), so a day eaten
+ * exactly as planned does not say «+80 kcal» twice. What was eaten on a day that is not over (`open`) is «da raggiungere» below a minimum.
+ */
+export function Gaps({ model, format, compact = false, open = false }: { readonly model: DayModel; readonly format: MealFormat; readonly compact?: boolean; readonly open?: boolean }) {
+  const plan = deltaList(model.deltas);
+  const eaten = deltaList(model.eatenDeltas, open);
+  const { t } = format;
+  if (plan.length > 0 && eaten.length > 0 && sameGap(plan, eaten)) {
+    return <Deltas deltas={model.deltas} coverage={model.coverage.eaten} format={format} compact={compact} caption={t("gap.both")} label={t("gap.bothAria")} />;
+  }
+  return (
+    <>
+      {plan.length > 0 && <Deltas deltas={model.deltas} coverage={model.coverage.planned} format={format} compact={compact} {...(eaten.length === 0 ? {} : { caption: t("gap.planned") })} />}
+      {eaten.length > 0 && (
+        <Deltas deltas={model.eatenDeltas} coverage={model.coverage.eaten} format={format} compact={compact} open={open} caption={t("gap.eaten")} label={t("gap.eatenAria")} />
+      )}
+    </>
   );
 }

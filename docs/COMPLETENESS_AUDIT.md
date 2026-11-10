@@ -37,13 +37,13 @@ Risposta breve: **le funzioni di base ci sono e funzionano in tutte e sei le are
 | Trascinare un giorno su un altro (desktop) e una voce in un'altra casella | SNW-023, 289 | FATTA (desktop) | spec «a day dragged onto another…» (desktop verde; saltato su touch) | Su telefono/tablet resta il foglio «Copia, sposta, scambia» |
 | Annulla/ripeti con cronologia | SNW-023 | FATTA | `planHistory.ts`, spec | — |
 | Limiti giornalieri (min/max kcal e macro) e scarto sopra/sotto | SNW-210, 290, 369 | FATTA | `TargetsSheet.tsx`, spec | Il limite vive in un record locale (`nutrition_targets`), non in `@sinew/data` (SNW-369 aperta) |
-| Sforamento visibile nella casella del giorno in settimana | SNW-210, 290 | PARZIALE | `Deltas.tsx` mostra ▲▼✓ con testo, non colore/evidenza in rosso nella cella | Beta · S |
+| Sforamento visibile nella casella del giorno in settimana e nella vista giorno | SNW-210, 290 | FATTA | `Deltas.tsx` (verdetto a parole con segno, numeri col segno, «dato mancante» con copertura), `Templates.test.tsx` «Gap from the limits», `mealplan-templates.spec.ts` | Icone vere al posto dei glifi ▲▼: SNW-823 |
 | Fogli come rotte (`?sheet=`), URL per ogni azione | CLAUDE.md reg. 5 | FATTA | `url.ts`, spec | — |
 | Voci bloccate: rispettate dalle azioni | SNW-190 | PARZIALE | `locked` nel dominio, lucchetto non impostabile in UI (nessun comando «Blocca»); `ItemSheet.tsx` lo rispetta | Beta · S |
 | Abitudini: i cibi più usati salgono nella ricerca | SNW-231 | FATTA (solo ordine) | `habitsOf` in `AddSheet.tsx` | Riempimento dalle abitudini: ASSENTE (SNW-371) |
 | Costo del pasto, del giorno e della settimana | SNW-217 | ASSENTE (dominio sì: `planItemCost`) | nessun «prezzo/costo» in `features/mealplan` | Beta · M |
 | Auto-plan (giorno/intervallo, no sovrascrittura, proteina diversa) | SNW-048, 049, 104, 188 | ASSENTE (dominio sì: `autoPlan`) | `autoplan.ts` non importato in `apps/web` | Beta · L (impostazioni di pasti e preferenze + revisione della proposta con ProposalReview) |
-| Modelli / settimane salvate | SNW-187 | ASSENTE (dominio sì: `weektemplate.ts`, ponte `week_templates`) | nessuna UI | Beta · M (salva, applica, rimpiazza/unisci) — **utile per ripetere la settimana tipo** |
+| Modelli / settimane salvate | SNW-187 | FATTA | `TemplatesSheet.tsx`, `TemplateSheet.tsx`, `templates.ts`; `Templates.test.tsx`, `mealplan-templates.spec.ts` (salva, applica Sostituisci/Unisci con anteprima, un annulla, rinomina, elimina con annulla, ricarica) | I pasti già mangiati e le voci bloccate non si toccano. Aggiorna/duplica, più settimane: SNW-820, 821 |
 | Copia/incolla di un singolo pasto (due tasti) | SNW-193, 371 | ASSENTE | — | V0.5 (era nel perimetro del planner) · S–M |
 | Libreria laterale con trascinamento di alimenti/ricette; ricetta trascinata = ingredienti | SNW-192, 371, 288 | ASSENTE | — | Beta · M–L |
 | Filtro «In casa» nella libreria / «cosa posso cucinare» | SNW-191, 094 | ASSENTE | — | Beta · M (dipende dalla libreria) |
@@ -54,7 +54,8 @@ Risposta breve: **le funzioni di base ci sono e funzionano in tutte e sei le are
 | Piano fra due date + scorciatoie (prossima settimana, N giorni) | SNW-048 | PARZIALE | navigazione settimana per settimana; niente intervallo libero | Beta · S |
 | Registrare cosa si mangia FUORI piano (alimento o kcal libere) | **SNW-581 (nuova)** | ASSENTE | `markEaten` richiede una voce del piano | **V0.5 · M — consigliata prima del 29/11** |
 | Quantità mangiata ≠ pianificata | **SNW-582 (nuova)** | ASSENTE | `markEaten` copia `item.ref` | Beta · M |
-| Scorciatoia da tastiera / tasto veloce al planner da PC | SNW-195 | ASSENTE | — | Beta · S |
+| Scorciatoia da tastiera / tasto veloce al planner da PC | SNW-195 | FATTA (navigazione, vista, fogli) | `shortcuts.ts` (Alt+Maiusc + tasto, `event.code`), foglio «Scorciatoie» (`?sheet=keys`), `shortcuts.test.ts`, e2e desktop | Frecce tra caselle e «aggiungi al pasto selezionato»: SNW-822 |
+| Scarto del MANGIATO rispetto ai limiti, in Piano (giorno e settimana) e in Oggi | SNW-641 | FATTA | `buildDay` (`eatenDeltas`, `coverage`), `Gaps` in `Deltas.tsx`; «da raggiungere» finché il giorno non è finito; unico blocco «Previsto e mangiato» se coincidono | Sull'intera settimana: SNW-824 |
 | Costi in rosso se oltre budget, strategia di spesa | SNW-051 | ASSENTE | — | V1.1 |
 
 **Completezza**: V0.5 ≈ 80% (giorno, quantità, kcal/macro, consumato effettivo, settimana semplice: fatti; mancano copia/incolla pasto e sgarro). Beta ≈ 40% (mancano auto-plan, modelli, costi, libreria, allenamenti in settimana).

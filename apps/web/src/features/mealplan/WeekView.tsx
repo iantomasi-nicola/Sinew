@@ -9,7 +9,7 @@ import { MealClip } from "./MealClip";
 import { Library } from "./Library";
 import { LIBRARY_TYPE, parsePick, refsOfPick } from "./library";
 import { addRefs } from "./clipboard";
-import { Deltas } from "./Deltas";
+import { Gaps } from "./Deltas";
 import { buildWeek, type DayModel, type SlotModel } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { QuietLink } from "./QuietLink";
@@ -146,8 +146,7 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
                       {t("mp.eaten")} {format.figure(day.consumed.kcal)} kcal
                     </p>
                   )}
-                  <Deltas deltas={day.deltas} coverage={day.coverage.planned} format={format} compact {...(day.consumed === null ? {} : { caption: t("gap.planned") })} />
-                  {day.consumed !== null && <Deltas deltas={day.eatenDeltas} coverage={day.coverage.eaten} format={format} compact open={day.day >= controls.today} caption={t("gap.eaten")} label={t("gap.eatenAria")} />}
+                  <Gaps model={day} format={format} compact open={day.day >= controls.today} />
                 </div>
               )}
             </header>

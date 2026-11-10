@@ -266,6 +266,15 @@ export function deltaList(deltas: Partial<Record<NutritionTargetKey, TargetDelta
   return out;
 }
 
+/** True when two sets of limits read the same on screen (same limits, verdicts and amounts), so they are said once, not twice. */
+export function sameGap(a: readonly { readonly key: NutritionTargetKey; readonly delta: ShownDelta }[], b: readonly { readonly key: NutritionTargetKey; readonly delta: ShownDelta }[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((x, i) => {
+    const y = b[i];
+    return y !== undefined && x.key === y.key && x.delta.status === y.delta.status && (x.delta.amount === null ? y.delta.amount === null : y.delta.amount !== null && Math.abs(x.delta.amount - y.delta.amount) < 1e-9);
+  });
+}
+
 export type Verdict = ShownStatus;
 
 /**

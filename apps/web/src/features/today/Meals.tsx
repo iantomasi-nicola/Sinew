@@ -6,7 +6,7 @@ import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { markEaten, unmarkEaten } from "../mealplan/actions";
-import { Deltas } from "../mealplan/Deltas";
+import { Gaps } from "../mealplan/Deltas";
 import { useMealFormat } from "../mealplan/format";
 import { buildDay } from "../mealplan/mealplan";
 import { useMealPlan } from "../mealplan/useMealPlan";
@@ -119,8 +119,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
             {limitsSet ? (
               <div className={styles["block"]}>
                 <p className={styles["caption"]}>{t("td.vsLimits")}</p>
-                {eaten !== null && <Deltas deltas={day.eatenDeltas} coverage={day.coverage.eaten} format={format} open caption={format.t("gap.eaten")} label={format.t("gap.eatenAria")} />}
-                {day.items > 0 && <Deltas deltas={day.deltas} coverage={day.coverage.planned} format={format} compact {...(eaten === null ? {} : { caption: format.t("gap.planned") })} />}
+                <Gaps model={day} format={format} compact open />
               </div>
             ) : (
               <p className={styles["note"]}>

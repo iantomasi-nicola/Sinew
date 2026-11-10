@@ -184,6 +184,21 @@ describe("Gap from the limits", () => {
     expect(screen.getByRole("list", { name: "Scarto" })).toBeTruthy();
   });
 
+  it("a day eaten exactly as planned says its gap once, as «Previsto e mangiato», not twice", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    // Only a maximum: a minimum on today would read «under» for the plan and «still to reach» for what was eaten, which are different facts.
+    await put(test, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, { kcal: { max: 400 } });
+    // The whole of Monday's plan eaten: 480 kcal, the same as planned.
+    await put(test, "meal_log", uuid(920), mealLogToData(must(createMealLogEntry({ id: uuid(920), day: MON, slot: "breakfast", ref: { kind: "food", foodId: ID.eggs, quantity: qty(2, "piece") }, plannedItemId: ID.monBreakfast }))));
+    await put(test, "meal_log", uuid(921), mealLogToData(must(createMealLogEntry({ id: uuid(921), day: MON, slot: "lunch", ref: { kind: "recipe", recipeId: ID.recipe, servings: 2 }, plannedItemId: ID.monLunch }))));
+    await open("/meals?view=day", test);
+    const gaps = await screen.findByRole("list", { name: "Scarto del mangiato e del previsto" });
+    expect(within(gaps).getAllByText("+80 kcal")).toHaveLength(1);
+    expect(screen.queryByRole("list", { name: "Scarto" })).toBeNull();
+    expect(screen.getByText("Previsto e mangiato")).toBeTruthy();
+  });
+
   it("on a past day the minimum not reached is simply under, and a nutrient with no data is «dato mancante», never ok", async () => {
     const test = await createTestRuntime();
     await seed(test);

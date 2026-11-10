@@ -2,7 +2,7 @@ import { createFood, createMealLogEntry, createPlanItem, createRecipe, type Food
 import { describe, expect, it } from "vitest";
 import { createMoney, createPrice } from "@sinew/domain";
 import { day, must, qty, uuid } from "../../test-support/kitchen";
-import { addItem, buildDay, buildWeek, changesBetween, deltaList, mondayOf, removeItem, setRef, slotsOf, verdictOf, type Data } from "./mealplan";
+import { addItem, buildDay, buildWeek, changesBetween, deltaList, mondayOf, removeItem, sameGap, setRef, slotsOf, verdictOf, type Data } from "./mealplan";
 import { perform, redoStep, undoStep, type PlanHistory } from "./planHistory";
 
 /*
@@ -135,6 +135,19 @@ describe("verdictOf and deltaList", () => {
     expect(deltaList({ protein: d("under", -5) }, false)[0]?.delta.status).toBe("under");
     expect(verdictOf({ protein: d("under", -5) }, true)).toBe("pending");
     expect(verdictOf({ kcal: d("over", 10), protein: d("under", -5) }, true)).toBe("over");
+  });
+});
+
+describe("sameGap", () => {
+  const d = (status: "over" | "under" | "ok" | "unknown", amount: number | null) => ({ status, amount, percent: null });
+  it("is true only for the same limits with the same verdicts and amounts", () => {
+    const plan = deltaList({ kcal: d("over", 80), protein: d("under", -6) });
+    expect(sameGap(plan, deltaList({ kcal: d("over", 80), protein: d("under", -6) }))).toBe(true);
+    expect(sameGap(plan, deltaList({ kcal: d("over", 81), protein: d("under", -6) }))).toBe(false);
+    expect(sameGap(plan, deltaList({ kcal: d("over", 80) }))).toBe(false);
+    // On an open day the same minimum reads «pending», which is not the plan's «under».
+    expect(sameGap(plan, deltaList({ kcal: d("over", 80), protein: d("under", -6) }, true))).toBe(false);
+    expect(sameGap(deltaList({ protein: d("unknown", null) }), deltaList({ protein: d("unknown", null) }))).toBe(true);
   });
 });
 
