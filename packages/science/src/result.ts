@@ -3,7 +3,7 @@ import type { Provenance } from "@sinew/domain";
 /** Identifies a registered formula (docs/SCIENTIFIC_METHODS.md). A new version never rewrites history. */
 export interface Method {
   readonly id:
-    | "SCI-EN-01" | "SCI-EN-02" | "SCI-EN-03" | "SCI-EN-04" | "SCI-EN-05" | "SCI-EN-06"
+    | "SCI-EN-01" | "SCI-EN-02" | "SCI-EN-03" | "SCI-EN-04" | "SCI-EN-05" | "SCI-EN-06" | "SCI-EN-07"
     | "SCI-BC-01" | "SCI-TR-02" | "SCI-TR-03";
   readonly version: 1;
 }
