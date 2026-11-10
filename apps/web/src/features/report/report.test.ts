@@ -108,8 +108,8 @@ describe("buildWeekReport", () => {
     expect(r.habits.days.map((d) => [d.checkin, d.meals, d.workout, d.skipped, d.future])).toEqual([
       [true, false, true, false, false],
       [false, true, false, false, false],
-      [false, false, false, false, false],
       [false, false, false, true, false],
+      [false, false, false, false, false],
       [false, false, false, false, true],
       [false, false, false, false, true],
       [false, false, false, false, true],

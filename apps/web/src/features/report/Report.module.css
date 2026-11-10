@@ -1,0 +1,106 @@
+@layer components {
+  /* The title of a card: a label in small capitals; the figure under it is the visual element. */
+  .heading {
+    margin: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .small {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
+
+  /* Previous week, the range, next week, and a way back to this week. */
+  .weekNav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .weekLabel {
+    flex: 1 1 auto;
+    margin: 0;
+    min-inline-size: 0;
+    text-align: center;
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cards {
+    display: grid;
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .wide {
+    min-inline-size: 0;
+  }
+
+  /* The habit marks: a name and seven days per row, a glyph that differs by shape as well as by tone. */
+  .habits {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .habitHead,
+  .habitRow {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 1.6fr) repeat(7, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .weekday {
+    text-align: center;
+    font-size: var(--font-size-eyebrow);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .habitName {
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface);
+    overflow-wrap: anywhere;
+  }
+  .mark {
+    display: grid;
+    place-items: center;
+    min-block-size: var(--space-8);
+    border-radius: var(--radius-s);
+    background: var(--color-surface-container);
+    font-size: var(--font-size-title-s);
+    color: var(--color-on-surface-variant);
+  }
+  .mark[data-state="done"] {
+    background: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+  }
+  .mark[data-state="future"] {
+    background: transparent;
+  }
+
+  /* The text to share, as it will be sent. */
+  .text {
+    margin: 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  @media (min-width: 820px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .wide {
+      grid-column: 1 / -1;
+    }
+  }
+}
