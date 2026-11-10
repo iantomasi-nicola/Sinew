@@ -1,0 +1,314 @@
+import type { ExtraPurchase, NutritionLimits } from "@sinew/data";
+import {
+  addDays,
+  addMoney,
+  daysBetween,
+  dietReport,
+  dismissedKeys,
+  spendBy,
+  workoutRecapModel,
+  type Activity,
+  type DailyWellness,
+  type Food,
+  type IsoDate,
+  type MealLogEntry,
+  type Money,
+  type NutrientAverage,
+  type NutrientTarget,
+  type PersonalRecord,
+  type PlannedWorkout,
+  type Recipe,
+  type RecordDismissal,
+  type StockMovement,
+  type WeighIn,
+  type WorkoutSession,
+} from "@sinew/domain";
+import { mondayOf } from "../mealplan/mealplan";
+import { todayOf } from "../pantry/kitchen";
+import { buildLog } from "../training/log";
+import { weightTrend } from "../progress/trend";
+
+/*
+  The report of one week (Monday to Sunday), read from the local records. PURE: nothing is written and no new formula is
+  introduced: every figure is a count, a sum or a mean of what was recorded, through the domain functions that already
+  exist (diet report, weight trend, spending, workout recap). The rule everywhere: unknown is not zero. A day nobody
+  recorded is «not recorded», a missing price is counted as missing, a missing measurement stays missing.
+*/
+
+/** Below this share of known energy an average is shown as incomplete (the same choice as the Progress screen). */
+export const MIN_COVERAGE = 0.8;
+
+export interface ReportInput {
+  /** Any day of the wanted week; the report is for the Monday-to-Sunday week that contains it. */
+  readonly week: IsoDate;
+  readonly today: IsoDate;
+  readonly meals: readonly MealLogEntry[];
+  readonly foods: ReadonlyMap<string, Food>;
+  readonly recipes: ReadonlyMap<string, Recipe>;
+  /** Days declared «I record nothing». */
+  readonly skippedDays: ReadonlySet<IsoDate>;
+  readonly limits: NutritionLimits | null;
+  readonly weighIns: readonly WeighIn[];
+  readonly wellness: readonly DailyWellness[];
+  readonly sessions: readonly WorkoutSession[];
+  readonly activities: readonly Activity[];
+  readonly planned: readonly PlannedWorkout[];
+  readonly records: readonly PersonalRecord[];
+  readonly dismissed: readonly RecordDismissal[];
+  readonly movements: readonly StockMovement[];
+  readonly extraPurchases: readonly ExtraPurchase[];
+}
+
+export type MacroKey = "kcal" | "protein" | "carbs" | "fat";
+export const MACROS: readonly MacroKey[] = ["kcal", "protein", "carbs", "fat"];
+
+export interface MacroRow extends NutrientAverage {
+  readonly key: MacroKey;
+  readonly limit: NutrientTarget | null;
+}
+
+export type Nutrition =
+  | { readonly status: "future" }
+  | { readonly status: "error" }
+  | {
+      readonly status: "ready";
+      /** Days of the week that have already started (today included). */
+      readonly elapsedDays: number;
+      readonly loggedDays: number;
+      /** Days declared «I record nothing» with nothing logged. */
+      readonly skippedDays: number;
+      /** Days that have passed with nothing logged and no declaration. */
+      readonly missedDays: number;
+      readonly rows: readonly MacroRow[];
+      /** Entries logged, and the ones that do not come from the plan (they are counted in the figures). */
+      readonly entries: number;
+      readonly offPlanEntries: number;
+      /** Foods eaten on most days, most frequent first. */
+      readonly topFoods: readonly { readonly foodId: string; readonly days: number }[];
+    };
+
+export interface Training {
+  /** Sessions and activities of the week, one source per real session. */
+  readonly done: number;
+  readonly planned: number;
+  /** Total time of what was done; `null` when nothing was done. */
+  readonly seconds: number | null;
+  /** Metres of the activities that have a distance; `null` when none has one. */
+  readonly meters: number | null;
+  /** Sum of kg x reps of the sets that have both; `null` when no session has any. */
+  readonly volumeKg: number | null;
+  /** Strength sets with no recorded load: not in the volume, not zero. */
+  readonly uncountedSets: number;
+  readonly recordsBeaten: number;
+}
+
+export interface WellnessMean {
+  readonly mean: number;
+  /** Days of the week the mean rests on. */
+  readonly days: number;
+  /** `measured` only when every reading came from a device or intervals.icu; typed values make it `user`. */
+  readonly provenance: "measured" | "user";
+}
+
+export interface Body {
+  /** Mean of the weigh-ins of the 7 days ending on the last day that has started; `null` without any. */
+  readonly weightMean: number | null;
+  readonly weightSamples: number;
+  /** This week's mean minus last week's; `null` unless both weeks have enough weigh-ins. */
+  readonly weightChange: number | null;
+  readonly sleepMinutes: WellnessMean | null;
+  readonly restingHeartRate: WellnessMean | null;
+}
+
+export type Spending =
+  | { readonly status: "error" }
+  | {
+      readonly status: "ready";
+      /** Purchases of the week (priced or not). */
+      readonly purchases: number;
+      /** What was paid, from the purchases that carry a price; `null` when none does. */
+      readonly total: Money | null;
+      /** Purchases with no price: the total is a lower bound. */
+      readonly unpriced: number;
+    };
+
+export interface HabitDay {
+  readonly day: IsoDate;
+  /** The day has not started yet. */
+  readonly future: boolean;
+  readonly skipped: boolean;
+  readonly checkin: boolean;
+  readonly meals: boolean;
+  readonly workout: boolean;
+}
+
+export interface Habits {
+  readonly days: readonly HabitDay[];
+  readonly checkins: number;
+  readonly mealDays: number;
+  readonly workoutDays: number;
+}
+
+export interface WeekReport {
+  readonly monday: IsoDate;
+  readonly sunday: IsoDate;
+  /** The week contains today. */
+  readonly current: boolean;
+  /** Days that have started. */
+  readonly elapsed: number;
+  readonly nutrition: Nutrition;
+  readonly training: Training;
+  readonly body: Body;
+  readonly spending: Spending;
+  readonly habits: Habits;
+}
+
+const inRange = (day: IsoDate, from: IsoDate, to: IsoDate): boolean => day >= from && day <= to;
+
+function nutritionOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed: number): Nutrition {
+  if (elapsed === 0) return { status: "future" };
+  const report = dietReport([], input.meals, monday, last, input.foods, input.recipes, undefined, { minimumCoverage: MIN_COVERAGE });
+  if (!report.ok) return { status: "error" };
+  const week = report.value;
+  const declared = week.days.filter((d) => !d.logged && input.skippedDays.has(d.day)).length;
+  const inWeek = input.meals.filter((e) => inRange(e.day, monday, last));
+  return {
+    status: "ready",
+    elapsedDays: elapsed,
+    loggedDays: week.loggedDays,
+    skippedDays: declared,
+    missedDays: elapsed - week.loggedDays - declared,
+    rows: MACROS.map((key) => ({ key, ...week.averages[key], limit: input.limits?.[key] ?? null })),
+    entries: inWeek.length,
+    offPlanEntries: inWeek.filter((e) => e.plannedItemId === undefined).length,
+    topFoods: week.topByFrequency.map((f) => ({ foodId: f.foodId, days: f.days })),
+  };
+}
+
+function trainingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate): Training {
+  const log = buildLog(input.sessions, input.activities);
+  const entries = log.entries.filter((e) => inRange(e.day, monday, sunday));
+  const done = entries.length;
+  const meters = entries.flatMap((e) => (e.kind === "activity" && e.meters !== undefined && e.meters > 0 ? [e.meters] : []));
+  const dismissed = dismissedKeys(input.dismissed);
+  let volume = 0;
+  let withVolume = 0;
+  let uncounted = 0;
+  let beaten = 0;
+  for (const session of input.sessions) {
+    const day = todayOf(session.startedAtMs);
+    if (!inRange(day, monday, sunday)) continue;
+    const recap = workoutRecapModel({ session }, { decimals: 1, decimalSeparator: ".", include: ["volume", "records"], day, records: input.records, dismissed });
+    if (!recap.ok) continue;
+    if (recap.value.volume !== undefined) {
+      volume += recap.value.volume.kg;
+      withVolume += 1;
+      uncounted += recap.value.volume.uncountedSets;
+    }
+    beaten += recap.value.records?.length ?? 0;
+  }
+  return {
+    done,
+    planned: input.planned.filter((p) => inRange(p.day, monday, sunday)).length,
+    seconds: done === 0 ? null : entries.reduce((sum, e) => sum + e.seconds, 0),
+    meters: meters.length === 0 ? null : meters.reduce((sum, m) => sum + m, 0),
+    volumeKg: withVolume === 0 ? null : volume,
+    uncountedSets: uncounted,
+    recordsBeaten: beaten,
+  };
+}
+
+function wellnessMean(entries: readonly DailyWellness[], field: "sleepMinutes" | "restingHeartRate", monday: IsoDate, last: IsoDate): WellnessMean | null {
+  const readings = entries.flatMap((e) => {
+    const reading = e[field];
+    return inRange(e.day, monday, last) && reading !== undefined ? [reading] : [];
+  });
+  if (readings.length === 0) return null;
+  return {
+    mean: readings.reduce((sum, r) => sum + r.value, 0) / readings.length,
+    days: readings.length,
+    provenance: readings.every((r) => r.provenance === "measured") ? "measured" : "user",
+  };
+}
+
+function bodyOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed: number): Body {
+  if (elapsed === 0) return { weightMean: null, weightSamples: 0, weightChange: null, sleepMinutes: null, restingHeartRate: null };
+  const trend = weightTrend(input.weighIns, last, 7);
+  return {
+    weightMean: trend.ok ? trend.value.currentAverage : null,
+    weightSamples: trend.ok ? trend.value.currentSamples : 0,
+    weightChange: trend.ok ? trend.value.weeklyChangeKg : null,
+    sleepMinutes: wellnessMean(input.wellness, "sleepMinutes", monday, last),
+    restingHeartRate: wellnessMean(input.wellness, "restingHeartRate", monday, last),
+  };
+}
+
+function spendingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate): Spending {
+  const stock = spendBy(input.movements, input.foods, { from: monday, to: sunday }, "week");
+  if (!stock.ok) return { status: "error" };
+  let total: Money | null = stock.value.total;
+  let purchases = stock.value.groups.reduce((sum, g) => sum + g.purchases, 0) + stock.value.unpriced.count;
+  let unpriced = stock.value.unpriced.count;
+  for (const buy of input.extraPurchases) {
+    if (!inRange(buy.day, monday, sunday)) continue;
+    purchases += 1;
+    if (buy.paid === undefined) {
+      unpriced += 1;
+      continue;
+    }
+    const added = total === null ? { ok: true as const, value: buy.paid } : addMoney(total, buy.paid);
+    if (!added.ok) return { status: "error" };
+    total = added.value;
+  }
+  return { status: "ready", purchases, total, unpriced };
+}
+
+function habitsOf(input: ReportInput, monday: IsoDate, today: IsoDate): Habits {
+  const weighed = new Set(input.weighIns.map((w) => w.day));
+  const wellnessDays = new Set(input.wellness.map((w) => w.day));
+  const eaten = new Set(input.meals.map((m) => m.day));
+  const log = buildLog(input.sessions, input.activities);
+  const trained = new Set(log.entries.map((e) => e.day));
+  const days: HabitDay[] = Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(monday, i);
+    const meals = eaten.has(day);
+    return {
+      day,
+      future: day > today,
+      skipped: !meals && input.skippedDays.has(day),
+      checkin: weighed.has(day) || wellnessDays.has(day),
+      meals,
+      workout: trained.has(day),
+    };
+  });
+  return {
+    days,
+    checkins: days.filter((d) => d.checkin).length,
+    mealDays: days.filter((d) => d.meals).length,
+    workoutDays: days.filter((d) => d.workout).length,
+  };
+}
+
+export function buildWeekReport(input: ReportInput): WeekReport {
+  const monday = mondayOf(input.week);
+  const sunday = addDays(monday, 6);
+  const last = sunday < input.today ? sunday : input.today;
+  const elapsed = monday > input.today ? 0 : daysBetween(monday, last) + 1;
+  return {
+    monday,
+    sunday,
+    current: inRange(input.today, monday, sunday),
+    elapsed,
+    nutrition: nutritionOf(input, monday, last, elapsed),
+    training: trainingOf(input, monday, sunday),
+    body: bodyOf(input, monday, last, elapsed),
+    spending: spendingOf(input, monday, sunday),
+    habits: habitsOf(input, monday, input.today),
+  };
+}
+
+/** True when the week has nothing recorded at all: the screen then invites to record instead of showing empty cards. */
+export function isEmptyWeek(report: WeekReport): boolean {
+  const h = report.habits;
+  return h.checkins === 0 && h.mealDays === 0 && h.workoutDays === 0 && report.training.planned === 0 && report.spending.status === "ready" && report.spending.purchases === 0;
+}

@@ -1,0 +1,123 @@
+import { createActivity, createDailyWellness, createFood, createMealLogEntry, createMoney, createQuantity, createWeighIn, type Activity, type DailyWellness, type Food, type IsoDate, type MealLogEntry, type Money, type StockMovement, type WeighIn } from "@sinew/domain";
+import { describe, expect, it } from "vitest";
+import { buildWeekReport, isEmptyWeek, type ReportInput } from "./report";
+
+// Week of Monday 2 Nov 2026 to Sunday 8 Nov; "today" is Thursday 5 Nov, so four days have started.
+const D = (n: number): IsoDate => `2026-11-0${n}` as IsoDate;
+const TODAY = D(5);
+
+let n = 0;
+const unwrap = <T,>(r: { ok: true; value: T } | { ok: false; error: unknown }): T => {
+  if (!r.ok) throw new Error(String(r.error));
+  return r.value;
+};
+const food = (id: string, kcal: number | null, protein: number | null): Food => unwrap(createFood({ id, name: id, basis: "g", per100: { kcal, protein }, source: "user" }));
+const ate = (day: IsoDate, foodId: string, grams: number, plannedItemId?: string): MealLogEntry =>
+  unwrap(createMealLogEntry({ id: `m${++n}`, day, slot: "lunch", ref: { kind: "food", foodId, quantity: unwrap(createQuantity(grams, "g")) }, ...(plannedItemId === undefined ? {} : { plannedItemId }) }));
+const weigh = (day: IsoDate, weightKg: number): WeighIn => unwrap(createWeighIn({ id: `w${++n}`, day, weightKg, source: "manual" }));
+const run = (day: IsoDate, seconds: number, meters?: number): Activity =>
+  unwrap(createActivity({ id: `a${++n}`, source: "manual", sport: "run", day, durationSeconds: seconds, ...(meters === undefined ? {} : { distanceMeters: meters }) }));
+const eur = (minor: number): Money => unwrap(createMoney(minor, "EUR"));
+const buy = (day: IsoDate, paid?: number): StockMovement => ({ id: `s${++n}`, foodId: "rice", day, kind: "purchase", quantity: unwrap(createQuantity(500, "g")), ...(paid === undefined ? {} : { paid: eur(paid) }) });
+const sleep = (day: IsoDate, minutes: number, source: "user" | "device"): DailyWellness => unwrap(createDailyWellness({ id: `d${++n}`, day, sleepMinutes: { value: minutes, source } }));
+
+const FOODS = new Map([["rice", food("rice", 400, 8)], ["mystery", food("mystery", null, null)]]);
+
+const base: ReportInput = {
+  week: D(3),
+  today: TODAY,
+  meals: [],
+  foods: FOODS,
+  recipes: new Map(),
+  skippedDays: new Set(),
+  limits: null,
+  weighIns: [],
+  wellness: [],
+  sessions: [],
+  activities: [],
+  planned: [],
+  records: [],
+  dismissed: [],
+  movements: [],
+  extraPurchases: [],
+};
+
+describe("buildWeekReport", () => {
+  it("takes the Monday-to-Sunday week of any day and counts only the days that have started", () => {
+    const r = buildWeekReport(base);
+    expect([r.monday, r.sunday, r.current, r.elapsed]).toEqual([D(2), D(8), true, 4]);
+    expect(buildWeekReport({ ...base, week: "2026-11-09" as IsoDate }).nutrition.status).toBe("future");
+  });
+
+  it("averages what was eaten over the logged days, never over the days nobody recorded", () => {
+    // Mon: 200 g rice = 800 kcal, 16 g protein. Tue: 100 g + 50 g = 600 kcal, 12 g protein. Wed nothing; Thu declared «I record nothing».
+    const meals = [ate(D(2), "rice", 200, "p1"), ate(D(3), "rice", 100), ate(D(3), "rice", 50)];
+    const r = buildWeekReport({ ...base, meals, skippedDays: new Set([D(5)]), limits: { kcal: { max: 2000 } } });
+    if (r.nutrition.status !== "ready") throw new Error(r.nutrition.status);
+    const kcal = r.nutrition.rows.find((x) => x.key === "kcal");
+    const protein = r.nutrition.rows.find((x) => x.key === "protein");
+    expect(kcal).toMatchObject({ perDay: 700, coverage: 1, reliable: true, limit: { max: 2000 } });
+    expect(protein?.perDay).toBe(14);
+    expect(r.nutrition).toMatchObject({ elapsedDays: 4, loggedDays: 2, skippedDays: 1, missedDays: 1, entries: 3, offPlanEntries: 2 });
+    expect(r.nutrition.topFoods).toEqual([{ foodId: "rice", days: 2 }]);
+  });
+
+  it("keeps unknown energy unknown: a food without kcal lowers the coverage and is not a zero", () => {
+    const r = buildWeekReport({ ...base, meals: [ate(D(2), "rice", 100), ate(D(2), "mystery", 100)] });
+    if (r.nutrition.status !== "ready") throw new Error(r.nutrition.status);
+    const kcal = r.nutrition.rows[0];
+    expect(kcal?.perDay).toBe(400);
+    expect(kcal?.coverage).toBe(0.5);
+    expect(kcal?.reliable).toBe(false);
+  });
+
+  it("sums the sessions of the week, with time and distance only where known", () => {
+    const activities = [run(D(2), 1800, 5000), run(D(4), 3600), run("2026-11-09" as IsoDate, 600, 1000)];
+    const r = buildWeekReport({ ...base, activities });
+    expect(r.training).toMatchObject({ done: 2, seconds: 5400, meters: 5000, volumeKg: null, recordsBeaten: 0, planned: 0 });
+    expect(buildWeekReport(base).training).toMatchObject({ done: 0, seconds: null, meters: null });
+  });
+
+  it("gives the mean weight of the last 7 days and the change against the week before", () => {
+    // Window ending Oct 29: 73.0, 72.8, 72.6 -> 72.8. Window ending Nov 5 (Oct 30-Nov 5): 72.4, 72.2, 72.0 -> 72.2.
+    const weighIns = [weigh("2026-10-27" as IsoDate, 73), weigh("2026-10-28" as IsoDate, 72.8), weigh("2026-10-29" as IsoDate, 72.6), weigh("2026-10-31" as IsoDate, 72.4), weigh(D(2), 72.2), weigh(D(4), 72)];
+    const r = buildWeekReport({ ...base, weighIns });
+    expect(r.body.weightMean).toBeCloseTo(72.2, 9);
+    expect(r.body.weightSamples).toBe(3);
+    expect(r.body.weightChange).toBeCloseTo(-0.6, 9);
+    expect(buildWeekReport(base).body).toMatchObject({ weightMean: null, weightChange: null, sleepMinutes: null });
+  });
+
+  it("averages sleep over the days that have it and says whether it was measured", () => {
+    const r = buildWeekReport({ ...base, wellness: [sleep(D(2), 420, "device"), sleep(D(3), 480, "device"), sleep(D(4), 360, "user")] });
+    expect(r.body.sleepMinutes).toEqual({ mean: 420, days: 3, provenance: "user" });
+    expect(buildWeekReport({ ...base, wellness: [sleep(D(2), 400, "device")] }).body.sleepMinutes?.provenance).toBe("measured");
+  });
+
+  it("totals the purchases that carry a price and counts the others as missing, never as zero", () => {
+    const r = buildWeekReport({ ...base, movements: [buy(D(2), 1250), buy(D(3), 450), buy(D(4)), buy("2026-11-09" as IsoDate, 999)] });
+    expect(r.spending).toMatchObject({ status: "ready", purchases: 3, unpriced: 1 });
+    if (r.spending.status === "ready") expect(r.spending.total?.minor).toBe(1700);
+    expect(buildWeekReport(base).spending).toMatchObject({ status: "ready", purchases: 0, total: null, unpriced: 0 });
+    expect(buildWeekReport({ ...base, movements: [buy(D(2))] }).spending).toMatchObject({ purchases: 1, total: null, unpriced: 1 });
+  });
+
+  it("marks, per day, check-in, meals and training; a future day is not a missed one", () => {
+    const r = buildWeekReport({ ...base, weighIns: [weigh(D(2), 72)], meals: [ate(D(3), "rice", 100)], activities: [run(D(2), 600)], skippedDays: new Set([D(4)]) });
+    expect(r.habits).toMatchObject({ checkins: 1, mealDays: 1, workoutDays: 1 });
+    expect(r.habits.days.map((d) => [d.checkin, d.meals, d.workout, d.skipped, d.future])).toEqual([
+      [true, false, true, false, false],
+      [false, true, false, false, false],
+      [false, false, false, true, false],
+      [false, false, false, false, false],
+      [false, false, false, false, true],
+      [false, false, false, false, true],
+      [false, false, false, false, true],
+    ]);
+  });
+
+  it("recognises a week with nothing recorded", () => {
+    expect(isEmptyWeek(buildWeekReport(base))).toBe(true);
+    expect(isEmptyWeek(buildWeekReport({ ...base, meals: [ate(D(2), "rice", 100)] }))).toBe(false);
+  });
+});

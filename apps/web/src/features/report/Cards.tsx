@@ -1,0 +1,215 @@
+import type { Food } from "@sinew/domain";
+import { buttonClassName, Callout, Card, Disclosure, Facts, Metric, ProvenanceBadge } from "@sinew/ui";
+import { Link } from "react-router";
+import type { Fmt } from "./format";
+import type { Body, Habits, Nutrition, Spending, Training, WellnessMean } from "./report";
+import styles from "./Report.module.css";
+
+/** A card that has nothing to show yet: it says why and offers the one gesture that fills it, never an empty chart. */
+function Invite({ title, heading, body, to, action }: { readonly title: string; readonly heading: string; readonly body: string; readonly to: string; readonly action: string }) {
+  return (
+    <Card>
+      <h2 className={styles["heading"]}>{heading}</h2>
+      <Callout title={title}>{body}</Callout>
+      <div>
+        <Link to={to} className={buttonClassName("tonal")}>
+          {action}
+        </Link>
+      </div>
+    </Card>
+  );
+}
+
+export function NutritionCard({ nutrition, foods, f }: { readonly nutrition: Nutrition; readonly foods: ReadonlyMap<string, Food>; readonly f: Fmt }) {
+  const { t, tf, num } = f;
+  const heading = t("report.nutrition");
+  if (nutrition.status === "future") return <Invite heading={heading} title={t("report.futureTitle")} body={t("report.futureBody")} to="/meals" action={t("report.toMeals")} />;
+  if (nutrition.status === "error") return <Card><h2 className={styles["heading"]}>{heading}</h2><Callout title={t("report.nutrition.error")}>{t("report.nutrition.errorBody")}</Callout></Card>;
+  if (nutrition.loggedDays === 0) return <Invite heading={heading} title={t("report.nutrition.empty")} body={t("report.nutrition.emptyBody")} to="/meals" action={t("report.toMeals")} />;
+
+  const kcal = nutrition.rows.find((r) => r.key === "kcal");
+  const limit = kcal?.limit ?? null;
+  const limitText =
+    limit === null
+      ? t("report.nutrition.noLimit")
+      : limit.min !== undefined && limit.max !== undefined
+        ? tf("report.nutrition.limitRange", { min: num(limit.min, 0), max: num(limit.max, 0) })
+        : limit.max !== undefined
+          ? tf("report.nutrition.limitMax", { value: num(limit.max, 0) })
+          : tf("report.nutrition.limitMin", { value: num(limit.min ?? 0, 0) });
+  const macro = (key: "protein" | "carbs" | "fat", label: "report.nutrition.protein" | "report.nutrition.carbs" | "report.nutrition.fat") => {
+    const row = nutrition.rows.find((r) => r.key === key);
+    const value = row?.perDay == null ? t("report.missing") : tf("report.nutrition.gramsDay", { value: num(row.perDay, 0) });
+    const text = row?.limit == null ? value : `${value} · ${tf("report.nutrition.limitG", { limit: f.bound(row.limit) })}`;
+    return { label: t(label), value: row?.perDay != null && !row.reliable ? `${text} *` : text };
+  };
+  const incomplete = nutrition.rows.some((r) => r.perDay !== null && !r.reliable);
+
+  return (
+    <Card>
+      <h2 className={styles["heading"]}>{heading}</h2>
+      <Metric
+        size="display"
+        label={t("report.nutrition.avg")}
+        value={kcal?.perDay == null ? null : num(kcal.perDay, 0)}
+        unit={t("report.nutrition.perDay")}
+        missing={t("report.missing")}
+        note={
+          <>
+            {limitText} · {tf("report.nutrition.coverage", { value: num((kcal?.coverage ?? 0) * 100, 0) })}
+          </>
+        }
+      />
+      <Facts
+        layout="grid"
+        items={[
+          macro("protein", "report.nutrition.protein"),
+          macro("carbs", "report.nutrition.carbs"),
+          macro("fat", "report.nutrition.fat"),
+          { label: t("report.nutrition.logged"), value: tf("report.of", { count: nutrition.loggedDays, total: nutrition.elapsedDays }) },
+          ...(nutrition.skippedDays > 0 ? [{ label: t("report.nutrition.skipped"), value: nutrition.skippedDays }] : []),
+          ...(nutrition.missedDays > 0 ? [{ label: t("report.nutrition.missed"), value: nutrition.missedDays }] : []),
+          { label: t("report.nutrition.offPlan"), value: tf("report.nutrition.offPlanValue", { off: nutrition.offPlanEntries, all: nutrition.entries }) },
+        ]}
+      />
+      {incomplete && <p className={styles["small"]}>* {t("report.nutrition.incomplete")}</p>}
+      <p className={styles["small"]}>{t("report.nutrition.offPlanNote")}</p>
+      {nutrition.topFoods.length > 0 && (
+        <Disclosure title={t("report.nutrition.top")}>
+          <Facts items={nutrition.topFoods.map((top) => ({ label: foods.get(top.foodId)?.name ?? t("report.nutrition.topUnknown"), value: tf("report.nutrition.topDays", { count: top.days }) }))} />
+        </Disclosure>
+      )}
+    </Card>
+  );
+}
+
+export function TrainingCard({ training, f }: { readonly training: Training; readonly f: Fmt }) {
+  const { t, tf, num } = f;
+  if (training.done === 0)
+    return (
+      <Card>
+        <h2 className={styles["heading"]}>{t("report.training")}</h2>
+        <Callout title={t("report.training.empty")}>{training.planned > 0 ? `${tf("report.training.plannedNote", { count: training.planned })}. ${t("report.training.emptyBody")}` : t("report.training.emptyBody")}</Callout>
+        <div>
+          <Link to="/workout" className={buttonClassName("tonal")}>
+            {t("report.toWorkout")}
+          </Link>
+        </div>
+      </Card>
+    );
+  return (
+    <Card>
+      <h2 className={styles["heading"]}>{t("report.training")}</h2>
+      <Metric size="display" label={t("report.training.done")} value={String(training.done)} note={training.planned > 0 ? tf("report.training.plannedNote", { count: training.planned }) : t("report.training.noPlan")} />
+      <Facts
+        layout="grid"
+        items={[
+          { label: t("report.training.time"), value: training.seconds === null ? t("report.missing") : f.duration(training.seconds) },
+          { label: t("report.training.distance"), value: training.meters === null ? t("report.missing") : `${num(training.meters / 1000, 1)} km` },
+          { label: t("report.training.volume"), value: training.volumeKg === null ? t("report.missing") : `${num(training.volumeKg, 0)} kg` },
+          { label: t("report.training.records"), value: training.recordsBeaten },
+        ]}
+      />
+      {training.uncountedSets > 0 && <p className={styles["small"]}>{tf("report.training.volumeNote", { count: training.uncountedSets })}</p>}
+    </Card>
+  );
+}
+
+function wellnessValue(mean: WellnessMean | null, f: Fmt, text: (value: number) => string) {
+  if (mean === null) return f.t("report.missing");
+  return (
+    <>
+      {text(mean.mean)} <ProvenanceBadge provenance={mean.provenance === "measured" ? "measured" : "estimated"} label={f.t(mean.provenance === "measured" ? "report.p.measured" : "report.p.user")} />
+    </>
+  );
+}
+
+export function BodyCard({ body, f }: { readonly body: Body; readonly f: Fmt }) {
+  const { t, tf, num } = f;
+  if (body.weightMean === null && body.sleepMinutes === null && body.restingHeartRate === null)
+    return <Invite heading={t("report.body")} title={t("report.body.empty")} body={t("report.body.emptyBody")} to="/checkin" action={t("report.toCheckin")} />;
+  return (
+    <Card>
+      <h2 className={styles["heading"]}>{t("report.body")}</h2>
+      {body.weightMean !== null && (
+        <Metric
+          size="display"
+          label={t("report.body.weight")}
+          value={num(body.weightMean, 1)}
+          unit="kg"
+          {...(body.weightChange === null ? {} : { trend: tf("report.body.change", { value: `${body.weightChange > 0 ? "+" : body.weightChange < 0 ? "−" : ""}${num(Math.abs(body.weightChange), 1)}` }) })}
+          note={<ProvenanceBadge provenance="derived" label={t("report.p.derived")} />}
+        />
+      )}
+      <Facts
+        layout="grid"
+        items={[
+          ...(body.weightMean === null ? [] : [{ label: t("report.body.weighIns"), value: body.weightSamples }]),
+          { label: t("report.body.sleep"), value: wellnessValue(body.sleepMinutes, f, (v) => f.minutes(v)) },
+          { label: t("report.body.hr"), value: wellnessValue(body.restingHeartRate, f, (v) => tf("report.body.bpm", { value: num(v, 0) })) },
+        ]}
+      />
+    </Card>
+  );
+}
+
+export function SpendingCard({ spending, f }: { readonly spending: Spending; readonly f: Fmt }) {
+  const { t, tf } = f;
+  if (spending.status === "error") return <Card><h2 className={styles["heading"]}>{t("report.spending")}</h2><Callout title={t("report.spending.error")}>{t("report.spending.errorBody")}</Callout></Card>;
+  if (spending.purchases === 0) return <Invite heading={t("report.spending")} title={t("report.spending.empty")} body={t("report.spending.emptyBody")} to="/shopping" action={t("report.toShopping")} />;
+  return (
+    <Card>
+      <h2 className={styles["heading"]}>{t("report.spending")}</h2>
+      <Metric size="display" label={t("report.spending.spent")} value={spending.total === null ? null : f.money(spending.total)} missing={t("report.missing")} note={`${t("report.spending.purchases")}: ${spending.purchases}`} />
+      {spending.unpriced > 0 && <Callout>{tf(spending.total === null ? "report.spending.missingAll" : "report.spending.missing", { count: spending.unpriced })}</Callout>}
+    </Card>
+  );
+}
+
+const ROWS = [
+  { key: "checkin", label: "report.habits.checkin" },
+  { key: "meals", label: "report.habits.meals" },
+  { key: "workout", label: "report.habits.workout" },
+] as const;
+
+/** One mark per day and per habit. The glyph differs by shape as well as by tone, and each row reads as a sentence for screen readers. */
+export function HabitsCard({ habits, f }: { readonly habits: Habits; readonly f: Fmt }) {
+  const { t, tf } = f;
+  const weekday = (day: string): string => new Intl.DateTimeFormat(f.locale, { weekday: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+  const state = (d: Habits["days"][number], key: (typeof ROWS)[number]["key"]): "done" | "none" | "skipped" | "future" => {
+    if (d[key]) return "done";
+    if (d.future) return "future";
+    return key === "meals" && d.skipped ? "skipped" : "none";
+  };
+  const word = { done: t("report.habits.done"), none: t("report.habits.none"), skipped: t("report.habits.skipped"), future: t("report.habits.future") };
+  const glyph = { done: "●", none: "○", skipped: "–", future: "·" };
+  return (
+    <Card>
+      <h2 className={styles["heading"]}>{t("report.habits")}</h2>
+      <p className={styles["small"]}>{t("report.habits.lead")}</p>
+      <div className={styles["habits"]}>
+        <div className={styles["habitHead"]} aria-hidden="true">
+          <span />
+          {habits.days.map((d) => (
+            <span key={d.day} className={styles["weekday"]}>
+              {weekday(d.day)}
+            </span>
+          ))}
+        </div>
+        {ROWS.map((row) => (
+          <div key={row.key} className={styles["habitRow"]} role="img" aria-label={tf("report.habits.rowLabel", { name: t(row.label), days: habits.days.map((d) => `${weekday(d.day)} ${word[state(d, row.key)]}`).join(", ") })}>
+            <span className={styles["habitName"]}>{t(row.label)}</span>
+            {habits.days.map((d) => {
+              const s = state(d, row.key);
+              return (
+                <span key={d.day} className={styles["mark"]} data-state={s} aria-hidden="true">
+                  {glyph[s]}
+                </span>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
