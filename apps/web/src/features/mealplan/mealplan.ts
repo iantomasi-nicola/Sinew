@@ -27,6 +27,7 @@ import {
   type Quantity,
   type Recipe,
   type Result,
+  type StockMovement,
   type TargetDelta,
   type TargetOptions,
 } from "@sinew/domain";
@@ -54,6 +55,8 @@ export interface Data {
   readonly log: readonly MealLogEntry[];
   /** The current price of each food that has one. A food without a price is NOT free: its cost is unknown. */
   readonly prices: ReadonlyMap<string, Price>;
+  /** The stock movements, so that the filling can prefer what is at home. Absent: nothing is known about the pantry. */
+  readonly movements?: readonly StockMovement[];
 }
 
 /**

@@ -1,4 +1,5 @@
 import { addDays, autoPlan, fillShares, fillTowardLimits, type AutoPlanError, type FillLimitsError, type FillLimitsResult, type FillShare, type IsoDate, type NutrientKey, type NutrientTarget, type PlanItem, type Result, err, ok } from "@sinew/domain";
+import { stockSpec } from "../pantry/kitchen";
 import { TARGET_OPTIONS, mondayOf, slotsOf, type Data } from "./mealplan";
 import type { ViewKind } from "./url";
 
@@ -108,6 +109,8 @@ export function proposeFillToLimits(
     newIds,
     seed: choices.seed,
     customShares: choices.shares,
+    // What is at home is preferred when two foods fit the same part; nothing is required of it.
+    ...(data.movements === undefined || data.movements.length === 0 ? {} : { pantry: { today, specs: [...data.foods.values()].map(stockSpec), movements: data.movements } }),
     shareWindow: { from: addDays(first, -SHARE_DAYS), to: last },
     habits: { log: data.log, window: { from: addDays(today, -HABIT_DAYS), to: today } },
   });

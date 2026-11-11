@@ -254,6 +254,25 @@ describe("the shares the athlete chose", () => {
   });
 });
 
+describe("what is at home", () => {
+  it("is preferred when choosing between foods of the same role, and never lets a maximum be passed", () => {
+    const pantry = {
+      today: MONDAY,
+      specs: [{ foodId: "tofu", baseUnit: "g" as const }],
+      movements: [{ id: "m1", foodId: "tofu", day: addDays(MONDAY, -1), kind: "purchase" as const, quantity: qty(9000) }],
+    };
+    const days = WEEK;
+    const withTofu = (seeds: readonly number[], at: boolean): number =>
+      seeds.filter((seed) => {
+        const r = run(input({ days, seed, slots: ["lunch"], limits: { kcal: { max: 2400 } }, ...(at ? { pantry } : {}) }));
+        for (const d of days) expect(totalOn(r.entries, d, "kcal")).toBeLessThanOrEqual(2400);
+        return r.entries.some((e) => e.ref.kind === "food" && e.ref.foodId === "tofu");
+      }).length;
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+    expect(withTofu(seeds, true)).toBeGreaterThan(withTofu(seeds, false));
+  });
+});
+
 describe("why a day stays short of its limit", () => {
   const kcalShort = (r: FillLimitsResult): { total: number; goal: number } | undefined => r.days[0]?.short.find((s) => s.nutrient === "kcal");
 
@@ -333,6 +352,7 @@ const caseArb = fc.record({
   seed: fc.integer({ min: 0, max: 1_000_000 }),
   existing: fc.integer({ min: 0, max: 3 }),
   shares: fc.option(fc.array(fc.integer({ min: 1, max: 60 }), { minLength: 4, maxLength: 4 }), { nil: undefined }),
+  stock: fc.boolean(),
 });
 
 type Case = Readonly<{
@@ -342,6 +362,8 @@ type Case = Readonly<{
   seed: number;
   existing: number;
   shares: readonly number[] | undefined;
+  /** Whether the first two foods of the library are at home (the filling then prefers them). */
+  stock: boolean;
 }>;
 
 function caseInput(c: Case): FillLimitsInput {
@@ -365,7 +387,25 @@ function caseInput(c: Case): FillLimitsInput {
     }),
   );
   const customShares = c.shares === undefined ? undefined : Object.fromEntries(SLOTS.map((slot, i) => [slot, c.shares?.[i] ?? 10]));
-  return { days: [MONDAY, addDays(MONDAY, 1)], slots: SLOTS, limits: c.limits, foods, recipes, plan, newIds: ids(300), seed: c.seed, ...(customShares === undefined ? {} : { customShares }) };
+  const pantry = c.stock
+    ? {
+        today: MONDAY,
+        specs: c.library.map((f) => ({ foodId: f.id, baseUnit: "g" as const })),
+        movements: c.library.slice(0, 2).map((f, i) => ({ id: `s${String(i)}`, foodId: f.id, day: addDays(MONDAY, -1), kind: "purchase" as const, quantity: qty(2000) })),
+      }
+    : undefined;
+  return {
+    days: [MONDAY, addDays(MONDAY, 1)],
+    slots: SLOTS,
+    limits: c.limits,
+    foods,
+    recipes,
+    plan,
+    newIds: ids(300),
+    seed: c.seed,
+    ...(customShares === undefined ? {} : { customShares }),
+    ...(pantry === undefined ? {} : { pantry }),
+  };
 }
 
 describe("properties of the filling", () => {

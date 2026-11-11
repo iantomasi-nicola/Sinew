@@ -89,6 +89,13 @@ describe("fill the gaps towards the limits", () => {
     }
   });
 
+  it("reads the pantry when there is one, and still never passes the limit", () => {
+    const stocked: Data = { ...ROLED, movements: [{ id: uuid(950), foodId: ID.pasta, day: day("2026-10-30"), kind: "purchase", quantity: qty(5000, "g") }] };
+    const entries = must(proposeFillToLimits(WEEK, stocked, LIMITS, MON, newId, FIRST))?.entries ?? [];
+    expect(entries.length).toBeGreaterThan(0);
+    for (const d of WEEK) expect(must(dayTotals([...stocked.plan, ...entries], d, stocked.foods, stocked.recipes)).nutrients.kcal.total).toBeLessThanOrEqual(2000);
+  });
+
   it("follows the share of the day the person chose for a meal", () => {
     const kcalIn = (slot: string, shares: Record<string, number>): number => {
       const entries = must(proposeFillToLimits([MON], ROLED, { kcal: { max: 800 } }, MON, newId, { seed: 1, shares }))?.entries ?? [];

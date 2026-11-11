@@ -1,8 +1,8 @@
-import { FILL_PREFERENCES_COLLECTION, type FillPreferencesLookup, findFillPreferences, findNutritionTargets, foodFromData, foodPriceFromData, mealLogFromData, NUTRITION_TARGETS_COLLECTION, type NutritionTargetsLookup, planItemFromData, recipeFromData } from "@sinew/data";
+import { FILL_PREFERENCES_COLLECTION, type FillPreferencesLookup, findFillPreferences, findNutritionTargets, foodFromData, foodPriceFromData, mealLogFromData, NUTRITION_TARGETS_COLLECTION, type NutritionTargetsLookup, movementFromData, planItemFromData, recipeFromData } from "@sinew/data";
 import { useMemo } from "react";
 import { useCollection, type CollectionState } from "../../data/useCollection";
 import type { AppRuntime } from "../../data/types";
-import { currentPrices } from "../pantry/kitchen";
+import { currentPrices, sanitizeLedger } from "../pantry/kitchen";
 import { readRows, type Unreadable } from "../pantry/read";
 import type { Data } from "./mealplan";
 
@@ -20,22 +20,24 @@ export function useMealPlan(runtime: AppRuntime): MealPlanState {
   const prices = useCollection(runtime, "food_prices");
   const targets = useCollection(runtime, NUTRITION_TARGETS_COLLECTION);
   const preferences = useCollection(runtime, FILL_PREFERENCES_COLLECTION);
+  const stock = useCollection(runtime, "stock_movements");
 
   return useMemo<MealPlanState>(() => {
-    const all: readonly CollectionState[] = [foods, recipes, plan, log, prices, targets, preferences];
+    const all: readonly CollectionState[] = [foods, recipes, plan, log, prices, targets, preferences, stock];
     for (const state of all) if (state.status === "failed") return { status: "failed", message: state.message };
-    if (foods.status !== "ready" || recipes.status !== "ready" || plan.status !== "ready" || log.status !== "ready" || prices.status !== "ready" || targets.status !== "ready" || preferences.status !== "ready") return { status: "loading" };
+    if (foods.status !== "ready" || recipes.status !== "ready" || plan.status !== "ready" || log.status !== "ready" || prices.status !== "ready" || targets.status !== "ready" || preferences.status !== "ready" || stock.status !== "ready") return { status: "loading" };
     const f = readRows("foods", foods.records, foodFromData);
     const r = readRows("recipes", recipes.records, recipeFromData);
     const p = readRows("plan_items", plan.records, planItemFromData);
     const l = readRows("meal_log", log.records, mealLogFromData);
     const pr = readRows("food_prices", prices.records, foodPriceFromData);
+    const sm = readRows("stock_movements", stock.records, movementFromData);
     return {
       status: "ready",
-      data: { foods: new Map(f.items.map((x) => [x.id, x])), recipes: new Map(r.items.map((x) => [x.id, x])), plan: p.items, log: l.items, prices: currentPrices(pr.items) },
+      data: { foods: new Map(f.items.map((x) => [x.id, x])), recipes: new Map(r.items.map((x) => [x.id, x])), plan: p.items, log: l.items, prices: currentPrices(pr.items), movements: sanitizeLedger(sm.items).movements },
       targets: findNutritionTargets(targets.records),
       fillPreferences: findFillPreferences(preferences.records),
-      unreadable: [...f.unreadable, ...r.unreadable, ...p.unreadable, ...l.unreadable, ...pr.unreadable],
+      unreadable: [...f.unreadable, ...r.unreadable, ...p.unreadable, ...l.unreadable, ...pr.unreadable, ...sm.unreadable],
     };
-  }, [foods, recipes, plan, log, prices, targets, preferences]);
+  }, [foods, recipes, plan, log, prices, targets, preferences, stock]);
 }
