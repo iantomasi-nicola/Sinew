@@ -137,7 +137,6 @@ const it = {
   "role.S": "Snack",
   "form.portionMin": "Porzione min",
   "form.portionMax": "Porzione max",
-  "form.roleHint": "Per «Riempi i buchi» verso i limiti. Senza porzione uso un intervallo prudente per il ruolo.",
 
   "problem.required": "Questo campo è obbligatorio",
   "problem.too-long": "Troppo lungo",
@@ -428,7 +427,6 @@ const en: Record<keyof typeof it, string> = {
   "role.S": "Snack",
   "form.portionMin": "Portion min",
   "form.portionMax": "Portion max",
-  "form.roleHint": "For «Fill the gaps» towards the limits. With no portion a prudent range for the role is used.",
 
   "problem.required": "This field is required",
   "problem.too-long": "Too long",

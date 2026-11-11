@@ -74,6 +74,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
   const [wiped, setWiped] = useState(false);
   const hasSizes = form.piece !== null || form.pack !== null || form.priceAmount.trim() !== "";
   const portionUnit = form.portionUnit === null ? form.basis : unitName(form.portionUnit);
+  const showRange = form.role !== "" || form.portionMin.trim() !== "" || form.portionMax.trim() !== "";
 
   return (
     <>
@@ -271,43 +272,51 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
                 if (value !== null && value.amount > 0) onChange({ pricePer: { amount: value.amount, unit: value.unit }, priceAiAt: null });
               }}
             />
-            <SelectField
-              label={t("form.role")}
-              value={form.role}
-              options={[{ value: "", label: t("form.roleNone") }, ...FOOD_ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))]}
-              {...(form.role !== "" && form.portionMin.trim() === "" && form.portionMax.trim() === "" ? { hint: t("form.roleHint") } : {})}
-              onChange={(value) => onChange({ role: FOOD_ROLES.find((role): role is FoodRole => role === value) ?? "" })}
-            />
-            <ValueField
-              label={t("form.portionMin")}
-              unit={portionUnit}
-              name="portionMin"
-              inputMode="decimal"
-              autoComplete="off"
-              value={form.portionMin}
-              onChange={(event) => onChange({ portionMin: event.target.value })}
-              {...errorOf(problemOf("portion"))}
-            />
-            <ValueField
-              label={t("form.portionMax")}
-              unit={portionUnit}
-              name="portionMax"
-              inputMode="decimal"
-              autoComplete="off"
-              value={form.portionMax}
-              onChange={(event) => onChange({ portionMax: event.target.value })}
+          </div>
+          {/* The role in the plan shares the line of the notes; its portion range shows only once there is a role (or a range) to go with it. */}
+          <div className={`${styles["planRow"]} ${showRange ? styles["withRange"] : ""}`}>
+            <div className={styles["planRole"]}>
+              <SelectField
+                label={t("form.role")}
+                value={form.role}
+                options={[{ value: "", label: t("form.roleNone") }, ...FOOD_ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))]}
+                onChange={(value) => onChange({ role: FOOD_ROLES.find((role): role is FoodRole => role === value) ?? "" })}
+              />
+              {showRange && (
+                <div className={styles["rangePair"]}>
+                  <ValueField
+                    label={t("form.portionMin")}
+                    unit={portionUnit}
+                    name="portionMin"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={form.portionMin}
+                    onChange={(event) => onChange({ portionMin: event.target.value })}
+                    {...errorOf(problemOf("portion"))}
+                  />
+                  <ValueField
+                    label={t("form.portionMax")}
+                    unit={portionUnit}
+                    name="portionMax"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={form.portionMax}
+                    onChange={(event) => onChange({ portionMax: event.target.value })}
+                  />
+                </div>
+              )}
+            </div>
+            <TextAreaField
+              className={styles["notes"]}
+              label={t("form.description")}
+              name="description"
+              rows={1}
+              value={form.description}
+              maxLength={500}
+              onChange={(event) => onChange({ description: event.target.value })}
+              {...errorOf(problemOf("description"))}
             />
           </div>
-          <TextAreaField
-            className={styles["notes"]}
-            label={t("form.description")}
-            name="description"
-            rows={1}
-            value={form.description}
-            maxLength={500}
-            onChange={(event) => onChange({ description: event.target.value })}
-            {...errorOf(problemOf("description"))}
-          />
         </Card>
         {footer}
       </div>

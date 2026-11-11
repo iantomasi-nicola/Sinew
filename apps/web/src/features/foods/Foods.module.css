@@ -288,6 +288,37 @@
   .notes {
     grid-template-rows: auto minmax(0, 1fr);
   }
+  /* The role in the plan and the notes share one line; the portion range sits under the role once there is a role. */
+  .planRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .planRow > *,
+  .rangePair > * {
+    min-inline-size: 0;
+  }
+  .planRole,
+  .rangePair {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+  }
+  .rangePair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Phone: the range takes the whole line under the role and the notes, so its two labels do not wrap. */
+  .withRange .planRole {
+    display: contents;
+  }
+  .withRange .rangePair {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .withRange .notes {
+    grid-column: 2;
+    grid-row: 1;
+  }
   .notes .textarea {
     min-block-size: var(--touch-target);
     field-sizing: content;
@@ -439,6 +470,21 @@
     .extrasGrid {
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.35fr);
     }
+    /* A tablet keeps role, range and notes on one line, in the columns of the line above. */
+    .planRow {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 3.5fr);
+    }
+    .planRow.withRange {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.35fr);
+    }
+    .withRange .planRole,
+    .withRange .rangePair {
+      display: contents;
+    }
+    .withRange .notes {
+      grid-column: auto;
+      grid-row: auto;
+    }
     .valuesFoot {
       grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
     }
@@ -478,6 +524,19 @@
     .extrasGrid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       align-content: start;
+    }
+    /* The side column is narrow again: role (with its range under it) beside the notes, which take the height left. */
+    .planRow,
+    .planRow.withRange {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .withRange .planRole,
+    .withRange .rangePair {
+      display: grid;
+    }
+    .withRange .notes {
+      grid-column: 2;
+      grid-row: 1;
     }
   }
   /* «Add a food» and the one-tap «Photo» under the title of the list. */
