@@ -1,7 +1,7 @@
-import { addDays, createMealLogEntry, type MealLogEntry, type PlanRef } from "@sinew/domain";
+import { addDays, createFood, createMealLogEntry, dayTotals, type Food, type FoodRole, type MealLogEntry, type PlanRef } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { FOODS, ID, MON, PLAN, RECIPE, TUE, WED, day, must, qty, uuid } from "../../test-support/kitchen";
-import { proposeFill } from "./fill";
+import { proposeFill, proposeFillToLimits } from "./fill";
 import { addItems, setLocked, type Data } from "./mealplan";
 
 /*
@@ -41,6 +41,34 @@ describe("fill the gaps from habits", () => {
     const proposal = must(proposeFill(WEEK, { ...DATA, log: [] }, MON, newId));
     expect(proposal.entries).toEqual([]);
     expect(proposal.basis).toBe(0);
+  });
+});
+
+describe("fill the gaps towards the limits", () => {
+  const withRole = (food: Food, role: FoodRole): Food => must(createFood({ ...food, role }));
+  const ROLED: Data = {
+    ...DATA,
+    foods: new Map(FOODS.map((f) => [f.id, f.id === ID.pasta ? withRole(f, "C") : f.id === ID.eggs ? withRole(f, "P") : f.id === ID.sauce ? withRole(f, "V") : f])),
+  };
+  const LIMITS = { kcal: { min: 1800, max: 2000 } };
+
+  it("fills the empty meals of the days ahead with foods that have a role, never above the energy limit", () => {
+    const proposal = must(proposeFillToLimits(WEEK, ROLED, LIMITS, MON, newId));
+    expect(proposal).not.toBeNull();
+    const entries = proposal?.entries ?? [];
+    expect(entries.length).toBeGreaterThan(0);
+    for (const d of WEEK) {
+      const total = must(dayTotals([...ROLED.plan, ...entries], d, ROLED.foods, ROLED.recipes)).nutrients.kcal.total;
+      expect(total).toBeLessThanOrEqual(2000);
+    }
+    // The milk has no role: it is never proposed, only counted.
+    expect(entries.some((e) => e.ref.kind === "food" && e.ref.foodId === ID.milk)).toBe(false);
+    expect(proposal?.candidates.withoutRole).toBe(1);
+  });
+
+  it("proposes nothing for the past, and nothing from a library without roles", () => {
+    expect(must(proposeFillToLimits([MON], ROLED, LIMITS, TUE, newId))).toBeNull();
+    expect(must(proposeFillToLimits(WEEK, DATA, LIMITS, MON, newId))?.entries).toEqual([]);
   });
 });
 

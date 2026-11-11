@@ -22,7 +22,11 @@ export interface Place {
   readonly template: string | null;
   /** Whether the library is open beside the week. */
   readonly library: boolean;
+  /** What a «fill» sheet fills from: the habits (default) or the day's limits. */
+  readonly fillFrom: FillFrom;
 }
+
+export type FillFrom = "habits" | "limits";
 
 const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets", "fill", "other", "eat", "templates", "template", "keys"];
 
@@ -40,6 +44,7 @@ export function parsePlace(params: URLSearchParams, today: IsoDate, wide: boolea
     pick: params.get("pick"),
     template: params.get("template"),
     library: params.get("library") === "1",
+    fillFrom: params.get("from") === "limits" ? "limits" : "habits",
   };
 }
 
@@ -54,6 +59,7 @@ export function toSearch(place: Partial<Place> & Pick<Place, "view" | "date">, t
   if (place.pick !== undefined && place.pick !== null) params.set("pick", place.pick);
   if (place.template !== undefined && place.template !== null) params.set("template", place.template);
   if (place.library === true) params.set("library", "1");
+  if (place.fillFrom === "limits") params.set("from", "limits");
   const text = params.toString();
   return text === "" ? "" : `?${text}`;
 }

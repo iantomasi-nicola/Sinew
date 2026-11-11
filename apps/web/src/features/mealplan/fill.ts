@@ -1,4 +1,4 @@
-import { addDays, autoPlan, type AutoPlanError, type IsoDate, type PlanItem, type Result, err, ok } from "@sinew/domain";
+import { addDays, autoPlan, fillTowardLimits, type AutoPlanError, type FillLimitsError, type FillLimitsResult, type IsoDate, type NutrientKey, type NutrientTarget, type PlanItem, type Result, err, ok } from "@sinew/domain";
 import { DEFAULT_SLOTS, TARGET_OPTIONS, slotsOf, type Data } from "./mealplan";
 
 /*
@@ -6,8 +6,8 @@ import { DEFAULT_SLOTS, TARGET_OPTIONS, slotsOf, type Data } from "./mealplan";
   first, otherwise the most frequent combination), in the usual amount. No calculation, no target is aimed at: the proposal only
   repeats what was eaten. It is a PROPOSAL: nothing is written until each entry is accepted.
 
-  Filling to hit the day's limits needs a role per food (protein, carb, vegetable…) and a portion range per food, which Sinew does
-  not store yet (backlog SNW-601): this file does only the part that needs neither.
+  «Towards the day's limits» (SNW-601) is the domain's `fillTowardLimits`: foods with a meal role, portioned inside their range
+  towards the limits, never above a maximum. Both are proposals the sheet shows entry by entry before anything is written.
 */
 
 /** How far back the habits are read (8 weeks): long enough for a weekly rhythm, short enough to follow a changed diet. */
@@ -56,5 +56,45 @@ export function proposeFill(days: readonly IsoDate[], data: Data, today: IsoDate
     entries: planned.value.items.filter((i) => added.has(i.id)),
     unfilled: planned.value.report.days.flatMap((d) => d.unfilled.map((u) => ({ day: d.day, slot: u.slot }))),
     basis,
+  });
+}
+
+/** How far back the plan is read for the share of each meal (4 weeks). */
+export const SHARE_DAYS = 28;
+/** Parts of the largest meal the domain fills (lunch and dinner: protein, carb, vegetable, fat). */
+const PARTS_PER_MEAL = 4;
+/** The seed of the filling: fixed, so the same plan always gets the same proposal (and reopening the sheet shows the same one). */
+const LIMITS_SEED = 1;
+
+/**
+ * The empty meals of `days` (today and later) filled towards the person's limits: foods with a meal role, portions inside their
+ * range, no maximum ever passed. Pure: the ids come from the caller's `newId` (enough for every round the domain may take).
+ * `null` when no day is ahead.
+ */
+export function proposeFillToLimits(
+  days: readonly IsoDate[],
+  data: Data,
+  limits: Partial<Record<NutrientKey, NutrientTarget>>,
+  today: IsoDate,
+  newId: () => string,
+): Result<FillLimitsResult | null, FillLimitsError> {
+  const ahead = days.filter((d) => d >= today);
+  const first = ahead[0];
+  const last = ahead[ahead.length - 1];
+  if (first === undefined || last === undefined) return ok(null);
+  const labels = [...new Set([...DEFAULT_SLOTS, ...slotsOf(data.plan)])];
+  const meals = ahead.length * labels.length;
+  const newIds = Array.from({ length: meals * PARTS_PER_MEAL * (meals + 1) }, () => newId());
+  return fillTowardLimits({
+    days: ahead,
+    slots: labels,
+    limits,
+    foods: data.foods,
+    recipes: data.recipes,
+    plan: data.plan,
+    newIds,
+    seed: LIMITS_SEED,
+    shareWindow: { from: addDays(first, -SHARE_DAYS), to: last },
+    habits: { log: data.log, window: { from: addDays(today, -HABIT_DAYS), to: today } },
   });
 }
