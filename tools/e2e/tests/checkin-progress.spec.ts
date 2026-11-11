@@ -177,7 +177,7 @@ test("energy: the profile gives the resting energy, the observed need waits for 
   // (49.94 * 72.2 + 2459.053 * 1.78 - 34.014 * 30 + 799.257 + 122.502) / 4.184 = 1884.35 for the 7-day mean weight of 72.2 kg.
   await expect(page.getByText("1884 kcal/giorno")).toBeVisible();
   await expect(page.getByText(/Non disponibile finché il fabbisogno osservato non è calcolabile/)).toBeVisible();
-  await expect(page.getByText(/Non disponibile: manca la tabella dei MET/)).toBeVisible();
+  await expect(page.getByText("Servono i passi giornalieri")).toBeVisible();
 
   const how = page.locator("details", { hasText: "Come è calcolato" }).first();
   expect(await how.evaluate((el) => (el as HTMLDetailsElement).open)).toBe(false);

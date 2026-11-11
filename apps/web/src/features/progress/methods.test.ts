@@ -11,7 +11,11 @@ const registryDots = registry.replace(/(\d),(\d)/g, "$1.$2");
 /** The parts of each equation that must read the same on screen and in the registry. */
 const EQUATION_FRAGMENTS = {
   "SCI-EN-01": ["49.940·W", "2459.053·H", "34.014·A", "799.257·S", "122.502", "4.184"],
-  "SCI-EN-06": ["TDEE_oss = EI_medio − ρ · dW/dt", "f·39.5 + (1 − f)·7.6"],
+  "SCI-EN-03": ["TEF [kcal/d] = 0.10 · EI"],
+  "SCI-EN-04": ["EAT_netto = EAT_lordo − (RMR/24)·t", "EAT_netto = kcal_dispositivo − (RMR/1440)·t_min"],
+  "SCI-EN-05": ["t_cammino [min] = passi / 100", "NEAT_netto = NEAT_lordo − (RMR/1440) · t_cammino", "180/min di corsa"],
+  "SCI-EN-06": ["TDEE_oss = EI_medio − ρ · dW/dt", "f·39.5 + (1 − f)·7.6", "TDEE_f = RMR + TEF + NEAT_netto + EAT_netto"],
+  "SCI-EN-07": ["EAT_corsa_netto [kcal] = C · d · W / 210", "C = 0.179", "MET_eq = 1 + C · v / 3.5"],
 } as const;
 
 describe("the 'how it is calculated' facts follow the scientific registry", () => {
