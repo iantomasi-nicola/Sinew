@@ -99,6 +99,8 @@ export { INTERVALS_NAMESPACE, nameUuid } from "./name-uuid";
 export { planLegacyImport } from "./legacy-import";
 export type { LegacyDayParity, LegacyFileError, LegacyImportOptions, LegacyImportPlan, LegacyParityCheck } from "./legacy-import";
 export { applyLegacyImport, LEGACY_MARKS_COLLECTION, LegacyMarkSchema } from "./legacy-apply";
+export { BOTH_COLLECTIONS, classifyQuarantine, differences, downloadTextOf, ignoreQuarantineRow, redactForDownload, resolveConflict } from "./legacy-resolve";
+export type { ConflictChoice, FieldDifference, LegacyQuarantineConflict, LegacyQuarantineItem, LegacyQuarantineRow, ResolveError } from "./legacy-resolve";
 export type { LegacyApplyError, LegacyApplySummary, LegacyConflict } from "./legacy-apply";
 export { legacyRecordId } from "./legacy-ids";
 export { legacyTargetCandidates } from "./legacy-settings";

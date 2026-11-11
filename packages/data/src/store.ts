@@ -20,7 +20,7 @@ export interface ApplyOutcome {
 export type QuarantineSource = "remote" | "backup";
 
 /** Why an input was refused. The file-level codes concern a whole backup; `invalid-record` concerns one row. */
-export type QuarantineCode = "invalid-record" | "malformed-json" | "unsupported-version" | "invalid-structure" | "checksum-mismatch";
+export type QuarantineCode = "invalid-record" | "malformed-json" | "unsupported-version" | "invalid-structure" | "checksum-mismatch" | "import-conflict";
 
 /** An input that failed validation: kept with its original payload so it can be seen and recovered, never dropped. */
 export interface QuarantineEntry {

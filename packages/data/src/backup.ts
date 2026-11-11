@@ -69,7 +69,7 @@ const BackupEnvelope = z.object({
 });
 
 interface FileFailure {
-  readonly code: Exclude<QuarantineCode, "invalid-record">;
+  readonly code: Exclude<QuarantineCode, "invalid-record" | "import-conflict">;
   readonly reason: string;
 }
 

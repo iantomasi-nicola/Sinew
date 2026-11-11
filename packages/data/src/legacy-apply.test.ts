@@ -111,8 +111,8 @@ describe("applyLegacyImport", () => {
     expect(summary.conflicts).toHaveLength(2);
     expect(summary.conflicts).toEqual(
       expect.arrayContaining([
-        { collection: "foods", id: riceKey.id, legacyPath: "foods/t-rice", reason: "edited-in-sinew" },
-        { collection: "foods", id: oilKey.id, legacyPath: "foods/t-oil", reason: "deleted-in-sinew" },
+        expect.objectContaining({ collection: "foods", id: riceKey.id, legacyPath: "foods/t-rice", reason: "edited-in-sinew" }),
+        expect.objectContaining({ collection: "foods", id: oilKey.id, legacyPath: "foods/t-oil", reason: "deleted-in-sinew" }),
       ]),
     );
     expect((await ctx.store.get(riceKey))?.data).toMatchObject({ name: "Rice, renamed in Sinew" });
@@ -171,7 +171,7 @@ describe("applyLegacyImport: the profile already typed in Sinew", () => {
     const typed = { sex: "male", birthDate: "1996-10-28", heightCm: 181 };
     expect((await putRecord(ctx, key, typed)).ok).toBe(true);
     const summary = await apply(ctx, plan());
-    expect(summary.conflicts).toEqual([{ collection: PROFILE_COLLECTION, id: ATHLETE_PROFILE_ID, legacyPath: "settings/fit/profile", reason: "edited-in-sinew" }]);
+    expect(summary.conflicts).toEqual([expect.objectContaining({ collection: PROFILE_COLLECTION, id: ATHLETE_PROFILE_ID, legacyPath: "settings/fit/profile", reason: "edited-in-sinew" })]);
     expect((await ctx.store.get(key))?.data).toEqual(typed);
   });
 });

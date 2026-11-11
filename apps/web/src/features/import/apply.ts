@@ -28,6 +28,7 @@ export async function applyInChunks(ctx: DataContext, plan: LegacyImportPlan, op
   let updated = 0;
   let unchanged = 0;
   let keptSinew = 0;
+  let released = 0;
   const conflicts: LegacyApplySummary["conflicts"][number][] = [];
   let orphans: LegacyApplySummary["orphans"][number][] | null = null;
 
@@ -39,6 +40,7 @@ export async function applyInChunks(ctx: DataContext, plan: LegacyImportPlan, op
     updated += part.value.updated;
     unchanged += part.value.unchanged;
     keptSinew += part.value.keptSinew;
+    released += part.value.released;
     conflicts.push(...part.value.conflicts);
     const ids = new Set(part.value.orphans.map((o) => `${o.collection}\u0000${o.id}`));
     orphans = orphans === null ? [...part.value.orphans] : orphans.filter((o) => ids.has(`${o.collection}\u0000${o.id}`));
@@ -47,11 +49,11 @@ export async function applyInChunks(ctx: DataContext, plan: LegacyImportPlan, op
   }
 
   // Interrupted: no quarantine and no orphans (both need the whole plan); the next run writes them.
-  if (options.signal?.aborted === true) return ok({ dryRun, created, updated, unchanged, keptSinew, conflicts, quarantined: 0, orphans: [] });
+  if (options.signal?.aborted === true) return ok({ dryRun, created, updated, unchanged, keptSinew, conflicts, quarantined: 0, released, orphans: [] });
   // The quarantine (and, when no record was planned, the orphans) come from a last call with no records.
   const last = await applyLegacyImport(ctx, { ...plan, records: [] }, { dryRun });
   if (!last.ok) return err(last.error);
   const finalOrphans = orphans ?? last.value.orphans;
   if (total === 0) options.onProgress?.(0, 0);
-  return ok({ dryRun, created, updated, unchanged, keptSinew, conflicts, quarantined: last.value.quarantined, orphans: finalOrphans });
+  return ok({ dryRun, created, updated, unchanged, keptSinew, conflicts, quarantined: last.value.quarantined, released, orphans: finalOrphans });
 }

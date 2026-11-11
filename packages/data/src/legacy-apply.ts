@@ -31,11 +31,16 @@ export const LegacyMarkSchema = z.object({
   fingerprint: z.string(),
 });
 
+/** The collection name marks use for a quarantine entry the person chose to ignore (the id is the entry's own). */
+export const QUARANTINE_MARK_COLLECTION = "quarantine";
+
 export interface LegacyConflict {
   readonly collection: string;
   readonly id: string;
   readonly legacyPath: string;
   readonly reason: "edited-in-sinew" | "deleted-in-sinew";
+  /** The data the old Engine row would have written: kept in the quarantine so the person can still take it. */
+  readonly incoming: Json;
 }
 
 export interface LegacyApplySummary {
@@ -48,15 +53,30 @@ export interface LegacyApplySummary {
   readonly conflicts: readonly LegacyConflict[];
   /** Quarantine entries added now; those already there from an earlier import are not added again. */
   readonly quarantined: number;
+  /** Quarantine entries of an earlier import whose row has now become a record at the same legacy path: they leave the quarantine. */
+  readonly released: number;
   /** Records an earlier import created whose row is no longer in this file. They are kept, never deleted. */
   readonly orphans: readonly { readonly collection: string; readonly id: string; readonly legacyPath: string }[];
 }
 
 export type LegacyApplyError = { readonly code: "write-failed"; readonly collection: string; readonly id: string; readonly reason: string };
 
-const markId = (collection: string, id: string): string => uuidV5(LEGACY_NAMESPACE, `mark\u0000${collection}\u0000${id}`);
-const quarantineId = (path: string): string => uuidV5(LEGACY_NAMESPACE, `quarantine\u0000${path}`);
-const fingerprintOf = (data: Json): string => fingerprint(canonicalJson(data));
+export const markId = (collection: string, id: string): string => uuidV5(LEGACY_NAMESPACE, `mark\u0000${collection}\u0000${id}`);
+export const quarantineId = (path: string): string => uuidV5(LEGACY_NAMESPACE, `quarantine\u0000${path}`);
+export const conflictId = (collection: string, id: string): string => uuidV5(LEGACY_NAMESPACE, `conflict\u0000${collection}\u0000${id}`);
+export const fingerprintOf = (data: Json): string => fingerprint(canonicalJson(data));
+
+/** The quarantine entry that keeps a conflict: Sinew's record stays as it is, the old row's version waits here for a decision. */
+function conflictEntry(c: LegacyConflict, now: number): QuarantineEntry {
+  return {
+    id: conflictId(c.collection, c.id),
+    source: "backup",
+    code: "import-conflict",
+    reason: `old Engine ${c.legacyPath}: ${c.reason === "deleted-in-sinew" ? "deleted in Sinew while the old row changed" : "edited in Sinew while the old row changed"}`,
+    payload: { collection: c.collection, id: c.id, legacyPath: c.legacyPath, reason: c.reason, incoming: c.incoming },
+    quarantinedAt: now,
+  };
+}
 
 type Decision = "create" | "update" | "unchanged" | "kept" | LegacyConflict["reason"];
 
@@ -84,14 +104,23 @@ export async function applyLegacyImport(
   let updated = 0;
   let unchanged = 0;
   let keptSinew = 0;
+  let released = 0;
   const conflicts: LegacyConflict[] = [];
   const planned = new Set<string>();
+  const held = new Set<string>(plan.records.length === 0 ? [] : (await ctx.store.listQuarantine()).map((q) => q.id));
 
   for (const r of plan.records) {
     planned.add(markId(r.collection, r.id));
     const decision = await decide(ctx, r);
     if (decision === "deleted-in-sinew" || decision === "edited-in-sinew") {
-      conflicts.push({ collection: r.collection, id: r.id, legacyPath: r.legacyPath, reason: decision });
+      const conflict: LegacyConflict = { collection: r.collection, id: r.id, legacyPath: r.legacyPath, reason: decision, incoming: r.data };
+      conflicts.push(conflict);
+      if (!dryRun) {
+        const entry = conflictEntry(conflict, ctx.now());
+        const before = (await ctx.store.listQuarantine()).find((q) => q.id === entry.id);
+        // The same conflict seen again is not written again (the first time it was found stays).
+        if (before === undefined || canonicalJson(before.payload) !== canonicalJson(entry.payload)) await ctx.store.quarantine([entry]);
+      }
       continue;
     }
     if (decision === "kept") {
@@ -101,7 +130,10 @@ export async function applyLegacyImport(
     if (decision === "unchanged") unchanged += 1;
     else if (decision === "create") created += 1;
     else updated += 1;
+    const resolvedHere = held.has(quarantineId(r.legacyPath));
+    if (resolvedHere) released += 1;
     if (dryRun) continue;
+    if (resolvedHere) await ctx.store.removeQuarantine(quarantineId(r.legacyPath));
     if (decision !== "unchanged") {
       const written = await putRecord(ctx, { collection: r.collection, id: r.id }, r.data);
       if (!written.ok) return err({ code: "write-failed", collection: r.collection, id: r.id, reason: written.error.code === "invalid-record" ? written.error.reason : written.error.code });
@@ -116,20 +148,28 @@ export async function applyLegacyImport(
     }
   }
 
-  const orphans = (await ctx.store.list(LEGACY_MARKS_COLLECTION))
+  const marks = (await ctx.store.list(LEGACY_MARKS_COLLECTION)).filter((m) => !m.deleted);
+  const orphans = marks
     .filter((m) => !planned.has(m.id))
     .map((m) => LegacyMarkSchema.safeParse(m.data))
-    .flatMap((p) => (p.success ? [{ collection: p.data.collection, id: p.data.id, legacyPath: p.data.legacyPath }] : []));
+    .flatMap((p) => (p.success && p.data.collection !== QUARANTINE_MARK_COLLECTION ? [{ collection: p.data.collection, id: p.data.id, legacyPath: p.data.legacyPath }] : []));
+  // A quarantine entry the person ignored stays ignored while the old row is as it was when they ignored it.
+  const ignored = new Map<string, string>();
+  for (const m of marks) {
+    const parsed = LegacyMarkSchema.safeParse(m.data);
+    if (parsed.success && parsed.data.collection === QUARANTINE_MARK_COLLECTION) ignored.set(parsed.data.id, parsed.data.fingerprint);
+  }
 
   const present = new Set((await ctx.store.listQuarantine()).map((q) => q.id));
   const fresh: QuarantineEntry[] = [];
   for (const q of plan.quarantine) {
     const id = quarantineId(q.path);
     if (present.has(id)) continue;
+    if (ignored.get(id) === fingerprintOf(q.payload)) continue;
     present.add(id);
     fresh.push({ id, source: "backup", code: "invalid-record", reason: `old Engine ${q.path}: ${q.reason}`, payload: q.payload, quarantinedAt: ctx.now() });
   }
   if (!dryRun && fresh.length > 0) await ctx.store.quarantine(fresh);
 
-  return ok({ dryRun, created, updated, unchanged, keptSinew, conflicts, quarantined: fresh.length, orphans });
+  return ok({ dryRun, created, updated, unchanged, keptSinew, conflicts, quarantined: fresh.length, released, orphans });
 }
