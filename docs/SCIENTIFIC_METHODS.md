@@ -1,6 +1,6 @@
 # SCIENTIFIC_METHODS — metodi, formule e fonti
 
-Stato: **R-SCI, prima passata completata (27/10/2026)**: registro compilato per energia (RMR, TEF, NEAT, EAT, TDEE e calibrazione), composizione corporea, proteine, zone, velocità critica e previsione gara. Restano in sospeso carboidrati giornalieri, e1RM e previsione della maratona (vedi «Non adottate / in sospeso»). Nessuna formula è ancora **attiva**: si attiva con la milestone che la usa (R9, R10, R14), con il test a due vie nel codice.
+Stato: **R-SCI, prima passata completata (27/10/2026)**: registro compilato per energia (RMR, TEF, NEAT, EAT, TDEE e calibrazione), composizione corporea, proteine, zone, velocità critica e previsione gara. Restano in sospeso carboidrati giornalieri, e1RM e previsione della maratona (vedi «Non adottate / in sospeso»). Nessuna formula è ancora **attiva**: si attiva con la milestone che la usa (R9, R10, R14), con il test a due vie nel codice. **Aggiornamento 11/11/2026:** attivo il TDEE fattoriale (SCI-EN-03, 04, 05, 06 fattoriale e la nuova SCI-EN-07 per la corsa); la tabella MET per codice resta non leggibile (vedi SCI-EN-04).
 
 ## Mandato (utente, 27/10/2026)
 Le formule le sceglie l'AI, dai **gold standard** indicizzati su PubMed o accreditati (meta-analisi e revisioni sistematiche, consensus statement, linee guida, RCT, metodi di riferimento come calorimetria indiretta, acqua doppiamente marcata, DXA/multicompartimentale, *Compendium of Physical Activities*). Anche le formule del vecchio Engine si rivalutano da zero: "sempre fatte meglio e più accurate possibile". Profilo di riferimento: uomo adulto, atleta ibrido.
@@ -95,9 +95,12 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 - **Popolazione:** adulti 19–59 anni; 1114 attività, l'82% con MET misurati in calorimetria.
 - **Errore:** il Compendium dichiara che i MET standard «non riflettono il dispendio individuale preciso». Sono un punto di partenza, quindi la calibrazione (SCI-EN-06) ne corregge il bias.
 - **Limiti:**
-  - la tabella delle attività (codice → MET) va **importata dal sito** in R9 con codice e versione per riga, e l'accesso dal CI va verificato;
-  - per la corsa con passo noto si sceglie il codice per velocità;
-  - le kcal del dispositivo (polso) **non** sono il default: Shcherbina 2017 ([10.3390/jpm7020003](https://doi.org/10.3390/jpm7020003), PMID 28538708, A) non trova nessun dispositivo da polso sotto il 20% di errore sulle kcal. Si mostrano affiancate come `estimated` (dispositivo), con banda ±20%.
+  - la tabella delle attività (codice → MET) va **importata dal sito** con codice e versione per riga. **11/11/2026: non raggiungibile** (`pacompendium.com` non è tra gli host permessi della sessione; la tabella 2011 è nei materiali supplementari, non in PMC). Nessun valore per codice è stato letto, quindi **nessun MET per codice entra** (backlog SNW-960);
+  - per la corsa con distanza nota si usa SCI-EN-07 (costo per metro, con il MET equivalente per velocità) al posto del codice per velocità;
+  - le kcal del dispositivo (polso) **non** sono il default: Shcherbina 2017 ([10.3390/jpm7020003](https://doi.org/10.3390/jpm7020003), PMID 28538708, A) non trova nessun dispositivo da polso sotto il 20% di errore sulle kcal. Per la corsa si mostrano affiancate come `estimated` (dispositivo), con banda ±20%, senza sommarle.
+- **Ramo «dispositivo» (attivo dall'11/11/2026, v1):** per una sessione che **non ha** una stima verificata (corsa fuori dal modello SCI-EN-07, forza, calisthenics, bici, nuoto…) si usano le kcal dell'orologio lette da intervals.icu: `EAT_netto = kcal_dispositivo − (RMR/1440)·t_min`, banda ±20% (limite inferiore dell'errore di Shcherbina), provenienza `estimated`. **Assunzione dichiarata:** le kcal del dispositivo sono trattate come **lorde** (riposo compreso); se un servizio le desse già nette, l'EAT sarebbe sottostimato di (RMR/1440)·t (~78 kcal/h per il profilo di riferimento). Senza kcal la sessione **non si conta** e si dice («senza stima»): il fattoriale di quel giorno è un minimo.
+- **Una sessione, un valore:** le registrazioni della stessa seduta da più fonti si fondono prima (`oneSourcePerSession`, priorità manuale › orologio › app › intervals.icu); le sessioni live di Sinew coperte per almeno metà da un'attività registrata non si contano di nuovo.
+- **Recupero (EPOC): nessuna correzione.** LaForgia 2006 (PMID 17101527 · [10.1080/02640410600552064](https://doi.org/10.1080/02640410600552064), A): anche dopo sforzi che prolungano l'EPOC, questo vale solo il **6–15%** del costo netto dell'esercizio; per la forza la relazione «resta poco chiara». Evidenza **debole e eterogenea**: non si aggiunge un termine, si dichiara che l'EAT può essere sottostimato di quella quota dopo sedute lunghe o intense; la calibrazione (SCI-EN-06) assorbe il bias.
 - **Alternative scartate:**
   - MET «corretti» con l'RMR di Harris–Benedict (Kozey): Harris–Benedict è inaccurata negli atleti;
   - kcal da FC: equazioni non riviste in questa passata.
@@ -107,7 +110,8 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 
 #### SCI-EN-05 — Attività non da esercizio (NEAT) dai passi
 - **Equazione:** `t_cammino [min] = passi / 100`; `NEAT_lordo [kcal] = 3,0 · W · t_cammino/60`; `NEAT_netto = NEAT_lordo − (RMR/1440) · t_cammino`.
-- **Esclusione dei doppi conteggi:** si escludono i passi registrati dentro le finestre delle attività già contate come EAT (corsa, camminata registrata). Se il dispositivo non separa i passi, si sottrae la durata dell'attività × 100 passi/min.
+- **Esclusione dei doppi conteggi:** si escludono i passi registrati dentro le finestre delle attività già contate come EAT (corsa, camminata registrata). Se il dispositivo non separa i passi (oggi: intervals.icu dà solo il totale del giorno), si sottrae la durata dell'attività × cadenza: **180/min di corsa, 100/min di cammino** (camminata, escursione). Correzione dell'11/11/2026: con 100 passi/min anche per la corsa un'ora di corsa (~10 000 passi) lasciava ~4000 passi contati due volte (≈ 140 kcal lorde). Il 180 viene da Luedke & Rauh 2021 (PMID 33575547 · [10.3389/fspor.2020.628348](https://doi.org/10.3389/fspor.2020.628348), A): 171,3 ± 8,3 e 177,1 ± 7,2 passi/min a 3,8–4,6 m/s in runner giovani; si usa il **lato alto** perché togliere qualche passo di troppo sottostima di poco la NEAT, mentre lasciarli li conterebbe due volte. Scelta ingegneristica ancorata alla fonte, non un valore della fonte. Una sessione **non contata** nell'EAT non toglie passi: il suo movimento resta nella NEAT, contato una volta come cammino. Bici, forza e nuoto non tolgono passi.
+- **Attivazione:** v1 attiva dall'11/11/2026 dentro il TDEE fattoriale (interruttore `FACTORIAL_SWITCHES.factorial`). Un giorno **senza il conteggio dei passi** del dispositivo non ha NEAT (sconosciuto ≠ 0) e resta fuori dalla media.
 - **Fonti:**
   - Tudor-Locke C et al. CADENCE-Adults. *Int J Behav Nutr Phys Act* 2019;16:8. PMID 30654810 · [10.1186/s12966-019-0769-6](https://doi.org/10.1186/s12966-019-0769-6). 100 passi/min corrispondono a 3 MET (moderato; PPV 91,4%) in adulti di 21–40 anni.
   - Equivalenza MET → kcal: SCI-EN-04.
@@ -142,6 +146,7 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
   - Altrimenti non si calibra e si mostra solo il TDEE fattoriale.
 - **Incertezza mostrata:** `σ² = (ρ·σ_pendenza)² + (dW/dt · σ_ρ)²`, con σ_ρ dall'intervallo di f. L'errore di registrazione del cibo non è stimabile dall'app ed è dichiarato come limite.
 - **Uso:** si mostrano **entrambi** i valori, con provenienza. Il TDEE «adattato» usato per i target è `TDEE_oss` quando le regole di qualità sono soddisfatte; altrimenti `TDEE_f`.
+- **TDEE fattoriale attivo dall'11/11/2026 (v1, interruttore `FACTORIAL_SWITCHES.factorial`):** media dei **7 giorni completi** prima di oggi che hanno i passi del dispositivo; per ogni giorno RMR (SCI-EN-01 con la media del peso di 7 giorni) + TEF (SCI-EN-03: diario completo del giorno, altrimenti 10% del TDEE) + NEAT_netto (SCI-EN-05) + EAT_netto (SCI-EN-04/07, una sessione un valore). Non si salva: è una vista, quindi lo storico non cambia. **Il target non lo usa ancora**: la regola «altrimenti `TDEE_f`» richiede una decisione di prodotto (backlog SNW-963) perché il fattoriale, senza stime per forza e calisthenics, è un minimo.
 - **Limiti:**
   - Variazioni di glicogeno e acqua (carboidrati, sale, carico) spostano il peso senza energia: per questo la finestra è lunga.
   - La finestra ignora l'adattamento dinamico della spesa, che è lento (semitempo ~1 anno secondo Hall 2011) ed è trascurabile su 2–4 settimane.
@@ -154,6 +159,23 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 - **Vettori:**
   - ρ(f = 0,5) = **5628,585 kcal/kg**; ρ(0,3) = 4103,728; ρ(0,7) = 7153,442.
   - EI_medio 2800 kcal e pendenza −0,05 kg/d → `TDEE_oss` = **3081,429 kcal/d**.
+
+#### SCI-EN-07 — Dispendio della corsa in piano dalla distanza (MET per velocità)
+- **Equazione:** `EAT_corsa_netto [kcal] = C · d · W / 210`, con `C = 0,179` mL O₂·kg⁻¹·m⁻¹ (costo **sopra il riposo**, indipendente dalla velocità), d in metri, W in kg, 210 = mL O₂·kg⁻¹ per kcal·kg⁻¹ nella convenzione del Compendium (1 MET = 3,5 mL·kg⁻¹·min⁻¹ ≈ 1 kcal·kg⁻¹·h⁻¹, cioè 3,5 × 60). MET equivalente della velocità media, per confronto con il Compendium: `MET_eq = 1 + C · v / 3,5`, v in m/min.
+- **Perché così e non con i codici del Compendium:** la tabella per codice non è leggibile (vedi SCI-EN-04); il costo per metro sì, ed è la grandezza fisiologica che i MET per velocità approssimano. È già netto del riposo **individuale** (misurato nello studio), quindi entra nel TDEE senza sottrarre l'RMR e senza doppio conteggio.
+- **Fonti:**
+  - di Prampero PE, Atchou G, Brückner JC, Moia C. *Eur J Appl Physiol Occup Physiol* 1986;55:259–66. PMID 3732253 · [10.1007/BF02343797](https://doi.org/10.1007/BF02343797), **A**: C = 0,179 ± 0,017 mL O₂·kg⁻¹·m⁻¹ sopra il riposo, uguale in maratoneti e mezzofondisti e **indipendente dalla velocità** del tapis roulant.
+  - Lacour JR, Bourdin M. *Eur J Appl Physiol* 2015;115:651–73. PMID 25681108 · [10.1007/s00421-015-3115-y](https://doi.org/10.1007/s00421-015-3115-y), **A** (revisione): differenze di circa il 20% tra runner; aumento con la velocità smorzato fino a 6–7 m/s; fatica prolungata fino a +10%.
+  - Convenzione MET: Herrmann 2024 (PMID 38242596), **P**. Contesto: Ainsworth BE et al. 2011 Compendium. *Med Sci Sports Exerc* 2011;43:1575–81. PMID 21681120 · [10.1249/MSS.0b013e31821ece12](https://doi.org/10.1249/MSS.0b013e31821ece12), A (solo l'impianto; nessun valore per codice letto).
+- **Popolazione:** 36 runner amatoriali maschi, 17–52 anni, tapis roulant in piano.
+- **Dominio d'uso (scelta ingegneristica dichiarata):** velocità media 2–6 m/s (7,2–21,6 km/h). Il limite alto è il lato basso dei 6–7 m/s di Lacour; il limite basso è la transizione cammino/corsa e **non viene da una fonte**. Fuori dal dominio, o senza distanza, la sessione passa al ramo dispositivo di SCI-EN-04 o non si conta.
+- **Errore atteso:** DS tra individui 0,017/0,179 = **9,5%** (mostrata come σ); intervallo tra runner ~20% (Lacour). Conversione O₂ → kcal con la convenzione del Compendium («circa» 1 kcal): l'equivalente calorico reale varia di qualche punto con il quoziente respiratorio. Da sommare: fatica (fino a +10%), EPOC (6–15% del netto, non aggiunto: SCI-EN-04).
+- **Limiti:** **dislivello e vento non sono modellati** (studio in piano su tapis roulant): in salita o su sterrato la stima è bassa (backlog SNW-961). La distanza è quella registrata dal dispositivo (GPS).
+- **Alternative scartate:** MET per velocità dai codici 12xxx del Compendium (tabella non leggibile, solo valori ricordati = fonte S); equazione ACSM per la corsa (Hall 2004, PMID 15570150, A, la trova accurata, ma i coefficienti non sono nell'abstract); kcal dell'orologio come default (Shcherbina 2017: ≥ 20% di errore).
+- **Stato:** **A** (costo per metro), **P** (convenzione MET). Evidenza su popolazione maschile amatoriale: per donne e atleti d'élite è un'estrapolazione (Lacour: costo simile a parità di massa nelle donne).
+- **Interruttore / versione:** v1 attiva dall'11/11/2026 (`FACTORIAL_SWITCHES.runningModel`); spenta, la corsa usa le kcal dell'orologio.
+- **Provenance:** `estimated`.
+- **Vettore:** 10 km in 50 min (3,333 m/s), 72 kg → netto **613,714286 kcal** (σ 58,285714), MET_eq **11,228571**. Due strade nei test: virgola mobile e frazioni esatte.
 
 ### Composizione corporea
 
@@ -269,9 +291,13 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 | Soglia minima di grassi | Nessuna fonte numerica letta | Revisione dedicata |
 | Partizione grasso/magro di Forbes con coefficienti | Coefficienti non leggibili | Testo di Forbes 1987 / Hall 2007 |
 | Forma H²/R di Matias 2021 | Abstract ambiguo (vedi SCI-BC-01) | Testo primario prima dell'attivazione |
-| Tabella MET per codice (Compendium 2024) | Valori sul sito, da importare | Import in R9 con codice e versione |
+| Tabella MET per codice (Compendium 2024): forza, calisthenics, bici, nuoto, cammino | Valori solo su pacompendium.com, non raggiungibile dalla sessione (11/11/2026); senza un valore letto le sessioni usano le kcal dell'orologio o restano «senza stima» | Permettere l'host nella rete della sessione, poi import con codice e versione per riga (SNW-960) |
+| Correzione del dislivello per la corsa | SCI-EN-07 è in piano | Fonte primaria sul costo in salita/discesa (SNW-961) |
+| EPOC (consumo dopo l'esercizio) | 6–15% del netto, evidenza eterogenea, forza poco chiara (LaForgia 2006) | Revisione dedicata; oggi dichiarato come limite |
 | Fattore di attività (PAL) per il livello dichiarato del profilo | Il profilo conserva il livello solo come etichetta dichiarata; NEAT fissa per livello già scartata (SCI-EN-05) e nessuna tabella di fattori letta | Revisione dedicata (fonte primaria su PAL da acqua doppiamente marcata) prima di dare un numero al livello |
 | kcal da FC; score di sforzo/recupero | Non rivisti; gli score sono in V1.4 «solo se validati» | Revisione dedicata |
 
 ## Rendiconto «prima/dopo»
+**11/11/2026 — TDEE fattoriale (SCI-EN-03/04/05/06 fattoriale/07):** in Energia la scheda «Fabbisogno fattoriale» prima diceva «non disponibile»; **dopo** mostra la media dei 7 giorni completi con i passi (es. profilo di riferimento: un giorno con 15 000 passi e 10 km in 50 min senza diario → 2926,6 kcal; un giorno con 8000 passi, forza senza kcal e 2800 kcal mangiate → 2345,4 kcal). **Non cambiano**: RMR, fabbisogno osservato, obiettivo e limite di kcal salvato (il target resta sul fabbisogno osservato), nessun dato salvato. Chi non ha i passi da intervals.icu vede cosa manca.
+
 Nessuna formula è attiva e nessuna release esiste: oggi non cambia nessun numero dell'utente. Alla release che attiva queste formule (R9 per l'energia, R10 per la BIA, R14 per corsa e massimali) si confronteranno, sugli stessi dati importati, i valori del vecchio Engine (formule da rileggere nei suoi `docs/NUTRITION_*.md` e `BIA_PROPOSAL.md`) con quelli nuovi, per RMR, TDEE, NEAT, EAT, FFM/BF% e target proteici.

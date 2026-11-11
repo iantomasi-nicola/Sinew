@@ -36,7 +36,7 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
     );
   }
   const food = planned.kind === "food" ? data.foods.get(planned.foodId) : undefined;
-  const name = line.name === "" ? t("mp.unknownFood") : line.name;
+  const name = format.entryName(line.name, planned);
   if (line.eaten) {
     return (
       <Sheet title={name} subtitle={format.meal({ day: line.item.day, slot: line.item.slot }, true)} closeLabel={t("mp.close")} onClose={close}>
@@ -49,6 +49,7 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
     const count = Number(servings.replace(",", "."));
     let eaten: PlanRef | null = null;
     if (planned.kind === "food") eaten = { kind: "food", foodId: planned.foodId, quantity: quantity ?? planned.quantity };
+    else if (planned.kind === "free") eaten = planned;
     else if (Number.isFinite(count) && count > 0) eaten = { kind: "recipe", recipeId: planned.recipeId, servings: count };
     if (eaten === null) {
       setError(t("add.need"));

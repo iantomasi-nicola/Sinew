@@ -1,5 +1,5 @@
-import { findNutritionTargets, foodFromData, goalFromData, mealLogFromData, NUTRITION_TARGETS_COLLECTION, type NutritionTargetsLookup, recipeFromData, type StoredRecord } from "@sinew/data";
-import type { Food, Goal, IsoDate, MealLogEntry, Recipe } from "@sinew/domain";
+import { activityFromData, dailyStepsFromData, findNutritionTargets, foodFromData, goalFromData, mealLogFromData, NUTRITION_TARGETS_COLLECTION, type NutritionTargetsLookup, recipeFromData, type StoredRecord, workoutSessionFromData } from "@sinew/data";
+import type { Activity, DailySteps, Food, Goal, IsoDate, MealLogEntry, Recipe, WorkoutSession } from "@sinew/domain";
 import { useMemo } from "react";
 import type { AppRuntime } from "../../data/types";
 import { useCollection, type CollectionState } from "../../data/useCollection";
@@ -19,6 +19,12 @@ export interface BodyData {
   readonly skippedDays: ReadonlySet<IsoDate>;
   /** The daily limits (the single record the Meal Plan also reads): the only kcal target. */
   readonly targets: NutritionTargetsLookup;
+  /** Activities of every source (intervals.icu, watch, manual): the factorial need counts each real session once. */
+  readonly activities: readonly Activity[];
+  /** Live sessions finished in Sinew. */
+  readonly sessions: readonly WorkoutSession[];
+  /** The device's whole-day step counts (intervals.icu). */
+  readonly steps: readonly DailySteps[];
   /** Records of these collections that did not pass their bridge. */
   readonly rejected: number;
 }
@@ -48,17 +54,23 @@ export function useBodyData(runtime: AppRuntime): BodyState {
   const goals = useCollection(runtime, "goals");
   const skips = useCollection(runtime, CHECKIN_SKIPS);
   const targets = useCollection(runtime, NUTRITION_TARGETS_COLLECTION);
+  const activities = useCollection(runtime, "activities");
+  const sessions = useCollection(runtime, "workout_sessions");
+  const steps = useCollection(runtime, "daily_steps");
   return useMemo<BodyState>(() => {
-    const all: readonly CollectionState[] = [weighIns, meals, foods, recipes, profile, goals, skips, targets];
+    const all: readonly CollectionState[] = [weighIns, meals, foods, recipes, profile, goals, skips, targets, activities, sessions, steps];
     const failed = all.find((s) => s.status === "failed");
     if (failed !== undefined) return { status: "failed", message: failed.message };
-    if (weighIns.status !== "ready" || meals.status !== "ready" || foods.status !== "ready" || recipes.status !== "ready" || profile.status !== "ready" || goals.status !== "ready" || skips.status !== "ready" || targets.status !== "ready") return { status: "loading" };
+    if (weighIns.status !== "ready" || meals.status !== "ready" || foods.status !== "ready" || recipes.status !== "ready" || profile.status !== "ready" || goals.status !== "ready" || skips.status !== "ready" || targets.status !== "ready" || activities.status !== "ready" || sessions.status !== "ready" || steps.status !== "ready") return { status: "loading" };
     const w = readWeighIns(weighIns.records);
     const m = readAll(meals.records, mealLogFromData);
     const f = readAll(foods.records, foodFromData);
     const r = readAll(recipes.records, recipeFromData);
     const g = readAll(goals.records, goalFromData);
     const k = readSkips(skips.records);
+    const a = readAll(activities.records, activityFromData);
+    const s = readAll(sessions.records, workoutSessionFromData);
+    const st = readAll(steps.records, dailyStepsFromData);
     return {
       status: "ready",
       data: {
@@ -70,8 +82,11 @@ export function useBodyData(runtime: AppRuntime): BodyState {
         goals: g.values,
         targets: findNutritionTargets(targets.records),
         skippedDays: new Set(k.skips.keys()),
-        rejected: w.rejected + m.rejected + f.rejected + r.rejected + g.rejected + k.rejected,
+        activities: a.values,
+        sessions: s.values,
+        steps: st.values,
+        rejected: w.rejected + m.rejected + f.rejected + r.rejected + g.rejected + k.rejected + a.rejected + s.rejected + st.rejected,
       },
     };
-  }, [weighIns, meals, foods, recipes, profile, goals, skips, targets]);
+  }, [weighIns, meals, foods, recipes, profile, goals, skips, targets, activities, sessions, steps]);
 }

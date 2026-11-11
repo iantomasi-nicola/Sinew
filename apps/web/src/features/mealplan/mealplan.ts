@@ -1,15 +1,19 @@
 import { NUTRITION_TARGET_KEYS, type NutritionLimits, type NutritionTargetKey } from "@sinew/data";
 import {
   addDays,
+  addQuantities,
   createPlanItem,
   createQuantity,
   dayTotals,
+  dayTreat,
   err,
   logDayTotals,
   ok,
   planItemCost,
   planItemNutrients,
   targetDeltas,
+  toPlannedConsumption,
+  type DayTreat,
   type Food,
   type IsoDate,
   type MealLogEntry,
@@ -123,6 +127,8 @@ export interface DayModel {
   readonly problems: readonly Line[];
   /** What was eaten outside the plan that day: a food or recipe nobody planned, or free energy. */
   readonly offPlan: readonly OffPlanLine[];
+  /** The treats planned that day, declared; `null` when there are none. Their kcal are already in `planned` and in `deltas`. */
+  readonly treat: DayTreat | null;
 }
 
 /** One thing eaten outside the plan. */
@@ -134,6 +140,15 @@ export interface OffPlanLine {
   readonly kcal: number | null;
 }
 
+/**
+ * The name of a food or recipe, or the label of a treat; `""` when there is none (an unlabelled treat, a food that is gone):
+ * the screen says what to call it, because the model has no language.
+ */
+function nameOfRef(ref: PlanRef, data: Data): string {
+  if (ref.kind === "free") return ref.free.label ?? "";
+  return (ref.kind === "food" ? data.foods.get(ref.foodId)?.name : data.recipes.get(ref.recipeId)?.name) ?? "";
+}
+
 function offPlanOf(day: IsoDate, data: Data): readonly OffPlanLine[] {
   const lines: OffPlanLine[] = [];
   for (const entry of data.log) {
@@ -143,7 +158,7 @@ function offPlanOf(day: IsoDate, data: Data): readonly OffPlanLine[] {
       continue;
     }
     const ref = entry.ref;
-    const name = ref.kind === "food" ? (data.foods.get(ref.foodId)?.name ?? "") : (data.recipes.get(ref.recipeId)?.name ?? "");
+    const name = nameOfRef(ref, data);
     const nutrients = planItemNutrients({ id: entry.id, day: entry.day, slot: entry.slot, ref }, data.foods, data.recipes);
     lines.push({ entry, name, kcal: nutrients.ok ? nutrients.value.kcal : null });
   }
@@ -154,7 +169,7 @@ function lineOf(item: PlanItem, data: Data, eaten: ReadonlyMap<string, MealLogEn
   const ref = item.ref;
   const entry = eaten.get(item.id);
   const eatenAs = entry?.ref !== undefined && JSON.stringify(entry.ref) !== JSON.stringify(ref) ? entry.ref : null;
-  const name = ref.kind === "food" ? (data.foods.get(ref.foodId)?.name ?? "") : (data.recipes.get(ref.recipeId)?.name ?? "");
+  const name = nameOfRef(ref, data);
   const priced = planItemCost(item, data.foods, data.recipes, data.prices);
   const cost: CostFigure | null = priced.ok && priced.value.cost !== null ? { money: priced.value.cost.money, partial: priced.value.missingPrice.length > 0, estimated: priced.value.cost.estimated } : null;
   const nutrients = planItemNutrients(item, data.foods, data.recipes);
@@ -226,7 +241,7 @@ export function buildDay(day: IsoDate, data: Data, targets: NutritionLimits, ext
       if (Object.keys(targets).length > 0) deltas = targetDeltas(totals.value.nutrients, targets, TARGET_OPTIONS) as Partial<Record<NutritionTargetKey, TargetDelta>>;
     }
   }
-  return { day, slots, items: ofDay.length, planned, cost: costOf(usable, day, data), consumed, deltas, eatenDeltas, coverage: { planned: plannedCoverage, eaten: eatenCoverage }, problems: lines.filter((l) => l.problem !== null), offPlan: offPlanOf(day, data) };
+  return { day, slots, items: ofDay.length, planned, cost: costOf(usable, day, data), consumed, deltas, eatenDeltas, coverage: { planned: plannedCoverage, eaten: eatenCoverage }, problems: lines.filter((l) => l.problem !== null), offPlan: offPlanOf(day, data), treat: dayTreat(usable, day) };
 }
 
 export function buildWeek(start: IsoDate, data: Data, targets: NutritionLimits): readonly DayModel[] {
@@ -311,6 +326,35 @@ export type Action =
   | { readonly kind: "remove"; readonly name: string }
   | { readonly kind: "quantity"; readonly name: string }
   | { readonly kind: "move-item"; readonly name: string; readonly day: IsoDate; readonly slot: string };
+
+/** One ingredient of a recipe made from a meal. */
+export interface MealIngredient {
+  readonly foodId: string;
+  readonly quantity: Quantity;
+}
+
+/**
+ * The foods of one meal of the plan as the ingredients of a recipe: a recipe in the meal is opened into its own ingredients
+ * (scaled to the servings planned), the same food in the same unit is added up, a treat has no food and is left out. The order is
+ * the order of the plan. `null` when the meal has no food at all.
+ */
+export function mealIngredients(plan: readonly PlanItem[], place: { readonly day: IsoDate; readonly slot: string }, recipes: ReadonlyMap<string, Recipe>): readonly MealIngredient[] | null {
+  const items = plan.filter((i) => i.day === place.day && i.slot === place.slot);
+  const planned = toPlannedConsumption(items, recipes, new Map());
+  if (!planned.ok) return null;
+  const rows = new Map<string, MealIngredient>();
+  for (const p of planned.value) {
+    const key = `${p.foodId}|${p.quantity.unit}`;
+    const before = rows.get(key);
+    if (before === undefined) {
+      rows.set(key, { foodId: p.foodId, quantity: p.quantity });
+      continue;
+    }
+    const sum = addQuantities(before.quantity, p.quantity);
+    if (sum.ok) rows.set(key, { foodId: p.foodId, quantity: sum.value });
+  }
+  return rows.size === 0 ? null : [...rows.values()];
+}
 
 export function addItem(items: readonly PlanItem[], input: { readonly id: string; readonly day: IsoDate; readonly slot: string; readonly ref: PlanRef }): Result<readonly PlanItem[], PlanError> {
   if (items.some((i) => i.id === input.id)) return err("duplicate-id");

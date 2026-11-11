@@ -1,5 +1,17 @@
 export { ffmFromBia } from "./body-composition";
 export {
+  deviceExerciseEnergy,
+  RUNNING_COST_ML_PER_KG_M,
+  RUNNING_SPEED_MAX_MS,
+  RUNNING_SPEED_MIN_MS,
+  runningEnergy,
+  sessionEnergy,
+  STEPS_PER_MIN_RUNNING,
+  STEPS_PER_MIN_WALKING,
+  type SessionEnergy,
+  type SessionKind,
+} from "./exercise";
+export {
   eat,
   energyBalanceTdee,
   energyDensityKcalPerKg,

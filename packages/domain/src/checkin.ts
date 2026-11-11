@@ -2,8 +2,9 @@ import { addDays, daysBetween, isIsoDate, type IsoDate } from "./calendar";
 import { nutrientsOf, type Food } from "./food";
 import { consumptionMovement, type StockMovement } from "./ledger";
 import { scaleMoney, sumCosts, type Cost, type Currency, type Price } from "./money";
-import type { NutrientAmounts, NutrientKey, NutrientTotal } from "./nutrition";
-import { createPlanItem, dayTotals, toPlannedConsumption, type DayTotals, type PlanError, type PlanItem, type PlanRef } from "./mealplan";
+import { createFreeIntake, freeNutrients, type FreeIntake, type FreeIntakeInput } from "./freeintake";
+import type { NutrientKey, NutrientTotal } from "./nutrition";
+import { createPlanItem, dayTotals, toPlannedConsumption, type DayTotals, type FoodRef, type PlanError, type PlanItem, type PlanRef } from "./mealplan";
 import type { Recipe } from "./recipe";
 import { err, ok, type Result } from "./result";
 
@@ -180,49 +181,21 @@ export function weeklyChange(series: readonly WeightPoint[], options: WeeklyChan
 // What was actually eaten
 // ---------------------------------------------------------------------------------------------
 
-/** Where the numbers of a free-energy entry come from: typed by the person (from a label, a menu), or their own estimate. */
-export const FREE_INTAKE_SOURCES = ["declared", "estimated"] as const;
-export type FreeIntakeSource = (typeof FREE_INTAKE_SOURCES)[number];
-
-/**
- * Something eaten that is not a food or a recipe of the app: free energy (a treat, a meal out) with the macros the person knows.
- * `kcal` is always known (it is what the entry IS); a macro the person does not know is `null`, never 0.
- */
-export type FreeIntake = Readonly<{
-  kcal: number;
-  protein: number | null;
-  carbs: number | null;
-  fat: number | null;
-  source: FreeIntakeSource;
-  /** What it was, in the person's words (optional). */
-  label?: string;
-}>;
-
-export type FreeIntakeInput = Readonly<{
-  kcal: number;
-  protein?: number | null;
-  carbs?: number | null;
-  fat?: number | null;
-  source: FreeIntakeSource;
-  label?: string;
-}>;
-
-/** Nobody eats this in one sitting: a bound that stops a typo from becoming a day. */
-export const FREE_KCAL_MAX = 20_000;
-export const FREE_MACRO_MAX = 2_000;
-
 type EntryBase = Readonly<{ id: string; day: IsoDate; slot: string }>;
 
 /** What was EATEN as a food or a recipe. Not the plan (intention) and not stock: a third thing, linked to the plan only by `plannedItemId`. */
 export type FoodLogEntry = EntryBase & Readonly<{
-  ref: PlanRef;
+  ref: FoodRef;
   /** The plan item this entry fulfils, if any. The quantity in `ref` is what was really eaten, which may differ from the plan. */
   plannedItemId?: string;
   free?: undefined;
 }>;
 
-/** What was EATEN as free energy: it takes nothing out of the pantry and fulfils no plan item. */
-export type FreeLogEntry = EntryBase & Readonly<{ free: FreeIntake; ref?: undefined; plannedItemId?: undefined }>;
+/**
+ * What was EATEN as free energy: it takes nothing out of the pantry. It fulfils a plan item only when that item is a planned
+ * treat (`plannedItemId`); a treat eaten off the plan has none.
+ */
+export type FreeLogEntry = EntryBase & Readonly<{ free: FreeIntake; ref?: undefined; plannedItemId?: string }>;
 
 export type MealLogEntry = FoodLogEntry | FreeLogEntry;
 
@@ -239,48 +212,35 @@ export type MealLogEntryInput = Readonly<{
 export const isFoodEntry = (entry: MealLogEntry): entry is FoodLogEntry => entry.ref !== undefined;
 export const isFreeEntry = (entry: MealLogEntry): entry is FreeLogEntry => entry.free !== undefined;
 
-function macroOf(value: number | null | undefined): number | null | "invalid" {
-  if (value === undefined || value === null) return null;
-  return finite(value) && value >= 0 && value <= FREE_MACRO_MAX ? value : "invalid";
-}
-
-/** Checks free energy: kcal above 0, macros known or `null`; returns it frozen. */
-export function createFreeIntake(input: FreeIntakeInput): Result<FreeIntake, CheckinError> {
-  if (!finite(input.kcal) || !(input.kcal > 0) || input.kcal > FREE_KCAL_MAX) return err("invalid-free-intake");
-  if (!(FREE_INTAKE_SOURCES as readonly string[]).includes(input.source)) return err("invalid-free-intake");
-  const protein = macroOf(input.protein);
-  const carbs = macroOf(input.carbs);
-  const fat = macroOf(input.fat);
-  if (protein === "invalid" || carbs === "invalid" || fat === "invalid") return err("invalid-free-intake");
-  const label = input.label?.trim() ?? "";
-  return ok(Object.freeze({ kcal: input.kcal, protein, carbs, fat, source: input.source, ...(label === "" ? {} : { label }) }));
-}
-
-/** The nutrients of a free entry as a part of a total: what the person did not give is unknown, not zero. */
-export function freeNutrients(free: FreeIntake): NutrientAmounts {
-  return Object.freeze({ kcal: free.kcal, protein: free.protein, carbs: free.carbs, fat: free.fat, fibre: null, sugars: null, saturated: null, salt: null });
-}
-
-/** Checks a food or recipe entry like a plan item (same shape), or free energy; the optional link to the plan only makes sense for a food. */
+/** Checks a food or recipe entry like a plan item (same shape), or free energy; the optional link to the plan points at the item it fulfils (a food, a recipe or a planned treat). */
 export function createMealLogEntry(input: MealLogEntryInput): Result<MealLogEntry, CheckinError> {
   if (input.plannedItemId !== undefined && blank(input.plannedItemId)) return err("invalid-planned-item");
   if ((input.ref === undefined) === (input.free === undefined)) return err("invalid-ref");
   if (input.free !== undefined) {
-    if (input.plannedItemId !== undefined) return err("invalid-planned-item");
     const free = createFreeIntake(input.free);
     if (!free.ok) return free;
     if (blank(input.id)) return err("invalid-id");
     if (!isIsoDate(input.day)) return err("invalid-day");
     if (blank(input.slot)) return err("invalid-slot");
-    return ok(Object.freeze({ id: input.id, day: input.day, slot: input.slot.trim(), free: free.value }));
+    return ok(Object.freeze({
+      id: input.id,
+      day: input.day,
+      slot: input.slot.trim(),
+      free: free.value,
+      ...(input.plannedItemId === undefined ? {} : { plannedItemId: input.plannedItemId }),
+    }));
   }
-  const item = createPlanItem({ id: input.id, day: input.day, slot: input.slot, ref: input.ref as PlanRef });
+  if (input.ref === undefined) return err("invalid-ref");
+  const item = createPlanItem({ id: input.id, day: input.day, slot: input.slot, ref: input.ref });
   if (!item.ok) return item;
+  const ref = item.value.ref;
+  // Free energy in the log is a `free` entry, never a `free` plan reference.
+  if (ref.kind === "free") return err("invalid-ref");
   return ok(Object.freeze({
     id: item.value.id,
     day: item.value.day,
     slot: item.value.slot,
-    ref: item.value.ref,
+    ref,
     ...(input.plannedItemId === undefined ? {} : { plannedItemId: input.plannedItemId }),
   }));
 }

@@ -38,6 +38,8 @@ export function scopeOf(input: ScopeInput): Scope {
   let viaRecipes = 0;
   for (const item of input.plan) {
     if (item.day < input.today || item.day > input.until || eaten.has(item.id)) continue;
+    // A planned treat has no food: there is nothing to replace in it.
+    if (item.ref.kind === "free") continue;
     if (item.ref.kind === "recipe") {
       if (usesInRecipe.has(item.ref.recipeId)) viaRecipes += 1;
       continue;

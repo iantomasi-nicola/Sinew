@@ -414,7 +414,8 @@ type Prepared = Readonly<{
   foodIds: readonly string[];
 }>;
 
-const refKey = (ref: PlanRef): string => (ref.kind === "food" ? `food:${ref.foodId}` : `recipe:${ref.recipeId}`);
+/** A treat has a key too (it never matches a candidate), so a day that holds one is still read like any other. */
+const refKey = (ref: PlanRef): string => (ref.kind === "food" ? `food:${ref.foodId}` : ref.kind === "recipe" ? `recipe:${ref.recipeId}` : "free");
 const blank = (s: unknown): boolean => typeof s !== "string" || s.trim() === "";
 const zeroTotals = (): Record<NutrientKey, number> =>
   Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, 0])) as Record<NutrientKey, number>;
@@ -525,6 +526,7 @@ class WorkingPlan {
   }
   private keysOf(item: PlanItem): string[] {
     const ref = item.ref;
+    if (ref.kind === "free") return [];
     if (ref.kind === "food") return [`food:${ref.foodId}`];
     const recipe = this.recipes.get(ref.recipeId);
     return [`recipe:${ref.recipeId}`, ...(recipe?.ingredients ?? []).map((i) => `food:${i.foodId}`)];

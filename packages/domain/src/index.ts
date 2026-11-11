@@ -1,3 +1,5 @@
+export { createFreeIntake, FREE_INTAKE_SOURCES, FREE_KCAL_MAX, FREE_MACRO_MAX, freeNutrients } from "./freeintake";
+export type { FreeIntake, FreeIntakeError, FreeIntakeInput, FreeIntakeSource } from "./freeintake";
 export { isProvenance, PROVENANCE, type Provenance } from "./provenance";
 export { addQuantities, convertQuantity, createConversion, createQuantity, isUnit, scaleQuantity } from "./quantity";
 export type { Conversion, Quantity, QuantityError, Unit } from "./quantity";
@@ -17,12 +19,12 @@ export { AISLES, AISLE_SETTERS, FOOD_SOURCES, MAX_DESCRIPTION, MAX_PHOTO_BYTES, 
 export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodPhoto, FoodPhotoInput, FoodReference, FoodReferenceInput, FoodSource, NutriScore, NutriScoreBasis, NutriScoreGrade, NutriScoreInput, NutriScoreSource, ReferenceDataType, ReferenceProvider } from "./food";
 export { buildShoppingList, createExtraItem, dueExtras, purchaseMovement, shoppingTotal, stockSpecOf } from "./shopping";
 export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
-export { clearDay, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, moveItem, planItemCost, planItemNutrients, repeatWeek, swapMeals, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
-export type { DayTotals, MealPlace, NutrientTarget, PlanError, PlanItem, PlanItemCost, PlanItemInput, PlanRef, PlanTotals, TargetOptions, TargetDelta, TargetStatus, WeekTotals } from "./mealplan";
+export { clearDay, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, dayTreat, moveItem, planItemCost, planItemNutrients, repeatWeek, swapMeals, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
+export type { DayTotals, DayTreat, FoodRef, MealPlace, NutrientTarget, PlanError, PlanItem, PlanItemCost, PlanItemInput, PlanRef, PlanTotals, TargetOptions, TargetDelta, TargetStatus, WeekTotals } from "./mealplan";
 export { changeWorkout, copyWorkout, createPlannedWorkout, loadByDay, markDeleted, markSent, mergeRemote, moveWorkout, pendingSend, queueForSend, removeWorkout, swapDays, weekOf } from "./trainingplan";
 export type { DayLoad, MergeConflict, MergeResult, PendingDeletion, PlannedWorkout, PlannedWorkoutInput, RemoteWorkout, SendPlan, SyncState, TrainingPlanError, WorkoutPatch, WorkoutSource } from "./trainingplan";
-export { GOAL_KINDS, WEIGH_IN_SOURCES, adherence, consumptionFromLog, fulfilledByLog, createFreeIntake, createGoal, createMealLogEntry, FREE_INTAKE_SOURCES, FREE_KCAL_MAX, FREE_MACRO_MAX, freeNutrients, isFoodEntry, isFreeEntry, createWeighIn, dietReport, goalProgress, intakeSeries, logDayTotals, movingAverage, weeklyChange, weightSeries } from "./checkin";
-export type { Adherence, AveragePoint, CheckinError, DietReport, DietReportOptions, FoodShare, Goal, GoalDirection, GoalInput, GoalKind, GoalProgress, IntakeDay, FoodLogEntry, FreeIntake, FreeIntakeInput, FreeIntakeSource, FreeLogEntry, IntakeSeries, MealLogEntry, MealLogEntryInput, NutrientAverage, WeeklyChangeOptions, WeighIn, WeighInInput, WeighInSource, WeightPoint } from "./checkin";
+export { GOAL_KINDS, WEIGH_IN_SOURCES, adherence, consumptionFromLog, fulfilledByLog, createGoal, createMealLogEntry, isFoodEntry, isFreeEntry, createWeighIn, dietReport, goalProgress, intakeSeries, logDayTotals, movingAverage, weeklyChange, weightSeries } from "./checkin";
+export type { Adherence, AveragePoint, CheckinError, DietReport, DietReportOptions, FoodShare, Goal, GoalDirection, GoalInput, GoalKind, GoalProgress, IntakeDay, FoodLogEntry, FreeLogEntry, IntakeSeries, MealLogEntry, MealLogEntryInput, NutrientAverage, WeeklyChangeOptions, WeighIn, WeighInInput, WeighInSource, WeightPoint } from "./checkin";
 export { MAX_PREVIEW_BARS, SCRIPT_LIMITS, parseScript, previewBars, printScript, workoutDuration } from "./script";
 export type { CircuitStep, IntensityTarget, IntervalDuration, IntervalStep, ParseIssue, PreviewBar, RepeatStep, RestStep, ScriptTimeOptions, Step, StrengthLoad, StrengthStep, TimedBlockStep, Workout, WorkoutDuration, Zone } from "./script";
 export { IMPEDANCE_SENSOR_RANGE_OHM, METRIC_KEYS, NON_STANDARD_REASONS, createScaleMeasurement, formatDecimal, impedanceRatio, protocolCheck, rawMean, rawSeries, shareCardModel, shareText, toWeighIn } from "./scalemeasurement";

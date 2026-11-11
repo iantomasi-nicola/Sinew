@@ -2,6 +2,8 @@ import type { Food } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, Chip, Field, Section, SegmentedControl, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { Link } from "react-router";
+import { newFoodHref } from "../foods/lib/back";
+import { emptyForm } from "../foods/lib/food-form";
 import { useCatalog } from "../../i18n/catalog";
 import type { Kitchen } from "../pantry/kitchen";
 import { fill } from "../pantry/format";
@@ -16,6 +18,10 @@ interface Props {
   readonly food: Food;
   readonly kitchen: Kitchen;
   readonly scope: Scope;
+  /** The address of this sheet: where a new food returns to once it is saved. */
+  readonly returnTo: string;
+  /** A food just created from here: already chosen when it fits. */
+  readonly pickId: string | null;
   readonly onClose: () => void;
   /** Writes the replacement; resolves with the reason when it did not work. */
   readonly onApply: (to: Food, withPlan: boolean) => Promise<string | null>;
@@ -26,10 +32,13 @@ interface Props {
  * with the photo or by hand and then found here. What changes is said before: what was added by hand always moves, the plan only if the person
  * chooses so (the list comes from the plan, so leaving it means the list keeps asking for the old food). One write, one undo.
  */
-export function SubstituteSheet({ food, kitchen, scope, onClose, onApply }: Props) {
+export function SubstituteSheet({ food, kitchen, scope, returnTo, pickId, onClose, onApply }: Props) {
   const t = useCatalog(SHOPPING_MESSAGES);
   const [search, setSearch] = useState("");
-  const [picked, setPicked] = useState<Food | null>(null);
+  const [picked, setPicked] = useState<Food | null>(() => {
+    const made = pickId === null ? undefined : kitchen.foods.get(pickId);
+    return made !== undefined && canReplace(food, made, scope) ? made : null;
+  });
   const [plan, setPlan] = useState<"plan" | "keep">("plan");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -116,10 +125,10 @@ export function SubstituteSheet({ food, kitchen, scope, onClose, onApply }: Prop
           <Section flush title={t("sub.new")}>
             <div className={styles["stack"]}>
               <div className={styles["choices"]}>
-                <Link className={buttonClassName("tonal")} to="/foods/photo">
+                <Link className={buttonClassName("tonal")} to="/foods/photo" state={{ entry: { from: newFoodHref(returnTo), id: null, form: emptyForm() } }}>
                   {t("sub.newPhoto")}
                 </Link>
-                <Link className={buttonClassName("tonal")} to="/foods/new">
+                <Link className={buttonClassName("tonal")} to={newFoodHref(returnTo)}>
                   {t("sub.newManual")}
                 </Link>
               </div>

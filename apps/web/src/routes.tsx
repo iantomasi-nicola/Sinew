@@ -27,6 +27,7 @@ export const routes: RouteObject[] = [
       { path: "/meals", lazy: async () => ({ Component: (await import("./features/mealplan/MealPlan")).MealPlan }) },
       { path: "/checkin", lazy: async () => ({ Component: (await import("./features/checkin/Checkin")).Checkin }) },
       { path: "/progress", lazy: async () => ({ Component: (await import("./features/progress/Progress")).Progress }) },
+      { path: "/progress/photos", lazy: async () => ({ Component: (await import("./features/progress/photos/Photos")).Photos }) },
       { path: "/energy", lazy: async () => ({ Component: (await import("./features/progress/Energy")).Energy }) },
       { path: "/report", lazy: async () => ({ Component: (await import("./features/report/Report")).Report }) },
       { path: "/energy/profile", lazy: async () => ({ Component: (await import("./features/progress/Profile")).Profile }) },
