@@ -154,8 +154,11 @@ test("Ctrl+K opens search-and-go, filters, runs a command with Enter and Esc goe
   const errors = watchErrors(page);
   await page.goto("/style");
   await expect(page.getByRole("heading", { level: 1, name: "Stile" })).toBeVisible();
-  await page.keyboard.press("Control+k");
-  await expect(page).toHaveURL("/go");
+  // The shortcut listener attaches just after the first paint: under load an early press is lost, so press until it lands.
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(page).toHaveURL("/go", { timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
   await expect(page.getByRole("combobox")).toBeFocused();
   await page.keyboard.type("foresta");
   await expect(page.getByRole("option")).toHaveCount(1);
@@ -163,8 +166,10 @@ test("Ctrl+K opens search-and-go, filters, runs a command with Enter and Esc goe
   await expect(page.locator("html")).toHaveAttribute("data-palette", "forest");
   await expect(page).toHaveURL("/style");
   await expect(page.getByRole("heading", { level: 1, name: "Stile" })).toBeVisible();
-  await page.keyboard.press("Control+k");
-  await expect(page).toHaveURL("/go");
+  await expect(async () => {
+    await page.keyboard.press("Control+k");
+    await expect(page).toHaveURL("/go", { timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
   await expect(page.getByRole("combobox")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL("/style");
