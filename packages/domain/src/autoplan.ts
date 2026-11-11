@@ -1,6 +1,6 @@
 import { isIsoDate, toDayNumber, addDays, type IsoDate } from "./calendar";
 import type { MealLogEntry } from "./checkin";
-import { nutrientsOf, type Food } from "./food";
+import { FOOD_ROLES, nutrientsOf, type Food, type FoodRole } from "./food";
 import { habitFrequencies, habitsForSlot, type HabitWindow } from "./habits";
 import { indexLedger, type FoodStockSpec, type LedgerIndex, type StockMovement } from "./ledger";
 import {
@@ -30,10 +30,6 @@ import { err, ok, type Result } from "./result";
  * same plan. It decides no physiological number: slot shares, targets, quantity limits and preference weights are all
  * data from the caller. It never pretends: what cannot be reached or measured is said in the report.
  */
-
-/** The roles of the old Engine: protein, carb, vegetable, fat, fruit, dairy, snack. */
-export const FOOD_ROLES = ["P", "C", "V", "F", "R", "D", "S"] as const;
-export type FoodRole = (typeof FOOD_ROLES)[number];
 
 /** One component of a meal: one food (or recipe) with one of these roles. `chance` (0–1] makes it optional. */
 export type AutoPlanPart = Readonly<{ roles: readonly FoodRole[]; chance?: number }>;

@@ -174,6 +174,8 @@ const FOOD_ERROR_TEXT: Readonly<Record<FoodError, { code: ProposalErrorCode; tex
   "invalid-nutri-score": { code: "invalid-food", text: "the Nutri-Score letter must be a to e with its source" },
   "invalid-photo": { code: "invalid-food", text: "the product photo reference is not valid" },
   "invalid-reference": { code: "invalid-food", text: "the reference record is not valid" },
+  "invalid-role": { code: "invalid-food", text: "not one of the meal roles P, C, V, F, R, D, S" },
+  "invalid-portion": { code: "invalid-food", text: "the portion range must be two positive amounts in one unit, min not above max" },
   "conversion-required": { code: "invalid-size", text: "the size needs a conversion" },
   "invalid-amount": { code: "invalid-value", text: "invalid amount" },
   "out-of-range": { code: "invalid-value", text: "out of range" },

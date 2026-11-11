@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { autoPlan, AUTOPLAN_DEFAULTS, type AutoPlanCandidate, type AutoPlanInput, type FoodRole } from "./autoplan";
+import { autoPlan, AUTOPLAN_DEFAULTS, type AutoPlanCandidate, type AutoPlanInput } from "./autoplan";
+import type { FoodRole } from "./food";
 import { addDays, mondayOf, type IsoDate } from "./calendar";
 import { adherence, dietReport, fulfilledByLog, intakeSeries, isFoodEntry, movingAverage, weightSeries } from "./checkin";
 import { stockLevel, type StockMovement } from "./ledger";

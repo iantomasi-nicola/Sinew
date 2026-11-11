@@ -1,5 +1,5 @@
 import { isIsoDate, type IsoDate } from "./calendar";
-import { convertQuantity, createConversion, type Conversion, type Quantity, type Unit } from "./quantity";
+import { convertQuantity, createConversion, createQuantity, type Conversion, type Quantity, type Unit } from "./quantity";
 import { NUTRIENT_KEYS, scaleNutrients, type NutrientAmounts, type NutrientKey } from "./nutrition";
 import { err, ok, type Result } from "./result";
 
@@ -148,6 +148,18 @@ export function isPhotoPath(path: unknown): path is string {
   return PHOTO_PATH.test(path) && path.split("/").every((segment) => segment !== "." && segment !== "..");
 }
 
+// ---------------------------------------------------------------- role and portion in the plan
+
+/** The roles of the old Engine in a meal: protein, carb, vegetable, fat, fruit, dairy, snack. */
+export const FOOD_ROLES = ["P", "C", "V", "F", "R", "D", "S"] as const;
+export type FoodRole = (typeof FOOD_ROLES)[number];
+
+/**
+ * The range of ONE portion of the food when the plan is filled automatically: both bounds in the same unit, the food's basis
+ * (`g`/`ml`) or `piece`/`pack` (the food must then declare that size). A choice of the athlete, not a physiological number.
+ */
+export type FoodPortion = Readonly<{ min: Quantity; max: Quantity }>;
+
 declare const foodBrand: unique symbol;
 
 /** Values are per 100 g (basis `g`) or per 100 ml (basis `ml`). */
@@ -177,6 +189,10 @@ export type Food = Readonly<{
   photo: FoodPhoto | null;
   /** The reference record the values were taken from; null when none. Present on every food whose `source` is `reference`. */
   reference: FoodReference | null;
+  /** The role the food plays in a meal when the plan is filled towards the limits; null: the filling never uses it. */
+  role: FoodRole | null;
+  /** The range of one portion for that filling; null: not stated (the filling then says what it assumed). */
+  portion: FoodPortion | null;
   [foodBrand]: true;
 }>;
 
@@ -201,6 +217,10 @@ export type FoodInput = Readonly<{
   photo?: FoodPhotoInput | null;
   /** Omitted or null: none. Required when `source` is `reference`. */
   reference?: FoodReferenceInput | null;
+  /** Omitted or null: no role (the food is not used to fill the plan). */
+  role?: FoodRole | null;
+  /** Omitted or null: no stated range. */
+  portion?: FoodPortion | null;
 }>;
 
 export type FoodError =
@@ -217,6 +237,8 @@ export type FoodError =
   | "invalid-nutri-score"
   | "invalid-photo"
   | "invalid-reference"
+  | "invalid-role"
+  | "invalid-portion"
   | "conversion-required"
   | "invalid-amount"
   | "out-of-range";
@@ -277,6 +299,10 @@ export function createFood(input: FoodInput): Result<Food, FoodError> {
   const reference = referenceOf(input.reference);
   if (!reference.ok) return reference;
   if (input.source === "reference" && reference.value === null) return err("invalid-reference");
+  const role = input.role ?? null;
+  if (role !== null && !(FOOD_ROLES as readonly string[]).includes(role)) return err("invalid-role");
+  const portion = portionOf(input.portion, input.basis, input.pieceSize ?? null, input.packSize ?? null);
+  if (!portion.ok) return portion;
 
   return ok(Object.freeze({
     id: input.id,
@@ -295,7 +321,30 @@ export function createFood(input: FoodInput): Result<Food, FoodError> {
     nutriScore: nutriScore.value,
     photo: photo.value,
     reference: reference.value,
+    role,
+    portion: portion.value,
   }) as Food);
+}
+
+/** Biggest portion bound accepted: 5 kg (or 5 l) of one food, or 100 pieces or packs, is a typo, not a portion. */
+const MAX_PORTION_BASIS = 5000;
+const MAX_PORTION_COUNT = 100;
+
+function portionOf(input: FoodPortion | null | undefined, basis: "g" | "ml", pieceSize: Quantity | null, packSize: Quantity | null): Result<FoodPortion | null, FoodError> {
+  if (input === undefined || input === null) return ok(null);
+  if (!isObject(input) || !isObject(input.min) || !isObject(input.max)) return err("invalid-portion");
+  const { min, max } = input;
+  if (min.unit !== max.unit) return err("invalid-portion");
+  const unit = min.unit;
+  if (unit !== basis && unit !== "piece" && unit !== "pack") return err("invalid-portion");
+  if ((unit === "piece" && pieceSize === null) || (unit === "pack" && packSize === null)) return err("invalid-portion");
+  const top = unit === basis ? MAX_PORTION_BASIS : MAX_PORTION_COUNT;
+  const fine = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x) && x > 0 && x <= top;
+  if (!fine(min.amount) || !fine(max.amount) || min.amount > max.amount) return err("invalid-portion");
+  const low = createQuantity(min.amount, unit);
+  const high = createQuantity(max.amount, unit);
+  if (!low.ok || !high.ok) return err("invalid-portion");
+  return ok(Object.freeze({ min: low.value, max: high.value }));
 }
 
 const isObject = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === "object" && v !== null && !Array.isArray(v);

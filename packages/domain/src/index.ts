@@ -15,8 +15,8 @@ export { createRecipe, recipeCost, recipeNutrients, scaleRecipe } from "./recipe
 export type { Recipe, RecipeCost, RecipeError, RecipeIngredient, RecipeInput, RecipeNutrients } from "./recipe";
 export { NUTRIENT_KEYS, isNutrientKey, isReliable, perPortion, scaleNutrients, sumNutrients, unknownNutrients } from "./nutrition";
 export type { NutrientAmounts, NutrientKey, NutrientTotal, NutrientTotals } from "./nutrition";
-export { AISLES, AISLE_SETTERS, FOOD_SOURCES, MAX_DESCRIPTION, MAX_PHOTO_BYTES, NUTRI_SCORE_GRADES, NUTRI_SCORE_SOURCES, OFF_PHOTO_ATTRIBUTION, amountInBasis, conversionFor, REFERENCE_DATA_TYPES, REFERENCE_PROVIDERS, createFood, isOffImageUrl, isPhotoPath, nutrientsOf, nutriScoreIsStale, referenceUrl } from "./food";
-export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodPhoto, FoodPhotoInput, FoodReference, FoodReferenceInput, FoodSource, NutriScore, NutriScoreBasis, NutriScoreGrade, NutriScoreInput, NutriScoreSource, ReferenceDataType, ReferenceProvider } from "./food";
+export { AISLES, AISLE_SETTERS, FOOD_ROLES, FOOD_SOURCES, MAX_DESCRIPTION, MAX_PHOTO_BYTES, NUTRI_SCORE_GRADES, NUTRI_SCORE_SOURCES, OFF_PHOTO_ATTRIBUTION, amountInBasis, conversionFor, REFERENCE_DATA_TYPES, REFERENCE_PROVIDERS, createFood, isOffImageUrl, isPhotoPath, nutrientsOf, nutriScoreIsStale, referenceUrl } from "./food";
+export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodPortion, FoodRole, FoodPhoto, FoodPhotoInput, FoodReference, FoodReferenceInput, FoodSource, NutriScore, NutriScoreBasis, NutriScoreGrade, NutriScoreInput, NutriScoreSource, ReferenceDataType, ReferenceProvider } from "./food";
 export { buildShoppingList, createExtraItem, dueExtras, purchaseMovement, shoppingTotal, stockSpecOf } from "./shopping";
 export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
 export { clearDay, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, dayTreat, moveItem, planItemCost, planItemNutrients, repeatWeek, swapMeals, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
@@ -55,8 +55,10 @@ export { DEFAULT_HISTORY_LIMIT, batch, canRedo, canUndo, createHistory, currentS
 export type { Edit, History, HistoryError, HistoryStep } from "./history";
 export { MAX_TEMPLATE_NAME, applyTemplate, createWeekTemplate, weekToTemplate } from "./weektemplate";
 export type { ApplyOptions, ApplyResult, TemplateEntry, TemplateError, WeekTemplate, WeekTemplateInput } from "./weektemplate";
-export { AUTOPLAN_DEFAULTS, FOOD_ROLES, autoPlan } from "./autoplan";
-export type { AutoPlanCandidate, AutoPlanDayReport, AutoPlanError, AutoPlanFoodCandidate, AutoPlanInput, AutoPlanPart, AutoPlanPreferences, AutoPlanRecipeCandidate, AutoPlanReport, AutoPlanResult, AutoPlanSlot, AutoPlanSolverOptions, AutoPlanVariety, AutoPlanWeights, FoodRole, UnreachableReason } from "./autoplan";
+export { AUTOPLAN_DEFAULTS, autoPlan } from "./autoplan";
+export type { AutoPlanCandidate, AutoPlanDayReport, AutoPlanError, AutoPlanFoodCandidate, AutoPlanInput, AutoPlanPart, AutoPlanPreferences, AutoPlanRecipeCandidate, AutoPlanReport, AutoPlanResult, AutoPlanSlot, AutoPlanSolverOptions, AutoPlanVariety, AutoPlanWeights, UnreachableReason } from "./autoplan";
+export { FILL_OTHER_SHARE, FILL_ROLE_PORTIONS, FILL_ROUNDING_STEP, FILL_SLOT_SHARES, fillCandidates, fillShares, fillTowardLimits } from "./fillplan";
+export type { FillCandidate, FillCandidates, FillDay, FillLimitsError, FillLimitsInput, FillLimitsResult, FillShare, FillSkipReason } from "./fillplan";
 export { activeMovements } from "./ledger";
 export type { PlainMovement } from "./ledger";
 export { MAX_MEDIAN_WINDOW, MAX_SPEND_PERIOD_DAYS, SPEND_GROUPS, observedPrices, planCostVsSpend, priceViews, recurringExtras, spendBy } from "./spending";
