@@ -21,6 +21,8 @@ import {
   planItemFromData,
   planItemToData,
   plannedToData,
+  recipeFromData,
+  recipeToData,
 } from "./domain-records";
 import { createMemoryStore } from "./memory-store";
 import { validateRecord } from "./record";
@@ -554,6 +556,35 @@ describe("foods: meal role and portion range (SNW-601)", () => {
     const inverted = foodFromData({ ...validFoodData(), portion: { min: { amount: 200, unit: "g" }, max: { amount: 100, unit: "g" } } });
     expect(inverted).toEqual({ ok: false, error: "food: invalid-portion" });
     expect(foodFromData({ ...validFoodData(), portion: { min: { amount: 1, unit: "spoon" }, max: { amount: 2, unit: "spoon" } } })).toEqual({ ok: false, error: "portion.min: invalid-unit" });
+  });
+});
+
+describe("recipes: meal role and servings range (SNW-980)", () => {
+  const base = { id: "00000000-0000-4000-8000-000000000001", name: "Bowl", servings: 2, ingredients: [{ foodId: "00000000-0000-4000-8000-000000000002", quantity: { amount: 100, unit: "g" } }] };
+
+  it("a recipe saved before the fields reads with neither, and is written back without them (old backups and synced records unchanged)", () => {
+    const old = recipeFromData(base);
+    if (!old.ok) throw new Error(old.error);
+    expect(old.value.role).toBeUndefined();
+    expect(old.value.portion).toBeUndefined();
+    const written = recipeToData(old.value) as Record<string, unknown>;
+    expect("role" in written).toBe(false);
+    expect("portion" in written).toBe(false);
+    expect(recipeFromData({ ...base, role: null, portion: null }).ok).toBe(true);
+  });
+
+  it("round-trips a role and a range through the wire", () => {
+    const read = recipeFromData({ ...base, role: "P", portion: { min: 0.5, max: 2 } });
+    if (!read.ok) throw new Error(read.error);
+    expect(read.value.role).toBe("P");
+    expect(read.value.portion).toEqual({ min: 0.5, max: 2 });
+    expect(recipeFromData(JSON.parse(JSON.stringify(recipeToData(read.value))))).toEqual({ ok: true, value: read.value });
+  });
+
+  it("refuses an unknown role or a range the domain refuses, in one line", () => {
+    expect(recipeFromData({ ...base, role: "X" }).ok).toBe(false);
+    expect(recipeFromData({ ...base, portion: { min: 3, max: 1 } })).toEqual({ ok: false, error: "recipe: invalid-portion" });
+    expect(recipeFromData({ ...base, portion: { min: "1", max: 2 } }).ok).toBe(false);
   });
 });
 

@@ -27,7 +27,7 @@ export function everyCollectionRecords(): StoredRecord[] {
   };
   const rows: StoredRecord[] = [
     live("foods", FOOD, { id: FOOD, name: "Oats", basis: "g", per100, source: "user", packSize: { amount: 500, unit: "g" }, role: "C", portion: { min: { amount: 40, unit: "g" }, max: { amount: 100, unit: "g" } } }),
-    live("recipes", RECIPE, { id: RECIPE, name: "Porridge", servings: 2, ingredients: [{ foodId: FOOD, quantity: { amount: 80, unit: "g" } }] }),
+    live("recipes", RECIPE, { id: RECIPE, name: "Porridge", servings: 2, ingredients: [{ foodId: FOOD, quantity: { amount: 80, unit: "g" } }], role: "C", portion: { min: 1, max: 2 } }),
     live("plan_items", uuid(20), { id: uuid(20), day: "2026-10-02", slot: "breakfast", ref: { kind: "recipe", recipeId: RECIPE, servings: 1 } }),
     live("plan_items", uuid(21), { id: uuid(21), day: "2026-10-02", slot: "dinner", ref: { kind: "free", free: { kcal: 800, protein: 12, carbs: null, fat: null, source: "estimated", label: "Pizza" } } }),
     live("planned_consumption", uuid(22), { id: uuid(22), foodId: FOOD, day: "2026-10-01", quantity: { amount: 80, unit: "g" } }),
@@ -64,6 +64,7 @@ export function everyCollectionRecords(): StoredRecord[] {
     live("body_measurements", uuid(55), { id: uuid(55), day: "2026-10-01", site: "waist", valueCm: 80.5 }),
     live("progress_photos", uuid(56), { id: uuid(56), day: "2026-10-01", view: "front", path: "progress/a.webp", bytes: 1200, updatedAt: 1 }),
     live("nutrition_targets", "5e1f0000-0000-4000-8000-000000000002", { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
+    live("fill_preferences", "5e1f0000-0000-4000-8000-000000000003", { shares: { Colazione: 30, Pranzo: 40, Cena: 30 } }),
     live("profile", uuid(57), { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
     live("checkin_skips", uuid(58), { day: "2026-10-04" }),
   ];

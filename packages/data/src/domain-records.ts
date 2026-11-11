@@ -290,6 +290,9 @@ export const RecipeDataSchema = z.object({
   ingredients: z.array(z.object({ foodId: IdSchema, quantity: QuantityDataSchema })),
   method: z.string().optional(),
   timeMinutes: z.number().optional(),
+  /** Absent on every recipe saved before recipes joined the filling towards the limits (SNW-980): no role, no range. */
+  role: z.enum(FOOD_ROLES).nullish(),
+  portion: z.object({ min: z.number(), max: z.number() }).nullish(),
 });
 
 export function recipeToData(recipe: Recipe): Json {
@@ -300,6 +303,8 @@ export function recipeToData(recipe: Recipe): Json {
     ingredients: recipe.ingredients.map((i) => ({ foodId: i.foodId, quantity: { amount: i.quantity.amount, unit: i.quantity.unit } })),
     ...(recipe.method === undefined ? {} : { method: recipe.method }),
     ...(recipe.timeMinutes === undefined ? {} : { timeMinutes: recipe.timeMinutes }),
+    ...(recipe.role === undefined ? {} : { role: recipe.role }),
+    ...(recipe.portion === undefined ? {} : { portion: { min: recipe.portion.min, max: recipe.portion.max } }),
   };
 }
 
@@ -320,6 +325,8 @@ export function recipeFromData(data: unknown): Result<Recipe, string> {
     ingredients,
     ...(raw.method === undefined ? {} : { method: raw.method }),
     ...(raw.timeMinutes === undefined ? {} : { timeMinutes: raw.timeMinutes }),
+    ...(raw.role == null ? {} : { role: raw.role }),
+    ...(raw.portion == null ? {} : { portion: raw.portion }),
   });
   return made.ok ? made : fail("recipe", made.error);
 }

@@ -36,7 +36,7 @@ const RECIPE = uuid(10);
 const fixture = (): StoredRecord[] => [
   live("foods", 1, { id: FOOD_A, name: "Oats", basis: "g", per100: per100(372, 13.5), source: "user", packSize: { amount: 500, unit: "g" } }),
   live("foods", 2, { id: FOOD_B, name: "banana", brand: "Farm", basis: "g", per100: per100(89, null), source: "user", pieceSize: { amount: 120, unit: "g" }, nutriScore: { grade: "b", source: "user" }, role: "R", portion: { min: { amount: 1, unit: "piece" }, max: { amount: 2, unit: "piece" } } }),
-  live("recipes", 10, { id: RECIPE, name: "Porridge", servings: 2, ingredients: [{ foodId: FOOD_A, quantity: { amount: 80, unit: "g" } }, { foodId: FOOD_B, quantity: { amount: 1, unit: "piece" } }] }),
+  live("recipes", 10, { id: RECIPE, name: "Porridge", servings: 2, ingredients: [{ foodId: FOOD_A, quantity: { amount: 80, unit: "g" } }, { foodId: FOOD_B, quantity: { amount: 1, unit: "piece" } }], role: "C", portion: { min: 1, max: 1.5 } }),
   live("plan_items", 20, { id: uuid(20), day: "2026-10-02", slot: "breakfast", ref: { kind: "recipe", recipeId: RECIPE, servings: 1 } }),
   live("plan_items", 21, { id: uuid(21), day: "2026-10-01", slot: "snack", ref: { kind: "food", foodId: FOOD_B, quantity: { amount: 1, unit: "piece" } } }),
   live("planned_consumption", 22, { id: uuid(22), foodId: FOOD_A, day: "2026-10-01", quantity: { amount: 80, unit: "g" } }),
@@ -72,6 +72,7 @@ const fixture = (): StoredRecord[] => [
   live("body_measurements", 48, { id: uuid(48), day: "2026-10-01", site: "waist", valueCm: 80.5 }),
   live("progress_photos", 49, { id: uuid(49), day: "2026-10-01", view: "front", path: "progress/a.webp", bytes: 1200, updatedAt: 1 }),
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
+  live("fill_preferences", 54, { shares: { Pranzo: 40, Colazione: 30 } }),
   live("nutrition_targets", 52, { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
   live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
 ];
@@ -145,6 +146,12 @@ describe("exportTables: examples by hand", () => {
     expect(column(targets, "fatMax")).toEqual([null]);
   });
 
+  it("fill preferences: one row per meal with a chosen share, sorted by meal", () => {
+    const shares = table(result, "fill_preferences");
+    expect(column(shares, "meal")).toEqual([T("Colazione"), T("Pranzo")]);
+    expect(column(shares, "sharePercent")).toEqual([N("30"), N("40")]);
+  });
+
   it("headers come from the caller, never from the module", () => {
     const foods = table(result, "foods");
     expect(foods.columns.map((c) => c.header)).toEqual(foods.columns.map((c) => `foods.${c.key}`));
@@ -160,6 +167,9 @@ describe("exportTables: examples by hand", () => {
     expect(column(rows, "amount")).toEqual([N("80"), N("1")]);
     expect(column(rows, "unit")).toEqual([T("g"), T("piece")]);
     expect(column(table(result, "recipes"), "ingredientCount")).toEqual([N("2")]);
+    expect(column(table(result, "recipes"), "role")).toEqual([T("C")]);
+    expect(column(table(result, "recipes"), "portionMin")).toEqual([N("1")]);
+    expect(column(table(result, "recipes"), "portionMax")).toEqual([N("1.5")]);
   });
 
   it("plan items: sorted by day then slot, and the item is the name of the food or recipe", () => {

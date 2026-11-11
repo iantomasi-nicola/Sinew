@@ -25,6 +25,7 @@ import { RECORD_COLLECTION_SCHEMAS } from "./record-records";
 import { RACE_COLLECTION_SCHEMAS } from "./race-records";
 import { TEMPLATE_COLLECTION_SCHEMAS } from "./template-records";
 import { WELLNESS_COLLECTION_SCHEMAS } from "./wellness-records";
+import { FILL_PREFERENCES_COLLECTION_SCHEMAS } from "./fill-preferences-records";
 import { NUTRITION_TARGETS_COLLECTION_SCHEMAS } from "./nutrition-targets-records";
 import { PROGRESS_PHOTO_COLLECTION_SCHEMAS } from "./progress-photo-records";
 import { PROFILE_COLLECTION_SCHEMAS } from "./profile-records";
@@ -384,5 +385,6 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...WELLNESS_COLLECTION_SCHEMAS,
   ...PROFILE_COLLECTION_SCHEMAS,
   ...NUTRITION_TARGETS_COLLECTION_SCHEMAS,
+  ...FILL_PREFERENCES_COLLECTION_SCHEMAS,
   ...PROGRESS_PHOTO_COLLECTION_SCHEMAS,
 };

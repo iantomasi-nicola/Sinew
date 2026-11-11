@@ -18,6 +18,7 @@ import {
 import { progressPhotoFromData } from "./progress-photo-records";
 import { bodyMeasurementFromData } from "./measure-records";
 import { extraPurchaseFromData, foodPriceFromData, shoppingExtraFromData } from "./price-records";
+import { fillPreferencesFromData } from "./fill-preferences-records";
 import { nutritionTargetsFromData } from "./nutrition-targets-records";
 import { profileFromData } from "./profile-records";
 import { raceGoalFromData } from "./race-records";
@@ -309,7 +310,7 @@ const SPECS: readonly CollectionSpec[] = [
   spec(
     "recipes",
     [
-      { name: "recipes", columns: [{ key: "id", id: true }, { key: "name" }, { key: "servings" }, { key: "timeMinutes", unit: "min" }, { key: "ingredientCount" }, { key: "method" }] },
+      { name: "recipes", columns: [{ key: "id", id: true }, { key: "name" }, { key: "servings" }, { key: "timeMinutes", unit: "min" }, { key: "ingredientCount" }, { key: "method" }, { key: "role" }, { key: "portionMin" }, { key: "portionMax" }] },
       {
         name: "recipe_ingredients",
         columns: [{ key: "recipeId", id: true }, { key: "recipe" }, { key: "position" }, { key: "foodId", id: true }, { key: "food" }, { key: "amount" }, { key: "unit" }],
@@ -328,6 +329,10 @@ const SPECS: readonly CollectionSpec[] = [
             timeMinutes: num(recipe.timeMinutes),
             ingredientCount: num(recipe.ingredients.length),
             method: text(recipe.method),
+            // The meal role and the servings range of the filling towards the limits; empty when not stated.
+            role: text(recipe.role),
+            portionMin: num(recipe.portion?.min),
+            portionMax: num(recipe.portion?.max),
           },
         },
       ],
@@ -855,6 +860,15 @@ const SPECS: readonly CollectionSpec[] = [
           },
         },
       ],
+    }),
+  ),
+  spec(
+    "fill_preferences",
+    [{ name: "fill_preferences", columns: [{ key: "meal" }, { key: "sharePercent", unit: "%" }] }],
+    fillPreferencesFromData,
+    () => null,
+    (preferences) => ({
+      fill_preferences: Object.entries(preferences.shares).map(([meal, share]) => ({ sort: [...sortText(meal)], cells: { meal: text(meal), sharePercent: num(share) } })),
     }),
   ),
 ];

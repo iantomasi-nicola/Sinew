@@ -169,5 +169,17 @@ export {
   nutritionTargetsToData,
 } from "./nutrition-targets-records";
 export type { KcalSource, NutritionLimits, NutritionTargetKey, NutritionTargets, NutritionTargetsLookup } from "./nutrition-targets-records";
+export {
+  FILL_PREFERENCES_COLLECTION,
+  FILL_PREFERENCES_COLLECTION_SCHEMAS,
+  FILL_PREFERENCES_ID,
+  FILL_PREFERENCES_MAX_MEALS,
+  FILL_SHARE_MAX,
+  FILL_SHARE_MIN,
+  fillPreferencesFromData,
+  fillPreferencesToData,
+  findFillPreferences,
+} from "./fill-preferences-records";
+export type { FillPreferences, FillPreferencesLookup } from "./fill-preferences-records";
 
 export { RACE_COLLECTION_SCHEMAS, RaceGoalDataSchema, raceGoalFromData, raceGoalToData } from "./race-records";
