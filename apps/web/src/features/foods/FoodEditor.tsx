@@ -18,6 +18,7 @@ import { AI_FILL_HASH } from "./aifill/nav";
 import { deleteRecords } from "./lib/flash";
 import { localIsoDate } from "./lib/numbers";
 import { useDraft } from "./lib/use-draft";
+import { readBack, withPick } from "./lib/back";
 import { FOODS_MESSAGES } from "./messages";
 import { commitPhoto, planPhoto } from "./photo/plan";
 import { KEEP_PHOTO, PhotoField, type PhotoDraft } from "./photo/PhotoField";
@@ -158,7 +159,10 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
       if (!removed.ok && removed.error.code !== "not-found") return failWith(removed.error.code);
     }
     finish();
-    void navigate("/foods", { state: { kind: "saved", name: food.value.name } });
+    // A new food started from the shopping list's «Replace with…» sheet: back to the list, with it already chosen.
+    const back = id === null ? readBack(location.search) : null;
+    if (back !== null) void navigate(withPick(back, foodId), { replace: true });
+    else void navigate("/foods", { state: { kind: "saved", name: food.value.name } });
   }
 
   async function remove(): Promise<void> {

@@ -97,6 +97,11 @@ function ReportView({ today, data, sharing }: { readonly today: IsoDate; readonl
           </div>
         </div>
       )}
+      <p className={styles["small"]}>
+        <Link className={buttonClassName("text")} to="/progress/photos">
+          {t("report.photos")}
+        </Link>
+      </p>
       {sharing && <ShareSheet report={report} f={f} closeTo={`/report?week=${week}`} />}
     </>
   );

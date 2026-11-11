@@ -130,3 +130,24 @@ test("replace a product: the sheet says what changes before it does anything", a
 
   expect(errors.filter((e) => !e.includes("Failed to load resource"))).toEqual([]);
 });
+
+test("a new product written by hand from the replace sheet comes back to the list already chosen", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await page.goto("/shopping");
+  await page.getByRole("link", { name: "Uova di prova" }).click();
+  await page.getByRole("link", { name: "Sostituisci con…" }).click();
+  await page.getByRole("dialog", { name: "Sostituisci Uova di prova" }).getByRole("link", { name: "Scrivilo a mano" }).click();
+  await expect(page).toHaveURL(/\/foods\/new\?back=/);
+  await page.getByLabel("Nome", { exact: true }).fill("Uova nuove di prova");
+  await page.getByLabel("Energia (kcal)").fill("143");
+  await page.getByLabel("Proteine (g)").fill("12.5");
+  await page.getByLabel("Carboidrati (g)").fill("0.7");
+  await page.getByLabel("Grassi (g)", { exact: true }).fill("9.5");
+  await page.getByLabel("Un pezzo").fill("60");
+  await page.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(page).toHaveURL(/\/shopping\?.*sheet=replace.*pick=/);
+  const sheet = page.getByRole("dialog", { name: "Sostituisci Uova di prova" });
+  await expect(sheet.getByRole("button", { name: "Sostituisci con Uova nuove di prova" })).toBeEnabled();
+  expect(errors.filter((e) => !e.includes("Failed to load resource"))).toEqual([]);
+});
