@@ -99,7 +99,8 @@ export const MealLogDataSchema = PlanItemDataSchema.omit({ locked: true, ref: tr
 
 export function mealLogToData(entry: MealLogEntry): Json {
   if (entry.free !== undefined) {
-    return { id: entry.id, day: entry.day, slot: entry.slot, free: freeIntakeToData(entry.free) };
+    const base = { id: entry.id, day: entry.day, slot: entry.slot, free: freeIntakeToData(entry.free) };
+    return entry.plannedItemId === undefined ? base : { ...base, plannedItemId: entry.plannedItemId };
   }
   const base = planItemToData({ id: entry.id, day: entry.day, slot: entry.slot, ref: entry.ref }) as Record<string, Json>;
   return entry.plannedItemId === undefined ? base : { ...base, plannedItemId: entry.plannedItemId };
@@ -112,7 +113,7 @@ export function mealLogFromData(data: unknown): Result<MealLogEntry, string> {
   if (raw.free !== undefined) {
     if (raw.ref !== undefined) return fail("meal log entry", "has both a food and free energy");
     if (!isIsoDate(raw.day)) return fail("day", "not a real calendar date (YYYY-MM-DD)");
-    const made = createMealLogEntry({ id: raw.id, day: raw.day, slot: raw.slot, free: freeIntakeInputFrom(raw.free) });
+    const made = createMealLogEntry({ id: raw.id, day: raw.day, slot: raw.slot, free: freeIntakeInputFrom(raw.free), ...(raw.plannedItemId === undefined ? {} : { plannedItemId: raw.plannedItemId }) });
     return made.ok ? made : fail("meal log entry", made.error);
   }
   if (raw.ref === undefined) return fail("meal log entry", "has neither a food nor free energy");

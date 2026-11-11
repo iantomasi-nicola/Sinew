@@ -63,7 +63,10 @@ async function writeEntry(ctx: DataContext, entry: MealLogEntry, recipes: Readon
  * stock itself is never touched: only movements are added, and they are as large as what was eaten, not as what was planned.
  */
 export async function markEaten(ctx: DataContext, item: PlanItem, recipes: ReadonlyMap<string, Recipe>, eaten?: PlanRef): Promise<Result<MealLogEntry, string>> {
-  const entry = createMealLogEntry({ id: ctx.newId(), day: item.day, slot: item.slot, ref: eaten ?? item.ref, plannedItemId: item.id });
+  const ate = eaten ?? item.ref;
+  // A planned treat is eaten as free energy that points at it; a food or recipe as a reference.
+  const what = ate.kind === "free" ? { free: ate.free } : { ref: ate };
+  const entry = createMealLogEntry({ id: ctx.newId(), day: item.day, slot: item.slot, ...what, plannedItemId: item.id });
   if (!entry.ok) return err(entry.error);
   return writeEntry(ctx, entry.value, recipes);
 }

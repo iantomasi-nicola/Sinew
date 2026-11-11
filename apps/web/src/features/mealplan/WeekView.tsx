@@ -243,7 +243,7 @@ function Cell({ controls, day, slot, over, onOver, onDropCell, onDragging, accep
               onDragEnd={() => onDragging(null)}
             >
               <Link to={controls.href({ sheet: "item", item: line.item.id, date: day.day })} className={styles["lineLink"]}>
-                <span className={styles["lineName"]}>{line.name === "" ? t("mp.unknownFood") : line.name}</span>
+                <span className={styles["lineName"]}>{format.entryName(line.name, line.ref)}</span>
                 {/* A meal with one entry already shows its kcal on its heading: the entry gives only the quantity. */}
                 <span className={styles["lineQty"]}>
                   {format.quantity(line.ref)}

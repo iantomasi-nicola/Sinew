@@ -8,6 +8,7 @@ import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { CollectionGate } from "./components/controls";
 import { emptyRecipeForm, formFromRecipe } from "./lib/recipe-form";
+import { formFromSeed, readRecipeSeed } from "./lib/recipe-seed";
 import { copyRecipeForm } from "./lib/recipe-tools";
 import { readFoods, readPrices, readRecipes, together } from "./lib/records";
 import { FOODS_MESSAGES } from "./messages";
@@ -80,7 +81,16 @@ function RecipeEditLoader({ runtime, id }: { readonly runtime: AppRuntime; reado
           );
         }
         const newRowId = (): string => runtime.data.ctx.newId();
-        const baseline = source !== undefined ? copyRecipeForm(formFromRecipe(source, newRowId), t("recipe.copySuffix"), newRowId) : recipe === undefined ? emptyRecipeForm() : formFromRecipe(recipe, newRowId);
+        // `/recipes/new` with a seed in the navigation state (a meal of the plan): its foods are the first ingredients.
+        const seed = id === null && copyOf === null ? readRecipeSeed(location.state) : null;
+        const baseline =
+          source !== undefined
+            ? copyRecipeForm(formFromRecipe(source, newRowId), t("recipe.copySuffix"), newRowId)
+            : seed !== null
+              ? formFromSeed(seed, new Set(foods.items.map((f) => f.id)), newRowId)
+              : recipe === undefined
+                ? emptyRecipeForm()
+                : formFromRecipe(recipe, newRowId);
         return <RecipeEditor key={routeKey} runtime={runtime} id={id} baseline={baseline} foods={foods.items} prices={prices} routeKey={routeKey} />;
       }}
     </CollectionGate>

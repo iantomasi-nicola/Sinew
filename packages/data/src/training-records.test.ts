@@ -183,6 +183,11 @@ describe("meal_log: free energy eaten off the plan", () => {
     expect(mealLogFromData(viaJson(mealLogToData(full)))).toEqual({ ok: true, value: full });
   });
 
+  it("a free entry that fulfils a planned treat keeps the link through the record", () => {
+    const linked = must(createMealLogEntry({ id: uuid(6), day: "2026-10-28" as never, slot: "dinner", free: { kcal: 800, source: "estimated" } as never, plannedItemId: uuid(7) }));
+    expect(mealLogFromData(viaJson(mealLogToData(linked)))).toEqual({ ok: true, value: linked });
+  });
+
   it("a record written before free energy existed still reads", () => {
     expect(mealLogFromData(viaJson(mealLogToData(entry())))).toEqual({ ok: true, value: entry() });
   });

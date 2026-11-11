@@ -59,6 +59,12 @@ export function DayView({ controls }: { readonly controls: Controls }) {
           {t("mp.eaten")}: <span>{t("mp.notLogged")}</span>
         </p>
       )}
+      {/* The compensation is declared, never hidden: a planned treat is in the totals and the limits, and the day says so. */}
+      {model.treat !== null && (
+        <p className={styles["muted"]} data-testid="treat-declared">
+          {fill(t(model.treat.macrosUnknown ? "treat.declaredMacros" : "treat.declared"), { kcal: format.fmt.number(Math.round(model.treat.kcal)) })}
+        </p>
+      )}
       <Gaps model={model} format={format} open={place.date >= controls.today} />
       {!controls.limitsSet && place.sheet !== "targets" && <LimitsInvite controls={controls} nested />}
     </Card>
@@ -125,7 +131,7 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
       muted={line.problem !== null}
       title={
         <Link to={controls.href({ sheet: "item", item: line.item.id })}>
-          {line.name === "" ? t("mp.unknownFood") : line.name}
+          {format.entryName(line.name, line.ref)}
         </Link>
       }
       description={
@@ -142,7 +148,7 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
           <Chip selected={line.eaten} onToggle={() => void controls.toggleEaten(line)}>
             {line.eaten ? t("eat.marked") : t("eat.mark")}
           </Chip>
-          {!line.eaten && line.problem === null && <QuietLink icon="more" label={fill(t("eatas.openAria"), { name: line.name === "" ? t("mp.unknownFood") : line.name })} to={controls.href({ sheet: "eat", item: line.item.id })} />}
+          {!line.eaten && line.problem === null && line.ref.kind !== "free" && <QuietLink icon="more" label={fill(t("eatas.openAria"), { name: format.entryName(line.name, line.ref) })} to={controls.href({ sheet: "eat", item: line.item.id })} />}
         </>
       }
     />

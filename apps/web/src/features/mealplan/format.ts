@@ -29,6 +29,8 @@ export interface MealFormat {
   /** The one phrase for a day against its limits: «Sopra i limiti», «Nei limiti», «Dato incompleto». */
   readonly verdictWord: (verdict: ShownStatus) => string;
   readonly quantity: (ref: PlanRef) => string;
+  /** What to call an entry: its name, the label of a treat, or «Sgarro» / «Alimento sconosciuto» when it has none. */
+  readonly entryName: (name: string, ref: PlanRef) => string;
   /** «Cena» on its own, or «Cena lun 2 nov» when the day must be said. */
   readonly meal: (place: { readonly day: IsoDate; readonly slot: string }, withDay: boolean) => string;
   readonly action: (action: Action) => string;
@@ -70,7 +72,11 @@ export function useMealFormat(): MealFormat {
       const key = `slot.${name}` as MealPlanKey;
       return key in MEALPLAN_MESSAGES.it ? t(key) : name;
     };
-    const quantity = (ref: PlanRef): string => (ref.kind === "food" ? fmt.quantity(ref.quantity) : fill(t("mp.servings"), { count: fmt.number(ref.servings) }));
+    const quantity = (ref: PlanRef): string => {
+      if (ref.kind === "free") return t(ref.free.source === "estimated" ? "other.sourceEstimated" : "other.sourceDeclared");
+      return ref.kind === "food" ? fmt.quantity(ref.quantity) : fill(t("mp.servings"), { count: fmt.number(ref.servings) });
+    };
+    const entryName = (name: string, ref: PlanRef): string => (name !== "" ? name : ref.kind === "free" ? t("treat.name") : t("mp.unknownFood"));
     const meal = (place: { readonly day: IsoDate; readonly slot: string }, withDay: boolean): string => (withDay ? `${slot(place.slot)} ${dayLabel(place.day)}` : slot(place.slot));
     const action = (a: Action): string => {
       switch (a.kind) {
@@ -92,6 +98,6 @@ export function useMealFormat(): MealFormat {
           return fill(t(`act.${a.kind}`), { name: a.name });
       }
     };
-    return { t, fmt, slot, weekday, dayLabel, dayNumber: (day) => String(Number(day.slice(8))), figure, cost, unit, signed, deltaWord, verdictWord, quantity, meal, action };
+    return { t, fmt, slot, weekday, dayLabel, dayNumber: (day) => String(Number(day.slice(8))), figure, cost, unit, signed, deltaWord, verdictWord, quantity, entryName, meal, action };
   }, [t, fmt, locale]);
 }

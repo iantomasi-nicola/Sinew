@@ -1,4 +1,4 @@
-import { moveItem, type IsoDate, type Quantity } from "@sinew/domain";
+import { moveItem, type IsoDate, type PlanRef, type Quantity } from "@sinew/domain";
 import { ActionBar, Badge, Button, Callout, ConfirmAction, Facts, Field, QuantityField, Section, Sheet, Switch } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -7,7 +7,8 @@ import { fill } from "../pantry/format";
 import { unitsFor } from "../pantry/units";
 import type { Controls } from "./controls";
 import { DayPick } from "./DayPick";
-import { buildDay, removeItem, setLocked, setRef, slotsOf } from "./mealplan";
+import { recipeSeedState } from "../foods/lib/recipe-seed";
+import { buildDay, mealIngredients, removeItem, setLocked, setRef, slotsOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { PackChips } from "./PackChips";
 import { SlotPick } from "./SlotPick";
@@ -25,6 +26,7 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
   const [quantity, setQuantity] = useState<Quantity | null>(null);
   const [turn, setTurn] = useState(0);
   const [chosen, setChosen] = useState<Quantity | null>(null);
+  const [kcal, setKcal] = useState(item?.ref.kind === "free" ? String(item.ref.free.kcal) : "");
   const [servings, setServings] = useState(item?.ref.kind === "recipe" ? String(item.ref.servings) : "1");
   const [slot, setSlot] = useState(item?.slot ?? "lunch");
   const [day, setDay] = useState<IsoDate>(item?.day ?? place.date);
@@ -40,7 +42,8 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
   }
   const ref = item.ref;
   const food = ref.kind === "food" ? data.foods.get(ref.foodId) : undefined;
-  const name = ref.kind === "food" ? (food?.name ?? t("mp.unknownFood")) : (data.recipes.get(ref.recipeId)?.name ?? t("mp.unknownFood"));
+  const name = ref.kind === "free" ? (ref.free.label ?? t("treat.name")) : ref.kind === "food" ? (food?.name ?? t("mp.unknownFood")) : (data.recipes.get(ref.recipeId)?.name ?? t("mp.unknownFood"));
+  const ingredients = mealIngredients(data.plan, { day: item.day, slot: item.slot }, data.recipes);
   const slots = slotsOf(data.plan);
   const locked = item.locked === true;
   const line = buildDay(item.day, data, controls.targets).slots.flatMap((s) => s.lines).find((l) => l.item.id === item.id);
@@ -59,7 +62,12 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
   const where = format.meal({ day: item.day, slot: item.slot }, true);
 
   const save = async (): Promise<void> => {
-    const next = ref.kind === "food" ? (quantity === null ? null : ({ kind: "food", foodId: ref.foodId, quantity } as const)) : ({ kind: "recipe", recipeId: ref.recipeId, servings: Number(servings.replace(",", ".")) } as const);
+    let next: PlanRef | null;
+    if (ref.kind === "free") {
+      const typed = Number(kcal.replace(",", "."));
+      next = kcal.trim() !== "" && Number.isFinite(typed) ? { kind: "free", free: { ...ref.free, kcal: typed } } : null;
+    } else if (ref.kind === "food") next = quantity === null ? null : { kind: "food", foodId: ref.foodId, quantity };
+    else next = { kind: "recipe", recipeId: ref.recipeId, servings: Number(servings.replace(",", ".")) };
     if (next === null) {
       setError(t("add.need"));
       return;
@@ -72,6 +80,11 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
   const move = async (): Promise<void> => {
     const done = await controls.perform({ kind: "move-item", name, day, slot }, (items) => moveItem(items, item.id, day, slot), fill(t("item.done"), { name }));
     if (done) close();
+  };
+
+  const saveAsRecipe = (): void => {
+    if (ingredients === null) return;
+    void navigate("/recipes/new", { state: recipeSeedState({ name: format.slot(item.slot), ingredients: ingredients.map((i) => ({ foodId: i.foodId, quantity: { amount: i.quantity.amount, unit: i.quantity.unit } })) }) });
   };
 
   const toggleLock = async (next: boolean): Promise<void> => {
@@ -132,6 +145,7 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
               />
             </>
           )}
+          {ref.kind === "free" && <Field label={t("treat.kcalEdit")} inputMode="decimal" autoComplete="off" value={kcal} onChange={(event) => setKcal(event.target.value)} />}
           {ref.kind === "recipe" && <Field label={t("add.servings")} inputMode="decimal" autoComplete="off" value={servings} onChange={(event) => setServings(event.target.value)} />}
           {error !== null && (
             <p className={styles["error"]} role="alert">
@@ -146,6 +160,15 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
           <SlotPick format={format} label={t("add.meal")} slots={slots} value={slot} onChange={setSlot} />
         </div>
       </Section>
+      {ingredients !== null && (
+        <Section flush title={t("item.recipe")} description={t("item.saveAsRecipeHint")}>
+          <div>
+            <Button variant="tonal" onClick={saveAsRecipe}>
+              {t("item.saveAsRecipe")}
+            </Button>
+          </div>
+        </Section>
+      )}
       <Section flush title={t("item.protect")}>
         <div className={styles["stack"]}>
           <Switch checked={locked} onChange={(next) => void toggleLock(next)}>

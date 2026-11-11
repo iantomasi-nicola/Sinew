@@ -533,7 +533,9 @@ describe("free energy eaten off the plan", () => {
   it("an entry is exactly a food or recipe, or free energy", () => {
     expect(errorOf(createMealLogEntry({ id: "x", day: day("2026-10-27"), slot: "snack" }))).toBe("invalid-ref");
     expect(errorOf(createMealLogEntry({ id: "x", day: day("2026-10-27"), slot: "snack", ref: food("rice", 10), free: { kcal: 100, source: "declared" } }))).toBe("invalid-ref");
-    expect(errorOf(createMealLogEntry({ id: "x", day: day("2026-10-27"), slot: "snack", free: { kcal: 100, source: "declared" }, plannedItemId: "p1" }))).toBe("invalid-planned-item");
+    // Free energy may fulfil a planned treat, but the link must not be blank.
+    expect(errorOf(createMealLogEntry({ id: "x", day: day("2026-10-27"), slot: "snack", free: { kcal: 100, source: "declared" }, plannedItemId: " " }))).toBe("invalid-planned-item");
+    expect(value(createMealLogEntry({ id: "x", day: day("2026-10-27"), slot: "snack", free: { kcal: 100, source: "declared" }, plannedItemId: "p1" })).plannedItemId).toBe("p1");
   });
 
   it("kcal must be known and positive; a macro is known or null, never silently 0", () => {

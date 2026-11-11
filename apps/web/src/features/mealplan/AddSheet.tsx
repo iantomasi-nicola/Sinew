@@ -1,11 +1,12 @@
 import { type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Button, Section, SegmentedControl, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { fill } from "../pantry/format";
 import { addRefs } from "./clipboard";
 import type { Controls } from "./controls";
 import { DayPick } from "./DayPick";
+import { FreeFields, useFreeForm } from "./FreeForm";
 import { refsOfPick } from "./library";
 import { addItem, slotsOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
@@ -17,6 +18,8 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
   const { format, data, place } = controls;
   const { t } = format;
   const navigate = useNavigate();
+  const [mode, setMode] = useState<"food" | "treat">("food");
+  const treat = useFreeForm();
   const [pick, setPick] = useState<PickerState>({ picked: null, ref: null, asIngredients: false });
   const [day, setDay] = useState<IsoDate>(place.date);
   const [slot, setSlot] = useState(place.slot ?? "lunch");
@@ -24,9 +27,23 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
   const [saving, setSaving] = useState(false);
   const slots = slotsOf(data.plan);
   const close = (): void => void navigate(controls.closeHref);
-  const ready = pick.picked !== null && (pick.ref !== null || (pick.picked.kind === "recipe" && pick.asIngredients));
+  const ready = mode === "treat" ? treat.ready : pick.picked !== null && (pick.ref !== null || (pick.picked.kind === "recipe" && pick.asIngredients));
 
   const add = async (): Promise<void> => {
+    if (mode === "treat") {
+      const free = treat.read();
+      if (free === null) {
+        setError(t("other.invalid"));
+        return;
+      }
+      const label = free.label ?? t("treat.name");
+      setSaving(true);
+      const done = await controls.perform({ kind: "add", name: label }, (items) => addItem(items, { id: controls.newId(), day, slot, ref: { kind: "free", free: { ...free, protein: free.protein ?? null, carbs: free.carbs ?? null, fat: free.fat ?? null } } }), fill(t("add.done"), { name: label }));
+      setSaving(false);
+      if (done) close();
+      else setError(t("add.need"));
+      return;
+    }
     const { picked, ref, asIngredients } = pick;
     if (picked?.kind === "recipe" && asIngredients) {
       const refs = refsOfPick({ kind: "recipe", id: picked.recipe.id }, data);
@@ -74,8 +91,27 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
     >
       <Section flush title={t("add.what")}>
         <div className={styles["stack"]}>
-          <RefPicker controls={controls} onChange={setPick} ingredientsChoice />
-          {!ready && <p className={styles["muted"]}>{t("add.pickFirst")}</p>}
+          <SegmentedControl
+            layout="fill"
+            label={t("add.mode")}
+            value={mode}
+            options={[
+              { value: "food", label: t("other.modeFood") },
+              { value: "treat", label: t("treat.mode") },
+            ]}
+            onChange={setMode}
+          />
+          {mode === "treat" ? (
+            <>
+              <p className={styles["muted"]}>{t("treat.hint")}</p>
+              <FreeFields form={treat} format={format} presets />
+            </>
+          ) : (
+            <>
+              <RefPicker controls={controls} onChange={setPick} ingredientsChoice />
+              {!ready && <p className={styles["muted"]}>{t("add.pickFirst")}</p>}
+            </>
+          )}
         </div>
       </Section>
       <Section flush title={t("add.when")}>

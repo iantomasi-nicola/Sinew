@@ -191,8 +191,11 @@ export type FoodLogEntry = EntryBase & Readonly<{
   free?: undefined;
 }>;
 
-/** What was EATEN as free energy: it takes nothing out of the pantry and fulfils no plan item. */
-export type FreeLogEntry = EntryBase & Readonly<{ free: FreeIntake; ref?: undefined; plannedItemId?: undefined }>;
+/**
+ * What was EATEN as free energy: it takes nothing out of the pantry. It fulfils a plan item only when that item is a planned
+ * treat (`plannedItemId`); a treat eaten off the plan has none.
+ */
+export type FreeLogEntry = EntryBase & Readonly<{ free: FreeIntake; ref?: undefined; plannedItemId?: string }>;
 
 export type MealLogEntry = FoodLogEntry | FreeLogEntry;
 
@@ -209,18 +212,23 @@ export type MealLogEntryInput = Readonly<{
 export const isFoodEntry = (entry: MealLogEntry): entry is FoodLogEntry => entry.ref !== undefined;
 export const isFreeEntry = (entry: MealLogEntry): entry is FreeLogEntry => entry.free !== undefined;
 
-/** Checks a food or recipe entry like a plan item (same shape), or free energy; the optional link to the plan only makes sense for a food. */
+/** Checks a food or recipe entry like a plan item (same shape), or free energy; the optional link to the plan points at the item it fulfils (a food, a recipe or a planned treat). */
 export function createMealLogEntry(input: MealLogEntryInput): Result<MealLogEntry, CheckinError> {
   if (input.plannedItemId !== undefined && blank(input.plannedItemId)) return err("invalid-planned-item");
   if ((input.ref === undefined) === (input.free === undefined)) return err("invalid-ref");
   if (input.free !== undefined) {
-    if (input.plannedItemId !== undefined) return err("invalid-planned-item");
     const free = createFreeIntake(input.free);
     if (!free.ok) return free;
     if (blank(input.id)) return err("invalid-id");
     if (!isIsoDate(input.day)) return err("invalid-day");
     if (blank(input.slot)) return err("invalid-slot");
-    return ok(Object.freeze({ id: input.id, day: input.day, slot: input.slot.trim(), free: free.value }));
+    return ok(Object.freeze({
+      id: input.id,
+      day: input.day,
+      slot: input.slot.trim(),
+      free: free.value,
+      ...(input.plannedItemId === undefined ? {} : { plannedItemId: input.plannedItemId }),
+    }));
   }
   if (input.ref === undefined) return err("invalid-ref");
   const item = createPlanItem({ id: input.id, day: input.day, slot: input.slot, ref: input.ref });

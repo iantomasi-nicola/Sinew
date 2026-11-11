@@ -35,7 +35,10 @@ export function FillSheet({ controls }: { readonly controls: Controls }) {
   }
   const { entries, unfilled, basis } = proposal.value;
   const chosen = entries.filter((e) => !left.has(e.id));
-  const name = (ref: (typeof entries)[number]["ref"]): string => (ref.kind === "food" ? data.foods.get(ref.foodId)?.name : data.recipes.get(ref.recipeId)?.name) ?? t("mp.unknownFood");
+  const name = (ref: (typeof entries)[number]["ref"]): string => {
+    if (ref.kind === "free") return ref.free.label ?? t("treat.name");
+    return (ref.kind === "food" ? data.foods.get(ref.foodId)?.name : data.recipes.get(ref.recipeId)?.name) ?? t("mp.unknownFood");
+  };
 
   const apply = async (): Promise<void> => {
     const done = await controls.perform({ kind: "fill", count: chosen.length }, (items) => addItems(items, chosen), fill(t("fill.done"), { count: String(chosen.length) }));
