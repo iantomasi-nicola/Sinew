@@ -1,4 +1,4 @@
-import { autoPlan, type AutoPlanError, type AutoPlanFoodCandidate, type AutoPlanPart, type AutoPlanSlot } from "./autoplan";
+import { autoPlan, type AutoPlanCandidate, type AutoPlanError, type AutoPlanInput, type AutoPlanPart, type AutoPlanSlot } from "./autoplan";
 import { isIsoDate, type IsoDate } from "./calendar";
 import type { MealLogEntry } from "./checkin";
 import { nutrientsOf, type Food, type FoodRole } from "./food";
@@ -6,7 +6,7 @@ import type { HabitWindow } from "./habits";
 import { dayTotals, planItemNutrients, createPlanItem, type NutrientTarget, type PlanItem } from "./mealplan";
 import { NUTRIENT_KEYS, type NutrientAmounts, type NutrientKey } from "./nutrition";
 import { createQuantity, type Unit } from "./quantity";
-import type { Recipe } from "./recipe";
+import { recipeNutrients, type Recipe } from "./recipe";
 import { err, ok, type Result } from "./result";
 
 /**
@@ -20,7 +20,7 @@ import { err, ok, type Result } from "./result";
  * - deterministic: the same input and seed give the same proposal;
  * - idempotent: filling a plan that already holds a previous filling proposes nothing.
  *
- * Nothing is invented silently: a food without a role is not used; a food lacking the datum of a limited nutrient is not used
+ * Nothing is invented silently: a food or a recipe without a role is not used; a food lacking the datum of a limited nutrient is not used
  * (unknown is not zero); a food without a stated range uses the range of its role, and the result says which foods did.
  * The numbers below are ENGINEERING defaults (shares of the day, portion ranges, rounding), not physiological coefficients:
  * they are listed in `docs/PRODUCT_SPEC.md` and the screen states them.
@@ -65,8 +65,18 @@ export const FILL_ROLE_PORTIONS: Readonly<Record<FoodRole, Readonly<{ min: numbe
   S: { min: 15, max: 40 },
 });
 
+/**
+ * The range of servings assumed for a recipe that has a role but no stated range: one to two servings (the recipe's own
+ * serving is the portion its author meant). Declared as such on screen, like the ranges of the roles.
+ */
+export const FILL_RECIPE_PORTION: Readonly<{ min: number; max: number }> = Object.freeze({ min: 1, max: 2 });
+
 /** Grams (or millilitres) a portion counted by its basis is rounded to. Pieces and packs are whole. */
 export const FILL_ROUNDING_STEP = 5;
+/** Servings of a recipe are rounded to halves. */
+export const FILL_SERVINGS_STEP = 0.5;
+/** A day is «short» of its reach (the minimum, or the maximum of energy alone) when it is more than this share below it. */
+export const FILL_SHORT_TOLERANCE = 0.1;
 
 export type FillSkipReason =
   /** The food lacks the value of a nutrient that has a limit (or of energy): its total would be unknown. */
@@ -74,24 +84,44 @@ export type FillSkipReason =
   /** The range holds no portion once rounded (e.g. 12–13 g with a 5 g step). */
   | "portion-unusable";
 
-export type FillCandidate = Readonly<{
-  foodId: string;
-  role: FoodRole;
-  unit: Unit;
-  min: number;
-  max: number;
-  /** `stated` by the athlete on the food, or `assumed` from the role (`FILL_ROLE_PORTIONS`). */
-  portion: "stated" | "assumed";
-}>;
+/** A food or a recipe of the library, by kind and id. */
+export type FillRef = Readonly<{ kind: "food" | "recipe"; id: string }>;
+
+export type FillCandidate = Readonly<
+  FillRef & {
+    role: FoodRole;
+    /** The unit of the portion: the food's basis, `piece`/`pack`, or `serving` for a recipe. */
+    unit: Unit | "serving";
+    min: number;
+    max: number;
+    /** `stated` by the athlete on the food or recipe, or `assumed` from the role (`FILL_ROLE_PORTIONS`, `FILL_RECIPE_PORTION`). */
+    portion: "stated" | "assumed";
+  }
+>;
 
 export type FillCandidates = Readonly<{
   used: readonly FillCandidate[];
-  skipped: readonly Readonly<{ foodId: string; reason: FillSkipReason }>[];
-  /** Foods with no role: never used, only counted. */
+  skipped: readonly (FillRef & Readonly<{ reason: FillSkipReason }>)[];
+  /** Foods and recipes with no role: never used, only counted. */
   withoutRole: number;
+  /** Foods and recipes that have a role but that the athlete left out: never used. */
+  excluded: readonly FillRef[];
 }>;
 
-export type FillShare = Readonly<{ slot: string; share: number; source: "plan" | "default" }>;
+export type FillShare = Readonly<{ slot: string; share: number; source: "plan" | "default" | "custom" }>;
+
+/** A nutrient of the day below its reach once the filling is done. */
+export type FillShort = Readonly<{ nutrient: NutrientKey; total: number; goal: number }>;
+
+/** Why a day stays short of its reach: what the athlete can change to get closer. Only facts the filling saw, never guesses. */
+export type FillWhy = Readonly<{
+  /** Entries the filling added whose portion is already the top of its range: widening that range is the way to more. */
+  atMax: readonly FillRef[];
+  /** Limited nutrients whose maximum cut a portion or dropped an entry on this day. */
+  cappedBy: readonly NutrientKey[];
+  /** Meals left empty because no food or recipe with the role a part needs is usable: the roles missing in that meal. */
+  noCandidate: readonly Readonly<{ slot: string; roles: readonly FoodRole[] }>[];
+}>;
 
 export type FillDay = Readonly<{
   day: IsoDate;
@@ -105,6 +135,10 @@ export type FillDay = Readonly<{
   trimmed: boolean;
   /** Limited nutrients whose maximum the day passed BEFORE the filling (nothing was added that carries them). */
   alreadyOver: readonly NutrientKey[];
+  /** Nutrients still more than `FILL_SHORT_TOLERANCE` below their reach after the filling (empty when the day got there, or has nothing to fill). */
+  short: readonly FillShort[];
+  /** Why the day is short; empty lists when it is not. */
+  why: FillWhy;
 }>;
 
 export type FillLimitsInput = Readonly<{
@@ -126,6 +160,11 @@ export type FillLimitsInput = Readonly<{
   /** What was logged: the usual foods of a meal are preferred (never required). */
   habits?: Readonly<{ log: readonly MealLogEntry[]; window: HabitWindow }>;
   excludedFoods?: readonly string[];
+  excludedRecipes?: readonly string[];
+  /** What is at home: food still in stock is preferred (never required). */
+  pantry?: AutoPlanInput["pantry"];
+  /** Shares of the day the athlete chose, by meal label, in any positive unit (percent): they replace the plan's and the defaults for those meals. */
+  customShares?: Readonly<Record<string, number>>;
 }>;
 
 export type FillLimitsError = AutoPlanError | "no-limits";
@@ -150,6 +189,12 @@ const canonicalSlot = (slot: string): string => {
   return SLOT_ALIASES[s] ?? s;
 };
 const defaultShare = (slot: string): number => FILL_SLOT_SHARES[canonicalSlot(slot)] ?? FILL_OTHER_SHARE;
+const validShare = (x: unknown): x is number => finite(x) && x > 0;
+
+/** The default share of a meal, in percent, by its label (Italian or English; a label the defaults do not know is the size of a snack). */
+export function fillDefaultShare(slot: string): number {
+  return defaultShare(slot);
+}
 const partsOf = (slot: string): readonly AutoPlanPart[] => SLOT_PARTS[canonicalSlot(slot)] ?? OTHER_PARTS;
 
 /** Keys with a bound; `capped`: keys with a maximum. */
@@ -159,45 +204,80 @@ function limitKeys(limits: Partial<Record<NutrientKey, NutrientTarget>>): { boun
   return { bounded, capped };
 }
 
+export type FillCandidateOptions = Readonly<{
+  recipes?: ReadonlyMap<string, Recipe>;
+  excludedFoods?: readonly string[];
+  excludedRecipes?: readonly string[];
+}>;
+
+const byId = <T extends { id: string }>(items: Iterable<T>): T[] => [...items].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+const roundedRange = (range: { min: number; max: number }, step: number): { min: number; max: number } => ({ min: ceil(range.min / step - EPS) * step, max: floor(range.max / step + EPS) * step });
+
 /**
- * The foods the filling may use, in id order: each food with a role, every limited nutrient (and energy) known, and a range
- * that holds at least one rounded portion. `limited` are the nutrients with a bound.
+ * The foods and recipes the filling may use, foods first and each kind in id order: those with a role, every limited nutrient
+ * (and energy) known, and a range that holds at least one rounded portion. `limited` are the nutrients with a bound. A recipe
+ * is counted in servings; it is left out when the athlete excluded it or one of its ingredients.
  */
-export function fillCandidates(foods: ReadonlyMap<string, Food>, limited: readonly NutrientKey[], excluded: readonly string[] = []): FillCandidates {
+export function fillCandidates(foods: ReadonlyMap<string, Food>, limited: readonly NutrientKey[], options: FillCandidateOptions = {}): FillCandidates {
   const used: FillCandidate[] = [];
-  const skipped: { foodId: string; reason: FillSkipReason }[] = [];
+  const skipped: (FillRef & { reason: FillSkipReason })[] = [];
+  const excluded: FillRef[] = [];
   let withoutRole = 0;
-  const out = new Set(excluded);
+  const outFoods = new Set(options.excludedFoods ?? []);
+  const outRecipes = new Set(options.excludedRecipes ?? []);
   const needed = [...new Set<NutrientKey>(["kcal", ...limited])];
-  for (const food of [...foods.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
+  for (const food of byId(foods.values())) {
     if (food.role === null) {
       withoutRole += 1;
       continue;
     }
-    if (out.has(food.id)) continue;
+    if (outFoods.has(food.id)) {
+      excluded.push({ kind: "food", id: food.id });
+      continue;
+    }
     if (needed.some((k) => food.per100[k] === null)) {
-      skipped.push({ foodId: food.id, reason: "missing-data" });
+      skipped.push({ kind: "food", id: food.id, reason: "missing-data" });
       continue;
     }
     const stated = food.portion;
     const unit: Unit = stated === null ? food.basis : stated.min.unit;
     const range = stated === null ? FILL_ROLE_PORTIONS[food.role] : { min: stated.min.amount, max: stated.max.amount };
-    const step = unit === food.basis ? FILL_ROUNDING_STEP : 1;
-    const min = ceil(range.min / step - EPS) * step;
-    const max = floor(range.max / step + EPS) * step;
+    const { min, max } = roundedRange(range, unit === food.basis ? FILL_ROUNDING_STEP : 1);
     if (!(min > 0) || min > max) {
-      skipped.push({ foodId: food.id, reason: "portion-unusable" });
+      skipped.push({ kind: "food", id: food.id, reason: "portion-unusable" });
       continue;
     }
-    used.push({ foodId: food.id, role: food.role, unit, min, max, portion: stated === null ? "assumed" : "stated" });
+    used.push({ kind: "food", id: food.id, role: food.role, unit, min, max, portion: stated === null ? "assumed" : "stated" });
   }
-  return { used, skipped, withoutRole };
+  for (const recipe of byId(options.recipes?.values() ?? [])) {
+    if (recipe.role === undefined) {
+      withoutRole += 1;
+      continue;
+    }
+    if (outRecipes.has(recipe.id) || recipe.ingredients.some((i) => outFoods.has(i.foodId))) {
+      excluded.push({ kind: "recipe", id: recipe.id });
+      continue;
+    }
+    const nutrients = recipeNutrients(recipe, foods);
+    if (!nutrients.ok || needed.some((k) => nutrients.value.perServing[k].coverage < 1)) {
+      skipped.push({ kind: "recipe", id: recipe.id, reason: "missing-data" });
+      continue;
+    }
+    const { min, max } = roundedRange(recipe.portion ?? FILL_RECIPE_PORTION, FILL_SERVINGS_STEP);
+    if (!(min > 0) || min > max) {
+      skipped.push({ kind: "recipe", id: recipe.id, reason: "portion-unusable" });
+      continue;
+    }
+    used.push({ kind: "recipe", id: recipe.id, role: recipe.role, unit: "serving", min, max, portion: recipe.portion === undefined ? "assumed" : "stated" });
+  }
+  return { used, skipped, withoutRole, excluded };
 }
 
 /**
  * The share of the day of each meal. The meals the plan already holds (in `window`) share their part of the defaults in
  * proportion to the energy planned in them on average (per day that has them); the other meals keep the default
  * (`FILL_SLOT_SHARES`, 25/10/35/10/20 % for breakfast, snack, lunch, afternoon snack, dinner). Energy unknown counts as nothing known.
+ * A meal the athlete gave a share (`custom`, by label) keeps it, whatever the plan or the defaults say.
  */
 export function fillShares(
   slots: readonly string[],
@@ -205,6 +285,7 @@ export function fillShares(
   foods: ReadonlyMap<string, Food>,
   recipes: ReadonlyMap<string, Recipe>,
   window?: HabitWindow,
+  custom: Readonly<Record<string, number>> = {},
 ): readonly FillShare[] {
   const labels = [...new Set(slots.map((s) => s.trim()))];
   const perDay = new Map<string, Map<IsoDate, number>>();
@@ -227,6 +308,8 @@ export function fillShares(
   const observedMass = labels.filter((l) => mean.has(l)).reduce((a, l) => a + defaultShare(l), 0);
   const observedEnergy = [...mean.values()].reduce((a, x) => a + x, 0);
   return labels.map((slot) => {
+    const chosen = custom[slot];
+    if (validShare(chosen)) return { slot, share: chosen, source: "custom" as const };
     const m = mean.get(slot);
     return m === undefined ? { slot, share: defaultShare(slot), source: "default" as const } : { slot, share: (m / observedEnergy) * observedMass, source: "plan" as const };
   });
@@ -271,9 +354,10 @@ function trimDay(
   capped: readonly NutrientKey[],
   foods: ReadonlyMap<string, Food>,
   recipes: ReadonlyMap<string, Recipe>,
-): Result<{ kept: Portion[]; trimmed: boolean }, FillLimitsError> {
+): Result<{ kept: Portion[]; trimmed: boolean; cappedBy: NutrientKey[] }, FillLimitsError> {
   let portions = [...added];
   let trimmed = false;
+  const cappedBy = new Set<NutrientKey>();
   for (;;) {
     const totals = dayTotals([...fixed, ...portions.map((p) => p.item)], day, foods, recipes);
     if (!totals.ok) return totals;
@@ -288,9 +372,10 @@ function trimDay(
         worstExcess = relative;
       }
     }
-    if (worst === null) return ok({ kept: portions, trimmed });
+    if (worst === null) return ok({ kept: portions, trimmed, cappedBy: [...cappedBy] });
     trimmed = true;
     const key = worst;
+    cappedBy.add(key);
     const excess = totals.value.nutrients[key].total - (limits[key]?.max as number);
     let index = -1;
     let most = 0;
@@ -302,7 +387,7 @@ function trimDay(
       }
     });
     // The day was over before the filling, and nothing new carries the nutrient: drop every new entry that carries anything.
-    if (index < 0) return ok({ kept: [], trimmed });
+    if (index < 0) return ok({ kept: [], trimmed, cappedBy: [...cappedBy] });
     const p = portions[index] as Portion;
     const coefficient = p.per[key] ?? 0;
     let q = floor((p.q - excess / coefficient) / p.step) * p.step;
@@ -319,6 +404,7 @@ function trimDay(
 }
 
 function remake(item: PlanItem, q: number): Result<PlanItem, FillLimitsError> {
+  if (item.ref.kind === "recipe") return createPlanItem({ id: item.id, day: item.day, slot: item.slot, ref: { ...item.ref, servings: q } });
   if (item.ref.kind !== "food") return ok(item);
   const quantity = createQuantity(q, item.ref.quantity.unit);
   if (!quantity.ok) return err("invalid-quantity");
@@ -332,6 +418,16 @@ function knownDay(plan: readonly PlanItem[], day: IsoDate, capped: readonly Nutr
   return ok(capped.every((k) => totals.value.nutrients[k].coverage >= 1));
 }
 
+const keyOf = (ref: FillRef): string => `${ref.kind}:${ref.id}`;
+
+/** The nutrient the filling aims to reach on a day: the minimum, or the maximum of energy alone (the budget is meant to be used). `null`: none. */
+function reachOf(limits: Partial<Record<NutrientKey, NutrientTarget>>, key: NutrientKey): number | null {
+  const t = limits[key];
+  if (t === undefined) return null;
+  if (t.min !== undefined) return t.min;
+  return key === "kcal" && t.max !== undefined ? t.max : null;
+}
+
 /**
  * Fills the empty meals of `days` towards the limits and returns the entries to add (the plan itself is untouched). It repeats
  * «plan the empty meals, cut what passes a maximum» until a round adds nothing: every round that adds something fills a meal
@@ -340,15 +436,24 @@ function knownDay(plan: readonly PlanItem[], day: IsoDate, capped: readonly Nutr
 export function fillTowardLimits(input: FillLimitsInput): Result<FillLimitsResult, FillLimitsError> {
   if (!validLimits(input.limits)) return err("invalid-target");
   if (input.days.some((d) => !isIsoDate(d))) return err("invalid-day");
+  if (Object.values(input.customShares ?? {}).some((x) => !validShare(x))) return err("invalid-share");
   const { bounded, capped } = limitKeys(input.limits);
   if (bounded.length === 0) return err("no-limits");
   const days = [...new Set(input.days)].sort();
   const labels = [...new Set(input.slots.map((s) => s.trim()).filter((s) => s !== ""))];
-  const candidates = fillCandidates(input.foods, bounded, input.excludedFoods);
-  const shares = fillShares(labels, input.plan, input.foods, input.recipes, input.shareWindow);
+  const candidates = fillCandidates(input.foods, bounded, {
+    recipes: input.recipes,
+    ...(input.excludedFoods === undefined ? {} : { excludedFoods: input.excludedFoods }),
+    ...(input.excludedRecipes === undefined ? {} : { excludedRecipes: input.excludedRecipes }),
+  });
+  const shares = fillShares(labels, input.plan, input.foods, input.recipes, input.shareWindow, input.customShares);
   const slots: AutoPlanSlot[] = shares.map((s) => ({ slot: s.slot, share: s.share, parts: partsOf(s.slot) }));
-  const auto: AutoPlanFoodCandidate[] = candidates.used.map((c) => ({ kind: "food", foodId: c.foodId, roles: [c.role], unit: c.unit, min: c.min, max: c.max }));
-  const byFood = new Map(candidates.used.map((c) => [c.foodId, c]));
+  const auto: AutoPlanCandidate[] = candidates.used.map((c) =>
+    c.kind === "food"
+      ? { kind: "food", foodId: c.id, roles: [c.role], unit: c.unit as Unit, min: c.min, max: c.max }
+      : { kind: "recipe", recipeId: c.id, roles: [c.role], min: c.min, max: c.max },
+  );
+  const byRef = new Map(candidates.used.map((c) => [keyOf(c), c]));
   const aim = aimOf(input.limits);
 
   const missing = new Set<IsoDate>();
@@ -366,6 +471,7 @@ export function fillTowardLimits(input: FillLimitsInput): Result<FillLimitsResul
   let current = [...input.plan];
   const entries: PlanItem[] = [];
   const trimmedDays = new Set<IsoDate>();
+  const cappedByDay = new Map<IsoDate, Set<NutrientKey>>();
   let used = 0;
   const rounds = fillable.length * labels.length + 1;
   for (let round = 0; round < rounds && fillable.length > 0 && labels.length > 0 && auto.length > 0; round += 1) {
@@ -382,10 +488,13 @@ export function fillTowardLimits(input: FillLimitsInput): Result<FillLimitsResul
       source: "targets",
       newIds: input.newIds.slice(used),
       seed: input.seed,
-      rounding: { step: FILL_ROUNDING_STEP, servingsStep: 0.5 },
+      rounding: { step: FILL_ROUNDING_STEP, servingsStep: FILL_SERVINGS_STEP },
       variety: { maxPerDay: 1, maxConsecutiveDays: 3 },
       ...(input.habits === undefined ? {} : { habits: input.habits }),
-      ...(input.excludedFoods === undefined ? {} : { preferences: { excludedFoods: input.excludedFoods } }),
+      ...(input.pantry === undefined ? {} : { pantry: input.pantry }),
+      ...(input.excludedFoods === undefined && input.excludedRecipes === undefined
+        ? {}
+        : { preferences: { ...(input.excludedFoods === undefined ? {} : { excludedFoods: input.excludedFoods }), ...(input.excludedRecipes === undefined ? {} : { excludedRecipes: input.excludedRecipes }) } }),
     });
     if (!planned.ok) return planned;
     used += planned.value.report.added.length;
@@ -395,20 +504,21 @@ export function fillTowardLimits(input: FillLimitsInput): Result<FillLimitsResul
     for (const day of fillable) {
       const portions: Portion[] = [];
       for (const item of fresh) {
-        if (item.day !== day || item.ref.kind !== "food") continue;
-        const food = input.foods.get(item.ref.foodId);
-        const c = byFood.get(item.ref.foodId);
-        if (food === undefined || c === undefined) return err("unknown-food");
-        const one = createQuantity(1, c.unit);
-        if (!one.ok) return err("invalid-quantity");
-        const per = nutrientsOf(food, one.value);
-        if (!per.ok) return err("conversion-required");
-        portions.push({ item, per: per.value, lo: c.min, step: c.unit === food.basis ? FILL_ROUNDING_STEP : 1, q: item.ref.quantity.amount });
+        if (item.day !== day || (item.ref.kind !== "food" && item.ref.kind !== "recipe")) continue;
+        const ref: FillRef = item.ref.kind === "food" ? { kind: "food", id: item.ref.foodId } : { kind: "recipe", id: item.ref.recipeId };
+        const c = byRef.get(keyOf(ref));
+        if (c === undefined) return err("invalid-candidate");
+        const per = perUnit(c, input.foods, input.recipes);
+        if (!per.ok) return per;
+        portions.push({ item, per: per.value, lo: c.min, step: stepOf(c, input.foods), q: item.ref.kind === "food" ? item.ref.quantity.amount : item.ref.servings });
       }
       if (portions.length === 0) continue;
       const cut = trimDay(day, current, portions, input.limits, capped, input.foods, input.recipes);
       if (!cut.ok) return cut;
       if (cut.value.trimmed) trimmedDays.add(day);
+      const set = cappedByDay.get(day) ?? new Set<NutrientKey>();
+      for (const k of cut.value.cappedBy) set.add(k);
+      cappedByDay.set(day, set);
       kept.push(...cut.value.kept.map((p) => p.item));
     }
     if (kept.length === 0) break;
@@ -416,18 +526,73 @@ export function fillTowardLimits(input: FillLimitsInput): Result<FillLimitsResul
     entries.push(...kept);
   }
 
-  const report: FillDay[] = days.map((day) => {
+  const report: FillDay[] = [];
+  for (const day of days) {
     const mine = entries.filter((e) => e.day === day);
     const filled = labels.filter((l) => mine.some((e) => e.slot.trim() === l));
     const empty = labels.filter((l) => !current.some((i) => i.day === day && i.slot.trim() === l));
-    return {
-      day,
-      status: missing.has(day) ? "missing-data" : mine.length > 0 ? "filled" : "nothing-added",
-      filled,
-      empty,
-      trimmed: trimmedDays.has(day),
-      alreadyOver: alreadyOver.get(day) ?? [],
-    };
-  });
+    const status = missing.has(day) ? ("missing-data" as const) : mine.length > 0 ? ("filled" as const) : ("nothing-added" as const);
+    const totals = dayTotals(current, day, input.foods, input.recipes);
+    if (!totals.ok) return totals;
+    const open = status !== "missing-data" && (mine.length > 0 || empty.length > 0);
+    const short: FillShort[] = [];
+    if (open) {
+      for (const k of bounded) {
+        const goal = reachOf(input.limits, k);
+        const t = totals.value.nutrients[k];
+        if (goal !== null && t.coverage >= 1 && t.total < goal * (1 - FILL_SHORT_TOLERANCE)) short.push({ nutrient: k, total: t.total, goal });
+      }
+    }
+    const why: FillWhy =
+      short.length === 0
+        ? { atMax: [], cappedBy: [], noCandidate: [] }
+        : {
+            atMax: atMaxOf(mine, byRef),
+            cappedBy: NUTRIENT_KEYS.filter((k) => cappedByDay.get(day)?.has(k) === true),
+            noCandidate: empty.flatMap((slot) => {
+              const roles = [...new Set(partsOf(slot).filter((part) => !candidates.used.some((c) => part.roles.includes(c.role))).flatMap((part) => part.roles))];
+              return roles.length === 0 ? [] : [{ slot, roles }];
+            }),
+          };
+    report.push({ day, status, filled, empty, trimmed: trimmedDays.has(day), alreadyOver: alreadyOver.get(day) ?? [], short, why });
+  }
   return ok({ entries, days: report, candidates, shares });
+}
+
+/** The nutrients of ONE unit of the candidate (one gram, one piece, one serving), `null` where a datum is missing. */
+function perUnit(c: FillCandidate, foods: ReadonlyMap<string, Food>, recipes: ReadonlyMap<string, Recipe>): Result<NutrientAmounts, FillLimitsError> {
+  if (c.kind === "recipe") {
+    const recipe = recipes.get(c.id);
+    if (recipe === undefined) return err("invalid-candidate");
+    const n = recipeNutrients(recipe, foods);
+    if (!n.ok) return err("conversion-required");
+    const out: Record<string, number | null> = {};
+    for (const k of NUTRIENT_KEYS) out[k] = n.value.perServing[k].coverage >= 1 ? n.value.perServing[k].total : null;
+    return ok(out as NutrientAmounts);
+  }
+  const food = foods.get(c.id);
+  if (food === undefined) return err("unknown-food");
+  const one = createQuantity(1, c.unit as Unit);
+  if (!one.ok) return err("invalid-quantity");
+  const per = nutrientsOf(food, one.value);
+  return per.ok ? ok(per.value) : err("conversion-required");
+}
+
+/** The rounding step of a candidate's portion: halves of a serving, grams (millilitres) of the basis, whole pieces and packs. */
+function stepOf(c: FillCandidate, foods: ReadonlyMap<string, Food>): number {
+  if (c.kind === "recipe") return FILL_SERVINGS_STEP;
+  return c.unit === foods.get(c.id)?.basis ? FILL_ROUNDING_STEP : 1;
+}
+
+/** The entries whose portion is the top of the candidate's range (each food or recipe once, in the order of the entries). */
+function atMaxOf(entries: readonly PlanItem[], byRef: ReadonlyMap<string, FillCandidate>): FillRef[] {
+  const out = new Map<string, FillRef>();
+  for (const e of entries) {
+    const ref: FillRef | null = e.ref.kind === "food" ? { kind: "food", id: e.ref.foodId } : e.ref.kind === "recipe" ? { kind: "recipe", id: e.ref.recipeId } : null;
+    if (ref === null) continue;
+    const c = byRef.get(keyOf(ref));
+    const q = e.ref.kind === "food" ? e.ref.quantity.amount : e.ref.kind === "recipe" ? e.ref.servings : 0;
+    if (c !== undefined && q >= c.max - EPS) out.set(keyOf(ref), ref);
+  }
+  return [...out.values()];
 }

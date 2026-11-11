@@ -11,8 +11,8 @@ export { consumptionMovement, reversalMovement, stockLevel, validateLedger } fro
 export type { FoodStockSpec, LedgerError, MovementKind, StockLevel, StockMovement } from "./ledger";
 export { projectFood, shoppingNeeds } from "./projection";
 export type { DayProjection, FoodProjection, PlannedConsumption, ProjectionError } from "./projection";
-export { createRecipe, recipeCost, recipeNutrients, scaleRecipe } from "./recipe";
-export type { Recipe, RecipeCost, RecipeError, RecipeIngredient, RecipeInput, RecipeNutrients } from "./recipe";
+export { createRecipe, RECIPE_PORTION_LIMIT, recipeCost, recipeNutrients, scaleRecipe } from "./recipe";
+export type { Recipe, RecipeCost, RecipeError, RecipeIngredient, RecipeInput, RecipeNutrients, RecipePortion } from "./recipe";
 export { NUTRIENT_KEYS, isNutrientKey, isReliable, perPortion, scaleNutrients, sumNutrients, unknownNutrients } from "./nutrition";
 export type { NutrientAmounts, NutrientKey, NutrientTotal, NutrientTotals } from "./nutrition";
 export { AISLES, AISLE_SETTERS, FOOD_ROLES, FOOD_SOURCES, MAX_DESCRIPTION, MAX_PHOTO_BYTES, NUTRI_SCORE_GRADES, NUTRI_SCORE_SOURCES, OFF_PHOTO_ATTRIBUTION, amountInBasis, conversionFor, REFERENCE_DATA_TYPES, REFERENCE_PROVIDERS, createFood, isOffImageUrl, isPhotoPath, nutrientsOf, nutriScoreIsStale, referenceUrl } from "./food";
@@ -57,8 +57,8 @@ export { MAX_TEMPLATE_NAME, applyTemplate, createWeekTemplate, weekToTemplate } 
 export type { ApplyOptions, ApplyResult, TemplateEntry, TemplateError, WeekTemplate, WeekTemplateInput } from "./weektemplate";
 export { AUTOPLAN_DEFAULTS, autoPlan } from "./autoplan";
 export type { AutoPlanCandidate, AutoPlanDayReport, AutoPlanError, AutoPlanFoodCandidate, AutoPlanInput, AutoPlanPart, AutoPlanPreferences, AutoPlanRecipeCandidate, AutoPlanReport, AutoPlanResult, AutoPlanSlot, AutoPlanSolverOptions, AutoPlanVariety, AutoPlanWeights, UnreachableReason } from "./autoplan";
-export { FILL_OTHER_SHARE, FILL_ROLE_PORTIONS, FILL_ROUNDING_STEP, FILL_SLOT_SHARES, fillCandidates, fillShares, fillTowardLimits } from "./fillplan";
-export type { FillCandidate, FillCandidates, FillDay, FillLimitsError, FillLimitsInput, FillLimitsResult, FillShare, FillSkipReason } from "./fillplan";
+export { FILL_OTHER_SHARE, FILL_RECIPE_PORTION, FILL_ROLE_PORTIONS, FILL_ROUNDING_STEP, FILL_SERVINGS_STEP, FILL_SHORT_TOLERANCE, FILL_SLOT_SHARES, fillCandidates, fillDefaultShare, fillShares, fillTowardLimits } from "./fillplan";
+export type { FillCandidate, FillCandidateOptions, FillCandidates, FillDay, FillLimitsError, FillLimitsInput, FillLimitsResult, FillRef, FillShare, FillShort, FillSkipReason, FillWhy } from "./fillplan";
 export { activeMovements } from "./ledger";
 export type { PlainMovement } from "./ledger";
 export { MAX_MEDIAN_WINDOW, MAX_SPEND_PERIOD_DAYS, SPEND_GROUPS, observedPrices, planCostVsSpend, priceViews, recurringExtras, spendBy } from "./spending";

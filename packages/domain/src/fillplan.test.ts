@@ -1,11 +1,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { addDays, isIsoDate, type IsoDate } from "./calendar";
-import { FILL_ROLE_PORTIONS, FILL_SLOT_SHARES, fillCandidates, fillShares, fillTowardLimits, type FillLimitsInput, type FillLimitsResult } from "./fillplan";
+import { FILL_RECIPE_PORTION, FILL_ROLE_PORTIONS, FILL_SHORT_TOLERANCE, FILL_SLOT_SHARES, fillCandidates, fillShares, fillTowardLimits, type FillLimitsInput, type FillLimitsResult } from "./fillplan";
 import { createFood, type Food, type FoodInput, type FoodRole } from "./food";
 import { createPlanItem, dayTotals, type NutrientTarget, type PlanItem } from "./mealplan";
 import type { NutrientKey } from "./nutrition";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
+import { createRecipe, type Recipe, type RecipeInput } from "./recipe";
 import type { Result } from "./result";
 
 function value<T, E>(r: Result<T, E>): T {
@@ -62,7 +63,9 @@ function input(overrides: Partial<FillLimitsInput> = {}): FillLimitsInput {
   return { days: WEEK.slice(0, 3), slots: SLOTS, limits: LIMITS, foods: FOODS, recipes: new Map(), plan: [], newIds: ids(400), seed: 7, ...overrides };
 }
 const run = (i: FillLimitsInput): FillLimitsResult => value(fillTowardLimits(i));
-const totalOn = (plan: readonly PlanItem[], d: IsoDate, key: NutrientKey, foods = FOODS): number => value(dayTotals(plan, d, foods, new Map())).nutrients[key].total;
+const totalOn = (plan: readonly PlanItem[], d: IsoDate, key: NutrientKey, foods = FOODS, recipes: ReadonlyMap<string, Recipe> = new Map()): number => value(dayTotals(plan, d, foods, recipes)).nutrients[key].total;
+const makeRecipe = (id: string, extra: Partial<RecipeInput> = {}): Recipe =>
+  value(createRecipe({ id, name: id, servings: 2, ingredients: [{ foodId: "pasta", quantity: qty(160) }, { foodId: "chicken", quantity: qty(200) }], ...extra }));
 
 describe("the food's role and portion range", () => {
   it("are optional: a food without them reads exactly as before", () => {
@@ -88,22 +91,22 @@ describe("the candidates are built from the foods, never invented", () => {
   it("leaves out foods with no role, counts them, and skips a food missing a limited nutrient (unknown is not zero)", () => {
     const c = fillCandidates(FOODS, ["kcal", "protein", "carbs", "fat"]);
     expect(c.withoutRole).toBe(1);
-    expect(c.used.map((x) => x.foodId)).not.toContain("sugar");
-    expect(c.skipped).toContainEqual({ foodId: "mystery", reason: "missing-data" });
+    expect(c.used.map((x) => x.id)).not.toContain("sugar");
+    expect(c.skipped).toContainEqual({ kind: "food", id: "mystery", reason: "missing-data" });
     // Without a protein limit the mystery food is usable.
-    expect(fillCandidates(FOODS, ["kcal"]).used.map((x) => x.foodId)).toContain("mystery");
+    expect(fillCandidates(FOODS, ["kcal"]).used.map((x) => x.id)).toContain("mystery");
   });
 
   it("uses the stated range, and says when it assumed the range of the role", () => {
     const c = fillCandidates(FOODS, ["kcal"]);
-    expect(c.used.find((x) => x.foodId === "chicken")).toMatchObject({ min: 100, max: 250, unit: "g", portion: "stated" });
-    expect(c.used.find((x) => x.foodId === "banana")).toMatchObject({ min: 1, max: 2, unit: "piece", portion: "stated" });
-    expect(c.used.find((x) => x.foodId === "rice")).toMatchObject({ ...FILL_ROLE_PORTIONS.C, portion: "assumed" });
+    expect(c.used.find((x) => x.id === "chicken")).toMatchObject({ min: 100, max: 250, unit: "g", portion: "stated" });
+    expect(c.used.find((x) => x.id === "banana")).toMatchObject({ min: 1, max: 2, unit: "piece", portion: "stated" });
+    expect(c.used.find((x) => x.id === "rice")).toMatchObject({ ...FILL_ROLE_PORTIONS.C, portion: "assumed" });
   });
 
   it("skips a range that holds no rounded portion", () => {
     const narrow = new Map([["rice", makeFood("rice", { portion: { min: qty(11), max: qty(14) } })]]);
-    expect(fillCandidates(narrow, ["kcal"]).skipped).toEqual([{ foodId: "rice", reason: "portion-unusable" }]);
+    expect(fillCandidates(narrow, ["kcal"]).skipped).toEqual([{ kind: "food", id: "rice", reason: "portion-unusable" }]);
   });
 });
 
@@ -171,7 +174,7 @@ describe("filling towards the limits", () => {
     for (const e of result.entries) {
       const ref = e.ref;
       if (ref.kind !== "food") continue;
-      const c = candidates.used.find((x) => x.foodId === ref.foodId);
+      const c = candidates.used.find((x) => x.id === ref.foodId);
       expect(ref.quantity.amount).toBeGreaterThanOrEqual(c?.min ?? Infinity);
     }
   });
@@ -186,6 +189,107 @@ describe("filling towards the limits", () => {
     const frozen = JSON.stringify(plan);
     run(input({ plan }));
     expect(JSON.stringify(plan)).toBe(frozen);
+  });
+});
+
+describe("recipes as candidates", () => {
+  const withRole = (id: string, extra: Partial<RecipeInput> = {}): Recipe => makeRecipe(id, { role: "P", ...extra });
+
+  it("need a role: a recipe without one is counted and never used", () => {
+    const recipes = new Map([["plain", makeRecipe("plain")], ["main", withRole("main")]]);
+    const c = fillCandidates(FOODS, ["kcal"], { recipes });
+    expect(c.used.filter((x) => x.kind === "recipe").map((x) => x.id)).toEqual(["main"]);
+    expect(c.withoutRole).toBe(2);
+  });
+
+  it("use the stated range of servings, or the assumed 1-2, rounded to halves", () => {
+    const recipes = new Map([["assumed", withRole("assumed")], ["stated", withRole("stated", { portion: { min: 0.7, max: 3.2 } })]]);
+    const c = fillCandidates(FOODS, ["kcal"], { recipes });
+    expect(c.used.find((x) => x.id === "assumed")).toMatchObject({ kind: "recipe", unit: "serving", min: 1, max: 2, portion: "assumed" });
+    expect(c.used.find((x) => x.id === "stated")).toMatchObject({ min: 1, max: 3, portion: "stated" });
+  });
+
+  it("are skipped when an ingredient lacks a limited datum, and left out when excluded or when an ingredient is", () => {
+    const gap = withRole("gap", { ingredients: [{ foodId: "mystery", quantity: qty(100) }] });
+    const recipes = new Map([["gap", gap], ["a", withRole("a")], ["b", withRole("b")], ["c", withRole("c")]]);
+    const c = fillCandidates(FOODS, ["kcal", "protein"], { recipes, excludedRecipes: ["a"], excludedFoods: ["pasta"] });
+    expect(c.skipped).toContainEqual({ kind: "recipe", id: "gap", reason: "missing-data" });
+    expect(c.excluded).toEqual(expect.arrayContaining([{ kind: "recipe", id: "a" }, { kind: "recipe", id: "b" }, { kind: "recipe", id: "c" }, { kind: "food", id: "pasta" }]));
+    expect(c.used.some((x) => x.kind === "recipe")).toBe(false);
+  });
+
+  it("are planned, in whole or half servings, under every maximum", () => {
+    // Only the recipe can be the protein of lunch: no food has the role P.
+    const foods = new Map([...FOODS].filter(([id]) => PER[id]?.role !== "P"));
+    const dish = makeRecipe("dish", { role: "P", ingredients: [{ foodId: "rice", quantity: qty(120) }, { foodId: "broccoli", quantity: qty(200) }], portion: { min: 1, max: 2 } });
+    const recipes = new Map([["dish", dish]]);
+    const result = run(input({ foods, recipes, days: [MONDAY], limits: { kcal: { max: 2000 } } }));
+    const planned = result.entries.filter((e) => e.ref.kind === "recipe");
+    expect(planned.length).toBeGreaterThan(0);
+    for (const e of planned) {
+      if (e.ref.kind === "recipe") expect([1, 1.5, 2]).toContain(e.ref.servings);
+    }
+    expect(totalOn(result.entries, MONDAY, "kcal", foods, recipes)).toBeLessThanOrEqual(2000);
+  });
+});
+
+describe("the shares the athlete chose", () => {
+  it("replace the plan's and the default share of those meals, and say so", () => {
+    const shares = fillShares(SLOTS, [], FOODS, new Map(), undefined, { lunch: 50, dinner: 5 });
+    expect(shares.find((s) => s.slot === "lunch")).toEqual({ slot: "lunch", share: 50, source: "custom" });
+    expect(shares.find((s) => s.slot === "dinner")).toEqual({ slot: "dinner", share: 5, source: "custom" });
+    expect(shares.find((s) => s.slot === "breakfast")).toEqual({ slot: "breakfast", share: 25, source: "default" });
+  });
+
+  it("move the energy of the proposal to the meals that got the larger share", () => {
+    const big = run(input({ days: [MONDAY], slots: ["lunch", "dinner"], customShares: { lunch: 80, dinner: 20 }, limits: { kcal: { max: 1200 } } }));
+    const kcal = (slot: string): number => big.entries.filter((e) => e.slot === slot).reduce((a, e) => a + totalOn([e], MONDAY, "kcal"), 0);
+    expect(kcal("lunch")).toBeGreaterThan(kcal("dinner"));
+  });
+
+  it("refuse a share that is zero, negative or not a number", () => {
+    for (const bad of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(fillTowardLimits(input({ customShares: { lunch: bad } }))).toEqual({ ok: false, error: "invalid-share" });
+    }
+  });
+});
+
+describe("why a day stays short of its limit", () => {
+  const kcalShort = (r: FillLimitsResult): { total: number; goal: number } | undefined => r.days[0]?.short.find((s) => s.nutrient === "kcal");
+
+  it("says the portions are at the top of their range when that is what keeps the day low", () => {
+    const result = run(input({ days: [MONDAY], limits: { kcal: { min: 3500, max: 4000 } } }));
+    const short = kcalShort(result);
+    expect(short?.goal).toBe(3500);
+    expect(short?.total).toBeLessThan(3500 * 0.9);
+    expect(result.days[0]?.why.atMax.length).toBeGreaterThan(0);
+    expect(result.days[0]?.why.cappedBy).toEqual([]);
+  });
+
+  it("says which maximum cut the portions, and is silent when the day got there", () => {
+    const capped = run(input({ days: [MONDAY], limits: { kcal: { min: 2200, max: 2400 }, fat: { max: 20 } } }));
+    expect(capped.days[0]?.why.cappedBy).toEqual(["fat"]);
+    expect(kcalShort(capped)).toBeDefined();
+    const reached = run(input({ days: [MONDAY], limits: { kcal: { max: 1900 } } }));
+    expect(totalOn(reached.entries, MONDAY, "kcal")).toBeGreaterThanOrEqual(1900 * 0.9);
+    expect(reached.days[0]?.short).toEqual([]);
+    expect(reached.days[0]?.why).toEqual({ atMax: [], cappedBy: [], noCandidate: [] });
+  });
+
+  it("names the meals left empty because no food has the role they need", () => {
+    const foods = new Map([...FOODS].filter(([id]) => PER[id]?.role !== "V" && PER[id]?.role !== "F"));
+    const result = run(input({ foods, days: [MONDAY], slots: ["lunch"], limits: { kcal: { min: 2500, max: 3000 } } }));
+    expect(result.days[0]?.why.noCandidate).toEqual([]);
+    // A meal that stays empty: only vegetables fit the other meal, and none exists.
+    const none = new Map([...FOODS].filter(([id]) => PER[id]?.role !== "R" && PER[id]?.role !== "S" && PER[id]?.role !== "D"));
+    const snack = run(input({ foods: none, days: [MONDAY], slots: ["snack"], limits: { kcal: { min: 2500, max: 3000 } } }));
+    expect(snack.days[0]?.empty).toEqual(["snack"]);
+    expect(snack.days[0]?.why.noCandidate).toEqual([{ slot: "snack", roles: ["R", "S", "D"] }]);
+  });
+
+  it("lists the foods the athlete left out among the candidates", () => {
+    const result = run(input({ days: [MONDAY], excludedFoods: ["chicken"], limits: { kcal: { max: 2400 } } }));
+    expect(result.candidates.excluded).toContainEqual({ kind: "food", id: "chicken" });
   });
 });
 
@@ -216,15 +320,52 @@ const limitArb = fc.tuple(boundArb, boundArb).map(([a, b]): NutrientTarget => {
   return { ...(a === undefined ? {} : { min: a }), ...(b === undefined ? {} : { max: b }) };
 });
 const limitsArb = fc.record({ kcal: limitArb, protein: limitArb, carbs: limitArb, fat: limitArb }).filter((l) => Object.values(l).some((t) => t.min !== undefined || t.max !== undefined));
-const caseArb = fc.record({ library: libraryArb, limits: limitsArb, seed: fc.integer({ min: 0, max: 1_000_000 }), existing: fc.integer({ min: 0, max: 3 }) });
+const recipeSpecArb = fc.record({
+  ingredients: fc.array(fc.tuple(fc.nat({ max: 8 }), fc.integer({ min: 20, max: 400 })), { minLength: 1, maxLength: 3 }),
+  servings: fc.integer({ min: 1, max: 4 }),
+  role: fc.option(roleArb, { nil: undefined }),
+  portion: fc.option(fc.tuple(fc.integer({ min: 1, max: 6 }), fc.integer({ min: 0, max: 6 })), { nil: undefined }),
+});
+const caseArb = fc.record({
+  library: libraryArb,
+  recipes: fc.array(recipeSpecArb, { maxLength: 3 }),
+  limits: limitsArb,
+  seed: fc.integer({ min: 0, max: 1_000_000 }),
+  existing: fc.integer({ min: 0, max: 3 }),
+  shares: fc.option(fc.array(fc.integer({ min: 1, max: 60 }), { minLength: 4, maxLength: 4 }), { nil: undefined }),
+});
 
-type Case = Readonly<{ library: readonly Food[]; limits: Partial<Record<NutrientKey, NutrientTarget>>; seed: number; existing: number }>;
+type Case = Readonly<{
+  library: readonly Food[];
+  recipes: readonly { ingredients: readonly (readonly [number, number])[]; servings: number; role: FoodRole | undefined; portion: readonly [number, number] | undefined }[];
+  limits: Partial<Record<NutrientKey, NutrientTarget>>;
+  seed: number;
+  existing: number;
+  shares: readonly number[] | undefined;
+}>;
 
 function caseInput(c: Case): FillLimitsInput {
   const foods = new Map(c.library.map((f) => [f.id, f]));
   const first = c.library[0] as Food;
   const plan = Array.from({ length: c.existing }, (_, i) => item(`e${i}`, addDays(MONDAY, i % 2), SLOTS[i] as string, first.id, 50 + 40 * i));
-  return { days: [MONDAY, addDays(MONDAY, 1)], slots: SLOTS, limits: c.limits, foods, recipes: new Map(), plan, newIds: ids(300), seed: c.seed };
+  const recipes = new Map(
+    c.recipes.map((r, i): [string, Recipe] => {
+      const picked = new Map(r.ingredients.map(([n, grams]) => [(c.library[n % c.library.length] as Food).id, grams]));
+      return [
+        `r${i}`,
+        value(createRecipe({
+          id: `r${i}`,
+          name: `r${i}`,
+          servings: r.servings,
+          ingredients: [...picked].map(([foodId, grams]) => ({ foodId, quantity: qty(grams) })),
+          ...(r.role === undefined ? {} : { role: r.role }),
+          ...(r.portion === undefined ? {} : { portion: { min: r.portion[0] / 2, max: (r.portion[0] + r.portion[1]) / 2 } }),
+        })),
+      ];
+    }),
+  );
+  const customShares = c.shares === undefined ? undefined : Object.fromEntries(SLOTS.map((slot, i) => [slot, c.shares?.[i] ?? 10]));
+  return { days: [MONDAY, addDays(MONDAY, 1)], slots: SLOTS, limits: c.limits, foods, recipes, plan, newIds: ids(300), seed: c.seed, ...(customShares === undefined ? {} : { customShares }) };
 }
 
 describe("properties of the filling", () => {
@@ -242,8 +383,8 @@ describe("properties of the filling", () => {
         for (const key of ["kcal", "protein", "carbs", "fat"] as const) {
           const max = i.limits[key]?.max;
           if (max === undefined) continue;
-          const before = totalOn(i.plan, d, key, i.foods);
-          expect(totalOn(after, d, key, i.foods)).toBeLessThanOrEqual(before > max ? before : max);
+          const before = totalOn(i.plan, d, key, i.foods, i.recipes);
+          expect(totalOn(after, d, key, i.foods, i.recipes)).toBeLessThanOrEqual(before > max ? before : max);
         }
       }
     }), { seed: 20261111, numRuns: 150 });
@@ -252,13 +393,24 @@ describe("properties of the filling", () => {
     expect(trimmed).toBeGreaterThan(10);
   });
 
-  it("keeps every portion inside the food's range (stated, or assumed from its role)", () => {
+  it("keeps every portion inside the range of the food or the recipe (stated, or assumed from its role)", () => {
+    let recipesPlanned = 0;
     fc.assert(fc.property(caseArb, (c) => {
       const i = caseInput(c);
       const result = fillTowardLimits(i);
       if (!result.ok) return;
       for (const e of result.value.entries) {
-        if (e.ref.kind !== "food") throw new Error("only foods are planned");
+        if (e.ref.kind === "recipe") {
+          recipesPlanned += 1;
+          const recipe = i.recipes.get(e.ref.recipeId) as Recipe;
+          const stated = recipe.portion ?? FILL_RECIPE_PORTION;
+          expect(recipe.role).toBeDefined();
+          expect(e.ref.servings).toBeGreaterThanOrEqual(stated.min);
+          expect(e.ref.servings).toBeLessThanOrEqual(stated.max);
+          expect((e.ref.servings * 2) % 1).toBe(0);
+          continue;
+        }
+        if (e.ref.kind !== "food") throw new Error("only foods and recipes are planned");
         const food = i.foods.get(e.ref.foodId) as Food;
         expect(food.role).not.toBeNull();
         const range = food.portion === null ? FILL_ROLE_PORTIONS[food.role as FoodRole] : { min: food.portion.min.amount, max: food.portion.max.amount };
@@ -267,6 +419,28 @@ describe("properties of the filling", () => {
         expect(e.ref.quantity.amount % 5).toBe(0);
       }
     }), { seed: 20261112, numRuns: 150 });
+    // The property is about recipes too: some were really planned.
+    expect(recipesPlanned).toBeGreaterThan(5);
+  });
+
+  it("reports a day as short exactly when it ends more than the tolerance below its reach, and explains only then", () => {
+    let shorts = 0;
+    fc.assert(fc.property(caseArb, (c) => {
+      const i = caseInput(c);
+      const result = fillTowardLimits(i);
+      if (!result.ok) return;
+      const after = [...i.plan, ...result.value.entries];
+      for (const day of result.value.days) {
+        for (const s of day.short) {
+          shorts += 1;
+          expect(s.total).toBeLessThan(s.goal * (1 - FILL_SHORT_TOLERANCE));
+          expect(totalOn(after, day.day, s.nutrient, i.foods, i.recipes)).toBeCloseTo(s.total, 6);
+        }
+        if (day.short.length === 0) expect(day.why).toEqual({ atMax: [], cappedBy: [], noCandidate: [] });
+        for (const ref of day.why.atMax) expect(result.value.candidates.used).toContainEqual(expect.objectContaining(ref));
+      }
+    }), { seed: 20261115, numRuns: 120 });
+    expect(shorts).toBeGreaterThan(20);
   });
 
   it("is deterministic: the same input and seed give the same proposal", () => {

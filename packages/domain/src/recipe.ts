@@ -1,10 +1,16 @@
-import { conversionFor, nutrientsOf, type Food } from "./food";
+import { conversionFor, FOOD_ROLES, nutrientsOf, type Food, type FoodRole } from "./food";
 import { costOf, scaleMoney, sumCosts, type Cost, type Currency, type Price } from "./money";
 import { perPortion, sumNutrients, type NutrientAmounts, type NutrientTotals } from "./nutrition";
 import { scaleQuantity, type Quantity } from "./quantity";
 import { err, ok, type Result } from "./result";
 
 export type RecipeIngredient = Readonly<{ foodId: string; quantity: Quantity }>;
+
+/** The range of servings one planned entry of the recipe may have, for the filling towards the limits (a bound in servings, not grams). */
+export type RecipePortion = Readonly<{ min: number; max: number }>;
+
+/** The largest number of servings a range may reach: a typo («200») is not a portion. */
+export const RECIPE_PORTION_LIMIT = 20;
 
 declare const recipeBrand: unique symbol;
 
@@ -16,6 +22,10 @@ export type Recipe = Readonly<{
   ingredients: readonly RecipeIngredient[];
   method?: string;
   timeMinutes?: number;
+  /** Which part of a meal the recipe is for, if the person said so; without it the filling towards the limits does not use the recipe. */
+  role?: FoodRole;
+  /** The range of servings of one entry, if the person said so (otherwise the prudent range of the filling applies). */
+  portion?: RecipePortion;
   [recipeBrand]: true;
 }>;
 
@@ -26,6 +36,8 @@ export type RecipeInput = Readonly<{
   ingredients: readonly RecipeIngredient[];
   method?: string;
   timeMinutes?: number;
+  role?: FoodRole;
+  portion?: RecipePortion;
 }>;
 
 export type RecipeError =
@@ -36,6 +48,8 @@ export type RecipeError =
   | "invalid-ingredient"
   | "duplicate-ingredient"
   | "invalid-time"
+  | "invalid-role"
+  | "invalid-portion"
   | "unknown-food"
   | "conversion-required"
   | "currency-mismatch"
@@ -53,6 +67,8 @@ function freezeRecipe(input: RecipeInput, ingredients: readonly RecipeIngredient
     ingredients: Object.freeze(ingredients.map((i) => Object.freeze({ foodId: i.foodId, quantity: i.quantity }))),
     ...(input.method === undefined ? {} : { method: input.method }),
     ...(input.timeMinutes === undefined ? {} : { timeMinutes: input.timeMinutes }),
+    ...(input.role === undefined ? {} : { role: input.role }),
+    ...(input.portion === undefined ? {} : { portion: Object.freeze({ min: input.portion.min, max: input.portion.max }) }),
   }) as Recipe;
 }
 
@@ -72,6 +88,12 @@ export function createRecipe(input: RecipeInput): Result<Recipe, RecipeError> {
   }
   if (input.timeMinutes !== undefined && (typeof input.timeMinutes !== "number" || !Number.isFinite(input.timeMinutes) || input.timeMinutes <= 0)) {
     return err("invalid-time");
+  }
+  if (input.role !== undefined && !(FOOD_ROLES as readonly string[]).includes(input.role)) return err("invalid-role");
+  if (input.portion !== undefined) {
+    const { min, max } = input.portion;
+    const finite = typeof min === "number" && typeof max === "number" && Number.isFinite(min) && Number.isFinite(max);
+    if (!finite || !(min > 0) || min > max || max > RECIPE_PORTION_LIMIT) return err("invalid-portion");
   }
   return ok(freezeRecipe({ ...input, name }, input.ingredients));
 }

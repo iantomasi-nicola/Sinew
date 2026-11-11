@@ -60,6 +60,26 @@ describe("createRecipe", () => {
       expect(createRecipe({ ...valid, timeMinutes })).toEqual({ ok: false, error: "invalid-time" });
     }
   });
+
+  it("keeps the role and the range of servings of the filling only when present, and survives scaling", () => {
+    const plain = value(createRecipe(valid));
+    expect("role" in plain).toBe(false);
+    expect("portion" in plain).toBe(false);
+    const r = value(createRecipe({ ...valid, role: "P", portion: { min: 0.5, max: 2 } }));
+    expect(r.role).toBe("P");
+    expect(r.portion).toEqual({ min: 0.5, max: 2 });
+    expect(Object.isFrozen(r.portion)).toBe(true);
+    const scaled = value(scaleRecipe(r, 4));
+    expect(scaled.role).toBe("P");
+    expect(scaled.portion).toEqual({ min: 0.5, max: 2 });
+  });
+
+  it("rejects an unknown role and a range that is empty, inverted, not a number or typo-sized", () => {
+    expect(createRecipe({ ...valid, role: "Z" as "P" })).toEqual({ ok: false, error: "invalid-role" });
+    for (const portion of [{ min: 0, max: 1 }, { min: 2, max: 1 }, { min: Number.NaN, max: 1 }, { min: 1, max: Number.POSITIVE_INFINITY }, { min: 1, max: 200 }]) {
+      expect(createRecipe({ ...valid, portion })).toEqual({ ok: false, error: "invalid-portion" });
+    }
+  });
 });
 
 describe("recipeNutrients", () => {
