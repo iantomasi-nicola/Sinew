@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
+import { openDB } from "idb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { exportBackup, restoreBackup, undoRestore } from "./backup";
 import { putRecord, removeRecord } from "./context";
@@ -44,6 +45,40 @@ describe("IndexedDB store: durability", () => {
     expect(await second.cursor()).toBe(9);
     expect(await second.secrets()).toEqual({ intervals: "synthetic-key" });
     expect(await second.listQuarantine()).toHaveLength(1);
+  });
+});
+
+describe("IndexedDB store: a database written by an earlier build", () => {
+  // The layout of version 1, frozen here on purpose: renaming a store, a key path or an index without a new `upgrade`
+  // block would make a person's existing database stop opening after an app update. This must keep passing.
+  it("opens and reads a version-1 database created outside the store, with every table intact", async () => {
+    const legacy = await openDB("sinew-v1-frozen", 1, {
+      upgrade(db) {
+        const records = db.createObjectStore("records", { keyPath: ["collection", "id"] });
+        records.createIndex("byCollection", "collection");
+        records.createIndex("byHlc", "hlc");
+        db.createObjectStore("outbox", { keyPath: ["collection", "id"] }).createIndex("byHlc", "hlc");
+        db.createObjectStore("meta", { keyPath: "key" });
+        db.createObjectStore("quarantine", { keyPath: "id" });
+        db.createObjectStore("restorePoints", { keyPath: "id" });
+        db.createObjectStore("secrets", { keyPath: "name" });
+      },
+    });
+    const row = record(1, 100);
+    await legacy.put("records", row);
+    await legacy.put("outbox", row);
+    await legacy.put("meta", { key: "cursor", value: 12 });
+    await legacy.put("secrets", { name: "intervals", value: "synthetic-key" });
+    legacy.close();
+
+    const store = await openIndexedDbStore("sinew-v1-frozen");
+    expect(await store.allRecords()).toEqual([row]);
+    expect(await store.outbox()).toEqual([row]);
+    expect(await store.list("weights")).toEqual([row]);
+    expect(await store.cursor()).toBe(12);
+    expect(await store.secrets()).toEqual({ intervals: "synthetic-key" });
+    expect(await store.write([record(2, 200)])).toEqual(["written"]);
+    expect((await store.allRecords()).map((r) => r.id)).toEqual([uuid(1), uuid(2)]);
   });
 });
 
