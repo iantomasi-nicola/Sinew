@@ -33,5 +33,8 @@ export function formFromSeed(seed: RecipeSeed, knownFoods: ReadonlySet<string>, 
       .map((i) => ({ rowId: newRowId(), foodId: i.foodId, quantity: { amount: i.quantity.amount, unit: i.quantity.unit } })),
     method: "",
     time: "",
+    role: "",
+    portionMin: "",
+    portionMax: "",
   };
 }

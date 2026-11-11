@@ -1,4 +1,4 @@
-import { type NutritionLimits } from "@sinew/data";
+import { type FillPreferencesLookup, type NutritionLimits } from "@sinew/data";
 import type { DataContext } from "@sinew/data";
 import type { IsoDate, MealLogEntry, PlanItem, PlanRef, Result, TemplateError, WeekTemplate } from "@sinew/domain";
 import type { OtherMeal } from "./actions";
@@ -15,6 +15,8 @@ export interface Controls {
   readonly targets: NutritionLimits;
   /** Whether the person has saved limits (an empty set of limits is not «set»). */
   readonly limitsSet: boolean;
+  /** The share of the day (percent) the person chose for some meals, and what the store says about the record. */
+  readonly fillPreferences: FillPreferencesLookup;
   readonly place: Place;
   readonly today: IsoDate;
   /** The link to a place (the current one with the changes given), always a real URL. */

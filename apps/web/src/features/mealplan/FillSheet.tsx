@@ -1,11 +1,12 @@
-import { addDays, dayTotals, type IsoDate, type PlanItem } from "@sinew/domain";
-import { ActionBar, Button, Callout, List, ListItem, Section, SegmentedControl, Sheet, Switch } from "@sinew/ui";
+import { dayTotals, type FillLimitsResult, type IsoDate, type PlanItem } from "@sinew/domain";
+import { ActionBar, Button, buttonClassName, Callout, List, ListItem, Section, SegmentedControl, Sheet, Switch } from "@sinew/ui";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
-import { proposeFill, proposeFillToLimits } from "./fill";
-import { addItems, mondayOf } from "./mealplan";
+import { FillWhy } from "./FillWhy";
+import { fillDays, proposeFill, proposeFillToLimits } from "./fill";
+import { addItems } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import type { FillFrom } from "./url";
 
@@ -30,8 +31,8 @@ export function FillSheet({ controls }: { readonly controls: Controls }) {
   // The entries left out belong to one source: switching source starts again with everything chosen.
   const [left, setLeft] = useState<{ readonly from: FillFrom; readonly ids: ReadonlySet<string> }>({ from: place.fillFrom, ids: new Set() });
   const [error, setError] = useState<string | null>(null);
-  const days = useMemo(() => (place.view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(mondayOf(place.date), i)) : [place.date]), [place.view, place.date]);
-  const proposal = useProposal(controls, days, place.fillFrom);
+  const days = useMemo(() => fillDays(place.view, place.date), [place.view, place.date]);
+  const proposal = useProposal(controls, days, place.fillFrom, place.seed);
   const close = (): void => void navigate(controls.closeHref);
   const scope = place.view === "week" ? fill(t("mp.weekOf"), { from: fmt.day(days[0] ?? place.date), to: fmt.day(days[days.length - 1] ?? place.date) }) : format.dayLabel(place.date);
 
@@ -132,10 +133,14 @@ export function FillSheet({ controls }: { readonly controls: Controls }) {
 }
 
 /** The proposal of the chosen source, worked out once per change of the plan, the days or the source. */
-function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFrom): Proposed {
-  const { format, data, today, ctx, targets, limitsSet } = controls;
-  // A string, so the memo is not redone at every render (the link function is made anew each time).
+function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFrom, seed: number): Proposed {
+  const { format, data, today, ctx, targets, limitsSet, fillPreferences } = controls;
+  // Strings, so the memo is not redone at every render (the link function is made anew each time).
   const limitsHref = controls.href({ sheet: "targets" });
+  const sharesHref = controls.href({ sheet: "shares", fillFrom: "limits", seed });
+  const againHref = controls.href({ sheet: "fill", fillFrom: "limits", seed: seed + 1 });
+  const backHref = controls.href({ sheet: "fill", fillFrom: "limits", seed: seed - 1 });
+  const shares = fillPreferences.status === "ok" ? fillPreferences.preferences.shares : NO_SHARES;
   return useMemo((): Proposed => {
     const { t } = format;
     if (from === "habits") {
@@ -166,13 +171,13 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
         </Callout>,
       );
     }
-    const made = proposeFillToLimits(days, data, targets, today, () => ctx.newId());
+    const made = proposeFillToLimits(days, data, targets, today, () => ctx.newId(), { seed, shares });
     if (!made.ok) return made;
     const result = made.value;
     if (result === null) return only(<Callout>{t("fill.limitsNothing")}</Callout>);
     const { candidates } = result;
-    const name = (id: string): string => data.foods.get(id)?.name ?? t("mp.unknownFood");
-    const assumed = candidates.used.filter((c) => c.portion === "assumed").map((c) => name(c.foodId));
+    const name = (c: { readonly kind: "food" | "recipe"; readonly id: string }): string => (c.kind === "food" ? data.foods.get(c.id)?.name : data.recipes.get(c.id)?.name) ?? t("mp.unknownFood");
+    const assumed = candidates.used.filter((c) => c.portion === "assumed").map(name);
     const missing = candidates.skipped.filter((s) => s.reason === "missing-data").length;
     const notFilled = result.days.filter((d) => d.status === "missing-data").map((d) => format.dayLabel(d.day));
     const empty = result.days.flatMap((d) => (d.status === "missing-data" ? [] : d.empty.map((slot) => format.meal({ day: d.day, slot }, true))));
@@ -182,6 +187,19 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
         {lead}
         {candidates.used.length === 0 && <Callout>{t("fill.noRoles")}</Callout>}
         {candidates.used.length > 0 && !some && <Callout>{t("fill.limitsNothing")}</Callout>}
+        {some && (
+          <div className={styles["proposals"]}>
+            <Link to={againHref} replace className={buttonClassName("tonal")}>
+              {t("fill.again")}
+            </Link>
+            {seed > 1 && (
+              <Link to={backHref} replace className={buttonClassName("text")}>
+                {t("fill.back")}
+              </Link>
+            )}
+            {seed > 1 && <span className={styles["muted"]}>{fill(t("fill.proposalNumber"), { n: String(seed) })}</span>}
+          </div>
+        )}
       </>
     );
     const after = (
@@ -195,10 +213,23 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
         {assumed.length > 0 && <p className={styles["muted"]}>{fill(t("fill.assumed"), { names: assumed.join(", ") })}</p>}
         {candidates.withoutRole > 0 && <p className={styles["muted"]}>{fill(t("fill.withoutRole"), { count: String(candidates.withoutRole) })}</p>}
         {missing > 0 && <p className={styles["muted"]}>{fill(t("fill.missingData"), { count: String(missing) })}</p>}
-        {some && <p className={styles["muted"]}>{t(result.shares.some((s) => s.source === "plan") ? "fill.sharesPlan" : "fill.sharesDefault")}</p>}
+        {candidates.used.length > 0 && (
+          <List label={t("fill.sharesRow")}>
+            <ListItem title={<Link to={sharesHref}>{t("fill.sharesRow")}</Link>} description={`${t(sharesNote(result.shares))} ${t("fill.sharesChange")}`} />
+          </List>
+        )}
+        <FillWhy result={result} controls={controls} />
       </>
     );
     const filledDays = result.days.filter((d) => d.status === "filled").map((d) => d.day);
     return { ok: true, value: { entries: result.entries, days: filledDays, before, after } };
-  }, [from, days, data, today, ctx, targets, limitsSet, format, limitsHref]);
+  }, [from, days, data, today, ctx, targets, limitsSet, format, limitsHref, sharesHref, againHref, backHref, seed, shares]);
+}
+
+const NO_SHARES: Readonly<Record<string, number>> = Object.freeze({});
+
+/** What the shares of the meals follow: the person's choice, the energy planned in the last weeks, or the defaults. */
+function sharesNote(shares: FillLimitsResult["shares"]): "fill.sharesCustom" | "fill.sharesPlan" | "fill.sharesDefault" {
+  if (shares.some((s) => s.source === "custom")) return "fill.sharesCustom";
+  return shares.some((s) => s.source === "plan") ? "fill.sharesPlan" : "fill.sharesDefault";
 }

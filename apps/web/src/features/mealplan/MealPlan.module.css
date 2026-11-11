@@ -10,6 +10,12 @@
     font-size: var(--font-size-caption);
     color: var(--color-error);
   }
+  .proposals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
   .srOnly {
     position: absolute;
     inline-size: 0.0625rem;

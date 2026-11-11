@@ -218,7 +218,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { templates, deleteTemplate: removeTemplate, eatAs, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, place, today, href, perform, clip, copyMeal, pasteMeal, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
+  const controls: Controls = { templates, deleteTemplate: removeTemplate, eatAs, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;

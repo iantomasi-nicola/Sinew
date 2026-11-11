@@ -1,4 +1,4 @@
-import { createQuantity, createRecipe, err, type Food, type Recipe, type RecipeIngredient, type Result, type Unit } from "@sinew/domain";
+import { createQuantity, createRecipe, err, FOOD_ROLES, type Food, type Recipe, type RecipeIngredient, type RecipePortion, type Result, type Unit } from "@sinew/domain";
 import { z } from "zod";
 import { SizeSchema, type SizeValue } from "./food-form";
 import { parseDecimal } from "./numbers";
@@ -20,6 +20,11 @@ export const RecipeFormSchema = z.object({
   ingredients: z.array(IngredientSchema),
   method: z.string(),
   time: z.string(),
+  /** The role in a meal for the filling towards the limits; empty: none. A draft saved before this existed has none. */
+  role: z.enum([...FOOD_ROLES, ""]).default(""),
+  /** The range of servings of one entry, as typed; both empty: not stated. */
+  portionMin: z.string().default(""),
+  portionMax: z.string().default(""),
 });
 export type RecipeForm = z.infer<typeof RecipeFormSchema>;
 
@@ -27,7 +32,7 @@ export const RecipeDraftSchema = z.object({ form: RecipeFormSchema });
 export type RecipeDraft = z.infer<typeof RecipeDraftSchema>;
 
 export function emptyRecipeForm(): RecipeForm {
-  return { name: "", servings: "1", ingredients: [], method: "", time: "" };
+  return { name: "", servings: "1", ingredients: [], method: "", time: "", role: "", portionMin: "", portionMax: "" };
 }
 
 export function formFromRecipe(recipe: Recipe, newRowId: () => string): RecipeForm {
@@ -37,12 +42,15 @@ export function formFromRecipe(recipe: Recipe, newRowId: () => string): RecipeFo
     ingredients: recipe.ingredients.map((i) => ({ rowId: newRowId(), foodId: i.foodId, quantity: { amount: i.quantity.amount, unit: i.quantity.unit } })),
     method: recipe.method ?? "",
     time: recipe.timeMinutes === undefined ? "" : String(recipe.timeMinutes),
+    role: recipe.role ?? "",
+    portionMin: recipe.portion === undefined ? "" : String(recipe.portion.min),
+    portionMax: recipe.portion === undefined ? "" : String(recipe.portion.max),
   };
 }
 
 export function sameRecipeForm(a: RecipeForm, b: RecipeForm): boolean {
   // Row ids are identity on screen, not content: two forms with the same foods and quantities are the same recipe.
-  const content = (f: RecipeForm): string => JSON.stringify([f.name, f.servings, f.method, f.time, f.ingredients.map((i) => [i.foodId, i.quantity])]);
+  const content = (f: RecipeForm): string => JSON.stringify([f.name, f.servings, f.method, f.time, f.role, f.portionMin, f.portionMax, f.ingredients.map((i) => [i.foodId, i.quantity])]);
   return content(a) === content(b);
 }
 
@@ -55,8 +63,8 @@ export function unitsFor(food: Food): readonly [Unit, ...Unit[]] {
   return [first, ...rest];
 }
 
-export type RecipeProblemCode = "required" | "too-long" | "servings" | "no-ingredients" | "quantity" | "time" | "unknown";
-export type RecipeProblem = Readonly<{ field: "name" | "servings" | "ingredients" | "time" | "form"; rowId?: string; code: RecipeProblemCode }>;
+export type RecipeProblemCode = "required" | "too-long" | "servings" | "no-ingredients" | "quantity" | "time" | "portion" | "unknown";
+export type RecipeProblem = Readonly<{ field: "name" | "servings" | "ingredients" | "time" | "portion" | "form"; rowId?: string; code: RecipeProblemCode }>;
 
 function quantityOf(size: SizeValue) {
   const made = createQuantity(size.amount, size.unit);
@@ -66,6 +74,15 @@ function quantityOf(size: SizeValue) {
 function servingsOf(text: string): number | null {
   const parsed = parseDecimal(text);
   return parsed.kind === "number" && Number.isSafeInteger(parsed.value) && parsed.value >= 1 ? parsed.value : null;
+}
+
+/** The typed range of servings: `null` when both bounds are empty, `invalid` when only one is typed or a bound is not a positive number (the domain checks the rest). */
+function portionOf(form: RecipeForm): RecipePortion | null | "invalid" {
+  const low = parseDecimal(form.portionMin);
+  const high = parseDecimal(form.portionMax);
+  if (low.kind === "empty" && high.kind === "empty") return null;
+  if (low.kind !== "number" || high.kind !== "number" || !(low.value > 0) || low.value > high.value) return "invalid";
+  return { min: low.value, max: high.value };
 }
 
 export function buildRecipe(form: RecipeForm, id: string): Result<Recipe, readonly RecipeProblem[]> {
@@ -90,7 +107,9 @@ export function buildRecipe(form: RecipeForm, id: string): Result<Recipe, readon
     if (parsed.kind !== "number" || parsed.value <= 0) problems.push({ field: "time", code: "time" });
     else timeMinutes = parsed.value;
   }
-  if (problems.length > 0 || servings === null) return err(problems);
+  const portion = portionOf(form);
+  if (portion === "invalid") problems.push({ field: "portion", code: "portion" });
+  if (problems.length > 0 || servings === null || portion === "invalid") return err(problems);
 
   const made = createRecipe({
     id,
@@ -99,8 +118,11 @@ export function buildRecipe(form: RecipeForm, id: string): Result<Recipe, readon
     ingredients,
     ...(form.method.trim() === "" ? {} : { method: form.method.trim() }),
     ...(timeMinutes === undefined ? {} : { timeMinutes }),
+    ...(form.role === "" ? {} : { role: form.role }),
+    ...(portion === null ? {} : { portion }),
   });
-  return made.ok ? made : err([{ field: "form", code: "unknown" }]);
+  if (made.ok) return made;
+  return err([made.error === "invalid-portion" ? { field: "portion", code: "portion" } : { field: "form", code: "unknown" }]);
 }
 
 /**

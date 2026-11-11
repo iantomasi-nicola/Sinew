@@ -152,6 +152,25 @@ describe("recipe form", () => {
     expect(problems(form({ ingredients: [row("a", ID, 100)], servings: "2", time: "30", method: " mescola " }))).toEqual([]);
   });
 
+  it("carries the role and the range of servings both ways, and names the field of a bad range", () => {
+    const built = buildRecipe(form({ ingredients: [row("a", ID, 100)], role: "P", portionMin: "0,5", portionMax: "2" }), ID);
+    if (!built.ok) throw new Error("expected a recipe");
+    expect(built.value.role).toBe("P");
+    expect(built.value.portion).toEqual({ min: 0.5, max: 2 });
+    const plain = buildRecipe(form({ ingredients: [row("a", ID, 100)] }), ID);
+    expect(plain.ok && "role" in plain.value).toBe(false);
+    expect(plain.ok && "portion" in plain.value).toBe(false);
+    const problems = (patch: Partial<RecipeForm>): string[] => {
+      const r = buildRecipe(form({ ingredients: [row("a", ID, 100)], ...patch }), ID);
+      return r.ok ? [] : r.error.map((p) => `${p.field}:${p.code}`);
+    };
+    expect(problems({ portionMin: "3", portionMax: "1" })).toEqual(["portion:portion"]);
+    expect(problems({ portionMin: "1" })).toEqual(["portion:portion"]);
+    expect(problems({ portionMin: "1", portionMax: "200" })).toEqual(["portion:portion"]);
+    expect(problems({ portionMin: "0", portionMax: "2" })).toEqual(["portion:portion"]);
+    expect(sameRecipeForm(form({ role: "P" }), form({ role: "C" }))).toBe(false);
+  });
+
   it("is the same recipe when only the ids of the rows differ", () => {
     const a = form({ ingredients: [row("a", ID, 100)] });
     expect(sameRecipeForm(a, form({ ingredients: [row("zzz", ID, 100)] }))).toBe(true);

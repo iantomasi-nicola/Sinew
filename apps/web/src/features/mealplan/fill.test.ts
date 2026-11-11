@@ -17,6 +17,7 @@ const DATA: Data = { foods: new Map(FOODS.map((f) => [f.id, f])), recipes: new M
 const WEEK = Array.from({ length: 7 }, (_, i) => addDays(MON, i));
 let counter = 0;
 const newId = (): string => uuid(1000 + counter++);
+const FIRST = { seed: 1, shares: {} } as const;
 
 describe("fill the gaps from habits", () => {
   it("proposes the usual entry for an empty meal, in the usual amount, and keeps meals that are already filled", () => {
@@ -53,7 +54,7 @@ describe("fill the gaps towards the limits", () => {
   const LIMITS = { kcal: { min: 1800, max: 2000 } };
 
   it("fills the empty meals of the days ahead with foods that have a role, never above the energy limit", () => {
-    const proposal = must(proposeFillToLimits(WEEK, ROLED, LIMITS, MON, newId));
+    const proposal = must(proposeFillToLimits(WEEK, ROLED, LIMITS, MON, newId, FIRST));
     expect(proposal).not.toBeNull();
     const entries = proposal?.entries ?? [];
     expect(entries.length).toBeGreaterThan(0);
@@ -63,12 +64,37 @@ describe("fill the gaps towards the limits", () => {
     }
     // The milk has no role: it is never proposed, only counted.
     expect(entries.some((e) => e.ref.kind === "food" && e.ref.foodId === ID.milk)).toBe(false);
-    expect(proposal?.candidates.withoutRole).toBe(1);
+    // ... and the recipe has no role either.
+    expect(proposal?.candidates.withoutRole).toBe(2);
   });
 
   it("proposes nothing for the past, and nothing from a library without roles", () => {
-    expect(must(proposeFillToLimits([MON], ROLED, LIMITS, TUE, newId))).toBeNull();
-    expect(must(proposeFillToLimits(WEEK, DATA, LIMITS, MON, newId))?.entries).toEqual([]);
+    expect(must(proposeFillToLimits([MON], ROLED, LIMITS, TUE, newId, FIRST))).toBeNull();
+    expect(must(proposeFillToLimits(WEEK, DATA, LIMITS, MON, newId, FIRST))?.entries).toEqual([]);
+  });
+
+  it("gives the same proposal for the same number, another one for another number, never above the limit", () => {
+    // More foods per role, so that there is something to choose between.
+    const more = ["P", "C", "V"].flatMap((role, r) => [1, 2, 3].map((n) => must(createFood({ id: uuid(900 + r * 10 + n), name: `${role}${String(n)}`, basis: "g", per100: { kcal: 100, protein: 5, carbs: 10, fat: 3 }, source: "user", role: role as FoodRole }))));
+    const MANY: Data = { ...ROLED, foods: new Map([...ROLED.foods, ...more.map((f): [string, Food] => [f.id, f])]) };
+    const at = (seed: number) => must(proposeFillToLimits(WEEK, MANY, LIMITS, MON, newId, { seed, shares: {} }));
+    const shape = (n: number): string => JSON.stringify(at(n)?.entries.map((e) => [e.day, e.slot, e.ref.kind === "food" ? e.ref.foodId : "", e.ref.kind === "food" ? e.ref.quantity.amount : 0]));
+    expect(shape(1)).toBe(shape(1));
+    expect(new Set([1, 2, 3, 4, 5].map(shape)).size).toBeGreaterThan(1);
+    for (const seed of [2, 3, 4]) {
+      for (const d of WEEK) {
+        const total = must(dayTotals([...MANY.plan, ...(at(seed)?.entries ?? [])], d, MANY.foods, MANY.recipes)).nutrients.kcal.total;
+        expect(total).toBeLessThanOrEqual(2000);
+      }
+    }
+  });
+
+  it("follows the share of the day the person chose for a meal", () => {
+    const kcalIn = (slot: string, shares: Record<string, number>): number => {
+      const entries = must(proposeFillToLimits([MON], ROLED, { kcal: { max: 800 } }, MON, newId, { seed: 1, shares }))?.entries ?? [];
+      return entries.filter((e) => e.slot === slot).reduce((sum, e) => sum + must(dayTotals([e], MON, ROLED.foods, ROLED.recipes)).nutrients.kcal.total, 0);
+    };
+    expect(kcalIn("dinner", { dinner: 60, lunch: 5 })).toBeGreaterThan(kcalIn("dinner", { dinner: 5, lunch: 60 }));
   });
 });
 

@@ -1,4 +1,4 @@
-import { findNutritionTargets, foodFromData, foodPriceFromData, mealLogFromData, NUTRITION_TARGETS_COLLECTION, type NutritionTargetsLookup, planItemFromData, recipeFromData } from "@sinew/data";
+import { FILL_PREFERENCES_COLLECTION, type FillPreferencesLookup, findFillPreferences, findNutritionTargets, foodFromData, foodPriceFromData, mealLogFromData, NUTRITION_TARGETS_COLLECTION, type NutritionTargetsLookup, planItemFromData, recipeFromData } from "@sinew/data";
 import { useMemo } from "react";
 import { useCollection, type CollectionState } from "../../data/useCollection";
 import type { AppRuntime } from "../../data/types";
@@ -9,7 +9,7 @@ import type { Data } from "./mealplan";
 export type MealPlanState =
   | { readonly status: "loading" }
   | { readonly status: "failed"; readonly message: string }
-  | { readonly status: "ready"; readonly data: Data; readonly targets: NutritionTargetsLookup; readonly unreadable: readonly Unreadable[] };
+  | { readonly status: "ready"; readonly data: Data; readonly targets: NutritionTargetsLookup; readonly fillPreferences: FillPreferencesLookup; readonly unreadable: readonly Unreadable[] };
 
 /** The plan, the meal log, the foods and recipes and the person's limits, live: read again after every local write and every sync. Rows a bridge refuses are set aside and reported. */
 export function useMealPlan(runtime: AppRuntime): MealPlanState {
@@ -19,11 +19,12 @@ export function useMealPlan(runtime: AppRuntime): MealPlanState {
   const log = useCollection(runtime, "meal_log");
   const prices = useCollection(runtime, "food_prices");
   const targets = useCollection(runtime, NUTRITION_TARGETS_COLLECTION);
+  const preferences = useCollection(runtime, FILL_PREFERENCES_COLLECTION);
 
   return useMemo<MealPlanState>(() => {
-    const all: readonly CollectionState[] = [foods, recipes, plan, log, prices, targets];
+    const all: readonly CollectionState[] = [foods, recipes, plan, log, prices, targets, preferences];
     for (const state of all) if (state.status === "failed") return { status: "failed", message: state.message };
-    if (foods.status !== "ready" || recipes.status !== "ready" || plan.status !== "ready" || log.status !== "ready" || prices.status !== "ready" || targets.status !== "ready") return { status: "loading" };
+    if (foods.status !== "ready" || recipes.status !== "ready" || plan.status !== "ready" || log.status !== "ready" || prices.status !== "ready" || targets.status !== "ready" || preferences.status !== "ready") return { status: "loading" };
     const f = readRows("foods", foods.records, foodFromData);
     const r = readRows("recipes", recipes.records, recipeFromData);
     const p = readRows("plan_items", plan.records, planItemFromData);
@@ -33,7 +34,8 @@ export function useMealPlan(runtime: AppRuntime): MealPlanState {
       status: "ready",
       data: { foods: new Map(f.items.map((x) => [x.id, x])), recipes: new Map(r.items.map((x) => [x.id, x])), plan: p.items, log: l.items, prices: currentPrices(pr.items) },
       targets: findNutritionTargets(targets.records),
+      fillPreferences: findFillPreferences(preferences.records),
       unreadable: [...f.unreadable, ...r.unreadable, ...p.unreadable, ...l.unreadable, ...pr.unreadable],
     };
-  }, [foods, recipes, plan, log, prices, targets]);
+  }, [foods, recipes, plan, log, prices, targets, preferences]);
 }

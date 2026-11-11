@@ -1,12 +1,12 @@
 import { putRecord, recipeToData, type FoodPrice } from "@sinew/data";
-import { createQuantity, type Food, type Unit } from "@sinew/domain";
+import { createQuantity, FOOD_ROLES, type Food, type FoodRole, type Unit } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, Disclosure, EmptyState, Field, QuantityField } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
-import { TextAreaField } from "./components/controls";
+import { SelectField, TextAreaField } from "./components/controls";
 import { RecipeTotals } from "./components/RecipeTotals";
 import styles from "./Foods.module.css";
 import { deleteRecords } from "./lib/flash";
@@ -146,6 +146,7 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
   const nameError = problemFor("name");
   const servingsError = problemFor("servings");
   const timeError = problemFor("time");
+  const portionError = problemFor("portion");
 
   return (
     <>
@@ -272,6 +273,19 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
         <Disclosure title={t("recipe.more")}>
           <Field label={t("recipe.time")} name="time" inputMode="numeric" autoComplete="off" value={form.time} onChange={(event) => change({ time: event.target.value })} {...(timeError === undefined ? {} : { error: timeError })} />
           <TextAreaField label={t("recipe.method")} name="method" value={form.method} onChange={(event) => change({ method: event.target.value })} />
+          <SelectField
+            label={t("recipe.role")}
+            value={form.role}
+            options={[{ value: "", label: t("form.roleNone") }, ...FOOD_ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))]}
+            onChange={(value) => change({ role: FOOD_ROLES.find((role): role is FoodRole => role === value) ?? "" })}
+          />
+          <p className={styles["fieldHint"]}>{t("recipe.roleHint")}</p>
+          {(form.role !== "" || form.portionMin.trim() !== "" || form.portionMax.trim() !== "") && (
+            <div className={styles["rangePair"]}>
+              <Field label={t("recipe.portionMin")} name="portionMin" inputMode="decimal" autoComplete="off" value={form.portionMin} onChange={(event) => change({ portionMin: event.target.value })} {...(portionError === undefined ? {} : { error: portionError })} />
+              <Field label={t("recipe.portionMax")} name="portionMax" inputMode="decimal" autoComplete="off" value={form.portionMax} onChange={(event) => change({ portionMax: event.target.value })} />
+            </div>
+          )}
         </Disclosure>
       </div>
 

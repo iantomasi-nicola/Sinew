@@ -1,5 +1,6 @@
-import { addDays, autoPlan, fillTowardLimits, type AutoPlanError, type FillLimitsError, type FillLimitsResult, type IsoDate, type NutrientKey, type NutrientTarget, type PlanItem, type Result, err, ok } from "@sinew/domain";
-import { DEFAULT_SLOTS, TARGET_OPTIONS, slotsOf, type Data } from "./mealplan";
+import { addDays, autoPlan, fillShares, fillTowardLimits, type AutoPlanError, type FillLimitsError, type FillLimitsResult, type FillShare, type IsoDate, type NutrientKey, type NutrientTarget, type PlanItem, type Result, err, ok } from "@sinew/domain";
+import { TARGET_OPTIONS, mondayOf, slotsOf, type Data } from "./mealplan";
+import type { ViewKind } from "./url";
 
 /*
   «Fill the gaps» from the person's HABITS: the empty meals of the days ahead get what was usually logged in that meal (same weekday
@@ -29,7 +30,7 @@ export function proposeFill(days: readonly IsoDate[], data: Data, today: IsoDate
   if (ahead.length === 0) return ok({ entries: [], unfilled: [], basis: 0 });
   const window = { from: addDays(today, -HABIT_DAYS), to: today };
   const basis = data.log.filter((e) => e.day >= window.from && e.day <= window.to).length;
-  const labels = [...new Set([...DEFAULT_SLOTS, ...slotsOf(data.plan)])];
+  const labels = slotsOf(data.plan);
   const newIds = Array.from({ length: ahead.length * labels.length * PER_MEAL }, () => newId());
   const planned = autoPlan({
     days: ahead,
@@ -59,17 +60,28 @@ export function proposeFill(days: readonly IsoDate[], data: Data, today: IsoDate
   });
 }
 
+/** The days the fill sheet is about: the whole week of the date, or the day itself. */
+export function fillDays(view: ViewKind, date: IsoDate): readonly IsoDate[] {
+  return view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(mondayOf(date), i)) : [date];
+}
+
 /** How far back the plan is read for the share of each meal (4 weeks). */
 export const SHARE_DAYS = 28;
 /** Parts of the largest meal the domain fills (lunch and dinner: protein, carb, vegetable, fat). */
 const PARTS_PER_MEAL = 4;
-/** The seed of the filling: fixed, so the same plan always gets the same proposal (and reopening the sheet shows the same one). */
-const LIMITS_SEED = 1;
+
+/** What the person can change in the proposal towards the limits. */
+export interface LimitsChoices {
+  /** Which proposal: 1 is the first, a bigger number is another one; the same number always gives the same proposal (reopening the sheet shows the same one). */
+  readonly seed: number;
+  /** The share of the day (percent) chosen for some meals, by label; the others follow the plan and the defaults. */
+  readonly shares: Readonly<Record<string, number>>;
+}
 
 /**
- * The empty meals of `days` (today and later) filled towards the person's limits: foods with a meal role, portions inside their
- * range, no maximum ever passed. Pure: the ids come from the caller's `newId` (enough for every round the domain may take).
- * `null` when no day is ahead.
+ * The empty meals of `days` (today and later) filled towards the person's limits: foods and recipes with a meal role, portions
+ * inside their range, no maximum ever passed. Pure: the ids come from the caller's `newId` (enough for every round the domain may
+ * take). `null` when no day is ahead.
  */
 export function proposeFillToLimits(
   days: readonly IsoDate[],
@@ -77,12 +89,13 @@ export function proposeFillToLimits(
   limits: Partial<Record<NutrientKey, NutrientTarget>>,
   today: IsoDate,
   newId: () => string,
+  choices: LimitsChoices,
 ): Result<FillLimitsResult | null, FillLimitsError> {
   const ahead = days.filter((d) => d >= today);
   const first = ahead[0];
   const last = ahead[ahead.length - 1];
   if (first === undefined || last === undefined) return ok(null);
-  const labels = [...new Set([...DEFAULT_SLOTS, ...slotsOf(data.plan)])];
+  const labels = slotsOf(data.plan);
   const meals = ahead.length * labels.length;
   const newIds = Array.from({ length: meals * PARTS_PER_MEAL * (meals + 1) }, () => newId());
   return fillTowardLimits({
@@ -93,8 +106,20 @@ export function proposeFillToLimits(
     recipes: data.recipes,
     plan: data.plan,
     newIds,
-    seed: LIMITS_SEED,
+    seed: choices.seed,
+    customShares: choices.shares,
     shareWindow: { from: addDays(first, -SHARE_DAYS), to: last },
     habits: { log: data.log, window: { from: addDays(today, -HABIT_DAYS), to: today } },
   });
+}
+
+/**
+ * The share of the day each meal has today without the person's choice (the energy planned in the last weeks, or the default),
+ * for the days ahead of the sheet: what the shares sheet shows beside each field. Same window as the proposal.
+ */
+export function ownShares(days: readonly IsoDate[], data: Data, today: IsoDate): readonly FillShare[] {
+  const ahead = days.filter((d) => d >= today);
+  const first = ahead[0] ?? today;
+  const last = ahead[ahead.length - 1] ?? today;
+  return fillShares(slotsOf(data.plan), data.plan, data.foods, data.recipes, { from: addDays(first, -SHARE_DAYS), to: last });
 }

@@ -1,0 +1,102 @@
+import { FILL_SHARE_MAX, FILL_SHARE_MIN, fillPreferencesFromData } from "@sinew/data";
+import { ActionBar, Button, Callout, Field, Section, Sheet } from "@sinew/ui";
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import { fill } from "../pantry/format";
+import { resetFillPreferences, saveFillPreferences } from "./actions";
+import type { Controls } from "./controls";
+import { fillDays, ownShares } from "./fill";
+import styles from "./MealPlan.module.css";
+
+/** A number typed with a comma or a point; empty is «not chosen», anything else that is not a number is refused as a whole. */
+function parse(text: string): number | undefined | "bad" {
+  const trimmed = text.trim();
+  if (trimmed === "") return undefined;
+  if (!/^\d+([.,]\d+)?$/.test(trimmed)) return "bad";
+  return Number(trimmed.replace(",", "."));
+}
+
+/**
+ * The share of the day the person wants in each meal, for the filling towards the limits. A meal left empty keeps the share of
+ * the plan or the default (shown beside it); «Restore defaults» deletes the choice. Saved as a preference that syncs.
+ */
+export function SharesSheet({ controls }: { readonly controls: Controls }) {
+  const { format, data, fillPreferences, place, today } = controls;
+  const { t, fmt } = format;
+  const navigate = useNavigate();
+  // Back to the filling the person came from, on the same proposal.
+  const back = controls.href({ sheet: "fill", fillFrom: "limits", seed: place.seed });
+  const own = ownShares(fillDays(place.view, place.date), data, today);
+  const saved = fillPreferences.status === "ok" ? fillPreferences.preferences.shares : {};
+  const [texts, setTexts] = useState<Readonly<Record<string, string>>>(() => Object.fromEntries(own.map((s) => [s.slot, saved[s.slot] === undefined ? "" : String(saved[s.slot])])));
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async (): Promise<void> => {
+    // Shares of meals the plan no longer has stay as they were: they have no field to edit.
+    const shares: Record<string, number> = Object.fromEntries(Object.entries(saved).filter(([slot]) => !own.some((s) => s.slot === slot)));
+    for (const { slot } of own) {
+      const value = parse(texts[slot] ?? "");
+      if (value === "bad") return setError(fill(t("sh.invalid"), { min: fmt.number(FILL_SHARE_MIN), max: fmt.number(FILL_SHARE_MAX) }));
+      if (value !== undefined) shares[slot] = value;
+    }
+    const checked = fillPreferencesFromData({ shares });
+    if (!checked.ok) return setError(fill(t("sh.invalid"), { min: fmt.number(FILL_SHARE_MIN), max: fmt.number(FILL_SHARE_MAX) }));
+    const written = Object.keys(checked.value.shares).length === 0 ? await resetFillPreferences(controls.ctx) : await saveFillPreferences(controls.ctx, checked.value);
+    if (!written.ok) return setError(fill(t("mp.failed"), { reason: written.error }));
+    controls.say(t("sh.saved"));
+    void navigate(back, { replace: true });
+  };
+
+  const restore = async (): Promise<void> => {
+    const removed = await resetFillPreferences(controls.ctx);
+    if (!removed.ok) return setError(fill(t("mp.failed"), { reason: removed.error }));
+    controls.say(t("sh.resetDone"));
+    void navigate(back, { replace: true });
+  };
+
+  return (
+    <Sheet
+      title={t("sh.title")}
+      subtitle={t("sh.lead")}
+      closeLabel={t("mp.close")}
+      onClose={() => void navigate(back, { replace: true })}
+      actions={
+        <ActionBar
+          label={t("sh.title")}
+          primary={<Button onClick={() => void save()}>{t("sh.save")}</Button>}
+          tertiary={
+            <Button variant="text" onClick={() => void restore()}>
+              {t("sh.reset")}
+            </Button>
+          }
+        />
+      }
+    >
+      {fillPreferences.status === "invalid" && (
+        <Callout>
+          <span role="alert">{fill(t("sh.unreadable"), { reason: fillPreferences.reason })}</span>
+        </Callout>
+      )}
+      <Section flush title={t("sh.title")}>
+        <div className={styles["pair"]}>
+          {own.map((share) => (
+            <Field
+              key={share.slot}
+              label={fill(t("sh.field"), { meal: format.slot(share.slot) })}
+              hint={fill(t("sh.default"), { share: fmt.number(Math.round(share.share)) })}
+              inputMode="decimal"
+              autoComplete="off"
+              value={texts[share.slot] ?? ""}
+              onChange={(event) => setTexts({ ...texts, [share.slot]: event.target.value })}
+            />
+          ))}
+        </div>
+      </Section>
+      {error !== null && (
+        <p className={styles["error"]} role="alert">
+          {error}
+        </p>
+      )}
+    </Sheet>
+  );
+}

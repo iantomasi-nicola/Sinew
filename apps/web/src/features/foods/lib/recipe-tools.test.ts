@@ -29,6 +29,9 @@ const FORM: RecipeForm = {
   ],
   method: "Cuoci.",
   time: "15",
+  role: "",
+  portionMin: "",
+  portionMax: "",
 };
 
 describe("scaleRecipeForm", () => {

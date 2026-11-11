@@ -6,7 +6,7 @@ import { isIsoDate, type IsoDate } from "@sinew/domain";
 */
 
 export type ViewKind = "day" | "week";
-export type SheetKind = "add" | "item" | "day" | "targets" | "fill" | "other" | "eat" | "templates" | "template" | "keys";
+export type SheetKind = "add" | "item" | "day" | "targets" | "fill" | "other" | "eat" | "templates" | "template" | "keys" | "shares";
 
 export interface Place {
   readonly view: ViewKind;
@@ -24,11 +24,16 @@ export interface Place {
   readonly library: boolean;
   /** What a «fill» sheet fills from: the habits (default) or the day's limits. */
   readonly fillFrom: FillFrom;
+  /** Which proposal of the filling towards the limits: 1 is the first, each «another proposal» is the next number. */
+  readonly seed: number;
 }
 
 export type FillFrom = "habits" | "limits";
 
-const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets", "fill", "other", "eat", "templates", "template", "keys"];
+/** The proposals are numbered from 1; a bad number is the first, and none goes past this (a typo is not a seed). */
+export const MAX_SEED = 1_000_000;
+
+const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets", "fill", "other", "eat", "templates", "template", "keys", "shares"];
 
 /** `wide` is the default view when none is chosen: the week on a desktop, one day on a phone or tablet. */
 export function parsePlace(params: URLSearchParams, today: IsoDate, wide: boolean): Place {
@@ -45,7 +50,13 @@ export function parsePlace(params: URLSearchParams, today: IsoDate, wide: boolea
     template: params.get("template"),
     library: params.get("library") === "1",
     fillFrom: params.get("from") === "limits" ? "limits" : "habits",
+    seed: seedOf(params.get("seed")),
   };
+}
+
+function seedOf(text: string | null): number {
+  const n = text !== null && /^\d{1,7}$/.test(text) ? Number(text) : 1;
+  return n >= 1 && n <= MAX_SEED ? n : 1;
 }
 
 /** The query string for a place; the defaults are left out so the plain `/meals` stays short. */
@@ -60,6 +71,7 @@ export function toSearch(place: Partial<Place> & Pick<Place, "view" | "date">, t
   if (place.template !== undefined && place.template !== null) params.set("template", place.template);
   if (place.library === true) params.set("library", "1");
   if (place.fillFrom === "limits") params.set("from", "limits");
+  if ((place.sheet === "fill" || place.sheet === "shares") && place.seed !== undefined && place.seed > 1) params.set("seed", String(place.seed));
   const text = params.toString();
   return text === "" ? "" : `?${text}`;
 }

@@ -1,4 +1,4 @@
-import { checkRecord, type DataContext, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, removeRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord, weekTemplateToData } from "@sinew/data";
+import { checkRecord, type DataContext, FILL_PREFERENCES_COLLECTION, FILL_PREFERENCES_ID, fillPreferencesToData, type FillPreferences, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, removeRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord, weekTemplateToData } from "@sinew/data";
 import { consumptionFromLog, createMealLogEntry, createWeekTemplate, err, ok, reversalMovement, type FreeIntakeInput, type MealLogEntry, type PlanItem, type PlanRef, type IsoDate, type Recipe, type Result, type StockMovement, type WeekTemplate } from "@sinew/domain";
 import { consumptionIdFor, reversalIdFor } from "../pantry/actions";
 import type { Changes } from "./mealplan";
@@ -117,6 +117,19 @@ export async function saveTargets(ctx: DataContext, targets: NutritionTargets): 
   const written = await putRecord(ctx, { collection: NUTRITION_TARGETS_COLLECTION, id: NUTRITION_TARGETS_ID }, nutritionTargetsToData(targets));
   if (written.ok) return ok(true);
   return err(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
+}
+
+/** Writes the share of the day the person chose for some meals: the one record the filling reads. */
+export async function saveFillPreferences(ctx: DataContext, preferences: FillPreferences): Promise<Result<true, string>> {
+  const written = await putRecord(ctx, { collection: FILL_PREFERENCES_COLLECTION, id: FILL_PREFERENCES_ID }, fillPreferencesToData(preferences));
+  if (written.ok) return ok(true);
+  return err(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
+}
+
+/** Back to the plan's and the default shares: the record is deleted, nothing else is kept. */
+export async function resetFillPreferences(ctx: DataContext): Promise<Result<true, string>> {
+  const removed = await removeRecord(ctx, { collection: FILL_PREFERENCES_COLLECTION, id: FILL_PREFERENCES_ID });
+  return removed.ok ? ok(true) : err(writeError(removed.error));
 }
 
 /**

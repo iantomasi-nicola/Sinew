@@ -489,6 +489,30 @@ describe("Meal plan — limits and states", () => {
     expect(screen.getAllByRole("link", { name: "I tuoi limiti" })).toHaveLength(1);
   });
 
+  it("saves the share of the day chosen for a meal as a preference, keeps the others on their defaults, and restores them", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day&sheet=shares&from=limits", test);
+    const lunch = await screen.findByRole("textbox", { name: "Pranzo (%)" });
+    expect(screen.getByRole("textbox", { name: "Cena (%)" })).toHaveProperty("value", "");
+    await userEvent.type(lunch, "50");
+    await userEvent.type(screen.getByRole("textbox", { name: "Colazione (%)" }), "abc");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText(/Scrivi per ogni quota un numero da 1 a 100/)).toBeTruthy();
+    expect(await test.runtime.data.store.list("fill_preferences")).toEqual([]);
+    await userEvent.clear(screen.getByRole("textbox", { name: "Colazione (%)" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    await waitFor(async () => expect((await test.runtime.data.store.list("fill_preferences"))[0]?.data).toEqual({ shares: { lunch: 50 } }));
+    // Back on the fill sheet it came from.
+    expect(await screen.findByRole("heading", { name: "Riempi i buchi" })).toBeTruthy();
+    cleanup();
+    // Reopened, the field holds the choice; restoring deletes it (a tombstone).
+    await open("/meals?view=day&sheet=shares&from=limits", test);
+    expect(await screen.findByRole("textbox", { name: "Pranzo (%)" })).toHaveProperty("value", "50");
+    await userEvent.click(screen.getByRole("button", { name: "Ripristina predefinite" }));
+    await waitFor(async () => expect((await test.runtime.data.store.list("fill_preferences")).every((r) => r.deleted)).toBe(true));
+  });
+
   it("saves the person's limits as a record and shows the gap", async () => {
     const test = await createTestRuntime();
     await seed(test);

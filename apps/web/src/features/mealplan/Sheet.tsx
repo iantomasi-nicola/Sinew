@@ -7,6 +7,7 @@ import { FillSheet } from "./FillSheet";
 import { ItemSheet } from "./ItemSheet";
 import { KeysSheet } from "./KeysSheet";
 import { OtherSheet } from "./OtherSheet";
+import { SharesSheet } from "./SharesSheet";
 import { TargetsSheet } from "./TargetsSheet";
 import { TemplateSheet } from "./TemplateSheet";
 import { TemplatesSheet } from "./TemplatesSheet";
@@ -27,6 +28,8 @@ export function OpenSheet({ controls, targetsRead }: { readonly controls: Contro
       return <EatSheet controls={controls} />;
     case "fill":
       return <FillSheet controls={controls} />;
+    case "shares":
+      return <SharesSheet controls={controls} />;
     case "targets":
       return <TargetsSheet controls={controls} read={targetsRead} />;
     case "templates":
