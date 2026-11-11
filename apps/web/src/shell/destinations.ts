@@ -53,6 +53,7 @@ export const DESTINATIONS: readonly Destination[] = [
       { to: "/report", label: "nav.report" },
       { to: "/workout", label: "nav.workout" },
       { to: "/training", label: "nav.training" },
+      { to: "/calendar", label: "nav.calendar" },
     ],
     tabs: true,
     also: [],

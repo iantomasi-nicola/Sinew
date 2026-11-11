@@ -1,11 +1,11 @@
 import { createMealLogEntry, createPlanItem, createPlannedWorkout, createRaceGoal, type IsoDate, type MealLogEntry, type PlanItem, type PlannedWorkout, type RaceGoal } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
-import { day, must, uuid } from "../../test-support/kitchen";
+import { day, must, qty, uuid } from "../../test-support/kitchen";
 import type { Entry } from "../training/log";
 import { buildMarks, firstOfMonth, monthGrid, mealState, parsePlace, shiftMonth, toSearch, weekDays, workoutState, type CalendarInput } from "./calendar";
 
 const TODAY = day("2026-11-11");
-const FOOD = { kind: "food", foodId: uuid(1), quantity: { amount: 100, unit: "g" } } as const;
+const FOOD: PlanItem["ref"] = { kind: "food", foodId: uuid(1), quantity: qty(100, "g") };
 
 const planned = (n: number, d: string): PlanItem => must(createPlanItem({ id: uuid(100 + n), day: day(d), slot: "lunch", ref: FOOD }));
 const eaten = (n: number, d: string, plannedItemId?: string): MealLogEntry =>
