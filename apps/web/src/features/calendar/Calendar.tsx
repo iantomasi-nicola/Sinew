@@ -247,15 +247,12 @@ function WeekList({ place, selected, days, today, marks, format, open }: GridPro
               data-today={day === today ? "true" : undefined}
               data-selected={day === selected ? "true" : undefined}
               aria-current={day === today ? "date" : undefined}
-              aria-label={`${format.dayLong(day)}: ${m === undefined ? format.t("d.nothing") : format.describe(m)}`}
             >
-              <span className={styles["rowDay"]} aria-hidden="true">
+              <span className={styles["rowDay"]}>
                 <span className={styles["rowWeekday"]}>{format.weekdayShort(day)}</span>
                 <span className={styles["number"]}>{format.dayNumber(day)}</span>
               </span>
-              <span className={styles["rowText"]} aria-hidden="true">
-                {m === undefined ? format.t("d.nothing") : format.describe(m)}
-              </span>
+              <span className={styles["rowText"]}>{m === undefined ? format.t("d.nothing") : format.describe(m)}</span>
               {m !== undefined && <Marks marks={m} />}
             </Link>
           </li>

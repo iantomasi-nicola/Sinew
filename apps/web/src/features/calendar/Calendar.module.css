@@ -17,7 +17,10 @@
     font-size: var(--font-size-title-s);
     font-weight: var(--font-weight-strong);
     text-align: center;
-    text-transform: capitalize;
+  }
+  .label::first-letter,
+  .panelTitle::first-letter {
+    text-transform: uppercase;
   }
 
   /* ------------------------------------------------------------------ glyphs: shape first, colour second */
@@ -187,7 +190,6 @@
     margin: 0;
     font-size: var(--font-size-title-s);
     font-weight: var(--font-weight-strong);
-    text-transform: capitalize;
   }
   .panelKind {
     margin: 0;
