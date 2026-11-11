@@ -24,8 +24,7 @@ import { weightTrend, TREND_WINDOW_DAYS } from "./trend";
 /**
  * What the energy screen shows, and only what the scientific registry (docs/SCIENTIFIC_METHODS.md) defines through
  * `@sinew/science`: RMR (SCI-EN-01) and the TDEE observed from weight and recorded intake (SCI-EN-06, identity).
- * The factorial TDEE needs the exercise term (SCI-EN-04), which needs the Compendium MET table that is not imported
- * yet (backlog SNW-312): it is reported as unavailable, never approximated.
+ * The factorial TDEE is in `factorial.ts`; the goal stays on the observed need (registry SCI-EN-06, backlog SNW-963).
  */
 
 /** Windows tried for the observed TDEE, longest first (registry: at least 14 days, default 28). */

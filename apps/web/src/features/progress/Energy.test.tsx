@@ -1,8 +1,9 @@
-import { NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, putRecord } from "@sinew/data";
-import { addDays } from "@sinew/domain";
+import { activityToData, dailyStepsToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, putRecord } from "@sinew/data";
+import { addDays, createActivity, createDailySteps } from "@sinew/domain";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { uuid } from "../../test-support/kitchen";
 import { createTestRuntime } from "../../test-support/runtime";
 import { todayIso } from "../checkin/format";
 import { openRoute, seedFood, seedMeal, seedWeighIn } from "../checkin/test-render";
@@ -83,7 +84,28 @@ describe("Energy", () => {
     expect(await within(resting).findByText(/fuori dalla fascia 18–35 anni/)).toBeTruthy();
   });
 
-  it("shows the observed need (2800 + 5628.585 * 0.05 = 3081), the goal built on it, and keeps the factorial need honestly unavailable", async () => {
+  it("shows the factorial need from steps with its components, and says which sessions it could not estimate", async () => {
+    const test = await createTestRuntime();
+    await seedProfile(test);
+    await seedWeighIn(test, today(), 72);
+    const yesterday = addDays(today(), -1);
+    const steps = createDailySteps({ id: uuid(901), day: yesterday, steps: 8000 });
+    const gym = createActivity({ id: uuid(902), source: "watch", sport: "strength", day: yesterday, startMinute: 1080, durationSeconds: 3600 });
+    if (!steps.ok || !gym.ok) throw new Error("fixture");
+    for (const [collection, id, data] of [["daily_steps", uuid(901), dailyStepsToData(steps.value)], ["activities", uuid(902), activityToData(gym.value)]] as const) {
+      const put = await putRecord(test.runtime.data.ctx, { collection, id }, data);
+      if (!put.ok) throw new Error(put.error.code);
+    }
+    await openRoute("/energy", test);
+    const factorial = await card("Fabbisogno fattoriale");
+    // By hand: NEAT = 3 MET * 72 kg * 80/60 h - 1881.963/1440 * 80 = 183.4465; no diary: (1881.963 + 183.4465 + 0) / 0.9 = 2294.899.
+    expect(await within(factorial).findByText("2295 kcal/giorno")).toBeTruthy();
+    expect(within(factorial).getByText("Derivato")).toBeTruthy();
+    expect(within(factorial).getByText(/Media di 1 giorni su 7 con i passi: movimento quotidiano 183, esercizio 0, digestione 229/)).toBeTruthy();
+    expect(within(factorial).getByText(/1 sessioni senza stima/)).toBeTruthy();
+  });
+
+  it("shows the observed need (2800 + 5628.585 * 0.05 = 3081), the goal built on it, and without steps the factorial need says what it needs", async () => {
     const test = await createTestRuntime();
     await seedProfile(test, { energyOffsetKcal: -400 });
     await seedBalance(test);
@@ -97,7 +119,8 @@ describe("Energy", () => {
     expect(within(target).getByText("2681 kcal/giorno")).toBeTruthy();
     expect(within(target).getByText(/scelta di −400 kcal\/giorno/)).toBeTruthy();
     const factorial = await card("Fabbisogno fattoriale");
-    expect(within(factorial).getByText(/Non disponibile: manca la tabella dei MET/)).toBeTruthy();
+    expect(within(factorial).getByText(/Servono i passi giornalieri/)).toBeTruthy();
+    expect(within(factorial).queryByText(/kcal\/giorno/)).toBeNull();
   });
 
   it("without a chosen goal the target says what to do, and a goal of zero is a goal", async () => {

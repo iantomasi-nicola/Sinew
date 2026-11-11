@@ -11,7 +11,8 @@ import { fill, formatNumber, formatSigned, todayIso } from "../checkin/format";
 import { adoptKcalSuggestion } from "../mealplan/actions";
 import { useBodyData, type BodyData } from "./data";
 import { energyTarget, observedEnergy, restingEnergy, type Observed, type Rmr, type Target } from "./energy";
-import { METHODS, type MethodId } from "./methods";
+import { factorialEnergy, type Factorial } from "./factorial";
+import { FACTORIAL_SWITCHES, METHODS, type MethodId } from "./methods";
 import { PROGRESS_MESSAGES } from "./messages";
 import styles from "./Progress.module.css";
 
@@ -51,6 +52,22 @@ function EnergyView({ runtime, today, data }: { readonly runtime: AppRuntime; re
   const rmr = useMemo(() => restingEnergy(profile, weighIns, today), [profile, weighIns, today]);
   const observed = useMemo(() => observedEnergy(weighIns, data.meals, data.foods, data.recipes, today), [weighIns, data, today]);
   const target = useMemo(() => energyTarget(observed, profile), [observed, profile]);
+  const factorial = useMemo(
+    () =>
+      factorialEnergy({
+        switches: FACTORIAL_SWITCHES,
+        rmrKcalPerDay: rmr.status === "ok" ? rmr.rmr.value : null,
+        weightKg: rmr.status === "ok" ? rmr.weightKg : null,
+        activities: data.activities,
+        sessions: data.sessions,
+        steps: data.steps,
+        meals: data.meals,
+        foods: data.foods,
+        recipes: data.recipes,
+        today,
+      }),
+    [rmr, data, today],
+  );
 
   return (
     <>
@@ -59,10 +76,7 @@ function EnergyView({ runtime, today, data }: { readonly runtime: AppRuntime; re
         <RestingCard rmr={rmr} profileInvalid={data.profile.status === "invalid"} locale={locale} />
         <ObservedCard observed={observed} locale={locale} />
         <TargetCard runtime={runtime} target={target} saved={data.targets} locale={locale} />
-        <Card>
-          <h2 className={styles["heading"]}>{t("energy.factorial")}</h2>
-          <p className={styles["small"]}>{t("energy.factorialBody")}</p>
-        </Card>
+        <FactorialCard factorial={factorial} locale={locale} />
       </div>
       <Disclosure title={t("energy.how")}>
         <p className={styles["small"]}>{t("energy.howLead")}</p>
@@ -175,6 +189,41 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
           </div>
         )}
         <p className={styles["small"]}>{t("energy.observedBody")}</p>
+    </Card>
+  );
+}
+
+/** The factorial need (SCI-EN-06 factorial): a comparison beside the observed one, never the goal. Every component says it is estimated. */
+function FactorialCard({ factorial, locale }: { readonly factorial: Factorial; readonly locale: string }) {
+  const t = useCatalog(PROGRESS_MESSAGES);
+  const kcal = (value: number): string => formatNumber(value, locale, 0);
+  return (
+    <Card>
+      <h2 className={styles["heading"]}>{t("energy.factorial")}</h2>
+      {factorial.status === "ok" && (
+        <>
+          <Metric size="display" value={fill(t("energy.kcalDay"), { value: kcal(factorial.tdee) })} note={<Badge provenance="derived" />} />
+          <p className={styles["small"]}>{fill(t("energy.factorialDays"), { days: factorial.days, neat: kcal(factorial.neat), eat: kcal(factorial.eat), tef: kcal(factorial.tef) })}</p>
+          <p className={styles["small"]}>{fill(t("energy.factorialSessions"), { model: factorial.sessions.runningModel, device: factorial.sessions.device })}</p>
+          {factorial.sessions.uncounted > 0 && <Callout>{fill(t("energy.factorialUncounted"), { count: factorial.sessions.uncounted })}</Callout>}
+        </>
+      )}
+      {factorial.status === "no-steps" && <Callout title={t("energy.factorialNoSteps")}>{t("energy.factorialNoStepsBody")}</Callout>}
+      {factorial.status === "no-rmr" && <Callout>{t("energy.factorialNoRmr")}</Callout>}
+      {factorial.status === "disabled" && <Callout>{t("energy.factorialDisabled")}</Callout>}
+      {factorial.status === "invalid" && (
+        <div role="alert">
+          <Callout>{t("energy.factorialInvalid")}</Callout>
+        </div>
+      )}
+      {factorial.status === "unreadable" && (
+        <div role="alert">
+          <Callout>
+            {t("energy.observedUnreadable")}. {t("energy.observedUnreadableBody")}
+          </Callout>
+        </div>
+      )}
+      <p className={styles["small"]}>{t("energy.factorialBody")}</p>
     </Card>
   );
 }
