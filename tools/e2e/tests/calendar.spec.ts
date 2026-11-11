@@ -73,7 +73,7 @@ test("month: every day says in words what it holds; arrows and Today work; the s
   const before = await grid.getAttribute("aria-label");
   await page.getByRole("button", { name: "Mese successivo" }).click();
   await expect(page).toHaveURL(/date=\d{4}-\d{2}-01$/);
-  expect(await grid.getAttribute("aria-label")).not.toBe(before);
+  await expect(grid).not.toHaveAttribute("aria-label", before ?? "");
   await page.getByRole("button", { name: "Oggi" }).click();
   await expect(grid).toHaveAttribute("aria-label", before ?? "");
   await expect(page.getByRole("button", { name: "Oggi" })).toBeDisabled();
