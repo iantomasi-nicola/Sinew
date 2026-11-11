@@ -1,6 +1,7 @@
 import {
   AISLES,
   AISLE_SETTERS,
+  FOOD_ROLES,
   FOOD_SOURCES,
   REFERENCE_DATA_TYPES,
   REFERENCE_PROVIDERS,
@@ -17,6 +18,7 @@ import {
   type Food,
   type FoodInput,
   type FoodPhotoInput,
+  type FoodPortion,
   type NutrientKey,
   type NutriScoreInput,
   type Price,
@@ -73,6 +75,13 @@ export const FoodFormSchema = z.object({
   priceAiAt: z.string().nullable().default(null),
   /** The reference record the values came from, or `null`. A draft saved before this existed has none. */
   reference: FormReferenceSchema.nullable().default(null),
+  /** The role in a meal for the filling towards the limits; empty: none. A draft saved before this existed has none. */
+  role: z.enum([...FOOD_ROLES, ""]).default(""),
+  /** The range of one portion, as typed; both empty: not stated. */
+  portionMin: z.string().default(""),
+  portionMax: z.string().default(""),
+  /** The unit of the range: `null` is the food's basis (g or ml), the only one the form offers; a piece or pack range kept from elsewhere stays in its unit. */
+  portionUnit: z.enum(["piece", "pack"]).nullable().default(null),
 });
 export type FoodForm = z.infer<typeof FoodFormSchema>;
 
@@ -115,6 +124,10 @@ export function emptyForm(basis: "g" | "ml" = "g"): FoodForm {
     pricePer: defaultPricePer(basis),
     priceAiAt: null,
     reference: null,
+    role: "",
+    portionMin: "",
+    portionMax: "",
+    portionUnit: null,
   };
 }
 
@@ -141,6 +154,10 @@ export function formFromFood(food: Food, price: FoodPrice | undefined): FoodForm
     pricePer: price === undefined ? defaultPricePer(food.basis) : { amount: price.price.per.amount, unit: price.price.per.unit },
     priceAiAt: price !== undefined && price.price.source === "ai-estimate" ? price.price.asOf : null,
     reference: food.reference === null ? null : { provider: food.reference.provider, id: food.reference.id, name: food.reference.name, dataType: food.reference.dataType, accessedAt: food.reference.accessedAt },
+    role: food.role ?? "",
+    portionMin: numberText(food.portion?.min.amount),
+    portionMax: numberText(food.portion?.max.amount),
+    portionUnit: food.portion === null || food.portion.min.unit === food.basis ? null : food.portion.min.unit === "pack" ? "pack" : "piece",
   };
 }
 
@@ -165,13 +182,13 @@ export function missingNutrients(form: FoodForm): readonly NutrientKey[] {
 
 /** Two forms are the same when their canonical text is: used to tell a draft from the saved food. */
 export function sameForm(a: FoodForm, b: FoodForm): boolean {
-  const canon = (f: FoodForm): string => JSON.stringify([f.name, f.brand, f.barcode, f.basis, f.source, f.confirmed, NUTRIENT_KEYS.map((k) => f.per100[k]), f.piece, f.pack, f.description, f.aisle, f.aisleBy, f.priceAmount, f.pricePer, f.priceAiAt, f.reference]);
+  const canon = (f: FoodForm): string => JSON.stringify([f.name, f.brand, f.barcode, f.basis, f.source, f.confirmed, NUTRIENT_KEYS.map((k) => f.per100[k]), f.piece, f.pack, f.description, f.aisle, f.aisleBy, f.priceAmount, f.pricePer, f.priceAiAt, f.reference, f.role, f.portionMin, f.portionMax, f.portionUnit]);
   return canon(a) === canon(b);
 }
 
 // ---------------------------------------------------------------- turning the text into a food
 
-export type FieldKey = "form" | "name" | "barcode" | "description" | "piece" | "pack" | "price" | NutrientKey;
+export type FieldKey = "form" | "name" | "barcode" | "description" | "piece" | "pack" | "price" | "portion" | NutrientKey;
 export type ProblemCode =
   | "required"
   | "too-long"
@@ -182,6 +199,7 @@ export type ProblemCode =
   | "barcode-check"
   | "size"
   | "price"
+  | "portion"
   | "quantity"
   | "description-long"
   | "macros-exceed"
@@ -213,6 +231,19 @@ export function keptFromOrigin(origin: OffOrigin | null): KeptFields {
   };
 }
 
+/** The typed range: `null` when both bounds are empty, `invalid` when only one is typed or a bound is not a positive number (the domain checks the rest). */
+function portionOf(form: FoodForm): FoodPortion | null | "invalid" {
+  const low = parseDecimal(form.portionMin);
+  const high = parseDecimal(form.portionMax);
+  if (low.kind === "empty" && high.kind === "empty") return null;
+  if (low.kind !== "number" || high.kind !== "number") return "invalid";
+  const unit = form.portionUnit ?? form.basis;
+  const min = createQuantity(low.value, unit);
+  const max = createQuantity(high.value, unit);
+  if (!min.ok || !max.ok || !(low.value > 0) || low.value > high.value) return "invalid";
+  return { min: min.value, max: max.value };
+}
+
 /** The food the form describes, or every reason it cannot be saved yet. `kept` carries over what the form has no field for. */
 export function buildFood(form: FoodForm, id: string, kept: KeptFields = NOTHING_KEPT): Result<Food, readonly FormProblem[]> {
   const problems: FormProblem[] = [];
@@ -235,6 +266,8 @@ export function buildFood(form: FoodForm, id: string, kept: KeptFields = NOTHING
   }
   if (!sizeFits(form.piece, form.basis)) problems.push({ field: "piece", code: "size" });
   if (!sizeFits(form.pack, form.basis)) problems.push({ field: "pack", code: "size" });
+  const portion = portionOf(form);
+  if (portion === "invalid") problems.push({ field: "portion", code: "portion" });
   if (problems.length > 0) return err(problems);
 
   const made = createFood({
@@ -254,6 +287,8 @@ export function buildFood(form: FoodForm, id: string, kept: KeptFields = NOTHING
     nutriScore: kept.nutriScore,
     photo: kept.photo,
     reference: form.reference !== null && isIsoDate(form.reference.accessedAt) ? { ...form.reference, accessedAt: form.reference.accessedAt } : null,
+    role: form.role === "" ? null : form.role,
+    portion: portion === "invalid" ? null : portion,
   });
   if (made.ok) return made;
   const byError: Partial<Record<typeof made.error, FormProblem>> = {
@@ -266,6 +301,8 @@ export function buildFood(form: FoodForm, id: string, kept: KeptFields = NOTHING
     "invalid-nutri-score": { field: "form", code: "nutri-score" },
     "invalid-photo": { field: "form", code: "photo" },
     "invalid-reference": { field: "form", code: "unknown" },
+    "invalid-role": { field: "form", code: "unknown" },
+    "invalid-portion": { field: "portion", code: "portion" },
   };
   return err([byError[made.error] ?? { field: "form", code: "unknown" }]);
 }

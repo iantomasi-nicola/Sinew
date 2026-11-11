@@ -98,6 +98,21 @@ describe("food form", () => {
     expect(missingNutrients(form)).toEqual(["carbs", "fat", "fibre", "sugars", "saturated", "salt"]);
   });
 
+  it("keeps the meal role and the portion range through the form, and refuses half a range or an inverted one", () => {
+    const made = createFood({ id: ID, name: "Riso", basis: "g", per100: { kcal: 130 }, source: "user", role: "C", portion: { min: q(60, "g"), max: q(120, "g") } });
+    if (!made.ok) throw new Error("bad food");
+    const form = formFromFood(made.value, undefined);
+    expect(form).toMatchObject({ role: "C", portionMin: "60", portionMax: "120", portionUnit: null });
+    expect(buildFood(form, ID)).toEqual({ ok: true, value: made.value });
+    expect(problemsOf(withValues({ role: "P", portionMin: "80", portionMax: "" }))).toEqual(["portion:portion"]);
+    expect(problemsOf(withValues({ portionMin: "200", portionMax: "100" }))).toEqual(["portion:portion"]);
+    expect(problemsOf(withValues({ portionMin: "0", portionMax: "10" }))).toEqual(["portion:portion"]);
+    // A role without a range is fine: the filling uses the prudent range of the role and says so.
+    const roleOnly = buildFood(withValues({ role: "V" }), ID);
+    expect(roleOnly.ok && [roleOnly.value.role, roleOnly.value.portion]).toEqual(["V", null]);
+    expect(sameForm(form, { ...form, role: "P" })).toBe(false);
+  });
+
   it("tells a changed form from the same one, whatever the key order", () => {
     const a = withValues({ per100: { kcal: "1" } });
     expect(sameForm(a, { ...a, per100: { ...a.per100 } })).toBe(true);

@@ -1,4 +1,4 @@
-import { AISLES, NUTRIENT_KEYS, createQuantity, type Aisle, type NutrientKey, type NutriScoreSource, type Provenance, type Unit } from "@sinew/domain";
+import { AISLES, FOOD_ROLES, NUTRIENT_KEYS, createQuantity, type Aisle, type FoodRole, type NutrientKey, type NutriScoreSource, type Provenance, type Unit } from "@sinew/domain";
 import { Button, Card, Field, ProvenanceBadge, QuantityField, SegmentedControl, Switch } from "@sinew/ui";
 import { useState, type ReactNode } from "react";
 import { useCatalog } from "../../i18n/catalog";
@@ -73,6 +73,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
   // Changing the basis wipes what is written in grams or litres: say so, once, only when something was there to lose.
   const [wiped, setWiped] = useState(false);
   const hasSizes = form.piece !== null || form.pack !== null || form.priceAmount.trim() !== "";
+  const portionUnit = form.portionUnit === null ? form.basis : unitName(form.portionUnit);
 
   return (
     <>
@@ -269,6 +270,32 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
                 // An empty reference is not «0 per unit»: the previous one stays until a valid one is typed.
                 if (value !== null && value.amount > 0) onChange({ pricePer: { amount: value.amount, unit: value.unit }, priceAiAt: null });
               }}
+            />
+            <SelectField
+              label={t("form.role")}
+              value={form.role}
+              options={[{ value: "", label: t("form.roleNone") }, ...FOOD_ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))]}
+              {...(form.role !== "" && form.portionMin.trim() === "" && form.portionMax.trim() === "" ? { hint: t("form.roleHint") } : {})}
+              onChange={(value) => onChange({ role: FOOD_ROLES.find((role): role is FoodRole => role === value) ?? "" })}
+            />
+            <ValueField
+              label={t("form.portionMin")}
+              unit={portionUnit}
+              name="portionMin"
+              inputMode="decimal"
+              autoComplete="off"
+              value={form.portionMin}
+              onChange={(event) => onChange({ portionMin: event.target.value })}
+              {...errorOf(problemOf("portion"))}
+            />
+            <ValueField
+              label={t("form.portionMax")}
+              unit={portionUnit}
+              name="portionMax"
+              inputMode="decimal"
+              autoComplete="off"
+              value={form.portionMax}
+              onChange={(event) => onChange({ portionMax: event.target.value })}
             />
           </div>
           <TextAreaField
