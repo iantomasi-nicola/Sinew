@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
+import { advertise, fakeBluetooth, FRAME_250, FRAME_WEIGHT, KEY, MAC } from "./support/fake-bluetooth";
 import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
 
 /*
@@ -7,35 +8,6 @@ import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/pag
   plays SYNTHETIC packets (built with Node's own AES-CCM for an invented key and MAC, see the domain decoder tests). Nothing
   below is a real bind key, address or measurement.
 */
-
-const KEY = "00112233445566778899aabbccddeeff";
-const MAC = "A4:C1:38:11:22:33";
-const FRAME_WEIGHT = [0x48, 0x58, 0x0e, 0x4b, 0x07, 0x90, 0x5f, 0x5b, 0x59, 0xc4, 0xa5, 0x41, 0x9d, 0x01, 0x82, 0x93, 0x49, 0x01, 0x00, 0x00, 0x44, 0x45, 0x41, 0x12];
-const FRAME_250 = [0x48, 0x58, 0x0e, 0x4b, 0x08, 0x76, 0xc4, 0xc9, 0x7e, 0x42, 0xd3, 0x77, 0x7b, 0xcc, 0xb6, 0x29, 0x92, 0x00, 0x00, 0x00, 0x29, 0xcb, 0x26, 0x9a];
-
-type Mode = "works" | "denied" | "absent";
-
-async function fakeBluetooth(page: Page, mode: Mode): Promise<void> {
-  await page.addInitScript((m) => {
-    if (m === "absent") {
-      Object.defineProperty(navigator, "bluetooth", { value: undefined, configurable: true });
-      return;
-    }
-    const device = new EventTarget() as EventTarget & { watchAdvertisements: () => Promise<void> };
-    device.watchAdvertisements = () => Promise.resolve();
-    (window as unknown as { __advertise: (bytes: number[]) => void }).__advertise = (bytes) => {
-      const buffer = new Uint8Array(bytes).buffer;
-      const event = Object.assign(new Event("advertisementreceived"), { serviceData: new Map([["0000fe95-0000-1000-8000-00805f9b34fb", new DataView(buffer)]]) });
-      device.dispatchEvent(event);
-    };
-    Object.defineProperty(navigator, "bluetooth", {
-      configurable: true,
-      value: { requestDevice: () => (m === "denied" ? Promise.reject(new DOMException("blocked", "NotAllowedError")) : Promise.resolve(device)) },
-    });
-  }, mode);
-}
-
-const advertise = (page: Page, bytes: number[]) => page.evaluate((b) => (window as unknown as { __advertise: (x: number[]) => void }).__advertise(b), bytes);
 
 async function expectClean(page: Page): Promise<void> {
   expect(await axeViolations(page)).toEqual([]);

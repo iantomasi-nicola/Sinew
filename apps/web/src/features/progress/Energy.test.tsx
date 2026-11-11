@@ -57,7 +57,7 @@ describe("Energy", () => {
     await userEvent.type(screen.getByLabelText("Altezza (cm)"), "178");
     await userEvent.click(screen.getByRole("button", { name: "Salva" }));
     const resting = await card("A riposo (RMR)");
-    expect(await within(resting).findByText("1882 kcal/giorno")).toBeTruthy();
+    expect(await within(resting).findByText("1882")).toBeTruthy();
     expect(within(resting).getByText("Derivato")).toBeTruthy();
     // Saved as one record that survives a reload of the screen.
     const records = await test.runtime.data.store.list(PROFILE_COLLECTION);
@@ -99,10 +99,10 @@ describe("Energy", () => {
     await openRoute("/energy", test);
     const factorial = await card("Fabbisogno fattoriale");
     // By hand: NEAT = 3 MET * 72 kg * 80/60 h - 1881.963/1440 * 80 = 183.4465; no diary: (1881.963 + 183.4465 + 0) / 0.9 = 2294.899.
-    expect(await within(factorial).findByText("2295 kcal/giorno")).toBeTruthy();
+    expect(await within(factorial).findByText("2295")).toBeTruthy();
     expect(within(factorial).getByText("Derivato")).toBeTruthy();
     expect(within(factorial).getByText(/Media di 1 giorni su 7 con i passi: movimento quotidiano 183, esercizio 0, digestione 229/)).toBeTruthy();
-    expect(within(factorial).getByText(/1 sessioni senza stima/)).toBeTruthy();
+    expect(within(factorial).getByText(/Sessioni senza stima: 1/)).toBeTruthy();
   });
 
   it("shows the observed need (2800 + 5628.585 * 0.05 = 3081), the goal built on it, and without steps the factorial need says what it needs", async () => {
@@ -111,12 +111,12 @@ describe("Energy", () => {
     await seedBalance(test);
     await openRoute("/energy", test);
     const observed = await card("Fabbisogno giornaliero osservato (TDEE)");
-    expect(await within(observed).findByText("3081 kcal/giorno")).toBeTruthy();
+    expect(await within(observed).findByText("3081")).toBeTruthy();
     expect(within(observed).getByText(/Calcolato sugli ultimi 14 giorni: 14 pesate e 14 giorni con pasti completi/)).toBeTruthy();
     expect(within(observed).getByText(/il peso è cambiato di −0,35 kg a settimana/)).toBeTruthy();
     expect(within(observed).getByText("Derivato")).toBeTruthy();
     const target = await card("Obiettivo energetico");
-    expect(within(target).getByText("2681 kcal/giorno")).toBeTruthy();
+    expect(within(target).getByText("2681")).toBeTruthy();
     expect(within(target).getByText(/scelta di −400 kcal\/giorno/)).toBeTruthy();
     const factorial = await card("Fabbisogno fattoriale");
     expect(within(factorial).getByText(/Servono i passi giornalieri/)).toBeTruthy();
@@ -160,7 +160,7 @@ describe("Energy", () => {
     expect(records).toHaveLength(1);
     expect(records[0]?.id).toBe(NUTRITION_TARGETS_ID);
     expect(records[0]?.data).toEqual({ kcal: { max: 2681 }, protein: { min: 140 }, kcalSource: "derived" });
-    expect(await within(await card("Obiettivo energetico")).findByText("2681 kcal/giorno")).toBeTruthy();
+    expect(await within(await card("Obiettivo energetico")).findByText("2681")).toBeTruthy();
     expect(within(await card("Obiettivo energetico")).queryByRole("button", { name: /limite di kcal/ })).toBeNull();
   });
 
@@ -171,7 +171,7 @@ describe("Energy", () => {
     await putRecord(test.runtime.data.ctx, { collection: NUTRITION_TARGETS_COLLECTION, id: NUTRITION_TARGETS_ID }, { kcal: { max: 2500 }, kcalSource: "declared" });
     await openRoute("/energy", test);
     const target = await card("Obiettivo energetico");
-    expect(await within(target).findByText("2500 kcal/giorno")).toBeTruthy();
+    expect(await within(target).findByText("2500")).toBeTruthy();
     expect(within(target).getByText(/suggerisce 2681 kcal\/giorno/)).toBeTruthy();
     await userEvent.click(within(target).getByRole("button", { name: "Aggiorna il limite di kcal" }));
     await within(target).findByText(/Limite di kcal salvato/);
@@ -210,7 +210,7 @@ describe("Energy", () => {
     await seedProfile(test);
     await seedWeighIn(test, today(), 72);
     await openRoute("/energy", test, "en");
-    expect(await screen.findByText("1,882 kcal/day")).toBeTruthy();
+    expect(await screen.findByText("1,882")).toBeTruthy();
   });
 });
 

@@ -47,8 +47,8 @@ test("energy: the factorial need from steps and sessions, with provenance, after
   await expect(factorial).toContainText("2610 kcal/giorno");
   await expect(factorial).toContainText("Derivato");
   await expect(factorial).toContainText("Media di 2 giorni su 7 con i passi: movimento quotidiano 161, esercizio 307, digestione 261 kcal/giorno");
-  await expect(factorial).toContainText("Esercizio: 1 corse stimate dalla distanza e 0 sessioni dalle kcal dell'orologio");
-  await expect(factorial).toContainText("1 sessioni senza stima");
+  await expect(factorial).toContainText("Esercizio, corse stimate dalla distanza: 1; sessioni dalle kcal dell'orologio: 0");
+  await expect(factorial).toContainText("Sessioni senza stima: 1");
   // The observed need still waits for its 14 days: the factorial one does not replace it.
   await expect(card(page, "Fabbisogno giornaliero osservato (TDEE)")).toContainText("Servono almeno 14 giorni di dati");
 

@@ -72,6 +72,13 @@ describe("Report", () => {
     expect(within(dialog).getByRole("button", { name: "Copia" })).toBeTruthy();
   });
 
+  it("reaches the progress photos from a row with a one-line reason, like the other navigation rows", async () => {
+    await openRoute("/report", await createTestRuntime());
+    const link = await screen.findByRole("link", { name: "Foto dei progressi" });
+    expect(link.getAttribute("href")).toBe("/progress/photos");
+    expect(link.closest("li")?.textContent).toContain("restano sul tuo dispositivo");
+  });
+
   it("has the same keys in both languages", async () => {
     const { REPORT_MESSAGES } = await import("./messages");
     expect(Object.keys(REPORT_MESSAGES.en).sort()).toEqual(Object.keys(REPORT_MESSAGES.it).sort());

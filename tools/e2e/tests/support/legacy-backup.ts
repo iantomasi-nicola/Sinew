@@ -47,3 +47,29 @@ export function legacyBackup(): Buffer {
   };
   return Buffer.from(JSON.stringify(backup));
 }
+
+/** The same backup with Engine's settings (day types, schedule, preferences): the preview offers the targets and the rest waits in quarantine. */
+export function legacyBackupWithSettings(): Buffer {
+  const data = JSON.parse(legacyBackup().toString("utf8")) as Record<string, unknown>;
+  data["settings"] = {
+    onboarded: true,
+    intervals: { athlete: "i0", key: FAKE_KEY },
+    weight: 70,
+    goal: "maintain",
+    types: [
+      { id: "rest", name: "Riposo", p: 126, c: 175, f: 70 },
+      { id: "strength", name: "Forza", p: 140, c: 280, f: 63 },
+      { id: "endurance", name: "Resistenza", p: 112, c: 420, f: 63 },
+      { id: "hybrid", name: "Ibrido", p: 126, c: 350, f: 63 },
+    ],
+    intensity: [{ name: "Easy", pct: -8 }, { name: "Moderate", pct: 0 }, { name: "Hard", pct: 10 }, { name: "Max", pct: 20 }],
+    carbShare: 80,
+    schedule: { mon: { t: "strength", i: 1 }, tue: { t: "endurance", i: 1 }, wed: { t: "rest", i: 1 }, thu: { t: "strength", i: 2 }, fri: { t: "hybrid", i: 1 }, sat: { t: "endurance", i: 2 }, sun: { t: "rest", i: 1 } },
+    meals: [{ id: "lunch", name: "Pranzo", on: true, share: 40, kind: "m" }],
+    diet: { vegetarian: false, vegan: false },
+    avoid: ["pesce"],
+    cuisines: ["Italiana"],
+    variety: 2,
+  };
+  return Buffer.from(JSON.stringify(data));
+}

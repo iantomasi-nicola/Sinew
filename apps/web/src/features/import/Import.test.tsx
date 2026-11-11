@@ -151,6 +151,19 @@ describe("Import: confirm and result", () => {
     expect(second.records.length).toBe((JSON.parse(after) as { records: unknown[] }).records.length);
   });
 
+  it("says per family only what did not simply come in: no zero is written out", async () => {
+    const test = await createTestRuntime();
+    await toPreview(test);
+    await userEvent.click(screen.getByRole("link", { name: "Continua" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importa 10 record" }));
+    await screen.findByText("Importazione completata");
+    const families = screen.getByRole("list", { name: "Per famiglia di dati" });
+    // Foods: 2 imported, nothing else to say. Daily log: the weight without origin waits in quarantine.
+    expect(within(families).getByText("Alimenti").closest("li")?.textContent).toBe("Alimenti2 importati");
+    expect(within(families).getByText("Registro giornaliero").closest("li")?.textContent).toBe("Registro giornaliero0 importati · 1 in quarantena");
+    expect(families.textContent).not.toMatch(/\b0 (in quarantena|tolti|non dati)/);
+  });
+
   it("offers a report with counts and codes only, which can be copied and downloaded", async () => {
     const test = await createTestRuntime();
     const written: string[] = [];

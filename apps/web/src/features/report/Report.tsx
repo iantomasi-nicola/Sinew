@@ -1,7 +1,8 @@
 import { addDays, isIsoDate, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Callout, EmptyState, ErrorState, IconButton, PageHeader, Sheet, Skeleton } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Callout, EmptyState, ErrorState, IconButton, List, ListItem, PageHeader, Sheet, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { Chevron } from "../../components/Chevron";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
@@ -97,11 +98,9 @@ function ReportView({ today, data, sharing }: { readonly today: IsoDate; readonl
           </div>
         </div>
       )}
-      <p className={styles["small"]}>
-        <Link className={buttonClassName("text")} to="/progress/photos">
-          {t("report.photos")}
-        </Link>
-      </p>
+      <List>
+        <ListItem title={<Link to="/progress/photos">{t("report.photos")}</Link>} description={t("report.photosBody")} action={<Chevron />} />
+      </List>
       {sharing && <ShareSheet report={report} f={f} closeTo={`/report?week=${week}`} />}
     </>
   );

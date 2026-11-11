@@ -125,11 +125,11 @@ function ConflictRow({ item, current, busy, onChoose }: { readonly item: LegacyQ
   const c = item.conflict;
   const incomingName = typeof c.incoming === "object" && c.incoming !== null && !Array.isArray(c.incoming) ? (c.incoming as Record<string, unknown>)["name"] : undefined;
   const diffs = useMemo(() => differences(current as Parameters<typeof differences>[0], c.incoming), [current, c.incoming]);
+  const collection = labelOf(t, "col", c.collection);
+  const title = typeof incomingName === "string" ? incomingName : collection;
+  const why = t(c.reason === "deleted-in-sinew" ? "qr.reason.deleted" : "qr.reason.edited");
   return (
-    <ListItem
-      title={typeof incomingName === "string" ? incomingName : labelOf(t, "col", c.collection)}
-      description={`${labelOf(t, "col", c.collection)} · ${t(c.reason === "deleted-in-sinew" ? "qr.reason.deleted" : "qr.reason.edited")}`}
-    >
+    <ListItem title={title} description={title === collection ? why : `${collection} · ${why}`}>
       <Disclosure title={t("qr.differences")} meta={String(diffs.length)}>
         <List label={t("qr.differences")}>
           {diffs.map((d) => (

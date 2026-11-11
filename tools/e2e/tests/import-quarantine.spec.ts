@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
-import { FAKE_KEY, legacyBackup } from "./support/legacy-backup";
+import { FAKE_KEY, legacyBackupWithSettings } from "./support/legacy-backup";
 import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
 
 /*
@@ -10,32 +10,7 @@ import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/pag
   Meals, so the target of the file is a CONFLICT (edited in Sinew): their number stays until they choose.
 */
 
-function backup(): Buffer {
-  const data = JSON.parse(legacyBackup().toString("utf8")) as Record<string, unknown>;
-  data["settings"] = {
-    onboarded: true,
-    intervals: { athlete: "i0", key: FAKE_KEY },
-    weight: 70,
-    goal: "maintain",
-    types: [
-      { id: "rest", name: "Riposo", p: 126, c: 175, f: 70 },
-      { id: "strength", name: "Forza", p: 140, c: 280, f: 63 },
-      { id: "endurance", name: "Resistenza", p: 112, c: 420, f: 63 },
-      { id: "hybrid", name: "Ibrido", p: 126, c: 350, f: 63 },
-    ],
-    intensity: [{ name: "Easy", pct: -8 }, { name: "Moderate", pct: 0 }, { name: "Hard", pct: 10 }, { name: "Max", pct: 20 }],
-    carbShare: 80,
-    schedule: { mon: { t: "strength", i: 1 }, tue: { t: "endurance", i: 1 }, wed: { t: "rest", i: 1 }, thu: { t: "strength", i: 2 }, fri: { t: "hybrid", i: 1 }, sat: { t: "endurance", i: 2 }, sun: { t: "rest", i: 1 } },
-    meals: [{ id: "lunch", name: "Pranzo", on: true, share: 40, kind: "m" }],
-    diet: { vegetarian: false, vegan: false },
-    avoid: ["pesce"],
-    cuisines: ["Italiana"],
-    variety: 2,
-  };
-  return Buffer.from(JSON.stringify(data));
-}
-
-const choose = async (page: Page) => page.locator('input[type="file"]').setInputFiles({ name: "engine-backup-2026-10-05.json", mimeType: "application/json", buffer: backup() });
+const choose = async (page: Page) => page.locator('input[type="file"]').setInputFiles({ name: "engine-backup-2026-10-05.json", mimeType: "application/json", buffer: legacyBackupWithSettings() });
 const fact = (page: Page, label: string) => page.getByText(label, { exact: true }).locator("xpath=following-sibling::*[1]");
 
 async function checkPage(page: Page, name: string): Promise<void> {

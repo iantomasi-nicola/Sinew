@@ -102,21 +102,12 @@ function PhotosView({ runtime, photos, rejected }: { readonly runtime: AppRuntim
 
   return (
     <>
-      <p className={styles["small"]}>{t("photos.privacy")}</p>
+      <Callout>{t("photos.privacy")}</Callout>
       {rejected > 0 && <p className={styles["small"]}>{fill(t("photos.rejected"), { count: rejected })}</p>}
       {status.pending > 0 && status.signedIn && <p className={styles["small"]}>{fill(t("photos.pending"), { n: status.pending })}</p>}
       {status.rejected.length > 0 && <Callout>{t("photos.rejectedCloud")}</Callout>}
       {photos.length === 0 ? (
-        <EmptyState
-          title={t("photos.empty")}
-          action={
-            <Link className={buttonClassName("tonal")} to={`${PHOTOS_PATH}?sheet=add`}>
-              {t("photos.add")}
-            </Link>
-          }
-        >
-          {t("photos.emptyBody")}
-        </EmptyState>
+        <EmptyState title={t("photos.empty")}>{t("photos.emptyBody")}</EmptyState>
       ) : (
         <>
           <Card>
