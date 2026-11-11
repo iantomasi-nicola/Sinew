@@ -26,7 +26,7 @@ export function everyCollectionRecords(): StoredRecord[] {
     return { collection, id, data: data as StoredRecord["data"], hlc: stamp(1_700_000_000_000 + n), deleted: false };
   };
   const rows: StoredRecord[] = [
-    live("foods", FOOD, { id: FOOD, name: "Oats", basis: "g", per100, source: "user", packSize: { amount: 500, unit: "g" } }),
+    live("foods", FOOD, { id: FOOD, name: "Oats", basis: "g", per100, source: "user", packSize: { amount: 500, unit: "g" }, role: "C", portion: { min: { amount: 40, unit: "g" }, max: { amount: 100, unit: "g" } } }),
     live("recipes", RECIPE, { id: RECIPE, name: "Porridge", servings: 2, ingredients: [{ foodId: FOOD, quantity: { amount: 80, unit: "g" } }] }),
     live("plan_items", uuid(20), { id: uuid(20), day: "2026-10-02", slot: "breakfast", ref: { kind: "recipe", recipeId: RECIPE, servings: 1 } }),
     live("plan_items", uuid(21), { id: uuid(21), day: "2026-10-02", slot: "dinner", ref: { kind: "free", free: { kcal: 800, protein: 12, carbs: null, fat: null, source: "estimated", label: "Pizza" } } }),

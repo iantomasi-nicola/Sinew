@@ -110,3 +110,16 @@ Senza sync pronta o dopo un guasto, l'Alpha funziona in **modalità locale dichi
 5. **Accesso alle fonti, verificato oggi:** da questa sessione raggiungo le **E-utilities di PubMed** (abstract e metadati) e il registro npm; i testi integrali degli editori spesso no (paywall/403), quindi la lettura sul testo primario resta l'eccezione e la dichiaro.
 
 ---
+
+## «Riempi i buchi» verso i limiti del giorno (SNW-601, decisioni dell'AI dell'11/11/2026, l'utente può cambiarle)
+Codice: `packages/domain/src/fillplan.ts` (sopra `autoPlan`), foglio «Riempi i buchi» del Piano con la scelta della fonte (`?sheet=fill&from=limits`). Sono **scelte di prodotto/ingegneria, non fisiologia**: nessun numero entra nel registro scientifico.
+| Tema | Decisione |
+|---|---|
+| Dati sull'alimento | Due campi **facoltativi** su Food: `role` (P proteine, C carboidrati, V verdura, F grassi, R frutta, D latticini, S snack) e `portion` {min, max} nella base (g/ml) o in pezzi/confezioni dichiarati. Alimenti e backup vecchi si leggono invariati (nessuna migrazione: assenti = alimento non usato dal riempimento); esportazione a tabelle con 4 colonne nuove. |
+| Alimenti usati | Solo quelli **con un ruolo** e con **energia e ogni nutriente che ha un limite noti** (sconosciuto ≠ 0): gli altri sono esclusi e contati nel foglio. |
+| Porzione non indicata | Intervallo prudente per ruolo, **dichiarato nel foglio con i nomi**: P 80–200 g, C 40–120, V 100–300, F 5–15, R 80–200, D 100–250, S 15–40. Arrotondamento a 5 g/ml, pezzi interi. |
+| Quote per pasto | Proporzionali alle **kcal medie già pianificate** in quel pasto nelle 4 settimane prima (ridistribuite dentro la quota predefinita dei pasti osservati); altrimenti predefinite **colazione 25 %, spuntino 10 %, pranzo 35 %, merenda 10 %, cena 20 %** (etichette IT/EN; un pasto inventato vale 10 %). |
+| Composizione dei pasti | Colazione C + D/P + R; spuntino/merenda R/S/D; pranzo e cena P + C + V + F; altri pasti P + C + V. Una parte senza alimenti adatti resta vuota (detto nel foglio). |
+| Obiettivo | Un intervallo → il centro; solo massimo di energia → il massimo stesso; solo massimo di un macro → solo tetto; solo minimo → almeno quello. |
+| Garanzie | **Mai oltre un massimo** (senza tolleranza: dopo il calcolo le porzioni si tagliano, fino al minimo, poi la voce cade); porzioni sempre nel loro intervallo; giorno con valori mancanti nel piano esistente **non riempito**; deterministico (seme fisso); idempotente (riempire un piano già riempito non propone nulla). Verificate con test di proprietà (fast-check). |
+| Interfaccia | Anteprima voce per voce con interruttori, kcal del giorno «dopo» rispetto al limite, note su ciò che è stato dedotto o escluso; si applica come **un solo passo annullabile**. Nella scheda alimento il ruolo sta sulla riga delle note e l'intervallo compare solo quando c'è un ruolo (altezza dell'editor invariata). |
