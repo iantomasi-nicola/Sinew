@@ -252,6 +252,8 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
           food={openFood}
           kitchen={kitchen}
           scope={replaceScope}
+          returnTo={href({ sheet: "replace", food: openFood.id })}
+          pickId={params.get("pick")}
           onClose={close}
           onApply={(to, withPlan) => substitute(openFood, to, replaceScope, withPlan)}
         />
