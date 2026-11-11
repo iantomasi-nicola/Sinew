@@ -31,6 +31,7 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState<ChooseProblem | null>(null);
   const [weights, setWeightsState] = useState<WeightChoice>("quarantine");
+  const [targets, setTargetsState] = useState<string>("week");
   const [check, setCheck] = useState<Check>({ status: "loading" });
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const photoService = usePhotoService();
@@ -45,7 +46,7 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
         const text = await file.text();
         // One breath so «reading» is painted before the (synchronous) planning of a large file.
         await new Promise((resolve) => setTimeout(resolve, 0));
-        const planned = planLegacyImport(text, { unknownWeightSource: weights });
+        const planned = planLegacyImport(text, { unknownWeightSource: weights, targets });
         if (!planned.ok) {
           setProblem({ kind: "file", error: planned.error });
           return false;
@@ -61,17 +62,27 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
         setReading(false);
       }
     },
-    [weights],
+    [weights, targets],
   );
 
   const setWeights = useCallback(
     (choice: WeightChoice) => {
       setWeightsState(choice);
       if (source === null) return;
-      const planned = planLegacyImport(source.text, { unknownWeightSource: choice });
+      const planned = planLegacyImport(source.text, { unknownWeightSource: choice, targets });
       if (planned.ok) setPlan(planned.value);
     },
-    [source],
+    [source, targets],
+  );
+
+  const setTargets = useCallback(
+    (choice: string) => {
+      setTargetsState(choice);
+      if (source === null) return;
+      const planned = planLegacyImport(source.text, { unknownWeightSource: weights, targets: choice });
+      if (planned.ok) setPlan(planned.value);
+    },
+    [source, weights],
   );
 
   // What the device already holds, read without writing: new, already there, changed in Sinew.
@@ -128,8 +139,8 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
   }, []);
 
   const flow = useMemo<Flow>(
-    () => ({ runtime, source, plan, reading, problem, weights, check, phase, choose, setWeights, start, stop, reset }),
-    [runtime, source, plan, reading, problem, weights, check, phase, choose, setWeights, start, stop, reset],
+    () => ({ runtime, source, plan, reading, problem, weights, targets, check, phase, choose, setWeights, setTargets, start, stop, reset }),
+    [runtime, source, plan, reading, problem, weights, targets, check, phase, choose, setWeights, setTargets, start, stop, reset],
   );
   return <FlowContext.Provider value={flow}>{children}</FlowContext.Provider>;
 }

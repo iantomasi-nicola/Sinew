@@ -19,6 +19,11 @@ export function areaOf(path: string): Area {
 
 /** The first rule that matches wins. The texts are the importer's English one-liners; only the codes leave this file. */
 const RULES: readonly (readonly [RegExp, string])[] = [
+  [/daily targets per day type/, "settings-targets"],
+  [/meal slots and their shares/, "settings-meals"],
+  [/food preferences \(/, "settings-preferences"],
+  [/energy and training parameters/, "settings-energy"],
+  [/other settings of the old engine/, "settings-other"],
   [/not a whole number of portions/, "portions-not-whole"],
   [/quick add/, "quick-add"],
   [/api keys/, "api-keys"],
@@ -46,7 +51,7 @@ const RULES: readonly (readonly [RegExp, string])[] = [
   [/ingredient/, "ingredient"],
   [/quantity|not greater than 0/, "quantity"],
   [/part .* does not know|a part this importer/, "unknown-part"],
-  [/^(foods|recipes|plan_items|meal_log|stock_movements|weigh_ins|goals|planned_workouts|food_prices|shopping_extras|body_measurements|activities|personal_records|record_dismissals|daily_wellness): |^(plan item|meal log|activity|goal|record|extra|weigh-in|planned workout|body measurement|daily wellness|refused suggestion|food|recipe)\b.*:/, "invalid-value"],
+  [/^(foods|recipes|plan_items|meal_log|stock_movements|weigh_ins|goals|planned_workouts|food_prices|shopping_extras|body_measurements|activities|personal_records|record_dismissals|daily_wellness|nutrition_targets): |^(plan item|meal log|activity|goal|record|extra|weigh-in|planned workout|body measurement|daily wellness|refused suggestion|food|recipe)\b.*:/, "invalid-value"],
   [/no sport|no duration|without a (sport|duration)|session/, "session-incomplete"],
   [/no target|no start value/, "goal-incomplete"],
 ];
@@ -56,7 +61,7 @@ const RULES: readonly (readonly [RegExp, string])[] = [
 const FAMILY_OF: Readonly<Record<LegacyTargetCollection, Area>> = {
   foods: "foods", recipes: "recipes", plan_items: "days", meal_log: "days", stock_movements: "shop", food_prices: "shop", shopping_extras: "shop",
   weigh_ins: "body", body_measurements: "body", daily_wellness: "logm", planned_workouts: "logm", activities: "logm",
-  goals: "train", personal_records: "train", record_dismissals: "train", profile: "settings",
+  goals: "train", personal_records: "train", record_dismissals: "train", profile: "settings", nutrition_targets: "settings",
 };
 
 export const FamilyRowSchema = z.object({ area: z.enum(AREAS), imported: z.number().int().nonnegative(), quarantined: z.number().int().nonnegative(), discarded: z.number().int().nonnegative(), skipped: z.number().int().nonnegative() });

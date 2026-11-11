@@ -16,6 +16,7 @@ export const routes: RouteObject[] = [
       { path: "/style", lazy: async () => ({ Component: (await import("./routes/StyleGuide")).StyleGuide }) },
       { path: "/go", lazy: async () => ({ Component: (await import("./routes/Go")).Go }) },
       { path: "/settings", lazy: async () => ({ Component: (await import("./routes/Settings")).Settings }) },
+      { path: "/settings/import/quarantine", lazy: async () => ({ Component: (await import("./features/import/QuarantineScreen")).QuarantineScreen }) },
       { path: "/settings/restore", lazy: async () => ({ Component: (await import("./routes/Restore")).Restore }) },
       { path: "/account", lazy: async () => ({ Component: (await import("./routes/Account")).Account }) },
       { path: "/account/link", lazy: async () => ({ Component: (await import("./routes/AccountLink")).AccountLink }) },

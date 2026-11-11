@@ -154,7 +154,7 @@ export function targetsDataOf(candidate: LegacyTargetCandidate): Json {
 }
 
 /** The legacy path of the targets record. */
-export const LEGACY_TARGETS_PATH = "settings#targets";
+export const LEGACY_TARGETS_PATH = "settings/targets";
 
 /** Settings keys read into the quarantine groups below; a key in none of them goes to «other». */
 const GROUPS: readonly { readonly id: string; readonly keys: readonly string[] }[] = [

@@ -159,8 +159,8 @@ function Done({ summary, photos, interrupted, at, onRestart }: { readonly summar
           </Link>
         }
         secondary={
-          summary.quarantined > 0 ? (
-            <Link className={buttonClassName("tonal")} to="/settings">
+          summary.quarantined > 0 || summary.conflicts.length > 0 ? (
+            <Link className={buttonClassName("tonal")} to="/settings/import/quarantine">
               {t("report.openQuarantine")}
             </Link>
           ) : undefined

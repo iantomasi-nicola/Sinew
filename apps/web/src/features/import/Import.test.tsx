@@ -78,7 +78,7 @@ describe("Import: preview", () => {
     expect(screen.getByText("Ricetta con porzioni non intere")).toBeTruthy();
     expect(screen.getByText("Voce rapida solo calorie, senza alimento")).toBeTruthy();
     expect(screen.getByText("Peso senza origine nota")).toBeTruthy();
-    expect(screen.getByText("Dati senza ancora un posto in Sinew")).toBeTruthy();
+    expect(screen.getByText("Altre impostazioni del vecchio Engine")).toBeTruthy();
     // recipes visible = 2, imported = 1; eaten = 2, meal log = 1; weights 2 vs 1; energy differs
     expect(screen.getByText(/controlli non quadrano/)).toBeTruthy();
     expect(screen.getByText("Ricette visibili = importate").closest("li")?.textContent).toMatch(/Engine 2, Sinew 1/);

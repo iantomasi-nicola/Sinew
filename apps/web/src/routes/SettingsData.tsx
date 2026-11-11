@@ -1,7 +1,7 @@
 import { exportBackup, readStorageStatus, requestPersistentStorage, type QuarantineEntry, type StorageStatus } from "@sinew/data";
-import { ActionBar, Button, Disclosure, ErrorState, Facts, List, ListItem } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Disclosure, ErrorState, Facts, List, ListItem } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { download } from "../components/download";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
@@ -104,6 +104,9 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
       {quarantine.length > 0 && (
         <Disclosure title={`${t("data.quarantine")} (${quarantine.length})`}>
           <p className={page["lead"]}>{t("data.quarantineBody")}</p>
+          <Link className={buttonClassName("tonal")} to="/settings/import/quarantine">
+            {t("data.quarantineReview")}
+          </Link>
           <List>
             {quarantine.slice(0, 50).map((entry) => (
               <ListItem

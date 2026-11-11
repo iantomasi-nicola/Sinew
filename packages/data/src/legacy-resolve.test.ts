@@ -117,6 +117,10 @@ describe("conflicts are kept, then decided", () => {
     if (item === undefined) throw new Error("no conflict");
     await resolveConflict(ctx, item, "engine");
     expect((await ctx.store.get({ collection: NUTRITION_TARGETS_COLLECTION, id: NUTRITION_TARGETS_ID }))?.data).toMatchObject({ kcal: { min: 1740, max: 1740 }, kcalSource: "declared" });
+    // The record's legacy path is not the path of the settings group in the quarantine: importing again adds nothing and removes nothing.
+    const held = (await ctx.store.listQuarantine()).length;
+    expect(await apply(ctx, plan(raw, { targets: "week" }))).toMatchObject({ quarantined: 0, released: 0, conflicts: [] });
+    expect(await ctx.store.listQuarantine()).toHaveLength(held);
   });
 
   it("differences lists only the fields that differ, with short texts", () => {

@@ -123,7 +123,7 @@ describe("planLegacyImport: settings, never in silence", () => {
     const p = plan(backupWith(settings70()), { targets: "week" });
     const record = p.records.find((r) => r.collection === "nutrition_targets");
     expect(record?.id).toBe(NUTRITION_TARGETS_ID);
-    expect(record?.legacyPath).toBe("settings#targets");
+    expect(record?.legacyPath).toBe("settings/targets");
     const read = nutritionTargetsFromData(record?.data);
     expect(read.ok && read.value).toEqual({
       limits: { kcal: { min: 2360, max: 2360 }, protein: { min: 126, max: 126 }, carbs: { min: 314, max: 314 }, fat: { min: 67, max: 67 } },
@@ -139,7 +139,7 @@ describe("planLegacyImport: settings, never in silence", () => {
     expect(plan(backupWith(settings70()), { targets: "none" }).counts.nutrition_targets).toBe(0);
     const unknown = plan(backupWith(settings70()), { targets: "type:ghost" });
     expect(unknown.counts.nutrition_targets).toBe(0);
-    expect(unknown.warnings.some((w) => w.path === "settings#targets")).toBe(true);
+    expect(unknown.warnings.some((w) => w.path === "settings/targets")).toBe(true);
   });
 
   it("the rest of the settings stays in labelled groups, each with its reason, and no key is in two places", () => {

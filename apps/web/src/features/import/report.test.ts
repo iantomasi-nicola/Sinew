@@ -40,8 +40,9 @@ describe("buildReport", () => {
     updated: 1,
     unchanged: 2,
     keptSinew: 1,
-    conflicts: [{ collection: "foods", id: "x", legacyPath: `foods/${MARKER}`, reason: "edited-in-sinew" }],
+    conflicts: [{ collection: "foods", id: "x", legacyPath: `foods/${MARKER}`, reason: "edited-in-sinew", incoming: { name: MARKER } }],
     quarantined: 4,
+    released: 0,
     orphans: [{ collection: "foods", id: "y", legacyPath: `foods/${MARKER}-old` }],
   };
 
@@ -57,7 +58,7 @@ describe("buildReport", () => {
         { area: "recipes", code: "portions-not-whole", count: 1 },
         { area: "days", code: "quick-add", count: 1 },
         { area: "logm", code: "weight-origin", count: 1 },
-        { area: "settings", code: "no-collection", count: 1 },
+        { area: "settings", code: "settings-other", count: 1 },
       ]),
     );
     expect(report.discarded).toEqual({ total: 1, groups: [{ area: "settings", code: "decision", count: 1 }] });

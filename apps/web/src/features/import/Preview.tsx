@@ -1,5 +1,5 @@
 import { LEGACY_TARGET_COLLECTIONS, type LegacyImportPlan } from "@sinew/data";
-import { ActionBar, buttonClassName, Disclosure, EmptyState, Facts, List, ListItem, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
+import { ActionBar, buttonClassName, Chip, Disclosure, EmptyState, Facts, List, ListItem, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
 import { Link, Navigate } from "react-router";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -75,6 +75,34 @@ function PreviewBody({ plan }: { readonly plan: LegacyImportPlan }) {
       <Section title={t("preview.here")} description={t("preview.hereBody")}>
         <HereFacts check={flow.check} />
       </Section>
+      {(plan.settings.candidates.length > 0 || plan.settings.smart) && (
+        <Section title={t("preview.targets")} description={t(plan.settings.smart ? "preview.targetsSmart" : "preview.targetsBody")}>
+          {plan.settings.candidates.length > 0 && (
+            <List label={t("preview.targets")}>
+              {plan.settings.candidates.map((c) => (
+                <ListItem
+                  key={c.id}
+                  title={c.kind === "week" ? t("preview.targetsWeek") : fill(t("preview.targetsType"), { name: c.name === "" ? c.id.slice(5) : c.name })}
+                  description={fill(t("preview.targetsMacros"), { kcal: number.format(c.kcal), p: number.format(c.protein), c: number.format(c.carbs), f: number.format(c.fat) })}
+                  action={
+                    <Chip selected={flow.targets === c.id} onToggle={() => flow.setTargets(c.id)}>
+                      {t(flow.targets === c.id ? "preview.targetsChosen" : "preview.targetsChoose")}
+                    </Chip>
+                  }
+                />
+              ))}
+              <ListItem
+                title={t("preview.targetsNone")}
+                action={
+                  <Chip selected={flow.targets === "none"} onToggle={() => flow.setTargets("none")}>
+                    {t(flow.targets === "none" ? "preview.targetsChosen" : "preview.targetsChoose")}
+                  </Chip>
+                }
+              />
+            </List>
+          )}
+        </Section>
+      )}
       {hasWeightsQuestion && (
         <Section title={t("preview.weights")} description={t("preview.weightsBody")}>
           <SegmentedControl

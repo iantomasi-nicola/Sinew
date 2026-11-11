@@ -32,11 +32,14 @@ export interface Flow {
   readonly reading: boolean;
   readonly problem: ChooseProblem | null;
   readonly weights: WeightChoice;
+  /** The daily target taken from the old settings: `week`, `type:<id>` or `none`. Shown and chosen in the preview, never taken in silence. */
+  readonly targets: string;
   /** What an import would do against the data on this device (a dry run). */
   readonly check: Check;
   readonly phase: Phase;
   choose(file: File | undefined): Promise<boolean>;
   setWeights(choice: WeightChoice): void;
+  setTargets(choice: string): void;
   start(): void;
   /** Stops after the piece being written; what is written stays and running again completes the rest. */
   stop(): void;
