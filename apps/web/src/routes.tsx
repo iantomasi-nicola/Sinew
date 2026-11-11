@@ -38,6 +38,7 @@ export const routes: RouteObject[] = [
       ...workoutRoutes,
       { path: "/training/race", lazy: async () => ({ Component: (await import("./features/race/Race")).Race }) },
       ...trainingRoutes,
+      { path: "/calendar", lazy: async () => ({ Component: (await import("./features/calendar/Calendar")).Calendar }) },
       { path: "*", lazy: async () => ({ Component: (await import("./routes/NotFound")).NotFound }) },
     ],
   },

@@ -51,7 +51,7 @@ describe("navigation", () => {
   it("the pages of a destination are tabs on top, marked like the destination", async () => {
     await renderAt("/progress");
     const tabs = screen.getByRole("navigation", { name: "Pagine della sezione" });
-    expect(within(tabs).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/checkin", "/progress", "/energy", "/report", "/workout", "/training"]);
+    expect(within(tabs).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/checkin", "/progress", "/energy", "/report", "/workout", "/training", "/calendar"]);
     expect(tabs.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/progress");
     const nav = screen.getByRole("navigation", { name: "Navigazione principale" });
     expect(nav.querySelector(':scope > ul > li > a[aria-current="page"]')?.getAttribute("href")).toBe("/checkin");
