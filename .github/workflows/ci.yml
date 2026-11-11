@@ -28,8 +28,17 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # A download that stalls (network, apt mirror) is infrastructure, not a code failure: each attempt is
+      # capped at 5 minutes and retried twice. A command that fails fast for a real reason fails all three
+      # attempts in seconds and the step still goes red, so nothing is hidden.
       - name: Browser for the end-to-end tests
-        run: pnpm --filter @sinew/e2e exec playwright install --with-deps chromium
+        timeout-minutes: 16
+        run: |
+          for attempt in 1 2 3; do
+            if timeout 300 pnpm --filter @sinew/e2e exec playwright install --with-deps chromium; then exit 0; fi
+            echo "playwright install failed or timed out (attempt $attempt of 3)"
+          done
+          exit 1
       - name: Lint, typecheck, test, build, budget, end-to-end
         run: pnpm check
       - name: PWA and performance audit (Lighthouse on the production build)
