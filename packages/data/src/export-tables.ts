@@ -267,6 +267,11 @@ const SPECS: readonly CollectionSpec[] = [
           { key: "description" },
           // The letter only (a to e), empty when nobody stated one; the photo is a reference to a picture, not data to read in a table.
           { key: "nutriScore" },
+          // The meal role (P, C, V, F, R, D, S) and the range of one portion for the filling towards the limits; empty when not stated.
+          { key: "role" },
+          { key: "portionMin" },
+          { key: "portionMax" },
+          { key: "portionUnit" },
         ],
       },
     ],
@@ -292,6 +297,10 @@ const SPECS: readonly CollectionSpec[] = [
             aisle: text(food.aisle),
             description: text(food.description),
             nutriScore: text(food.nutriScore?.grade),
+            role: text(food.role),
+            portionMin: num(food.portion?.min.amount),
+            portionMax: num(food.portion?.max.amount),
+            portionUnit: text(food.portion?.min.unit),
           },
         },
       ],

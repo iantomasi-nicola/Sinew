@@ -10,6 +10,7 @@ import {
   err,
   AISLES,
   AISLE_SETTERS,
+  FOOD_ROLES,
   FOOD_SOURCES,
   REFERENCE_DATA_TYPES,
   REFERENCE_PROVIDERS,
@@ -21,6 +22,7 @@ import {
   type Food,
   type FoodPhoto,
   type FoodPhotoInput,
+  type FoodPortion,
   type FoodReferenceInput,
   type Money,
   type PlannedConsumption,
@@ -112,6 +114,9 @@ export const FoodDataSchema = z.object({
       z.object({ source: z.literal("own"), path: z.string(), bytes: z.number(), updatedAt: z.number() }),
     ])
     .nullish(),
+  /** Absent on every food saved before the filling towards the limits (SNW-601): no role, no range. */
+  role: z.enum(FOOD_ROLES).nullish(),
+  portion: z.object({ min: QuantityDataSchema, max: QuantityDataSchema }).nullish(),
 });
 
 export function foodToData(food: Food): Json {
@@ -133,6 +138,8 @@ export function foodToData(food: Food): Json {
       : { nutriScore: { grade: food.nutriScore.grade, source: food.nutriScore.source, readFrom: { basis: food.nutriScore.readFrom.basis, per100: { ...food.nutriScore.readFrom.per100 } } } }),
     ...(food.photo === null ? {} : { photo: photoToData(food.photo) }),
     ...(food.reference === null ? {} : { reference: { provider: food.reference.provider, id: food.reference.id, name: food.reference.name, dataType: food.reference.dataType, accessedAt: food.reference.accessedAt } }),
+    ...(food.role === null ? {} : { role: food.role }),
+    ...(food.portion === null ? {} : { portion: { min: quantityTo(food.portion.min), max: quantityTo(food.portion.max) } }),
   };
 }
 
@@ -166,6 +173,14 @@ export function foodFromData(data: unknown): Result<Food, string> {
     if (!q.ok) return q;
     packSize = q.value;
   }
+  let portion: FoodPortion | null = null;
+  if (raw.portion !== null && raw.portion !== undefined) {
+    const min = quantityFrom("portion.min", raw.portion.min);
+    if (!min.ok) return min;
+    const max = quantityFrom("portion.max", raw.portion.max);
+    if (!max.ok) return max;
+    portion = { min: min.value, max: max.value };
+  }
   const made = createFood({
     id: raw.id,
     name: raw.name,
@@ -183,6 +198,8 @@ export function foodFromData(data: unknown): Result<Food, string> {
     nutriScore: raw.nutriScore === null || raw.nutriScore === undefined ? null : { grade: raw.nutriScore.grade, source: raw.nutriScore.source, readFrom: raw.nutriScore.readFrom ?? null },
     photo: photoFromData(raw.photo),
     reference: raw.reference === null || raw.reference === undefined ? null : (raw.reference as FoodReferenceInput),
+    role: raw.role ?? null,
+    portion,
   });
   return made.ok ? made : fail("food", made.error);
 }

@@ -529,6 +529,34 @@ describe("stock movements carry the moment they were recorded (audit M5)", () =>
 
 // ---------------------------------------------------------------- Nutri-Score and photo of a food
 
+describe("foods: meal role and portion range (SNW-601)", () => {
+  it("a food saved before the fields reads with neither, and is written back without them (old backups and synced records unchanged)", () => {
+    const old = foodFromData(validFoodData());
+    if (!old.ok) throw new Error(old.error);
+    expect(old.value.role).toBeNull();
+    expect(old.value.portion).toBeNull();
+    const written = foodToData(old.value) as Record<string, unknown>;
+    expect("role" in written).toBe(false);
+    expect("portion" in written).toBe(false);
+    expect(foodFromData({ ...validFoodData(), role: null, portion: null }).ok).toBe(true);
+  });
+
+  it("round-trips a role and a range through the wire", () => {
+    const read = foodFromData({ ...validFoodData(), role: "C", portion: { min: { amount: 40, unit: "g" }, max: { amount: 120, unit: "g" } } });
+    if (!read.ok) throw new Error(read.error);
+    expect(read.value.role).toBe("C");
+    expect(read.value.portion?.max.amount).toBe(120);
+    expect(foodFromData(JSON.parse(JSON.stringify(foodToData(read.value))))).toEqual({ ok: true, value: read.value });
+  });
+
+  it("refuses an unknown role or a range the domain refuses, in one line", () => {
+    expect(foodFromData({ ...validFoodData(), role: "X" }).ok).toBe(false);
+    const inverted = foodFromData({ ...validFoodData(), portion: { min: { amount: 200, unit: "g" }, max: { amount: 100, unit: "g" } } });
+    expect(inverted).toEqual({ ok: false, error: "food: invalid-portion" });
+    expect(foodFromData({ ...validFoodData(), portion: { min: { amount: 1, unit: "spoon" }, max: { amount: 2, unit: "spoon" } } })).toEqual({ ok: false, error: "portion.min: invalid-unit" });
+  });
+});
+
 describe("foods: Nutri-Score and photo", () => {
   const IMG = "https://images.openfoodfacts.org/images/products/800/000/000/0019/front_it.4.200.jpg";
   const BIG = "https://images.openfoodfacts.org/images/products/800/000/000/0019/front_it.4.400.jpg";
