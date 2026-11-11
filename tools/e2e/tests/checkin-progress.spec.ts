@@ -175,7 +175,7 @@ test("energy: the profile gives the resting energy, the observed need waits for 
   await page.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(page).toHaveURL("/energy");
   // (49.94 * 72.2 + 2459.053 * 1.78 - 34.014 * 30 + 799.257 + 122.502) / 4.184 = 1884.35 for the 7-day mean weight of 72.2 kg.
-  await expect(page.getByText("1884", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^1884\s+kcal\/giorno$/)).toBeVisible();
   await expect(page.getByText(/Non disponibile finché il fabbisogno osservato non è calcolabile/)).toBeVisible();
   await expect(page.getByText("Servono i passi giornalieri")).toBeVisible();
 
@@ -188,7 +188,7 @@ test("energy: the profile gives the resting energy, the observed need waits for 
 
   // After a reload the profile is still there.
   await page.reload();
-  await expect(page.getByText("1884", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^1884\s+kcal\/giorno$/)).toBeVisible();
   await noSidewaysScroll(page);
   expect(errors).toEqual([]);
 });
