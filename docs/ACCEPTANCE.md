@@ -22,7 +22,7 @@ Regola: **una funzione è «approvata» solo quando l'utente la prova su disposi
 | B4 | Abitudini, costi alimenti, report allenamento | non pronta | |
 | B5 | Migrazione dal vecchio Engine (foto incluse) | non pronta | |
 
-Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare`, da provare con la checklist qui sotto): Piano pasti con «Sgarro» pianificato e modelli di settimana, Nutri-Score e foto del prodotto, «Compila con AI» (Gemini) e «da fonte di riferimento» (USDA), import ricette, Modalità negozio della spesa, «Oggi non registro» nel check-in, foto dei progressi, obiettivo gara, bilancia S400, intervals.icu in lettura, importazione dal vecchio Engine con quarantena.
+Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare`, da provare con la checklist qui sotto): Piano pasti con «Sgarro» pianificato e modelli di settimana, Nutri-Score e foto del prodotto, «Compila con AI» (Gemini) e «da fonte di riferimento» (USDA), import ricette, Modalità negozio della spesa, «Salta oggi» nel check-in, foto dei progressi, obiettivo gara, bilancia S400, intervals.icu in lettura, importazione dal vecchio Engine con quarantena.
 
 # Checklist di collaudo dei 7 giorni (dal 12/11/2026)
 
@@ -34,7 +34,7 @@ Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare
 3. Metti il telefono/tablet in **modalità aereo** e riapri l'app: si apre, il Piano pasti e la Dispensa mostrano i dati; segni un pasto come «mangiato» e il pulsante risponde. Riattiva la rete: l'indicatore di sincronizzazione torna a «sincronizzato» (se hai fatto l'accesso).
 4. **Aggiornamento**: quando pubblico una nuova versione, in alto compare il pulsante **Aggiorna** (non si aggiorna da solo). Prima di toccarlo annota l'ultimo pasto registrato; tocca **Aggiorna**: l'app si ricarica, **tutti i dati sono ancora lì** (stesso pasto, stesso peso, stessa dispensa) e in Impostazioni la versione è cambiata. Se dopo l'aggiornamento l'app è vuota o segnala «dati non salvati»: **fermati** e scrivimelo (non ricaricare altre volte).
 5. **Backup**: Impostazioni › Dati › **Esporta backup**. Si scarica un file `.json`. Fallo **ora e ogni sera** della settimana; conserva i file (sono tuoi, non vanno condivisi).
-6. **Ripristino di prova (solo C, con un secondo profilo del browser o una finestra anonima)**: apri lo staging, Impostazioni › Ripristina, scegli il backup del punto 5. Compare un'anteprima con i conteggi; conferma. Controlla a campione: un alimento, una ricetta, un peso, una foto-progresso (la miniatura può mancare: le immagini non stanno nei backup, solo la loro scheda), il limite kcal. **Annulla il ripristino** dalla stessa schermata: lo stato di prima torna.
+6. **Ripristino di prova (solo C, con un secondo profilo del browser o una finestra anonima)**: apri lo staging, Impostazioni › Dati › «Importa o ripristina un backup», scegli il backup del punto 5 e la modalità «ripristina». Compare un'anteprima con i conteggi; conferma. Controlla a campione: un alimento, una ricetta, un peso, una foto-progresso (la miniatura può mancare: le immagini non stanno nei backup, solo la loro scheda), il limite kcal. usa **«Annulla il ripristino»** dalla stessa schermata: lo stato di prima torna.
 7. Una pagina che non esiste (es. `/zzz`) mostra una schermata «non trovata» con un modo per tornare, non una pagina bianca.
 8. **C**: premi **Ctrl+K**: si apre la ricerca; scrivi «dispensa» e invio: vai alla Dispensa. Esc/indietro chiude senza perdere dove eri.
 
@@ -56,8 +56,8 @@ Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare
 21. **Modalità negozio** (**P** in negozio, una volta): schermo leggibile, spunte con una mano, funziona senza rete.
 
 ## D. Check-in, energia, progressi (giorni 2–7, ogni giorno)
-22. Ogni mattina scrivi il **peso** (**P**; se hai la bilancia S400 prova «Pesa» via Bluetooth, solo Chrome su Pixel). Un secondo peso lo stesso giorno non cancella il primo senza dirtelo. Un peso arrivato da intervals.icu **non sovrascrive** quello digitato.
-23. Un giorno in cui non registri nulla: **«Oggi non registro»**. Il giorno non diventa un buco da rincorrere né un peso 0; toglilo e torna normale.
+22. Ogni mattina scrivi il **peso** (**P**; se hai la bilancia S400 collegala da Impostazioni › Bilancia (Bluetooth, solo Chrome su Pixel): sali e il peso arriva da solo). Un secondo peso lo stesso giorno non cancella il primo senza dirtelo. Un peso arrivato da intervals.icu **non sovrascrive** quello digitato.
+23. Un giorno in cui non registri nulla: **«Salta oggi»**. Il giorno non diventa un buco da rincorrere né un peso 0; toglilo e torna normale.
 24. **Progressi**: il trend del peso e il riepilogo del consumato sono coerenti con i dati (somma a mano un giorno). Con meno di una settimana di dati l'app dice che i dati sono pochi invece di dare un numero.
 25. **Limite kcal**: impostalo in un posto solo (Progressi/Energia); lo stesso valore compare ovunque.
 26. **Energia / TDEE** e «come è calcolato»: ogni numero ha la sua provenienza (misurato / derivato / stimato). Se il profilo (altezza, età) manca l'app lo chiede, non inventa.
@@ -72,8 +72,8 @@ Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare
 33. **Record**: un nuovo massimale compare tra i record; «scarta» un suggerimento e dopo il ricaricamento non ricompare.
 
 ## F. Dal vecchio Engine (una volta, giorno 1 o 2)
-34. Impostazioni › Importa: scegli il tuo backup del vecchio Engine (lo leggi tu dal tuo dispositivo, non lo mandi a nessuno). L'anteprima mostra quanti alimenti, ricette, pesi, foto verranno importati e cosa è in **quarantena**. Importa: i conteggi coincidono con l'anteprima. Un secondo import dello stesso file **non duplica** nulla.
-35. Impostazioni › Importa › Quarantena: le righe rifiutate hanno un motivo leggibile; puoi scaricarle (senza dati sensibili) o ignorarle.
+34. Impostazioni › Dati › «Importa o ripristina un backup» (o «Importa da Engine»): scegli il tuo backup del vecchio Engine (lo leggi tu dal tuo dispositivo, non lo mandi a nessuno). L'anteprima mostra quanti alimenti, ricette, pesi, foto verranno importati e cosa è in **quarantena**. Importa: i conteggi coincidono con l'anteprima. Un secondo import dello stesso file **non duplica** nulla.
+35. Impostazioni › Importa › Quarantena (`/settings/import/quarantine`): le righe rifiutate hanno un motivo leggibile; puoi scaricarle (senza dati sensibili) o ignorarle.
 
 ## G. Aspetto e lingua (qualsiasi momento)
 36. Impostazioni › Lingua: Italiano ↔ English; tutte le schermate cambiano, nessun testo resta mezzo tradotto.
