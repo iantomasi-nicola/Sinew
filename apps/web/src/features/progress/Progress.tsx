@@ -80,6 +80,15 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
         )}
         {balance !== null && <BalanceCard balance={balance} locale={locale} />}
         <GoalsCard runtime={runtime} goals={data.goals} rows={data.weighIns} today={today} locale={locale} />
+        <Card>
+          <h2 className={styles["heading"]}>{t("progress.photos")}</h2>
+          <p className={styles["small"]}>{t("progress.photosBody")}</p>
+          <div>
+            <Link to="/progress/photos" className={buttonClassName("tonal")}>
+              {t("progress.photosOpen")}
+            </Link>
+          </div>
+        </Card>
       </div>
     </>
   );
