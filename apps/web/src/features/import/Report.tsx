@@ -70,6 +70,14 @@ function Done({ summary, photos, interrupted, at, onRestart }: { readonly summar
   const number = new Intl.NumberFormat(locale);
   const [note, setNote] = useState<"copied" | "copyFailed" | "downloaded" | null>(null);
   const text = useMemo(() => (flow.plan === null ? "" : reportText(buildReport(flow.plan, summary, at, { photos, interrupted }))), [flow.plan, summary, at, photos, interrupted]);
+  /** What came in, then what did not simply come in: only the non-zero parts are said. */
+  const parts = (f: (typeof families)[number]): string[] =>
+    [
+      fill(t("report.familyImported"), { n: number.format(f.imported) }),
+      f.quarantined > 0 ? fill(t("report.familyQuarantined"), { n: number.format(f.quarantined) }) : "",
+      f.discarded > 0 ? fill(t("report.familyDiscarded"), { n: number.format(f.discarded) }) : "",
+      f.skipped > 0 ? fill(t("report.familySkipped"), { n: number.format(f.skipped) }) : "",
+    ].filter((part) => part !== "");
   const families = useMemo(() => (flow.plan === null ? [] : familyRows(flow.plan)), [flow.plan]);
 
   async function copy(): Promise<void> {
@@ -107,7 +115,7 @@ function Done({ summary, photos, interrupted, at, onRestart }: { readonly summar
             <ListItem
               key={f.area}
               title={labelOf(t, "area", f.area)}
-              description={fill(t("report.familyLine"), { imported: number.format(f.imported), quarantined: number.format(f.quarantined), discarded: number.format(f.discarded), skipped: number.format(f.skipped) })}
+              description={parts(f).join(" · ")}
             />
           ))}
         </List>

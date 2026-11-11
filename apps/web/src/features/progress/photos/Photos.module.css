@@ -98,9 +98,14 @@
     color: var(--color-on-surface-variant);
     text-align: center;
   }
-  @media (min-width: 80rem) {
+  @media (min-width: 40rem) {
     .pair {
-      max-inline-size: var(--layout-content);
+      max-inline-size: calc(var(--space-16) * 7);
+      margin-inline: auto;
+    }
+    .pickers {
+      max-inline-size: calc(var(--space-16) * 7);
+      margin-inline: auto;
     }
   }
 

@@ -102,7 +102,7 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
         <h2 className={styles["heading"]}>{t("energy.resting")}</h2>
         {rmr.status === "ok" && (
           <>
-            <Metric size="display" value={fill(t("energy.kcalDay"), { value: formatNumber(rmr.rmr.value, locale, 0) })} note={<Badge provenance={rmr.rmr.provenance} />} />
+            <Metric size="display" value={formatNumber(rmr.rmr.value, locale, 0)} unit={t("energy.kcalDayUnit")} note={<Badge provenance={rmr.rmr.provenance} />} />
             <p className={styles["small"]}>{t("energy.restingBasis")}</p>
             {rmr.rmr.extrapolated === true && <p className={styles["small"]}>{t("energy.extrapolated")}</p>}
           </>
@@ -153,7 +153,7 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
         <h2 className={styles["heading"]}>{t("energy.observed")}</h2>
         {observed.status === "ok" && (
           <>
-            <Metric size="display" value={fill(t("energy.kcalDay"), { value: formatNumber(observed.tdee.value, locale, 0) })} note={<Badge provenance={observed.tdee.provenance} />} />
+            <Metric size="display" value={formatNumber(observed.tdee.value, locale, 0)} unit={t("energy.kcalDayUnit")} note={<Badge provenance={observed.tdee.provenance} />} />
             {observed.tdee.uncertainty?.kind === "sigma" && (
               <p className={styles["small"]}>{fill(t("energy.observedSigma"), { sigma: formatNumber(observed.tdee.uncertainty.sigma, locale, 0) })}</p>
             )}
@@ -202,7 +202,7 @@ function FactorialCard({ factorial, locale }: { readonly factorial: Factorial; r
       <h2 className={styles["heading"]}>{t("energy.factorial")}</h2>
       {factorial.status === "ok" && (
         <>
-          <Metric size="display" value={fill(t("energy.kcalDay"), { value: kcal(factorial.tdee) })} note={<Badge provenance="derived" />} />
+          <Metric size="display" value={kcal(factorial.tdee)} unit={t("energy.kcalDayUnit")} note={<Badge provenance="derived" />} />
           <p className={styles["small"]}>{fill(t("energy.factorialDays"), { days: factorial.days, neat: kcal(factorial.neat), eat: kcal(factorial.eat), tef: kcal(factorial.tef) })}</p>
           <p className={styles["small"]}>{fill(t("energy.factorialSessions"), { model: factorial.sessions.runningModel, device: factorial.sessions.device })}</p>
           {factorial.sessions.uncounted > 0 && <Callout>{fill(t("energy.factorialUncounted"), { count: factorial.sessions.uncounted })}</Callout>}
@@ -256,7 +256,7 @@ function TargetCard({ runtime, target, saved, locale }: { readonly runtime: AppR
           <Metric
             size="display"
             label={t("energy.savedLimit")}
-            value={fill(t("energy.kcalDay"), { value: formatNumber(limit, locale, 0) })}
+            value={formatNumber(limit, locale, 0)} unit={t("energy.kcalDayUnit")}
             {...(saved.status === "ok" && saved.kcalSource === "derived" ? { note: <Badge provenance="derived" /> } : {})}
           />
           <p className={styles["small"]}>{t(saved.status === "ok" && saved.kcalSource === "derived" ? "energy.savedDerived" : "energy.savedDeclared")}</p>
@@ -264,7 +264,7 @@ function TargetCard({ runtime, target, saved, locale }: { readonly runtime: AppR
       )}
       {limit === null && target.status === "ok" && (
         <>
-          <Metric size="display" value={fill(t("energy.kcalDay"), { value: formatNumber(target.kcalPerDay, locale, 0) })} note={<Badge provenance="derived" />} />
+          <Metric size="display" value={formatNumber(target.kcalPerDay, locale, 0)} unit={t("energy.kcalDayUnit")} note={<Badge provenance="derived" />} />
           <p className={styles["small"]}>{fill(t("energy.targetBody"), { offset: formatSigned(target.offsetKcal, locale, 0) })}</p>
         </>
       )}
