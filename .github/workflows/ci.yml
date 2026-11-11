@@ -29,6 +29,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Browser for the end-to-end tests
+        id: browser
+        timeout-minutes: 5
+        continue-on-error: true
+        # Without --with-deps: the runner image already has the system libraries, and the apt mirror
+        # (azure.archive.ubuntu.com) was unreachable, which hung or failed the whole job before any test ran.
+        run: pnpm --filter @sinew/e2e exec playwright install chromium
+      - name: Browser for the end-to-end tests (second attempt, the download hung or failed)
+        if: steps.browser.outcome != 'success'
+        timeout-minutes: 8
         run: pnpm --filter @sinew/e2e exec playwright install --with-deps chromium
       - name: Lint, typecheck, test, build, budget, end-to-end
         run: pnpm check

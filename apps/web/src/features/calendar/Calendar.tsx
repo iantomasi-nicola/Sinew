@@ -1,0 +1,263 @@
+import { addDays, type IsoDate } from "@sinew/domain";
+import { Button, Card, Disclosure, EmptyState, ErrorState, IconButton, PageHeader, SegmentedControl, Sheet, Skeleton } from "@sinew/ui";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { WithRuntime } from "../../data/Ready";
+import type { AppRuntime } from "../../data/types";
+import { Icon } from "../../icons/Icon";
+import { Problems } from "../pantry/Problems";
+import type { Problem } from "../pantry/kitchen";
+import { useToday } from "../pantry/useKitchen";
+import { buildMarks, monthGrid, parsePlace, sameMonth, shiftMonth, toSearch, weekDays, type CalendarView, type DayMarks, type Place } from "./calendar";
+import styles from "./Calendar.module.css";
+import { DaySummary } from "./DaySummary";
+import { useCalendarFormat, type CalendarFormat } from "./format";
+import { MealGlyph, RaceGlyph, SkipGlyph, WorkoutGlyph } from "./Glyphs";
+import { useCalendarData } from "./useCalendarData";
+
+/** `/calendar` — one calendar for meals, workouts, races and check-ins. Month or week; a day opens its summary (a sheet, or a side panel on a desktop). */
+export function Calendar() {
+  return <WithRuntime>{(runtime) => <CalendarScreen runtime={runtime} />}</WithRuntime>;
+}
+
+const WIDE = "(min-width: 68.75rem)";
+
+/** True on a desktop-sized window (where the day opens beside the month); read again when the window changes. Without `matchMedia` (a test) it is false. */
+function useWide(): boolean {
+  const query = typeof window.matchMedia === "function" ? window.matchMedia(WIDE) : null;
+  const [wide, setWide] = useState(query?.matches ?? false);
+  useEffect(() => {
+    if (query === null) return;
+    const update = (): void => setWide(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, [query]);
+  return wide;
+}
+
+function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
+  const format = useCalendarFormat();
+  const { t, tf } = format;
+  const today = useToday(runtime);
+  const wide = useWide();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const state = useCalendarData(runtime);
+  const place = useMemo(() => parsePlace(params, today), [params, today]);
+
+  const days = useMemo<readonly IsoDate[]>(() => (place.view === "month" ? monthGrid(place.date).flat() : weekDays(place.date)), [place.view, place.date]);
+  const marks = useMemo(() => (state.status === "ready" ? buildMarks(days, state.input, today) : null), [state, days, today]);
+  // The open day may be outside the days shown (a shared link): its marks are worked out on their own.
+  const openDay = place.day ?? (wide ? today : null);
+  const openMarks = useMemo(() => (state.status === "ready" && openDay !== null ? (marks?.get(openDay) ?? buildMarks([openDay], state.input, today).get(openDay) ?? null) : null), [state, marks, openDay, today]);
+
+  if (state.status === "failed") return <ErrorState title={t("title")}>{tf("failed", { message: state.message })}</ErrorState>;
+  if (state.status === "loading" || marks === null) return <Skeleton />;
+
+  const go = (next: { readonly view: CalendarView; readonly date: IsoDate; readonly day?: IsoDate | null }): void => void navigate({ pathname: "/calendar", search: toSearch(next, today) }, { replace: true });
+  const step = (direction: 1 | -1): void => go({ view: place.view, date: place.view === "month" ? shiftMonth(place.date, direction) : addDays(place.date, 7 * direction), day: place.day });
+  const open = (day: IsoDate): string => `/calendar${toSearch({ view: place.view, date: place.date, day }, today)}`;
+  const close = (): void => go({ view: place.view, date: place.date, day: null });
+  const problems: Problem[] = state.unreadable.map((row) => ({ kind: "unreadable", row }));
+  const label = place.view === "month" ? format.month(place.date) : tf("range", { from: format.dayShort(days[0] ?? place.date), to: format.dayShort(days[6] ?? place.date) });
+  const hasAnything = state.input.plan.length + state.input.log.length + state.input.workouts.length + state.input.done.length + state.input.races.length + state.input.skipped.size > 0;
+
+  const main = (
+    <>
+      <div className={styles["bar"]}>
+        <div className={styles["nav"]}>
+          <IconButton label={t(place.view === "month" ? "prev.month" : "prev.week")} onClick={() => step(-1)}>
+            <Icon name="back" />
+          </IconButton>
+          <h2 className={styles["label"]} aria-live="polite">
+            {label}
+          </h2>
+          <IconButton label={t(place.view === "month" ? "next.month" : "next.week")} onClick={() => step(1)}>
+            <Icon name="forward" />
+          </IconButton>
+          <Button variant="tonal" onClick={() => go({ view: place.view, date: today, day: place.day })} disabled={place.view === "month" ? sameMonth(place.date, today) : days.includes(today)}>
+            {t("today")}
+          </Button>
+        </div>
+        <SegmentedControl
+          label={t("view")}
+          options={[
+            { value: "month", label: t("view.month") },
+            { value: "week", label: t("view.week") },
+          ]}
+          value={place.view}
+          onChange={(view) => go({ view, date: place.date, day: place.day })}
+        />
+      </div>
+
+      {!hasAnything && (
+        <EmptyState title={t("empty")}>{t("emptyBody")}</EmptyState>
+      )}
+
+      {place.view === "month" ? (
+        <MonthGrid place={place} selected={openDay} today={today} marks={marks} format={format} open={open} />
+      ) : (
+        <WeekList place={place} selected={openDay} days={days} today={today} marks={marks} format={format} open={open} />
+      )}
+
+      <Disclosure title={t("legend")}>
+        <ul className={styles["legend"]}>
+          <li>
+            <MealGlyph state="partial" />
+            {t("legend.meals")}
+          </li>
+          <li>
+            <WorkoutGlyph state="done" />
+            {t("legend.workout")}
+          </li>
+          <li>
+            <RaceGlyph />
+            {t("legend.race")}
+          </li>
+          <li>
+            <SkipGlyph />
+            {t("legend.skip")}
+          </li>
+        </ul>
+      </Disclosure>
+      <Problems problems={problems} foods={new Map()} />
+    </>
+  );
+
+  const panel = openDay !== null && openMarks !== null ? <DayPanel day={openDay} marks={openMarks} today={today} format={format} /> : null;
+
+  return (
+    <>
+      <PageHeader title={t("title")} subtitle={t("lead")} />
+      {wide ? (
+        <div className={styles["desk"]}>
+          <div className={styles["deskMain"]}>{main}</div>
+          <aside className={styles["deskAside"]} aria-label={openDay === null ? t("title") : format.dayLong(openDay)}>
+            {panel}
+          </aside>
+        </div>
+      ) : (
+        <>
+          {main}
+          {panel !== null && openDay !== null && (
+            <Sheet title={format.dayLong(openDay)} subtitle={dayKind(openDay, today, format)} closeLabel={t("sheet.close")} onClose={close}>
+              <DaySummary marks={openMarks ?? emptyMarks(openDay)} format={format} />
+            </Sheet>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+const emptyMarks = (day: IsoDate): DayMarks => ({ day, meals: { planned: 0, eaten: 0, extra: 0, state: "none" }, workouts: { planned: [], done: [], state: "none" }, races: [], skipped: false });
+
+function dayKind(day: IsoDate, today: IsoDate, format: CalendarFormat): string {
+  return day === today ? format.t("sheet.today") : day < today ? format.t("sheet.past") : format.t("sheet.future");
+}
+
+/** The summary beside the month on a desktop. */
+function DayPanel({ day, marks, today, format }: { readonly day: IsoDate; readonly marks: DayMarks; readonly today: IsoDate; readonly format: CalendarFormat }) {
+  return (
+    <Card level="low" className={styles["panel"]}>
+      <h2 className={styles["panelTitle"]}>{format.dayLong(day)}</h2>
+      <p className={styles["panelKind"]}>{dayKind(day, today, format)}</p>
+      <DaySummary marks={marks} format={format} />
+    </Card>
+  );
+}
+
+interface GridProps {
+  readonly place: Place;
+  /** The day whose summary is open. */
+  readonly selected: IsoDate | null;
+  readonly today: IsoDate;
+  readonly marks: ReadonlyMap<IsoDate, DayMarks>;
+  readonly format: CalendarFormat;
+  readonly open: (day: IsoDate) => string;
+}
+
+/** The marks of a day as shapes: meals, workout, race, skipped check-in. */
+function Marks({ marks }: { readonly marks: DayMarks }) {
+  return (
+    <span className={styles["marks"]} aria-hidden="true">
+      {marks.meals.state !== "none" && <MealGlyph state={marks.meals.state} />}
+      {marks.workouts.state !== "none" && <WorkoutGlyph state={marks.workouts.state} />}
+      {marks.races.length > 0 && <RaceGlyph />}
+      {marks.skipped && <SkipGlyph />}
+    </span>
+  );
+}
+
+function MonthGrid({ place, selected, today, marks, format, open }: GridProps) {
+  const rows = monthGrid(place.date);
+  const header = weekDays(today);
+  return (
+    <table className={styles["month"]} aria-label={format.tf("grid", { month: format.month(place.date) })}>
+      <thead>
+        <tr>
+          {header.map((day) => (
+            <th key={day} scope="col" className={styles["weekday"]} abbr={format.weekdayLong(day)}>
+              {format.weekdayShort(day)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row[0]}>
+            {row.map((day) => {
+              const m = marks.get(day);
+              return (
+                <td key={day} className={styles["cell"]}>
+                  <Link
+                    to={open(day)}
+                    replace
+                    className={styles["day"]}
+                    data-outside={sameMonth(day, place.date) ? undefined : "true"}
+                    data-today={day === today ? "true" : undefined}
+                    data-selected={day === selected ? "true" : undefined}
+                    aria-current={day === today ? "date" : undefined}
+                    aria-label={`${format.dayLong(day)}: ${m === undefined ? format.t("d.nothing") : format.describe(m)}`}
+                  >
+                    <span className={styles["number"]}>{format.dayNumber(day)}</span>
+                    {m !== undefined && <Marks marks={m} />}
+                  </Link>
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function WeekList({ place, selected, days, today, marks, format, open }: GridProps & { readonly days: readonly IsoDate[] }) {
+  return (
+    <ul className={styles["week"]} aria-label={format.tf("weekList", { from: format.dayShort(days[0] ?? place.date), to: format.dayShort(days[6] ?? place.date) })}>
+      {days.map((day) => {
+        const m = marks.get(day);
+        return (
+          <li key={day}>
+            <Link
+              to={open(day)}
+              replace
+              className={styles["row"]}
+              data-today={day === today ? "true" : undefined}
+              data-selected={day === selected ? "true" : undefined}
+              aria-current={day === today ? "date" : undefined}
+            >
+              <span className={styles["rowDay"]}>
+                <span className={styles["rowWeekday"]}>{format.weekdayShort(day)}</span>
+                <span className={styles["number"]}>{format.dayNumber(day)}</span>
+              </span>
+              <span className={styles["rowText"]}>{m === undefined ? format.t("d.nothing") : format.describe(m)}</span>
+              {m !== undefined && <Marks marks={m} />}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
