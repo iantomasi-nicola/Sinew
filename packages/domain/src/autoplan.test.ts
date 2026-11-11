@@ -133,7 +133,7 @@ function handTotals(items: readonly PlanItem[], d: IsoDate): Record<"kcal" | "pr
     out.fat += (p.fat * grams) / 100;
   };
   for (const i of items) {
-    if (i.day !== d) continue;
+    if (i.day !== d || i.ref.kind === "free") continue;
     if (i.ref.kind === "food") {
       const { amount, unit } = i.ref.quantity;
       const grams = unit === "piece" ? amount * (i.ref.foodId === "egg" ? 60 : 120) : amount;
@@ -186,6 +186,20 @@ describe("autoPlan", () => {
     expect(r.items.some((i) => i.id === "x2")).toBe(false);
     expect(r.report.removed).toEqual(["x2"]);
     expect(r.report.days[0]?.kept).toEqual(["lunch"]);
+  });
+
+  it("a planned treat (free kcal) is part of the day: the other meals are filled around it, never over the limit (SNW-643)", () => {
+    const d = DAYS[0] as IsoDate;
+    const treat = item("tr", d, "dinner", { kind: "free", free: { kcal: 800, protein: null, carbs: null, fat: null, source: "estimated" } }, true);
+    const r = run(baseInput({ existing: [treat], days: [d] }));
+    expect(r.items).toContain(treat);
+    // Second road: the foods by hand plus the declared 800 kcal.
+    const total = handTotals(r.items, d).kcal + 800;
+    expect(total).toBeLessThanOrEqual(2500 * 1.05);
+    // The treat is declared: the dinner it sits in is kept, not planned over.
+    expect(r.report.days[0]?.kept).toEqual(["dinner"]);
+    const without = run(baseInput({ days: [d] }));
+    expect(handTotals(r.items, d).kcal).toBeLessThan(handTotals(without.items, d).kcal);
   });
 
   it("a locked «Lunch» is never replanned over by a «lunch» slot (audit suspect 3: not confirmed)", () => {
