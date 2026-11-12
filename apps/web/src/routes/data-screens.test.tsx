@@ -1,4 +1,4 @@
-import { canonicalJson, exportBackup, putRecord, type Json } from "@sinew/data";
+import { canonicalJson, exportBackup, exportFullBackup, putRecord, type Json } from "@sinew/data";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createHash } from "node:crypto";
@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataProvider } from "../data/AppData";
 import type { AppRuntime } from "../data/types";
 import { LocaleProvider } from "../i18n/LocaleProvider";
+import { createImageStore } from "../features/foods/photo/backup-port";
+import { sharedPhotoLocal } from "../features/foods/photo/PhotoScope";
 import { routes } from "../routes";
 import { FakeCloud } from "../test-support/fake-cloud";
 import { createTestRuntime, TEST_ACCOUNT, type TestRuntime } from "../test-support/runtime";
@@ -319,5 +321,48 @@ describe("Restore screen", () => {
     expect(await screen.findByText(/Questo non sembra un backup di Sinew/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Unisci" })).toBeNull();
     expect(await target.runtime.data.store.listQuarantine()).toHaveLength(0);
+  });
+});
+
+describe("Restore screen: full backup with photos", () => {
+  const PATH = `progress/${id(7)}.webp`;
+  const webp = Uint8Array.from({ length: 40 }, (_, i) => (i < 4 ? "RIFF".charCodeAt(i) : i >= 8 && i < 12 ? "WEBP".charCodeAt(i - 8) : 5));
+
+  it("previews the pictures, then restores records and pictures, and says what it added", async () => {
+    const source = await createTestRuntime();
+    await putRecord(source.runtime.data.ctx, { collection: "progress_photos", id: id(7) }, { id: id(7), day: "2026-11-01", view: "front", path: PATH, bytes: 40, updatedAt: 1_000 });
+    await sharedPhotoLocal().putBlob({ path: PATH, blob: new Blob([webp], { type: "image/webp" }), updatedAt: 1_000 });
+    const exported = await exportFullBackup(source.runtime.data.ctx, createImageStore(sharedPhotoLocal(), null));
+    expect(exported).toMatchObject({ images: 1, missing: 0 });
+    await sharedPhotoLocal().deleteBlob(PATH);
+
+    const target = await createTestRuntime();
+    await open("/settings/restore", target);
+    await upload(exported.text);
+    expect((await screen.findByText("Foto nel file")).nextElementSibling?.textContent).toMatch(/^1 · /);
+    expect(await sharedPhotoLocal().getBlob(PATH)).toBeUndefined();
+    await userEvent.click(screen.getByRole("button", { name: "Unisci" }));
+    expect(await screen.findByText(/Foto aggiunte 1/)).toBeTruthy();
+    expect((await sharedPhotoLocal().getBlob(PATH))?.updatedAt).toBe(1_000);
+    expect((await target.runtime.data.store.list("progress_photos")).map((r) => r.id)).toEqual([id(7)]);
+    await sharedPhotoLocal().deleteBlob(PATH);
+  });
+
+  it("a full backup with an altered list of photos is refused before anything is offered, and noted without the pictures", async () => {
+    const source = await createTestRuntime();
+    await putRecord(source.runtime.data.ctx, { collection: "progress_photos", id: id(7) }, { id: id(7), day: "2026-11-01", view: "front", path: PATH, bytes: 40, updatedAt: 1_000 });
+    await sharedPhotoLocal().putBlob({ path: PATH, blob: new Blob([webp], { type: "image/webp" }), updatedAt: 1_000 });
+    const exported = await exportFullBackup(source.runtime.data.ctx, createImageStore(sharedPhotoLocal(), null));
+    await sharedPhotoLocal().deleteBlob(PATH);
+    const altered = exported.text.replace(PATH, `progress/${id(8)}.webp`);
+
+    const target = await createTestRuntime();
+    await open("/settings/restore", target);
+    await upload(altered);
+    expect(await screen.findByText(/modificato o danneggiato/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Unisci" })).toBeNull();
+    const held = await target.runtime.data.store.listQuarantine();
+    expect(held).toHaveLength(1);
+    expect(JSON.stringify(held[0]?.payload)).not.toContain("UklGR");
   });
 });

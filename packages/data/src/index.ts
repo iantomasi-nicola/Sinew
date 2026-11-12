@@ -4,7 +4,8 @@ export { checkRecord, MAX_FUTURE_STAMP_MS, putRecord, putRecords, removeRecord, 
 export type { DataContext, WriteError } from "./context";
 export { compareHlc, formatHlc, HlcClock, hlcWall } from "./hlc";
 export type { Clock, HlcParts } from "./hlc";
-export { openIndexedDbStore } from "./idb-store";
+export { CURRENT_SCHEMA, openIndexedDbStore, StoreOpenError, V1_SCHEMA } from "./idb-store";
+export type { ClosedReason, IndexedDbStore, OpenHooks, StoreOpenErrorCode, StoreSchema, UpgradeStep } from "./idb-store";
 export { ingestRemote, recoverQuarantined } from "./ingest";
 export type { IngestError, IngestSummary, RecoverError } from "./ingest";
 export { canonicalJson } from "./json";
@@ -150,6 +151,8 @@ export { minutesOf, parseAiRecipe } from "./ai-recipe";
 export { APP_COLLECTION_SCHEMAS, LOCAL_ONLY_COLLECTIONS } from "./local-collections";
 export { localOnlySet } from "./store";
 export type { BackupOptions } from "./backup";
+export { exportFullBackup, FULL_BACKUP_FORMAT, FULL_BACKUP_VERSION, imageRefs, MAX_FULL_BACKUP_IMAGES, previewFullBackup, restoreFullBackup, sniffImage } from "./full-backup";
+export type { FullBackupPreview, FullExport, FullRestoreSummary, ImageBytes, ImageMime, ImageRefusal, ImagesSummary, ImageStorePort, RefusedImage } from "./full-backup";
 export type { StoreOptions } from "./store";
 export { EXPORT_COLLECTIONS, EXPORT_TABLES, exportTables, toCsv } from "./export-tables";
 export type { Cell, CsvOptions, ExportOptions, ExportResult, ExportTable, SkippedRecord, TableColumn } from "./export-tables";

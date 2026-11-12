@@ -1,10 +1,24 @@
 import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
 import { putRecord } from "@sinew/data";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryKeyValue } from "../test-support/runtime";
-import { deviceNode, startBrowserRuntime } from "./runtime";
+import { DATABASE_NAME, deviceNode, startBrowserRuntime } from "./runtime";
 
 const NOTE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+/** A connection opened with the bare browser API, the way another tab or another build would. */
+const connect = (version: number, upgrade: (db: IDBDatabase) => void = () => undefined): Promise<IDBDatabase> =>
+  new Promise((resolve, reject) => {
+    const request = indexedDB.open(DATABASE_NAME, version);
+    request.onupgradeneeded = () => upgrade(request.result);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -41,6 +55,31 @@ describe("the browser start", () => {
     });
     const runtime = await startBrowserRuntime({} as ImportMetaEnv);
     expect(runtime.durable).toBe(false);
+    runtime.sync.dispose();
+  });
+
+  it("a database written by a newer build is NOT replaced by memory: the start fails with a clear code and the data on disk is untouched", async () => {
+    const future = await connect(5, (db) => void db.createObjectStore("records", { keyPath: ["collection", "id"] }));
+    const write = future.transaction("records", "readwrite");
+    write.objectStore("records").put({ collection: "sandbox", id: NOTE, data: { text: "newer" }, hlc: "000000000000001:000000:dev-a", deleted: false });
+    await new Promise((done) => (write.oncomplete = done));
+    future.close();
+
+    await expect(startBrowserRuntime({} as ImportMetaEnv)).rejects.toMatchObject({ name: "StoreOpenError", code: "newer-than-code" });
+
+    const disk = await connect(5);
+    const count = disk.transaction("records").objectStore("records").count();
+    await new Promise((done) => (count.onsuccess = done));
+    expect(count.result).toBe(1);
+    disk.close();
+  });
+
+  it("when another tab upgrades the schema the connection closes and this tab reloads onto the new version", async () => {
+    const reload = vi.fn();
+    const runtime = await startBrowserRuntime({} as ImportMetaEnv, { reload });
+    const upgraded = await connect(2);
+    expect(reload).toHaveBeenCalledTimes(1);
+    upgraded.close();
     runtime.sync.dispose();
   });
 
