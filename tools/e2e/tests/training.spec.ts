@@ -296,14 +296,14 @@ test("records, critical pace and goals: measured values with their provenance, a
   await expect(list.getByText("10 km")).toBeVisible();
   await expect(list).toContainText("41:30");
 
-  await page.getByRole("radio", { name: "Zone di corsa" }).click({ force: true });
+  await page.getByText("Zone di corsa", { exact: true }).focus(); // by keyboard: the snackbar of the saved record sits over it for a moment
+  await page.keyboard.press("Enter");
   // 400 m / 800 m / 5 km / 10 km: the fit moves a little, but the page is there with its limits.
   await expect(page.getByText("Ritmo critico")).toBeVisible();
   await expect(page.getByText(/serve una decisione/).first()).toBeVisible();
   await checks(page);
   await shot(page, "training-zones");
 
-  await page.getByRole("radio", { name: "Obiettivi" }).click({ force: true });
   await expect(page.getByText("Nessun obiettivo di allenamento")).toBeVisible();
   await page.getByRole("link", { name: "Nuovo obiettivo" }).click();
   await page.getByRole("textbox", { name: "Da", exact: true }).fill("50");

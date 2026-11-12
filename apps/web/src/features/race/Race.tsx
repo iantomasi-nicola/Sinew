@@ -94,7 +94,19 @@ function RaceScreen({ runtime }: { readonly runtime: AppRuntime }) {
 
   return (
     <>
-      <PageHeader title={t("title")} subtitle={t("lead")} />
+      <PageHeader
+        title={t("title")}
+        subtitle={t("lead")}
+        {...(selected === null
+          ? {}
+          : {
+              action: (
+                <Link className={buttonClassName("filled")} to="/training/race?sheet=add">
+                  {t("add")}
+                </Link>
+              ),
+            })}
+      />
       <TrainingTabs current="race" format={format} />
       {(sheet === "add" || (sheet === "edit" && selected !== null)) && (
         <RaceForm
@@ -208,17 +220,18 @@ function Selected({ race, others, today, read, t, tf, plural, km, weekday, fmt, 
             {down.phase === "today" && <Metric label={t("cd.title")} value={t("cd.today")} note={t("cd.todayNote")} size="display" />}
             {down.phase === "past" && <Metric label={t("cd.title")} value={t("cd.past")} note={tf("cd.pastNote", { count: String(-down.days) })} size="display" />}
           </div>
-          <div className={styles["raceActions"]}>
-            <Link className={buttonClassName("tonal")} to={`/training/race?race=${race.id}&sheet=edit`}>
-              {t("edit")}
-            </Link>
-            <Link className={buttonClassName("text")} to="/training/race?sheet=add">
-              {t("add")}
-            </Link>
-            <Button variant="text" aria-label={tf("removeLabel", { name: race.name })} onClick={onRemove}>
-              {t("remove")}
-            </Button>
-          </div>
+          <ActionBar
+            secondary={
+              <Link className={buttonClassName("tonal")} to={`/training/race?race=${race.id}&sheet=edit`}>
+                {t("edit")}
+              </Link>
+            }
+            destructive={
+              <Button variant="danger" aria-label={tf("removeLabel", { name: race.name })} onClick={onRemove}>
+                {t("remove")}
+              </Button>
+            }
+          />
         </Card>
         {others.length > 0 && (
           <nav className={styles["others"]} aria-label={t("others")}>

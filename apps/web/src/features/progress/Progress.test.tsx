@@ -53,7 +53,7 @@ describe("Progress", () => {
     // 72.2 is the mean of 72.4, 72.2, 72.0, 72.2; the week before is 72.8; 72.2 - 72.8 = -0.6.
     expect(f["Media degli ultimi 7 giorni"]).toContain("72,2 kg");
     expect(f["Media degli ultimi 7 giorni"]).toContain("Derivato");
-    expect(f["Variazione rispetto alla settimana prima"]).toBe("−0,6 kg");
+    expect(f["Sulla settimana prima"]).toBe("−0,6 kg");
     expect(f["Giorni con una pesata"]).toBe("7 su 30");
   });
 

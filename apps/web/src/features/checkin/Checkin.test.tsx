@@ -1,5 +1,5 @@
 import { addDays } from "@sinew/domain";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
@@ -15,6 +15,13 @@ async function stored(test: Awaited<ReturnType<typeof createTestRuntime>>) {
 
 /** The first button of that name is the form's own: the history comes after it. */
 const formButton = (name: string): HTMLElement => screen.getAllByRole("button", { name })[0] as HTMLElement;
+/** The day strip's radio for a day (the strip opens on the week of the day shown). */
+const dayRadio = (day: string): HTMLElement => {
+  const radio = document.querySelector<HTMLElement>(`input[type="radio"][value="${day}"]`);
+  if (radio === null) throw new Error(`no day ${day} in the strip`);
+  return radio;
+};
+const findDayRadio = async (day: string): Promise<HTMLElement> => waitFor(() => dayRadio(day));
 const weightField = (): HTMLInputElement => screen.getByLabelText("Peso (kg)");
 
 describe("Check-in", () => {
@@ -80,8 +87,7 @@ describe("Check-in", () => {
     await seedWeighIn(test, yesterday, 73, "scale", { note: "dopo la corsa" });
     await openRoute("/checkin", test);
     await screen.findByText("73 kg");
-    await userEvent.clear(screen.getByLabelText("Giorno"));
-    await userEvent.type(screen.getByLabelText("Giorno"), yesterday);
+    await userEvent.click(dayRadio(yesterday));
     expect(weightField().value).toBe("73");
     expect((screen.getByLabelText("Nota") as HTMLInputElement).value).toBe("dopo la corsa");
     // Same number, new note: the reading is still the scale's.
@@ -190,9 +196,9 @@ describe("Check-in", () => {
     const test = await createTestRuntime();
     const earlier = addDays(today(), -2);
     await openRoute(`/checkin?date=${earlier}`, test);
-    expect(((await screen.findByLabelText("Giorno")) as HTMLInputElement).value).toBe(earlier);
+    expect(((await findDayRadio(earlier)) as HTMLInputElement).checked).toBe(true);
     cleanup();
     await openRoute(`/checkin?date=${addDays(today(), 5)}`, test);
-    expect(((await screen.findByLabelText("Giorno")) as HTMLInputElement).value).toBe(today());
+    expect(((await findDayRadio(today())) as HTMLInputElement).checked).toBe(true);
   });
 });

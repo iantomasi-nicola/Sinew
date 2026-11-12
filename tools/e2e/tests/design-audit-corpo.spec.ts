@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { dayAt, kitchenBackup, record } from "./support/kitchen-backup";
-import { layoutProblems } from "./support/layout-checks";
+import { layoutProblems, type LayoutOptions } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll, smallTargets, tallRowTitles } from "./support/page-checks";
 import { ids as trainingIds, trainingBackup } from "./support/training-backup";
 
@@ -56,8 +56,8 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["log-activity", `/training/log/activity/${trainingIds.manual}`],
   ["records", "/training/records"],
   ["records-add", "/training/records?sheet=add"],
-  ["goals", "/training/records?tab=goals"],
   ["zones", "/training/records?tab=zones"],
+  ["goal-add", "/training/records?sheet=goal"],
   ["race", "/training/race"],
   ["race-add", "/training/race?sheet=add"],
   ["workout", "/workout"],
@@ -65,7 +65,7 @@ const SCREENS: readonly (readonly [string, string])[] = [
 
 const problems: string[] = [];
 
-async function look(page: Page, mode: string, name: string): Promise<void> {
+async function look(page: Page, mode: string, name: string, options: LayoutOptions = {}): Promise<void> {
   await page.waitForTimeout(300);
   const project = test.info().project.name;
   const where = `${project} ${mode} ${name}`;
@@ -73,7 +73,7 @@ async function look(page: Page, mode: string, name: string): Promise<void> {
   for (const v of await axeViolations(page)) problems.push(`${where}: axe ${v}`);
   for (const s of await smallTargets(page)) problems.push(`${where}: small target ${s}`);
   for (const s of await tallRowTitles(page)) problems.push(`${where}: row title ${s}`);
-  for (const s of await layoutProblems(page)) problems.push(`${where}: ${s}`);
+  for (const s of await layoutProblems(page, options)) problems.push(`${where}: ${s}`);
   if (DIR !== undefined) await page.screenshot({ path: `${DIR}/${project}-${mode}-${name}.png`, fullPage: true });
 }
 

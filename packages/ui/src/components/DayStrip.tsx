@@ -1,5 +1,5 @@
 import { addDays, isIsoDate, mondayOf, type IsoDate } from "@sinew/domain";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { cx } from "../cx";
 import { IconButton } from "./Button";
 import styles from "./DayStrip.module.css";
@@ -44,6 +44,10 @@ export function DayStrip({ label, anchor, value, onChange, format, origin, max }
   const name = useId();
   const legend = useId();
   const [monday, setMonday] = useState(() => mondayOf(anchor));
+  // A choice made from outside (the form opens on another day, a draft is discarded) brings its week into view; paging away by hand does not.
+  useEffect(() => {
+    if (value !== null) setMonday((current) => (value >= current && value <= addDays(current, 6) ? current : mondayOf(value)));
+  }, [value]);
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const range = format.range(monday, addDays(monday, 6));
   const onPage = (step: -1 | 1): void => setMonday((current) => addDays(current, step * 7));

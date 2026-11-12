@@ -1,5 +1,5 @@
 import { bestBySubject, createPersonalRecord, isIsoDate, RECORD_KINDS, type IsoDate, type PersonalRecord, type RecordKind, type SubjectRecords } from "@sinew/domain";
-import { ActionBar, Button, Disclosure, EmptyState, Field, List, ListItem, ProvenanceBadge, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Button, ConfirmAction, Disclosure, EmptyState, Field, List, ListItem, ProvenanceBadge, Section, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -84,14 +84,9 @@ function GroupRow({ group, format, onRemove, tf }: { readonly group: SubjectReco
       }
       value={valueText(current, format)}
       valueNote={<ProvenanceBadge provenance="measured" label={t("p.measured")} />}
-      action={
-        <Button variant="text" aria-label={tf("rec.removeLabel", { subject: group.subject })} onClick={() => onRemove(current)}>
-          {t("rec.remove")}
-        </Button>
-      }
     >
-      {group.history.length > 1 && (
-        <Disclosure title={t("rec.history")} meta={String(group.history.length)}>
+      <Disclosure title={group.history.length > 1 ? t("rec.history") : t("rec.manage")} meta={group.history.length > 1 ? String(group.history.length) : undefined}>
+        {group.history.length > 1 && (
           <ul className={shared["history"]}>
             {[...group.history].reverse().map((r) => (
               <li key={r.id}>
@@ -99,8 +94,15 @@ function GroupRow({ group, format, onRemove, tf }: { readonly group: SubjectReco
               </li>
             ))}
           </ul>
-        </Disclosure>
-      )}
+        )}
+        <ConfirmAction
+          label={t("rec.remove")}
+          prompt={tf("rec.removeAsk", { subject: group.subject })}
+          confirmLabel={t("rec.remove")}
+          cancelLabel={t("sheet.keep")}
+          onConfirm={() => onRemove(current)}
+        />
+      </Disclosure>
     </ListItem>
   );
 }

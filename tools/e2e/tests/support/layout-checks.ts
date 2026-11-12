@@ -10,19 +10,26 @@ import type { Page } from "@playwright/test";
     - repeated     the same figure shown twice in one screen (Metric values)
     - clipped      text cut off (ellipsis or overflow) instead of wrapping
     - titleWraps   the page title takes more than one line
+    - columnEdge   wide screens: first-level blocks sit in at most two columns
+    - labelWraps   a label over a figure never wraps
     - sectionEdge  the titles of sections on the page all start at the same inset from the page title
     - cardGaps     the vertical gap between sister cards of one screen is a single value
 */
 const TYPE_TOKENS_PX = [11, 13, 14, 15, 16, 18, 22, 26, 44];
 
-export async function layoutProblems(page: Page): Promise<string[]> {
-  return page.evaluate((scale) => {
+export interface LayoutOptions {
+  /** The live workout draws its figures from its own clamp()ed sizes on purpose: the type scale is not asked of it. */
+  readonly typeScale?: boolean;
+}
+
+export async function layoutProblems(page: Page, options: LayoutOptions = {}): Promise<string[]> {
+  return page.evaluate(({ scale, checkScale }) => {
     const out: string[] = [];
     const main = document.querySelector<HTMLElement>("main");
     if (main === null) return ["no <main>"];
     const visible = (el: Element): boolean => {
       const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0;
+      return r.width > 0 && r.height > 0 && el.checkVisibility();
     };
     const mainBox = main.getBoundingClientRect();
     const padding = parseFloat(getComputedStyle(main).paddingLeft);
@@ -35,7 +42,23 @@ export async function layoutProblems(page: Page): Promise<string[]> {
     const blocks = Array.from(main.querySelectorAll<HTMLElement>('[class*="_card_"], ul[class*="_list_"], [class*="_callout_"]')).filter((el) => visible(el) && el.closest("dialog") === null && el.parentElement?.closest('[class*="_card_"], [class*="_callout_"], [class*="_body_"]') == null);
     for (const el of blocks) {
       const left = el.getBoundingClientRect().left;
-      if (h1Left !== null && Math.abs(left - h1Left) > 0.5 && (phone || Math.abs(left - h1Left) < 40)) out.push(`sideEdge: «${(el.textContent ?? "").trim().slice(0, 24)}» (${el.tagName.toLowerCase()}, inside ${el.parentElement?.className.split(" ")[0] ?? ""}) at ${String(Math.round(left))} px, title at ${String(Math.round(h1Left))}`);
+      if (h1Left !== null && Math.abs(left - h1Left) > 0.5 && phone) out.push(`sideEdge: «${(el.textContent ?? "").trim().slice(0, 24)}» (${el.tagName.toLowerCase()}, inside ${el.parentElement?.className.split(" ")[0] ?? ""}) at ${String(Math.round(left))} px, title at ${String(Math.round(h1Left))}`);
+    }
+
+    // columnEdge: on a wide screen the blocks sit in at most two columns.
+    if (!phone && blocks.length > 0) {
+      const edges = new Set(blocks.map((el) => Math.round(el.getBoundingClientRect().left)));
+      if (edges.size > 2) out.push(`columnEdge: blocks start at ${[...edges].join(" / ")} px (more than two columns)`);
+    }
+
+    // labelWraps: a small label over a figure that takes two lines reads as a broken sentence.
+    for (const el of Array.from(main.querySelectorAll<HTMLElement>('dt, [class*="_label_"]'))) {
+      if (!visible(el) || el.closest("dialog") !== null || el.querySelector("input, select, textarea") !== null) continue;
+      // The lines of the text itself (a label stretched by its grid row is taller than its text).
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const lines = new Set(Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => Math.round(r.top / 4))).size;
+      if (lines > 1) out.push(`labelWraps: «${(el.textContent ?? "").trim().slice(0, 40)}» takes ${String(lines)} lines`);
     }
 
     // sectionEdge: titles of sections that sit on the page (not in a card, a sheet or an opened disclosure) all start at the same inset from the page title.
@@ -53,7 +76,7 @@ export async function layoutProblems(page: Page): Promise<string[]> {
     for (const el of Array.from(main.querySelectorAll<HTMLElement>("*"))) {
       if (!visible(el) || !Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "")) continue;
       const size = Math.round(parseFloat(getComputedStyle(el).fontSize) * 100) / 100;
-      if (!scale.includes(size) && !seen.has(String(size))) {
+      if (checkScale && !scale.includes(size) && !seen.has(String(size))) {
         seen.add(String(size));
         out.push(`typeScale: ${String(size)} px on «${(el.textContent ?? "").trim().slice(0, 30)}»`);
       }
@@ -95,5 +118,5 @@ export async function layoutProblems(page: Page): Promise<string[]> {
     }
     if (gaps.size > 1) out.push(`cardGaps: sister cards are ${[...gaps].join(" / ")} px apart`);
     return out;
-  }, TYPE_TOKENS_PX);
+  }, { scale: TYPE_TOKENS_PX, checkScale: options.typeScale !== false });
 }

@@ -1,7 +1,7 @@
 import { createGoal, goalProgress, isIsoDate, type Goal, type GoalKind, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, EmptyState, Field, List, ListItem, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, EmptyState, Field, List, ListItem, Section, Sheet } from "@sinew/ui";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { fill } from "../pantry/format";
 import { removeFrom, saveGoal } from "./actions";
@@ -21,7 +21,7 @@ export function GoalsTab({ runtime, goals, today, format, params, say }: { reado
   const { t, tf, fmt } = format;
   const ctx = runtime.data.ctx;
   const shown = trainingGoals(goals);
-  const adding = params.get("sheet") === "add";
+  const adding = params.get("sheet") === "goal";
 
   const remove = async (goal: Goal): Promise<void> => {
     const removed = await removeFrom(ctx, "goals", goal.id);
@@ -29,13 +29,21 @@ export function GoalsTab({ runtime, goals, today, format, params, say }: { reado
     say({ text: t("g.removed"), undo: () => void saveGoal(ctx, goal) });
   };
 
+  const addLink = (
+    <Link className={buttonClassName("text")} to="/training/records?sheet=goal">
+      {t("g.add")}
+    </Link>
+  );
+
   return (
     <>
       {adding && <AddGoal runtime={runtime} today={today} format={format} say={say} />}
       {shown.length === 0 ? (
-        <EmptyState title={t("g.empty")}>{t("g.emptyBody")}</EmptyState>
+        <EmptyState title={t("g.empty")} action={addLink}>
+          {t("g.emptyBody")}
+        </EmptyState>
       ) : (
-        <Section title={t("g.title")} meta={String(shown.length)} description={t("g.progressUnavailable")}>
+        <Section title={t("g.title")} action={addLink} description={t("g.progressUnavailable")}>
           <List label={t("g.title")}>
             {shown.map((goal) => {
               const progress = goalProgress(goal, new Map(), today);
@@ -98,12 +106,12 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
     const written = await saveGoal(ctx, made.value);
     if (!written.ok) return setError(fill(t("failed"), { reason: written.error }));
     const goal = made.value;
-    void navigate("/training/records?tab=goals", { replace: true });
+    void navigate("/training/records", { replace: true });
     say({ text: t("g.saved"), undo: () => void removeFrom(ctx, "goals", goal.id) });
   };
 
   return (
-    <Sheet title={t("g.add")} closeLabel={t("close")} onClose={() => void navigate("/training/records?tab=goals")} actions={<ActionBar primary={<Button onClick={() => void save()}>{t("g.save")}</Button>} />}>
+    <Sheet title={t("g.add")} closeLabel={t("close")} onClose={() => void navigate("/training/records")} actions={<ActionBar primary={<Button onClick={() => void save()}>{t("g.save")}</Button>} />}>
       <div className={shared["form"]}>
         <label className={shared["selectRow"]}>
           {t("g.kind")}

@@ -1,6 +1,6 @@
 import { dailyWellnessToData, putRecord, removeRecord, weighInToData, type Json } from "@sinew/data";
 import { createDailyWellness, createWeighIn, isIsoDate, type DailyWellness, type IsoDate, type WeighInSource } from "@sinew/domain";
-import { ActionBar, Button, Card, Disclosure, ErrorState, Field, List, ListItem, PageHeader, ProvenanceBadge, Section, Skeleton, Snackbar, Split } from "@sinew/ui";
+import { ActionBar, Button, Card, DayStrip, Disclosure, ErrorState, Field, List, ListItem, PageHeader, ProvenanceBadge, Section, Skeleton, Snackbar, Split } from "@sinew/ui";
 import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -8,6 +8,7 @@ import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
+import { useMealFormat } from "../mealplan/format";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { NOTE_MAX, valuesFor, validate, WEIGHT_MAX_KG, WEIGHT_MIN_KG, type FieldError, type FormValues } from "./form";
 import { fill, formatDay, formatNumber, todayIso } from "./format";
@@ -91,6 +92,7 @@ interface FormProps {
 function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay }: FormProps) {
   const t = useCatalog(CHECKIN_MESSAGES);
   const { locale } = useLocale();
+  const { dayStrip } = useMealFormat();
   const formRef = useRef<HTMLFormElement>(null);
   const [today] = useState<IsoDate>(() => todayIso(runtime.data.ctx.now()));
   const [restored, setRestored] = useState(false);
@@ -331,15 +333,7 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
             </Button>
           </p>
         )}
-        <Field
-          label={t("checkin.day")}
-          name="day"
-          type="date"
-          max={today}
-          value={form.values.day}
-          onChange={(event) => changeDay(event.target.value)}
-          {...(errors.day === undefined ? {} : { error: message(errors.day) ?? "" })}
-        />
+        <DayStrip format={dayStrip} label={t("checkin.day")} anchor={day ?? today} value={day} max={today} onChange={changeDay} />
         <div className={styles["pair"]}>
           <Field
             label={t("checkin.weight")}

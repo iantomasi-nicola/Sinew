@@ -19,7 +19,7 @@ export function ZonesTab({ records, format }: { readonly records: readonly Perso
   const fit = efforts.length >= 3 ? criticalSpeed(efforts.map((e) => e.effort)) : null;
 
   const addLink = (
-    <Link className={buttonClassName("filled")} to="/training/records?sheet=add">
+    <Link className={buttonClassName("tonal")} to="/training/records?sheet=add">
       {t("rec.add")}
     </Link>
   );

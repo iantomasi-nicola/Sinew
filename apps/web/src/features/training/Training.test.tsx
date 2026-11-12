@@ -394,7 +394,7 @@ describe("Training — records, zones and goals", () => {
 
   it("goals: adds one (the direction follows from where you start), shows days left, says progress is not available, and removes with undo", async () => {
     const test = await createTestRuntime();
-    await open("/training/records?tab=goals&sheet=add", test);
+    await open("/training/records?sheet=goal", test);
     await userEvent.type(await screen.findByRole("textbox", { name: "Da" }), "50");
     await userEvent.type(screen.getByRole("textbox", { name: "A" }), "45");
     await userEvent.type(screen.getByRole("textbox", { name: /Unità/ }), "min");
@@ -417,7 +417,7 @@ describe("Training — records, zones and goals", () => {
     const made = createGoal({ id: uuid(70), kind: "weight", direction: "decrease", target: 70, unit: "kg", startValue: 75, startDay: MON });
     if (!made.ok) throw new Error(made.error);
     await put(test, "goals", made.value.id, goalToData(made.value));
-    await open("/training/records?tab=goals", test);
+    await open("/training/records", test);
     expect(await screen.findByText("Nessun obiettivo di allenamento")).toBeTruthy();
   });
 });
