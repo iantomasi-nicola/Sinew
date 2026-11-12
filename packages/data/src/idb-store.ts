@@ -4,7 +4,7 @@ import type { StoredRecord } from "./record";
 import { localOnlySet, type LocalStore, type NewRestorePoint, type QuarantineEntry, type Restamp, type RestorePoint, type RestorePointSummary, type Snapshot, type StoreOptions, type WriteOutcome } from "./store";
 
 /**
- * The only file that touches IndexedDB. Layout (version 1):
+ * The only file that touches IndexedDB. Layout (version 1, see `V1_SCHEMA`):
  * - `records`: the archive, keyed by [collection, id];
  * - `outbox`: the latest unconfirmed version per key, same key;
  * - `meta`: the pull cursor;
@@ -59,28 +59,150 @@ async function inTransaction<N extends Names, T>(
 
 const summary = ({ id, createdAt, reason, recordCount }: RestorePointSummary): RestorePointSummary => ({ id, createdAt, reason, recordCount });
 
-/** Open (creating or migrating) the database `name`. Uses the global `indexedDB`. */
-export async function openIndexedDbStore(name: string, options?: StoreOptions): Promise<LocalStore> {
-  const localOnly = localOnlySet(options);
-  const isLocal = (r: { readonly collection: string }): boolean => localOnly.has(r.collection);
-  const db = await openDB<SinewDb>(name, 1, {
-    upgrade(upgrading, oldVersion) {
-      // One block per version, so a database from any older release is migrated in order.
-      if (oldVersion < 1) {
-        const records = upgrading.createObjectStore("records", { keyPath: ["collection", "id"] });
-        records.createIndex("byCollection", "collection");
-        records.createIndex("byHlc", "hlc");
-        upgrading.createObjectStore("outbox", { keyPath: ["collection", "id"] }).createIndex("byHlc", "hlc");
-        upgrading.createObjectStore("meta", { keyPath: "key" });
-        upgrading.createObjectStore("quarantine", { keyPath: "id" });
-        upgrading.createObjectStore("restorePoints", { keyPath: "id" });
-        upgrading.createObjectStore("secrets", { keyPath: "name" });
+/** The versionchange transaction in which a schema step runs: it covers every table, and nothing outside IndexedDB may be awaited in it. */
+type UpgradeTx = IDBPTransaction<SinewDb, StoreNames<SinewDb>[], "versionchange">;
+
+/** One migration step. It runs only for a database older than it; `oldVersion` is 0 for a fresh install. */
+export type UpgradeStep = (db: IDBPDatabase<SinewDb>, tx: UpgradeTx, oldVersion: number) => void | Promise<void>;
+
+/** The on-disk layout: a version number and the ordered steps that build it from nothing or from any earlier version. */
+export interface StoreSchema {
+  readonly version: number;
+  readonly steps: readonly UpgradeStep[];
+}
+
+/** Version 1. A step never edits a past block: a new layout is a new version with its own block (see the frozen tests). */
+export const V1_SCHEMA: StoreSchema = {
+  version: 1,
+  steps: [
+    (upgrading, _tx, oldVersion) => {
+      if (oldVersion >= 1) return;
+      const records = upgrading.createObjectStore("records", { keyPath: ["collection", "id"] });
+      records.createIndex("byCollection", "collection");
+      records.createIndex("byHlc", "hlc");
+      upgrading.createObjectStore("outbox", { keyPath: ["collection", "id"] }).createIndex("byHlc", "hlc");
+      upgrading.createObjectStore("meta", { keyPath: "key" });
+      upgrading.createObjectStore("quarantine", { keyPath: "id" });
+      upgrading.createObjectStore("restorePoints", { keyPath: "id" });
+      upgrading.createObjectStore("secrets", { keyPath: "name" });
+    },
+  ],
+};
+
+/** The layout this build writes. Raising it is a migration: add a step to this list and a frozen test of the old layout. */
+export const CURRENT_SCHEMA: StoreSchema = V1_SCHEMA;
+
+export type StoreOpenErrorCode = "newer-than-code" | "blocked";
+
+/**
+ * The store could not be opened without risking the data. `newer-than-code`: the database on disk was written by a
+ * newer build than this code (a rollback), so nothing is read or written until the app is updated. `blocked`: another
+ * tab still holds an older connection that prevents the upgrade.
+ */
+export class StoreOpenError extends Error {
+  readonly code: StoreOpenErrorCode;
+  readonly codeVersion: number;
+  constructor(code: StoreOpenErrorCode, codeVersion: number) {
+    super(code === "newer-than-code" ? "The local database was written by a newer version of the app" : "Another tab keeps an older version of the database open");
+    this.name = "StoreOpenError";
+    this.code = code;
+    this.codeVersion = codeVersion;
+  }
+}
+
+/** Why a connection that was open is closed now: `superseded` by another tab's upgrade, or `terminated` by the browser. */
+export type ClosedReason = "superseded" | "terminated";
+
+export interface OpenHooks {
+  /** An older connection (another tab) delays the upgrade. */
+  readonly onBlocked?: () => void;
+  /** The connection was closed after opening; every later call on the store fails, so the app must reload. */
+  readonly onClosed?: (reason: ClosedReason) => void;
+  /** How long to wait for the other tab before giving up with `blocked` (default 4 s). */
+  readonly blockedGraceMs?: number;
+}
+
+/** A store backed by IndexedDB, which can also be closed (the memory store has nothing to close). */
+export type IndexedDbStore = LocalStore & { close(): void };
+
+const DEFAULT_BLOCKED_GRACE_MS = 4_000;
+
+/** Open the database and run the schema steps; a step that fails aborts the upgrade, so the database stays at its old version. */
+async function openDatabase(name: string, schema: StoreSchema, hooks: OpenHooks): Promise<Db> {
+  let stepFailure: unknown;
+  let abandoned = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let giveUp: (error: StoreOpenError) => void = () => undefined;
+  const gaveUp = new Promise<never>((_, reject) => {
+    giveUp = reject;
+  });
+  let current: Db | undefined;
+  const opening = openDB<SinewDb>(name, schema.version, {
+    upgrade(upgrading, oldVersion, _newVersion, tx) {
+      // An aborted upgrade rejects `tx.done`; the open request reports it, so this one is not an extra unhandled error.
+      tx.done.catch(() => undefined);
+      if (abandoned) {
+        tx.abort();
+        return;
       }
+      // The browser does not wait for what `upgrade` returns: run the steps in order and abort the upgrade on the first failure.
+      void (async () => {
+        for (const step of schema.steps) await step(upgrading, tx, oldVersion);
+      })().catch((error: unknown) => {
+        stepFailure = error;
+        try {
+          tx.abort();
+        } catch {
+          // Already finished or aborted.
+        }
+      });
+    },
+    blocked() {
+      hooks.onBlocked?.();
+      timer ??= setTimeout(() => {
+        abandoned = true;
+        giveUp(new StoreOpenError("blocked", schema.version));
+      }, hooks.blockedGraceMs ?? DEFAULT_BLOCKED_GRACE_MS);
+    },
+    blocking() {
+      // Another tab asks for a newer version: let go at once, or its upgrade (and the update of the app) waits for this tab.
+      hooks.onClosed?.("superseded");
+      current?.close();
+    },
+    terminated() {
+      hooks.onClosed?.("terminated");
     },
   });
+  try {
+    current = await Promise.race([opening, gaveUp]);
+    return current;
+  } catch (error) {
+    if (abandoned) {
+      // The request is still pending: when it completes, its connection must not stay open.
+      void opening.then((late) => late.close(), () => undefined);
+      throw error;
+    }
+    if (stepFailure !== undefined) throw stepFailure;
+    if (error instanceof DOMException && error.name === "VersionError") throw new StoreOpenError("newer-than-code", schema.version);
+    throw error;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+/**
+ * Open (creating or migrating) the database `name`. Uses the global `indexedDB`. `schema` is `CURRENT_SCHEMA` except in
+ * tests of a migration. Rejects with `StoreOpenError` when opening would put the data at risk; any other failure is the
+ * browser's own (private mode, no storage).
+ */
+export async function openIndexedDbStore(name: string, options?: StoreOptions, hooks: OpenHooks = {}, schema: StoreSchema = CURRENT_SCHEMA): Promise<IndexedDbStore> {
+  const localOnly = localOnlySet(options);
+  const isLocal = (r: { readonly collection: string }): boolean => localOnly.has(r.collection);
+  const db = await openDatabase(name, schema, hooks);
 
   return {
     localOnly,
+    close: () => db.close(),
 
     write: (input) =>
       inTransaction(db, ["records", "outbox"], async (tx) => {
