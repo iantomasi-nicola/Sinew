@@ -114,7 +114,7 @@ export async function repeatedFigures(page: Page): Promise<string[]> {
     const main = document.querySelector("main");
     if (main === null) return [];
     for (const el of Array.from(main.querySelectorAll("*"))) {
-      if (el.children.length > 0 || el.closest("dialog") !== null || el.closest('[role="radiogroup"], time, kbd') !== null) continue;
+      if (el.children.length > 0 || el.closest("dialog") !== null || el.closest('[role="radiogroup"], time, kbd, li, table, svg, [role="grid"], [class*="_chart_"], [class*="_month_"], [class*="_cell_"]') !== null) continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || !el.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })) continue;
       const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -161,7 +161,7 @@ export async function cutOrWrapped(page: Page): Promise<string[]> {
       const last = ordered[ordered.length - 1];
       const first = ordered[0];
       if (last === undefined || first === undefined) continue;
-      const words = (node.textContent ?? "").trim().split(/\s+/);
+      const words = (node.textContent ?? "").trim().split(/[ \t\n]+/);
       const lastWord = words[words.length - 1] ?? "";
       if (last.right - last.left < (first.right - first.left) * 0.18 && lastWord.length <= 4 && words.length > 3) out.push(`widow «${lastWord}» in «${(node.textContent ?? "").trim().slice(0, 30)}»`);
     }
@@ -195,4 +195,91 @@ export async function oddButtons(page: Page): Promise<string[]> {
     }
     return out;
   });
+}
+
+/** At the phone width the page title starts at the side padding token; on a wide screen the first-level blocks sit in at most two columns. */
+export async function columnProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const main = document.querySelector<HTMLElement>("main");
+    if (main === null) return out;
+    const h1 = main.querySelector("h1");
+    if (window.innerWidth < 600) {
+      const padding = main.getBoundingClientRect().left + parseFloat(getComputedStyle(main).paddingLeft);
+      if (h1 !== null && Math.abs(h1.getBoundingClientRect().left - padding) > 0.5) out.push(`page title at ${String(Math.round(h1.getBoundingClientRect().left))} px, the side padding says ${String(Math.round(padding))} px`);
+      return out;
+    }
+    const blocks = Array.from(main.querySelectorAll<HTMLElement>('[class*="_card_"], ul[class*="_list_"]')).filter(
+      (el) => el.checkVisibility() && el.closest("dialog") === null && el.parentElement?.closest('[class*="_card_"], [class*="_callout_"], [class*="_body_"]') == null,
+    );
+    const edges = new Set(blocks.map((el) => Math.round(el.getBoundingClientRect().left)));
+    if (edges.size > 2) out.push(`blocks start at ${[...edges].join(" / ")} px: more than two columns`);
+    return out;
+  });
+}
+
+/** The page title on one line, and the vertical gap between sister cards of one screen a single value. */
+export async function titleAndGaps(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const main = document.querySelector<HTMLElement>("main");
+    if (main === null) return out;
+    const h1 = main.querySelector("h1");
+    if (h1 !== null) {
+      const line = parseFloat(getComputedStyle(h1).lineHeight);
+      const height = h1.getBoundingClientRect().height;
+      if (!Number.isNaN(line) && height > line * 1.5) out.push(`title «${(h1.textContent ?? "").trim()}» takes ${String(Math.round(height / line))} lines`);
+    }
+    const cards = Array.from(main.querySelectorAll<HTMLElement>('[class*="_card_"]'))
+      .filter((el) => el.checkVisibility() && el.closest("dialog") === null && el.parentElement?.closest('[class*="_card_"], [class*="_callout_"], [class*="_body_"]') == null)
+      .map((el) => el.getBoundingClientRect())
+      .sort((a, b) => a.top - b.top);
+    const gaps = new Set<number>();
+    for (let i = 1; i < cards.length; i += 1) {
+      const before = cards[i - 1];
+      const after = cards[i];
+      if (before === undefined || after === undefined) continue;
+      const gap = Math.round(after.top - before.bottom);
+      if (gap > 0 && gap < 60) gaps.add(gap);
+    }
+    if (gaps.size > 1) out.push(`sister cards are ${[...gaps].join(" / ")} px apart`);
+    return out;
+  });
+}
+
+/** A small label (a term or a label over a figure) whose text takes two lines reads as a broken sentence. */
+export async function wrappedLabels(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('main dt, main [class*="_label_"]'))) {
+      if (!el.checkVisibility() || el.closest("dialog") !== null || el.querySelector("input, select, textarea") !== null) continue;
+      // The lines of the text itself: a label stretched by its grid row is taller than its text.
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const lines = new Set(Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => Math.round(r.top / 4))).size;
+      if (lines > 1) out.push(`label «${(el.textContent ?? "").trim().slice(0, 40)}» takes ${String(lines)} lines`);
+    }
+    return out;
+  });
+}
+
+export interface LayoutOptions {
+  /** The live workout draws its figures from its own clamp()ed sizes on purpose: the type scale is not asked of it. */
+  readonly typeScale?: boolean;
+}
+
+/** Every measure of this module on the screen now shown, as one list of sentences (empty = clean): the one entry point of the design audits. */
+export async function layoutProblems(page: Page, options: LayoutOptions = {}): Promise<string[]> {
+  return [
+    ...(await oddButtons(page)),
+    ...(options.typeScale === false ? [] : (await offScaleText(page)).map((s) => `off-scale type ${s}`)),
+    ...(await unevenRows(page)),
+    ...(await repeatedFigures(page)).map((s) => `repeated figure ${s}`),
+    ...(await cutOrWrapped(page)),
+    ...(await headerProblems(page)),
+    ...edgeProblems(await leftEdges(page)),
+    ...(await columnProblems(page)),
+    ...(await titleAndGaps(page)),
+    ...(await wrappedLabels(page)),
+  ];
 }
