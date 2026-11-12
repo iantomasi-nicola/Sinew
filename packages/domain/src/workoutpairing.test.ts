@@ -66,7 +66,7 @@ interface DoneSpec {
 const planArb = fc.record({ n: fc.integer({ min: 0, max: 400 }), d: fc.integer({ min: 0, max: 3 }), sport: fc.constantFrom(...SPORTS), t: fc.option(fc.integer({ min: 0, max: 1439 }), { nil: undefined }) });
 const doneArb = fc.record({ d: fc.integer({ min: 0, max: 3 }), sport: fc.option(fc.constantFrom<string>(...SPORTS, "RUNNING"), { nil: undefined }), m: fc.option(fc.integer({ min: 0, max: 1439 }), { nil: undefined }) });
 
-const clock = (minutes: number): string => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const clock = (minutes: number): string => `${String((minutes - (minutes % 60)) / 60).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 function build(plans: readonly PlanSpec[], dones: readonly DoneSpec[]): { planned: PlannedWorkout[]; entries: DoneWorkout[] } {
   const seen = new Set<number>();
@@ -88,7 +88,7 @@ describe("pairWorkouts: properties", () => {
         expect(new Set(used).size).toBe(used.length);
         expect(used.length + result.extra.length).toBe(entries.length);
         for (const p of result.pairs) if (p.done !== null) expect(p.done.day).toBe(p.planned.day);
-        expect(used.length).toBeLessThanOrEqual(Math.min(planned.length, entries.length));
+        expect(used.length).toBeLessThanOrEqual((planned.length < entries.length ? planned.length : entries.length));
       }),
     );
   });

@@ -185,4 +185,14 @@ describe("Check-in", () => {
     const summary = await screen.findByText("Tutte le pesate (9)");
     expect((summary.closest("details") as HTMLDetailsElement).open).toBe(false);
   });
+
+  it("opens on the day in ?date= (from the calendar), ignores a future day", async () => {
+    const test = await createTestRuntime();
+    const earlier = addDays(today(), -2);
+    await openRoute(`/checkin?date=${earlier}`, test);
+    expect(((await screen.findByLabelText("Giorno")) as HTMLInputElement).value).toBe(earlier);
+    cleanup();
+    await openRoute(`/checkin?date=${addDays(today(), 5)}`, test);
+    expect(((await screen.findByLabelText("Giorno")) as HTMLInputElement).value).toBe(today());
+  });
 });

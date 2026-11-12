@@ -38,7 +38,8 @@
   .race {
     color: var(--color-on-surface);
   }
-  .skip {
+  .skip,
+  .check {
     color: var(--color-on-surface-variant);
   }
   .marks {

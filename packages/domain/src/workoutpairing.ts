@@ -60,7 +60,7 @@ function startMinute(plan: PlannedWorkout): number | undefined {
 function distance(plan: PlannedWorkout, done: DoneWorkout): number {
   const a = startMinute(plan);
   const b = done.minute;
-  return a === undefined || b === undefined || b < 0 ? 100_000 : Math.abs(a - b);
+  return a === undefined || b === undefined || b < 0 ? 100_000 : (a > b ? a - b : b - a);
 }
 
 const byPlan = (a: PlannedWorkout, b: PlannedWorkout): number => a.day.localeCompare(b.day) || (a.startTime ?? "99:99").localeCompare(b.startTime ?? "99:99") || a.id.localeCompare(b.id);

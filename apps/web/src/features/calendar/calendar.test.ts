@@ -1,8 +1,8 @@
-import { createMealLogEntry, createPlanItem, createPlannedWorkout, createRaceGoal, type IsoDate, type MealLogEntry, type PlanItem, type PlannedWorkout, type RaceGoal } from "@sinew/domain";
+import { addDays, createMealLogEntry, createPlanItem, createPlannedWorkout, createRaceGoal, type IsoDate, type MealLogEntry, type PlanItem, type PlannedWorkout, type RaceGoal } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { day, must, qty, uuid } from "../../test-support/kitchen";
 import type { Entry } from "../training/log";
-import { buildMarks, firstOfMonth, monthGrid, mealState, parsePlace, shiftMonth, toSearch, weekDays, workoutState, type CalendarInput } from "./calendar";
+import { buildMarks, checkinDue, firstOfMonth, monthGrid, mealState, parsePlace, shiftMonth, toSearch, weekDays, workoutState, type CalendarInput } from "./calendar";
 
 const TODAY = day("2026-11-11");
 const FOOD: PlanItem["ref"] = { kind: "food", foodId: uuid(1), quantity: qty(100, "g") };
@@ -15,7 +15,7 @@ const workout = (n: number, d: string, startTime?: string): PlannedWorkout =>
 const race = (n: number, d: string): RaceGoal => must(createRaceGoal({ id: uuid(400 + n), name: "Sotto Zero", day: day(d), distanceMeters: 10000 }));
 const did = (id: string, d: string): Entry => ({ kind: "activity", id, day: day(d), minute: 480, sport: "running", source: "manual", seconds: 1800, meters: undefined });
 
-const input = (over: Partial<CalendarInput> = {}): CalendarInput => ({ plan: [], log: [], workouts: [], done: [], races: [], skipped: new Set(), ...over });
+const input = (over: Partial<CalendarInput> = {}): CalendarInput => ({ plan: [], log: [], workouts: [], done: [], races: [], skipped: new Set(), checkedIn: new Set(), ...over });
 
 describe("states", () => {
   it("meals: none is not zero, and the three states follow eaten/planned", () => {
@@ -25,13 +25,16 @@ describe("states", () => {
     expect(mealState(3, 1, 0)).toBe("partial");
     expect(mealState(3, 3, 1)).toBe("done");
   });
-  it("workouts: a planned day with nothing done is missed only after the day", () => {
-    expect(workoutState(1, 0, day("2026-11-12"), TODAY)).toBe("planned");
-    expect(workoutState(1, 0, TODAY, TODAY)).toBe("planned");
-    expect(workoutState(1, 0, day("2026-11-10"), TODAY)).toBe("missed");
-    expect(workoutState(1, 1, day("2026-11-10"), TODAY)).toBe("done");
-    expect(workoutState(0, 1, day("2026-11-10"), TODAY)).toBe("extra");
-    expect(workoutState(0, 0, day("2026-11-10"), TODAY)).toBe("none");
+  it("workouts: covered one by one; a plan nobody covered is missed only after the day", () => {
+    expect(workoutState(1, 0, 0, day("2026-11-12"), TODAY)).toBe("planned");
+    expect(workoutState(1, 0, 0, TODAY, TODAY)).toBe("planned");
+    expect(workoutState(1, 0, 0, day("2026-11-10"), TODAY)).toBe("missed");
+    expect(workoutState(1, 0, 1, day("2026-11-10"), TODAY)).toBe("missed");
+    expect(workoutState(1, 1, 0, day("2026-11-10"), TODAY)).toBe("done");
+    expect(workoutState(2, 1, 0, day("2026-11-10"), TODAY)).toBe("partial");
+    expect(workoutState(2, 1, 0, day("2026-11-12"), TODAY)).toBe("partial");
+    expect(workoutState(0, 0, 1, day("2026-11-10"), TODAY)).toBe("extra");
+    expect(workoutState(0, 0, 0, day("2026-11-10"), TODAY)).toBe("none");
   });
 });
 
@@ -57,10 +60,48 @@ describe("buildMarks", () => {
     );
     const tenth = marks.get(day("2026-11-10"));
     expect(tenth?.workouts.planned.map((w) => w.startTime)).toEqual(["07:30", "18:00"]);
-    expect(tenth?.workouts.state).toBe("done");
+    expect(tenth?.workouts.state).toBe("partial"); // two planned, one done: the day is no longer simply «done»
     expect(marks.get(day("2026-11-29"))?.races.map((r) => r.name)).toEqual(["Sotto Zero"]);
     expect(marks.get(day("2026-11-30"))?.skipped).toBe(true);
     expect(marks.get(day("2026-11-29"))?.skipped).toBe(false);
+  });
+});
+
+describe("buildMarks: workouts paired one by one", () => {
+  const D = day("2026-11-10");
+  it("two runs planned and one run done: the day is partial, the covered one is the closest in time", () => {
+    const marks = buildMarks([D], input({ workouts: [workout(1, "2026-11-10", "07:00"), workout(2, "2026-11-10", "19:00")], done: [{ ...did("a", "2026-11-10"), minute: 18 * 60 }] }), TODAY).get(D);
+    expect(marks?.workouts.state).toBe("partial");
+    expect(marks?.workouts.pairs.map((p) => p.done?.id ?? null)).toEqual([null, "a"]);
+    expect(marks?.workouts.extra).toEqual([]);
+  });
+  it("an activity of another sport does not cover a planned run: the plan is missed and the activity is off-programme", () => {
+    const swim: Entry = { kind: "activity", id: "s", day: day("2026-11-10"), minute: 480, sport: "swimming", source: "manual", seconds: 1800, meters: undefined };
+    const marks = buildMarks([D], input({ workouts: [workout(1, "2026-11-10")], done: [swim] }), TODAY).get(D);
+    expect(marks?.workouts.state).toBe("missed");
+    expect(marks?.workouts.extra.map((e) => e.id)).toEqual(["s"]);
+    expect(marks?.workouts.done).toHaveLength(1);
+  });
+});
+
+describe("check-in marks", () => {
+  const due = (offset: number, over: Partial<CalendarInput> = {}): boolean => {
+    const d = addDays(TODAY, offset);
+    const marks = buildMarks([d], input(over), TODAY).get(d);
+    return marks === undefined ? false : checkinDue(marks, TODAY);
+  };
+  it("carries the day with a weigh-in or wellness record as done", () => {
+    const d = day("2026-11-09");
+    expect(buildMarks([d], input({ checkedIn: new Set([d]) }), TODAY).get(d)?.checkedIn).toBe(true);
+    expect(buildMarks([d], input(), TODAY).get(d)?.checkedIn).toBe(false);
+  });
+  it("is due for today and the two days before, never for the future, older days, done days or declared skips", () => {
+    expect(due(0)).toBe(true);
+    expect(due(-2)).toBe(true);
+    expect(due(-3)).toBe(false);
+    expect(due(1)).toBe(false);
+    expect(due(0, { checkedIn: new Set([TODAY]) })).toBe(false);
+    expect(due(-1, { skipped: new Set([addDays(TODAY, -1)]) })).toBe(false);
   });
 });
 
@@ -94,9 +135,11 @@ describe("grid", () => {
 
 describe("url", () => {
   it("reads tolerantly and leaves the defaults out", () => {
-    expect(parsePlace(new URLSearchParams("view=zzz&date=2026-02-30&day=oops"), TODAY)).toEqual({ view: "month", date: TODAY, day: null });
+    expect(parsePlace(new URLSearchParams("view=zzz&date=2026-02-30&day=oops"), TODAY)).toEqual({ view: "month", date: TODAY, day: null, shift: false });
     const place = parsePlace(new URLSearchParams("view=week&date=2026-11-23&day=2026-11-29"), TODAY);
-    expect(place).toEqual({ view: "week", date: "2026-11-23", day: "2026-11-29" });
+    expect(place).toEqual({ view: "week", date: "2026-11-23", day: "2026-11-29", shift: false });
+    expect(parsePlace(new URLSearchParams("day=2026-11-29&act=shift"), TODAY).shift).toBe(true);
+    expect(parsePlace(new URLSearchParams("act=shift"), TODAY).shift).toBe(false);
     expect(toSearch(place, TODAY)).toBe("?view=week&date=2026-11-23&day=2026-11-29");
     expect(toSearch({ view: "month", date: TODAY, day: null }, TODAY)).toBe("");
   });

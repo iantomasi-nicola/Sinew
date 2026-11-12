@@ -3,7 +3,7 @@ import styles from "./Calendar.module.css";
 
 /*
   The marks of a day, drawn by SHAPE first and by colour second: a circle is meals, a square is a workout, a triangle is a race, a dash is a
-  skipped check-in; fill says how far it went. They are decoration for the eye (the words for a screen reader live on the cell), so every
+  skipped check-in, a tick is a check-in done; fill says how far it went. They are decoration for the eye (the words for a screen reader live on the cell), so every
   drawing is hidden from assistive technology.
 */
 
@@ -33,6 +33,7 @@ export function WorkoutGlyph({ state }: { readonly state: Exclude<WorkoutState, 
   return (
     <Svg className={cls}>
       {state === "done" ? <rect x="1" y="1" width="10" height="10" rx="2" fill="currentColor" stroke="none" /> : <rect x="1.75" y="1.75" width="8.5" height="8.5" rx="1.75" fill="none" stroke="currentColor" />}
+      {state === "partial" && <path d="M1.75 1.75h4.25v8.5H1.75Z" fill="currentColor" stroke="none" />}
       {state === "missed" && <path d="M2.5 9.5 9.5 2.5" stroke="currentColor" fill="none" />}
       {state === "extra" && <rect x="4" y="4" width="4" height="4" rx="0.75" fill="currentColor" stroke="none" />}
     </Svg>
@@ -51,6 +52,14 @@ export function SkipGlyph() {
   return (
     <Svg className={styles["skip"] ?? ""}>
       <rect x="1" y="5" width="10" height="2" rx="1" fill="currentColor" stroke="none" />
+    </Svg>
+  );
+}
+
+export function CheckGlyph() {
+  return (
+    <Svg className={styles["check"] ?? ""}>
+      <path d="M2 6.5 5 9.5 10.5 2.5" fill="none" stroke="currentColor" />
     </Svg>
   );
 }
