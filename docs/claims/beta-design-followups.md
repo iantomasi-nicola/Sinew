@@ -3,6 +3,6 @@ owner: sub-agente «beta-design-followups»
 branch: ai/beta/design-followups (SOLO LOCALE, non pushato)
 paths: packages/ui/src/components/{List,DayStrip,ProvenanceBadge}*, apps/web/src/features/{report,calendar,progress,scale,import,mealplan,training,shopping,pantry}/*.css|tsx, tools/e2e/tests/design-audit.spec.ts
 status: in-progress
-progress: 5%
+progress: 20%
 updated: 2026-11-12
 notes: backlog SNW-1030..1039, porte e2e 5410-5419.
