@@ -33,7 +33,7 @@ function ConfirmBody({ total, quarantined, photos, targets }: { readonly targets
 
   const summary = flow.check.status === "ready" ? flow.check.summary : null;
   return (
-    <div className={`${styles["stack"]} ${styles["narrow"]}`}>
+    <div className={styles["stack"]}>
       <h2 className={styles["heading"]}>{t("confirm.title")}</h2>
       {summary !== null && <p className={styles["lead"]}>{fill(t("confirm.lead"), { created: summary.created, updated: summary.updated })}</p>}
       <Card>

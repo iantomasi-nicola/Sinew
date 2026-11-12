@@ -84,8 +84,8 @@ function Body({ runtime }: { readonly runtime: AppRuntime }) {
 
   return (
     <div className={styles["stack"]}>
-      <p className={`${styles["lead"]} ${styles["narrow"]}`}>{t("qr.lead")}</p>
-      <p className={`${styles["lead"]} ${styles["narrow"]} ${styles["status"]}`} role="status">
+      <p className={styles["lead"]}>{t("qr.lead")}</p>
+      <p className={`${styles["lead"]} ${styles["status"]}`} role="status">
         {note === null ? "" : fill(t(note.key), note.values ?? {})}
       </p>
       {items.length === 0 && (

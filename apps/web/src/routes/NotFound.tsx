@@ -1,20 +1,24 @@
-import { ActionBar, Button, PageHeader } from "@sinew/ui";
-import { useNavigate } from "react-router";
-import { useT } from "../i18n/LocaleProvider";
+import { buttonClassName, EmptyState, PageHeader } from "@sinew/ui";
+import { Link } from "react-router";
+import { useCatalog } from "../i18n/catalog";
+import { ROUTE_MESSAGES } from "./route-messages";
 
+/** An address that does not exist: said in words, with the way back. The title is the page's; the panel explains. */
 export function NotFound() {
-  const t = useT();
-  const navigate = useNavigate();
+  const t = useCatalog(ROUTE_MESSAGES);
   return (
     <>
       <PageHeader title={t("notFound.title")} />
-      <ActionBar
-        secondary={
-          <Button variant="tonal" onClick={() => void navigate("/")}>
+      <EmptyState
+        title={t("notFound.what")}
+        action={
+          <Link className={buttonClassName("tonal")} to="/">
             {t("notFound.back")}
-          </Button>
+          </Link>
         }
-      />
+      >
+        {t("notFound.body")}
+      </EmptyState>
     </>
   );
 }

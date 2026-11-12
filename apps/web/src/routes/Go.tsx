@@ -13,6 +13,8 @@ import styles from "./Go.module.css";
 /** Every screen of the map; the profile and the restore screens, reached from inside another one, are added below. */
 const SCREENS: readonly Page[] = DESTINATIONS.flatMap((d): readonly Page[] => (d.pages.length === 0 ? [{ to: d.to, label: d.label }] : d.pages));
 
+const GROUPS = ["go.screens", "go.actions"] as const;
+
 interface Command {
   readonly id: string;
   readonly group: "go.screens" | "go.actions";
@@ -98,27 +100,31 @@ export function Go() {
       {shown.length === 0 ? (
         <p className={styles["empty"]}>{tg("go.empty")}</p>
       ) : (
-        <ul id="go-list" role="listbox" className={styles["list"]}>
-          {shown.map((c, i) => (
-            <li key={c.id}>
-              {(i === 0 || shown[i - 1]?.group !== c.group) && (
-                <p className={styles["group"]} role="presentation">
-                  {tg(c.group)}
+        <div id="go-list" role="listbox" aria-label={tg("go.placeholder")} className={styles["list"]}>
+          {GROUPS.map((group) => {
+            const rows = shown.filter((c) => c.group === group);
+            return rows.length === 0 ? null : (
+              <div key={group} role="group" aria-labelledby={`go-group-${group}`} className={styles["section"]}>
+                <p id={`go-group-${group}`} className={styles["group"]}>
+                  {tg(group)}
                 </p>
-              )}
-              <div
-                id={`go-${c.id}`}
-                role="option"
-                aria-selected={c === current}
-                className={c === current ? `${styles["item"]} ${styles["active"]}` : styles["item"]}
-                onMouseEnter={() => setActive(i)}
-                onClick={c.run}
-              >
-                {c.label}
+                {rows.map((c) => (
+                  <div
+                    key={c.id}
+                    id={`go-${c.id}`}
+                    role="option"
+                    aria-selected={c === current}
+                    className={c === current ? `${styles["item"]} ${styles["active"]}` : styles["item"]}
+                    onMouseEnter={() => setActive(shown.indexOf(c))}
+                    onClick={c.run}
+                  >
+                    {c.label}
+                  </div>
+                ))}
               </div>
-            </li>
-          ))}
-        </ul>
+            );
+          })}
+        </div>
       )}
     </div>
   );

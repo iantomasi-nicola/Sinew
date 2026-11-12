@@ -5,14 +5,14 @@
   }
   .list {
     display: grid;
+    gap: var(--space-5);
+  }
+  .section {
+    display: grid;
     gap: 0.125rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
   .group {
-    margin: var(--space-4) 0 var(--space-2);
-    padding-inline: var(--space-1);
+    margin: 0 0 var(--space-1);
     font-size: var(--font-size-eyebrow);
     font-weight: var(--font-weight-strong);
     letter-spacing: var(--tracking-eyebrow);

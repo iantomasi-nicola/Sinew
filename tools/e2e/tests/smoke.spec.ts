@@ -145,7 +145,8 @@ test("choices in Settings are separated and wrap instead of touching or overflow
       if (a === null || a === undefined || b === null || b === undefined) throw new Error("button not laid out");
       const sameRow = Math.abs(a.y - b.y) < a.height / 2;
       const gap = sameRow ? b.x - (a.x + a.width) : b.y - (a.y + a.height);
-      expect(gap, `${group}: gap between choice ${i} and ${i + 1}`).toBeGreaterThanOrEqual(8);
+      // Chips that fit their words are 8 px apart; the palettes are equal columns (layout "fill"), 4 px apart.
+      expect(gap, `${group}: gap between choice ${i} and ${i + 1}`).toBeGreaterThanOrEqual(group === "Palette" ? 4 : 8);
     }
   }
 });

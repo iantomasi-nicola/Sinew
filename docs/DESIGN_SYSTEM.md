@@ -114,3 +114,18 @@ Stesso standard dei fogli applicato a Oggi, Check-in, Progress, Energia, Program
 - **Pezzi aggiunti a `@sinew/ui`**: `SegmentedControl` accetta `swatch` per opzione (pallino colore per le palette; l'etichetta resta il nome accessibile); `Disclosure` accetta `open` (parte aperta se contiene già qualcosa); i grafici arrivano a 34 rem.
 - **Tab di area**: su telefono scorrono, il corrente si porta in vista e l'ultimo sfuma al bordo.
 
+
+### Guscio e coerenza di tutta l'app (passata del 12/11/2026)
+**Perché**: l'utente vedeva «cose disallineate in tutta l'app». Invece di correggere a occhio schermata per schermata, c'è ora un **guardiano di misura** (`tools/e2e/tests/consistency.spec.ts`) che scorre **tutte** le rotte di `routes.tsx` (e delle tabelle di funzione) a 390/820/1440 e fallisce, nominando la rotta e i numeri, quando:
+- il bordo sinistro/destro del contenuto, la posizione del titolo (sinistra, dimensione, peso, distanza sotto la barra o sotto le tab), l'altezza e l'allineamento della barra superiore non sono identici tra le rotte (il riferimento è il valore più comune);
+- un testo usa una dimensione fuori dalla scala tipografica dei token;
+- il contenuto su desktop supera `--layout-wide` (nessun telefono allargato);
+- c'è scroll laterale, un bersaglio < 44 px (i link dentro una frase sono ammessi, WCAG 2.5.8) o una violazione axe (contrasto compreso) in una delle 3 palette.
+Una rotta nuova in `routes.tsx` senza URL di esempio (`SAMPLES`) fa fallire il test: nessuna schermata può sfuggire. Le rotte di altre aree con difetti noti sono elencate in `SMALL_TARGETS_PENDING` con l'id di backlog, solo per i bersagli.
+
+**Regole nuove**
+- **Larghezza di lettura**: le schermate che sono una colonna di moduli o liste (Altro, Account, Ripristino, Importa, Quarantena, intervals.icu, Bilancia, Cerca, 404) si dichiarano con `handle: { measure: "reading" }` nella rotta; la shell le legge (`useMatches`) e mette `data-measure="reading"` sul contenuto: su desktop `--layout-content`, allineato a sinistra col titolo (non centrato, per non spostare il titolo tra schermate). Le schermate dati (Oggi, Cibo, Corpo, Impostazioni a due colonne, Stile) restano `wide`. Non si usano più classi `.narrow` per pagina.
+- **Titolo sotto le tab**: la distanza tra la barra (o le tab di area) e il titolo è la stessa con o senza tab (`.tabs` ritira il gap della griglia).
+- **Impostazioni**: due colonne indipendenti su desktop (aspetto e dati del dispositivo / chiavi, fonti, dati, informazioni), una colonna su telefono; le palette sono `SegmentedControl layout="fill"` (colonne uguali, mai un chip da solo sulla seconda riga).
+- **Cerca (`/go`)**: `listbox` > `group` > `option` (prima `ul`>`li` con ruolo listbox: due errori critici axe); le etichette dei gruppi sono allineate al campo.
+- **Stati globali**: una schermata che non si apre (chunk non scaricato, errore di render) mostra `RouteError` dentro la shell (titolo, «I tuoi dati sono al sicuro», Riprova / Torna a Oggi) invece della pagina grezza del router; l'indirizzo inesistente ha titolo, spiegazione e via di ritorno. I testi stanno in `routes/route-messages.ts` (caricati con la schermata, non nel bundle iniziale).
