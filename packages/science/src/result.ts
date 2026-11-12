@@ -32,7 +32,9 @@ export type IssueCode =
   | "not_integer"
   | "insufficient_quality"
   | "beyond_half_marathon"
-  | "method_disabled";
+  | "method_disabled"
+  /** A bundled source table failed its schema: the method is off, never guessed. */
+  | "source_invalid";
 
 export interface Issue {
   readonly field: string;
