@@ -25,15 +25,11 @@ export function AddSheet({ runtime, today, onSaved }: { readonly runtime: AppRun
   const { dayStrip } = useMealFormat();
   const [day, setDay] = useState<IsoDate>(today);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<AddProblem | "day" | null>(null);
+  const [problem, setProblem] = useState<AddProblem | null>(null);
   const close = (): void => void navigate(PHOTOS_PATH, { replace: true });
 
   async function choose(file: File | undefined): Promise<void> {
     if (file === undefined) return;
-    if (day > today) {
-      setProblem("day");
-      return;
-    }
     setBusy(true);
     setProblem(null);
     const made = await addPhoto(runtime, service, { file, day, view });
@@ -60,11 +56,6 @@ export function AddSheet({ runtime, today, onSaved }: { readonly runtime: AppRun
           onChange={setView}
         />
         <DayStrip format={dayStrip} label={t("photos.sheet.day")} anchor={today} value={day} max={today} onChange={setDay} />
-        {problem === "day" && (
-          <p className={styles["error"]} role="alert">
-            {t("photos.sheet.dayBad")}
-          </p>
-        )}
         <div className={styles["pickRow"]}>
           <Button variant="filled" busy={busy} onClick={() => camera.current?.click()}>
             {t("photos.sheet.take")}

@@ -1,10 +1,11 @@
+import { pickDay } from "./support/pick-day";
 import { expect, test, type Page } from "@playwright/test";
 import type { Json } from "@sinew/data";
 import { axeViolations } from "./support/axe";
 import { advertise, fakeBluetooth, FRAME_250, FRAME_WEIGHT, KEY, MAC } from "./support/fake-bluetooth";
 import { dayAt, ids, kitchenBackup, record } from "./support/kitchen-backup";
 import { legacyBackupWithSettings } from "./support/legacy-backup";
-import { importBackup, noSidewaysScroll, smallTargets } from "./support/page-checks";
+import { importBackup, noSidewaysScroll, smallTargets, tallRowTitles } from "./support/page-checks";
 
 /*
   The screens of the week, photographed in one pass on SYNTHETIC data (design audit): report, calendar, progress photos, scale,
@@ -77,6 +78,7 @@ async function look(page: Page, name: string): Promise<void> {
   if (!(await noSidewaysScroll(page))) problems.push(`${project} ${name}: scrolls sideways`);
   for (const v of await axeViolations(page)) problems.push(`${project} ${name}: axe ${v}`);
   for (const s of await smallTargets(page)) problems.push(`${project} ${name}: small target ${s}`);
+  for (const s of await tallRowTitles(page)) problems.push(`${project} ${name}: row title ${s}`);
   await page.screenshot({ path: `${DIR ?? ""}/${project}-${name}.png` });
   await page.screenshot({ path: `${DIR ?? ""}/${project}-${name}-full.png`, fullPage: true });
 }
@@ -134,7 +136,7 @@ test("design audit screenshots of the screens of the week", async ({ page }) => 
     const dialog = page.getByRole("dialog", { name: "Nuova foto" });
     if (view === "Fronte" && day === dayAt(-40)) await look(page, "photos-add-sheet");
     await dialog.getByRole("radio", { name: view }).check({ force: true });
-    await dialog.getByLabel("Giorno").fill(day);
+    await pickDay(dialog, day);
     await dialog.getByTestId("photo-gallery").setInputFiles({ name: "p.png", mimeType: "image/png", buffer: await picture(page, colour) });
     await expect(page.getByRole("dialog")).toHaveCount(0);
   }

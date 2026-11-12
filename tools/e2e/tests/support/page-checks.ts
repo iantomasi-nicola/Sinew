@@ -43,6 +43,21 @@ export async function smallTargets(page: Page): Promise<string[]> {
   });
 }
 
+/** Titles of list rows broken over more than two lines (a name squeezed between a figure and an action), described. */
+export async function tallRowTitles(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('li [class*="_title_"]'))) {
+      const r = el.getBoundingClientRect();
+      const line = parseFloat(getComputedStyle(el).lineHeight);
+      if (r.width === 0 || r.height === 0 || Number.isNaN(line)) continue;
+      const lines = Math.round(r.height / line);
+      if (lines > 2) out.push(`«${(el.textContent ?? "").trim().slice(0, 40)}» takes ${String(lines)} lines`);
+    }
+    return out;
+  });
+}
+
 export async function noSidewaysScroll(page: Page): Promise<boolean> {
   return page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 }
