@@ -1,12 +1,11 @@
 import { type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Section, SegmentedControl, Sheet } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Section, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { copyDay, moveDay, swapWeekDays, workoutsOn } from "./training";
 import styles from "./Training.module.css";
-import { WeekStrip } from "./WeekStrip";
 
 type Mode = "copy" | "move" | "swap";
 
@@ -87,7 +86,7 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
               setError(null);
             }}
           />
-          <WeekStrip controls={controls} label={t("day.to")} anchor={from} value={to} onChange={setTo} origin={from} />
+          <DayStrip format={format.dayStrip} label={t("day.to")} anchor={from} value={to} onChange={setTo} origin={from} />
           <p className={styles["muted"]}>{to === null ? t("day.need") : fill(t(HINT[mode]), { from: format.dayLabel(from), to: format.dayLabel(to) })}</p>
           {shownError !== null && (
             <p className={styles["error"]} role="alert">

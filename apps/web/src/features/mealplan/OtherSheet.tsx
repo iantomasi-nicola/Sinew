@@ -1,10 +1,9 @@
 import { type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, Section, SegmentedControl, Sheet } from "@sinew/ui";
+import { ActionBar, Button, Section, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
-import { DayPick } from "./DayPick";
 import { FreeFields, useFreeForm } from "./FreeForm";
 import { slotsOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
@@ -91,7 +90,7 @@ export function OtherSheet({ controls }: { readonly controls: Controls }) {
       </Section>
       <Section flush title={t("other.when")}>
         <div className={styles["stack"]}>
-          <DayPick format={format} label={t("add.day")} anchor={place.date} value={day} onChange={setDay} />
+          <DayStrip format={format.dayStrip} label={t("add.day")} anchor={place.date} value={day} onChange={setDay} />
           <SlotPick format={format} label={t("add.meal")} slots={slots} value={slot} onChange={setSlot} />
           {error !== null && (
             <p className={styles["error"]} role="alert">

@@ -1,6 +1,7 @@
 import { NUTRITION_TARGET_KEYS, type NutritionLimits, type NutritionTargetKey } from "@sinew/data";
 import {
   addDays,
+  mondayOf,
   addQuantities,
   createPlanItem,
   createQuantity,
@@ -254,14 +255,7 @@ export function buildWeek(start: IsoDate, data: Data, targets: NutritionLimits):
   return Array.from({ length: 7 }, (_, i) => buildDay(addDays(monday, i), data, targets, used));
 }
 
-/**
- * The Monday that starts the week of `day`. `mondayOf` of the domain is not exported from the package index (request in
- * AGENT_HANDOFF), so the weekday is read from the calendar here; the test compares it with known dates.
- */
-export function mondayOf(day: IsoDate): IsoDate {
-  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
-  return addDays(day, -((weekday + 6) % 7));
-}
+export { mondayOf };
 
 /** What a limit shows: the domain's verdicts, plus «pending» for a minimum not reached on a day that is not over yet. */
 export type ShownStatus = TargetDelta["status"] | "pending";

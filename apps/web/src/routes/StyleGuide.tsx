@@ -1,4 +1,4 @@
-import { createConversion, createQuantity, type Quantity, type Result, type Unit } from "@sinew/domain";
+import { createConversion, createQuantity, type IsoDate, type Quantity, type Result, type Unit } from "@sinew/domain";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import {
   ActionBar, Badge, BarChart, Button, Callout, Card, Chip, ConfirmAction, DayStrip, Disclosure, EmptyState, ErrorState, Facts, Field, IconButton, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, NutriScoreBadge, ProposalReview, ProvenanceBadge,
@@ -7,6 +7,7 @@ import {
 } from "@sinew/ui";
 import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
+import { useMealFormat } from "../features/mealplan/format";
 import type { Locale } from "../i18n/messages";
 import { STYLE_MESSAGES, type StyleKey } from "./style-messages";
 import { Icon } from "../icons/Icon";
@@ -302,20 +303,14 @@ function PatternsDemo() {
   );
 }
 
-const DEMO_DAYS = [
-  { value: "1", label: "lun 2", weekday: "lun", day: "2" },
-  { value: "2", label: "mar 3", weekday: "mar", day: "3" },
-  { value: "3", label: "mer 4", weekday: "mer", day: "4" },
-  { value: "4", label: "gio 5", weekday: "gio", day: "5", disabled: true, note: "qui" },
-  { value: "5", label: "ven 6", weekday: "ven", day: "6" },
-  { value: "6", label: "sab 7", weekday: "sab", day: "7" },
-  { value: "7", label: "dom 8", weekday: "dom", day: "8" },
-] as const;
-
 /** The pieces of a sheet (day strip, time, origin, note, two-step removal) and the sheet itself, opened by a button (here a local state: in the app a sheet is a route). */
+/** A fixed week for the demo: the strip shows it as the day the item is on now. */
+const DEMO_DAY = "2026-11-05" as IsoDate;
+
 function SheetsDemo() {
   const t = useCatalog(STYLE_MESSAGES);
-  const [day, setDay] = useState<string | null>("5");
+  const { dayStrip } = useMealFormat();
+  const [day, setDay] = useState<IsoDate | null>(null);
   const [time, setTime] = useState("");
   const [open, setOpen] = useState(false);
   return (
@@ -331,7 +326,7 @@ function SheetsDemo() {
         <Badge>intervals.icu</Badge>
         <Badge tone="accent">{t("style.shChosen")}</Badge>
       </div>
-      <DayStrip label={t("style.shTo")} days={DEMO_DAYS} value={day} onChange={setDay} range="2 nov – 8 nov" previousLabel={t("style.shPrev")} nextLabel={t("style.shNext")} onPage={() => undefined} />
+      <DayStrip format={dayStrip} label={t("style.shTo")} anchor={DEMO_DAY} value={day} onChange={setDay} origin={DEMO_DAY} />
       <TimeField label={t("style.shTime")} invalid={t("style.shTimeInvalid")} value={time} onChange={setTime} />
       <Callout>{t("style.shNote")}</Callout>
       <ConfirmAction label={t("style.btnDanger")} prompt={t("style.shAsk")} confirmLabel={t("style.btnDanger")} cancelLabel={t("style.btnTonal")} onConfirm={() => undefined} />

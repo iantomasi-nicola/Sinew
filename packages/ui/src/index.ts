@@ -10,7 +10,7 @@ export { Sparkline, type SparkPoint, type SparklineProps } from "./components/ch
 export { ZoneBar, type Zone, type ZoneBarProps } from "./components/charts/ZoneBar";
 export { Chip, type ChipProps } from "./components/Chip";
 export { ConfirmAction, type ConfirmActionProps } from "./components/ConfirmAction";
-export { DayStrip, type DayStripDay, type DayStripProps } from "./components/DayStrip";
+export { DayStrip, type DayStripFormat, type DayStripProps } from "./components/DayStrip";
 export { Disclosure, type DisclosureProps } from "./components/Disclosure";
 export { Field, type FieldProps } from "./components/Field";
 export { List, ListItem, type ListItemProps, type ListProps } from "./components/List";

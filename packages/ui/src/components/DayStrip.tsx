@@ -1,45 +1,52 @@
-import { useId } from "react";
+import { addDays, isIsoDate, mondayOf, type IsoDate } from "@sinew/domain";
+import { useId, useState } from "react";
 import { cx } from "../cx";
 import { IconButton } from "./Button";
 import styles from "./DayStrip.module.css";
 
-export interface DayStripDay {
-  /** What the choice hands back (a date). */
-  readonly value: string;
+export interface DayStripFormat {
   /** The whole name, read aloud («lun 2 nov»). */
-  readonly label: string;
+  readonly dayLabel: (day: IsoDate) => string;
   /** The short weekday shown above the number. */
-  readonly weekday: string;
+  readonly weekday: (day: IsoDate) => string;
   /** The day number. */
-  readonly day: string;
-  /** A day that cannot be chosen (the one the item is already on). */
-  readonly disabled?: boolean;
-  /** One short word under the number («qui»), never the only way to tell a state. */
-  readonly note?: string;
+  readonly dayNumber: (day: IsoDate) => string;
+  /** The range the strip shows («2 nov – 8 nov»). */
+  readonly range: (from: IsoDate, to: IsoDate) => string;
+  /** Names of the two arrows («Previous week», «Next week»). */
+  readonly previous: string;
+  readonly next: string;
+  /** The word under the number of the day the item is on now («here»). */
+  readonly here: string;
 }
 
 export interface DayStripProps {
   /** Names the choice («To which day»). */
   readonly label: string;
-  readonly days: readonly DayStripDay[];
-  readonly value: string | null;
-  readonly onChange: (value: string) => void;
-  /** The range the strip shows («2 nov – 8 nov»). */
-  readonly range: string;
-  readonly previousLabel: string;
-  readonly nextLabel: string;
-  /** Asked to show the week before (-1) or after (1): any day is reachable, no calendar widget needed. */
-  readonly onPage: (step: -1 | 1) => void;
+  /** The week the strip opens on (the week of the day the sheet is about). */
+  readonly anchor: IsoDate;
+  readonly value: IsoDate | null;
+  readonly onChange: (day: IsoDate) => void;
+  readonly format: DayStripFormat;
+  /** The day the item is on now: shown with the «here» word, but it cannot be chosen as the destination. */
+  readonly origin?: IsoDate;
+  /** The last day that can be chosen (today, for a photo): the later ones are shown and cannot be chosen. */
+  readonly max?: IsoDate;
 }
 
 /**
- * Choose one day among the seven of a week, with a week at a time arrows. Native radios underneath (arrows move the choice,
- * «n of m» is read aloud); the chosen day is drawn with tone AND weight, so it never rests on hue alone. It replaces the
- * native date picker where the day is near (moving a workout, copying a day): fewer taps and the same look in every browser.
+ * Choose one day among the seven of a week, a week at a time with the arrows: any day is reachable with no calendar widget
+ * and no native date field. Native radios underneath (arrows move the choice, «n of m» is read aloud); the chosen day is
+ * drawn with tone AND weight, so it never rests on hue alone. The one day picker of the app (moving a workout, copying a
+ * day, adding a photo): the same look in every browser.
  */
-export function DayStrip({ label, days, value, onChange, range, previousLabel, nextLabel, onPage }: DayStripProps) {
+export function DayStrip({ label, anchor, value, onChange, format, origin, max }: DayStripProps) {
   const name = useId();
   const legend = useId();
+  const [monday, setMonday] = useState(() => mondayOf(anchor));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const range = format.range(monday, addDays(monday, 6));
+  const onPage = (step: -1 | 1): void => setMonday((current) => addDays(current, step * 7));
   return (
     <div className={styles["strip"]}>
       <div className={styles["bar"]}>
@@ -47,7 +54,7 @@ export function DayStrip({ label, days, value, onChange, range, previousLabel, n
           {label}
         </span>
         <div className={styles["pager"]}>
-          <IconButton label={previousLabel} onClick={() => onPage(-1)}>
+          <IconButton label={format.previous} onClick={() => onPage(-1)}>
             <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 5l-5 5 5 5" />
             </svg>
@@ -55,7 +62,7 @@ export function DayStrip({ label, days, value, onChange, range, previousLabel, n
           <span className={styles["range"]} aria-live="polite">
             {range}
           </span>
-          <IconButton label={nextLabel} onClick={() => onPage(1)}>
+          <IconButton label={format.next} onClick={() => onPage(1)}>
             <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 5l5 5-5 5" />
             </svg>
@@ -63,20 +70,35 @@ export function DayStrip({ label, days, value, onChange, range, previousLabel, n
         </div>
       </div>
       <div className={styles["days"]} role="radiogroup" aria-labelledby={legend}>
-        {days.map((d) => (
-          <label key={d.value} className={cx(styles["day"], d.disabled === true && styles["off"])}>
-            <input className={styles["radio"]} type="radio" name={name} value={d.value} aria-label={d.label} checked={value === d.value} disabled={d.disabled === true} onChange={() => onChange(d.value)} />
-            <span className={styles["weekday"]} aria-hidden="true">
-              {d.weekday}
-            </span>
-            <span className={styles["number"]} aria-hidden="true">
-              {d.day}
-            </span>
-            <span className={styles["note"]} aria-hidden="true">
-              {d.note ?? ""}
-            </span>
-          </label>
-        ))}
+        {days.map((day) => {
+          const here = origin === day;
+          const disabled = here || (max !== undefined && day > max);
+          return (
+            <label key={day} className={cx(styles["day"], disabled && styles["off"])}>
+              <input
+                className={styles["radio"]}
+                type="radio"
+                name={name}
+                value={day}
+                aria-label={format.dayLabel(day)}
+                checked={value === day}
+                disabled={disabled}
+                onChange={(event) => {
+                  if (isIsoDate(event.target.value)) onChange(event.target.value);
+                }}
+              />
+              <span className={styles["weekday"]} aria-hidden="true">
+                {format.weekday(day)}
+              </span>
+              <span className={styles["number"]} aria-hidden="true">
+                {format.dayNumber(day)}
+              </span>
+              <span className={styles["note"]} aria-hidden="true">
+                {here ? format.here : ""}
+              </span>
+            </label>
+          );
+        })}
       </div>
     </div>
   );

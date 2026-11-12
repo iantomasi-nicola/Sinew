@@ -1,12 +1,11 @@
 import { copyWorkout, moveWorkout, type IsoDate } from "@sinew/domain";
-import { ActionBar, Badge, Button, buttonClassName, Callout, ConfirmAction, Facts, Section, SegmentedControl, Sheet, TimeField } from "@sinew/ui";
+import { ActionBar, Badge, Button, buttonClassName, Callout, ConfirmAction, Facts, Section, SegmentedControl, Sheet, TimeField, DayStrip } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { changedHere, removeOne } from "./training";
 import styles from "./Training.module.css";
-import { WeekStrip } from "./WeekStrip";
 
 type Mode = "move" | "copy";
 
@@ -98,7 +97,7 @@ export function WorkoutSheet({ controls }: { readonly controls: Controls }) {
             ]}
             onChange={setMode}
           />
-          <WeekStrip controls={controls} label={t("sheet.to")} anchor={workout.day} value={to} onChange={setTo} {...(mode === "move" ? { origin: workout.day } : {})} />
+          <DayStrip format={format.dayStrip} label={t("sheet.to")} anchor={workout.day} value={to} onChange={setTo} {...(mode === "move" ? { origin: workout.day } : {})} />
           {to === null && <p className={styles["muted"]}>{t("sheet.need")}</p>}
           {mode === "move" && <TimeField label={t("sheet.time")} invalid={t("err.invalid-time")} value={time} onChange={setTime} />}
           {mode === "copy" && <p className={styles["muted"]}>{t("sheet.copyNote")}</p>}

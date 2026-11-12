@@ -1,15 +1,20 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { IsoDate } from "@sinew/domain";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { violations } from "../test-support/axe";
-import { ActionBar, Badge, Button, Callout, ConfirmAction, DayStrip, Facts, parseTime, Sheet, TimeField, type DayStripDay } from "../index";
+import { ActionBar, Badge, Button, Callout, ConfirmAction, DayStrip, Facts, parseTime, Sheet, TimeField, type DayStripFormat } from "../index";
 
-const WEEK: readonly DayStripDay[] = [
-  { value: "2026-11-02", label: "lun 2 nov", weekday: "lun", day: "2" },
-  { value: "2026-11-03", label: "mar 3 nov", weekday: "mar", day: "3", disabled: true, note: "qui" },
-  { value: "2026-11-04", label: "mer 4 nov", weekday: "mer", day: "4" },
-];
+const FORMAT: DayStripFormat = {
+  dayLabel: (day) => `${day.slice(8)} nov`,
+  weekday: () => "g",
+  dayNumber: (day) => String(Number(day.slice(8))),
+  range: (from, to) => `${Number(from.slice(8))} nov – ${Number(to.slice(8))} nov`,
+  previous: "Settimana precedente",
+  next: "Settimana successiva",
+  here: "qui",
+};
 
 describe("Sheet", () => {
   it("has a title, a close button, the body and the actions, and the sheet is a dialog named by its title", async () => {
@@ -68,35 +73,55 @@ describe("Sheet", () => {
 });
 
 describe("DayStrip", () => {
-  function Strip({ onPage = () => undefined }: { readonly onPage?: (step: -1 | 1) => void }) {
-    const [value, setValue] = useState<string | null>(null);
-    return <DayStrip label="A quale giorno" days={WEEK} value={value} onChange={setValue} range="2 nov – 8 nov" previousLabel="Settimana precedente" nextLabel="Settimana successiva" onPage={onPage} />;
+  function Strip({ origin, max, onChange }: { readonly origin?: IsoDate; readonly max?: IsoDate; readonly onChange?: (day: IsoDate) => void }) {
+    const [value, setValue] = useState<IsoDate | null>(null);
+    return (
+      <DayStrip
+        label="A quale giorno"
+        format={FORMAT}
+        anchor={"2026-11-04" as IsoDate}
+        value={value}
+        onChange={(day) => {
+          setValue(day);
+          onChange?.(day);
+        }}
+        {...(origin !== undefined ? { origin } : {})}
+        {...(max !== undefined ? { max } : {})}
+      />
+    );
   }
 
-  it("is one radio group named by its label, each day named in full, the unavailable one disabled", () => {
+  it("is one radio group named by its label with the seven days of the week of the anchor, each named in full", () => {
     render(<Strip />);
     const group = screen.getByRole("radiogroup", { name: "A quale giorno" });
-    expect(within(group).getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["lun 2 nov", "mar 3 nov", "mer 4 nov"]);
-    expect((within(group).getByRole("radio", { name: "mar 3 nov" }) as HTMLInputElement).disabled).toBe(true);
-  });
-
-  it("chooses a day by click, changes it, and cannot choose the disabled day (the arrows are the browser's own radio behaviour, checked in the e2e)", async () => {
-    render(<Strip />);
-    await userEvent.click(screen.getByRole("radio", { name: "lun 2 nov" }));
-    expect((screen.getByRole("radio", { name: "lun 2 nov" }) as HTMLInputElement).checked).toBe(true);
-    await userEvent.click(screen.getByRole("radio", { name: "mar 3 nov" }));
-    expect((screen.getByRole("radio", { name: "lun 2 nov" }) as HTMLInputElement).checked).toBe(true);
-    await userEvent.click(screen.getByRole("radio", { name: "mer 4 nov" }));
-    expect((screen.getByRole("radio", { name: "mer 4 nov" }) as HTMLInputElement).checked).toBe(true);
-  });
-
-  it("pages by week with named buttons and says the range, and has no axe violations", async () => {
-    const onPage = vi.fn();
-    const { container } = render(<Strip onPage={onPage} />);
-    await userEvent.click(screen.getByRole("button", { name: "Settimana successiva" }));
-    await userEvent.click(screen.getByRole("button", { name: "Settimana precedente" }));
-    expect(onPage.mock.calls).toEqual([[1], [-1]]);
+    expect(within(group).getAllByRole("radio").map((r) => r.getAttribute("aria-label"))).toEqual(["02 nov", "03 nov", "04 nov", "05 nov", "06 nov", "07 nov", "08 nov"]);
     expect(screen.getByText("2 nov – 8 nov")).toBeTruthy();
+  });
+
+  it("the day the item is on says «qui» and cannot be chosen; the days after the maximum cannot either", async () => {
+    const onChange = vi.fn();
+    render(<Strip origin={"2026-11-03" as IsoDate} max={"2026-11-05" as IsoDate} onChange={onChange} />);
+    const radio = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
+    expect(radio("03 nov").disabled).toBe(true);
+    expect(radio("06 nov").disabled).toBe(true);
+    expect(radio("05 nov").disabled).toBe(false);
+    expect(screen.getByText("qui")).toBeTruthy();
+    await userEvent.click(radio("03 nov"));
+    await userEvent.click(radio("06 nov"));
+    expect(onChange).not.toHaveBeenCalled();
+    await userEvent.click(radio("05 nov"));
+    expect(onChange).toHaveBeenCalledWith("2026-11-05");
+    expect(radio("05 nov").checked).toBe(true);
+  });
+
+  it("pages by week with named buttons, says the range, and has no axe violations", async () => {
+    const { container } = render(<Strip />);
+    await userEvent.click(screen.getByRole("button", { name: "Settimana successiva" }));
+    expect(screen.getByText("9 nov – 15 nov")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "09 nov" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Settimana precedente" }));
+    await userEvent.click(screen.getByRole("button", { name: "Settimana precedente" }));
+    expect(screen.getByText("26 nov – 1 nov")).toBeTruthy();
     expect(await violations(container)).toEqual([]);
   });
 });
