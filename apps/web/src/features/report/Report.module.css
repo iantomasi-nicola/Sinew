@@ -35,7 +35,8 @@
   .cards {
     display: grid;
     gap: var(--space-4);
-    align-items: start;
+    /* Cards of one row are as tall as the tallest, so the row ends on one line. */
+    align-items: stretch;
   }
   .wide {
     min-inline-size: 0;

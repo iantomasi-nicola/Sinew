@@ -12,7 +12,8 @@
     gap: 0.125rem;
   }
   .group {
-    margin: 0 0 var(--space-1);
+    /* With the sliver between rows, the label sits one spacing step (8 px) over its first row. */
+    margin: 0 0 calc(var(--space-2) - 0.125rem);
     font-size: var(--font-size-eyebrow);
     font-weight: var(--font-weight-strong);
     letter-spacing: var(--tracking-eyebrow);

@@ -79,6 +79,10 @@
     cursor: pointer;
     color: inherit;
   }
+  .title button:disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
   .title button::after {
     content: "";
     position: absolute;

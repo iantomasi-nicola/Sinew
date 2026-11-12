@@ -100,9 +100,12 @@ test("the gap from the limits is evident in the week and in the day: a verdict i
   await expect(eat).toHaveCount(1);
   await eat.first().click();
   await expect(eat).toHaveCount(0);
-  const eaten = page.getByRole("list", { name: "Scarto del mangiato" });
-  await expect(eaten).toContainText("+80 kcal");
-  await expect(eaten).toContainText("sopra");
+  // Eaten as planned: the gap is said once (the plan's), with one verdict; no second block repeats it for what was eaten.
+  const gap = page.getByRole("list", { name: "Scarto del mangiato e del previsto" });
+  await expect(gap).toContainText("+80 kcal");
+  await expect(gap).toContainText("sopra");
+  await expect(page.getByText("Sopra i limiti")).toHaveCount(1);
+  await expect(page.getByRole("list", { name: /^Scarto/ })).toHaveCount(1);
   expect(await axeViolations(page)).toEqual([]);
   await shot(page, "day-gap");
 

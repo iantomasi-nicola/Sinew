@@ -15,6 +15,21 @@
     font-weight: var(--font-weight-medium);
     cursor: pointer;
   }
+  /* Inside a panel: the panel is the surface and sets the side margin. */
+  .flush {
+    background: none;
+    border-radius: 0;
+  }
+  .flush .summary {
+    padding-inline: 0;
+    border-radius: var(--radius-m);
+  }
+  .flush .summary:hover {
+    background: none;
+  }
+  .flush .body {
+    padding-inline: 0;
+  }
   .summary::-webkit-details-marker {
     display: none;
   }

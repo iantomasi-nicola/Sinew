@@ -317,6 +317,26 @@ describe("Meal plan — week and days", () => {
     });
   });
 
+  it("in the day view a meal has one named menu: copy and paste say their names and the meal, and paste waits for a copy", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day", test);
+    // One «+» and one «⋯» per meal, never a row of unnamed glyphs.
+    expect(screen.queryByRole("button", { name: /^Copia: / })).toBeNull();
+    await userEvent.click(await screen.findByRole("link", { name: /^Altre azioni: Pranzo/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect((within(dialog).getByRole("button", { name: /^Incolla in: Pranzo/ }) as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(within(dialog).getByRole("button", { name: /^Copia: Pranzo/ }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByText(/^Copiato: Pranzo/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: /^Altre azioni: Cena/ }));
+    await userEvent.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: /^Incolla in: Cena/ }));
+    await waitFor(async () => {
+      const rows = await test.runtime.data.store.list("plan_items");
+      expect(rows.filter((r) => (r.data as { day: string; slot: string }).slot === "dinner" && (r.data as { day: string }).day === MON)).toHaveLength(1);
+    });
+  });
+
   it("copies one meal and pastes it into another with the two icon buttons, as one undoable step", async () => {
     const test = await createTestRuntime();
     await seed(test);

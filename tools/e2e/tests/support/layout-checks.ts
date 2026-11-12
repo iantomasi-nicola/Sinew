@@ -196,3 +196,144 @@ export async function oddButtons(page: Page): Promise<string[]> {
     return out;
   });
 }
+
+/**
+ * The spacing tokens (--space-*), in px, plus the 2 px sliver of the page between list rows and between a row's title and note (the one
+ * deliberate hairline of the design system). The vertical gap between two stacked blocks is one of these (or nothing at all).
+ */
+export const SPACE_SCALE = [0, 2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64];
+
+/** A stretch of empty page taller than this (px) between two stacked blocks is a hole, not a rhythm. */
+export const MAX_VOID = 64;
+
+/*
+  Vertical rhythm (UX audit «ritmo»): what a picture shows as «gap inutili» but a number can prove. Everything is read from the
+  rendered boxes of the page's main column (and of an open sheet):
+    - off-scale gap   the space between two stacked siblings is not a spacing token
+    - void            the space between two stacked siblings is taller than MAX_VOID
+    - empty box       an element with height and nothing in it (no text, no control, no picture, nothing painted)
+    - orphan section  a section whose title has no content under it (the title and its action, then the next section)
+    - detached title  a section title closer to the block above than to its own content
+    - top void        the first block of the page starts too far under the top bar
+*/
+export async function rhythmProblems(page: Page): Promise<string[]> {
+  return page.evaluate(({ scale, maxVoid }) => {
+    const out = new Set<string>();
+    const roots = Array.from(document.querySelectorAll<HTMLElement>("main, dialog[open]"));
+    const label = (el: Element): string => {
+      const text = (el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 24);
+      const cls = String(el.className).split(" ")[0]?.replace(/^_?/, "").replace(/_[a-z0-9]{5,}_\d+$/i, "") ?? "";
+      return `${el.tagName.toLowerCase()}.${cls}${text === "" ? "" : ` «${text}»`}`;
+    };
+    const painted = (el: Element): boolean => {
+      const s = getComputedStyle(el);
+      const border = (side: "Top" | "Right" | "Bottom" | "Left"): boolean => parseFloat(s.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0 && s.getPropertyValue(`border-${side.toLowerCase()}-style`) !== "none";
+      return (s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "transparent") || s.backgroundImage !== "none" || border("Top") || border("Right") || border("Bottom") || border("Left") || s.boxShadow !== "none";
+    };
+    const inFlow = (el: Element): el is HTMLElement => {
+      if (!(el instanceof HTMLElement)) return false;
+      const s = getComputedStyle(el);
+      if (s.display === "none" || s.display === "contents" || s.position === "absolute" || s.position === "fixed") return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && el.checkVisibility({ visibilityProperty: true });
+    };
+    for (const root of roots) {
+      for (const parent of [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))]) {
+        if (["TABLE", "TBODY", "THEAD", "TR", "SVG", "SELECT", "DETAILS"].includes(parent.tagName.toUpperCase()) || parent.closest("svg") !== null || parent.closest("details:not([open])") !== null) continue;
+        const ps = getComputedStyle(parent);
+        // A row of side-by-side items has no vertical gap to measure.
+        if (ps.display.includes("flex") && ps.flexDirection.startsWith("row") && ps.flexWrap === "nowrap") continue;
+        // The rows of a grid with columns are as tall as their tallest cell: the space under a short cell is the grid's, not a gap.
+        if (ps.display.includes("grid") && ps.gridTemplateColumns.split(" ").length > 1) continue;
+        const kids = Array.from(parent.children).filter(inFlow).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+        for (let i = 1; i < kids.length; i += 1) {
+          const a = kids[i - 1];
+          const b = kids[i];
+          if (a === undefined || b === undefined) continue;
+          const ra = a.getBoundingClientRect();
+          const rb = b.getBoundingClientRect();
+          const overlap = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+          // Side by side (a grid cell next to another), or overlapping: not a vertical neighbour.
+          if (overlap < Math.min(ra.width, rb.width) * 0.5 || rb.top < ra.bottom - 0.5) continue;
+          const gap = rb.top - ra.bottom;
+          if (!scale.some((s) => Math.abs(s - gap) < 0.6)) out.add(`off-scale gap ${String(Math.round(gap * 10) / 10)} px between ${label(a)} and ${label(b)}`);
+          if (gap > maxVoid) out.add(`void of ${String(Math.round(gap))} px between ${label(a)} and ${label(b)}`);
+        }
+      }
+      // Empty boxes: height, but no text, control, picture or paint.
+      for (const el of Array.from(root.querySelectorAll<HTMLElement>("*"))) {
+        if (!inFlow(el) || el.closest("svg") !== null) continue;
+        if (["TD", "TH", "SVG", "IMG", "CANVAS", "VIDEO", "INPUT", "SELECT", "TEXTAREA", "BUTTON", "IFRAME", "PROGRESS", "METER", "HR", "BR", "A", "SPAN", "LABEL", "SUMMARY", "KBD", "TIME"].includes(el.tagName.toUpperCase())) continue;
+        if (el.getAttribute("aria-hidden") === "true" || (el.textContent ?? "").trim() !== "") continue;
+        if (el.querySelector("svg, img, canvas, video, input, select, textarea, button, a, iframe, progress, meter, [role=img]") !== null || el.getAttribute("role") === "img" || el.hasAttribute("aria-label") || el.hasAttribute("aria-busy")) continue;
+        const r = el.getBoundingClientRect();
+        if (r.height >= 8 && !painted(el)) out.add(`empty box ${String(Math.round(r.width))}x${String(Math.round(r.height))} px: ${label(el)}`);
+      }
+      // Sections: a title with nothing under it; a title nearer to what is above than to its own content.
+      for (const section of Array.from(root.querySelectorAll<HTMLElement>("section"))) {
+        if (!inFlow(section)) continue;
+        const head = section.querySelector<HTMLElement>(":scope > div:has(> h2), :scope > h2");
+        if (head === null) continue;
+        const body = Array.from(section.children).filter((c) => c !== head && inFlow(c));
+        const title = (head.textContent ?? "").trim().slice(0, 24);
+        if (body.length === 0) {
+          // A section that only offers an action (a link beside its title) is honest; one with nothing at all is not.
+          if (head.querySelector("a, button") === null) out.add(`orphan section «${title}»: a title and nothing under it`);
+          continue;
+        }
+        const first = body[0];
+        const above = section.previousElementSibling;
+        if (first === undefined || above === null || !inFlow(above)) continue;
+        const after = first.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+        const before = head.getBoundingClientRect().top - above.getBoundingClientRect().bottom;
+        if (after > before + 0.5 && before >= 0) out.add(`detached title «${title}»: ${String(Math.round(after))} px to its content, ${String(Math.round(before))} px to the block above`);
+      }
+    }
+    // Double padding: inside a card the first line of text of every direct child starts at the card's own inset; a child that pads
+    // itself again (a row, a disclosure, a text button) starts further in and the card reads as ragged.
+    for (const card of Array.from(document.querySelectorAll<HTMLElement>('main [class*="_card_"]'))) {
+      if (!inFlow(card)) continue;
+      const box = card.getBoundingClientRect();
+      const inset = box.left + parseFloat(getComputedStyle(card).paddingLeft);
+      for (const child of Array.from(card.children).filter(inFlow)) {
+        if (child.matches("table, ul, ol, details:not([class*='_flush_']) , figure, svg") || getComputedStyle(child).backgroundColor !== "rgba(0, 0, 0, 0)") continue;
+        // A row of cells (a calendar month, a strip of days) places its text by columns, not by the card's inset.
+        const cs = getComputedStyle(child);
+        if (cs.textAlign === "center" || ((cs.display.includes("grid") || cs.display.includes("flex")) && child.children.length > 1 && cs.flexDirection !== "column" && !(cs.display.includes("grid") && cs.gridTemplateColumns.split(" ").length === 1))) continue;
+        const walker = document.createTreeWalker(child, NodeFilter.SHOW_TEXT);
+        let left: number | null = null;
+        for (let node = walker.nextNode(); node !== null && left === null; node = walker.nextNode()) {
+          if ((node.textContent ?? "").trim() === "") continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const rect = range.getBoundingClientRect();
+          if (rect.width <= 0) continue;
+          // Text on a pill or a box of its own is padded by that box: the box's edge is what lines up.
+          let box: HTMLElement | null = node.parentElement;
+          let edge = rect.left;
+          for (; box !== null && box !== card; box = box.parentElement) {
+            // A cell that is not the first of a row of columns sits where its column puts it.
+            const row = box.parentElement === null ? null : getComputedStyle(box.parentElement);
+            if (row !== null && (row.display.includes("grid") || row.display.includes("flex")) && row.flexDirection !== "column" && box.previousElementSibling !== null && (!row.display.includes("grid") || row.gridTemplateColumns.split(" ").length > 1)) edge = Number.NEGATIVE_INFINITY;
+            if (getComputedStyle(box).backgroundColor !== "rgba(0, 0, 0, 0)") edge = box.getBoundingClientRect().left;
+          }
+          left = edge;
+        }
+        // A control that draws its own box (a field, a button with a fill) is judged by its box, text inside it is indented on purpose.
+        const first = child.querySelector<HTMLElement>("input, select, textarea, button, a");
+        const own = first !== null && getComputedStyle(first).backgroundColor !== "rgba(0, 0, 0, 0)" ? first.getBoundingClientRect().left : null;
+        const start = own ?? left;
+        if (start !== null && start > inset + 0.5) out.add(`double padding: «${(child.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 24)}» starts ${String(Math.round(start - inset))} px inside the card's own inset`);
+      }
+    }
+    // Top void: the page does not begin far under the top bar.
+    const main = document.querySelector("main");
+    const bar = document.querySelector("header");
+    const first = main === null ? undefined : Array.from(main.querySelectorAll<HTMLElement>("nav, [class*='_back_'], h1, section, [class*='_card_']")).find(inFlow);
+    if (bar !== null && first !== undefined) {
+      const drop = first.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
+      if (drop > 48) out.add(`top void of ${String(Math.round(drop))} px under the top bar`);
+    }
+    return Array.from(out);
+  }, { scale: SPACE_SCALE, maxVoid: MAX_VOID });
+}

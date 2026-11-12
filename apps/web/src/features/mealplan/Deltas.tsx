@@ -20,6 +20,8 @@ export interface DeltasProps {
   readonly caption?: string;
   /** The accessible name of the list. */
   readonly label?: string;
+  /** Only the limits, under a plain caption: the verdict was already said by the block above. */
+  readonly bare?: boolean;
 }
 
 /**
@@ -27,20 +29,24 @@ export interface DeltasProps {
  * colour of the state, the WORD («Sopra i limiti») and the NUMBER with its sign («+230 kcal»). The one-line verdict leads; the list under
  * it gives each limit. A nutrient with too little data says «dato mancante», with how much is known, and is never «ok».
  */
-export function Deltas({ deltas, coverage = {}, format, compact = false, open = false, caption, label }: DeltasProps) {
+export function Deltas({ deltas, coverage = {}, format, compact = false, open = false, caption, label, bare = false }: DeltasProps) {
   const list = deltaList(deltas, open);
   const verdict = verdictOf(deltas, open);
   if (verdict === null) return null;
   const shown = compact ? list.filter(({ delta }) => delta.status !== "ok") : list;
   return (
     <div className={styles["gap"]} data-status={verdict}>
-      <p className={styles["verdict"]} data-status={verdict}>
-        <span aria-hidden="true" className={styles["mark"]}>
-          {MARKS[verdict]}
-        </span>
-        {caption !== undefined && <span className={styles["verdictCaption"]}>{caption}</span>}
-        <strong>{format.verdictWord(verdict)}</strong>
-      </p>
+      {bare ? (
+        caption !== undefined && <p className={styles["bareCaption"]}>{caption}</p>
+      ) : (
+        <p className={styles["verdict"]} data-status={verdict}>
+          <span aria-hidden="true" className={styles["mark"]}>
+            {MARKS[verdict]}
+          </span>
+          {caption !== undefined && <span className={styles["verdictCaption"]}>{caption}</span>}
+          <strong>{format.verdictWord(verdict)}</strong>
+        </p>
+      )}
       {shown.length > 0 && (
         <ul className={styles["deltas"]} aria-label={label ?? format.t("mp.gap")}>
           {shown.map(({ key, delta }) => (
@@ -65,9 +71,20 @@ export function Deltas({ deltas, coverage = {}, format, compact = false, open = 
   );
 }
 
+/** The limits of `deltas` whose key is in `keys`. */
+function only(deltas: DeltasProps["deltas"], keys: readonly NutritionTargetKey[]): DeltasProps["deltas"] {
+  const out: Partial<Record<NutritionTargetKey, TargetDelta>> = {};
+  for (const key of keys) {
+    const delta = deltas[key];
+    if (delta !== undefined) out[key] = delta;
+  }
+  return out;
+}
+
 /**
- * The gap of a day, once per fact: the plan's, what was eaten, or both when they read the same («Previsto e mangiato»), so a day eaten
- * exactly as planned does not say «+80 kcal» twice. What was eaten on a day that is not over (`open`) is «da raggiungere» below a minimum.
+ * The gap of a day, once per fact: the plan's, or both when they read the same («Previsto e mangiato»). What was eaten gets a block of
+ * its own only when it says something the plan does not: another verdict, or limits with other numbers. A minimum not reached on a day
+ * that is not over (`open`) is not news, so it is never repeated under the plan's own «sotto».
  */
 export function Gaps({ model, format, compact = false, open = false }: { readonly model: DayModel; readonly format: MealFormat; readonly compact?: boolean; readonly open?: boolean }) {
   const plan = deltaList(model.deltas);
@@ -76,11 +93,35 @@ export function Gaps({ model, format, compact = false, open = false }: { readonl
   if (plan.length > 0 && eaten.length > 0 && sameGap(plan, eaten)) {
     return <Deltas deltas={model.deltas} coverage={model.coverage.eaten} format={format} compact={compact} caption={t("gap.both")} label={t("gap.bothAria")} />;
   }
+  const sameVerdict = verdictOf(model.deltas) === verdictOf(model.eatenDeltas, open);
+  const news = eaten.filter(({ key, delta }) => {
+    const planned = plan.find((p) => p.key === key)?.delta;
+    if (planned === undefined || planned.amount !== delta.amount) return true;
+    // The same number under «sotto» (the plan) and «da raggiungere» (the day is not over) is one fact, not two.
+    const alike = (status: ShownStatus): ShownStatus => (status === "pending" ? "under" : status);
+    return alike(planned.status) !== alike(delta.status);
+  });
+  const showEaten = eaten.length > 0 && (!sameVerdict || news.length > 0);
   return (
     <>
-      {plan.length > 0 && <Deltas deltas={model.deltas} coverage={model.coverage.planned} format={format} compact={compact} {...(eaten.length === 0 ? {} : { caption: t("gap.planned") })} />}
-      {eaten.length > 0 && (
-        <Deltas deltas={model.eatenDeltas} coverage={model.coverage.eaten} format={format} compact={compact} open={open} caption={t("gap.eaten")} label={t("gap.eatenAria")} />
+      {plan.length > 0 &&
+        (eaten.length > 0 && !showEaten ? (
+          // What was eaten reads like the plan (same numbers, a minimum «da raggiungere» where the plan says «sotto»): one block says both.
+          <Deltas deltas={model.deltas} coverage={model.coverage.eaten} format={format} compact={compact} caption={t("gap.both")} label={t("gap.bothAria")} />
+        ) : (
+          <Deltas deltas={model.deltas} coverage={model.coverage.planned} format={format} compact={compact} {...(showEaten ? { caption: t("gap.planned") } : {})} />
+        ))}
+      {showEaten && (
+        <Deltas
+          deltas={sameVerdict ? only(model.eatenDeltas, news.map(({ key }) => key)) : model.eatenDeltas}
+          coverage={model.coverage.eaten}
+          format={format}
+          compact={compact}
+          open={open}
+          caption={t("gap.eaten")}
+          label={t("gap.eatenAria")}
+          bare={sameVerdict}
+        />
       )}
     </>
   );

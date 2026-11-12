@@ -35,7 +35,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-4);
-    margin-block-end: var(--space-4);
   }
   .nav,
   .history,
@@ -73,7 +72,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
   }
-  /* The summary of a day: planned against eaten, in two columns of figures. */
+  /* The summary of a day: the label takes the room, the figures hug the end in narrow columns (planned, then eaten), the unit small after the number. */
   .summary {
     inline-size: 100%;
     border-collapse: collapse;
@@ -81,20 +80,29 @@
   }
   .summary th,
   .summary td {
-    padding: var(--space-2) 0;
+    padding: var(--space-1) 0;
     text-align: end;
+    white-space: nowrap;
     font-size: var(--font-size-body);
     font-weight: var(--font-weight-regular);
+  }
+  .summary td {
+    inline-size: 1%;
+    padding-inline-start: var(--space-5);
   }
   .summary thead th:first-child {
     text-align: start;
   }
   .summary thead th {
+    padding-block-end: var(--space-2);
     font-size: var(--font-size-eyebrow);
     font-weight: var(--font-weight-strong);
     letter-spacing: var(--tracking-eyebrow);
     text-transform: uppercase;
     color: var(--color-on-surface-variant);
+  }
+  .summary thead th:not(:first-child) {
+    padding-inline-start: var(--space-5);
   }
   .summary tbody th {
     text-align: start;
@@ -142,6 +150,11 @@
   }
   .verdictCaption::after {
     content: " ·";
+  }
+  .bareCaption {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
   }
   .deltas {
     display: grid;

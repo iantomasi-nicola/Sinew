@@ -5,7 +5,6 @@ import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { Gaps } from "./Deltas";
-import { MealClip } from "./MealClip";
 import { LimitsInvite } from "./LimitsInvite";
 import { buildDay, type Line, type OffPlanLine } from "./mealplan";
 import styles from "./MealPlan.module.css";
@@ -84,8 +83,8 @@ export function DayView({ controls }: { readonly controls: Controls }) {
               meta={slot.totals.kcal === null || slot.lines.length < 2 ? undefined : `${format.figure(slot.totals.kcal)} ${format.unit("kcal")}${slot.cost === null ? "" : ` · ${format.cost(slot.cost)}`}`}
               action={
                 <>
-                  <MealClip controls={controls} place={{ day: place.date, slot: slot.slot }} reveal />
-                  {slot.lines.length > 0 && <QuietLink reveal icon="plus" label={addLabel} to={addHref} />}
+                  {slot.lines.length > 0 && <QuietLink icon="plus" label={addLabel} to={addHref} />}
+                  <QuietLink icon="more" label={fill(t("meal.menuAria"), { meal: format.slot(slot.slot) })} to={controls.href({ sheet: "meal", slot: slot.slot, item: null, pick: null })} />
                 </>
               }
             >

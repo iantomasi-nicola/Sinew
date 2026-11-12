@@ -295,7 +295,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           <Link className={buttonClassName("tonal")} to={href({ sheet: "fill", slot: null, item: null, pick: null })}>
             {t("fill.open")}
           </Link>
-          <Link className={buttonClassName("tonal")} to={href({ sheet: "templates", slot: null, item: null, pick: null })}>
+          <Link className={buttonClassName("text")} to={href({ sheet: "templates", slot: null, item: null, pick: null })}>
             {t("tpl.open")}
           </Link>
           {place.view === "week" && (

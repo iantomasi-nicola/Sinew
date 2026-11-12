@@ -19,8 +19,9 @@
     display: grid;
     gap: var(--space-3);
   }
+  /* The panel's own gap (16 px) plus this: 24 px between two groups, a step more than inside one. */
   .block + .block {
-    margin-block-start: var(--space-5);
+    margin-block-start: var(--space-2);
   }
   .stack {
     display: grid;
