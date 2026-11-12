@@ -204,7 +204,7 @@ test("the bottom bar of the phone never covers the end of the plan, in the day a
   }
 });
 
-test("one meal is copied and pasted with two icon buttons, the day and the meals show their cost, and the numbers stay once", async ({ page }) => {
+test("one meal is copied and pasted from its named menu, the day and the meals show their cost, and the numbers stay once", async ({ page }) => {
   const errors = watchErrors(page);
   await importBackup(page, kitchenBackup());
   await page.goto("/meals?view=week");
@@ -214,12 +214,13 @@ test("one meal is copied and pasted with two icon buttons, the day and the meals
   await expect(today).toContainText(/Costo\s*1,73\s€/);
   await expect(today.locator("section", { has: page.getByRole("heading", { name: "Pranzo" }) })).toContainText("1,13");
 
-  const paste = today.getByRole("button", { name: /^Incolla in: Cena/ });
-  await expect(paste).toBeDisabled();
-  await today.getByRole("button", { name: /^Copia: Colazione/ }).click();
-  await expect(paste).toBeEnabled();
-  await paste.focus();
-  await page.keyboard.press("Enter");
+  // One named «⋯» per meal (the same menu as the day view), not a row of glyphs: copy in one meal's menu, paste in another's.
+  await today.getByRole("link", { name: /^Altre azioni: Colazione/ }).click();
+  const menu = page.getByRole("dialog");
+  await expect(menu.getByRole("button", { name: /^Incolla in: Colazione/ })).toBeDisabled();
+  await menu.getByRole("button", { name: /^Copia: Colazione/ }).click();
+  await today.getByRole("link", { name: /^Altre azioni: Cena/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /^Incolla in: Cena/ }).click();
   await expect(page.getByText(/^Incollato in /)).toBeVisible();
   const dinner = today.locator("section", { has: page.getByRole("heading", { name: "Cena" }) });
   await expect(dinner).toContainText("Uova di prova");

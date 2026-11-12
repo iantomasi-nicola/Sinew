@@ -5,7 +5,6 @@ import { moveItem, moveMealDay } from "@sinew/domain";
 import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
-import { MealClip } from "./MealClip";
 import { Library } from "./Library";
 import { LIBRARY_TYPE, parsePick, refsOfPick } from "./library";
 import { addRefs } from "./clipboard";
@@ -223,7 +222,7 @@ function Cell({ controls, day, slot, over, onOver, onDropCell, onDragging, accep
           {slot.cost !== null && <span className={styles["cellCost"]}>{format.cost(slot.cost)}</span>}
         </div>
         <div className={styles["cellActions"]}>
-          <MealClip controls={controls} place={{ day: day.day, slot: slot.slot }} reveal />
+          <QuietLink reveal icon="more" label={`${fill(t("meal.menuAria"), { meal: format.slot(slot.slot) })} ${format.dayLabel(day.day)}`} to={controls.href({ sheet: "meal", date: day.day, slot: slot.slot, item: null, pick: null })} />
           <QuietLink reveal={slot.lines.length > 0} icon="plus" label={`${format.dayLabel(day.day)}: ${fill(t("mp.addTo"), { slot: format.slot(slot.slot) })}`} to={controls.href({ sheet: "add", date: day.day, slot: slot.slot })} />
         </div>
       </div>

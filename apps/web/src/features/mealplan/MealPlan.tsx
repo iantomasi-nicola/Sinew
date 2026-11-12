@@ -267,28 +267,34 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           : {})}
       />
       <div className={styles["toolbar"]} role="toolbar" aria-label={t("mp.view")}>
-        <SegmentedControl
-          label={t("mp.view")}
-          value={place.view}
-          options={[
-            { value: "day", label: t("mp.view.day") },
-            { value: "week", label: t("mp.view.week") },
-          ]}
-          onChange={(view) => void navigate(href({ view, sheet: null, slot: null, item: null }), { replace: true })}
-        />
+        <div className={styles["view"]}>
+          <SegmentedControl
+            label={t("mp.view")}
+            layout="fill"
+            value={place.view}
+            options={[
+              { value: "day", label: t("mp.view.day") },
+              { value: "week", label: t("mp.view.week") },
+            ]}
+            onChange={(view) => void navigate(href({ view, sheet: null, slot: null, item: null }), { replace: true })}
+          />
+        </div>
         <div className={styles["nav"]}>
           <IconButton label={t("mp.prev")} onClick={() => void navigate(step(-size))}>
             <Icon name="back" />
           </IconButton>
-          <Link className={buttonClassName("text")} to={href({ date: today, sheet: null, slot: null, item: null })}>
-            {t("mp.today")}
-          </Link>
-          <IconButton label={t("mp.next")} onClick={() => void navigate(step(size))}>
-            <Icon name="forward" />
-          </IconButton>
           <span className={styles["range"]} aria-live="polite">
             {place.view === "week" ? fill(t("mp.weekOf"), { from: fmt.day(monday), to: fmt.day(addDays(monday, 6)) }) : `${format.weekday(place.date, "long")} ${fmt.day(place.date)}`}
           </span>
+          <IconButton label={t("mp.next")} onClick={() => void navigate(step(size))}>
+            <Icon name="forward" />
+          </IconButton>
+          {/* «Oggi» is only offered when the shown day or week is somewhere else. */}
+          {(place.view === "week" ? monday !== mondayOf(today) : place.date !== today) && (
+            <Link className={buttonClassName("text")} to={href({ date: today, sheet: null, slot: null, item: null })}>
+              {t("mp.today")}
+            </Link>
+          )}
           {place.view === "day" && <QuietLink icon="more" label={`${format.dayLabel(place.date)}: ${t("mp.dayActions")}`} to={href({ sheet: "day" })} />}
         </div>
         <div className={styles["actions"]}>

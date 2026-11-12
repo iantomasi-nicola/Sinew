@@ -1,10 +1,11 @@
 import { NUTRITION_TARGET_KEYS } from "@sinew/data";
-import { Button, buttonClassName, Card, Chip, EmptyState, List, ListItem, Section, Split } from "@sinew/ui";
+import { Button, buttonClassName, Card, EmptyState, List, ListItem, Metric, Section, Split } from "@sinew/ui";
 import { Link } from "react-router";
 import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { Gaps } from "./Deltas";
+import { EatToggle } from "./EatToggle";
 import { LimitsInvite } from "./LimitsInvite";
 import { buildDay, type Line, type OffPlanLine } from "./mealplan";
 import styles from "./MealPlan.module.css";
@@ -17,45 +18,47 @@ export function DayView({ controls }: { readonly controls: Controls }) {
   const model = buildDay(place.date, data, targets);
 
   const eaten = model.consumed;
+  const macroKeys = NUTRITION_TARGET_KEYS.filter((key) => key !== "kcal");
+  // One protagonist: the energy planned for the day. What was eaten is said once under it (never «0»), and per macro under its figure.
   const summary = (
     <Card aria-label={t("mp.planned")}>
-      <table className={styles["summary"]}>
-        <thead>
-          <tr>
-            <th scope="col">
-              <span className={styles["srOnly"]}>{format.dayLabel(place.date)}</span>
-            </th>
-            <th scope="col">{t("mp.planned")}</th>
-            {eaten !== null && <th scope="col">{t("mp.eaten")}</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {NUTRITION_TARGET_KEYS.map((key) => (
-            <tr key={key}>
-              <th scope="row">{t(`n.${key}`)}</th>
-              <td>
-                {format.figure(model.planned[key])} <span className={styles["unit"]}>{format.unit(key)}</span>
-              </td>
+      <Metric
+        size="display"
+        label={t("mp.planned")}
+        value={model.planned.kcal === null ? null : format.figure(model.planned.kcal)}
+        unit={format.unit("kcal")}
+        note={
+          eaten === null ? (
+            model.items > 0 && (
+              <span>
+                {t("mp.eaten")}: <span>{t("mp.notLogged")}</span>
+              </span>
+            )
+          ) : (
+            <span>
+              {t("mp.eaten")} {format.figure(eaten.kcal)} {format.unit("kcal")}
+            </span>
+          )
+        }
+      />
+      <dl className={styles["macros"]}>
+        {macroKeys.map((key) => (
+          <div key={key} className={styles["macro"]}>
+            <dt>{t(`n.${key}`)}</dt>
+            <dd>
+              {format.figure(model.planned[key])} <span className={styles["unit"]}>{format.unit(key)}</span>
               {eaten !== null && (
-                <td>
-                  {format.figure(eaten[key])} <span className={styles["unit"]}>{format.unit(key)}</span>
-                </td>
+                <span className={styles["macroEaten"]}>
+                  {t("mp.eaten")} {format.figure(eaten[key])} {format.unit(key)}
+                </span>
               )}
-            </tr>
-          ))}
-          {model.cost !== null && (
-            <tr>
-              <th scope="row">{t("mp.cost")}</th>
-              <td>{format.cost(model.cost)}</td>
-              {eaten !== null && <td />}
-            </tr>
-          )}
-        </tbody>
-      </table>
-      {/* Nothing eaten yet is said once, not in a column of four «not logged». */}
-      {eaten === null && model.items > 0 && (
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {model.cost !== null && (
         <p className={styles["muted"]}>
-          {t("mp.eaten")}: <span>{t("mp.notLogged")}</span>
+          {t("mp.cost")} {format.cost(model.cost)}
         </p>
       )}
       {/* The compensation is declared, never hidden: a planned treat is in the totals and the limits, and the day says so. */}
@@ -125,6 +128,9 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
     line.carbs === null ? null : `${format.t("n.short.carbs")} ${format.fmt.number(Math.round(line.carbs))} g`,
     line.fat === null ? null : `${format.t("n.short.fat")} ${format.fmt.number(Math.round(line.fat))} g`,
   ].filter((x) => x !== null);
+  const quantity = line.eatenAs === null ? format.quantity(line.ref) : fill(t("eatas.instead"), { eaten: format.quantity(line.eatenAs), planned: format.quantity(line.ref) });
+  const more = !line.eaten && line.problem === null && line.ref.kind !== "free";
+  // Two levels, never a sentence broken over three lines: name, then the quantity; then the macros. Energy and cost sit at the end.
   return (
     <ListItem
       muted={line.problem !== null}
@@ -135,19 +141,19 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
       }
       description={
         <>
-          {line.eatenAs === null ? format.quantity(line.ref) : fill(t("eatas.instead"), { eaten: format.quantity(line.eatenAs), planned: format.quantity(line.ref) })}
-          {macros.length > 0 && ` · ${macros.join(" · ")}`}
-          {line.cost !== null && ` · ${format.cost(line.cost)}`}
-          {line.item.locked === true && ` · ${t("mp.locked")}`}
+          <span>
+            {quantity}
+            {line.item.locked === true && ` · ${t("mp.locked")}`}
+          </span>
+          {macros.length > 0 && <span>{macros.join(" · ")}</span>}
         </>
       }
       value={line.kcal === null ? "?" : `${format.fmt.number(Math.round(line.kcal))} kcal`}
+      {...(line.cost === null ? {} : { valueNote: format.cost(line.cost) })}
       action={
         <>
-          <Chip selected={line.eaten} onToggle={() => void controls.toggleEaten(line)}>
-            {line.eaten ? t("eat.marked") : t("eat.mark")}
-          </Chip>
-          {!line.eaten && line.problem === null && line.ref.kind !== "free" && <QuietLink icon="more" label={fill(t("eatas.openAria"), { name: format.entryName(line.name, line.ref) })} to={controls.href({ sheet: "eat", item: line.item.id })} />}
+          <EatToggle eaten={line.eaten} label={line.eaten ? t("eat.marked") : t("eat.mark")} onToggle={() => void controls.toggleEaten(line)} />
+          {more ? <QuietLink icon="more" label={fill(t("eatas.openAria"), { name: format.entryName(line.name, line.ref) })} to={controls.href({ sheet: "eat", item: line.item.id })} /> : <span className={styles["iconSlot"]} aria-hidden="true" />}
         </>
       }
     />

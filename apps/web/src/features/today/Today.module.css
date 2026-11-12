@@ -48,4 +48,61 @@
     flex-wrap: wrap;
     gap: var(--space-2);
   }
+  /* The macros of the day: three columns, each a figure «eaten / planned» over a thin bar that fills as the day is eaten. */
+  .macros {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+  }
+  .macro {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .macro dt {
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+  .macro dd {
+    margin: 0;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface);
+  }
+  .bar {
+    display: block;
+    block-size: var(--space-1);
+    border-radius: var(--radius-xs);
+    background: var(--color-surface-container-highest);
+    overflow: hidden;
+  }
+  .bar::after {
+    content: "";
+    display: block;
+    block-size: 100%;
+    inline-size: calc(var(--share) * 100%);
+    border-radius: inherit;
+    background: var(--color-primary);
+  }
+  /* No limits yet: one line that is the whole gesture, a 44 px target that reads as text, not as a button. */
+  .limitsLink {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: var(--touch-target);
+    color: var(--color-on-surface-variant);
+    font-size: var(--font-size-caption);
+    text-decoration: none;
+  }
+  .limitsLink::after {
+    content: "›";
+    font-size: var(--font-size-title);
+    color: var(--color-outline);
+  }
+  .limitsLink:hover {
+    color: var(--color-on-surface);
+  }
 }
