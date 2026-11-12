@@ -30,7 +30,7 @@ describe("supplements of the old Engine (format verified on its source)", () => 
     const [creatine, vitaminD] = read.map((x) => (x.ok ? x.value : null));
     expect(creatine).toMatchObject({ name: "Creatine", dose: "5 g", times: ["08:00", "~l+"], days: [], stock: 58, withFood: true, active: true, since: "2026-09-01" });
     expect(vitaminD).toMatchObject({ name: "Vitamin D", dose: "2000 IU", times: ["~b"], days: [0, 2, 4], withFood: false, active: false });
-    expect(vitaminD !== null && "stock" in vitaminD).toBe(false); // null is not 0
+    expect(vitaminD).not.toHaveProperty("stock"); // null is not 0
     expect(records(p, "supplements").map((r) => r.id)).toContain(legacyRecordId("supplements", "supplements/spaaa1"));
     expect(p.skipped.some((s) => s.path === "settings/supps/2")).toBe(true);
     expect(p.counts.supplements).toBe(2);

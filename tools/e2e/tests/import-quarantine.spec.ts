@@ -85,7 +85,9 @@ test("settings are chosen in the preview, the rest waits in labelled groups, a c
   await expect(page.getByText("Preso quello di Engine.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Conflitti" })).toHaveCount(0);
   await page.goto("/meals?view=day&sheet=targets");
-  await expect(page.getByRole("region", { name: "Energia (kcal)" }).getByRole("textbox", { name: "Massimo" })).toHaveValue("2360");
+  // Engine gave 2360 kcal: that is the minimum, and the maximum is +5 % (2478), as declared in the preview.
+  await expect(page.getByRole("region", { name: "Energia (kcal)" }).getByRole("textbox", { name: "Minimo" })).toHaveValue("2360");
+  await expect(page.getByRole("region", { name: "Energia (kcal)" }).getByRole("textbox", { name: "Massimo" })).toHaveValue("2478");
 
   // Importing the same file again: no conflict, and the ignored row does not come back.
   await importIt(page);
