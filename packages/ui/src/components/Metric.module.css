@@ -106,6 +106,14 @@
     color: var(--color-on-surface);
     overflow-wrap: anywhere;
   }
+  /* On its own line under the value, in the secondary tone. */
+  .factNote {
+    flex-basis: 100%;
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-on-surface-variant);
+  }
+
   @media (min-width: 37.5rem) {
     .grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));

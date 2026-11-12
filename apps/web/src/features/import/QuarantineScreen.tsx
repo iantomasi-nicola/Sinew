@@ -85,7 +85,7 @@ function Body({ runtime }: { readonly runtime: AppRuntime }) {
   return (
     <div className={styles["stack"]}>
       <p className={`${styles["lead"]} ${styles["narrow"]}`}>{t("qr.lead")}</p>
-      <p className={`${styles["lead"]} ${styles["narrow"]}`} role="status">
+      <p className={`${styles["lead"]} ${styles["narrow"]} ${styles["status"]}`} role="status">
         {note === null ? "" : fill(t(note.key), note.values ?? {})}
       </p>
       {items.length === 0 && (
@@ -208,6 +208,7 @@ function GroupRow({ group, busy, onIgnore }: { readonly group: Group; readonly b
   return (
     <ListItem title={label} description={fill(t("preview.actionLabel"), { action: labelOf(t, "action", group.code) })} value={new Intl.NumberFormat(locale).format(group.rows.length)}>
       <ActionBar
+        compact
         label={label}
         secondary={
           <Link className={buttonClassName("tonal")} to="/import">

@@ -39,6 +39,15 @@
     .main > * {
       flex: 0 0 auto;
     }
+    .compact {
+      justify-content: flex-start;
+    }
+    .compact .destructive {
+      margin-inline-end: 0;
+    }
+    .compact .main {
+      flex: 0 0 auto;
+    }
     .sticky {
       position: static;
       padding: 0;

@@ -15,6 +15,8 @@ export interface ActionBarProps {
   readonly sticky?: boolean;
   /** Names the group for assistive technology when the screen has more than one bar. */
   readonly label?: string;
+  /** Wide screens: the buttons stay together at the start instead of at the two ends of a wide row (a bar of one row of a list). */
+  readonly compact?: boolean;
 }
 
 /**
@@ -23,9 +25,9 @@ export interface ActionBarProps {
  * primary, then destructive, so Tab from the last field reaches the primary action and a removal is never the next stop by
  * accident. On a phone the buttons share the full width.
  */
-export function ActionBar({ primary, secondary, tertiary, destructive, sticky = false, label }: ActionBarProps) {
+export function ActionBar({ primary, secondary, tertiary, destructive, sticky = false, label, compact = false }: ActionBarProps) {
   return (
-    <div className={cx(styles["bar"], sticky && styles["sticky"])} role="group" aria-label={label}>
+    <div className={cx(styles["bar"], sticky && styles["sticky"], compact && styles["compact"])} role="group" aria-label={label}>
       <div className={styles["main"]}>
         {tertiary}
         {secondary}

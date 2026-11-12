@@ -130,11 +130,25 @@ describe("Chip", () => {
 });
 
 describe("ProvenanceBadge", () => {
-  it("shows the word and keeps the glyph out of the accessible name", () => {
+  it("shows the word and keeps the mark out of the accessible name", () => {
     render(<ProvenanceBadge provenance="estimated" label="Stimato" />);
     const badge = screen.getByText("Stimato");
     expect(badge.getAttribute("data-provenance")).toBe("estimated");
-    expect(badge.textContent).toBe("○Stimato");
+    expect(badge.textContent).toBe("Stimato");
+    expect(badge.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("draws the three kinds as different shapes in SVG (never a font character): disc, half disc, ring", () => {
+    const drawn = (provenance: "measured" | "derived" | "estimated"): string => {
+      const { container, unmount } = render(<ProvenanceBadge provenance={provenance} label="x" />);
+      const svg = container.querySelector("svg");
+      const shape = `${String(svg?.querySelector("circle")?.getAttribute("fill"))}|${String(svg?.querySelectorAll("path").length)}`;
+      unmount();
+      return shape;
+    };
+    expect(drawn("measured")).toBe("currentColor|0");
+    expect(drawn("derived")).toBe("none|1");
+    expect(drawn("estimated")).toBe("none|0");
   });
 });
 
