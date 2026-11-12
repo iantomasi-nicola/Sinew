@@ -1,6 +1,6 @@
 # SCIENTIFIC_METHODS — metodi, formule e fonti
 
-Stato: **R-SCI, prima passata completata (27/10/2026)**: registro compilato per energia (RMR, TEF, NEAT, EAT, TDEE e calibrazione), composizione corporea, proteine, zone, velocità critica e previsione gara. Restano in sospeso carboidrati giornalieri, e1RM e previsione della maratona (vedi «Non adottate / in sospeso»). Nessuna formula è ancora **attiva**: si attiva con la milestone che la usa (R9, R10, R14), con il test a due vie nel codice. **Aggiornamento 11/11/2026:** attivo il TDEE fattoriale (SCI-EN-03, 04, 05, 06 fattoriale e la nuova SCI-EN-07 per la corsa); la tabella MET per codice resta non leggibile (vedi SCI-EN-04).
+Stato: **R-SCI, prima passata completata (27/10/2026)**: registro compilato per energia (RMR, TEF, NEAT, EAT, TDEE e calibrazione), composizione corporea, proteine, zone, velocità critica e previsione gara. Restano in sospeso carboidrati giornalieri, e1RM e previsione della maratona (vedi «Non adottate / in sospeso»). Nessuna formula è ancora **attiva**: si attiva con la milestone che la usa (R9, R10, R14), con il test a due vie nel codice. **Aggiornamento 11/11/2026:** attivo il TDEE fattoriale (SCI-EN-03, 04, 05, 06 fattoriale e la nuova SCI-EN-07 per la corsa); la tabella MET per codice resta non leggibile (vedi SCI-EN-04). **Aggiornamento 12/11/2026:** `pacompendium.com` raggiungibile (permesso dell'utente): importati 35 codici del Compendium 2024 (forza, calisthenics, bici, nuoto, cammino, escursione, canottaggio), attivi nel fattoriale (SCI-EN-04, «Tabella del Compendium»).
 
 ## Mandato (utente, 27/10/2026)
 Le formule le sceglie l'AI, dai **gold standard** indicizzati su PubMed o accreditati (meta-analisi e revisioni sistematiche, consensus statement, linee guida, RCT, metodi di riferimento come calorimetria indiretta, acqua doppiamente marcata, DXA/multicompartimentale, *Compendium of Physical Activities*). Anche le formule del vecchio Engine si rivalutano da zero: "sempre fatte meglio e più accurate possibile". Profilo di riferimento: uomo adulto, atleta ibrido.
@@ -91,14 +91,69 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
   - lordo `EAT_lordo [kcal] = MET · W · t`, con t in ore e 1 MET ≈ 1,0 kcal·kg⁻¹·h⁻¹ (3,5 mL O₂·kg⁻¹·min⁻¹);
   - **netto** `EAT_netto = EAT_lordo − (RMR/24)·t`.
 - **Perché il netto:** nel TDEE l'RMR della stessa ora è già contato una volta. Si sottrae l'RMR **individuale** (SCI-EN-01), non 1 MET standard. È la correzione raccomandata nella discussione del Compendium.
-- **Fonte:** Herrmann SD et al. 2024 Adult Compendium of Physical Activities. *J Sport Health Sci* 2024;13:6–12. PMID 38242596 · [10.1016/j.jshs.2023.10.010](https://doi.org/10.1016/j.jshs.2023.10.010). Tabella dei valori MET: pacompendium.com.
+- **Fonte:** Herrmann SD et al. 2024 Adult Compendium of Physical Activities. *J Sport Health Sci* 2024;13:6–12. PMID 38242596 · [10.1016/j.jshs.2023.10.010](https://doi.org/10.1016/j.jshs.2023.10.010). Tabella dei valori MET: pacompendium.com (letta il 12/11/2026, vedi «Tabella del Compendium»). Riferimento: Ainsworth BE et al. 2011 Compendium (PMID 21681120), i cui valori per codice si leggono nella guida delle versioni del sito.
 - **Popolazione:** adulti 19–59 anni; 1114 attività, l'82% con MET misurati in calorimetria.
-- **Errore:** il Compendium dichiara che i MET standard «non riflettono il dispendio individuale preciso». Sono un punto di partenza, quindi la calibrazione (SCI-EN-06) ne corregge il bias.
+- **Errore:** il Compendium dichiara che i MET standard «non riflettono il dispendio individuale preciso» (Herrmann 2024, §4.3, testo PMC: è «un punto di partenza»; esempio citato: +8–15% di dispendio in donne con obesità a parità di velocità). **Il Compendium non dà un errore numerico per codice**: Sinew non ne inventa uno. Quando lo sforzo non è noto mostra l'intervallo tra il codice più leggero e il più intenso della stessa attività (vedi sotto); quando il codice viene dalla velocità, nessuna banda numerica e confidenza `low`. I valori sono arrotondati dal Compendium a ,0/,3/,5/,8. La calibrazione (SCI-EN-06) corregge il bias medio.
 - **Limiti:**
-  - la tabella delle attività (codice → MET) va **importata dal sito** con codice e versione per riga. **11/11/2026: non raggiungibile** (`pacompendium.com` non è tra gli host permessi della sessione; la tabella 2011 è nei materiali supplementari, non in PMC). Nessun valore per codice è stato letto, quindi **nessun MET per codice entra** (backlog SNW-960);
+  - la tabella delle attività (codice → MET) è **importata dal sito** (12/11/2026, 35 codici; 11/11/2026 il sito non era raggiungibile e nessun MET per codice entrava). Solo i codici necessari agli sport di Sinew; gli altri restano sul sito (backlog SNW-1093 per altri sport);
   - per la corsa con distanza nota si usa SCI-EN-07 (costo per metro, con il MET equivalente per velocità) al posto del codice per velocità;
   - le kcal del dispositivo (polso) **non** sono il default: Shcherbina 2017 ([10.3390/jpm7020003](https://doi.org/10.3390/jpm7020003), PMID 28538708, A) non trova nessun dispositivo da polso sotto il 20% di errore sulle kcal. Per la corsa si mostrano affiancate come `estimated` (dispositivo), con banda ±20%, senza sommarle.
 - **Ramo «dispositivo» (attivo dall'11/11/2026, v1):** per una sessione che **non ha** una stima verificata (corsa fuori dal modello SCI-EN-07, forza, calisthenics, bici, nuoto…) si usano le kcal dell'orologio lette da intervals.icu: `EAT_netto = kcal_dispositivo − (RMR/1440)·t_min`, banda ±20% (limite inferiore dell'errore di Shcherbina), provenienza `estimated`. **Assunzione dichiarata:** le kcal del dispositivo sono trattate come **lorde** (riposo compreso); se un servizio le desse già nette, l'EAT sarebbe sottostimato di (RMR/1440)·t (~78 kcal/h per il profilo di riferimento). Senza kcal la sessione **non si conta** e si dice («senza stima»): il fattoriale di quel giorno è un minimo.
+- **Tabella del Compendium (attiva dal 12/11/2026, v1 della trascrizione, interruttore `FACTORIAL_SWITCHES.compendium`):**
+  - **Lettura:** pagine per categoria di pacompendium.com (*bicycling*, *conditioning-exercise*, *walking*, *water-activities*, *running* per il confronto), PDF ufficiale `1_2024-adult-compendium_1_2024.pdf` e guida delle versioni `4_2024_adult-compendium-tracking-guide-1-2024.pdf` (valori 1993/2000/2011/2024). Ogni riga è stata confrontata in automatico sulle tre letture: **35 su 35 concordi su codice e MET**. Due note: la descrizione di 17220 dice «7.1 km/h» sul sito e «7.0 km/h» nel PDF e nella guida (si tiene il PDF); 17231 dice «(8.8 to 8.9 km/h)» per 5,0–5,5 mph, testo della fonte trascritto com'è (le fasce usano le mph). Il colore rosso del sito («Specific Activity Codes in red are estimated MET values») segna i valori **stimati**: tra i 35 solo 01050.
+  - **Codice:** `packages/science/src/compendium-2024.ts`, schema Zod (codice a 5 cifre, MET > 0, codici unici, regole che nominano solo codici presenti, fasce crescenti); se lo schema fallisce il ramo si spegne con il motivo (`source_invalid`), mai un valore indovinato. Nessun valore è a memoria o interpolato.
+  - **Valori importati** (stato **P**: testo primario della fonte; MET 2011 dalla guida delle versioni, solo come riferimento):
+
+| Codice | Descrizione (testo del Compendium) | MET 2024 | MET 2011 | Valore |
+|---|---|---|---|---|
+| 01010 | Bicycling, <10 mph, leisure, to work or for pleasure (Taylor Code 115) | 4,0 | 4,0 | misurato |
+| 01015 | Bicycling, self-selected easy pace | 4,3 | 7,5 | misurato |
+| 01016 | Bicycling, self-selected moderate pace | 7,0 | — (nuovo) | misurato |
+| 01017 | Bicycling, self-selected vigorous pace | 9,0 | — (nuovo) | misurato |
+| 01020 | Bicycling, 10-11.9 mph, leisure, slow, light effort | 6,8 | 6,8 | misurato |
+| 01030 | Bicycling, 12-13.9 mph, leisure, moderate effort | 8,0 | 8,0 | misurato |
+| 01040 | Bicycling, 14-15.9 mph, racing or leisure, fast, vigorous effort | 10,0 | 10,0 | misurato |
+| 01050 | Bicycling, 16-19 mph, racing/not drafting or >19 mph drafting, very fast, racing general | 12,0 | 12,0 | stimato dal Compendium |
+| 01060 | Bicycling, >20 mph, racing, not drafting | 16,8 | 15,8 | misurato |
+| 02020 | Calisthenics (e.g., pushups, sit ups, pull-ups, jumping jacks, burpees, battling ropes), vigorous effort | 7,5 | 8,0 | misurato |
+| 02022 | Calisthenics (e.g., pushups, sit ups, pull-ups, lunges), moderate effort | 3,8 | 3,8 | misurato |
+| 02024 | Calisthenics (e.g., curl ups, abdominal crunches, plank), light effort | 2,8 | 2,8 | misurato |
+| 02050 | Resistance (weight lifting – free weight, nautilus or universal-type), power lifting or body building, vigorous effort (Taylor Code 210) | 6,0 | 6,0 | misurato |
+| 02054 | Resistance (weight) training, multiple exercises, 8-15 reps at varied resistance | 3,5 | 3,5 | misurato |
+| 02070 | Rowing, stationary ergometer, general, vigorous effort | 7,3 | 6,0 | misurato |
+| 02071 | Rowing, stationary ergometer, general, <100 watts, moderate effort | 5,0 | 4,8 | misurato |
+| 02073 | Rowing, stationary, 150 to 199 watts, vigorous effort | 11,0 | 8,5 | misurato |
+| 17012 | Backpacking, hiking with a daypack, organized walking with daypack | 7,8 | 7,8 | misurato |
+| 17080 | Hiking, cross country (Taylor Code 040) | 6,0 | 6,0 | misurato |
+| 17081 | Hiking slowly or ambling through fields and hillsides, no load | 3,8 | — (nuovo) | misurato |
+| 17151 | Walking, less than 2.0 mph, level, strolling, very slow | 2,3 | 2,0 | misurato |
+| 17152 | Walking, 2.0 to 2.4 mph, level, slow pace, firm surface | 2,8 | 2,8 | misurato |
+| 17170 | Walking, 2.5 mph, firm, level surface | 3,0 | 3,0 | misurato |
+| 17190 | Walking, 2.8 to 3.4 mph, level, moderate pace, firm surface | 3,8 | 3,5 | misurato |
+| 17200 | Walking, 3.5 to 3.9 mph, level, brisk, firm surface, walking for exercise | 4,8 | 4,3 | misurato |
+| 17220 | Walking, 4.0 to 4.4 mph (6.4 to 7.0 km/h), level, firm surface, very brisk pace | 5,5 | 5,0 | misurato |
+| 17230 | Walking, 4.5 to 4.9 mph, level, firm surface, very, very brisk | 7,0 | 7,0 | misurato |
+| 17231 | Walking, 5.0 to 5.5 mph (8.8 to 8.9 km/h), level, firm surface | 8,5 | 8,3 | misurato |
+| 17255 | Walking, self-selected speed, indoor track or outdoors, firm surface | 4,0 | — (nuovo) | misurato |
+| 18230 | Swimming laps, freestyle, fast, vigorous effort | 9,8 | 9,8 | misurato |
+| 18240 | Swimming laps, freestyle, slow, recreational | 5,8 | 5,8 | misurato |
+| 18280 | Swimming, crawl, fast speed, ~75 yards/minute, vigorous effort | 10,5 | 10,0 | misurato |
+| 18290 | Swimming, crawl, medium speed, ~50 yards/minute, vigorous effort | 8,0 | 8,3 | misurato |
+| 18292 | Swimming, crawl, slow speed, 30-45 yards/minute, moderate effort | 5,8 | — (nuovo) | misurato |
+| 18294 | Swimming, crawl, elite swimmers, competition, >90 yards/minute | 14,5 | — (nuovo) | misurato |
+
+  - **Scelta del codice per sessione (scelte ingegneristiche dichiarate, non dalla fonte):**
+    - **bici** con distanza: fasce di velocità media in mph, l'inizio di ogni fascia incluso, l'estremo alto della fascia precedente arrotondato al numero intero (es. 11,9 → 12): <10 → 01010; 10 → 01020; 12 → 01030; 14 → 01040; 16 → 01050 (anche 19–20 mph, che il testo assegna a «>19 mph drafting»); ≥20 → 01060; ≥30 mph (48 km/h di media) nessun codice (errore del GPS o scia: non si conta). Senza distanza: 01016 «self-selected moderate» (7,0), intervallo 01015–01017 (4,3–9,0). Mountain bike, gravel e rulli virtuali passano dalle stesse fasce: in salita fuoristrada la stima è bassa (il codice 01003 «mountain, uphill» vale 14,0);
+    - **cammino** con distanza: fasce in mph da 17151 (<2,0) a 17231 (5,0–5,5), con 2,5–2,8 su 17170 («2.5 mph»); ≥5,5 mph nessun codice di cammino (non si conta e i passi restano nella NEAT). Senza distanza: 17255 «self-selected speed» (4,0), intervallo 17152–17220 (2,8–5,5);
+    - **nuoto** con distanza: si assume lo **stile libero** (lo stile non arriva da intervals.icu), velocità in yard/min (1 yd = 0,9144 m) sul tempo registrato, pause comprese: <30 → 18240 «laps, freestyle, slow»; 30 → 18292 (30–45); 47,5 → 18290 (~50); 62,5 → 18280 (~75); 90 → 18294 (>90, élite); ≥120 nessun codice. Le soglie 47,5 e 62,5 sono i punti medi tra i valori «~» del Compendium. Senza distanza: 18240 (5,8), intervallo 18240–18230 (5,8–9,8): non c'è un codice «moderato» a vasche, si tiene il più basso;
+    - **forza** (intervals.icu `WeightTraining`, che porta anche la calisthenics): 02054 «multiple exercises, 8-15 reps at varied resistance» (3,5), intervallo 02054–02050 (3,5–6,0, «vigorous»). Il valore copre la durata registrata con le pause tra le serie, come nelle misure del Compendium per seduta;
+    - **calisthenics**: 02022 «moderate effort» (3,8), intervallo 02024–02020 (2,8–7,5);
+    - **escursione**: 17080 «hiking, cross country» (6,0), intervallo 17081–17012 (3,8–7,8); il dislivello non sceglie il codice (backlog SNW-1094);
+    - **canottaggio**: 02070 «stationary ergometer, general» (7,3), intervallo 02071–02073 (5,0–11,0); in barca vale come stima dell'ergometro;
+    - **corsa**: mai dalla tabella. Resta SCI-EN-07 (vedi lì il confronto con i codici 12xxx).
+  - **Ordine per sessione (una sessione, un valore; «più individuale» batte «più generico»):** corsa con distanza nel modello → SCI-EN-07; altrimenti kcal dell'orologio (FC o potenza della persona, ±20%); altrimenti il codice del Compendium dello sport; altrimenti non si conta. La sessione contata a piedi (cammino, escursione) toglie 100 passi/min dalla NEAT (SCI-EN-05); bici, nuoto, forza, canottaggio non tolgono passi.
+  - **Incertezza mostrata:** senza velocità, l'EAT netto porta l'intervallo `[MET_leggero, MET_intenso] · W · t − (RMR/24)·t`; nella scheda «Fabbisogno fattoriale» compare come intervallo dell'esercizio medio («lo sforzo non è registrato…»), con il codice usato («Compendium 2024, codice 02054 (3,5 MET)»), la nota «medie di popolazione, errore individuale ampio» e «recupero escluso».
+  - **Non coperti:** sessioni live registrate solo in Sinew (non hanno uno sport: backlog SNW-1090), sforzo dichiarato per forza e calisthenics (SNW-1091), potenza della bici/remoergometro per scegliere i codici in watt (SNW-1092), altri sport (SNW-1093).
 - **Una sessione, un valore:** le registrazioni della stessa seduta da più fonti si fondono prima (`oneSourcePerSession`, priorità manuale › orologio › app › intervals.icu); le sessioni live di Sinew coperte per almeno metà da un'attività registrata non si contano di nuovo.
 - **Recupero (EPOC): nessuna correzione.** LaForgia 2006 (PMID 17101527 · [10.1080/02640410600552064](https://doi.org/10.1080/02640410600552064), A): anche dopo sforzi che prolungano l'EPOC, questo vale solo il **6–15%** del costo netto dell'esercizio; per la forza la relazione «resta poco chiara». Evidenza **debole e eterogenea**: non si aggiunge un termine, si dichiara che l'EAT può essere sottostimato di quella quota dopo sedute lunghe o intense; la calibrazione (SCI-EN-06) assorbe il bias.
 - **Alternative scartate:**
@@ -106,7 +161,9 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
   - kcal da FC: equazioni non riviste in questa passata.
 - **Stato:** **P** (testo PMC).
 - **Provenance:** `estimated`.
-- **Vettore:** 60 min a 9,8 MET, 72 kg, RMR 1881,963 → lordo **705,6 kcal**, netto **627,185 kcal**.
+- **Vettori:**
+  - 60 min a 9,8 MET, 72 kg, RMR 1881,963 → lordo **705,6 kcal**, netto **627,185 kcal**.
+  - Forza senza kcal, 60 min, 72 kg, RMR 1881,963 → 02054: lordo **252 kcal**, netto **173,584875 kcal**, intervallo fino a 02050: **353,584875 kcal**. Due strade nei test (virgola mobile e frazioni esatte) per ogni codice che una regola può scegliere.
 
 #### SCI-EN-05 — Attività non da esercizio (NEAT) dai passi
 - **Equazione:** `t_cammino [min] = passi / 100`; `NEAT_lordo [kcal] = 3,0 · W · t_cammino/60`; `NEAT_netto = NEAT_lordo − (RMR/1440) · t_cammino`.
@@ -146,7 +203,7 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
   - Altrimenti non si calibra e si mostra solo il TDEE fattoriale.
 - **Incertezza mostrata:** `σ² = (ρ·σ_pendenza)² + (dW/dt · σ_ρ)²`, con σ_ρ dall'intervallo di f. L'errore di registrazione del cibo non è stimabile dall'app ed è dichiarato come limite.
 - **Uso:** si mostrano **entrambi** i valori, con provenienza. Il TDEE «adattato» usato per i target è `TDEE_oss` quando le regole di qualità sono soddisfatte; altrimenti `TDEE_f`.
-- **TDEE fattoriale attivo dall'11/11/2026 (v1, interruttore `FACTORIAL_SWITCHES.factorial`):** media dei **7 giorni completi** prima di oggi che hanno i passi del dispositivo; per ogni giorno RMR (SCI-EN-01 con la media del peso di 7 giorni) + TEF (SCI-EN-03: diario completo del giorno, altrimenti 10% del TDEE) + NEAT_netto (SCI-EN-05) + EAT_netto (SCI-EN-04/07, una sessione un valore). Non si salva: è una vista, quindi lo storico non cambia. **Il target non lo usa ancora**: la regola «altrimenti `TDEE_f`» richiede una decisione di prodotto (backlog SNW-963) perché il fattoriale, senza stime per forza e calisthenics, è un minimo.
+- **TDEE fattoriale attivo dall'11/11/2026 (v1, interruttore `FACTORIAL_SWITCHES.factorial`):** media dei **7 giorni completi** prima di oggi che hanno i passi del dispositivo; per ogni giorno RMR (SCI-EN-01 con la media del peso di 7 giorni) + TEF (SCI-EN-03: diario completo del giorno, altrimenti 10% del TDEE) + NEAT_netto (SCI-EN-05) + EAT_netto (SCI-EN-04/07, una sessione un valore). Non si salva: è una vista, quindi lo storico non cambia. **Il target non lo usa ancora**: la regola «altrimenti `TDEE_f`» richiede una decisione di prodotto (backlog SNW-963). Dal 12/11/2026 forza e calisthenics hanno una stima dal Compendium, ma con un intervallo di sforzo largo e senza le sessioni live di Sinew.
 - **Limiti:**
   - Variazioni di glicogeno e acqua (carboidrati, sale, carico) spostano il peso senza energia: per questo la finestra è lunga.
   - La finestra ignora l'adattamento dinamico della spesa, che è lento (semitempo ~1 anno secondo Hall 2011) ed è trascurabile su 2–4 settimane.
@@ -171,7 +228,8 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 - **Dominio d'uso (scelta ingegneristica dichiarata):** velocità media 2–6 m/s (7,2–21,6 km/h). Il limite alto è il lato basso dei 6–7 m/s di Lacour; il limite basso è la transizione cammino/corsa e **non viene da una fonte**. Fuori dal dominio, o senza distanza, la sessione passa al ramo dispositivo di SCI-EN-04 o non si conta.
 - **Errore atteso:** DS tra individui 0,017/0,179 = **9,5%** (mostrata come σ); intervallo tra runner ~20% (Lacour). Conversione O₂ → kcal con la convenzione del Compendium («circa» 1 kcal): l'equivalente calorico reale varia di qualche punto con il quoziente respiratorio. Da sommare: fatica (fino a +10%), EPOC (6–15% del netto, non aggiunto: SCI-EN-04).
 - **Limiti:** **dislivello e vento non sono modellati** (studio in piano su tapis roulant): in salita o su sterrato la stima è bassa (backlog SNW-961). La distanza è quella registrata dal dispositivo (GPS).
-- **Alternative scartate:** MET per velocità dai codici 12xxx del Compendium (tabella non leggibile, solo valori ricordati = fonte S); equazione ACSM per la corsa (Hall 2004, PMID 15570150, A, la trova accurata, ma i coefficienti non sono nell'abstract); kcal dell'orologio come default (Shcherbina 2017: ≥ 20% di errore).
+- **Confronto con il Compendium 2024 (12/11/2026, codici letti sul sito, nel PDF e nella guida):** il `MET_eq` di SCI-EN-07 alla stessa velocità resta entro il 5% dei codici di corsa: 6 mph 9,23 contro 12050 = 9,3; 7 mph 10,60 contro 12070 = 11,0 (−3,6%); 8 mph 11,97 contro 12090 = 12,0; 8,6 mph 12,80 contro 12100 = 12,5 (+2,4%); 10 mph 14,72 contro 12120 = 14,8 (test nel codice). La corsa resta su SCI-EN-07: è per distanza (non per fascia) e netta del riposo individuale.
+- **Alternative scartate:** MET per velocità dai codici 12xxx del Compendium (a fasce; il costo per metro dà lo stesso ordine di grandezza in modo continuo, vedi confronto); equazione ACSM per la corsa (Hall 2004, PMID 15570150, A, la trova accurata, ma i coefficienti non sono nell'abstract); kcal dell'orologio come default (Shcherbina 2017: ≥ 20% di errore).
 - **Stato:** **A** (costo per metro), **P** (convenzione MET). Evidenza su popolazione maschile amatoriale: per donne e atleti d'élite è un'estrapolazione (Lacour: costo simile a parità di massa nelle donne).
 - **Interruttore / versione:** v1 attiva dall'11/11/2026 (`FACTORIAL_SWITCHES.runningModel`); spenta, la corsa usa le kcal dell'orologio.
 - **Provenance:** `estimated`.
@@ -291,13 +349,15 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 | Soglia minima di grassi | Nessuna fonte numerica letta | Revisione dedicata |
 | Partizione grasso/magro di Forbes con coefficienti | Coefficienti non leggibili | Testo di Forbes 1987 / Hall 2007 |
 | Forma H²/R di Matias 2021 | Abstract ambiguo (vedi SCI-BC-01) | Testo primario prima dell'attivazione |
-| Tabella MET per codice (Compendium 2024): forza, calisthenics, bici, nuoto, cammino | Valori solo su pacompendium.com, non raggiungibile dalla sessione (11/11/2026); senza un valore letto le sessioni usano le kcal dell'orologio o restano «senza stima» | Permettere l'host nella rete della sessione, poi import con codice e versione per riga (SNW-960) |
+| MET per le sessioni live di Sinew, sforzo dichiarato, codici in watt, altri sport | La tabella 2024 è importata (12/11/2026) per gli sport con nome; le sessioni live non hanno uno sport, lo sforzo non si registra, la potenza non arriva | SNW-1090 (sport della sessione live), SNW-1091 (sforzo), SNW-1092 (watt), SNW-1093 (altri sport) |
 | Correzione del dislivello per la corsa | SCI-EN-07 è in piano | Fonte primaria sul costo in salita/discesa (SNW-961) |
 | EPOC (consumo dopo l'esercizio) | 6–15% del netto, evidenza eterogenea, forza poco chiara (LaForgia 2006) | Revisione dedicata; oggi dichiarato come limite |
 | Fattore di attività (PAL) per il livello dichiarato del profilo | Il profilo conserva il livello solo come etichetta dichiarata; NEAT fissa per livello già scartata (SCI-EN-05) e nessuna tabella di fattori letta | Revisione dedicata (fonte primaria su PAL da acqua doppiamente marcata) prima di dare un numero al livello |
 | kcal da FC; score di sforzo/recupero | Non rivisti; gli score sono in V1.4 «solo se validati» | Revisione dedicata |
 
 ## Rendiconto «prima/dopo»
+**12/11/2026 — Tabella del Compendium 2024 (SCI-EN-04):** nella scheda «Fabbisogno fattoriale» le sessioni di forza, calisthenics, bici, nuoto, cammino, escursione e canottaggio **senza kcal dell'orologio** prima erano «senza stima» (EAT 0, fattoriale minimo); **dopo** si contano dal codice del Compendium. Esempi sul profilo di riferimento (72 kg, RMR 1881,963): un'ora di forza aggiunge **173,6 kcal** nette a quel giorno (giorno con 8000 passi, forza e 2800 kcal mangiate: **2345,4 → 2519,0 kcal**; stesso giorno senza diario: **2294,9 → 2487,8 kcal**), con intervallo di sforzo fino a +180 kcal; un'uscita in bici di 25 km in un'ora (01040, 10 MET) **+641,6 kcal**; 2000 m di nuoto in 40 min (18290, 8 MET) **+331,7 kcal**. **Non cambiano:** le sessioni che hanno le kcal dell'orologio (vincono sempre), la corsa (SCI-EN-07), RMR, fabbisogno osservato, obiettivo e limite di kcal salvato, nessun dato salvato. Le sessioni live solo in Sinew restano «senza stima».
+
 **11/11/2026 — TDEE fattoriale (SCI-EN-03/04/05/06 fattoriale/07):** in Energia la scheda «Fabbisogno fattoriale» prima diceva «non disponibile»; **dopo** mostra la media dei 7 giorni completi con i passi (es. profilo di riferimento: un giorno con 15 000 passi e 10 km in 50 min senza diario → 2926,6 kcal; un giorno con 8000 passi, forza senza kcal e 2800 kcal mangiate → 2345,4 kcal). **Non cambiano**: RMR, fabbisogno osservato, obiettivo e limite di kcal salvato (il target resta sul fabbisogno osservato), nessun dato salvato. Chi non ha i passi da intervals.icu vede cosa manca.
 
 Nessuna formula è attiva e nessuna release esiste: oggi non cambia nessun numero dell'utente. Alla release che attiva queste formule (R9 per l'energia, R10 per la BIA, R14 per corsa e massimali) si confronteranno, sugli stessi dati importati, i valori del vecchio Engine (formule da rileggere nei suoi `docs/NUTRITION_*.md` e `BIA_PROPOSAL.md`) con quelli nuovi, per RMR, TDEE, NEAT, EAT, FFM/BF% e target proteici.
