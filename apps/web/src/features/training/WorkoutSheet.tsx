@@ -86,7 +86,7 @@ export function WorkoutSheet({ controls }: { readonly controls: Controls }) {
       <Facts layout="grid" items={facts} />
       {locked && <Callout>{t("sheet.locked")}</Callout>}
       {changedHere(workout) && <Callout>{t("sheet.changedHere")}</Callout>}
-      <Section flush title={t("sheet.plan")}>
+      <Section title={t("sheet.plan")}>
         <div className={styles["stack"]}>
           <SegmentedControl
             label={t("sheet.mode")}
@@ -103,7 +103,7 @@ export function WorkoutSheet({ controls }: { readonly controls: Controls }) {
           {mode === "copy" && <p className={styles["muted"]}>{t("sheet.copyNote")}</p>}
         </div>
       </Section>
-      <Section flush title={t("sheet.removal")}>
+      <Section title={t("sheet.removal")}>
         <div className={styles["stack"]}>
           {fromIntervals && <p className={styles["muted"]}>{t("sheet.removeIntervals")}</p>}
           <div>

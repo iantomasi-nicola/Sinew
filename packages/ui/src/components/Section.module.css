@@ -10,7 +10,13 @@
     justify-content: space-between;
     gap: var(--space-3);
     min-block-size: var(--space-8);
-    padding-inline: var(--space-1);
+  }
+  /* The action keeps its 44 px target but does not stretch the title line: every section head is the same height. */
+  .action {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block: calc((var(--space-8) - var(--touch-target)) / 2);
   }
   /* Small capitals with tracking: labels, not headlines. */
   .title {
@@ -28,12 +34,8 @@
   }
   .description {
     margin: 0;
-    padding-inline: var(--space-1);
     font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
-  }
-  .flush .head,
-  .flush .description {
-    padding-inline: 0;
+    text-wrap: pretty;
   }
 }

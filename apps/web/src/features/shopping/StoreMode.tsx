@@ -238,7 +238,7 @@ function FinishSheet({ kitchen, data, format, onClose, onLeave }: FinishProps) {
         />
       )}
       {!nothingBought && (
-        <Section flush title={fill(t("store.bought"), { count: String(bought.length + extrasBought.length) })}>
+        <Section title={fill(t("store.bought"), { count: String(bought.length + extrasBought.length) })}>
           <List>
             {bought.map(({ movement, food }) => (
               <ListItem key={movement.id} title={food.name} value={format.quantity(movement.quantity)} />
@@ -250,7 +250,7 @@ function FinishSheet({ kitchen, data, format, onClose, onLeave }: FinishProps) {
         </Section>
       )}
       {leftCount > 0 && (
-        <Section flush title={fill(t("store.left"), { count: String(leftCount) })}>
+        <Section title={fill(t("store.left"), { count: String(leftCount) })}>
           <List>
             {left.map(({ row, food }) => (
               <ListItem key={row.foodId} title={food.name} value={format.quantity(row.purchase.quantity)} />

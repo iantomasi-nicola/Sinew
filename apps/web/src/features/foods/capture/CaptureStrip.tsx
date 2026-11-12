@@ -29,7 +29,7 @@ export function CaptureStrip({ mode, onPhoto, onAiFill }: CaptureStripProps) {
   return (
     <section className={styles["root"]} aria-label={t(mode === "new" ? "strip.titleNew" : "strip.titleEdit")}>
       <div className={styles["row"]}>
-        <Button onClick={onPhoto}>
+        <Button variant="tonal" onClick={onPhoto}>
           {glyph("camera")}
           {t("strip.photo")}
         </Button>

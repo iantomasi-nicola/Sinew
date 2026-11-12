@@ -88,7 +88,7 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
         />
       }
     >
-      <Section flush title={t("tpl.about")}>
+      <Section title={t("tpl.about")}>
         <Facts
           layout="grid"
           items={[
@@ -97,7 +97,7 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
           ]}
         />
       </Section>
-      <Section flush title={t("tpl.applyTo")}>
+      <Section title={t("tpl.applyTo")}>
         <div className={styles["stack"]}>
           <DayStrip format={format.dayStrip} label={t("tpl.target")} anchor={place.date} value={target} onChange={setTarget} />
           <SegmentedControl
@@ -113,7 +113,7 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
           <p className={styles["muted"]}>{t(mode === "replace" ? "tpl.replaceHint" : "tpl.addHint")}</p>
         </div>
       </Section>
-      <Section flush title={t("tpl.preview")}>
+      <Section title={t("tpl.preview")}>
         {!outcome.ok ? (
           <p className={styles["error"]} role="alert">
             {fill(t("mp.failed"), { reason: outcome.error })}
@@ -133,7 +133,7 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
           </div>
         )}
       </Section>
-      <Section flush title={t("tpl.rename")}>
+      <Section title={t("tpl.rename")}>
         <Field
           label={t("tpl.rename")}
           value={name}
@@ -151,7 +151,7 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
           {...(renameError === null ? {} : { error: renameError })}
         />
       </Section>
-      <Section flush title={t("tpl.deleteSection")}>
+      <Section title={t("tpl.deleteSection")}>
         <ConfirmAction
           label={t("tpl.delete")}
           prompt={fill(t("tpl.deletePrompt"), { name: template.name })}

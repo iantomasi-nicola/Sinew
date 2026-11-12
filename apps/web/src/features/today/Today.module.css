@@ -6,7 +6,11 @@
     line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
   }
+  /* A link in a line of text is still a target: 44 px tall, the line itself keeps its height. */
   .noteLink {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--touch-target);
     color: var(--color-on-surface);
   }
   .caption {

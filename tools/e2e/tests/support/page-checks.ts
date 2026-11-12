@@ -31,8 +31,8 @@ export async function smallTargets(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const out: string[] = [];
     for (const el of Array.from(document.querySelectorAll<HTMLElement>("a[href], button, input, select, summary, textarea"))) {
-      // A link in the title of a list row stretches over the whole row (an ::after), so the row is the target.
-      const stretched = el.tagName === "A" && getComputedStyle(el, "::after").position === "absolute" ? el.closest("li") : null;
+      // A link or button in the title of a list row stretches over the whole row (an ::after), so the row is the target.
+      const stretched = (el.tagName === "A" || el.tagName === "BUTTON") && getComputedStyle(el, "::after").position === "absolute" ? el.closest("li") : null;
       const r = (stretched ?? el).getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || r.bottom <= 0) continue;
       const name = `${el.tagName.toLowerCase()} «${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}»`;

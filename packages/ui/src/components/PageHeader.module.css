@@ -29,6 +29,7 @@
   }
   .subtitle {
     margin: var(--space-1) 0 0;
+    text-wrap: pretty;
     font-size: var(--font-size-caption);
     line-height: var(--leading-snug);
     color: var(--color-on-surface-variant);

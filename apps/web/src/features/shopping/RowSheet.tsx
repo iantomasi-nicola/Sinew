@@ -137,7 +137,7 @@ export function RowSheet({ ctx, food, row, price, today, wishes, onClose, replac
       }
     >
       <p className={styles["note"]}>{row.covered.amount > 0 ? fill(t("shop.why"), { needed: format.quantity(row.needed), covered: format.quantity(row.covered) }) : fill(t("shop.whyNone"), { needed: format.quantity(row.needed) })}</p>
-      <Section flush title={t("shop.actualTitle")}>
+      <Section title={t("shop.actualTitle")}>
         <div className={styles["stack"]}>
           <QuantityField
             label={t("shop.actualQuantity")}
@@ -158,7 +158,7 @@ export function RowSheet({ ctx, food, row, price, today, wishes, onClose, replac
           )}
         </div>
       </Section>
-      <Section flush title={t("shop.priceTitle")} {...(price === undefined ? {} : { meta: <ProvenanceBadge provenance={price.source === "ai-estimate" ? "estimated" : "measured"} label={t(`shop.priceSource.${price.source}`)} /> })}>
+      <Section title={t("shop.priceTitle")} {...(price === undefined ? {} : { meta: <ProvenanceBadge provenance={price.source === "ai-estimate" ? "estimated" : "measured"} label={t(`shop.priceSource.${price.source}`)} /> })}>
         <div className={styles["stack"]}>
           {price !== undefined && <p className={styles["note"]}>{fill(t("shop.priceCurrent"), { price: format.money(price.money), per: perText(t, price.per.unit) })}</p>}
           <Field label={t("shop.priceLabel")} hint={t("shop.priceHint")} inputMode="decimal" autoComplete="off" value={priceText} onChange={(event) => setPriceText(event.target.value)} />
@@ -170,7 +170,7 @@ export function RowSheet({ ctx, food, row, price, today, wishes, onClose, replac
           )}
         </div>
       </Section>
-      <Section flush title={t("sub.action")}>
+      <Section title={t("sub.action")}>
         <div>
           <Link className={buttonClassName("tonal")} to={replaceHref}>
             {t("sub.action")}
@@ -178,7 +178,7 @@ export function RowSheet({ ctx, food, row, price, today, wishes, onClose, replac
         </div>
       </Section>
       {wishes.length > 0 && (
-        <Section flush title={t("shop.removal")}>
+        <Section title={t("shop.removal")}>
           <div>
             <ConfirmAction
               label={t("shop.removeManual")}

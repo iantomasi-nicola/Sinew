@@ -96,7 +96,7 @@ export function FillSheet({ controls }: { readonly controls: Controls }) {
       )}
       {proposal.ok && proposal.value.before}
       {entries.length > 0 && (
-        <Section flush title={t("fill.entries")} meta={fill(t("fill.count"), { chosen: String(chosen.length), total: String(entries.length) })}>
+        <Section title={t("fill.entries")} meta={fill(t("fill.count"), { chosen: String(chosen.length), total: String(entries.length) })}>
           <List label={t("fill.entries")}>
             {entries.map((entry) => (
               <ListItem
@@ -114,7 +114,7 @@ export function FillSheet({ controls }: { readonly controls: Controls }) {
         </Section>
       )}
       {proposal.ok && proposal.value.days.length > 0 && (
-        <Section flush title={t("fill.after")}>
+        <Section title={t("fill.after")}>
           <List label={t("fill.after")}>
             {proposal.value.days.map((day) => (
               <ListItem key={day} title={format.dayLabel(day)} value={energyAfter(day)} />
@@ -215,7 +215,7 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
         {missing > 0 && <p className={styles["muted"]}>{fill(t("fill.missingData"), { count: String(missing) })}</p>}
         {some && (data.movements?.length ?? 0) > 0 && <p className={styles["muted"]}>{t("fill.pantry")}</p>}
         {candidates.used.length > 0 && (
-          <Section flush title={t("fill.sharesRow")}>
+          <Section title={t("fill.sharesRow")}>
             <List label={t("fill.sharesRow")}>
               <ListItem title={<Link to={sharesHref}>{t("fill.sharesEdit")}</Link>} description={t(sharesNote(result.shares))} />
             </List>

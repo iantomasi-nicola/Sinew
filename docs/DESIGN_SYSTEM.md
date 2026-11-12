@@ -74,7 +74,7 @@ Direzione «strumento di precisione» con vetro sobrio (vedi sopra): superfici g
 | `Callout` | Nota che riguarda ciò che si vede (bloccato, modificato qui): blocco tonale con titolo facoltativo, al posto delle righe grigie sparse. |
 | `ConfirmAction` | Azione distruttiva **in due passi nello stesso punto**: il bottone «Elimina» diventa la domanda con «Annulla» ed «Elimina»; il focus va su Annulla (la risposta sicura) e torna sul primo bottone se si annulla. Dopo l'azione resta comunque l'«Annulla» dello snackbar. |
 | `Facts layout="grid"` | Dettagli come tessere: etichetta piccola in maiuscoletto sopra, valore in primo piano sotto; due colonne su telefono, fino a quattro da 600 px. Il layout `rows` resta per le liste a una riga. |
-| `Section flush` | Titolo di sezione senza rientro quando il contenuto condivide lo stesso bordo (dentro un foglio o un pannello). |
+| `Section` (bordo) | Il titolo parte **sempre dal bordo sinistro della pagina o del foglio**, lo stesso delle schede e delle liste sotto (niente rientro di 4 px: `flush` non esiste più). L'azione a destra conserva i 44 px di bersaglio ma non allunga la riga del titolo (32 px per tutte le sezioni). |
 | `Snackbar` | Esito dell'ultima azione in una capsula di vetro sopra la navigazione, con «Annulla». |
 | `EmptyState`/`ErrorState` | Pannello sobrio: titolo, perché, cosa fare; l'errore ha un segno e il titolo nel colore d'errore. |
 
@@ -93,7 +93,7 @@ Direzione «strumento di precisione» con vetro sobrio (vedi sopra): superfici g
 
 **Regole** (valgono per ogni foglio nuovo o migrato; l'elenco dei fogli ancora da portare è in `docs/LEGACY_MAP.csv`, SNW-700…709):
 1. Un foglio è un `Sheet`: titolo = cosa è, sotto una riga o dei `Badge`, «Chiudi» a icona; **mai** un pannello nella pagina e mai una colonna di controlli senza sezioni.
-2. Il corpo è fatto di **sezioni con nome** (`Section flush`): prima ciò che l'elemento *è* (`Facts layout="grid"`, `Callout` per gli stati), poi ciò che si può *fare*, in fondo la **rimozione** a parte.
+2. Il corpo è fatto di **sezioni con nome** (`Section`): prima ciò che l'elemento *è* (`Facts layout="grid"`, `Callout` per gli stati), poi ciò che si può *fare*, in fondo la **rimozione** a parte.
 3. Azioni: nel piede sticky **al massimo due** bottoni, una primaria piena che **dice verbo e destinazione** («Sposta a gio 5 nov», disabilitata finché manca la scelta, con la frase «Scegli il giorno.» sopra) e una tonale (navigazione: «Cambia»). Niente terziaria: si chiude con la X, con Esc o con Indietro. La distruttiva sta nel corpo, in una sezione propria, dietro `ConfirmAction`.
 4. Un giorno si sceglie con `DayStrip`; un'ora con `TimeField`. Non si usano `input type="date|time"` nei fogli.
 5. L'origine di un dato (intervals.icu, manuale) è un `Badge`, con la spiegazione nel punto in cui conta (qui: accanto a «Elimina»).

@@ -41,7 +41,7 @@ export function DaySummary({ marks, format, today, shiftHref }: { readonly marks
       {empty && <p className={styles["nothing"]}>{t("sheet.nothing")}</p>}
 
       {meals.state !== "none" && (
-        <Section title={t("sheet.meals")} flush>
+        <Section title={t("sheet.meals")}>
           <List>
             <ListItem leading={<MealGlyph state={meals.state} />} title={<Link to={links.meals(day)}>{t("sheet.openPlan")}</Link>} description={mealLine} action={<Chevron />} />
           </List>
@@ -49,7 +49,7 @@ export function DaySummary({ marks, format, today, shiftHref }: { readonly marks
       )}
 
       {(workouts.planned.length > 0 || workouts.done.length > 0) && (
-        <Section title={t("sheet.workouts")} flush>
+        <Section title={t("sheet.workouts")}>
           <List>
             {workouts.pairs.map(({ planned: w, done }) => {
               const state = done !== null ? "done" : day < today ? "missed" : "planned";
@@ -77,7 +77,7 @@ export function DaySummary({ marks, format, today, shiftHref }: { readonly marks
       )}
 
       {marks.races.length > 0 && (
-        <Section title={t("sheet.races")} flush>
+        <Section title={t("sheet.races")}>
           <List>
             {marks.races.map((race) => (
               <ListItem
@@ -93,7 +93,7 @@ export function DaySummary({ marks, format, today, shiftHref }: { readonly marks
       )}
 
       {(marks.skipped || marks.checkedIn || due) && (
-        <Section title={t("sheet.checkin")} flush>
+        <Section title={t("sheet.checkin")}>
           <List>
             {marks.skipped && <ListItem leading={<SkipGlyph />} title={<Link to={links.checkin}>{t("sheet.openCheckin")}</Link>} description={t("sheet.skipped")} action={<Chevron />} />}
             {marks.checkedIn && <ListItem leading={<CheckGlyph />} title={<Link to={links.checkinOn(day)}>{t("sheet.openCheckin")}</Link>} description={t("sheet.checkinDone")} action={<Chevron />} />}

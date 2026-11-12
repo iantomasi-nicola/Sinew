@@ -95,6 +95,13 @@
     padding-inline-start: var(--space-4);
   }
 
+  /* The recipe editor is one column of form panels: as wide as a reading column, not the whole desktop. */
+  .column {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    max-inline-size: var(--layout-content);
+  }
   /* Forms. */
   .form {
     display: grid;
@@ -538,11 +545,5 @@
       grid-column: 2;
       grid-row: 1;
     }
-  }
-  /* «Add a food» and the one-tap «Photo» under the title of the list. */
-  .addRow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
   }
 }

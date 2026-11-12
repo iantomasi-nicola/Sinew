@@ -144,7 +144,7 @@ export function ShiftSheet({ day, marks, source, ctx, format, onClose, onDone }:
             setError(null);
           }}
         />
-        <Section title={t("shift.to")} flush>
+        <Section title={t("shift.to")}>
           <DayStrip
             label={t("shift.to")}
             format={strip}

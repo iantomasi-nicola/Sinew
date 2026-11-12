@@ -69,7 +69,7 @@ export function OtherSheet({ controls }: { readonly controls: Controls }) {
       }
     >
       <p className={styles["muted"]}>{t("other.hint")}</p>
-      <Section flush title={t("other.what")}>
+      <Section title={t("other.what")}>
         <div className={styles["stack"]}>
           <SegmentedControl
             layout="fill"
@@ -88,7 +88,7 @@ export function OtherSheet({ controls }: { readonly controls: Controls }) {
           )}
         </div>
       </Section>
-      <Section flush title={t("other.when")}>
+      <Section title={t("other.when")}>
         <div className={styles["stack"]}>
           <DayStrip format={format.dayStrip} label={t("add.day")} anchor={place.date} value={day} onChange={setDay} />
           <SlotPick format={format} label={t("add.meal")} slots={slots} value={slot} onChange={setSlot} />

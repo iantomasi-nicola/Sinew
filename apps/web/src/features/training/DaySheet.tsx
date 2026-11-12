@@ -71,7 +71,7 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
         />
       }
     >
-      <Section flush title={t("day.plan")}>
+      <Section title={t("day.plan")}>
         <div className={styles["stack"]}>
           <SegmentedControl
             label={t("day.mode")}

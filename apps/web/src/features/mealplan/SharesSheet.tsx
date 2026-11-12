@@ -77,7 +77,7 @@ export function SharesSheet({ controls }: { readonly controls: Controls }) {
           <span role="alert">{fill(t("sh.unreadable"), { reason: fillPreferences.reason })}</span>
         </Callout>
       )}
-      <Section flush title={t("sh.title")}>
+      <Section title={t("sh.title")}>
         <div className={styles["pair"]}>
           {own.map((share) => (
             <Field

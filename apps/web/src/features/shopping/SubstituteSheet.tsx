@@ -105,10 +105,10 @@ export function SubstituteSheet({ food, kitchen, scope, returnTo, pickId, onClos
         <p className={styles["note"]}>{fill(t("sub.nothing"), { name: food.name })}</p>
       ) : (
         <>
-          <Section flush title={t("sub.home")}>
+          <Section title={t("sub.home")}>
             <div className={styles["stack"]}>{home.length === 0 ? <p className={styles["note"]}>{t("sub.homeNone")}</p> : choices(home)}</div>
           </Section>
-          <Section flush title={t("sub.search")}>
+          <Section title={t("sub.search")}>
             <div className={styles["stack"]}>
               <Field
                 label={t("sub.search")}
@@ -122,7 +122,7 @@ export function SubstituteSheet({ food, kitchen, scope, returnTo, pickId, onClos
               {found.length > 0 && choices(found)}
             </div>
           </Section>
-          <Section flush title={t("sub.new")}>
+          <Section title={t("sub.new")}>
             <div className={styles["stack"]}>
               <div className={styles["choices"]}>
                 <Link className={buttonClassName("tonal")} to="/foods/photo" state={{ entry: { from: newFoodHref(returnTo), id: null, form: emptyForm() } }}>
@@ -135,7 +135,7 @@ export function SubstituteSheet({ food, kitchen, scope, returnTo, pickId, onClos
               <p className={styles["note"]}>{t("sub.newHint")}</p>
             </div>
           </Section>
-          <Section flush title={t("sub.effect")}>
+          <Section title={t("sub.effect")}>
             <div className={styles["stack"]}>
               {hand > 0 && <p className={styles["note"]}>{fill(t("sub.effectHand"), { count: String(hand) })}</p>}
               {planned > 0 && (

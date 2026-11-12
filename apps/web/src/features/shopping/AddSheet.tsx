@@ -119,7 +119,7 @@ export function AddSheet({ ctx, foods, today, onDone, onClose }: Props) {
         }}
       />
       {kind === "food" ? (
-        <Section flush title={t("shop.addFood")}>
+        <Section title={t("shop.addFood")}>
           <div className={styles["stack"]}>
             <Field
               label={t("shop.addFoodSearch")}
@@ -155,7 +155,7 @@ export function AddSheet({ ctx, foods, today, onDone, onClose }: Props) {
           </div>
         </Section>
       ) : (
-        <Section flush title={t("shop.addExtra")}>
+        <Section title={t("shop.addExtra")}>
           <div className={styles["stack"]}>
             <Field label={t("shop.addExtraName")} value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" />
             <Field label={t("shop.addExtraPrice")} hint={t("shop.addExtraPriceHint")} inputMode="decimal" autoComplete="off" value={price} onChange={(event) => setPrice(event.target.value)} />

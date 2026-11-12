@@ -91,7 +91,7 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
       }
     >
       <Facts layout="grid" items={[{ label: t("eatas.plannedLabel"), value: format.quantity(planned) }]} />
-      <Section flush title={t("eatas.section")} description={t("eatas.explain")}>
+      <Section title={t("eatas.section")} description={t("eatas.explain")}>
         <div className={styles["stack"]}>
           {planned.kind === "food" && food !== undefined && (
             <>

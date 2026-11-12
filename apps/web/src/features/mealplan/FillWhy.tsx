@@ -71,7 +71,7 @@ export function FillWhy({ result, controls }: { readonly result: FillLimitsResul
 
   const several = groups.size > 1;
   return (
-    <Section flush title={t("fill.why")}>
+    <Section title={t("fill.why")}>
       <p className={styles["muted"]}>{t("fill.whyLead")}</p>
       {[...groups.values()].map(({ day, days }) => (
         <div key={days.join()}>

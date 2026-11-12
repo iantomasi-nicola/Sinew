@@ -1,0 +1,116 @@
+import { expect, test, type Page } from "@playwright/test";
+import { axeViolations } from "./support/axe";
+import { dayAt, ids, record } from "./support/kitchen-backup";
+import { cutOrWrapped, edgeProblems, leftEdges, oddButtons, offScaleText, repeatedFigures, unevenRows } from "./support/layout-checks";
+import { importBackup, noSidewaysScroll, smallTargets, tallRowTitles } from "./support/page-checks";
+import { todayBackup } from "./support/today-backup";
+
+/*
+  Design audit of Today and Food (foods, recipes, Meal Plan, Pantry, Shopping): every route and sheet of the area on rich
+  AND empty synthetic data, photographed (when E2E_SHOTS names a folder) and measured. The measurements fail when sister
+  screens disagree on the page's left edge, a block starts off the title's edge, a type size is off the token scale, rows of
+  one list differ in height, a figure is written twice on one screen, text is cut or left alone on a line, a target is under
+  44 px or the page scrolls sideways.
+
+    E2E_SHOTS=/path/to/folder E2E_PORT=5430 pnpm --filter @sinew/e2e test design-audit-oggi-cibo --trace off
+*/
+const DIR = process.env["E2E_SHOTS"];
+const uuid = (n: number): string => `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
+const WEEK = dayAt(0);
+
+const SCREENS: readonly (readonly [string, string])[] = [
+  ["today", "/"],
+  ["foods", "/foods"],
+  ["food-edit", `/foods/${ids.pasta}`],
+  ["food-new", "/foods/new"],
+  ["food-off", "/foods/off"],
+  ["food-photo", "/foods/photo"],
+  ["recipes", "/recipes"],
+  ["recipe-edit", `/recipes/${uuid(20)}`],
+  ["recipe-new", "/recipes/new"],
+  ["recipe-import", "/recipes/import"],
+  ["mp-day", "/meals?view=day"],
+  ["mp-week", "/meals?view=week"],
+  ["mp-week-library", "/meals?view=week&library=1"],
+  ["mp-add", "/meals?view=day&sheet=add&slot=dinner"],
+  ["mp-item", `/meals?view=day&sheet=item&item=${uuid(30)}`],
+  ["mp-eat", `/meals?view=day&sheet=eat&item=${uuid(30)}`],
+  ["mp-daysheet", "/meals?view=day&sheet=day"],
+  ["mp-other", "/meals?view=day&sheet=other"],
+  ["mp-fill", "/meals?view=week&sheet=fill"],
+  ["mp-targets", "/meals?view=day&sheet=targets"],
+  ["mp-templates", "/meals?view=week&sheet=templates"],
+  ["mp-keys", "/meals?view=day&sheet=keys"],
+  ["pantry", "/pantry"],
+  ["pantry-food", `/pantry/${ids.pasta}`],
+  ["pantry-count", `/pantry?sheet=count&food=${ids.pasta}`],
+  ["pantry-used", `/pantry/${ids.pasta}?sheet=used`],
+  ["shopping", "/shopping"],
+  ["shop-row", `/shopping?sheet=row&food=${ids.pasta}`],
+  ["shop-add", "/shopping?sheet=add"],
+  ["shop-store", "/shopping/store"],
+];
+
+/** Page title edge by project and screen, to compare sister screens at the end. */
+const insets = new Map<string, number>();
+const problems: string[] = [];
+
+async function look(page: Page, mode: string, name: string): Promise<void> {
+  await page.waitForTimeout(350);
+  const project = test.info().project.name;
+  const tag = `${project} ${mode}/${name}`;
+  if (!(await noSidewaysScroll(page))) problems.push(`${tag}: scrolls sideways`);
+  for (const v of await axeViolations(page)) problems.push(`${tag}: axe ${v}`);
+  for (const s of await smallTargets(page)) problems.push(`${tag}: small target ${s}`);
+  for (const s of await tallRowTitles(page)) problems.push(`${tag}: row title ${s}`);
+  for (const s of await oddButtons(page)) problems.push(`${tag}: ${s}`);
+  for (const s of await offScaleText(page)) problems.push(`${tag}: off-scale type ${s}`);
+  for (const s of await unevenRows(page)) problems.push(`${tag}: ${s}`);
+  for (const s of await repeatedFigures(page)) problems.push(`${tag}: repeated figure ${s}`);
+  for (const s of await cutOrWrapped(page)) problems.push(`${tag}: ${s}`);
+  const edges = await leftEdges(page);
+  for (const s of edgeProblems(edges)) problems.push(`${tag}: ${s}`);
+  if (edges.h1 >= 0 && !name.includes("store")) insets.set(tag, edges.h1);
+  if (DIR !== undefined) {
+    await page.screenshot({ path: `${DIR}/${mode}-${project}-${name}.png` });
+    await page.screenshot({ path: `${DIR}/${mode}-${project}-${name}-full.png`, fullPage: true });
+  }
+}
+
+async function visit(page: Page, mode: string): Promise<void> {
+  for (const [name, path] of SCREENS) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).or(page.getByRole("dialog")).first()).toBeVisible();
+    await look(page, mode, name);
+  }
+}
+
+function report(): void {
+  // Sister screens (not sheets, not the full-screen store mode) share the page's left edge.
+  const pages = Array.from(insets.entries()).filter(([tag]) => !/mp-(add|item|eat|daysheet|other|fill|targets|templates|keys)|pantry-(count|used)|shop-(row|add)|food-photo/.test(tag));
+  const byProject = new Map<string, Set<number>>();
+  for (const [tag, x] of pages) byProject.set(tag.split(" ")[0] ?? "", (byProject.get(tag.split(" ")[0] ?? "") ?? new Set<number>()).add(x));
+  for (const [project, xs] of byProject) if (xs.size > 1) problems.push(`${project}: the page title starts at different edges on sister screens: ${Array.from(xs).join(", ")} px`);
+  if (problems.length > 0) console.log(`AUDIT PROBLEMS (${String(problems.length)})\n${problems.join("\n")}`);
+  expect(problems).toEqual([]);
+}
+
+test("area audit on rich data", async ({ page }) => {
+  test.setTimeout(480_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // 20 g more pasta in the cupboard than the plan reserves: two different facts must not look like one repeated figure.
+  const more = record("stock_movements", uuid(0x90), { id: uuid(0x90), foodId: ids.pasta, day: dayAt(-1), kind: "correction-add", quantity: { amount: 20, unit: "g" } });
+  await importBackup(page, todayBackup({ extra: [more] }));
+  await visit(page, "rich");
+  expect(WEEK).toMatch(/^\d{4}-/);
+  report();
+});
+
+test("area audit on empty data", async ({ page }) => {
+  test.setTimeout(480_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await visit(page, "empty");
+  report();
+});

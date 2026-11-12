@@ -13,7 +13,7 @@ const uuid = (n: number): string => `00000000-0000-4000-8000-${n.toString(16).pa
 
 const weighIn = (n: number, offset: number, weightKg: number): Json => record("weigh_ins", uuid(n), { id: uuid(n), day: dayAt(offset), weightKg, source: "manual" });
 
-export function todayBackup(options: { readonly withWeight?: boolean } = {}): Buffer {
+export function todayBackup(options: { readonly withWeight?: boolean; readonly extra?: readonly Json[] } = {}): Buffer {
   const extra: Json[] = [
     record("planned_workouts", TODAY_WORKOUT, {
       id: TODAY_WORKOUT,
@@ -28,5 +28,5 @@ export function todayBackup(options: { readonly withWeight?: boolean } = {}): Bu
     }),
   ];
   if (options.withWeight ?? true) extra.push(weighIn(101, -2, 81), weighIn(102, -1, 80));
-  return kitchenBackup({ extra });
+  return kitchenBackup({ extra: [...extra, ...(options.extra ?? [])] });
 }

@@ -1,5 +1,4 @@
 import { useId, type ReactNode } from "react";
-import { cx } from "../cx";
 import styles from "./Section.module.css";
 
 export interface SectionProps {
@@ -11,21 +10,19 @@ export interface SectionProps {
   readonly action?: ReactNode;
   /** One sentence under the title, when the group needs explaining. */
   readonly description?: ReactNode;
-  /** No inline inset on the title line: for a section inside a panel or a sheet, whose content shares the same edge. */
-  readonly flush?: boolean;
   readonly children: ReactNode;
 }
 
 /** A titled group of content. The title line is the same everywhere: label at the start, meta or action at the end. */
-export function Section({ title, meta, action, description, flush = false, children }: SectionProps) {
+export function Section({ title, meta, action, description, children }: SectionProps) {
   const id = useId();
   return (
-    <section className={cx(styles["section"], flush && styles["flush"])} aria-labelledby={id}>
+    <section className={styles["section"]} aria-labelledby={id}>
       <div className={styles["head"]}>
         <h2 id={id} className={styles["title"]}>
           {title}
         </h2>
-        {action ?? (meta !== undefined && <span className={styles["meta"]}>{meta}</span>)}
+        {action !== undefined ? <span className={styles["action"]}>{action}</span> : meta !== undefined && <span className={styles["meta"]}>{meta}</span>}
       </div>
       {description !== undefined && <p className={styles["description"]}>{description}</p>}
       {children}

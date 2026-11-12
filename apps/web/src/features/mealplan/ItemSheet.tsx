@@ -117,7 +117,7 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
       }
     >
       {facts.length > 0 && <Facts layout="grid" items={facts} />}
-      <Section flush title={t("item.quantity")}>
+      <Section title={t("item.quantity")}>
         <div className={styles["stack"]}>
           {ref.kind === "food" && food !== undefined && (
             <>
@@ -153,14 +153,14 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
           )}
         </div>
       </Section>
-      <Section flush title={t("item.move")}>
+      <Section title={t("item.move")}>
         <div className={styles["stack"]}>
           <DayStrip format={format.dayStrip} label={t("add.day")} anchor={item.day} value={day} onChange={setDay} />
           <SlotPick format={format} label={t("add.meal")} slots={slots} value={slot} onChange={setSlot} />
         </div>
       </Section>
       {ingredients !== null && (
-        <Section flush title={t("item.recipe")} description={t("item.saveAsRecipeHint")}>
+        <Section title={t("item.recipe")} description={t("item.saveAsRecipeHint")}>
           <div>
             <Button variant="tonal" onClick={saveAsRecipe}>
               {t("item.saveAsRecipe")}
@@ -168,7 +168,7 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
           </div>
         </Section>
       )}
-      <Section flush title={t("item.protect")}>
+      <Section title={t("item.protect")}>
         <div className={styles["stack"]}>
           <Switch checked={locked} onChange={(next) => void toggleLock(next)}>
             {t("item.lock")}
@@ -176,7 +176,7 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
           {locked && <Callout>{t("item.locked")}</Callout>}
         </div>
       </Section>
-      <Section flush title={t("item.removal")}>
+      <Section title={t("item.removal")}>
         <div>
           <ConfirmAction label={t("item.remove")} prompt={fill(t("item.removeAsk"), { name })} confirmLabel={t("item.remove")} cancelLabel={t("item.keep")} disabled={locked} onConfirm={() => void remove()} />
         </div>

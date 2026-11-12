@@ -306,12 +306,16 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
         </div>
         <div className={styles["history"]}>
           {wide && <QuietLink icon="keyboard" label={t("kb.open")} to={href({ sheet: "keys" })} />}
-          <Button variant="text" disabled={undoStep(history) === null} onClick={() => void undo()} aria-label={undoText} title={undoText}>
-            {t("mp.undo")}
-          </Button>
-          <Button variant="text" disabled={redoStep(history) === null} onClick={() => void redo()} aria-label={redoText} title={redoText}>
-            {t("mp.redo")}
-          </Button>
+          {undoStep(history) !== null && (
+            <Button variant="text" onClick={() => void undo()} aria-label={undoText} title={undoText}>
+              {t("mp.undo")}
+            </Button>
+          )}
+          {redoStep(history) !== null && (
+            <Button variant="text" onClick={() => void redo()} aria-label={redoText} title={redoText}>
+              {t("mp.redo")}
+            </Button>
+          )}
         </div>
       </div>
 

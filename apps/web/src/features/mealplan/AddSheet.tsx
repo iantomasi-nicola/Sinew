@@ -88,7 +88,7 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
         />
       }
     >
-      <Section flush title={t("add.what")}>
+      <Section title={t("add.what")}>
         <div className={styles["stack"]}>
           <SegmentedControl
             layout="fill"
@@ -113,7 +113,7 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
           )}
         </div>
       </Section>
-      <Section flush title={t("add.when")}>
+      <Section title={t("add.when")}>
         <div className={styles["stack"]}>
           <DayStrip format={format.dayStrip} label={t("add.day")} anchor={place.date} value={day} onChange={setDay} />
           <SlotPick format={format} label={t("add.meal")} slots={slots} value={slot} onChange={setSlot} />

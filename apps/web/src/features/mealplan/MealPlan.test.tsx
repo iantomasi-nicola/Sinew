@@ -41,7 +41,7 @@ const findLimit = async (nutrient: string, which: "Minimo" | "Massimo"): Promise
   return limit(nutrient, which);
 };
 
-/** The «Annulla» of the confirmation (the toolbar has one too, disabled while the plan has nothing to undo). */
+/** The «Annulla» of the confirmation (the toolbar's own button, once there is a step to undo, is named «Annulla: …»). */
 const snackbarUndo = (): HTMLElement => {
   const found = screen.getAllByRole("button", { name: "Annulla" }).find((b) => !b.hasAttribute("disabled"));
   if (found === undefined) throw new Error("no enabled undo");

@@ -149,7 +149,7 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
   const portionError = problemFor("portion");
 
   return (
-    <>
+    <div className={styles["column"]}>
       {restored && (
         <p className={styles["notice"]} role="status">
           <span className={styles["noticeText"]}>{t("draft.restored")}</span>
@@ -341,6 +341,6 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
           {t("recipe.duplicateHint")} {t("edit.deleteHint")}
         </p>
       )}
-    </>
+    </div>
   );
 }

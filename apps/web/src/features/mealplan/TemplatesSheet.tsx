@@ -58,7 +58,7 @@ export function TemplatesSheet({ controls }: { readonly controls: Controls }) {
       }
     >
       <p className={styles["muted"]}>{t("tpl.lead")}</p>
-      <Section flush title={t("tpl.saveSection")}>
+      <Section title={t("tpl.saveSection")}>
         <div className={styles["stack"]}>
           {inWeek === 0 && <Callout>{fill(t("tpl.saveEmpty"), { from: fmt.day(monday), to: fmt.day(sunday) })}</Callout>}
           <form
@@ -82,7 +82,7 @@ export function TemplatesSheet({ controls }: { readonly controls: Controls }) {
           </form>
         </div>
       </Section>
-      <Section flush title={t("tpl.listSection")} meta={templates.ready ? String(templates.list.length) : undefined}>
+      <Section title={t("tpl.listSection")} meta={templates.ready ? String(templates.list.length) : undefined}>
         {templates.ready && templates.list.length === 0 ? (
           <Callout title={t("tpl.none")}>{t("tpl.noneBody")}</Callout>
         ) : (

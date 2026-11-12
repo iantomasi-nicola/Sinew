@@ -27,7 +27,7 @@ export function KeysSheet({ controls }: { readonly controls: Controls }) {
   return (
     <Sheet title={t("kb.title")} closeLabel={t("mp.close")} onClose={close}>
       <p className={styles["muted"]}>{t("kb.lead")}</p>
-      <Section flush title={t("kb.section")}>
+      <Section title={t("kb.section")}>
         <List label={t("kb.title")}>
           {SHORTCUTS.map((shortcut) => (
             <ListItem key={shortcut.id} title={t(shortcut.label)} value={<Keys keys={[...prefix, shortcut.keycap]} />} />

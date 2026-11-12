@@ -74,7 +74,7 @@ export function FreeFields({ form, format, presets = false }: { readonly form: F
         </div>
       )}
       <Field label={t("other.label")} autoComplete="off" value={form.label} onChange={(event) => form.setLabel(event.target.value)} />
-      <Section flush title={t("other.source")}>
+      <Section title={t("other.source")}>
         <SegmentedControl
           layout="fill"
           label={t("other.source")}

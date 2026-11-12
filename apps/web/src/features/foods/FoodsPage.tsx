@@ -25,16 +25,20 @@ export function FoodsPage() {
   const t = useCatalog(FOODS_MESSAGES);
   return (
     <>
-      <PageHeader title={t("foods.title")} />
-      <div className={styles["addRow"]}>
-        <Link to="/foods/new" className={buttonClassName("filled")}>
-          {t("foods.add")}
-        </Link>
-        <Link to="/foods/photo" className={buttonClassName("tonal")}>
-          <Icon name="camera" />
-          {t("foods.photo")}
-        </Link>
-      </div>
+      <PageHeader
+        title={t("foods.title")}
+        action={
+          <>
+            <Link to="/foods/photo" className={buttonClassName("tonal")}>
+              <Icon name="camera" />
+              {t("foods.photo")}
+            </Link>
+            <Link to="/foods/new" className={buttonClassName("filled")}>
+              {t("foods.add")}
+            </Link>
+          </>
+        }
+      />
       <WithRuntime>{(runtime) => <FoodsBody runtime={runtime} />}</WithRuntime>
     </>
   );

@@ -84,18 +84,21 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
       <Section
         title={t("td.meals")}
         action={
-          <>
-            <Link className={buttonClassName("tonal")} to={OTHER_HREF}>
-              {format.t("other.open")}
-            </Link>
-            <Link className={buttonClassName("text")} to={PLAN_HREF}>
-              {t("td.openPlan")}
-            </Link>
-          </>
+          <Link className={buttonClassName("text")} to={PLAN_HREF}>
+            {t("td.openPlan")}
+          </Link>
         }
       >
         {day.items === 0 && eaten === null ? (
-          <EmptyState title={t("td.noPlan")} action={<Link className={buttonClassName("tonal")} to={PLAN_HREF}>{t("td.planMeals")}</Link>}>
+          <EmptyState
+            title={t("td.noPlan")}
+            action={
+              <div className={styles["actions"]}>
+                <Link className={buttonClassName("tonal")} to={PLAN_HREF}>{t("td.planMeals")}</Link>
+                <Link className={buttonClassName("tonal")} to={OTHER_HREF}>{format.t("other.open")}</Link>
+              </div>
+            }
+          >
             {t("td.noPlanBody")}
           </EmptyState>
         ) : (
@@ -128,6 +131,11 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
                 </Link>
               </p>
             )}
+            <div className={styles["actions"]}>
+              <Link className={buttonClassName("tonal")} to={OTHER_HREF}>
+                {format.t("other.open")}
+              </Link>
+            </div>
           </Card>
         )}
         {state.unreadable.length > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(state.unreadable.length) })}</p>}

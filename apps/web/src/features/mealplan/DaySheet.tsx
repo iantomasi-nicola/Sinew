@@ -101,7 +101,7 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
         />
       }
     >
-      <Section flush title={t("da.section")}>
+      <Section title={t("da.section")}>
         <div className={styles["stack"]}>
           <SegmentedControl
             layout="fill"

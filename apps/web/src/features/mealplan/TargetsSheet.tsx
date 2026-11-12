@@ -65,7 +65,7 @@ export function TargetsSheet({ controls, read }: { readonly controls: Controls; 
         </Callout>
       )}
       {NUTRITION_TARGET_KEYS.map((key) => (
-        <Section key={key} flush title={t(`tg.${key}`)}>
+        <Section key={key} title={t(`tg.${key}`)}>
           <div className={styles["pair"]}>
             <Field label={t("tg.min")} inputMode="decimal" autoComplete="off" value={texts[key].min} onChange={(event) => setTexts({ ...texts, [key]: { ...texts[key], min: event.target.value } })} />
             <Field label={t("tg.max")} inputMode="decimal" autoComplete="off" value={texts[key].max} onChange={(event) => setTexts({ ...texts, [key]: { ...texts[key], max: event.target.value } })} />
