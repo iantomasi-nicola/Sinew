@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { dayAt, kitchenBackup, record } from "./support/kitchen-backup";
-import { layoutProblems, type LayoutOptions } from "./support/layout-problems";
+import { layoutProblems, type LayoutOptions } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll, smallTargets, tallRowTitles } from "./support/page-checks";
 import { ids as trainingIds, trainingBackup } from "./support/training-backup";
 

@@ -19,6 +19,7 @@
   .body {
     margin: 0;
     max-inline-size: 40rem;
+    text-wrap: pretty;
     font-size: var(--font-size-caption);
     line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
