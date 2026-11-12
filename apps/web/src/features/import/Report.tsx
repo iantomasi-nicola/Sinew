@@ -30,7 +30,7 @@ function ReportBody({ phase }: { readonly phase: Exclude<Phase, { kind: "idle" }
   if (phase.kind === "running") {
     const percent = phase.total === 0 ? 100 : Math.round((phase.done / phase.total) * 100);
     return (
-      <div className={`${styles["stack"]} ${styles["narrow"]}`}>
+      <div className={styles["stack"]}>
         <h2 className={styles["heading"]}>{t("report.running")}</h2>
         <div className={styles["meter"]} role="progressbar" aria-label={t("report.progressLabel")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} style={{ "--progress": percent } as React.CSSProperties}>
           <span className={styles["meterFill"]} />
@@ -46,7 +46,7 @@ function ReportBody({ phase }: { readonly phase: Exclude<Phase, { kind: "idle" }
 
   if (phase.kind === "failed") {
     return (
-      <div className={`${styles["stack"]} ${styles["narrow"]}`}>
+      <div className={styles["stack"]}>
         <ErrorState title={t("report.failedTitle")}>{fill(t("report.failedBody"), { collection: phase.error.collection, reason: phase.error.reason })}</ErrorState>
         <ActionBar
           primary={<Button onClick={flow.start}>{t("report.retry")}</Button>}
@@ -91,7 +91,7 @@ function Done({ summary, photos, interrupted, at, onRestart }: { readonly summar
 
   return (
     <div className={styles["stack"]}>
-      <div className={styles["narrow"]} role="status">
+      <div role="status">
         <h2 className={styles["heading"]}>{t(interrupted ? "report.interruptedTitle" : "report.done")}</h2>
         <p className={styles["lead"]}>{t(interrupted ? "report.interruptedBody" : "report.doneBody")}</p>
       </div>
