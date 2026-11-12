@@ -84,7 +84,7 @@ describe("Energy", () => {
     expect(await within(resting).findByText(/fuori dalla fascia 18–35 anni/)).toBeTruthy();
   });
 
-  it("shows the factorial need from steps with its components, and says which sessions it could not estimate", async () => {
+  it("shows the factorial need from steps with its components, and the Compendium code, its uncertainty and its limits for a strength session", async () => {
     const test = await createTestRuntime();
     await seedProfile(test);
     await seedWeighIn(test, today(), 72);
@@ -98,11 +98,15 @@ describe("Energy", () => {
     }
     await openRoute("/energy", test);
     const factorial = await card("Fabbisogno fattoriale");
-    // By hand: NEAT = 3 MET * 72 kg * 80/60 h - 1881.963/1440 * 80 = 183.4465; no diary: (1881.963 + 183.4465 + 0) / 0.9 = 2294.899.
-    expect(await within(factorial).findByText("2295")).toBeTruthy();
+    // By hand: NEAT = 3 MET * 72 kg * 80/60 h - 1881.963/1440 * 80 = 183.4465. The strength hour without kcal: Compendium 2024 code 02054,
+    // 3.5 MET * 72 kg * 1 h - 1881.963/24 = 173.5849 net. No diary: (1881.963 + 183.4465 + 173.5849) / 0.9 = 2487.772 (before the table: 2295).
+    expect(await within(factorial).findByText("2488")).toBeTruthy();
     expect(within(factorial).getByText("Derivato")).toBeTruthy();
-    expect(within(factorial).getByText(/Giorni con i passi: 1 su 7. Media: movimento quotidiano 183, esercizio 0, digestione 229/)).toBeTruthy();
-    expect(within(factorial).getByText(/Sessioni senza stima: 1/)).toBeTruthy();
+    expect(within(factorial).getByText(/Giorni con i passi: 1 su 7. Media: movimento quotidiano 183, esercizio 174, digestione 249/)).toBeTruthy();
+    expect(within(factorial).getByText("Sessioni stimate: 1 dal Compendium 2024, codice 02054 · 3,5 MET.")).toBeTruthy();
+    // The hardest strength code, 02050 (6.0 MET), adds 2.5 MET * 72 kg * 1 h = 180 kcal.
+    expect(within(factorial).getByText(/I MET del Compendium sono medie di popolazione.*l'esercizio medio andrebbe da 174 a 354 kcal\/giorno/)).toBeTruthy();
+    expect(within(factorial).queryByText(/Sessioni senza stima/)).toBeNull();
   });
 
   it("shows the observed need (2800 + 5628.585 * 0.05 = 3081), the goal built on it, and without steps the factorial need says what it needs", async () => {

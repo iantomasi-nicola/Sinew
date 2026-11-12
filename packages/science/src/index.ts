@@ -1,4 +1,6 @@
 export { ffmFromBia } from "./body-composition";
+export { compendiumEnergy, compendiumMet, compendiumTable, MPH_IN_MS, YARD_IN_M, type CompendiumEnergy, type MetChoice } from "./compendium";
+export { COMPENDIUM_SPORTS, type CompendiumEntry, type CompendiumSport, type CompendiumTable } from "./compendium-2024";
 export {
   deviceExerciseEnergy,
   RUNNING_COST_ML_PER_KG_M,

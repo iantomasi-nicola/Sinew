@@ -4,14 +4,18 @@ import { dayAt, kitchenBackup, record } from "./support/kitchen-backup";
 import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
 
 /*
-  The factorial need in a real browser, on synthetic days worked out by hand (registry SCI-EN-06 factorial, SCI-EN-04/05/07).
+  The factorial need in a real browser, on synthetic days worked out by hand (registry SCI-EN-06 factorial, SCI-EN-04/05/07,
+  Compendium 2024 table of SCI-EN-04).
   Profile: male, 30 y, 178 cm, weigh-in 72 kg today -> RMR 1881.963 kcal/d (SCI-EN-01 vector). No diary: TDEE = (RMR + NEAT + EAT) / 0.9.
     yesterday  15 000 steps; a 10 km run in 50 min (intervals.icu, watch kcal 700, shown beside, not added)
                EAT = 0.179 * 10000 * 72 / 210 = 613.714; its steps 50 * 180 = 9000 leave NEAT: 6000 steps = 60 min
                NEAT = 3 * 72 * 1 - 1881.963 / 1440 * 60 = 137.585; TDEE = 2925.847
-    2 days ago 8000 steps; a strength session from the watch with no kcal: not counted, steps kept
-               NEAT = 3 * 72 * 80/60 - 1881.963 / 1440 * 80 = 183.447; TDEE = 2294.899
-    mean       2610 kcal/day; NEAT 161, exercise 307, digestion 261
+    2 days ago 8000 steps; a strength session from the watch with no kcal: Compendium 02054 (3.5 MET), 1 h, no steps removed
+               EAT = 3.5 * 72 * 1 - 1881.963 / 24 = 173.585 (hardest strength code 02050, 6.0 MET: +180)
+               a 25 km ride in 60 min, no kcal: 15.5 mph -> 01040 (10.0 MET), EAT = 10 * 72 - 1881.963 / 24 = 641.585
+               NEAT = 3 * 72 * 80/60 - 1881.963 / 1440 * 80 = 183.447; TDEE = (1881.963 + 183.447 + 815.170) / 0.9 = 3200.644
+               (before the table both sessions were "without an estimate": TDEE 2294.899, mean 2610)
+    mean       3063 kcal/day; NEAT 161, exercise 714, digestion 306; effort range of the exercise 714-804
 */
 
 const uuid = (n: number): string => `00000000-0000-4000-8000-${(0xf340 + n).toString(16).padStart(12, "0")}`;
@@ -29,6 +33,7 @@ function factorialBackup(): Buffer {
       record("daily_steps", uuid(3), { id: uuid(3), day: dayAt(-2), steps: 8000, source: "intervals", provenance: "measured", scope: "whole-day" }),
       record("activities", uuid(4), { id: uuid(4), source: "intervals", sport: "running", day: dayAt(-1), startMinute: 420, durationSeconds: 3000, distanceMeters: 10000, energyKcal: 700 }),
       record("activities", uuid(5), { id: uuid(5), source: "watch", sport: "strength", day: dayAt(-2), startMinute: 1080, durationSeconds: 3600 }),
+      record("activities", uuid(6), { id: uuid(6), source: "intervals", sport: "cycling", day: dayAt(-2), startMinute: 420, durationSeconds: 3600, distanceMeters: 25000 }),
     ],
   });
 }
@@ -44,11 +49,15 @@ test("energy: the factorial need from steps and sessions, with provenance, after
   const resting = card(page, "A riposo (RMR)");
   await expect(resting).toContainText("1882 kcal/giorno");
   const factorial = card(page, "Fabbisogno fattoriale");
-  await expect(factorial).toContainText("2610 kcal/giorno");
+  await expect(factorial).toContainText("3063 kcal/giorno");
   await expect(factorial).toContainText("Derivato");
-  await expect(factorial).toContainText("Giorni con i passi: 2 su 7. Media: movimento quotidiano 161, esercizio 307, digestione 261 kcal/giorno");
-  await expect(factorial).toContainText("Esercizio, corse stimate dalla distanza: 1; sessioni dalle kcal dell'orologio: 0");
-  await expect(factorial).toContainText("Sessioni senza stima: 1");
+  await expect(factorial).toContainText("Giorni con i passi: 2 su 7. Media: movimento quotidiano 161, esercizio 714, digestione 306 kcal/giorno");
+  // The source of each estimate (the Compendium names its codes), its caveat and the uncertainty of the unrecorded effort.
+  await expect(factorial).toContainText(/Sessioni stimate: 1 dalla distanza \(corsa\); 2 dal Compendium 2024, codici (02054\s·\s3,5\sMET, 01040\s·\s10,0\sMET|01040\s·\s10,0\sMET, 02054\s·\s3,5\sMET)\./);
+  await expect(factorial).not.toContainText("kcal dell'orologio");
+  await expect(factorial).toContainText("I MET del Compendium sono medie di popolazione: l'errore sul singolo è ampio e il recupero dopo l'esercizio non è incluso.");
+  await expect(factorial).toContainText("Sforzo non registrato: con i codici più leggeri o più intensi della stessa attività l'esercizio medio andrebbe da 714 a 804 kcal/giorno.");
+  await expect(factorial).not.toContainText("Sessioni senza stima");
   // The observed need still waits for its 14 days: the factorial one does not replace it.
   await expect(card(page, "Fabbisogno giornaliero osservato (TDEE)")).toContainText("Servono almeno 14 giorni di dati");
 
@@ -68,10 +77,10 @@ test("energy: the factorial need from steps and sessions, with provenance, after
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await expect(card(page, "Fabbisogno fattoriale")).toContainText("2610 kcal/giorno");
+  await expect(card(page, "Fabbisogno fattoriale")).toContainText("3063 kcal/giorno");
   await context.setOffline(true);
   await page.reload();
-  await expect(card(page, "Fabbisogno fattoriale")).toContainText("2610 kcal/giorno");
+  await expect(card(page, "Fabbisogno fattoriale")).toContainText("3063 kcal/giorno");
   await context.setOffline(false);
   expect(errors).toEqual([]);
 });

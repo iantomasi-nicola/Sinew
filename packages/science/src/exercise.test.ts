@@ -88,7 +88,7 @@ describe("SCI-EN-04 deviceExerciseEnergy", () => {
 
 describe("sessionEnergy: one value per session, steps never counted twice", () => {
   const base = { weightKg: 72, rmrKcalPerDay: 1881.963 } as const;
-  const on = { runningModelEnabled: true } as const;
+  const on = { runningModelEnabled: true, compendiumEnabled: true } as const;
 
   it("a run with distance uses the running model, keeps the watch figure beside it and takes 180 steps/min out of NEAT", () => {
     const r = val(sessionEnergy({ ...base, kind: "running", durationMin: 50, distanceM: 10000, deviceKcal: 700 }, on));
@@ -102,7 +102,7 @@ describe("sessionEnergy: one value per session, steps never counted twice", () =
     const slow = val(sessionEnergy({ ...base, kind: "running", durationMin: 30, distanceM: 3000, deviceKcal: 250 }, on));
     expect(slow.basis).toBe("device");
     expect(slow.excludedSteps).toBe(5400);
-    const off = val(sessionEnergy({ ...base, kind: "running", durationMin: 50, distanceM: 10000, deviceKcal: 700 }, { runningModelEnabled: false }));
+    const off = val(sessionEnergy({ ...base, kind: "running", durationMin: 50, distanceM: 10000, deviceKcal: 700 }, { runningModelEnabled: false, compendiumEnabled: true }));
     expect(off.basis).toBe("device");
     expect(val(sessionEnergy({ ...base, kind: "running", durationMin: 50 }, on))).toEqual({ basis: "none", reason: "running-out-of-model", excludedSteps: 0 });
   });
