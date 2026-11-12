@@ -1,4 +1,4 @@
-import { planLegacyImport, type LegacyImportPlan } from "@sinew/data";
+import { DEFAULT_TARGET_TOLERANCE_PERCENT, planLegacyImport, type LegacyImportPlan } from "@sinew/data";
 import { PageHeader } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
@@ -32,6 +32,7 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
   const [problem, setProblem] = useState<ChooseProblem | null>(null);
   const [weights, setWeightsState] = useState<WeightChoice>("quarantine");
   const [targets, setTargetsState] = useState<string>("week");
+  const [tolerance, setToleranceState] = useState<number>(DEFAULT_TARGET_TOLERANCE_PERCENT);
   const [check, setCheck] = useState<Check>({ status: "loading" });
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const photoService = usePhotoService();
@@ -46,7 +47,7 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
         const text = await file.text();
         // One breath so «reading» is painted before the (synchronous) planning of a large file.
         await new Promise((resolve) => setTimeout(resolve, 0));
-        const planned = planLegacyImport(text, { unknownWeightSource: weights, targets });
+        const planned = planLegacyImport(text, { unknownWeightSource: weights, targets, targetTolerancePercent: tolerance });
         if (!planned.ok) {
           setProblem({ kind: "file", error: planned.error });
           return false;
@@ -62,27 +63,37 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
         setReading(false);
       }
     },
-    [weights, targets],
+    [weights, targets, tolerance],
   );
 
   const setWeights = useCallback(
     (choice: WeightChoice) => {
       setWeightsState(choice);
       if (source === null) return;
-      const planned = planLegacyImport(source.text, { unknownWeightSource: choice, targets });
+      const planned = planLegacyImport(source.text, { unknownWeightSource: choice, targets, targetTolerancePercent: tolerance });
       if (planned.ok) setPlan(planned.value);
     },
-    [source, targets],
+    [source, targets, tolerance],
   );
 
   const setTargets = useCallback(
     (choice: string) => {
       setTargetsState(choice);
       if (source === null) return;
-      const planned = planLegacyImport(source.text, { unknownWeightSource: weights, targets: choice });
+      const planned = planLegacyImport(source.text, { unknownWeightSource: weights, targets: choice, targetTolerancePercent: tolerance });
       if (planned.ok) setPlan(planned.value);
     },
-    [source, weights],
+    [source, weights, tolerance],
+  );
+
+  const setTolerance = useCallback(
+    (percent: number) => {
+      setToleranceState(percent);
+      if (source === null) return;
+      const planned = planLegacyImport(source.text, { unknownWeightSource: weights, targets, targetTolerancePercent: percent });
+      if (planned.ok) setPlan(planned.value);
+    },
+    [source, weights, targets],
   );
 
   // What the device already holds, read without writing: new, already there, changed in Sinew.
@@ -139,8 +150,8 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
   }, []);
 
   const flow = useMemo<Flow>(
-    () => ({ runtime, source, plan, reading, problem, weights, targets, check, phase, choose, setWeights, setTargets, start, stop, reset }),
-    [runtime, source, plan, reading, problem, weights, targets, check, phase, choose, setWeights, setTargets, start, stop, reset],
+    () => ({ runtime, source, plan, reading, problem, weights, targets, tolerance, check, phase, choose, setWeights, setTargets, setTolerance, start, stop, reset }),
+    [runtime, source, plan, reading, problem, weights, targets, tolerance, check, phase, choose, setWeights, setTargets, setTolerance, start, stop, reset],
   );
   return <FlowContext.Provider value={flow}>{children}</FlowContext.Provider>;
 }

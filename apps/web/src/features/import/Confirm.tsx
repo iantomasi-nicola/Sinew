@@ -12,10 +12,10 @@ import { fill, IMPORT_MESSAGES } from "./messages";
 export function Confirm() {
   const flow = useFlow();
   if (flow.plan === null) return <Navigate to="/import" replace state={{ lost: true }} />;
-  return <ConfirmBody targets={flow.plan.settings.chosen !== null} total={flow.plan.records.length} quarantined={flow.plan.quarantine.length} photos={flow.plan.photos.length} />;
+  return <ConfirmBody targets={flow.plan.settings.chosen !== null ? flow.plan.settings.tolerancePercent : null} total={flow.plan.records.length} quarantined={flow.plan.quarantine.length} photos={flow.plan.photos.length} />;
 }
 
-function ConfirmBody({ total, quarantined, photos, targets }: { readonly targets: boolean; readonly total: number; readonly quarantined: number; readonly photos: number }) {
+function ConfirmBody({ total, quarantined, photos, targets }: { readonly targets: number | null; readonly total: number; readonly quarantined: number; readonly photos: number }) {
   const t = useCatalog(IMPORT_MESSAGES);
   const flow = useFlow();
   const [backup, setBackup] = useState<"idle" | "busy" | "done" | "failed">("idle");
@@ -44,7 +44,7 @@ function ConfirmBody({ total, quarantined, photos, targets }: { readonly targets
             <li>{t("confirm.pointKeep")}</li>
             <li>{fill(t("confirm.pointQuarantine"), { count: quarantined })}</li>
             <li>{t("confirm.pointFile")}</li>
-            {targets && <li>{t("confirm.pointTargets")}</li>}
+            {targets !== null && <li>{fill(t(targets === 0 ? "confirm.pointTargetsExact" : "confirm.pointTargets"), { percent: targets })}</li>}
             {photos > 0 && <li>{fill(t("confirm.pointPhotos"), { count: photos })}</li>}
             <li>{t("confirm.pointLocal")}</li>
           </ul>
