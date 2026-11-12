@@ -1,8 +1,7 @@
 import type { DataContext } from "@sinew/data";
-import { addDays, isIsoDate, type IsoDate, type Result } from "@sinew/domain";
-import { ActionBar, Button, Callout, DayStrip, Section, SegmentedControl, Sheet } from "@sinew/ui";
+import { addDays, type IsoDate, type Result } from "@sinew/domain";
+import { ActionBar, Button, Callout, DayStrip, Section, SegmentedControl, Sheet, type DayStripFormat } from "@sinew/ui";
 import { useMemo, useState } from "react";
-import { mondayOf } from "../mealplan/mealplan";
 import type { DayMarks } from "./calendar";
 import type { CalendarFormat } from "./format";
 import { CALENDAR_MESSAGES, type CalendarKey } from "./messages";
@@ -41,7 +40,6 @@ export function ShiftSheet({ day, marks, source, ctx, format, onClose, onDone }:
   const [kind, setKind] = useState<ShiftKind>(kinds[0] ?? "workouts");
   const [mode, setMode] = useState<ShiftMode>("move");
   const [to, setTo] = useState<IsoDate | null>(null);
-  const [monday, setMonday] = useState<IsoDate>(() => mondayOf(addDays(day, 1)));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,13 +56,18 @@ export function ShiftSheet({ day, marks, source, ctx, format, onClose, onDone }:
     return planned.ok ? { shift: planned.value } : { code: planned.error };
   }, [kind, mode, day, to, source]);
 
-  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((d) => ({
-    value: d,
-    label: format.dayLong(d),
-    weekday: format.weekdayShort(d),
-    day: format.dayNumber(d),
-    ...(d === day ? { disabled: true, note: t("shift.here") } : {}),
-  }));
+  const strip = useMemo<DayStripFormat>(
+    () => ({
+      dayLabel: format.dayLong,
+      weekday: format.weekdayShort,
+      dayNumber: format.dayNumber,
+      range: (from, to) => tf("shift.range", { from: format.dayShort(from), to: format.dayShort(to) }),
+      previous: t("prev.week"),
+      next: t("next.week"),
+      here: t("shift.here"),
+    }),
+    [format, t, tf],
+  );
 
   const apply = async (): Promise<void> => {
     if (to === null) return;
@@ -144,18 +147,14 @@ export function ShiftSheet({ day, marks, source, ctx, format, onClose, onDone }:
         <Section title={t("shift.to")} flush>
           <DayStrip
             label={t("shift.to")}
-            days={days}
+            format={strip}
+            anchor={addDays(day, 1)}
+            origin={day}
             value={to}
             onChange={(value) => {
-              if (isIsoDate(value)) {
-                setTo(value);
-                setError(null);
-              }
+              setTo(value);
+              setError(null);
             }}
-            range={tf("shift.range", { from: format.dayShort(monday), to: format.dayShort(addDays(monday, 6)) })}
-            previousLabel={t("prev.week")}
-            nextLabel={t("next.week")}
-            onPage={(step) => setMonday((current) => addDays(current, step * 7))}
           />
         </Section>
         {to === null && <p className={styles["nothing"]}>{t("shift.pick")}</p>}
