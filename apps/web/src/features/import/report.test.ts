@@ -104,7 +104,7 @@ describe("buildReport", () => {
     expect(text).not.toContain("2026-10-01_front");
   });
 
-  it("reads a progress photo kept only in the cloud as its own reason", () => {
-    expect(reasonCode("progress photo whose image is not in the file (only in the old cloud bucket): the importer does not read the old Supabase")).toBe("photo-cloud");
+  it("reads a progress photo listed without its image as its own reason", () => {
+    expect(reasonCode("progress photo whose image is not in the file (the backup was exported without «Include progress photos»): the importer does not read the old Supabase")).toBe("photo-missing");
   });
 });

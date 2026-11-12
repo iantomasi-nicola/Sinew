@@ -32,7 +32,7 @@ const RULES: readonly (readonly [RegExp, string])[] = [
   [/taken as typed by hand/, "weight-assumed"],
   [/without a known origin|without weightsrc/, "weight-origin"],
   [/superseded by|same weight as/, "weight-superseded"],
-  [/old cloud bucket/, "photo-cloud"],
+  [/exported without «include progress photos»/, "photo-missing"],
   [/progress photo|photo image|photos are migrated/, "photos"],
   [/in the old engine's bin/, "bin"],
   [/nothing in stock|negative stock/, "stock"],

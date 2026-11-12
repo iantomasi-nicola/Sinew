@@ -4,15 +4,19 @@ import type { LegacyPlanBuilder } from "./legacy-plan";
 import { dayOf, entriesOf, field, isObj, listOf, textOf } from "./legacy-read";
 
 /**
- * Progress photos of the old Engine. FORMAT TO BE CONFIRMED: the old source is not in this repository, so this reader
- * is deliberately tolerant and never guesses silently. What it accepts:
- *  - `photos` (a part of the backup): an object `{ key: entry }`, where the key may carry the day (and the view) like
- *    `2026-10-01`, `2026-10-01_front`, `2026-10-01-side`, and the entry is either the image (a `data:image/...;base64,` text)
- *    or an object with the image in `data`/`dataUrl`/`img`/`image`/`src`/`b64`, optionally with `d|date|day` and `v|view|pose|type|kind`;
- *    an entry may also be an object keyed by view (`{ front: image, side: image, back: image }`);
- *  - `body.photos`: a list of entries with the same fields; an entry may carry the image inline, or point at one in `photos`
- *    by `id`/`key`/`path`/`name`. An entry with no image anywhere (kept only in the old cloud bucket) is quarantined with
- *    that explanation: the old Supabase is not read by this importer.
+ * Progress photos of the old Engine. FORMAT VERIFIED on the Engine source (read-only, 12/11/2026; see docs/ENGINE_MIGRATION.md):
+ *  - `body.photos` is a list of `{ id, date: "YYYY-MM-DD", pose: "front"|"side"|"back", w: kg|null, cloud?: "<uid>/<id>.jpg" }`;
+ *    `w` (the weight on that day) is not read: the weigh-in has its own record; `cloud` is only the path in Engine's private
+ *    Supabase bucket «progress» and is never read nor written anywhere;
+ *  - `photos` (top level, present ONLY when the backup was exported with «Include progress photos», off by default) is an object
+ *    `{ [id]: "data:image/(jpeg|png|webp);base64,..." }`: the key is the `id` of the entry in `body.photos`.
+ * An entry of `body.photos` whose image is not in `photos` is quarantined: the picture lives on the Engine device (and in its
+ * cloud, which Engine itself downloads when it makes a backup with the option on), so the fix is a new export, never a read of
+ * the old Supabase.
+ *
+ * Besides that exact shape, the reader still accepts the variants it was written for (a tolerance, not a specification):
+ * keys that carry the day (and view) like `2026-10-01_front`, entries that are objects with the image in
+ * `data`/`dataUrl`/`img`/`image`/`src`/`b64` and `d|date|day`, `v|view|pose|type|kind`, and objects keyed by view.
  * Views: front/side/back (also `fronte`, `lato`, `retro`, `f`, `s`, `b`); anything else is `other`.
  * The image never goes into a quarantine payload or a report: only its day, view and size.
  */
@@ -117,7 +121,7 @@ export function importPhotos(b: LegacyPlanBuilder, photos: unknown, bodyPhotos: 
       const base = candidates[at];
       if (base !== undefined) candidates[at] = { ...base, day: base.day ?? c.day, view: base.view ?? c.view };
     } else if (isObj(entry)) {
-      b.quarantined(`body/photos/${i}`, "progress photo whose image is not in the file (only in the old cloud bucket): the importer does not read the old Supabase", { day: c.day, view: c.view });
+      b.quarantined(`body/photos/${i}`, "progress photo whose image is not in the file (the backup was exported without «Include progress photos»): the importer does not read the old Supabase", { day: c.day, view: c.view });
     } else b.quarantined(`body/photos/${i}`, "progress photo entry that is not an object: nothing to read", { type: Array.isArray(entry) ? "list" : typeof entry });
   });
 
