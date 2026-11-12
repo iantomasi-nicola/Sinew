@@ -2,6 +2,7 @@ import { z } from "zod";
 import { checkRecord, seedClock, type DataContext } from "./context";
 import { compareHlc } from "./hlc";
 import { quarantineEntry } from "./ingest";
+import { sha256Hex } from "./hash";
 import { canonicalJson, type Json } from "./json";
 import { compareKeys, describeIssues, type StoredRecord } from "./record";
 import { err, ok, type Result } from "@sinew/domain";
@@ -27,11 +28,6 @@ interface BackupFile {
   readonly exportedAt: number;
   readonly checksum: string;
   readonly records: readonly StoredRecord[];
-}
-
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 const checksumOf = async (records: readonly Json[]): Promise<string> => `sha256:${await sha256Hex(canonicalJson(records))}`;
@@ -68,13 +64,13 @@ const BackupEnvelope = z.object({
   records: z.array(z.unknown()),
 });
 
-interface FileFailure {
+export interface FileFailure {
   readonly code: Exclude<QuarantineCode, "invalid-record" | "import-conflict">;
   readonly reason: string;
 }
 
 /** File-level checks, in order: JSON, version, structure, checksum. The rows are not looked at yet. */
-async function parseBackup(text: string): Promise<Result<readonly unknown[], FileFailure>> {
+export async function parseBackup(text: string): Promise<Result<readonly unknown[], FileFailure>> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);

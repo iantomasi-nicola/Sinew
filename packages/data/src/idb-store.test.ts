@@ -108,7 +108,7 @@ const V2_SCHEMA: StoreSchema = {
     ...V1_SCHEMA.steps,
     async (db, tx, oldVersion) => {
       if (oldVersion >= 2) return;
-      db.createObjectStore("extra", { keyPath: "key" });
+      (db as unknown as IDBDatabase).createObjectStore("extra", { keyPath: "key" });
       const records = tx.objectStore("records");
       for (let cursor = await records.openCursor(); cursor !== null; cursor = await cursor.continue()) {
         await cursor.update({ ...cursor.value, data: { ...(cursor.value.data as object), migrated: true } });
