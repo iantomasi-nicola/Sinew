@@ -23,6 +23,7 @@ import { nutritionTargetsFromData } from "./nutrition-targets-records";
 import { profileFromData } from "./profile-records";
 import { raceGoalFromData } from "./race-records";
 import { personalRecordFromData } from "./record-records";
+import { supplementFromData, supplementIntakeFromData } from "./supplement-records";
 import type { StoredRecord } from "./record";
 import { weekTemplateFromData } from "./template-records";
 import { dailyWellnessFromData } from "./wellness-records";
@@ -761,6 +762,28 @@ const SPECS: readonly CollectionSpec[] = [
     () => null,
     (r, id) => ({
       personal_records: [{ sort: dayRow(r.day, [r.subject, r.kind], id), cells: { id: text(id), day: text(r.day), subject: text(r.subject), kind: text(r.kind), value: num(r.value), unit: text(r.unit), context: text(r.context) } }],
+    }),
+  ),
+  spec(
+    "supplements",
+    [{ name: "supplements", columns: [{ key: "id", id: true }, { key: "name" }, { key: "dose" }, { key: "times" }, { key: "days" }, { key: "stock" }, { key: "withFood" }, { key: "active" }, { key: "since" }] }],
+    supplementFromData,
+    (s) => s.name,
+    (s, id) => ({
+      supplements: [
+        { sort: [...sortText(s.name), id], cells: { id: text(id), name: text(s.name), dose: text(s.dose), times: text(s.times.join(" ")), days: text(s.days.length === 0 ? null : s.days.join(" ")), stock: num(s.stock), withFood: bool(s.withFood), active: bool(s.active), since: text(s.since) } },
+      ],
+    }),
+  ),
+  spec(
+    "supplement_intakes",
+    [{ name: "supplement_intakes", columns: [{ key: "id", id: true }, { key: "supplementId", id: true }, { key: "supplement" }, { key: "day" }, { key: "slot" }, { key: "takenAt" }] }],
+    supplementIntakeFromData,
+    () => null,
+    (i, id, labels) => ({
+      supplement_intakes: [
+        { sort: dayRow(i.day, [...sortText(nameOf(labels, "supplements", i.supplementId)?.value), i.slot], id), cells: { id: text(id), supplementId: text(i.supplementId), supplement: nameOf(labels, "supplements", i.supplementId), day: text(i.day), slot: text(i.slot), takenAt: text(i.takenAt) } },
+      ],
     }),
   ),
   spec(

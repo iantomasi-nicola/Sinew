@@ -34,12 +34,15 @@ export interface Flow {
   readonly weights: WeightChoice;
   /** The daily target taken from the old settings: `week`, `type:<id>` or `none`. Shown and chosen in the preview, never taken in silence. */
   readonly targets: string;
+  /** Percent above Engine's point value that becomes the maximum of the chosen target (0 = the point value). Shown and editable in the preview. */
+  readonly tolerance: number;
   /** What an import would do against the data on this device (a dry run). */
   readonly check: Check;
   readonly phase: Phase;
   choose(file: File | undefined): Promise<boolean>;
   setWeights(choice: WeightChoice): void;
   setTargets(choice: string): void;
+  setTolerance(percent: number): void;
   start(): void;
   /** Stops after the piece being written; what is written stays and running again completes the rest. */
   stop(): void;

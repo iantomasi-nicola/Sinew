@@ -109,6 +109,23 @@ describe("Import: preview", () => {
     expect(screen.queryByText("Peso senza origine nota")).toBeNull();
   });
 
+  it("declares the +5% tolerance on Engine's point target, lets the user change it, and says it again before confirming", async () => {
+    const test = await createTestRuntime();
+    await open("/import", test);
+    const settings = { types: [{ id: "rest", name: "Rest", p: 126, c: 175, f: 70 }], schedule: {}, intensity: [], carbShare: 80 };
+    await pick(file(JSON.stringify({ ...syntheticBackup(), settings })));
+    await screen.findByText("Record da importare");
+    expect(screen.getByText(/Engine dava un valore: lo uso come traguardo con tolleranza \+5%/)).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "+5%" })).toHaveProperty("checked", true);
+    await userEvent.click(screen.getByRole("radio", { name: "+10%" }));
+    await waitFor(() => expect(screen.getByText(/con tolleranza \+10%/)).toBeTruthy());
+    await userEvent.click(screen.getByRole("radio", { name: "Esatto" }));
+    await waitFor(() => expect(screen.getByText(/lo uso esatto, senza tolleranza/)).toBeTruthy());
+    await userEvent.click(screen.getByRole("radio", { name: "+5%" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Continua" }));
+    expect(await screen.findByText(/il valore di Engine come minimo e \+5% come massimo/)).toBeTruthy();
+  });
+
   it("says so when the file is valid but holds nothing to import", async () => {
     const test = await createTestRuntime();
     await open("/import", test);

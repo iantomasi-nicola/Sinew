@@ -71,6 +71,8 @@ const fixture = (): StoredRecord[] => [
   live("race_goals", 52, { id: uuid(52), name: "StraMilano Sotto Zero", day: "2026-11-29", distanceMeters: 10000, targetSeconds: 2700 }),
   live("body_measurements", 48, { id: uuid(48), day: "2026-10-01", site: "waist", valueCm: 80.5 }),
   live("progress_photos", 49, { id: uuid(49), day: "2026-10-01", view: "front", path: "progress/a.webp", bytes: 1200, updatedAt: 1 }),
+  live("supplements", 55, { id: uuid(55), name: "Creatine", dose: "5 g", times: ["08:00", "~l+"], days: [0, 2], stock: 40, withFood: true, active: true, since: "2026-09-01" }),
+  live("supplement_intakes", 56, { id: uuid(56), supplementId: uuid(55), day: "2026-10-01", slot: "08:00", takenAt: "08:05" }),
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
   live("fill_preferences", 54, { shares: { Pranzo: 40, Colazione: 30 } }),
   live("nutrition_targets", 52, { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),

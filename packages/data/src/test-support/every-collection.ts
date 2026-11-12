@@ -66,6 +66,8 @@ export function everyCollectionRecords(): StoredRecord[] {
     live("nutrition_targets", "5e1f0000-0000-4000-8000-000000000002", { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
     live("fill_preferences", "5e1f0000-0000-4000-8000-000000000003", { shares: { Colazione: 30, Pranzo: 40, Cena: 30 } }),
     live("profile", uuid(57), { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
+    live("supplements", uuid(60), { id: uuid(60), name: "Creatine", dose: "5 g", times: ["08:00", "~l+"], days: [], withFood: true, active: true, stock: 40, since: "2026-09-01" }),
+    live("supplement_intakes", uuid(61), { id: uuid(61), supplementId: uuid(60), day: "2026-10-01", slot: "08:00", takenAt: "08:05" }),
     live("checkin_skips", uuid(58), { day: "2026-10-04" }),
   ];
   const tombstone: StoredRecord = { collection: "meal_log", id: uuid(59), data: null, hlc: stamp(1_700_000_000_900), deleted: true };

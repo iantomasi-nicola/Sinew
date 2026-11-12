@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { dayAt, ids, record } from "./support/kitchen-backup";
-import { cutOrWrapped, edgeProblems, headerProblems, leftEdges, oddButtons, offScaleText, repeatedFigures, unevenRows } from "./support/layout-checks";
+import { layoutProblems, leftEdges } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll, smallTargets, tallRowTitles } from "./support/page-checks";
 import { todayBackup } from "./support/today-backup";
 
@@ -63,14 +63,8 @@ async function look(page: Page, mode: string, name: string): Promise<void> {
   for (const v of await axeViolations(page)) problems.push(`${tag}: axe ${v}`);
   for (const s of await smallTargets(page)) problems.push(`${tag}: small target ${s}`);
   for (const s of await tallRowTitles(page)) problems.push(`${tag}: row title ${s}`);
-  for (const s of await oddButtons(page)) problems.push(`${tag}: ${s}`);
-  for (const s of await offScaleText(page)) problems.push(`${tag}: off-scale type ${s}`);
-  for (const s of await unevenRows(page)) problems.push(`${tag}: ${s}`);
-  for (const s of await repeatedFigures(page)) problems.push(`${tag}: repeated figure ${s}`);
-  for (const s of await cutOrWrapped(page)) problems.push(`${tag}: ${s}`);
-  for (const s of await headerProblems(page)) problems.push(`${tag}: ${s}`);
   const edges = await leftEdges(page);
-  for (const s of edgeProblems(edges)) problems.push(`${tag}: ${s}`);
+  for (const s of await layoutProblems(page)) problems.push(`${tag}: ${s}`);
   if (edges.h1 >= 0 && !name.includes("store")) insets.set(tag, edges.h1);
   if (DIR !== undefined) {
     await page.screenshot({ path: `${DIR}/${mode}-${project}-${name}.png` });

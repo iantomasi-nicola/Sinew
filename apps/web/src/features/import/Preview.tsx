@@ -9,6 +9,8 @@ import { fill, IMPORT_MESSAGES, labelOf, type ImportKey } from "./messages";
 import { groupRows, slug, type CodeGroup } from "./report";
 
 const DETAIL_LIMIT = 100;
+/** The tolerances offered above Engine's point value, in percent (the planner accepts any value up to its maximum). */
+const TOLERANCE_CHOICES: readonly number[] = [0, 5, 10, 15];
 
 /** `/import/preview` — step 2: what would come in, what would be left out and why, nothing written. */
 export function Preview() {
@@ -100,6 +102,17 @@ function PreviewBody({ plan }: { readonly plan: LegacyImportPlan }) {
                 }
               />
             </List>
+          )}
+          {plan.settings.chosen !== null && (
+            <div className={styles["stack"]}>
+              <p className={styles["lead"]}>{fill(t(plan.settings.tolerancePercent === 0 ? "preview.toleranceExactBody" : "preview.toleranceBody"), { percent: plan.settings.tolerancePercent })}</p>
+              <SegmentedControl
+                label={t("preview.tolerance")}
+                value={String(flow.tolerance)}
+                onChange={(v) => flow.setTolerance(Number(v))}
+                options={TOLERANCE_CHOICES.map((p) => ({ value: String(p), label: p === 0 ? t("preview.toleranceExact") : `+${p}%` }))}
+              />
+            </div>
           )}
         </Section>
       )}

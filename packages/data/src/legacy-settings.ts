@@ -16,8 +16,10 @@ import { NUTRITION_TARGET_LIMIT, NUTRITION_TARGETS_ID, nutritionTargetsToData, t
  * WHAT SINEW HAS: ONE record of limits (`nutrition_targets`, kcal and the three macros, each with an optional min and
  * max). So a table of days cannot be copied: the person CHOOSES, in the preview, which number becomes the target, among
  * the week's average and the base of each day type. Nothing is chosen for them: without a choice nothing is imported.
- * Engine had a point target, not a range, so the chosen value is written as min = max; the Meal Plan sheet lets the
- * person widen it. The kcal source is «declared» (the person typed the macros in Engine; the kcal was derived from them).
+ * Engine had a point target, not a range, so the chosen value is written as the MINIMUM (unchanged) with a MAXIMUM of
+ * value + tolerance (decision of the user, SNW-946 (a)): by default +5 % on kcal and on every macro that has a limit, declared
+ * in the preview and editable there (0 = the point value, min = max). The kcal source is «declared» (the person typed the
+ * macros in Engine; the kcal was derived from them).
  *
  * Everything else of the settings stays in the quarantine in labelled groups, each with its reason (nothing is lost).
  */
@@ -34,6 +36,17 @@ const DEFAULT_SCHEDULE: Readonly<Record<(typeof WEEKDAYS)[number], { t: string; 
   sun: { t: "rest", i: 1 },
 };
 const DEFAULT_CARB_SHARE = 80;
+
+/** The tolerance above Engine's point value that becomes the maximum of each limit (percent). The user's decision (SNW-946 (a)). */
+export const DEFAULT_TARGET_TOLERANCE_PERCENT = 5;
+/** The largest tolerance the preview offers: more than that is a different target, not a tolerance. */
+export const MAX_TARGET_TOLERANCE_PERCENT = 25;
+
+/** A tolerance from outside: the default when absent or not a finite number, otherwise clamped to 0..MAX. */
+export function toleranceOf(value: number | undefined): number {
+  if (value === undefined || !Number.isFinite(value)) return DEFAULT_TARGET_TOLERANCE_PERCENT;
+  return clamp(value, 0, MAX_TARGET_TOLERANCE_PERCENT);
+}
 
 export interface LegacyTargetCandidate {
   /** `week` or `type:<id of the day type>`. */
@@ -53,6 +66,8 @@ export interface LegacySettingsOffer {
   readonly chosen: string | null;
   /** The file says the targets were computed day by day (`targetMode: "smart"`): no fixed table to offer. */
   readonly smart: boolean;
+  /** The tolerance (percent above Engine's value) used for the maximum of the chosen target. */
+  readonly tolerancePercent: number;
 }
 
 interface DayType {
@@ -142,10 +157,15 @@ export function legacyTargetCandidates(settings: unknown): { readonly candidates
   return { candidates, smart: false };
 }
 
-/** The data of the `nutrition_targets` record for a candidate: a figure above 0 becomes a limit with min = max; 0 is no limit (null is not 0). */
-export function targetsDataOf(candidate: LegacyTargetCandidate): Json {
+/**
+ * The data of the `nutrition_targets` record for a candidate: a figure above 0 becomes a limit whose minimum is Engine's value
+ * and whose maximum is that value plus the tolerance, rounded to the unit and within the record limit (0 % gives min = max);
+ * 0 is no limit (null is not 0).
+ */
+export function targetsDataOf(candidate: LegacyTargetCandidate, tolerancePercent?: number): Json {
+  const tolerance = toleranceOf(tolerancePercent);
   const limits: NutritionLimits = {};
-  const point = (v: number) => ({ min: v, max: v });
+  const point = (v: number) => ({ min: v, max: Math.max(v, Math.min(NUTRITION_TARGET_LIMIT, Math.round((v * (100 + tolerance)) / 100))) });
   if (candidate.kcal > 0) limits.kcal = point(candidate.kcal);
   if (candidate.protein > 0) limits.protein = point(candidate.protein);
   if (candidate.carbs > 0) limits.carbs = point(candidate.carbs);
@@ -187,12 +207,19 @@ function reasonOf(group: string, offer: LegacySettingsOffer): string {
  * Reads the settings that are left after the secrets, the removed features and the profile have been taken out (`clean`):
  * imports the chosen target (if any) and quarantines each group of what remains with its own reason.
  */
-export function importSettingsRest(b: LegacyPlanBuilder, clean: Readonly<Record<string, unknown>>, original: unknown, choice: string | undefined): LegacySettingsOffer {
+export function importSettingsRest(
+  b: LegacyPlanBuilder,
+  clean: Readonly<Record<string, unknown>>,
+  original: unknown,
+  choice: string | undefined,
+  tolerance?: number,
+): LegacySettingsOffer {
   const { candidates, smart } = legacyTargetCandidates(original);
   const picked = choice === undefined || choice === "none" ? undefined : candidates.find((c) => c.id === choice);
   if (choice !== undefined && choice !== "none" && picked === undefined) b.warn(LEGACY_TARGETS_PATH, "the chosen daily target is not among the ones this file offers: nothing imported");
-  const offer: LegacySettingsOffer = { candidates, chosen: picked === undefined ? null : picked.id, smart };
-  if (picked !== undefined) b.add("nutrition_targets", LEGACY_TARGETS_PATH, targetsDataOf(picked), pickTargets(original), NUTRITION_TARGETS_ID);
+  const tolerancePercent = toleranceOf(tolerance);
+  const offer: LegacySettingsOffer = { candidates, chosen: picked === undefined ? null : picked.id, smart, tolerancePercent };
+  if (picked !== undefined) b.add("nutrition_targets", LEGACY_TARGETS_PATH, targetsDataOf(picked, tolerancePercent), pickTargets(original), NUTRITION_TARGETS_ID);
 
   const buckets = new Map<string, Record<string, unknown>>();
   for (const [key, value] of entriesOf(clean)) {

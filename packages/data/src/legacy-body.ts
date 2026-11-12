@@ -6,7 +6,8 @@ import { importPhotos } from "./legacy-photos";
 import type { LegacyPlanBuilder } from "./legacy-plan";
 import { bodyMeasurementToData } from "./measure-records";
 import { importDoneSessions, importResults, RESULT_LISTS } from "./legacy-train";
-import { importSettingsRest, type LegacySettingsOffer } from "./legacy-settings";
+import { importSupplements, importSupplementTicks, type SupplementIndex } from "./legacy-supplements";
+import { importSettingsRest, toleranceOf, type LegacySettingsOffer } from "./legacy-settings";
 import { importProfile, LEGACY_PROFILE_FIELDS, legacyProfileOf } from "./legacy-profile";
 import { importWellness, LEGACY_WELLNESS_DAY_KEYS } from "./legacy-wellness";
 import { goalToData, plannedWorkoutToData, weighInToData } from "./training-records";
@@ -21,6 +22,8 @@ export interface BodyOptions {
   readonly unknownWeightSource: "quarantine" | "manual";
   /** The daily target chosen from the settings (`week`, `type:<id>`), or `none`/absent for no target. */
   readonly targets?: string;
+  /** Percent above Engine's point value that becomes the maximum of the chosen target (default 5, see `toleranceOf`). */
+  readonly targetTolerancePercent?: number;
 }
 
 /** Fields of a log day removed from the product by the user's decision (27/10, G3): energy battery and naps. */
@@ -30,7 +33,7 @@ const DISCARDED_LOG_FIELDS: ReadonlyMap<string, string> = new Map([
   ["napAt", "energy battery and naps: removed by decision (G3, 27/10)"],
 ]);
 /** Fields of a log day read here. */
-const LOG_READ = new Set(["weight", "weightSrc", "estW", "bf", "bfSrc", "planned", "workouts", "wsess", "plannedDel"]);
+const LOG_READ = new Set(["supp", "weight", "weightSrc", "estW", "bf", "bfSrc", "planned", "workouts", "wsess", "plannedDel"]);
 const PLANNED_FIELDS = new Set(["ext", "sport", "note", "name", "script", "min", "dirty", "pushNew"]);
 const GOAL_FIELDS = new Set(["id", "kind", "target", "startVal", "start", "due", "doneOn"]);
 
@@ -76,6 +79,7 @@ export function importBody(
 
   // ---------------------------------------------------------------- the daily log
   const plannedExternal = new Set<string>();
+  const supplements = importSupplements(b, parts.settings);
   for (const [month, doc] of entriesOf(parts.logm)) {
     const monthPath = `logm/${pathKey(month, 40)}`;
     if (!/^\d{4}-\d{2}$/.test(month) || !isObj(doc)) {
@@ -89,7 +93,7 @@ export function importBody(
         b.quarantined(path, "not a day of this month of the daily log", day);
         continue;
       }
-      importLogDay(b, path, iso, day, weights, plannedExternal, options);
+      importLogDay(b, path, iso, day, weights, plannedExternal, supplements, options);
     }
   }
   for (const [day, w] of fromBody) {
@@ -106,7 +110,7 @@ export function importBody(
   }
 
   importTrain(b, parts.train);
-  const offer = importSettings(b, parts.settings, options.targets);
+  const offer = importSettings(b, parts.settings, options.targets, options.targetTolerancePercent);
   importShopRest(b, parts.shop);
   return offer;
 }
@@ -167,6 +171,7 @@ function importLogDay(
   raw: Obj,
   weights: Map<IsoDate, WeightCandidate>,
   plannedExternal: Set<string>,
+  supplements: SupplementIndex,
   options: BodyOptions,
 ): void {
   // Weight and body fat: one weigh-in a day.
@@ -200,6 +205,7 @@ function importLogDay(
   });
   listOf(field(raw, "plannedDel")).forEach((x, i) => b.quarantined(`${path}/plannedDel/${i}`, "a deletion still to be sent to intervals.icu: Sinew does not send it", x));
   importDoneSessions(b, path, day, raw);
+  importSupplementTicks(b, path, day, raw, supplements);
 
   // Everything else of the day: discarded by decision, or kept in quarantine as one entry.
   const rest: (readonly [string, unknown])[] = [];
@@ -341,14 +347,15 @@ function withoutSecrets(settings: Obj): { readonly clean: Record<string, unknown
   return { clean, hadKeys };
 }
 
-function importSettings(b: LegacyPlanBuilder, settings: unknown, targets: string | undefined): LegacySettingsOffer {
-  const none: LegacySettingsOffer = { candidates: [], chosen: null, smart: false };
+function importSettings(b: LegacyPlanBuilder, settings: unknown, targets: string | undefined, tolerance: number | undefined): LegacySettingsOffer {
+  const none: LegacySettingsOffer = { candidates: [], chosen: null, smart: false, tolerancePercent: toleranceOf(tolerance) };
   if (settings === undefined || settings === null) return none;
   if (!isObj(settings)) {
     b.quarantined("settings", "not an object", settings);
     return none;
   }
   const { clean, hadKeys } = withoutSecrets(settings);
+  delete clean["supps"];
   if (hadKeys) b.warn("settings", "the file holds API keys: they are not imported nor kept in the quarantine (bringing them to the device is SNW-242)");
   if ("sleep" in clean) {
     b.discard("settings.sleep", "sleep estimate: removed by decision (G3, 27/10)");
@@ -372,7 +379,7 @@ function importSettings(b: LegacyPlanBuilder, settings: unknown, targets: string
     const rest = Object.fromEntries(entriesOf(profile).filter(([k]) => !(LEGACY_PROFILE_FIELDS as readonly string[]).includes(k)));
     clean["fit"] = { ...Object.fromEntries(entriesOf(fit)), profile: rest };
   }
-  return importSettingsRest(b, clean, settings, targets);
+  return importSettingsRest(b, clean, settings, targets, tolerance);
 }
 
 function importShopRest(b: LegacyPlanBuilder, shop: unknown): void {

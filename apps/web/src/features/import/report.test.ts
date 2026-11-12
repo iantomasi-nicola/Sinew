@@ -104,7 +104,11 @@ describe("buildReport", () => {
     expect(text).not.toContain("2026-10-01_front");
   });
 
-  it("reads a progress photo kept only in the cloud as its own reason", () => {
-    expect(reasonCode("progress photo whose image is not in the file (only in the old cloud bucket): the importer does not read the old Supabase")).toBe("photo-cloud");
+  it("reads a supplement or a tick that cannot be read as its own reason", () => {
+    for (const text of ["supplement: invalid-times", "supplement tick of a supplement that is not in the list (deleted or not readable in the old Engine)", "supplement with a stock that is not a number of doses (0 or more)", "supplements: not a list"]) expect(reasonCode(text)).toBe("supplement");
+  });
+
+  it("reads a progress photo listed without its image as its own reason", () => {
+    expect(reasonCode("progress photo whose image is not in the file (the backup was exported without «Include progress photos»): the importer does not read the old Supabase")).toBe("photo-missing");
   });
 });

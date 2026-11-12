@@ -1,9 +1,12 @@
+import { compendiumEnergy, type CompendiumEnergy } from "./compendium";
+import type { CompendiumSport } from "./compendium-2024";
 import { invalid, ok, quantity, type Method, type Quantity, type Result } from "./result";
 import { Checker } from "./validate";
 
 /*
   Exercise energy (EAT) of one recorded session, and the steps of that session that everyday movement (NEAT) must not count again.
-  Registry: docs/SCIENTIFIC_METHODS.md, SCI-EN-04 (net of the resting cost; device kcal), SCI-EN-05 (steps excluded) and SCI-EN-07 (running).
+  Registry: docs/SCIENTIFIC_METHODS.md, SCI-EN-04 (net of the resting cost; device kcal; Compendium MET), SCI-EN-05 (steps excluded)
+  and SCI-EN-07 (running).
 */
 
 const RUNNING: Method = { id: "SCI-EN-07", version: 1 };
@@ -88,23 +91,28 @@ export type SessionEnergy =
       readonly excludedSteps: number;
     }
   | { readonly basis: "device"; readonly gross: Quantity<"kcal">; readonly net: Quantity<"kcal">; readonly excludedSteps: number }
+  | ({ readonly basis: "compendium"; readonly excludedSteps: number } & CompendiumEnergy)
   /** No verified way to estimate it: it is not counted, and its steps stay in NEAT (counted there once, as walking). */
-  | { readonly basis: "none"; readonly reason: "no-verified-met" | "running-out-of-model"; readonly excludedSteps: 0 };
+  | { readonly basis: "none"; readonly reason: "no-verified-met" | "running-out-of-model" | "beyond-compendium"; readonly excludedSteps: 0 };
 
 /**
- * One value per session, never two (registry SCI-EN-04/07): running with distance and a speed in range → SCI-EN-07; otherwise the device kcal
- * if the session has them; otherwise not counted. A counted session on foot takes its steps out of NEAT, so the same steps never count twice.
+ * One value per session, never two (registry SCI-EN-04/07), the more individual reading first: running with distance and a speed
+ * in range → SCI-EN-07 (measured distance); otherwise the device kcal (the person's own heart rate or power); otherwise the
+ * Compendium code of the sport (a population mean); otherwise not counted. A counted session on foot takes its steps out of NEAT,
+ * so the same steps never count twice.
  */
 export function sessionEnergy(
   input: {
     readonly kind: SessionKind;
+    /** The sport's Compendium activity, when the table has one; running has its own model and is never looked up. */
+    readonly compendium?: CompendiumSport;
     readonly durationMin: number;
     readonly distanceM?: number;
     readonly deviceKcal?: number;
     readonly weightKg: number;
     readonly rmrKcalPerDay: number;
   },
-  options: { readonly runningModelEnabled: boolean },
+  options: { readonly runningModelEnabled: boolean; readonly compendiumEnabled: boolean },
 ): Result<SessionEnergy> {
   const c = new Checker();
   c.positive("durationMin", input.durationMin, 1440, "min");
@@ -125,5 +133,20 @@ export function sessionEnergy(
     runningMissed = true;
   }
   if (device !== null) return ok({ basis: "device", gross: device.value.gross, net: device.value.net, excludedSteps });
+  if (input.compendium !== undefined && input.kind !== "running" && options.compendiumEnabled) {
+    const met = compendiumEnergy(
+      {
+        sport: input.compendium,
+        durationMin: input.durationMin,
+        weightKg: input.weightKg,
+        rmrKcalPerDay: input.rmrKcalPerDay,
+        ...(input.distanceM === undefined ? {} : { distanceM: input.distanceM }),
+      },
+      { enabled: true },
+    );
+    if (met.status === "invalid") return met;
+    if (met.value !== null) return ok({ basis: "compendium", ...met.value, excludedSteps });
+    return ok({ basis: "none", reason: "beyond-compendium", excludedSteps: 0 });
+  }
   return ok({ basis: "none", reason: runningMissed ? "running-out-of-model" : "no-verified-met", excludedSteps: 0 });
 }

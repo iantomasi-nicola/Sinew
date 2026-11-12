@@ -193,6 +193,23 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
   );
 }
 
+type Translate = (key: keyof (typeof PROGRESS_MESSAGES)["it"]) => string;
+
+/** Where the exercise of the window comes from, one source per counted kind; the Compendium names its codes (the source of the number). */
+function exerciseLine(factorial: Extract<Factorial, { readonly status: "ok" }>, t: Translate, locale: string): string {
+  const { runningModel, device, compendium } = factorial.sessions;
+  const parts: string[] = [];
+  if (runningModel > 0) parts.push(fill(t("energy.partModel"), { count: runningModel }));
+  if (device > 0) parts.push(fill(t("energy.partDevice"), { count: device }));
+  if (compendium > 0) {
+    const list = factorial.codes
+      .map((c) => fill(t(c.sessions > 1 ? "energy.codeItemTimes" : "energy.codeItem"), { code: c.code, met: formatNumber(c.met, locale, 1, 1), count: c.sessions }))
+      .join(", ");
+    parts.push(fill(t("energy.partCompendium"), { count: compendium, codes: fill(t(factorial.codes.length > 1 ? "energy.codeMany" : "energy.codeOne"), { list }) }));
+  }
+  return parts.length === 0 ? t("energy.factorialExerciseNone") : fill(t("energy.factorialExercise"), { parts: parts.join("; ") });
+}
+
 /** The factorial need (SCI-EN-06 factorial): a comparison beside the observed one, never the goal. Every component says it is estimated. */
 function FactorialCard({ factorial, locale }: { readonly factorial: Factorial; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
@@ -204,7 +221,13 @@ function FactorialCard({ factorial, locale }: { readonly factorial: Factorial; r
         <>
           <Metric size="display" value={kcal(factorial.tdee)} unit={t("energy.kcalDayUnit")} note={<Badge provenance="derived" />} />
           <p className={styles["small"]}>{fill(t("energy.factorialDays"), { days: factorial.days, neat: kcal(factorial.neat), eat: kcal(factorial.eat), tef: kcal(factorial.tef) })}</p>
-          <p className={styles["small"]}>{fill(t("energy.factorialSessions"), { model: factorial.sessions.runningModel, device: factorial.sessions.device })}</p>
+          <p className={styles["small"]}>{exerciseLine(factorial, t, locale)}</p>
+          {factorial.sessions.compendium > 0 && (
+            <p className={styles["small"]}>
+              {t("energy.factorialCompendiumNote")}
+              {factorial.effortRange !== null && ` ${fill(t("energy.factorialEffort"), { low: kcal(factorial.effortRange.low), high: kcal(factorial.effortRange.high) })}`}
+            </p>
+          )}
           {factorial.sessions.uncounted > 0 && <Callout>{fill(t("energy.factorialUncounted"), { count: factorial.sessions.uncounted })}</Callout>}
         </>
       )}

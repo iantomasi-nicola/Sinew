@@ -13,7 +13,18 @@ const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcS
 
 function withPhotos(): Buffer {
   const backup = JSON.parse(legacyBackup().toString("utf8")) as Record<string, unknown>;
-  backup["photos"] = { "2026-10-01_front": PIXEL, "2026-10-01_side": { data: PIXEL, d: "2026-10-01", v: "side" }, "2026-10-08_back": "data:image/png;base64,@@@@", "2026-10-09_front": "not an image" };
+  // The exact format of the old Engine (read on its source): `photos` = { id: data URL } and `body.photos` = [{ id, date, pose, w }].
+  backup["photos"] = { ph1: PIXEL, ph2: PIXEL, ph3: "data:image/png;base64,@@@@", ph4: "not an image" };
+  const body = (backup["body"] ?? {}) as Record<string, unknown>;
+  backup["body"] = {
+    ...body,
+    photos: [
+      { id: "ph1", date: "2026-10-01", pose: "front", w: 71.2 },
+      { id: "ph2", date: "2026-10-01", pose: "side", w: 71.2 },
+      { id: "ph3", date: "2026-10-08", pose: "back", w: null },
+      { id: "ph4", date: "2026-10-09", pose: "front", w: null },
+    ],
+  };
   return Buffer.from(JSON.stringify(backup));
 }
 

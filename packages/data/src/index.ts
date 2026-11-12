@@ -104,7 +104,7 @@ export { BOTH_COLLECTIONS, classifyQuarantine, differences, downloadTextOf, igno
 export type { ConflictChoice, FieldDifference, LegacyQuarantineConflict, LegacyQuarantineItem, LegacyQuarantineRow, ResolveError } from "./legacy-resolve";
 export type { LegacyApplyError, LegacyApplySummary, LegacyConflict } from "./legacy-apply";
 export { legacyRecordId } from "./legacy-ids";
-export { legacyTargetCandidates } from "./legacy-settings";
+export { DEFAULT_TARGET_TOLERANCE_PERCENT, legacyTargetCandidates, MAX_TARGET_TOLERANCE_PERCENT } from "./legacy-settings";
 export type { LegacySettingsOffer, LegacyTargetCandidate } from "./legacy-settings";
 export { MAX_LEGACY_PHOTO_CHARS } from "./legacy-photos";
 export type { LegacyPhotoSource } from "./legacy-photos";
@@ -137,6 +137,7 @@ export type { ExtraPurchase, FoodPrice } from "./price-records";
 export { parseAiPhotoFood } from "./ai-photo";
 export { TEMPLATE_COLLECTION_SCHEMAS, WeekTemplateDataSchema, weekTemplateFromData, weekTemplateToData } from "./template-records";
 export { MEASURE_COLLECTION_SCHEMAS, BodyMeasurementDataSchema, bodyMeasurementFromData, bodyMeasurementToData } from "./measure-records";
+export { SUPPLEMENT_COLLECTION_SCHEMAS, SupplementDataSchema, SupplementIntakeDataSchema, supplementFromData, supplementIntakeFromData, supplementIntakeToData, supplementToData } from "./supplement-records";
 export { PROGRESS_PHOTO_COLLECTION_SCHEMAS, ProgressPhotoDataSchema, progressPhotoFromData, progressPhotoToData } from "./progress-photo-records";
 export {
   PersonalRecordDataSchema,

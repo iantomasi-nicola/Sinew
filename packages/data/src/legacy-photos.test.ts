@@ -17,7 +17,45 @@ function plan(photos: unknown, bodyPhotos?: unknown): LegacyImportPlan {
   return planned.value;
 }
 
-describe("progress photos in the backup (format to be confirmed: a tolerant reader)", () => {
+describe("progress photos in the backup: the exact Engine format (verified on its source)", () => {
+  // Engine: body.photos = [{ id, date, pose, w, cloud? }] and, only when the backup has «Include progress photos», photos = { [id]: dataUrl }.
+  const entry = (id: string, date: string, pose: string, extra: object = {}): object => ({ id, date, pose, w: 71.2, ...extra });
+
+  it("joins photos[id] with body.photos[{id,date,pose}] and ignores the weight and the cloud path", () => {
+    const p = plan(
+      { ph1abc: IMG, ph2def: PNG, ph3ghi: IMG },
+      [entry("ph1abc", "2026-10-01", "front", { cloud: "00000000-0000-4000-8000-000000000000/ph1abc.jpg" }), entry("ph2def", "2026-10-01", "side"), entry("ph3ghi", "2026-10-01", "back", { w: null })],
+    );
+    expect(p.photos.map((x) => `${x.day}/${x.view}`)).toEqual(["2026-10-01/front", "2026-10-01/side", "2026-10-01/back"]);
+    expect(p.photos.map((x) => x.dataUrl)).toEqual([IMG, PNG, IMG]);
+    expect(p.warnings.some((w) => w.path.startsWith("photos/") || w.path.startsWith("body/photos"))).toBe(false);
+    expect(JSON.stringify(p.quarantine)).not.toContain("0000-4000");
+  });
+
+  it("a backup exported without the photos option lists every photo and quarantines each, with the reason that names the option", () => {
+    const p = plan(undefined, [entry("ph1abc", "2026-10-01", "front", { cloud: "x/ph1abc.jpg" }), entry("ph2def", "2026-10-08", "side")]);
+    expect(p.photos).toEqual([]);
+    const rows = p.quarantine.filter((q) => q.path.startsWith("body/photos/"));
+    expect(rows).toHaveLength(2);
+    for (const q of rows) expect(q.reason).toMatch(/without «Include progress photos»/);
+    expect(rows[0]?.payload).toEqual({ day: "2026-10-01", view: "front" });
+    expect(JSON.stringify(rows)).not.toContain("ph1abc.jpg");
+  });
+
+  it("an image in photos that no body.photos entry describes has no day and is quarantined without its picture", () => {
+    const p = plan({ orphan: IMG }, []);
+    expect(p.photos).toEqual([]);
+    expect(p.quarantine.some((q) => q.path === "photos/orphan" && /without a calendar day/.test(q.reason))).toBe(true);
+  });
+
+  it("Engine replaces a photo of the same day and pose, but a merged backup may hold both: they get two ids", () => {
+    const p = plan({ a1: IMG, a2: PNG }, [entry("a1", "2026-10-01", "front"), entry("a2", "2026-10-01", "front")]);
+    expect(p.photos).toHaveLength(2);
+    expect(new Set(p.photos.map((x) => x.id)).size).toBe(2);
+  });
+});
+
+describe("progress photos in the backup (the tolerant variants of the reader)", () => {
   it("reads images keyed by day and view, as plain data URLs", () => {
     const p = plan({ "2026-10-01_front": IMG, "2026-10-01-side": PNG, "2026-10-08": IMG });
     expect(p.photos.map((x) => [x.day, x.view])).toEqual([["2026-10-01", "front"], ["2026-10-01", "side"], ["2026-10-08", "other"]]);
@@ -40,7 +78,7 @@ describe("progress photos in the backup (format to be confirmed: a tolerant read
     const p = plan({ p1: IMG }, [{ id: "p1", d: "2026-08-01", v: "side" }, { id: "p2", d: "2026-08-02", v: "front" }, "junk"]);
     expect(p.photos.map((x) => `${x.day}/${x.view}`)).toEqual(["2026-08-01/side"]);
     const cloud = p.quarantine.find((q) => q.path === "body/photos/1");
-    expect(cloud?.reason).toMatch(/only in the old cloud bucket/);
+    expect(cloud?.reason).toMatch(/without «Include progress photos»/);
     expect(cloud?.payload).toEqual({ day: "2026-08-02", view: "front" });
     expect(p.quarantine.some((q) => q.path === "body/photos/2")).toBe(true);
   });

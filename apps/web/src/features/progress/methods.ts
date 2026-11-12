@@ -10,10 +10,11 @@ export type MethodId = "SCI-EN-01" | "SCI-EN-03" | "SCI-EN-04" | "SCI-EN-05" | "
 
 /**
  * The registry switches of the factorial need (rollback without a release of the formulas): the factorial form of SCI-EN-06 with
- * SCI-EN-03/04/05, and the running model SCI-EN-07. Both v1, active from 11/11/2026. Turning one off changes only what is shown:
+ * SCI-EN-03/04/05, and the running model SCI-EN-07, both v1 active from 11/11/2026; the Compendium 2024 table of SCI-EN-04 (v1, active
+ * from 12/11/2026). Turning one off changes only what is shown:
  * nothing is stored, so no history is rewritten.
  */
-export const FACTORIAL_SWITCHES: FactorialSwitches = { factorial: true, runningModel: true };
+export const FACTORIAL_SWITCHES: FactorialSwitches = { factorial: true, runningModel: true, compendium: true };
 
 export interface Citation {
   readonly text: string;
@@ -51,7 +52,7 @@ export const METHODS: Readonly<Record<MethodId, MethodFacts>> = {
   "SCI-EN-04": {
     id: "SCI-EN-04",
     version: 1,
-    equation: "EAT_netto = EAT_lordo − (RMR/24)·t; dall'orologio: EAT_netto = kcal_dispositivo − (RMR/1440)·t_min, banda ±20%",
+    equation: "EAT_lordo [kcal] = MET · W · t, MET dal codice del Compendium 2024; EAT_netto = EAT_lordo − (RMR/24)·t; dall'orologio: EAT_netto = kcal_dispositivo − (RMR/1440)·t_min, banda ±20%",
     citations: [HERRMANN, { text: "Shcherbina A et al. J Pers Med 2017;7:3", pmid: "28538708", doi: "10.3390/jpm7020003" }],
   },
   "SCI-EN-05": {

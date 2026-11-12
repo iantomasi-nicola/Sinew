@@ -61,7 +61,7 @@ export function ZonesTab({ records, format }: { readonly records: readonly Perso
       </Section>
       <Section title={t("z.domains")}>
         <List label={t("z.domains")}>
-          <ListItem title={t("z.severe")} description={t("z.severeBody")} value={`${t("z.fasterThan")} ${clock(secondsPerKm)} /km`} />
+          <ListItem title={t("z.severe")} description={t("z.severeBody")} value={`${t("z.fasterThan")} ${clock(secondsPerKm)} /km`} valueNote={t("z.severeFrom")} />
           <ListItem title={t("z.heavy")} description={t("z.heavyBody")} value={`${t("z.upTo")} ${clock(secondsPerKm)} /km`} valueNote={t("z.heavyLower")} />
           <ListItem title={t("z.moderate")} description={t("z.moderateBody")} value={t("z.unavailable")} valueNote={t("z.needsDecision")} />
         </List>
