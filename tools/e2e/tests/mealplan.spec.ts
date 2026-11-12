@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { kitchenBackup } from "./support/kitchen-backup";
-import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
+import { importBackup, noSidewaysScroll, shot, smallTargets, tallRowTitles, watchErrors } from "./support/page-checks";
 
 /*
   The Meal Plan in a real browser, on the synthetic week of support/kitchen-backup.ts (day 0 is today). Worked out by hand:
@@ -36,6 +36,7 @@ test("the day shows quantities, kcal and macros and the gap from the limits as n
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
+  expect(await tallRowTitles(page)).toEqual([]);
   await shot(page, "mealplan-day");
 
   // Adding at dinner: search, one tap on the food, the quantity is already there (the last one planned), Add.

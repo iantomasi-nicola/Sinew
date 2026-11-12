@@ -1,5 +1,6 @@
 import { type NutritionTargetKey } from "@sinew/data";
 import type { IsoDate, PlanRef } from "@sinew/domain";
+import type { DayStripFormat } from "@sinew/ui";
 import { useMemo } from "react";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -17,6 +18,8 @@ export interface MealFormat {
   readonly weekday: (day: IsoDate, style?: "short" | "long") => string;
   readonly dayLabel: (day: IsoDate) => string;
   readonly dayNumber: (day: IsoDate) => string;
+  /** What the shared day strip needs to say its days, its week and its arrows. */
+  readonly dayStrip: DayStripFormat;
   /** «1.250» or «almeno 1.250» when part of the data is unknown. */
   readonly figure: (figure: Figure | null) => string;
   /** «1,73 €», «almeno 1,73 €» when part has no price, «~1,73 €» when a price is not confirmed; «–» when nothing has a price. */
@@ -98,6 +101,16 @@ export function useMealFormat(): MealFormat {
           return fill(t(`act.${a.kind}`), { name: a.name });
       }
     };
-    return { t, fmt, slot, weekday, dayLabel, dayNumber: (day) => String(Number(day.slice(8))), figure, cost, unit, signed, deltaWord, verdictWord, quantity, entryName, meal, action };
+    const dayNumber = (day: IsoDate): string => String(Number(day.slice(8)));
+    const dayStrip: DayStripFormat = {
+      dayLabel,
+      weekday,
+      dayNumber,
+      range: (from, to) => fill(t("dp.range"), { from: fmt.day(from), to: fmt.day(to) }),
+      previous: t("dp.prev"),
+      next: t("dp.next"),
+      here: t("dp.here"),
+    };
+    return { t, fmt, slot, weekday, dayLabel, dayNumber, dayStrip, figure, cost, unit, signed, deltaWord, verdictWord, quantity, entryName, meal, action };
   }, [t, fmt, locale]);
 }

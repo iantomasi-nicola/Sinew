@@ -44,7 +44,8 @@ test("the weekly report shows the real numbers with unknown kept unknown, shares
   await expect(nutrition).toContainText("300");
   await expect(nutrition).toContainText("Limite: al massimo 2500 kcal");
   await expect(nutrition).toContainText("noto il 100 %");
-  await expect(nutrition).toContainText("15 g/giorno · limite min 120 g");
+  await expect(nutrition).toContainText("15 g/giorno");
+  await expect(nutrition).toContainText("limite min 120 g");
   await expect(nutrition).toContainText("Voci fuori piano");
 
   const training = part(page, "Allenamento");

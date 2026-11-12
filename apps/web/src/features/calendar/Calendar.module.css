@@ -25,8 +25,8 @@
 
   /* ------------------------------------------------------------------ glyphs: shape first, colour second */
   .glyph {
-    inline-size: var(--space-3);
-    block-size: var(--space-3);
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
     flex: none;
   }
   .meal {
@@ -150,9 +150,11 @@
   }
 
   /* ------------------------------------------------------------------ legend */
+  /* The short legend is always in view: a shape and one word, side by side. The long sentences sit in the closed section under it. */
   .legend {
-    display: grid;
-    gap: var(--space-2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -161,11 +163,17 @@
   }
   .legend li {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--space-2);
   }
-  .legend .glyph {
-    margin-block-start: var(--space-1);
+  .legendLong {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
   }
 
   /* ------------------------------------------------------------------ the summary of a day */
@@ -213,6 +221,11 @@
   .deskAside {
     position: sticky;
     inset-block-start: calc(var(--layout-topbar) + var(--space-2));
+  }
+
+  /* A week with nothing in it is not a row of tall empty tiles: it keeps only the touch target. */
+  .month tbody tr:not(:has(.marks)) .day {
+    min-block-size: var(--touch-target);
   }
 
   @media (min-width: 51.25rem) {

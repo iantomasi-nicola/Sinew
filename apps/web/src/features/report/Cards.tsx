@@ -40,8 +40,11 @@ export function NutritionCard({ nutrition, foods, f }: { readonly nutrition: Nut
   const macro = (key: "protein" | "carbs" | "fat", label: "report.nutrition.protein" | "report.nutrition.carbs" | "report.nutrition.fat") => {
     const row = nutrition.rows.find((r) => r.key === key);
     const value = row?.perDay == null ? t("report.missing") : tf("report.nutrition.gramsDay", { value: num(row.perDay, 0) });
-    const text = row?.limit == null ? value : `${value} · ${tf("report.nutrition.limitG", { limit: f.bound(row.limit) })}`;
-    return { label: t(label), value: row?.perDay != null && !row.reliable ? `${text} *` : text };
+    return {
+      label: t(label),
+      value: row?.perDay != null && !row.reliable ? `${value} *` : value,
+      ...(row?.limit == null ? {} : { note: tf("report.nutrition.limitG", { limit: f.bound(row.limit) }) }),
+    };
   };
   const incomplete = nutrition.rows.some((r) => r.perDay !== null && !r.reliable);
 

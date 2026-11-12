@@ -52,7 +52,7 @@ export function MetricGrid({ children, label }: { readonly children: ReactNode; 
 }
 
 export interface FactsProps {
-  readonly items: readonly { readonly label: ReactNode; readonly value: ReactNode }[];
+  readonly items: readonly { readonly label: ReactNode; readonly value: ReactNode; /** A second, quieter line under the value (a limit, a unit): the value stays alone on its line, so the tiles line up. */ readonly note?: ReactNode }[];
   /** `rows`: label and value on one line (the default). `grid`: tiles with the label small above and the value in front, two columns on a phone. */
   readonly layout?: "rows" | "grid";
 }
@@ -64,7 +64,10 @@ export function Facts({ items, layout = "rows" }: FactsProps) {
       {items.map((item, index) => (
         <div key={index} className={styles["fact"]}>
           <dt>{item.label}</dt>
-          <dd>{item.value}</dd>
+          <dd>
+            {item.value}
+            {item.note !== undefined && <span className={styles["factNote"]}>{item.note}</span>}
+          </dd>
         </div>
       ))}
     </dl>

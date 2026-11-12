@@ -51,13 +51,17 @@ export function ListItem({ leading, title, description, value, valueNote, action
           <span className={styles["title"]}>{title}</span>
           {description !== undefined && <span className={styles["description"]}>{description}</span>}
         </div>
-        {(value !== undefined || valueNote !== undefined) && (
-          <div className={styles["value"]}>
-            {value !== undefined && <span className={styles["figure"]}>{value}</span>}
-            {valueNote !== undefined && <span className={styles["note"]}>{valueNote}</span>}
+        {(value !== undefined || valueNote !== undefined || action !== undefined) && (
+          <div className={styles["end"]}>
+            {(value !== undefined || valueNote !== undefined) && (
+              <div className={styles["value"]}>
+                {value !== undefined && <span className={styles["figure"]}>{value}</span>}
+                {valueNote !== undefined && <span className={styles["note"]}>{valueNote}</span>}
+              </div>
+            )}
+            {action !== undefined && <div className={styles["action"]}>{action}</div>}
           </div>
         )}
-        {action !== undefined && <div className={styles["action"]}>{action}</div>}
       </div>
       {children !== undefined && <div className={styles["detail"]}>{children}</div>}
     </li>

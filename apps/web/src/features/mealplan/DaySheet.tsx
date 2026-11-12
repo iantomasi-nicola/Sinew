@@ -1,10 +1,9 @@
 import { copyDay, moveMealDay, swapMealDays, swapMeals, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, Section, SegmentedControl, Sheet } from "@sinew/ui";
+import { ActionBar, Button, Section, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
-import { DayPick } from "./DayPick";
 import { slotsOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { SlotPick } from "./SlotPick";
@@ -122,8 +121,8 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
           {mode === "meals" ? (
             <>
               <SlotPick format={format} label={t("da.firstMeal")} slots={slots} value={first} onChange={setFirst} />
-              <DayPick
-                format={format}
+              <DayStrip
+                format={format.dayStrip}
                 label={t("da.secondDay")}
                 anchor={from}
                 value={secondDay}
@@ -135,7 +134,7 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
               <SecondMeal controls={controls} day={secondDay} value={second} onChange={setSecond} />
             </>
           ) : (
-            <DayPick format={format} label={t("da.to")} anchor={from} value={to} onChange={setTo} origin={from} />
+            <DayStrip format={format.dayStrip} label={t("da.to")} anchor={from} value={to} onChange={setTo} origin={from} />
           )}
           <p className={styles["muted"]}>{hint}</p>
           {error !== null && (

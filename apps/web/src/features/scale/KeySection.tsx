@@ -48,77 +48,90 @@ export function KeySection({ store, secrets, reload }: { readonly store: Secrets
   }
 
   const showForm = !saved || replacing;
-  return (
-    <Section title={t("scale.key.title")} description={t("scale.key.lead")}>
-      <div className={styles["stack"]}>
-        {saved && (
-          <Facts
-            items={[
-              { label: t("scale.key.current"), value: t("scale.key.currentValue") },
-              { label: t("scale.key.macCurrent"), value: secrets.mac === null ? t("scale.key.macNone") : formatMac(secrets.mac) },
-            ]}
+  const body = (
+    <div className={styles["stack"]}>
+      {saved && (
+        <Facts
+          items={[
+            { label: t("scale.key.current"), value: t("scale.key.currentValue") },
+            { label: t("scale.key.macCurrent"), value: secrets.mac === null ? t("scale.key.macNone") : formatMac(secrets.mac) },
+          ]}
+        />
+      )}
+      {showForm && (
+        <form
+          className={styles["form"]}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <Field
+            label={t("scale.key.field")}
+            hint={t("scale.key.fieldHint")}
+            type="password"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={key}
+            onChange={(event) => setKey(event.target.value)}
+            {...(problems.key === undefined ? {} : { error: problems.key })}
           />
-        )}
-        {showForm && (
-          <form
-            className={styles["form"]}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void save();
-            }}
-          >
-            <Field
-              label={t("scale.key.field")}
-              hint={t("scale.key.fieldHint")}
-              type="password"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={key}
-              onChange={(event) => setKey(event.target.value)}
-              {...(problems.key === undefined ? {} : { error: problems.key })}
-            />
-            <Field
-              label={t("scale.key.mac")}
-              hint={t("scale.key.macHint")}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              value={mac}
-              onChange={(event) => setMac(event.target.value)}
-              {...(problems.mac === undefined ? {} : { error: problems.mac })}
-            />
-            <ActionBar
-              primary={
-                <Button type="submit">{t("scale.key.save")}</Button>
-              }
-              {...(replacing
-                ? {
-                    tertiary: (
-                      <Button variant="text" onClick={() => setReplacing(false)}>
-                        {t("scale.key.cancel")}
-                      </Button>
-                    ),
-                  }
-                : {})}
-            />
-          </form>
-        )}
-        {saved && !replacing && (
+          <Field
+            label={t("scale.key.mac")}
+            hint={t("scale.key.macHint")}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            value={mac}
+            onChange={(event) => setMac(event.target.value)}
+            {...(problems.mac === undefined ? {} : { error: problems.mac })}
+          />
           <ActionBar
-            secondary={
-              <Button variant="tonal" onClick={() => setReplacing(true)}>
-                {t("scale.key.replace")}
-              </Button>
+            primary={
+              <Button type="submit">{t("scale.key.save")}</Button>
             }
-            destructive={<ConfirmAction label={t("scale.key.delete")} prompt={t("scale.key.deletePrompt")} confirmLabel={t("scale.key.deleteConfirm")} cancelLabel={t("scale.key.cancel")} onConfirm={() => void remove()} />}
+            {...(replacing
+              ? {
+                  tertiary: (
+                    <Button variant="text" onClick={() => setReplacing(false)}>
+                      {t("scale.key.cancel")}
+                    </Button>
+                  ),
+                }
+              : {})}
           />
-        )}
-        <Disclosure title={t("scale.where.title")}>
-          <p className={styles["lead"]}>{t("scale.where.body")}</p>
-        </Disclosure>
-      </div>
-      {notice !== null && <Snackbar error={notice === "failed"}>{notice === "saved" ? t("scale.key.saved") : notice === "deleted" ? t("scale.key.deleted") : t("scale.key.failed")}</Snackbar>}
+        </form>
+      )}
+      {saved && !replacing && (
+        <ActionBar
+          secondary={
+            <Button variant="tonal" onClick={() => setReplacing(true)}>
+              {t("scale.key.replace")}
+            </Button>
+          }
+          destructive={<ConfirmAction label={t("scale.key.delete")} prompt={t("scale.key.deletePrompt")} confirmLabel={t("scale.key.deleteConfirm")} cancelLabel={t("scale.key.cancel")} onConfirm={() => void remove()} />}
+        />
+      )}
+      <Disclosure title={t("scale.where.title")}>
+        <p className={styles["lead"]}>{t("scale.where.body")}</p>
+      </Disclosure>
+    </div>
+  );
+  const toast = notice !== null && <Snackbar error={notice === "failed"}>{notice === "saved" ? t("scale.key.saved") : notice === "deleted" ? t("scale.key.deleted") : t("scale.key.failed")}</Snackbar>;
+  // Once the key is saved the section has nothing to ask: it folds to one line and opens only to replace or delete the key.
+  return saved ? (
+    <>
+      <Disclosure title={t("scale.key.title")} meta={t("scale.key.foldedMeta")}>
+        <p className={styles["lead"]}>{t("scale.key.lead")}</p>
+        {body}
+      </Disclosure>
+      {toast}
+    </>
+  ) : (
+    <Section title={t("scale.key.title")} description={t("scale.key.lead")}>
+      {body}
+      {toast}
     </Section>
   );
 }

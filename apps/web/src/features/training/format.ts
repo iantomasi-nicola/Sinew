@@ -1,4 +1,5 @@
 import type { IsoDate, TrainingPlanError } from "@sinew/domain";
+import type { DayStripFormat } from "@sinew/ui";
 import { useMemo } from "react";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -17,6 +18,8 @@ export interface TrainingFormat {
   readonly weekday: (day: IsoDate, style?: "short" | "long") => string;
   readonly dayLabel: (day: IsoDate) => string;
   readonly dayNumber: (day: IsoDate) => string;
+  /** What the shared day strip needs to say its days, its week and its arrows. */
+  readonly dayStrip: DayStripFormat;
   readonly sport: (sport: string) => string;
   /** «45 min», «1 h 05», «90 s»; `null` is unknown and reads «?». */
   readonly duration: (seconds: number | null) => string;
@@ -83,6 +86,16 @@ export function useTrainingFormat(): TrainingFormat {
       if (startMinute === undefined) return base;
       return `${base} ${String(Math.floor(startMinute / 60)).padStart(2, "0")}:${String(startMinute % 60).padStart(2, "0")}`;
     };
-    return { t, tf, fmt, weekday, dayLabel, dayNumber: (day) => String(Number(day.slice(8))), sport, duration, timeTotal, pace, distance, action, planError, dateTime };
+    const dayNumber = (day: IsoDate): string => String(Number(day.slice(8)));
+    const dayStrip: DayStripFormat = {
+      dayLabel,
+      weekday,
+      dayNumber,
+      range: (from, to) => fill(t("weekOf"), { from: fmt.day(from), to: fmt.day(to) }),
+      previous: t("prev"),
+      next: t("next"),
+      here: t("sheet.here"),
+    };
+    return { t, tf, fmt, weekday, dayLabel, dayNumber, dayStrip, sport, duration, timeTotal, pace, distance, action, planError, dateTime };
   }, [t, fmt, locale]);
 }

@@ -1,9 +1,10 @@
-import { isIsoDate, PHOTO_VIEWS, type IsoDate, type PhotoView } from "@sinew/domain";
-import { Button, Field, SegmentedControl, Sheet } from "@sinew/ui";
+import { PHOTO_VIEWS, type IsoDate, type PhotoView } from "@sinew/domain";
+import { Button, DayStrip, SegmentedControl, Sheet } from "@sinew/ui";
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AppRuntime } from "../../../data/types";
 import { useCatalog } from "../../../i18n/catalog";
+import { useMealFormat } from "../../mealplan/format";
 import { usePhotoService } from "../../foods/photo/PhotoScope";
 import { addPhoto, type AddProblem } from "./actions";
 import { PHOTOS_PATH } from "./group";
@@ -21,17 +22,14 @@ export function AddSheet({ runtime, today, onSaved }: { readonly runtime: AppRun
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<PhotoView>("front");
-  const [day, setDay] = useState<string>(today);
+  const { dayStrip } = useMealFormat();
+  const [day, setDay] = useState<IsoDate>(today);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<AddProblem | "day" | null>(null);
+  const [problem, setProblem] = useState<AddProblem | null>(null);
   const close = (): void => void navigate(PHOTOS_PATH, { replace: true });
 
   async function choose(file: File | undefined): Promise<void> {
     if (file === undefined) return;
-    if (!isIsoDate(day) || day > today) {
-      setProblem("day");
-      return;
-    }
     setBusy(true);
     setProblem(null);
     const made = await addPhoto(runtime, service, { file, day, view });
@@ -57,7 +55,7 @@ export function AddSheet({ runtime, today, onSaved }: { readonly runtime: AppRun
           options={PHOTO_VIEWS.filter((v) => v !== "other").map((v) => ({ value: v, label: t(`photos.view.${v}`) }))}
           onChange={setView}
         />
-        <Field label={t("photos.sheet.day")} type="date" value={day} max={today} onChange={(event) => setDay(event.target.value)} {...(problem === "day" ? { error: t("photos.sheet.dayBad") } : {})} />
+        <DayStrip format={dayStrip} label={t("photos.sheet.day")} anchor={today} value={day} max={today} onChange={setDay} />
         <div className={styles["pickRow"]}>
           <Button variant="filled" busy={busy} onClick={() => camera.current?.click()}>
             {t("photos.sheet.take")}

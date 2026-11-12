@@ -79,7 +79,8 @@ test("month: every day says in words what it holds; arrows and Today work; the s
   await expect(page.getByRole("button", { name: "Oggi" })).toBeDisabled();
 
   // The legend explains the shapes.
-  await page.getByText("Legenda dei simboli").click();
+  await expect(page.getByRole("list", { name: "Legenda dei simboli" })).toBeVisible();
+  await page.getByText("Cosa significano i riempimenti").click();
   await expect(page.getByText(/Triangolo: gara/)).toBeVisible();
   await checks(page);
 

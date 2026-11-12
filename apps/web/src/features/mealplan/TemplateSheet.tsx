@@ -1,11 +1,10 @@
 import { addDays, err, ok, type IsoDate, type WeekTemplate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Callout, ConfirmAction, Facts, Field, List, ListItem, Section, SegmentedControl, Sheet } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Callout, ConfirmAction, Facts, Field, List, ListItem, Section, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { fill } from "../pantry/format";
 import { renameTemplate } from "./actions";
 import type { Controls } from "./controls";
-import { DayPick } from "./DayPick";
 import { mondayOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { changesByDay, planTemplate, templateDays, type TemplateMode } from "./templates";
@@ -100,7 +99,7 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
       </Section>
       <Section flush title={t("tpl.applyTo")}>
         <div className={styles["stack"]}>
-          <DayPick format={format} label={t("tpl.target")} anchor={place.date} value={target} onChange={setTarget} />
+          <DayStrip format={format.dayStrip} label={t("tpl.target")} anchor={place.date} value={target} onChange={setTarget} />
           <SegmentedControl
             layout="fill"
             label={t("tpl.mode")}

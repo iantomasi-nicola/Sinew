@@ -10,4 +10,9 @@
     color: var(--color-on-surface-variant);
     white-space: nowrap;
   }
+  .mark {
+    flex: none;
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+  }
 }

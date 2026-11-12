@@ -1,12 +1,11 @@
 import { moveItem, type IsoDate, type PlanRef, type Quantity } from "@sinew/domain";
-import { ActionBar, Badge, Button, Callout, ConfirmAction, Facts, Field, QuantityField, Section, Sheet, Switch } from "@sinew/ui";
+import { ActionBar, Badge, Button, Callout, ConfirmAction, Facts, Field, QuantityField, Section, Sheet, Switch, DayStrip } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
 import { unitsFor } from "../pantry/units";
 import type { Controls } from "./controls";
-import { DayPick } from "./DayPick";
 import { recipeSeedState } from "../foods/lib/recipe-seed";
 import { buildDay, mealIngredients, removeItem, setLocked, setRef, slotsOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
@@ -156,7 +155,7 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
       </Section>
       <Section flush title={t("item.move")}>
         <div className={styles["stack"]}>
-          <DayPick format={format} label={t("add.day")} anchor={item.day} value={day} onChange={setDay} />
+          <DayStrip format={format.dayStrip} label={t("add.day")} anchor={item.day} value={day} onChange={setDay} />
           <SlotPick format={format} label={t("add.meal")} slots={slots} value={slot} onChange={setSlot} />
         </div>
       </Section>

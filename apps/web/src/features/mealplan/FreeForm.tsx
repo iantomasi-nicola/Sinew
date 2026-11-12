@@ -1,5 +1,5 @@
 import type { FreeIntakeInput } from "@sinew/domain";
-import { Chip, Disclosure, Field, SegmentedControl } from "@sinew/ui";
+import { Chip, Disclosure, Field, Section, SegmentedControl } from "@sinew/ui";
 import { useState } from "react";
 import type { MealFormat } from "./format";
 import styles from "./MealPlan.module.css";
@@ -74,16 +74,18 @@ export function FreeFields({ form, format, presets = false }: { readonly form: F
         </div>
       )}
       <Field label={t("other.label")} autoComplete="off" value={form.label} onChange={(event) => form.setLabel(event.target.value)} />
-      <SegmentedControl
-        layout="fill"
-        label={t("other.source")}
-        value={form.source}
-        options={[
-          { value: "estimated", label: t("other.estimated") },
-          { value: "declared", label: t("other.declared") },
-        ]}
-        onChange={form.setSource}
-      />
+      <Section flush title={t("other.source")}>
+        <SegmentedControl
+          layout="fill"
+          label={t("other.source")}
+          value={form.source}
+          options={[
+            { value: "estimated", label: t("other.estimated") },
+            { value: "declared", label: t("other.declared") },
+          ]}
+          onChange={form.setSource}
+        />
+      </Section>
       <Disclosure title={t("other.macros")}>
         <div className={styles["stack"]}>
           <p className={styles["muted"]}>{t("other.macrosHint")}</p>
