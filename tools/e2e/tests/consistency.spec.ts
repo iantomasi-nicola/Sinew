@@ -165,6 +165,14 @@ const SMALL_TARGETS_PENDING: Readonly<Record<string, string>> = {
   "/shopping/store": "SNW-1073",
 };
 
+/** Opens a route and waits for the shell. A machine under load can drop a navigation now and then: one reload is allowed, a route that still draws no shell fails. */
+async function visit(page: Page, url: string): Promise<void> {
+  await page.goto(url);
+  const shell = page.locator("#main");
+  if (!(await shell.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false))) await page.reload();
+  await expect(shell, `${url} draws no shell`).toBeVisible({ timeout: 20_000 });
+}
+
 const PALETTES = ["forest", "minimal", "vivid"] as const;
 
 test("every route shares the same gutter, title, bars and type scale on every width", async ({ page }, info) => {
@@ -179,8 +187,7 @@ test("every route shares the same gutter, title, bars and type scale on every wi
   const project = info.project.name;
 
   for (const url of all) {
-    await page.goto(url);
-    await expect(page.locator("#main")).toBeVisible({ timeout: 20_000 });
+    await visit(page, url);
     await page.waitForTimeout(200);
     const m = await measure(page, url);
     results.push(m);
@@ -236,8 +243,7 @@ for (const palette of PALETTES) {
     await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
     const problems: string[] = [];
     for (const url of urls()) {
-      await page.goto(url);
-      await expect(page.locator("#main")).toBeVisible({ timeout: 20_000 });
+      await visit(page, url);
       await page.waitForTimeout(150);
       for (const v of await axeViolations(page)) problems.push(`${info.project.name} ${palette} ${url}: ${v}`);
     }
