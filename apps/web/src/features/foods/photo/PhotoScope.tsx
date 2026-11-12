@@ -11,6 +11,13 @@ import { createPhotoService, type PhotoService, type PhotoStatus } from "./servi
 const PhotoServiceContext = createContext<PhotoService | null>(null);
 
 let sharedLocal: PhotoLocal | null = null;
+
+/** The device's photo database, opened once and shared by the photo service and the full backup. */
+export function sharedPhotoLocal(): PhotoLocal {
+  sharedLocal ??= createBrowserPhotoLocal();
+  return sharedLocal;
+}
+
 const services = new WeakMap<AppRuntime, PhotoService>();
 
 async function download(url: string): Promise<Blob | null> {
@@ -21,8 +28,7 @@ async function download(url: string): Promise<Blob | null> {
 function browserService(runtime: AppRuntime): PhotoService {
   let service = services.get(runtime);
   if (service === undefined) {
-    sharedLocal ??= createBrowserPhotoLocal();
-    service = createPhotoService({ local: sharedLocal, session: () => runtime.sync.storageSession(), now: () => Date.now(), download, objectUrl: (blob) => URL.createObjectURL(blob) });
+    service = createPhotoService({ local: sharedPhotoLocal(), session: () => runtime.sync.storageSession(), now: () => Date.now(), download, objectUrl: (blob) => URL.createObjectURL(blob) });
     services.set(runtime, service);
   }
   return service;
