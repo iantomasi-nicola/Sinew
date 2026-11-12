@@ -74,7 +74,7 @@ Direzione «strumento di precisione» con vetro sobrio (vedi sopra): superfici g
 | `Callout` | Nota che riguarda ciò che si vede (bloccato, modificato qui): blocco tonale con titolo facoltativo, al posto delle righe grigie sparse. |
 | `ConfirmAction` | Azione distruttiva **in due passi nello stesso punto**: il bottone «Elimina» diventa la domanda con «Annulla» ed «Elimina»; il focus va su Annulla (la risposta sicura) e torna sul primo bottone se si annulla. Dopo l'azione resta comunque l'«Annulla» dello snackbar. |
 | `Facts layout="grid"` | Dettagli come tessere: etichetta piccola in maiuscoletto sopra, valore in primo piano sotto; due colonne su telefono, fino a quattro da 600 px. Il layout `rows` resta per le liste a una riga. |
-| `Section` (bordo) | Il titolo parte **sempre dal bordo sinistro della pagina o del foglio**, lo stesso delle schede e delle liste sotto (niente rientro di 4 px: `flush` non esiste più). L'azione a destra conserva i 44 px di bersaglio ma non allunga la riga del titolo (32 px per tutte le sezioni). |
+| `Section` (bordo) | Il titolo parte **sempre dal bordo sinistro della pagina o del foglio**, lo stesso delle schede e delle liste sotto (niente rientro di 4 px: `flush` non esiste più). L'azione a destra è sempre un bottone **testuale**: conserva i 44 px di bersaglio ma non allunga la riga del titolo (32 px per tutte le sezioni) e il suo rientro è annullato, così la parola finisce dove finiscono le schede. |
 | `Snackbar` | Esito dell'ultima azione in una capsula di vetro sopra la navigazione, con «Annulla». |
 | `EmptyState`/`ErrorState` | Pannello sobrio: titolo, perché, cosa fare; l'errore ha un segno e il titolo nel colore d'errore. |
 

@@ -11,12 +11,14 @@
     gap: var(--space-3);
     min-block-size: var(--space-8);
   }
-  /* The action keeps its 44 px target but does not stretch the title line: every section head is the same height. */
+  /* The action is a text button: it keeps its 44 px target but does not stretch the title line (every section head is as tall),
+     and its own padding is cancelled so the word ends where the cards below end. */
   .action {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
     margin-block: calc((var(--space-8) - var(--touch-target)) / 2);
+    margin-inline-end: calc(var(--space-3) * -1);
   }
   /* Small capitals with tracking: labels, not headlines. */
   .title {

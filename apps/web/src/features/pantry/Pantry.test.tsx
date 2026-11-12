@@ -232,6 +232,16 @@ describe("Pantry", () => {
     expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/^0\sg$/);
   });
 
+  it("does not write the stock twice on the food page when the plan reserves all of it", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    // 100 g at home, and the plan needs 240 g: all 100 g are reserved, so the figure is said once («In casa») and the reserve says «Tutto».
+    await open(`/pantry/${ID.pasta}`, test);
+    await screen.findByRole("heading", { level: 1, name: "Pasta di prova" });
+    await waitFor(() => expect(screen.getByText("Riservato dal piano").nextElementSibling?.textContent).toBe("Tutto"));
+    expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/100\sg/);
+  });
+
   it("says when a food does not exist", async () => {
     const test = await createTestRuntime();
     await seed(test);

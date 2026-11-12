@@ -27,9 +27,10 @@ export async function leftEdges(page: Page): Promise<Edges> {
     const h1 = main?.querySelector("h1");
     const inSurface = (el: Element): boolean => {
       for (let up = el.parentElement; up !== null && up !== main; up = up.parentElement) {
-        if (/_(aside|main)_/.test(up.className.toString())) return true;
-        const bg = getComputedStyle(up).backgroundColor;
-        if (bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") return true;
+        const style = getComputedStyle(up);
+        // A column of a two-column layout (the side panel of a Split, the editor's right column) has its own edge.
+        if (style.display === "grid" && style.gridTemplateColumns.split(" ").length > 1) return true;
+        if (style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") return true;
       }
       return false;
     };
@@ -37,9 +38,10 @@ export async function leftEdges(page: Page): Promise<Edges> {
     // Nested = inside another surface (an ancestor with a background) or in the side column of a Split.
     const nested = (el: Element): boolean => {
       for (let up = el.parentElement; up !== null && up !== main; up = up.parentElement) {
-        if (/_(aside|main)_/.test(up.className.toString())) return true;
-        const bg = getComputedStyle(up).backgroundColor;
-        if (bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") return true;
+        const style = getComputedStyle(up);
+        // A column of a two-column layout (the side panel of a Split, the editor's right column) has its own edge.
+        if (style.display === "grid" && style.gridTemplateColumns.split(" ").length > 1) return true;
+        if (style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") return true;
       }
       return false;
     };
@@ -114,7 +116,7 @@ export async function repeatedFigures(page: Page): Promise<string[]> {
     for (const el of Array.from(main.querySelectorAll("*"))) {
       if (el.children.length > 0 || el.closest("dialog") !== null || el.closest('[role="radiogroup"], time, kbd') !== null) continue;
       const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) continue;
+      if (r.width === 0 || r.height === 0 || !el.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })) continue;
       const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
       if (!/^[−+-]?\d[\d.,]*\s?(?:[a-zA-Zµ%€°/]{1,6})?$/.test(text)) continue;
       if (text.replace(/\D/g, "").length < 2 && !/[.,]/.test(text)) continue;
@@ -164,6 +166,21 @@ export async function cutOrWrapped(page: Page): Promise<string[]> {
       if (last.right - last.left < (first.right - first.left) * 0.18 && lastWord.length <= 4 && words.length > 3) out.push(`widow «${lastWord}» in «${(node.textContent ?? "").trim().slice(0, 30)}»`);
     }
     return Array.from(new Set(out));
+  });
+}
+
+/** The page title and its action(s) share one row without overlapping: the action never sits on top of the title. */
+export async function headerProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const h1 = document.querySelector("main h1");
+    const row = h1?.closest('[class*="_row_"]');
+    const action = row?.querySelector('[class*="_action_"]');
+    if (h1 === null || h1 === undefined || action === null || action === undefined) return [];
+    const t = h1.getBoundingClientRect();
+    const a = action.getBoundingClientRect();
+    const out: string[] = [];
+    if (a.left < t.right - 1 && a.right > t.left + 1 && a.top < t.bottom - 1 && a.bottom > t.top + 1) out.push("header action overlaps the title");
+    return out;
   });
 }
 

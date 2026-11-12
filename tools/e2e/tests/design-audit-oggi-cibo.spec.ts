@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { dayAt, ids, record } from "./support/kitchen-backup";
-import { cutOrWrapped, edgeProblems, leftEdges, oddButtons, offScaleText, repeatedFigures, unevenRows } from "./support/layout-checks";
+import { cutOrWrapped, edgeProblems, headerProblems, leftEdges, oddButtons, offScaleText, repeatedFigures, unevenRows } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll, smallTargets, tallRowTitles } from "./support/page-checks";
 import { todayBackup } from "./support/today-backup";
 
@@ -68,6 +68,7 @@ async function look(page: Page, mode: string, name: string): Promise<void> {
   for (const s of await unevenRows(page)) problems.push(`${tag}: ${s}`);
   for (const s of await repeatedFigures(page)) problems.push(`${tag}: repeated figure ${s}`);
   for (const s of await cutOrWrapped(page)) problems.push(`${tag}: ${s}`);
+  for (const s of await headerProblems(page)) problems.push(`${tag}: ${s}`);
   const edges = await leftEdges(page);
   for (const s of edgeProblems(edges)) problems.push(`${tag}: ${s}`);
   if (edges.h1 >= 0 && !name.includes("store")) insets.set(tag, edges.h1);
@@ -98,12 +99,28 @@ function report(): void {
 test("area audit on rich data", async ({ page }) => {
   test.setTimeout(480_000);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  // 20 g more pasta in the cupboard than the plan reserves: two different facts must not look like one repeated figure.
-  const more = record("stock_movements", uuid(0x90), { id: uuid(0x90), foodId: ids.pasta, day: dayAt(-1), kind: "correction-add", quantity: { amount: 20, unit: "g" } });
+  // 37 g more pasta in the cupboard than the plan reserves: two different facts must not look like one repeated figure.
+  const more = record("stock_movements", uuid(0x90), { id: uuid(0x90), foodId: ids.pasta, day: dayAt(-1), kind: "correction-add", quantity: { amount: 37, unit: "g" } });
   await importBackup(page, todayBackup({ extra: [more] }));
   await visit(page, "rich");
   expect(WEEK).toMatch(/^\d{4}-/);
   report();
+});
+
+test("every button and link is a 44 px target by itself, rows that stretch one included", async ({ page }) => {
+  await importBackup(page, todayBackup());
+  for (const path of ["/", "/shopping/store", "/shopping", "/pantry"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    // A link in a list title stretches over its row (the row is the target); a button must be 44 px tall itself.
+    const small = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>("main a[href], main button"))
+        .filter((el) => !(el.tagName === "A" && getComputedStyle(el, "::after").position === "absolute"))
+        .map((el) => ({ name: (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30), h: el.getBoundingClientRect().height }))
+        .filter((x) => x.h > 0 && x.h < 43.5),
+    );
+    expect(small, path).toEqual([]);
+  }
 });
 
 test("area audit on empty data", async ({ page }) => {

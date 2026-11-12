@@ -105,7 +105,7 @@ export function DayView({ controls }: { readonly controls: Controls }) {
           </div>
         );
       })}
-      <Section title={t("other.section")} action={<Link className={buttonClassName("tonal")} to={controls.href({ sheet: "other", slot: null, item: null, pick: null })}>{t("other.open")}</Link>}>
+      <Section title={t("other.section")} action={<Link className={buttonClassName("text")} to={controls.href({ sheet: "other", slot: null, item: null, pick: null })}>{t("other.open")}</Link>}>
         {model.offPlan.length > 0 && (
           <List label={t("other.section")}>
             {model.offPlan.map((line) => (

@@ -29,9 +29,8 @@ export function FoodsPage() {
         title={t("foods.title")}
         action={
           <>
-            <Link to="/foods/photo" className={buttonClassName("tonal")}>
+            <Link to="/foods/photo" className={buttonClassName("tonal")} aria-label={t("foods.photo")} title={t("foods.photo")}>
               <Icon name="camera" />
-              {t("foods.photo")}
             </Link>
             <Link to="/foods/new" className={buttonClassName("filled")}>
               {t("foods.add")}

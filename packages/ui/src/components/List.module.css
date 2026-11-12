@@ -68,6 +68,9 @@
   }
   /* A button in the title does the same: the whole row is the tap target (ticking a row at the supermarket). */
   .title button {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--touch-target);
     padding: 0;
     border: 0;
     background: none;

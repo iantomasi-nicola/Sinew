@@ -75,7 +75,7 @@ function FoodDetail({ runtime, kitchen, movements, state, format }: { readonly r
   };
 
   const facts = [
-    ...(state.reserved !== null && state.reserved.amount > 0 ? [{ label: t("pantry.reserved"), value: format.quantity(state.reserved) }] : []),
+    ...(state.reserved !== null && state.reserved.amount > 0 ? [{ label: t("pantry.reserved"), value: state.reserved.amount >= state.available.amount && state.available.amount > 0 ? t("pantry.reservedAll") : format.quantity(state.reserved) }] : []),
     ...(endsOn(state) !== null ? [{ label: t("pantry.endsLabel"), value: format.day(endsOn(state) ?? "") }] : []),
     ...(state.toBuy !== null && state.toBuy.amount > 0 ? [{ label: t("pantry.toBuy"), value: format.quantity(state.toBuy) }] : []),
     ...(state.unaccounted.amount > 0 ? [{ label: t("pantry.unaccounted"), value: <span className={styles["warn"]}>{format.quantity(state.unaccounted)}</span> }] : []),
