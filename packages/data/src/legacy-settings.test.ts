@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { planLegacyImport, type LegacyImportOptions, type LegacyImportPlan } from "./legacy-import";
-import { legacyTargetCandidates, targetsDataOf } from "./legacy-settings";
+import { DEFAULT_TARGET_TOLERANCE_PERCENT, legacyTargetCandidates, MAX_TARGET_TOLERANCE_PERCENT, targetsDataOf, toleranceOf, type LegacyTargetCandidate } from "./legacy-settings";
 import { nutritionTargetsFromData, NUTRITION_TARGET_LIMIT, NUTRITION_TARGETS_ID } from "./nutrition-targets-records";
 import { FAKE_KEY, legacyBackup } from "./test-support/legacy-fixture";
 
@@ -110,6 +110,45 @@ describe("legacyTargetCandidates: the old Engine's targets, computed two ways", 
   });
 });
 
+describe("targetsDataOf: the tolerance on the point value of Engine (SNW-946, decision (a))", () => {
+  const candidate = (kcal: number, protein: number, carbs: number, fat: number): LegacyTargetCandidate => ({ id: "week", kind: "week", name: "", kcal, protein, carbs, fat });
+  const limitsOf = (c: LegacyTargetCandidate, tolerance?: number) => {
+    const r = nutritionTargetsFromData(targetsDataOf(c, tolerance));
+    if (!r.ok) throw new Error(r.error);
+    return r.value.limits;
+  };
+
+  it("property: the minimum is Engine's value untouched, the maximum is the value + tolerance rounded half up (never above the record limit), and a record can always be written", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: NUTRITION_TARGET_LIMIT }), fc.integer({ min: 0, max: 800 }), fc.integer({ min: 0, max: 800 }), fc.integer({ min: 0, max: 300 }), fc.integer({ min: 0, max: MAX_TARGET_TOLERANCE_PERCENT }), (kcal, p, c, f, tol) => {
+        const limits = limitsOf(candidate(kcal, p, c, f), tol);
+        for (const [key, value] of [["kcal", kcal], ["protein", p], ["carbs", c], ["fat", f]] as const) {
+          const range = limits[key];
+          if (value === 0) {
+            expect(range).toBeUndefined(); // 0 is no limit: null is not 0
+            continue;
+          }
+          expect(range?.min).toBe(value);
+          // second way to the same figure: integer arithmetic on hundredths instead of a multiplication by 1 + tol / 100
+          const expected = Math.min(NUTRITION_TARGET_LIMIT, Math.floor((value * (100 + tol) + 50) / 100));
+          expect(range?.max).toBe(Math.max(value, expected));
+          if (tol === 0) expect(range?.max).toBe(value);
+        }
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("toleranceOf: the default when absent or not a number, clamped to 0..MAX", () => {
+    expect(toleranceOf(undefined)).toBe(DEFAULT_TARGET_TOLERANCE_PERCENT);
+    expect(toleranceOf(Number.NaN)).toBe(DEFAULT_TARGET_TOLERANCE_PERCENT);
+    expect(toleranceOf(Number.POSITIVE_INFINITY)).toBe(DEFAULT_TARGET_TOLERANCE_PERCENT);
+    expect(toleranceOf(-1)).toBe(0);
+    expect(toleranceOf(7.5)).toBe(7.5);
+    expect(toleranceOf(1000)).toBe(MAX_TARGET_TOLERANCE_PERCENT);
+  });
+});
+
 describe("planLegacyImport: settings, never in silence", () => {
   it("without a choice nothing is imported and the table is kept, saying that none was chosen", () => {
     const p = plan(backupWith(settings70()));
@@ -119,23 +158,38 @@ describe("planLegacyImport: settings, never in silence", () => {
     expect(p.quarantine.find((q) => q.path === "settings#targets")?.reason).toContain("none was chosen");
   });
 
-  it("the chosen candidate becomes the one nutrition_targets record: min = max, kcal declared", () => {
+  it("the chosen candidate becomes the one nutrition_targets record: minimum = Engine's value, maximum +5 % by default, kcal declared", () => {
     const p = plan(backupWith(settings70()), { targets: "week" });
     const record = p.records.find((r) => r.collection === "nutrition_targets");
     expect(record?.id).toBe(NUTRITION_TARGETS_ID);
     expect(record?.legacyPath).toBe("settings/targets");
     const read = nutritionTargetsFromData(record?.data);
     expect(read.ok && read.value).toEqual({
-      limits: { kcal: { min: 2360, max: 2360 }, protein: { min: 126, max: 126 }, carbs: { min: 314, max: 314 }, fat: { min: 67, max: 67 } },
+      // 2360 x 1.05 = 2478, 126 x 1.05 = 132.3, 314 x 1.05 = 329.7, 67 x 1.05 = 70.35, each rounded to the whole unit
+      limits: { kcal: { min: 2360, max: 2478 }, protein: { min: 126, max: 132 }, carbs: { min: 314, max: 330 }, fat: { min: 67, max: 70 } },
       kcalSource: "declared",
     });
     expect(p.settings.chosen).toBe("week");
+    expect(p.settings.tolerancePercent).toBe(5);
     expect(p.quarantine.find((q) => q.path === "settings#targets")?.reason).toContain("chosen in the preview");
     expect(p.counts.nutrition_targets).toBe(1);
   });
 
+  it("a tolerance of 0 writes the point value (min = max), 10 writes +10 %, and a nonsense tolerance falls back to the default or is clamped", () => {
+    const at = (targetTolerancePercent: number) => nutritionTargetsFromData(plan(backupWith(settings70()), { targets: "week", targetTolerancePercent }).records.find((r) => r.collection === "nutrition_targets")?.data);
+    const point = at(0);
+    expect(point.ok && point.value.limits).toEqual({ kcal: { min: 2360, max: 2360 }, protein: { min: 126, max: 126 }, carbs: { min: 314, max: 314 }, fat: { min: 67, max: 67 } });
+    const ten = at(10);
+    expect(ten.ok && ten.value.limits.kcal).toEqual({ min: 2360, max: 2596 });
+    const wild = at(900);
+    expect(wild.ok && wild.value.limits.kcal).toEqual({ min: 2360, max: Math.round(2360 * (1 + MAX_TARGET_TOLERANCE_PERCENT / 100)) });
+    const notANumber = at(Number.NaN);
+    expect(notANumber.ok && notANumber.value.limits.kcal).toEqual({ min: 2360, max: 2478 });
+    expect(plan(backupWith(settings70()), { targets: "week", targetTolerancePercent: -3 }).settings.tolerancePercent).toBe(0);
+  });
+
   it("a day type can be chosen, 'none' and an unknown choice import nothing (the unknown one warns)", () => {
-    expect(plan(backupWith(settings70()), { targets: "type:rest" }).records.find((r) => r.collection === "nutrition_targets")?.data).toMatchObject({ kcal: { min: 1834, max: 1834 } });
+    expect(plan(backupWith(settings70()), { targets: "type:rest" }).records.find((r) => r.collection === "nutrition_targets")?.data).toMatchObject({ kcal: { min: 1834, max: 1926 } });
     expect(plan(backupWith(settings70()), { targets: "none" }).counts.nutrition_targets).toBe(0);
     const unknown = plan(backupWith(settings70()), { targets: "type:ghost" });
     expect(unknown.counts.nutrition_targets).toBe(0);
@@ -154,7 +208,7 @@ describe("planLegacyImport: settings, never in silence", () => {
 
   it("the fixture backup (no day types) offers nothing and keeps its settings in a group", () => {
     const p = plan(legacyBackup());
-    expect(p.settings).toEqual({ candidates: [], chosen: null, smart: false });
+    expect(p.settings).toEqual({ candidates: [], chosen: null, smart: false, tolerancePercent: 5 });
     expect(p.quarantine.some((q) => q.path === "settings#other")).toBe(true);
   });
 

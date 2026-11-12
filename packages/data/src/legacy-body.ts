@@ -6,7 +6,7 @@ import { importPhotos } from "./legacy-photos";
 import type { LegacyPlanBuilder } from "./legacy-plan";
 import { bodyMeasurementToData } from "./measure-records";
 import { importDoneSessions, importResults, RESULT_LISTS } from "./legacy-train";
-import { importSettingsRest, type LegacySettingsOffer } from "./legacy-settings";
+import { importSettingsRest, toleranceOf, type LegacySettingsOffer } from "./legacy-settings";
 import { importProfile, LEGACY_PROFILE_FIELDS, legacyProfileOf } from "./legacy-profile";
 import { importWellness, LEGACY_WELLNESS_DAY_KEYS } from "./legacy-wellness";
 import { goalToData, plannedWorkoutToData, weighInToData } from "./training-records";
@@ -21,6 +21,8 @@ export interface BodyOptions {
   readonly unknownWeightSource: "quarantine" | "manual";
   /** The daily target chosen from the settings (`week`, `type:<id>`), or `none`/absent for no target. */
   readonly targets?: string;
+  /** Percent above Engine's point value that becomes the maximum of the chosen target (default 5, see `toleranceOf`). */
+  readonly targetTolerancePercent?: number;
 }
 
 /** Fields of a log day removed from the product by the user's decision (27/10, G3): energy battery and naps. */
@@ -106,7 +108,7 @@ export function importBody(
   }
 
   importTrain(b, parts.train);
-  const offer = importSettings(b, parts.settings, options.targets);
+  const offer = importSettings(b, parts.settings, options.targets, options.targetTolerancePercent);
   importShopRest(b, parts.shop);
   return offer;
 }
@@ -341,8 +343,8 @@ function withoutSecrets(settings: Obj): { readonly clean: Record<string, unknown
   return { clean, hadKeys };
 }
 
-function importSettings(b: LegacyPlanBuilder, settings: unknown, targets: string | undefined): LegacySettingsOffer {
-  const none: LegacySettingsOffer = { candidates: [], chosen: null, smart: false };
+function importSettings(b: LegacyPlanBuilder, settings: unknown, targets: string | undefined, tolerance: number | undefined): LegacySettingsOffer {
+  const none: LegacySettingsOffer = { candidates: [], chosen: null, smart: false, tolerancePercent: toleranceOf(tolerance) };
   if (settings === undefined || settings === null) return none;
   if (!isObj(settings)) {
     b.quarantined("settings", "not an object", settings);
@@ -372,7 +374,7 @@ function importSettings(b: LegacyPlanBuilder, settings: unknown, targets: string
     const rest = Object.fromEntries(entriesOf(profile).filter(([k]) => !(LEGACY_PROFILE_FIELDS as readonly string[]).includes(k)));
     clean["fit"] = { ...Object.fromEntries(entriesOf(fit)), profile: rest };
   }
-  return importSettingsRest(b, clean, settings, targets);
+  return importSettingsRest(b, clean, settings, targets, tolerance);
 }
 
 function importShopRest(b: LegacyPlanBuilder, shop: unknown): void {

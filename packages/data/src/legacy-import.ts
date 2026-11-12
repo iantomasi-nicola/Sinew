@@ -58,6 +58,8 @@ export interface LegacyImportOptions {
   readonly referenceFoods?: unknown;
   /** The daily target taken from the old settings: `week`, `type:<id>` (see `plan.settings.candidates`), or `none`. Absent: not imported. */
   readonly targets?: string;
+  /** Percent above Engine's point value that becomes the maximum of the chosen target; default 5 (decision SNW-946 (a)), 0 = the point value. */
+  readonly targetTolerancePercent?: number;
 }
 
 /** One comparison between the old data and what the plan creates. `matches` is false when something is not accounted for. */
@@ -115,7 +117,7 @@ export function planLegacyImport(rawBackup: unknown, options: LegacyImportOption
   const settings = importBody(
     b,
     { body: part("body"), logm: part("logm"), train: part("train"), settings: part("settings"), shop: part("shop"), photos: part("photos") },
-    { unknownWeightSource: options.unknownWeightSource ?? "quarantine", ...(options.targets === undefined ? {} : { targets: options.targets }) },
+    { unknownWeightSource: options.unknownWeightSource ?? "quarantine", ...(options.targets === undefined ? {} : { targets: options.targets }), ...(options.targetTolerancePercent === undefined ? {} : { targetTolerancePercent: options.targetTolerancePercent }) },
   );
   for (const [key, value] of s.unknown) b.quarantined(pathKey(key, 80), "a part this importer does not know", value);
 
