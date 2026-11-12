@@ -103,10 +103,9 @@ describe("Energy", () => {
     expect(await within(factorial).findByText("2488")).toBeTruthy();
     expect(within(factorial).getByText("Derivato")).toBeTruthy();
     expect(within(factorial).getByText(/Giorni con i passi: 1 su 7. Media: movimento quotidiano 183, esercizio 174, digestione 249/)).toBeTruthy();
-    expect(within(factorial).getByText(/sessioni dal Compendium: 1/)).toBeTruthy();
-    expect(within(factorial).getByText(/Compendium 2024, codice 02054 \(3,5 MET\)\. Sono medie di popolazione/)).toBeTruthy();
+    expect(within(factorial).getByText("Sessioni stimate: 1 dal Compendium 2024, codice 02054 · 3,5 MET.")).toBeTruthy();
     // The hardest strength code, 02050 (6.0 MET), adds 2.5 MET * 72 kg * 1 h = 180 kcal.
-    expect(within(factorial).getByText(/l'esercizio medio andrebbe da 174 a 354 kcal\/giorno/)).toBeTruthy();
+    expect(within(factorial).getByText(/I MET del Compendium sono medie di popolazione.*l'esercizio medio andrebbe da 174 a 354 kcal\/giorno/)).toBeTruthy();
     expect(within(factorial).queryByText(/Sessioni senza stima/)).toBeNull();
   });
 
