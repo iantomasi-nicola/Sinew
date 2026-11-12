@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DataProvider } from "../data/AppData";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import { routes } from "../routes";
+import { AppShell } from "./AppShell";
 import { createTestRuntime } from "../test-support/runtime";
 import { PaletteProvider } from "../theme/PaletteProvider";
 
@@ -31,15 +32,9 @@ describe("shell states", () => {
 
   it("a screen that cannot open shows a message with Retry and Back, not the router's raw error page", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const broken = routes.map((route) => ({
-      ...route,
-      children: [
-        {
-          ...(route.children?.[0] ?? {}),
-          children: [{ path: "/broken", lazy: () => Promise.reject(new Error("Failed to fetch dynamically imported module")) }],
-        },
-      ],
-    }));
+    const broken: RouteObject[] = [
+      { element: <AppShell />, children: [{ lazy: () => import("../routes/RouteError"), children: [{ path: "/broken", lazy: () => Promise.reject(new Error("Failed to fetch dynamically imported module")) }] }] },
+    ];
     open(broken, "/broken");
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe("Non riesco ad aprire questa schermata");
     expect(screen.getByRole("button", { name: "Riprova" })).toBeTruthy();

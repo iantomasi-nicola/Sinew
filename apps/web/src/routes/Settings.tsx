@@ -40,16 +40,16 @@ export function Settings() {
               <p className={styles["lead"]}>{ts("settings.motionBody")}</p>
             </div>
           </Card>
-          <Card>
-            <h2 className={styles["heading"]}>{ts("settings.about")}</h2>
-            <p className={styles["lead"]}>{ts("settings.version").replace("{version}", BUILD_INFO.version).replace("{commit}", BUILD_INFO.commit).replace("{date}", BUILD_INFO.builtAt)}</p>
-          </Card>
         </div>
         <div className={styles["stack"]}>
           <AiKeys />
           <IcuSettingsLink />
           <ScaleSettingsLink />
           <SettingsData />
+          <Card>
+            <h2 className={styles["heading"]}>{ts("settings.about")}</h2>
+            <p className={styles["lead"]}>{ts("settings.version").replace("{version}", BUILD_INFO.version).replace("{commit}", BUILD_INFO.commit).replace("{date}", BUILD_INFO.builtAt)}</p>
+          </Card>
         </div>
       </div>
     </>
