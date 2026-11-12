@@ -26,13 +26,17 @@ export async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${dir}/${test.info().project.name}-${name}.png`, fullPage: true });
 }
 
-/** Interactive elements smaller than the touch target (44 px), described. */
-export async function smallTargets(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+/**
+ * Interactive elements smaller than the touch target (44 px), described. With `allowInlineLinks`, a link that is part of a sentence
+ * (inline, with text around it) is left out, as WCAG 2.5.8 allows.
+ */
+export async function smallTargets(page: Page, options: { readonly allowInlineLinks?: boolean } = {}): Promise<string[]> {
+  return page.evaluate((allowInline) => {
     const out: string[] = [];
     for (const el of Array.from(document.querySelectorAll<HTMLElement>("a[href], button, input, select, summary, textarea"))) {
       // A link or button in the title of a list row stretches over the whole row (an ::after), so the row is the target.
       const stretched = (el.tagName === "A" || el.tagName === "BUTTON") && getComputedStyle(el, "::after").position === "absolute" ? el.closest("li") : null;
+      if (allowInline && el.tagName === "A" && getComputedStyle(el).display === "inline" && (el.parentElement?.textContent ?? "").trim() !== (el.textContent ?? "").trim()) continue;
       const r = (stretched ?? el).getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || r.bottom <= 0) continue;
       const name = `${el.tagName.toLowerCase()} «${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 40)}»`;
@@ -40,7 +44,7 @@ export async function smallTargets(page: Page): Promise<string[]> {
       if (el.tagName !== "A" && el.tagName !== "INPUT" && r.width < 43.5) out.push(`${name} is ${String(Math.round(r.width))} px wide`);
     }
     return out;
-  });
+  }, options.allowInlineLinks === true);
 }
 
 /** Titles of list rows broken over more than two lines (a name squeezed between a figure and an action), described. */

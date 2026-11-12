@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, type ComponentType } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Outlet, useLocation, useMatches, useNavigate } from "react-router";
 import { useT } from "../i18n/LocaleProvider";
 import { Icon } from "../icons/Icon";
 import styles from "./AppShell.module.css";
@@ -41,6 +41,8 @@ export function AppShell() {
   const tabs = active !== null && active.tabs ? active.pages : [];
   const { width, toggle } = useNavWidth();
   const tabsRef = useRef<HTMLElement>(null);
+  /** A route that is a column of forms or lists says so (`handle`), and the content keeps a reading width on a desktop. */
+  const reading = useMatches().some((match) => (match.handle as { measure?: string } | undefined)?.measure === "reading");
 
   /** The tabs scroll sideways on a phone: the open page is brought into view, so it is never the one cut off at the edge. */
   useEffect(() => {
@@ -118,7 +120,7 @@ export function AppShell() {
         </ul>
       </nav>
       <main id="main" className={styles["main"]} tabIndex={-1}>
-        <div className={styles["content"]}>
+        <div className={styles["content"]} data-measure={reading ? "reading" : "wide"}>
           {tabs.length > 1 && (
             <nav ref={tabsRef} className={styles["tabs"]} aria-label={t("nav.pages")}>
               {tabs.map((page) => (

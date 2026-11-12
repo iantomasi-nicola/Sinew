@@ -106,6 +106,8 @@
     padding-inline-end: var(--space-6);
     scroll-padding-inline: var(--space-6);
     mask-image: linear-gradient(to right, black calc(100% - var(--space-6)), transparent);
+    /* The title sits as far under the tabs as it does under the top bar on a screen without tabs. */
+    margin-block-end: calc(var(--space-2) - var(--space-5));
   }
   .tab {
     position: relative;
@@ -400,6 +402,11 @@
     }
     .content {
       max-inline-size: var(--layout-wide);
+    }
+    /* Forms and lists keep a reading width, left-aligned with the title: the empty side is room, not a stretched phone. */
+    .content[data-measure="reading"] {
+      max-inline-size: var(--layout-content);
+      margin-inline: 0;
     }
   }
 }

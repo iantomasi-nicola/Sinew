@@ -25,7 +25,7 @@ export function Choose() {
   const problem = flow.problem;
   return (
     <div className={styles["stack"]}>
-      <p className={`${styles["lead"]} ${styles["narrow"]}`}>{t("choose.lead")}</p>
+      <p className={styles["lead"]}>{t("choose.lead")}</p>
       {lost && problem === null && (
         <p className={styles["lead"]} role="status">
           {t("flow.lost")}

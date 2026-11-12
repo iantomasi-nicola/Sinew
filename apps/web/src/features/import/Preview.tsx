@@ -121,7 +121,7 @@ function PreviewBody({ plan }: { readonly plan: LegacyImportPlan }) {
 
   return (
     <>
-      <p className={`${styles["lead"]} ${styles["narrow"]}`}>{t("preview.lead")}</p>
+      <p className={styles["lead"]}>{t("preview.lead")}</p>
       <Split aside={aside}>
         <div className={styles["stack"]}>
           <Section title={t("preview.records")} meta={fill(t("preview.recordsTotal"), { count: number.format(total) })}>

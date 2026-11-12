@@ -34,8 +34,6 @@ const it = {
   "palette.minimal": "Minimal",
   "palette.forest": "Foresta",
 
-  "notFound.title": "Pagina non trovata",
-  "notFound.back": "Torna a Oggi",
 
 } as const;
 
@@ -74,8 +72,6 @@ const en: Record<MessageKey, string> = {
   "palette.minimal": "Minimal",
   "palette.forest": "Forest",
 
-  "notFound.title": "Page not found",
-  "notFound.back": "Back to Today",
 
 };
 

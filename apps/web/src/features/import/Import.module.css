@@ -10,9 +10,6 @@
     line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
   }
-  .narrow {
-    max-inline-size: var(--layout-content);
-  }
   /* The status line is always in the page (so a screen reader hears what is written into it), but while it is empty it takes no row of the stack. */
   .status:empty {
     position: absolute;

@@ -32,6 +32,7 @@ export function Settings() {
               <SegmentedControl
                 label={ts("settings.palette")}
                 value={palette}
+                layout="fill"
                 options={PALETTE_IDS.map((id) => ({ value: id, label: t(`palette.${id}` satisfies MessageKey), swatch: PALETTES[id].seed }))}
                 onChange={setPalette}
               />
@@ -40,14 +41,16 @@ export function Settings() {
             </div>
           </Card>
         </div>
-        <AiKeys />
-        <IcuSettingsLink />
-        <ScaleSettingsLink />
-        <SettingsData />
-        <Card>
-          <h2 className={styles["heading"]}>{ts("settings.about")}</h2>
-          <p className={styles["lead"]}>{ts("settings.version").replace("{version}", BUILD_INFO.version).replace("{commit}", BUILD_INFO.commit).replace("{date}", BUILD_INFO.builtAt)}</p>
-        </Card>
+        <div className={styles["stack"]}>
+          <AiKeys />
+          <IcuSettingsLink />
+          <ScaleSettingsLink />
+          <SettingsData />
+          <Card>
+            <h2 className={styles["heading"]}>{ts("settings.about")}</h2>
+            <p className={styles["lead"]}>{ts("settings.version").replace("{version}", BUILD_INFO.version).replace("{commit}", BUILD_INFO.commit).replace("{date}", BUILD_INFO.builtAt)}</p>
+          </Card>
+        </div>
       </div>
     </>
   );
