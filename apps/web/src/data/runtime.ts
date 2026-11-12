@@ -1,4 +1,4 @@
-import { ALL_DOMAIN_COLLECTION_SCHEMAS, createMemoryStore, openIndexedDbStore, storageManagerPort, type LocalStore, type StoragePort } from "@sinew/data";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS, createMemoryStore, openIndexedDbStore, StoreOpenError, storageManagerPort, type LocalStore, type StoragePort } from "@sinew/data";
 import { openSyncedData, type SyncPolicy } from "@sinew/sync";
 import { createSupabaseGateway, parseSupabaseConfig, type AuthGateway } from "../sync/auth";
 import { browserKeyValue, browserTiming, type KeyValue } from "../sync/browser";
@@ -45,19 +45,31 @@ export async function createRuntime(deps: RuntimeDeps): Promise<AppRuntime> {
   return { data, durable: deps.durable, storage: deps.storage, sync };
 }
 
-/** IndexedDB when the browser has it; otherwise memory, which the interface declares because a reload loses everything. */
-async function openLocalStore(): Promise<{ readonly store: LocalStore; readonly durable: boolean }> {
+/** What the browser lets the runtime do besides storing data; replaced in tests. */
+export interface BrowserHooks {
+  /** Another tab upgraded the database, so this tab's connection is closed: start over on the new version. */
+  readonly reload: () => void;
+}
+
+/**
+ * IndexedDB when the browser has it; otherwise memory, which the interface declares because a reload loses everything.
+ * A database that exists but must not be touched (written by a newer build, or locked by another tab) is NOT a reason to
+ * fall back to memory: the data is on disk and would become invisible while the screen says «not saved». It fails the
+ * start instead, with a code the screen turns into a clear message.
+ */
+async function openLocalStore(hooks: BrowserHooks): Promise<{ readonly store: LocalStore; readonly durable: boolean }> {
   try {
     if (typeof indexedDB === "undefined") throw new Error("IndexedDB is not available");
-    return { store: await openIndexedDbStore(DATABASE_NAME), durable: true };
-  } catch {
+    return { store: await openIndexedDbStore(DATABASE_NAME, undefined, { onClosed: () => hooks.reload() }), durable: true };
+  } catch (error) {
+    if (error instanceof StoreOpenError) throw error;
     return { store: createMemoryStore(), durable: false };
   }
 }
 
 /** The app start: local archive, Supabase from the build configuration, and the browser events that trigger a sync. */
-export async function startBrowserRuntime(env: ImportMetaEnv): Promise<AppRuntime> {
-  const { store, durable } = await openLocalStore();
+export async function startBrowserRuntime(env: ImportMetaEnv, hooks: BrowserHooks = { reload: () => window.location.reload() }): Promise<AppRuntime> {
+  const { store, durable } = await openLocalStore(hooks);
   const config = parseSupabaseConfig({ url: env.VITE_SUPABASE_URL, key: env.VITE_SUPABASE_PUBLISHABLE_KEY });
   const runtime = await createRuntime({
     store,

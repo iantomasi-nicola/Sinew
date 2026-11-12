@@ -22,6 +22,11 @@ const it = {
   "account.checking": "Controllo dell'accesso…",
   "account.failed": "I dati non si sono aperti",
   "account.failedBody": "L'archivio locale non è partito. Ricarica la pagina; se succede ancora, esporta un backup da un altro browser prima di cancellare i dati del sito.",
+  "account.newer": "I tuoi dati sono di una versione più recente",
+  "account.newerBody": "Su questo dispositivo ci sono dati salvati da una versione di Sinew più recente di questa. Sono al sicuro e questa versione non li modifica né li mostra, per non rovinarli. Aggiorna l'app e ricarica; se hai appena ripristinato una versione precedente, riporta quella nuova.",
+  "account.blocked": "Un'altra scheda tiene aperti i dati",
+  "account.blockedBody": "Sinew si sta aggiornando ma un'altra scheda o finestra usa ancora la versione precedente. Chiudi le altre schede di Sinew, poi ricarica. I tuoi dati non sono stati toccati.",
+  "account.reload": "Ricarica",
 
   "account.localTitle": "Solo su questo dispositivo",
   "account.localBody": "Questa versione non è collegata a nessun cloud: i tuoi dati restano qui e l'app funziona lo stesso. Per tenerne una copia, esporta un backup dalle Impostazioni.",
@@ -198,6 +203,11 @@ const en: Record<DataKey, string> = {
   "account.checking": "Checking sign-in…",
   "account.failed": "The data did not open",
   "account.failedBody": "The local archive did not start. Reload the page; if it keeps happening, export a backup from another browser before clearing the site's data.",
+  "account.newer": "Your data comes from a newer version",
+  "account.newerBody": "This device holds data saved by a newer version of Sinew than this one. It is safe, and this version neither changes nor shows it, so it cannot damage it. Update the app and reload; if you just went back to an older version, return to the newer one.",
+  "account.blocked": "Another tab keeps your data open",
+  "account.blockedBody": "Sinew is updating but another tab or window still uses the previous version. Close the other Sinew tabs, then reload. Your data was not touched.",
+  "account.reload": "Reload",
 
   "account.localTitle": "Only on this device",
   "account.localBody": "This version is not linked to any cloud: your data stays here and the app works all the same. To keep a copy, export a backup from Settings.",
