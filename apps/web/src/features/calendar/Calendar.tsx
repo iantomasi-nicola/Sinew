@@ -174,7 +174,8 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
           onClose={() => go({ view: place.view, date: place.date, day: openDay })}
           onDone={(done) => {
             setNotice({ text: done.text, undo: done.undo });
-            go({ view: place.view, date: place.date, day: openDay });
+            // On a phone the day sheet would cover «Annulla»: it closes too; on a desktop the side panel stays.
+            go({ view: place.view, date: place.date, day: wide ? openDay : null });
           }}
         />
       )}
