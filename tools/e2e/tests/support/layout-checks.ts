@@ -336,6 +336,8 @@ export async function rhythmProblems(page: Page): Promise<string[]> {
     }
     return Array.from(out);
   }, { scale: SPACE_SCALE, maxVoid: MAX_VOID });
+}
+
 /** At the phone width the page title starts at the side padding token; on a wide screen the first-level blocks sit in at most two columns. */
 export async function columnProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
