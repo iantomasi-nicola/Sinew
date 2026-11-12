@@ -1,5 +1,5 @@
-import { plannedWorkoutToData, planItemToData, raceGoalToData } from "@sinew/data";
-import { createPlanItem, createPlannedWorkout, createRaceGoal } from "@sinew/domain";
+import { plannedWorkoutToData, planItemToData, raceGoalToData, weighInToData } from "@sinew/data";
+import { createPlanItem, createPlannedWorkout, createRaceGoal, createWeighIn } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -80,5 +80,75 @@ describe("Calendar", () => {
     await open("/calendar?view=week&date=2026-11-03", test);
     const list = await screen.findByRole("list", { name: /Giorni della settimana/ });
     expect(within(list).getAllByRole("link")).toHaveLength(7);
+  });
+
+  describe("move or copy from the day sheet", () => {
+    const dayOf = async (test: Test, collection: string, id: string): Promise<unknown> => ((await test.runtime.data.store.get({ collection, id }))?.data as { day?: string } | undefined)?.day;
+
+    it("moves the day's workouts after a preview and a tap, and «Annulla» puts them back in one step", async () => {
+      const test = await createTestRuntime();
+      await seed(test);
+      await open("/calendar?day=2026-11-03", test);
+      await userEvent.click(await screen.findByRole("link", { name: "Sposta o copia" }));
+      const dialog = await screen.findByRole("dialog", { name: /Sposta o copia/ });
+      expect(within(dialog).getByRole("button", { name: "Scegli un giorno" }).hasAttribute("disabled")).toBe(true);
+      await userEvent.click(within(dialog).getByRole("radio", { name: /mercoledì 4 novembre 2026/ }));
+      expect(within(dialog).getByText(/Sposta 1 allenamento da 3 nov a 4 nov\./)).toBeTruthy();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Sposta al 4 nov" }));
+      expect(await screen.findByText(/Spostato: 1 allenamento al 4 nov\./)).toBeTruthy();
+      await waitFor(async () => expect(await dayOf(test, "planned_workouts", WORKOUT.id)).toBe("2026-11-04"));
+      expect(await dayOf(test, "plan_items", MEAL.id)).toBe("2026-11-03");
+      await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+      await waitFor(async () => expect(await dayOf(test, "planned_workouts", WORKOUT.id)).toBe("2026-11-03"));
+      expect(await screen.findByText(/Annullato/)).toBeTruthy();
+    });
+
+    it("copies the day's meals: the original stays, a new one appears on the other day, and Annulla removes only the copy", async () => {
+      const test = await createTestRuntime();
+      await seed(test);
+      await open("/calendar?day=2026-11-03&act=shift", test);
+      const dialog = await screen.findByRole("dialog", { name: /Sposta o copia/ });
+      await userEvent.click(within(dialog).getByRole("radio", { name: "Pasti" }));
+      await userEvent.click(within(dialog).getByRole("radio", { name: "Copia" }));
+      await userEvent.click(within(dialog).getByRole("radio", { name: /giovedì 5 novembre 2026/ }));
+      expect(within(dialog).getByText(/Copia 1 pasto da 3 nov a 5 nov: gli originali restano dove sono\./)).toBeTruthy();
+      await userEvent.click(within(dialog).getByRole("button", { name: "Copia sul 5 nov" }));
+      await screen.findByText(/Copiato: 1 pasto sul 5 nov\./);
+      const rows = async () => (await test.runtime.data.store.list("plan_items")).filter((r) => !r.deleted).map((r) => (r.data as { day: string }).day).sort();
+      await waitFor(async () => expect(await rows()).toEqual(["2026-11-03", "2026-11-05"]));
+      await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+      await waitFor(async () => expect(await rows()).toEqual(["2026-11-03"]));
+    });
+
+    it("moving to the same day is not offered: that day is disabled in the strip", async () => {
+      const test = await createTestRuntime();
+      await seed(test);
+      await open("/calendar?day=2026-11-03&act=shift", test);
+      const dialog = await screen.findByRole("dialog", { name: /Sposta o copia/ });
+      expect(within(dialog).getByRole("radio", { name: /martedì 3 novembre 2026/ }).hasAttribute("disabled")).toBe(true);
+    });
+  });
+
+  describe("check-in marks", () => {
+    it("a day with a weigh-in says «check-in fatto»; a recent day without one offers to add it, on that day", async () => {
+      const test = await createTestRuntime();
+      const weighIn = must(createWeighIn({ id: uuid(20), day: day("2026-11-01"), weightKg: 80, source: "manual" }));
+      await put(test, "weigh_ins", weighIn.id, weighInToData(weighIn));
+      await open("/calendar?day=2026-11-01", test);
+      expect(await screen.findByRole("link", { name: "domenica 1 novembre 2026: check-in fatto" })).toBeTruthy();
+      const done = await screen.findByRole("dialog", { name: /domenica 1 novembre 2026/ });
+      expect(within(done).getByText(/Fatto: c'è una pesata/)).toBeTruthy();
+      cleanup();
+      await open("/calendar?day=2026-11-02", test);
+      const due = await screen.findByRole("dialog", { name: /lunedì 2 novembre 2026/ });
+      expect(within(due).getByRole("link", { name: "Aggiungi il check-in" }).getAttribute("href")).toBe("/checkin?date=2026-11-02");
+    });
+
+    it("an old day is history, not a reminder", async () => {
+      const test = await createTestRuntime();
+      await open("/calendar?day=2026-10-20", test);
+      const dialog = await screen.findByRole("dialog", { name: /20 ottobre 2026/ });
+      expect(within(dialog).queryByRole("link", { name: "Aggiungi il check-in" })).toBeNull();
+    });
   });
 });

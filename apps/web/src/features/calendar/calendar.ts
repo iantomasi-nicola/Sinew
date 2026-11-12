@@ -1,4 +1,4 @@
-import { addDays, isIsoDate, type IsoDate, type MealLogEntry, type PlanItem, type PlannedWorkout, type RaceGoal } from "@sinew/domain";
+import { addDays, isIsoDate, pairWorkouts, type DoneWorkout, type IsoDate, type MealLogEntry, type PlanItem, type PlannedWorkout, type RaceGoal } from "@sinew/domain";
 import { mondayOf } from "../mealplan/mealplan";
 import type { Entry } from "../training/log";
 
@@ -9,15 +9,27 @@ import type { Entry } from "../training/log";
 */
 
 export type MealState = "none" | "planned" | "partial" | "done" | "logged";
-export type WorkoutState = "none" | "planned" | "done" | "missed" | "extra";
+/** `partial`: some of the day's planned workouts were done and some were not (paired one by one, see `pairWorkouts`). */
+export type WorkoutState = "none" | "planned" | "partial" | "done" | "missed" | "extra";
 
 export interface DayMarks {
   readonly day: IsoDate;
   readonly meals: { readonly planned: number; readonly eaten: number; readonly extra: number; readonly state: MealState };
-  readonly workouts: { readonly planned: readonly PlannedWorkout[]; readonly done: readonly Entry[]; readonly state: WorkoutState };
+  readonly workouts: {
+    readonly planned: readonly PlannedWorkout[];
+    /** Everything done that day, paired or not. */
+    readonly done: readonly Entry[];
+    /** Each planned workout with the done entry that covers it (or `null`), in day order. */
+    readonly pairs: readonly { readonly planned: PlannedWorkout; readonly done: Entry | null }[];
+    /** Done that day but covering no plan: off-programme. */
+    readonly extra: readonly Entry[];
+    readonly state: WorkoutState;
+  };
   readonly races: readonly RaceGoal[];
   /** The person declared «today I record nothing» (a statement, not a gap). */
   readonly skipped: boolean;
+  /** A weigh-in or a wellness record exists for the day (the check-in was done). */
+  readonly checkedIn: boolean;
 }
 
 export interface CalendarInput {
@@ -28,6 +40,8 @@ export interface CalendarInput {
   readonly done: readonly Entry[];
   readonly races: readonly RaceGoal[];
   readonly skipped: ReadonlySet<IsoDate>;
+  /** Days with a weigh-in or a wellness record. */
+  readonly checkedIn: ReadonlySet<IsoDate>;
 }
 
 function group<T>(items: readonly T[], dayOf: (item: T) => IsoDate): Map<IsoDate, T[]> {
@@ -47,12 +61,32 @@ export function mealState(planned: number, eaten: number, extra: number): MealSt
   return eaten < planned ? "partial" : "done";
 }
 
-/** A planned day with nothing done is «missed» only once the day is over. */
-export function workoutState(planned: number, done: number, day: IsoDate, today: IsoDate): WorkoutState {
-  if (planned === 0) return done > 0 ? "extra" : "none";
-  if (done > 0) return "done";
+/**
+ * The day's state from how many planned workouts were covered by a done one (one by one, not «something was done»). Nothing planned is
+ * `extra` when something was done and `none` otherwise; a planned workout nobody covered is `missed` only once the day is over.
+ */
+export function workoutState(planned: number, covered: number, extra: number, day: IsoDate, today: IsoDate): WorkoutState {
+  if (planned === 0) return extra > 0 ? "extra" : "none";
+  if (covered === planned) return "done";
+  if (covered > 0) return "partial";
   return day < today ? "missed" : "planned";
 }
+
+/** How many days back (today included) a check-in is still expected; further back it is history, not a reminder. */
+export const CHECKIN_REMIND_DAYS = 3;
+
+/** A check-in is due when the day is today or one of the last two days, nothing was recorded and the person did not declare «I record nothing». */
+export function checkinDue(marks: DayMarks, today: IsoDate): boolean {
+  return !marks.checkedIn && !marks.skipped && marks.day <= today && marks.day > addDays(today, -CHECKIN_REMIND_DAYS);
+}
+
+const doneOf = (entry: Entry): DoneWorkout & { readonly entry: Entry } => ({
+  key: `${entry.kind}:${entry.id}`,
+  day: entry.day,
+  minute: entry.minute,
+  ...(entry.kind === "activity" ? { sport: entry.sport } : entry.title === undefined ? {} : { title: entry.title }),
+  entry,
+});
 
 /** The marks of each day asked, from one pass over the records. */
 export function buildMarks(days: readonly IsoDate[], input: CalendarInput, today: IsoDate): ReadonlyMap<IsoDate, DayMarks> {
@@ -70,12 +104,21 @@ export function buildMarks(days: readonly IsoDate[], input: CalendarInput, today
     const extra = logged.filter((e) => e.plannedItemId === undefined || !items.some((i) => i.id === e.plannedItemId)).length;
     const planned = [...(workouts.get(day) ?? [])].sort((a, b) => (a.startTime ?? "99:99").localeCompare(b.startTime ?? "99:99") || a.id.localeCompare(b.id));
     const finished = done.get(day) ?? [];
+    const paired = pairWorkouts(planned, finished.map(doneOf));
+    const covered = paired.pairs.filter((p) => p.done !== null).length;
     out.set(day, {
       day,
       meals: { planned: items.length, eaten, extra, state: mealState(items.length, eaten, extra) },
-      workouts: { planned, done: finished, state: workoutState(planned.length, finished.length, day, today) },
+      workouts: {
+        planned,
+        done: finished,
+        pairs: paired.pairs.map((p) => ({ planned: p.planned, done: p.done === null ? null : p.done.entry })),
+        extra: paired.extra.map((d) => d.entry),
+        state: workoutState(planned.length, covered, paired.extra.length, day, today),
+      },
       races: races.get(day) ?? [],
       skipped: input.skipped.has(day),
+      checkedIn: input.checkedIn.has(day),
     });
   }
   return out;
@@ -120,6 +163,8 @@ export interface Place {
   readonly date: IsoDate;
   /** The day whose summary is open (a sheet, or the side panel on a desktop). */
   readonly day: IsoDate | null;
+  /** The «move or copy» sheet of the open day is shown. */
+  readonly shift: boolean;
 }
 
 /** Tolerant: a bad value is the default (the month of today, no day open). */
@@ -127,15 +172,19 @@ export function parsePlace(params: URLSearchParams, today: IsoDate): Place {
   const view = params.get("view");
   const date = params.get("date");
   const day = params.get("day");
-  return { view: view === "week" ? "week" : "month", date: date !== null && isIsoDate(date) ? date : today, day: day !== null && isIsoDate(day) ? day : null };
+  const openDay = day !== null && isIsoDate(day) ? day : null;
+  return { view: view === "week" ? "week" : "month", date: date !== null && isIsoDate(date) ? date : today, day: openDay, shift: openDay !== null && params.get("act") === "shift" };
 }
 
 /** The query string for a place; the defaults are left out so the plain `/calendar` stays short. */
-export function toSearch(place: { readonly view: CalendarView; readonly date: IsoDate; readonly day?: IsoDate | null }, today: IsoDate): string {
+export function toSearch(place: { readonly view: CalendarView; readonly date: IsoDate; readonly day?: IsoDate | null; readonly shift?: boolean }, today: IsoDate): string {
   const params = new URLSearchParams();
   if (place.view === "week") params.set("view", "week");
   if (place.date !== today) params.set("date", place.date);
-  if (place.day !== undefined && place.day !== null) params.set("day", place.day);
+  if (place.day !== undefined && place.day !== null) {
+    params.set("day", place.day);
+    if (place.shift === true) params.set("act", "shift");
+  }
   const text = params.toString();
   return text === "" ? "" : `?${text}`;
 }

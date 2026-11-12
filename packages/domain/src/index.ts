@@ -22,6 +22,8 @@ export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, Shop
 export { clearDay, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, dayTreat, moveItem, planItemCost, planItemNutrients, repeatWeek, swapMeals, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
 export type { DayTotals, DayTreat, FoodRef, MealPlace, NutrientTarget, PlanError, PlanItem, PlanItemCost, PlanItemInput, PlanRef, PlanTotals, TargetOptions, TargetDelta, TargetStatus, WeekTotals } from "./mealplan";
 export { changeWorkout, copyWorkout, createPlannedWorkout, loadByDay, markDeleted, markSent, mergeRemote, moveWorkout, pendingSend, queueForSend, removeWorkout, swapDays, weekOf } from "./trainingplan";
+export { pairWorkouts } from "./workoutpairing";
+export type { DoneWorkout, WorkoutPair, WorkoutPairing } from "./workoutpairing";
 export type { DayLoad, MergeConflict, MergeResult, PendingDeletion, PlannedWorkout, PlannedWorkoutInput, RemoteWorkout, SendPlan, SyncState, TrainingPlanError, WorkoutPatch, WorkoutSource } from "./trainingplan";
 export { GOAL_KINDS, WEIGH_IN_SOURCES, adherence, consumptionFromLog, fulfilledByLog, createGoal, createMealLogEntry, isFoodEntry, isFreeEntry, createWeighIn, dietReport, goalProgress, intakeSeries, logDayTotals, movingAverage, weeklyChange, weightSeries } from "./checkin";
 export type { Adherence, AveragePoint, CheckinError, DietReport, DietReportOptions, FoodShare, Goal, GoalDirection, GoalInput, GoalKind, GoalProgress, IntakeDay, FoodLogEntry, FreeLogEntry, IntakeSeries, MealLogEntry, MealLogEntryInput, NutrientAverage, WeeklyChangeOptions, WeighIn, WeighInInput, WeighInSource, WeightPoint } from "./checkin";

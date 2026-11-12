@@ -1,6 +1,6 @@
 import { addDays, type IsoDate } from "@sinew/domain";
-import { Button, Card, Disclosure, EmptyState, ErrorState, IconButton, PageHeader, SegmentedControl, Sheet, Skeleton } from "@sinew/ui";
-import { useEffect, useMemo, useState } from "react";
+import { Button, Card, Disclosure, EmptyState, ErrorState, IconButton, PageHeader, SegmentedControl, Sheet, Skeleton, Snackbar } from "@sinew/ui";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -11,8 +11,10 @@ import { useToday } from "../pantry/useKitchen";
 import { buildMarks, monthGrid, parsePlace, sameMonth, shiftMonth, toSearch, weekDays, type CalendarView, type DayMarks, type Place } from "./calendar";
 import styles from "./Calendar.module.css";
 import { DaySummary } from "./DaySummary";
+import { ExportIcs } from "./ExportIcs";
 import { useCalendarFormat, type CalendarFormat } from "./format";
-import { MealGlyph, RaceGlyph, SkipGlyph, WorkoutGlyph } from "./Glyphs";
+import { CheckGlyph, MealGlyph, RaceGlyph, SkipGlyph, WorkoutGlyph } from "./Glyphs";
+import { ShiftSheet, type ShiftDone } from "./ShiftSheet";
 import { useCalendarData } from "./useCalendarData";
 
 /** `/calendar` — one calendar for meals, workouts, races and check-ins. Month or week; a day opens its summary (a sheet, or a side panel on a desktop). */
@@ -43,6 +45,8 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const state = useCalendarData(runtime);
+  const [notice, setNotice] = useState<{ readonly text: string; readonly undo?: ShiftDone["undo"]; readonly error?: boolean } | null>(null);
+  const ctx = runtime.data.ctx;
   const place = useMemo(() => parsePlace(params, today), [params, today]);
 
   const days = useMemo<readonly IsoDate[]>(() => (place.view === "month" ? monthGrid(place.date).flat() : weekDays(place.date)), [place.view, place.date]);
@@ -51,13 +55,22 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const openDay = place.day ?? (wide ? today : null);
   const openMarks = useMemo(() => (state.status === "ready" && openDay !== null ? (marks?.get(openDay) ?? buildMarks([openDay], state.input, today).get(openDay) ?? null) : null), [state, marks, openDay, today]);
 
+  const undo = useCallback(
+    async (step: ShiftDone["undo"]): Promise<void> => {
+      const done = await step(ctx);
+      setNotice(done.ok ? { text: format.t("shift.undone") } : { text: format.tf("shift.failed", { reason: done.error }), error: true });
+    },
+    [ctx, format],
+  );
+
   if (state.status === "failed") return <ErrorState title={t("title")}>{tf("failed", { message: state.message })}</ErrorState>;
   if (state.status === "loading" || marks === null) return <Skeleton />;
 
-  const go = (next: { readonly view: CalendarView; readonly date: IsoDate; readonly day?: IsoDate | null }): void => void navigate({ pathname: "/calendar", search: toSearch(next, today) }, { replace: true });
+  const go = (next: { readonly view: CalendarView; readonly date: IsoDate; readonly day?: IsoDate | null; readonly shift?: boolean }): void => void navigate({ pathname: "/calendar", search: toSearch(next, today) }, { replace: true });
   const step = (direction: 1 | -1): void => go({ view: place.view, date: place.view === "month" ? shiftMonth(place.date, direction) : addDays(place.date, 7 * direction), day: place.day });
   const open = (day: IsoDate): string => `/calendar${toSearch({ view: place.view, date: place.date, day }, today)}`;
   const close = (): void => go({ view: place.view, date: place.date, day: null });
+  const shiftHref = (day: IsoDate): string => `/calendar${toSearch({ view: place.view, date: place.date, day, shift: true }, today)}`;
   const problems: Problem[] = state.unreadable.map((row) => ({ kind: "unreadable", row }));
   const label = place.view === "month" ? format.month(place.date) : tf("range", { from: format.dayShort(days[0] ?? place.date), to: format.dayShort(days[6] ?? place.date) });
   const hasAnything = state.input.plan.length + state.input.log.length + state.input.workouts.length + state.input.done.length + state.input.races.length + state.input.skipped.size > 0;
@@ -118,13 +131,18 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
             <SkipGlyph />
             {t("legend.skip")}
           </li>
+          <li>
+            <CheckGlyph />
+            {t("legend.checkin")}
+          </li>
         </ul>
       </Disclosure>
+      <ExportIcs input={state.input} today={today} now={ctx.now} format={format} />
       <Problems problems={problems} foods={new Map()} />
     </>
   );
 
-  const panel = openDay !== null && openMarks !== null ? <DayPanel day={openDay} marks={openMarks} today={today} format={format} /> : null;
+  const panel = openDay !== null && openMarks !== null ? <DayPanel day={openDay} marks={openMarks} today={today} format={format} shiftHref={shiftHref(openDay)} /> : null;
 
   return (
     <>
@@ -139,30 +157,61 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
       ) : (
         <>
           {main}
-          {panel !== null && openDay !== null && (
+          {panel !== null && openDay !== null && !place.shift && (
             <Sheet title={format.dayLong(openDay)} subtitle={dayKind(openDay, today, format)} closeLabel={t("sheet.close")} onClose={close}>
-              <DaySummary marks={openMarks ?? emptyMarks(openDay)} format={format} />
+              <DaySummary marks={openMarks ?? emptyMarks(openDay)} format={format} today={today} shiftHref={shiftHref(openDay)} />
             </Sheet>
           )}
         </>
+      )}
+      {place.shift && openDay !== null && openMarks !== null && (
+        <ShiftSheet
+          day={openDay}
+          marks={openMarks}
+          source={{ plan: state.input.plan, workouts: state.input.workouts }}
+          ctx={ctx}
+          format={format}
+          onClose={() => go({ view: place.view, date: place.date, day: openDay })}
+          onDone={(done) => {
+            setNotice({ text: done.text, undo: done.undo });
+            // On a phone the day sheet would cover «Annulla»: it closes too; on a desktop the side panel stays.
+            go({ view: place.view, date: place.date, day: wide ? openDay : null });
+          }}
+        />
+      )}
+      {notice !== null && (
+        <Snackbar
+          {...(notice.error === true ? { error: true } : {})}
+          {...(notice.undo !== undefined
+            ? {
+                action: (
+                  <Button variant="text" onClick={() => void undo(notice.undo as ShiftDone["undo"])}>
+                    {t("shift.undo")}
+                  </Button>
+                ),
+              }
+            : {})}
+        >
+          {notice.text}
+        </Snackbar>
       )}
     </>
   );
 }
 
-const emptyMarks = (day: IsoDate): DayMarks => ({ day, meals: { planned: 0, eaten: 0, extra: 0, state: "none" }, workouts: { planned: [], done: [], state: "none" }, races: [], skipped: false });
+const emptyMarks = (day: IsoDate): DayMarks => ({ day, meals: { planned: 0, eaten: 0, extra: 0, state: "none" }, workouts: { planned: [], done: [], pairs: [], extra: [], state: "none" }, races: [], skipped: false, checkedIn: false });
 
 function dayKind(day: IsoDate, today: IsoDate, format: CalendarFormat): string {
   return day === today ? format.t("sheet.today") : day < today ? format.t("sheet.past") : format.t("sheet.future");
 }
 
 /** The summary beside the month on a desktop. */
-function DayPanel({ day, marks, today, format }: { readonly day: IsoDate; readonly marks: DayMarks; readonly today: IsoDate; readonly format: CalendarFormat }) {
+function DayPanel({ day, marks, today, format, shiftHref }: { readonly day: IsoDate; readonly marks: DayMarks; readonly today: IsoDate; readonly format: CalendarFormat; readonly shiftHref: string }) {
   return (
     <Card level="low" className={styles["panel"]}>
       <h2 className={styles["panelTitle"]}>{format.dayLong(day)}</h2>
       <p className={styles["panelKind"]}>{dayKind(day, today, format)}</p>
-      <DaySummary marks={marks} format={format} />
+      <DaySummary marks={marks} format={format} today={today} shiftHref={shiftHref} />
     </Card>
   );
 }
@@ -185,6 +234,7 @@ function Marks({ marks }: { readonly marks: DayMarks }) {
       {marks.workouts.state !== "none" && <WorkoutGlyph state={marks.workouts.state} />}
       {marks.races.length > 0 && <RaceGlyph />}
       {marks.skipped && <SkipGlyph />}
+      {marks.checkedIn && <CheckGlyph />}
     </span>
   );
 }

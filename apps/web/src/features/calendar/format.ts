@@ -46,6 +46,7 @@ export function useCalendarFormat(): CalendarFormat {
       if (workouts.state !== "none") parts.push(t(`d.workout.${workouts.state}`));
       for (const race of marks.races) parts.push(tf("d.race", { name: race.name }));
       if (marks.skipped) parts.push(t("d.skipped"));
+      if (marks.checkedIn) parts.push(t("d.checkedIn"));
       return parts.length === 0 ? t("d.nothing") : parts.join(", ");
     };
     return {

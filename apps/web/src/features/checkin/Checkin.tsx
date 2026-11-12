@@ -2,6 +2,7 @@ import { dailyWellnessToData, putRecord, removeRecord, weighInToData, type Json 
 import { createDailyWellness, createWeighIn, isIsoDate, type DailyWellness, type IsoDate, type WeighInSource } from "@sinew/domain";
 import { ActionBar, Button, Card, Disclosure, ErrorState, Field, List, ListItem, PageHeader, ProvenanceBadge, Section, Skeleton, Snackbar, Split } from "@sinew/ui";
 import { useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
@@ -46,6 +47,9 @@ function CheckinData({ runtime }: { readonly runtime: AppRuntime }) {
   const wellness = useCollection(runtime, WELLNESS);
   const steps = useCollection(runtime, STEPS);
   const skips = useCollection(runtime, CHECKIN_SKIPS);
+  // `?date=` opens the form on that day (the calendar's «Add the check-in»); a day in the future or a bad value is ignored.
+  const [params] = useSearchParams();
+  const asked = params.get("date");
   const read = useMemo(() => (weighIns.status === "ready" ? readWeighIns(weighIns.records) : null), [weighIns]);
   const readW = useMemo(() => (wellness.status === "ready" ? readWellness(wellness.records) : null), [wellness]);
   const readS = useMemo(() => (steps.status === "ready" ? readSteps(steps.records) : null), [steps]);
@@ -60,6 +64,7 @@ function CheckinData({ runtime }: { readonly runtime: AppRuntime }) {
       steps={readS}
       skips={readK.skips}
       rejected={read.rejected + readW.rejected + readK.rejected}
+      {...(asked !== null && isIsoDate(asked) ? { startDay: asked } : {})}
     />
   );
 }
@@ -78,19 +83,24 @@ interface FormProps {
   readonly wellness: ReadonlyMap<IsoDate, DailyWellness>;
   readonly steps: ReadonlyMap<IsoDate, number>;
   readonly skips: ReadonlyMap<IsoDate, SkippedDay>;
+  /** The day the form opens on (from `?date=`), when it is not today. */
+  readonly startDay?: IsoDate;
   readonly rejected: number;
 }
 
-function CheckinForm({ runtime, rows, wellness, steps, skips, rejected }: FormProps) {
+function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay }: FormProps) {
   const t = useCatalog(CHECKIN_MESSAGES);
   const { locale } = useLocale();
   const formRef = useRef<HTMLFormElement>(null);
   const [today] = useState<IsoDate>(() => todayIso(runtime.data.ctx.now()));
   const [restored, setRestored] = useState(false);
   const [form, setFormState] = useState<FormState>(() => {
-    const draft = loadDraft();
+    // A day asked for by address wins over an old draft of another day; a future day is not offered.
+    const first = startDay !== undefined && startDay <= today ? startDay : null;
+    const draft = first === null ? loadDraft() : null;
     if (draft !== null) return { values: draft, prefilled: false, touched: true };
-    return { ...valuesFor(today, rows, locale, wellnessValuesFor(wellness.get(today), locale)), touched: false };
+    const opened = first ?? today;
+    return { ...valuesFor(opened, rows, locale, wellnessValuesFor(wellness.get(opened), locale)), touched: false };
   });
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<Notice | null>(null);

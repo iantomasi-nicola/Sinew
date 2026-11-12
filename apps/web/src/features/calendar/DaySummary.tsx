@@ -3,9 +3,9 @@ import { buttonClassName, List, ListItem, Section } from "@sinew/ui";
 import { Link } from "react-router";
 import { Chevron } from "../../components/Chevron";
 import { useTrainingFormat } from "../training/format";
-import type { DayMarks } from "./calendar";
+import { checkinDue, type DayMarks } from "./calendar";
 import type { CalendarFormat } from "./format";
-import { MealGlyph, RaceGlyph, SkipGlyph, WorkoutGlyph } from "./Glyphs";
+import { CheckGlyph, MealGlyph, RaceGlyph, SkipGlyph, WorkoutGlyph } from "./Glyphs";
 import styles from "./Calendar.module.css";
 
 /** Where each gesture of a day leads: the screens that own the data. The calendar never edits anything itself. */
@@ -16,14 +16,18 @@ const links = {
   race: (id: string): string => `/training/race?race=${id}`,
   entry: (kind: "session" | "activity", id: string): string => `/training/log/${kind}/${id}`,
   checkin: "/checkin",
+  /** The check-in form opened on that day. */
+  checkinOn: (day: IsoDate): string => `/checkin?date=${day}`,
 } as const;
 
 /** What a day holds and the gestures that go with it: the content of the sheet on a phone and of the side panel on a desktop. */
-export function DaySummary({ marks, format }: { readonly marks: DayMarks; readonly format: CalendarFormat }) {
+export function DaySummary({ marks, format, today, shiftHref }: { readonly marks: DayMarks; readonly format: CalendarFormat; readonly today: IsoDate; readonly shiftHref: string }) {
   const { t, tf } = format;
   const training = useTrainingFormat();
   const { day, meals, workouts } = marks;
-  const empty = meals.state === "none" && workouts.state === "none" && marks.races.length === 0 && !marks.skipped;
+  const due = checkinDue(marks, today);
+  const empty = meals.state === "none" && workouts.state === "none" && marks.races.length === 0 && !marks.skipped && !marks.checkedIn && !due;
+  const canShift = workouts.planned.length > 0 || meals.planned > 0;
 
   const mealLine = ((): string => {
     if (meals.state === "planned") return tf("sheet.plannedLine", { n: String(meals.planned) });
@@ -47,21 +51,24 @@ export function DaySummary({ marks, format }: { readonly marks: DayMarks; readon
       {(workouts.planned.length > 0 || workouts.done.length > 0) && (
         <Section title={t("sheet.workouts")} flush>
           <List>
-            {workouts.planned.map((w) => (
-              <ListItem
-                key={w.id}
-                leading={workouts.state === "none" ? null : <WorkoutGlyph state={workouts.state === "extra" ? "planned" : workouts.state} />}
-                title={<Link to={links.workout(day, w.id)}>{w.title}</Link>}
-                description={[training.sport(w.sport), w.startTime === undefined ? null : tf("sheet.at", { time: w.startTime })].filter((x) => x !== null).join(" · ")}
-                action={<Chevron />}
-              />
-            ))}
+            {workouts.pairs.map(({ planned: w, done }) => {
+              const state = done !== null ? "done" : day < today ? "missed" : "planned";
+              return (
+                <ListItem
+                  key={w.id}
+                  leading={<WorkoutGlyph state={state} />}
+                  title={<Link to={links.workout(day, w.id)}>{w.title}</Link>}
+                  description={[t(`sheet.workoutLine.${state}`), training.sport(w.sport), w.startTime === undefined ? null : tf("sheet.at", { time: w.startTime })].filter((x) => x !== null).join(" · ")}
+                  action={<Chevron />}
+                />
+              );
+            })}
             {workouts.done.map((e) => (
               <ListItem
                 key={`${e.kind}-${e.id}`}
                 leading={<WorkoutGlyph state="done" />}
                 title={<Link to={links.entry(e.kind, e.id)}>{e.kind === "session" ? (e.title ?? t("sheet.doneSession")) : training.sport(e.sport)}</Link>}
-                description={`${t("sheet.workoutLine.done")} · ${training.duration(e.seconds)}`}
+                description={`${t(workouts.extra.includes(e) ? "sheet.workoutLine.extra" : "sheet.workoutLine.done")} · ${training.duration(e.seconds)}`}
                 action={<Chevron />}
               />
             ))}
@@ -85,15 +92,22 @@ export function DaySummary({ marks, format }: { readonly marks: DayMarks; readon
         </Section>
       )}
 
-      {marks.skipped && (
+      {(marks.skipped || marks.checkedIn || due) && (
         <Section title={t("sheet.checkin")} flush>
           <List>
-            <ListItem leading={<SkipGlyph />} title={<Link to={links.checkin}>{t("sheet.openCheckin")}</Link>} description={t("sheet.skipped")} action={<Chevron />} />
+            {marks.skipped && <ListItem leading={<SkipGlyph />} title={<Link to={links.checkin}>{t("sheet.openCheckin")}</Link>} description={t("sheet.skipped")} action={<Chevron />} />}
+            {marks.checkedIn && <ListItem leading={<CheckGlyph />} title={<Link to={links.checkinOn(day)}>{t("sheet.openCheckin")}</Link>} description={t("sheet.checkinDone")} action={<Chevron />} />}
+            {due && <ListItem title={<Link to={links.checkinOn(day)}>{t("sheet.addCheckin")}</Link>} description={t("sheet.checkinDue")} action={<Chevron />} />}
           </List>
         </Section>
       )}
 
       <div className={styles["gestures"]}>
+        {canShift && (
+          <Link className={buttonClassName("tonal")} to={shiftHref} replace>
+            {t("sheet.shift")}
+          </Link>
+        )}
         {meals.state === "none" && (
           <Link className={buttonClassName("tonal")} to={links.meals(day)}>
             {t("sheet.planMeals")}
