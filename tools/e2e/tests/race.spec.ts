@@ -61,14 +61,16 @@ test("adds the race, sees countdown, forecast with range, pace table and plan; s
   await expect(page.getByRole("heading", { name: "StraMilano Sotto Zero" })).toBeVisible();
   await expect(page.getByText("21 giorni")).toBeVisible();
   await expect(page.getByText("3 settimane intere")).toBeVisible();
-  await expect(page.getByText("45:08", { exact: true })).toBeVisible();
+  await expect(page.getByText("45:08", { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/Tra 44:50 e 45:27/)).toBeVisible();
   await expect(page.getByText("Stimato")).toBeVisible();
-  await expect(page.getByText("2 allenamenti da oggi alla gara, 1 di corsa")).toBeVisible();
+  await expect(page.getByText("Allenamenti da oggi alla gara: 2, di cui 1 di corsa")).toBeVisible();
   await expect(page.getByText("Tempo previsto: almeno 50 min")).toBeVisible();
   const table = page.getByRole("list", { name: "Passi e frazioni" });
   await expect(table.getByRole("listitem")).toHaveCount(10);
-  await expect(table.getByText("4:31 /km")).toHaveCount(10);
+  // Even pace: the mean pace is said once, the rows give the running total.
+  await expect(page.getByText("4:31 /km")).toHaveCount(1);
+  await expect(table.getByText("45:08")).toHaveCount(1);
   await shot(page, "race-forecast");
   await checks(page);
 
@@ -76,7 +78,8 @@ test("adds the race, sees countdown, forecast with range, pace table and plan; s
   await page.getByRole("link", { name: "Modifica" }).click();
   await page.getByRole("textbox", { name: /Tempo obiettivo/ }).fill("45:00");
   await page.getByRole("button", { name: "Salva" }).click();
-  await expect(table.getByText("4:30 /km")).toHaveCount(10);
+  await expect(page.getByText("4:30 /km")).toHaveCount(1);
+  await expect(table.getByText("45:00")).toHaveCount(1);
   await page.getByRole("radio", { name: "Negative split" }).click();
   await expect(page).toHaveURL(/pace=negative/);
   await expect(table.getByText("4:35 /km")).toHaveCount(5);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pickDay } from "./support/pick-day";
 import { ids, kitchenBackup } from "./support/kitchen-backup";
 
 /*
@@ -48,7 +49,7 @@ async function seed(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Fatto" })).toBeVisible();
   await page.goto("/checkin");
   for (const [offset, weight] of [[-13, "73"], [-10, "72,8"], [-8, "72,6"], [-6, "72,4"], [-3, "72,2"], [-1, "72"], [0, "72,2"]] as const) {
-    await page.getByLabel("Giorno").fill(day(offset));
+    await pickDay(page.getByRole("main"), day(offset));
     await page.getByLabel("Peso (kg)").fill(weight);
     await page.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(page.getByText("Pesata salvata.")).toBeVisible();

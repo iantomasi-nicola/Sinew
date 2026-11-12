@@ -1,5 +1,5 @@
 import { isIsoDate, movedPath, previewSegmentAt, type IsoDate, type PlannedWorkout, type StepPath } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, Field, Metric, PageHeader, Skeleton, Split } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, Field, Metric, PageHeader, Section, Skeleton, Split } from "@sinew/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -283,15 +283,16 @@ function EditorForm({ runtime, workout, plan, initial, format }: FormProps) {
           </div>
 
           {analysis.kind === "ok" && !locked && (
-            <section className={styles["block"]} aria-label={t("s.title")}>
-              <div className={styles["blockHead"]}>
-                <h2 className={styles["blockTitle"]}>{t("s.title")}</h2>
+            <Section
+              title={t("s.title")}
+              action={
                 <Button variant="text" disabled={undoStack.length === 0} onClick={undoEdit}>
                   {t("e.undoEdit")}
                 </Button>
-              </div>
+              }
+            >
               <Steps workout={analysis.workout} selected={selected} onSelect={setSelected} onApply={apply} format={format} />
-            </section>
+            </Section>
           )}
 
           {analysis.kind === "ok" && <Explanation workout={analysis.workout} explanation={analysis.explanation} format={format} referencesHint={refs.distancePaceSecondsPerKm === undefined && refs.secondsPerRep === undefined && refs.defaultRestSeconds === undefined} />}

@@ -82,7 +82,7 @@ const it = {
   "pace.cumulative": "totale {time}",
 
   "plan.title": "Dal piano allenamenti",
-  "plan.count": "{count} allenamenti da oggi alla gara, {running} di corsa",
+  "plan.count": "Allenamenti da oggi alla gara: {count}, di cui {running} di corsa",
   "plan.time": "Tempo previsto: {time}",
   "plan.timeAtLeast": "Tempo previsto: almeno {time}",
   "plan.unknown": "{count} senza durata dichiarata",
@@ -177,7 +177,7 @@ const en: Record<Key, string> = {
   "pace.cumulative": "total {time}",
 
   "plan.title": "From the training plan",
-  "plan.count": "{count} workouts from today to the race, {running} running",
+  "plan.count": "Workouts from today to the race: {count}, of which {running} running",
   "plan.time": "Planned time: {time}",
   "plan.timeAtLeast": "Planned time: at least {time}",
   "plan.unknown": "{count} with no declared duration",

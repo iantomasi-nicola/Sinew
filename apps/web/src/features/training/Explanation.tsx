@@ -62,11 +62,13 @@ export function Explanation({ workout, explanation, format, referencesHint }: { 
 
   return (
     <Section title={t("x.title")} description={t("x.lead")}>
-      <MetricGrid label={t("x.times")}>
-        <Metric label={t("x.total")} value={timeTotal(summary.total)} />
-        <Metric label={t("x.work")} value={timeTotal(summary.work)} />
-        <Metric label={t("x.recovery")} value={timeTotal(summary.recovery)} />
-      </MetricGrid>
+      {/* The total is the big figure above the script; here only what it does not say: work against recovery, and only when there is recovery. */}
+      {summary.recovery.seconds !== 0 && (
+        <MetricGrid label={t("x.times")}>
+          <Metric label={t("x.work")} value={timeTotal(summary.work)} />
+          <Metric label={t("x.recovery")} value={timeTotal(summary.recovery)} />
+        </MetricGrid>
+      )}
       <Facts
         items={[
           ...(counts.intervals > 0 ? [{ label: t("x.intervals"), value: String(counts.intervals) }] : []),

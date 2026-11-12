@@ -12,10 +12,6 @@
   }
 
   .segment,
-  .actionRow {
-    display: flex;
-    margin-block-end: var(--space-4);
-  }
   .history {
     display: grid;
     gap: var(--space-1);

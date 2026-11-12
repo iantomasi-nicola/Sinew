@@ -91,6 +91,16 @@ describe("DayStrip", () => {
     );
   }
 
+  it("brings the week of a day chosen from outside into view, and leaves the week alone when the person pages", async () => {
+    const view = render(<DayStrip label="Giorno" format={FORMAT} anchor={"2026-11-04" as IsoDate} value={"2026-11-04" as IsoDate} onChange={() => undefined} />);
+    await userEvent.click(screen.getByRole("button", { name: "Settimana successiva" }));
+    expect(screen.getByText("9 nov – 15 nov")).toBeTruthy();
+    view.rerender(<DayStrip label="Giorno" format={FORMAT} anchor={"2026-11-04" as IsoDate} value={"2026-11-04" as IsoDate} onChange={() => undefined} />);
+    expect(screen.getByText("9 nov – 15 nov")).toBeTruthy();
+    view.rerender(<DayStrip label="Giorno" format={FORMAT} anchor={"2026-11-04" as IsoDate} value={"2026-10-21" as IsoDate} onChange={() => undefined} />);
+    expect(screen.getByText("19 nov – 25 nov")).toBeTruthy();
+  });
+
   it("is one radio group named by its label with the seven days of the week of the anchor, each named in full", () => {
     render(<Strip />);
     const group = screen.getByRole("radiogroup", { name: "A quale giorno" });

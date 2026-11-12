@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pickDay } from "./support/pick-day";
 import { importBackup } from "./support/page-checks";
 import { trainingBackup } from "./support/training-backup";
 import { kitchenBackup } from "./support/kitchen-backup";
@@ -41,7 +42,7 @@ function day(offset: number): string {
 async function weigh(page: Page, points: readonly (readonly [number, string])[]): Promise<void> {
   await page.goto("/checkin");
   for (const [offset, weight] of points) {
-    await page.getByLabel("Giorno").fill(day(offset));
+    await pickDay(page.getByRole("main"), day(offset));
     await page.getByLabel("Peso (kg)").fill(weight);
     await page.getByRole("button", { name: "Salva", exact: true }).click();
     await expect(page.getByText("Pesata salvata.")).toBeVisible();

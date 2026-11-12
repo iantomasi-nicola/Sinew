@@ -75,9 +75,9 @@ test("check-in: done is marked on the day, a recent day without one offers to ad
   await checks(page);
   await surface(page, info.project.name === "desktop").getByRole("link", { name: "Aggiungi il check-in" }).click();
   await expect(page).toHaveURL(new RegExp(`/checkin\\?date=${dayAt(0)}`));
-  await expect(page.getByLabel("Giorno")).toHaveValue(dayAt(0));
+  await expect(page.locator(`input[type="radio"][value="${dayAt(0)}"]`)).toBeChecked();
   await page.goto(`/checkin?date=${dayAt(-1)}`);
-  await expect(page.getByLabel("Giorno")).toHaveValue(dayAt(-1));
+  await expect(page.locator(`input[type="radio"][value="${dayAt(-1)}"]`)).toBeChecked();
   expect(noise(errors)).toEqual([]);
 });
 

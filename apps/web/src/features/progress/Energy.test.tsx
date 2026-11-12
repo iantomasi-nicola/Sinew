@@ -101,7 +101,7 @@ describe("Energy", () => {
     // By hand: NEAT = 3 MET * 72 kg * 80/60 h - 1881.963/1440 * 80 = 183.4465; no diary: (1881.963 + 183.4465 + 0) / 0.9 = 2294.899.
     expect(await within(factorial).findByText("2295")).toBeTruthy();
     expect(within(factorial).getByText("Derivato")).toBeTruthy();
-    expect(within(factorial).getByText(/Media di 1 giorni su 7 con i passi: movimento quotidiano 183, esercizio 0, digestione 229/)).toBeTruthy();
+    expect(within(factorial).getByText(/Giorni con i passi: 1 su 7. Media: movimento quotidiano 183, esercizio 0, digestione 229/)).toBeTruthy();
     expect(within(factorial).getByText(/Sessioni senza stima: 1/)).toBeTruthy();
   });
 

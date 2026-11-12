@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pickDay } from "./support/pick-day";
 import { axeViolations } from "./support/axe";
 import { ATHLETE, dayAt, GRANA, installFakeIcu, installFakeOff, KEY, PASTA, SUGO, type OffProduct } from "./support/chain-fakes";
 import { ids, kitchenBackup } from "./support/kitchen-backup";
@@ -76,7 +77,7 @@ async function expectProgress(page: Page, expected: { readonly average: string; 
   await expect(page.getByRole("heading", { level: 1, name: "Progressi" })).toBeVisible();
   const weight = page.getByRole("heading", { name: "Peso", exact: true }).locator("xpath=ancestor::section[1]");
   await expect(weight.locator("dt", { hasText: "Media degli ultimi 7 giorni" }).locator("+ dd")).toContainText(expected.average);
-  await expect(weight.locator("dt", { hasText: "Variazione rispetto" }).locator("+ dd")).toHaveText(expected.change);
+  await expect(weight.locator("dt", { hasText: "Sulla settimana prima" }).locator("+ dd")).toHaveText(expected.change);
   await expect(weight.locator("dt", { hasText: "Giorni con una pesata" }).locator("+ dd")).toHaveText(expected.days);
 }
 
@@ -118,7 +119,7 @@ async function typeWeights(page: Page, weights: readonly (readonly [number, stri
       steady = now === before ? steady + 1 : 0;
       before = now;
     }
-    await page.getByLabel("Giorno").fill(dayAt(offset));
+    await pickDay(page.getByRole("main"), dayAt(offset));
     await page.getByLabel("Peso (kg)").fill(text);
     await page.locator("form").getByRole("button", { name: "Salva", exact: true }).click();
     // Each weigh-in is on a new day, so the history grows by one: that, and not a message that may still be on screen, says it was written.

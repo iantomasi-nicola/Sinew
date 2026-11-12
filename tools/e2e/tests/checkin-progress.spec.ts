@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { pickDay } from "./support/pick-day";
 import { expect, test, type Page } from "@playwright/test";
 
 const require = createRequire(import.meta.url);
@@ -32,7 +33,7 @@ const SERIES: readonly (readonly [number, string])[] = [
 ];
 
 async function record(page: Page, offset: number, weight: string): Promise<void> {
-  if (offset !== 0) await page.getByLabel("Giorno").fill(day(offset));
+  if (offset !== 0) await pickDay(page.getByRole("main"), day(offset));
   await page.getByLabel("Peso (kg)").fill(weight);
   await page.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(page.getByText("Pesata salvata.")).toBeVisible();
@@ -98,7 +99,7 @@ test("weigh-ins typed one by one persist after a reload and the trend is the han
   const weight = page.getByRole("heading", { name: "Peso", exact: true }).locator("xpath=ancestor::section[1]");
   // Mean of 72.4, 72.2, 72.0, 72.2 = 72.2; the week before 72.8; the week moved by -0.6.
   await expect(weight.locator("dt", { hasText: "Media degli ultimi 7 giorni" }).locator("+ dd")).toContainText("72,2 kg");
-  await expect(weight.locator("dt", { hasText: "Variazione rispetto" }).locator("+ dd")).toHaveText("−0,6 kg");
+  await expect(weight.locator("dt", { hasText: "Sulla settimana prima" }).locator("+ dd")).toHaveText("−0,6 kg");
   await expect(weight.locator("dt", { hasText: "Giorni con una pesata" }).locator("+ dd")).toHaveText("7 su 30");
   await expect(weight.locator("svg[role='img']")).toBeVisible();
   const tableRows = weight.getByRole("table", { name: /Peso e media di 7 giorni/ }).locator("tbody tr");
@@ -151,7 +152,7 @@ test("the form is kept as a draft, and Enter saves from the keyboard", async ({ 
   await expect(historyRows(page).first()).toContainText("70,6 kg");
   await expect(historyRows(page).first()).toContainText("a digiuno");
   // The next morning's form is filled in with the last weight: one tap.
-  await page.getByLabel("Giorno").fill(day(-1));
+  await pickDay(page.getByRole("main"), day(-1));
   await expect(page.getByLabel("Peso (kg)")).toHaveValue("70,6");
   await expect(page.getByText(/Precompilato con l'ultima pesata/)).toBeVisible();
 });
