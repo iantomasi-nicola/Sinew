@@ -19,6 +19,7 @@ export function areaOf(path: string): Area {
 
 /** The first rule that matches wins. The texts are the importer's English one-liners; only the codes leave this file. */
 const RULES: readonly (readonly [RegExp, string])[] = [
+  [/^supplements?\b/, "supplement"],
   [/daily targets per day type/, "settings-targets"],
   [/meal slots and their shares/, "settings-meals"],
   [/food preferences \(/, "settings-preferences"],
@@ -61,7 +62,7 @@ const RULES: readonly (readonly [RegExp, string])[] = [
 const FAMILY_OF: Readonly<Record<LegacyTargetCollection, Area>> = {
   foods: "foods", recipes: "recipes", plan_items: "days", meal_log: "days", stock_movements: "shop", food_prices: "shop", shopping_extras: "shop",
   weigh_ins: "body", body_measurements: "body", daily_wellness: "logm", planned_workouts: "logm", activities: "logm",
-  goals: "train", personal_records: "train", record_dismissals: "train", profile: "settings", nutrition_targets: "settings",
+  goals: "train", personal_records: "train", record_dismissals: "train", profile: "settings", nutrition_targets: "settings", supplements: "settings", supplement_intakes: "logm",
 };
 
 export const FamilyRowSchema = z.object({ area: z.enum(AREAS), imported: z.number().int().nonnegative(), quarantined: z.number().int().nonnegative(), discarded: z.number().int().nonnegative(), skipped: z.number().int().nonnegative() });
