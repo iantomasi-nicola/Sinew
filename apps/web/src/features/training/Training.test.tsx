@@ -389,7 +389,7 @@ describe("Training — records, zones and goals", () => {
     const test = await createTestRuntime();
     await open("/training/records?tab=zones", test);
     expect(await screen.findByText("Servono almeno tre migliori tempi")).toBeTruthy();
-    expect(screen.getByText(/Ne hai 0/)).toBeTruthy();
+    expect(screen.getByText(/Ne hai.0/)).toBeTruthy();
   });
 
   it("goals: adds one (the direction follows from where you start), shows days left, says progress is not available, and removes with undo", async () => {
