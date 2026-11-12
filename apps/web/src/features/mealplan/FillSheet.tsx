@@ -215,9 +215,11 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
         {missing > 0 && <p className={styles["muted"]}>{fill(t("fill.missingData"), { count: String(missing) })}</p>}
         {some && (data.movements?.length ?? 0) > 0 && <p className={styles["muted"]}>{t("fill.pantry")}</p>}
         {candidates.used.length > 0 && (
-          <List label={t("fill.sharesRow")}>
-            <ListItem title={<Link to={sharesHref}>{t("fill.sharesRow")}</Link>} description={`${t(sharesNote(result.shares))} ${t("fill.sharesChange")}`} />
-          </List>
+          <Section flush title={t("fill.sharesRow")}>
+            <List label={t("fill.sharesRow")}>
+              <ListItem title={<Link to={sharesHref}>{t("fill.sharesEdit")}</Link>} description={t(sharesNote(result.shares))} />
+            </List>
+          </Section>
         )}
         <FillWhy result={result} controls={controls} />
       </>
