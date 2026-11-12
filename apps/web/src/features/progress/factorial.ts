@@ -10,7 +10,7 @@ import {
   type Recipe,
   type WorkoutSession,
 } from "@sinew/domain";
-import { neatFromSteps, sessionEnergy, tdeeFactorial, type Issue, type SessionKind } from "@sinew/science";
+import { COMPENDIUM_SPORTS, neatFromSteps, sessionEnergy, tdeeFactorial, type CompendiumSport, type Issue, type SessionKind } from "@sinew/science";
 import { todayOf } from "../pantry/kitchen";
 import { SOURCE_PRIORITY } from "../training/log";
 
@@ -31,11 +31,19 @@ export function sessionKind(sport: string): SessionKind {
   return ON_FOOT.has(key) ? "on-foot" : "other";
 }
 
+/** The Compendium activity of a sport (the same keys as the training plans and intervals.icu's mapping); running has its own model. */
+export function compendiumSport(sport: string): CompendiumSport | undefined {
+  const key = sport.trim().toLowerCase();
+  return COMPENDIUM_SPORTS.find((s) => s === key);
+}
+
 export interface SessionCounts {
   /** Runs estimated with the running model (SCI-EN-07). */
   readonly runningModel: number;
   /** Sessions estimated from the kcal the watch reported (SCI-EN-04). */
   readonly device: number;
+  /** Sessions estimated from the MET of a Compendium 2024 code (SCI-EN-04). */
+  readonly compendium: number;
   /** Sessions with no verified estimate: not counted, so the factorial need is a lower bound on those days. */
   readonly uncounted: number;
 }
@@ -56,12 +64,26 @@ export type Factorial =
       readonly eat: number;
       readonly tef: number;
       readonly sessions: SessionCounts;
+      /** The Compendium codes used in the window, by first use; empty when no session was estimated from the table. */
+      readonly codes: readonly CompendiumUse[];
+      /**
+       * The mean daily EAT if every session with an unrecorded effort had taken the lightest, or the hardest, code of its activity
+       * (the rest unchanged); `null` when no session has an unknown effort.
+       */
+      readonly effortRange: { readonly low: number; readonly high: number } | null;
     };
 
-/** The registry switches (docs/SCIENTIFIC_METHODS.md): the factorial form of SCI-EN-06 and the running model SCI-EN-07. */
+export interface CompendiumUse {
+  readonly code: string;
+  readonly met: number;
+  readonly sessions: number;
+}
+
+/** The registry switches (docs/SCIENTIFIC_METHODS.md): the factorial form of SCI-EN-06, the running model SCI-EN-07, the Compendium table. */
 export interface FactorialSwitches {
   readonly factorial: boolean;
   readonly runningModel: boolean;
+  readonly compendium: boolean;
 }
 
 export interface FactorialInput {
@@ -108,7 +130,11 @@ export function factorialEnergy(input: FactorialInput): Factorial {
   const stepsByDay = new Map(input.steps.map((s) => [s.day, s.steps]));
 
   const totals = { tdee: 0, neat: 0, eat: 0, tef: 0 };
-  const counts = { runningModel: 0, device: 0, uncounted: 0 };
+  const counts = { runningModel: 0, device: 0, compendium: 0, uncounted: 0 };
+  const codes = new Map<string, { code: string; met: number; sessions: number }>();
+  let effortLowDelta = 0;
+  let effortHighDelta = 0;
+  let unknownEffort = false;
   let days = 0;
   for (const point of intake.value.days) {
     const day = point.day;
@@ -116,19 +142,24 @@ export function factorialEnergy(input: FactorialInput): Factorial {
     if (steps === undefined) continue;
     let eat = 0;
     let excludedSteps = 0;
-    const dayCounts = { runningModel: 0, device: 0, uncounted: 0 };
+    const dayCounts = { runningModel: 0, device: 0, compendium: 0, uncounted: 0 };
+    const dayCodes: { code: string; met: number }[] = [];
+    let dayLowDelta = 0;
+    let dayHighDelta = 0;
     const activities = merged.value.kept.filter((a) => a.day === day);
     for (const a of activities) {
+      const compendium = compendiumSport(a.sport);
       const e = sessionEnergy(
         {
           kind: sessionKind(a.sport),
+          ...(compendium === undefined ? {} : { compendium }),
           durationMin: a.durationSeconds / 60,
           weightKg,
           rmrKcalPerDay: rmr,
           ...(a.distanceMeters === undefined ? {} : { distanceM: a.distanceMeters }),
           ...(a.energyKcal === undefined ? {} : { deviceKcal: a.energyKcal }),
         },
-        { runningModelEnabled: input.switches.runningModel },
+        { runningModelEnabled: input.switches.runningModel, compendiumEnabled: input.switches.compendium },
       );
       if (e.status === "invalid") return { status: "invalid", issues: e.issues };
       excludedSteps += e.value.excludedSteps;
@@ -136,10 +167,19 @@ export function factorialEnergy(input: FactorialInput): Factorial {
       else {
         eat += e.value.net.value;
         if (e.value.basis === "running-model") dayCounts.runningModel += 1;
-        else dayCounts.device += 1;
+        else if (e.value.basis === "device") dayCounts.device += 1;
+        else {
+          dayCounts.compendium += 1;
+          dayCodes.push({ code: e.value.choice.entry.code, met: e.value.choice.entry.met });
+          const band = e.value.net.uncertainty;
+          if (band?.kind === "range") {
+            dayLowDelta += band.low - e.value.net.value;
+            dayHighDelta += band.high - e.value.net.value;
+          }
+        }
       }
     }
-    // Live sessions of Sinew (strength, calisthenics) carry no energy and have no verified MET: said, never guessed.
+    // Live sessions of Sinew carry no energy and no sport of their own, so no Compendium code (backlog SNW-1090): said, never guessed.
     dayCounts.uncounted += input.sessions.filter((s) => todayOf(s.startedAtMs) === day && !coveredByActivity(s, day, activities)).length;
     const neat = neatFromSteps({ steps, weightKg, rmrKcalPerDay: rmr, excluded: { kind: "steps", steps: Math.min(excludedSteps, 200000) } });
     if (neat.status === "invalid") return { status: "invalid", issues: neat.issues };
@@ -153,8 +193,28 @@ export function factorialEnergy(input: FactorialInput): Factorial {
     totals.tef += tdee.value.tef.value;
     counts.runningModel += dayCounts.runningModel;
     counts.device += dayCounts.device;
+    counts.compendium += dayCounts.compendium;
     counts.uncounted += dayCounts.uncounted;
+    for (const used of dayCodes) {
+      const row = codes.get(used.code) ?? { code: used.code, met: used.met, sessions: 0 };
+      row.sessions += 1;
+      codes.set(used.code, row);
+    }
+    if (dayLowDelta !== 0 || dayHighDelta !== 0) unknownEffort = true;
+    effortLowDelta += dayLowDelta;
+    effortHighDelta += dayHighDelta;
   }
   if (days === 0) return { status: "no-steps" };
-  return { status: "ok", days, tdee: totals.tdee / days, neat: totals.neat / days, eat: totals.eat / days, tef: totals.tef / days, sessions: counts };
+  const eat = totals.eat / days;
+  return {
+    status: "ok",
+    days,
+    tdee: totals.tdee / days,
+    neat: totals.neat / days,
+    eat,
+    tef: totals.tef / days,
+    sessions: counts,
+    codes: [...codes.values()],
+    effortRange: unknownEffort ? { low: eat + effortLowDelta / days, high: eat + effortHighDelta / days } : null,
+  };
 }

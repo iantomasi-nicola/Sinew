@@ -1,6 +1,6 @@
 import { createActivity, createDailySteps, createFood, createMealLogEntry, createQuantity, type Activity, type ActivityInput, type DailySteps, type Food, type IsoDate, type MealLogEntry, type WorkoutSession } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
-import { factorialEnergy, sessionKind, type FactorialInput } from "./factorial";
+import { compendiumSport, factorialEnergy, sessionKind, type FactorialInput } from "./factorial";
 
 const TODAY = "2026-11-10" as IsoDate;
 const RMR = 1881.963; // registry vector SCI-EN-01: male, 72 kg, 1.78 m, 30 y
@@ -51,7 +51,7 @@ function ate(day: IsoDate, grams: number): MealLogEntry {
 }
 
 const base: FactorialInput = {
-  switches: { factorial: true, runningModel: true },
+  switches: { factorial: true, runningModel: true, compendium: true },
   rmrKcalPerDay: RMR,
   weightKg: W,
   activities: [],
@@ -93,19 +93,58 @@ describe("factorialEnergy (SCI-EN-06 factorial, SCI-EN-04/05/07)", () => {
     const neatA = (3 * 72 * 60.3) / 60 - (RMR / 1440) * 60.3;
     // No diary: TDEE = (RMR + NEAT + EAT) / 0.9, TEF = 10% of it.
     const tdeeA = (RMR + neatA + runNet) / 0.9;
-    // Day B. The strength session has no estimate (not counted); its 8000 steps all stay: 80 min walking.
+    // Day B. The strength session has no kcal: Compendium 2024 code 02054 (3.5 MET) for 60 min, net of the resting hour.
+    // It removes no steps: its 8000 steps all stay, 80 min walking.
+    const gymNet = 3.5 * 72 * 1 - RMR / 24;
     const neatB = (3 * 72 * 80) / 60 - (RMR / 1440) * 80;
-    const tdeeB = RMR + neatB + 0 + 0.1 * 2800;
+    const tdeeB = RMR + neatB + gymNet + 0.1 * 2800;
+    expect(gymNet).toBeCloseTo(173.584875, 9);
     expect(r.days).toBe(2);
-    expect(r.eat).toBeCloseTo(runNet / 2, 9);
+    expect(r.eat).toBeCloseTo((runNet + gymNet) / 2, 9);
     expect(r.neat).toBeCloseTo((neatA + neatB) / 2, 9);
     expect(r.tef).toBeCloseTo((0.1 * tdeeA + 280) / 2, 9);
     expect(r.tdee).toBeCloseTo((tdeeA + tdeeB) / 2, 9);
     // The numbers as written in the registry vector.
     expect(tdeeA).toBeCloseTo(2926.6112, 3);
-    expect(tdeeB).toBeCloseTo(2345.4095, 3);
-    // One run (model), the watch gym session and the second live session uncounted; the live gym session is the watch one.
-    expect(r.sessions).toEqual({ runningModel: 1, device: 0, uncounted: 2 });
+    expect(tdeeB).toBeCloseTo(2518.9944, 3);
+    // One run (model), the watch gym session from the Compendium, the second live session uncounted; the live gym session is the watch one.
+    expect(r.sessions).toEqual({ runningModel: 1, device: 0, compendium: 1, uncounted: 1 });
+    expect(r.codes).toEqual([{ code: "02054", met: 3.5, sessions: 1 }]);
+    // Effort unknown: the lightest strength code is 02054 itself, the hardest 02050 (6.0 MET), 2.5 MET * 72 kg * 1 h more on day B.
+    expect(r.effortRange?.low).toBeCloseTo(r.eat, 9);
+    expect(r.effortRange?.high).toBeCloseTo(r.eat + (2.5 * 72) / 2, 9);
+  });
+
+  it("before the Compendium table (switch off): the same strength session is not counted, as on 11/11/2026", () => {
+    const r = factorialEnergy({ ...scenario, switches: { factorial: true, runningModel: true, compendium: false } });
+    if (r.status !== "ok") throw new Error(r.status);
+    const runNet = (0.179 * 10000 * 72) / 210;
+    expect(r.eat).toBeCloseTo(runNet / 2, 9);
+    expect(r.sessions).toEqual({ runningModel: 1, device: 0, compendium: 0, uncounted: 2 });
+    expect(r.codes).toEqual([]);
+    expect(r.effortRange).toBeNull();
+  });
+
+  it("a ride and a swim with distance take the code of their speed; the watch kcal, when present, win over the table", () => {
+    const r = factorialEnergy({
+      ...base,
+      activities: [
+        // 25 km in 60 min = 15.5 mph → 01040 (10.0 MET); 2000 m in 40 min = 54.7 yd/min → 18290 (8.0 MET).
+        activity({ id: "ride", day: DAY_A, sport: "cycling", startMinute: 420, durationSeconds: 3600, distanceMeters: 25000 }),
+        activity({ id: "swim", day: DAY_A, sport: "swimming", startMinute: 1000, durationSeconds: 2400, distanceMeters: 2000 }),
+        activity({ id: "row", day: DAY_A, sport: "rowing", startMinute: 1200, durationSeconds: 1800, energyKcal: 300 }),
+      ],
+      steps: [steps(DAY_A, 10000)],
+    });
+    if (r.status !== "ok") throw new Error(r.status);
+    const ride = 10 * 72 * 1 - RMR / 24;
+    const swim = 8 * 72 * (40 / 60) - (RMR / 24) * (40 / 60);
+    const row = 300 - (RMR / 1440) * 30;
+    expect(r.eat).toBeCloseTo(ride + swim + row, 9);
+    expect(r.sessions).toEqual({ runningModel: 0, device: 1, compendium: 2, uncounted: 0 });
+    expect(r.codes.map((c) => c.code)).toEqual(["01040", "18290"]);
+    // Both speeds are known: no effort range.
+    expect(r.effortRange).toBeNull();
   });
 
   it("the sum of the components is the need: RMR + TEF + NEAT + EAT", () => {
@@ -121,19 +160,19 @@ describe("factorialEnergy (SCI-EN-06 factorial, SCI-EN-04/05/07)", () => {
       steps: [steps(DAY_A, 15000)],
     });
     if (r.status !== "ok") throw new Error(r.status);
-    expect(r.sessions).toEqual({ runningModel: 0, device: 1, uncounted: 0 });
+    expect(r.sessions).toEqual({ runningModel: 0, device: 1, compendium: 0, uncounted: 0 });
     expect(r.eat).toBeCloseTo(600 - (RMR / 1440) * 60, 9);
   });
 
   it("with the running model switched off, the same run falls back to the watch", () => {
-    const r = factorialEnergy({ ...scenario, switches: { factorial: true, runningModel: false } });
+    const r = factorialEnergy({ ...scenario, switches: { factorial: true, runningModel: false, compendium: true } });
     if (r.status !== "ok") throw new Error(r.status);
     expect(r.sessions.runningModel).toBe(0);
     expect(r.sessions.device).toBe(1);
   });
 
   it("says what is missing instead of guessing", () => {
-    expect(factorialEnergy({ ...scenario, switches: { factorial: false, runningModel: true } }).status).toBe("disabled");
+    expect(factorialEnergy({ ...scenario, switches: { factorial: false, runningModel: true, compendium: true } }).status).toBe("disabled");
     expect(factorialEnergy({ ...scenario, rmrKcalPerDay: null }).status).toBe("no-rmr");
     expect(factorialEnergy({ ...scenario, steps: [steps(TODAY, 5000)] }).status).toBe("no-steps");
     expect(factorialEnergy({ ...scenario, meals: [ate(DAY_B, 100)], foods: new Map() }).status).toBe("unreadable");
@@ -146,5 +185,9 @@ describe("factorialEnergy (SCI-EN-06 factorial, SCI-EN-04/05/07)", () => {
     expect(sessionKind("strength")).toBe("other");
     expect(sessionKind("calisthenics")).toBe("other");
     expect(sessionKind("cycling")).toBe("other");
+    expect(compendiumSport(" Strength ")).toBe("strength");
+    expect(compendiumSport("calisthenics")).toBe("calisthenics");
+    expect(compendiumSport("running")).toBeUndefined();
+    expect(compendiumSport("Yoga")).toBeUndefined();
   });
 });

@@ -204,7 +204,21 @@ function FactorialCard({ factorial, locale }: { readonly factorial: Factorial; r
         <>
           <Metric size="display" value={kcal(factorial.tdee)} unit={t("energy.kcalDayUnit")} note={<Badge provenance="derived" />} />
           <p className={styles["small"]}>{fill(t("energy.factorialDays"), { days: factorial.days, neat: kcal(factorial.neat), eat: kcal(factorial.eat), tef: kcal(factorial.tef) })}</p>
-          <p className={styles["small"]}>{fill(t("energy.factorialSessions"), { model: factorial.sessions.runningModel, device: factorial.sessions.device })}</p>
+          <p className={styles["small"]}>
+            {fill(t("energy.factorialSessions"), { model: factorial.sessions.runningModel, device: factorial.sessions.device, compendium: factorial.sessions.compendium })}
+          </p>
+          {factorial.codes.length > 0 && (
+            <p className={styles["small"]}>
+              {fill(t("energy.factorialCodes"), {
+                codes: factorial.codes
+                  .map((c) => fill(t(c.sessions > 1 ? "energy.factorialCodeTimes" : "energy.factorialCode"), { code: c.code, met: formatNumber(c.met, locale, 1), count: c.sessions }))
+                  .join(", "),
+              })}
+            </p>
+          )}
+          {factorial.effortRange !== null && (
+            <p className={styles["small"]}>{fill(t("energy.factorialEffort"), { low: kcal(factorial.effortRange.low), high: kcal(factorial.effortRange.high) })}</p>
+          )}
           {factorial.sessions.uncounted > 0 && <Callout>{fill(t("energy.factorialUncounted"), { count: factorial.sessions.uncounted })}</Callout>}
         </>
       )}
