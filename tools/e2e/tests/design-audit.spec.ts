@@ -1,3 +1,4 @@
+import { openKey } from "./support/scale-key";
 import { pickDay } from "./support/pick-day";
 import { expect, test, type Page } from "@playwright/test";
 import type { Json } from "@sinew/data";
@@ -150,6 +151,7 @@ test("design audit screenshots of the screens of the week", async ({ page }) => 
   await page.getByLabel(/Chiave \(32/).fill(KEY);
   await page.getByLabel(/Indirizzo MAC/).fill(MAC);
   await page.getByRole("button", { name: "Salva la chiave" }).click();
+  await openKey(page);
   await expect(page.getByText("Salvata (nascosta)")).toBeVisible();
   await look(page, "scale-key");
   await page.getByRole("button", { name: "Cerca la bilancia" }).click();

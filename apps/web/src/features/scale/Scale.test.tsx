@@ -44,6 +44,17 @@ describe("/settings/scale: the key", () => {
     }
   });
 
+  it("with the key saved the section is folded to one line (closed until opened); without a key it is the open form", async () => {
+    const test = await createTestRuntime();
+    await saveSyntheticSecrets(test);
+    await openScale(test, createFakePort());
+    const summary = await screen.findByText("Chiave della bilancia");
+    const folded = summary.closest("details");
+    expect(folded).not.toBeNull();
+    expect(folded?.hasAttribute("open")).toBe(false);
+    expect(screen.queryByLabelText(/Chiave \(32/)).toBeNull();
+  });
+
   it("«Cancella la chiave» asks first, then removes the key and the MAC from the device", async () => {
     const test = await createTestRuntime();
     await saveSyntheticSecrets(test);

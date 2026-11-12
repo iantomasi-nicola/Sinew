@@ -100,24 +100,30 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <WeekList place={place} selected={openDay} days={days} today={today} marks={marks} format={format} open={open} />
       )}
 
-      <Disclosure title={t("legend")}>
-        <ul className={styles["legend"]}>
-          <li>
-            <MealGlyph state="partial" />
-            {t("legend.meals")}
-          </li>
-          <li>
-            <WorkoutGlyph state="done" />
-            {t("legend.workout")}
-          </li>
-          <li>
-            <RaceGlyph />
-            {t("legend.race")}
-          </li>
-          <li>
-            <SkipGlyph />
-            {t("legend.skip")}
-          </li>
+      <ul className={styles["legend"]} aria-label={t("legend")}>
+        <li>
+          <MealGlyph state="partial" />
+          {t("legend.short.meals")}
+        </li>
+        <li>
+          <WorkoutGlyph state="done" />
+          {t("legend.short.workout")}
+        </li>
+        <li>
+          <RaceGlyph />
+          {t("legend.short.race")}
+        </li>
+        <li>
+          <SkipGlyph />
+          {t("legend.short.skip")}
+        </li>
+      </ul>
+      <Disclosure title={t("legend.detail")}>
+        <ul className={styles["legendLong"]}>
+          <li>{t("legend.meals")}</li>
+          <li>{t("legend.workout")}</li>
+          <li>{t("legend.race")}</li>
+          <li>{t("legend.skip")}</li>
         </ul>
       </Disclosure>
       <Problems problems={problems} foods={new Map()} />
@@ -179,6 +185,7 @@ interface GridProps {
 
 /** The marks of a day as shapes: meals, workout, race, skipped check-in. */
 function Marks({ marks }: { readonly marks: DayMarks }) {
+  if (marks.meals.state === "none" && marks.workouts.state === "none" && marks.races.length === 0 && !marks.skipped) return null;
   return (
     <span className={styles["marks"]} aria-hidden="true">
       {marks.meals.state !== "none" && <MealGlyph state={marks.meals.state} />}

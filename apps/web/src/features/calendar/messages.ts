@@ -18,6 +18,11 @@ const it = {
   "failed": "Non riesco a leggere i dati del calendario: {message}",
 
   "legend": "Legenda dei simboli",
+  "legend.detail": "Cosa significano i riempimenti",
+  "legend.short.meals": "Pasti",
+  "legend.short.workout": "Allenamento",
+  "legend.short.race": "Gara",
+  "legend.short.skip": "Check-in saltato",
   "legend.meals": "Cerchio: pasti. Vuoto = pianificati, mezzo = alcuni mangiati, pieno = tutti mangiati, con puntino = solo fuori piano.",
   "legend.workout": "Quadrato: allenamento. Vuoto = pianificato, pieno = fatto, barrato = saltato, con quadratino = fatto fuori programma.",
   "legend.race": "Triangolo: gara.",
@@ -82,6 +87,11 @@ const en: Readonly<Record<CalendarKey, string>> = {
   "failed": "I cannot read the calendar data: {message}",
 
   "legend": "Symbol legend",
+  "legend.detail": "What the fills mean",
+  "legend.short.meals": "Meals",
+  "legend.short.workout": "Workout",
+  "legend.short.race": "Race",
+  "legend.short.skip": "Check-in skipped",
   "legend.meals": "Circle: meals. Empty = planned, half = some eaten, full = all eaten, with a dot = only off-plan.",
   "legend.workout": "Square: workout. Empty = planned, full = done, crossed = missed, with a small square = done off-programme.",
   "legend.race": "Triangle: race.",

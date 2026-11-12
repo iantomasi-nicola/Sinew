@@ -1,3 +1,4 @@
+import { openKey } from "./support/scale-key";
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { advertise, fakeBluetooth, FRAME_250, FRAME_WEIGHT, KEY, MAC } from "./support/fake-bluetooth";
@@ -20,6 +21,7 @@ async function saveKey(page: Page): Promise<void> {
   await page.getByLabel(/Chiave \(32/).fill(KEY);
   await page.getByLabel(/Indirizzo MAC/).fill(MAC);
   await page.getByRole("button", { name: "Salva la chiave" }).click();
+  await openKey(page);
   await expect(page.getByText("Salvata (nascosta)")).toBeVisible();
 }
 
@@ -51,6 +53,7 @@ test("key, listening, reading with provenance, one-tap save, persists after a re
 
   // After a reload the key is still on the device, the weight is in the check-in with its origin, and it works offline.
   await page.reload();
+  await openKey(page);
   await expect(page.getByText("Salvata (nascosta)")).toBeVisible();
   await page.goto("/checkin");
   await expect(page.getByText("70,3").first()).toBeVisible();
@@ -60,6 +63,7 @@ test("key, listening, reading with provenance, one-tap save, persists after a re
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
   await page.goto("/settings/scale");
+  await openKey(page);
   await expect(page.getByText("Salvata (nascosta)")).toBeVisible();
   await page.goto("/checkin");
   await expect(page.getByText("70,3").first()).toBeVisible();
@@ -70,6 +74,7 @@ test("key, listening, reading with provenance, one-tap save, persists after a re
 test("delete the key from the device", async ({ page }) => {
   await fakeBluetooth(page, "works");
   await saveKey(page);
+  await openKey(page);
   await page.getByRole("button", { name: "Cancella la chiave" }).click();
   await page.getByRole("button", { name: "Cancella", exact: true }).click();
   await expect(page.getByLabel(/Chiave \(32/)).toBeVisible();
