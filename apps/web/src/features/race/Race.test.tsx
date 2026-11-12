@@ -63,7 +63,8 @@ describe("Race preparation", () => {
     await seedRun(test, 10, "2026-10-30", 5000, 1290);
     await open("/training/race", test);
     // Hand computation: 1290 * 2^1.07 = 2708.3 s; 2^1.06 -> 2689.6 s; 2^1.08 -> 2727.1 s.
-    expect(await screen.findByText("45:08")).toBeTruthy();
+    // The forecast heads the page; the last kilometre of the even table repeats it as its running total.
+    expect((await screen.findAllByText("45:08"))[0]).toBeTruthy();
     expect(screen.getByText(/Tra 44:50 e 45:27/)).toBeTruthy();
     expect(screen.getByText("Stimato")).toBeTruthy();
     expect(screen.getByText(/SCI-TR-03/)).toBeTruthy();
@@ -76,7 +77,7 @@ describe("Race preparation", () => {
     await put(test, "personal_records", uuid(20), personalRecordToData(must(createPersonalRecord({ id: uuid(20), kind: "best-time", subject: "5 km", value: 1260, unit: "s", day: day("2026-10-28") }))));
     await open("/training/race", test);
     // 1260 * 2^1.07 = 2645.3 s = 44:05.
-    expect(await screen.findByText("44:05")).toBeTruthy();
+    expect((await screen.findAllByText("44:05"))[0]).toBeTruthy();
   });
 
   it("gives NO number without a recent effort and asks for a test", async () => {
@@ -96,7 +97,8 @@ describe("Race preparation", () => {
     await open("/training/race", test);
     const list = await screen.findByRole("list", { name: "Passi e frazioni" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(10);
-    expect(within(list).getAllByText("4:30 /km")).toHaveLength(10);
+    expect(within(list).getByText("45:00")).toBeTruthy();
+    expect(within(list).queryByText("4:30 /km")).toBeNull();
     await userEvent.click(screen.getByRole("radio", { name: "Negative split" }));
     await waitFor(() => expect(within(screen.getByRole("list", { name: "Passi e frazioni" })).getAllByText("4:35 /km")).toHaveLength(5));
     expect(within(screen.getByRole("list", { name: "Passi e frazioni" })).getAllByText("4:25 /km")).toHaveLength(5);
@@ -111,7 +113,7 @@ describe("Race preparation", () => {
     await w(31, "2026-11-10", "strength");
     await w(32, "2026-11-30", "running", 600);
     await open("/training/race", test);
-    expect(await screen.findByText("2 allenamenti da oggi alla gara, 1 di corsa")).toBeTruthy();
+    expect(await screen.findByText("Allenamenti da oggi alla gara: 2, di cui 1 di corsa")).toBeTruthy();
     expect(screen.getByText("Tempo previsto: almeno 50 min")).toBeTruthy();
     expect(screen.getByText("1 senza durata dichiarata")).toBeTruthy();
   });

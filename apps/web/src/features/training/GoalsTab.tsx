@@ -1,7 +1,7 @@
 import { createGoal, goalProgress, isIsoDate, type Goal, type GoalKind, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, Field, List, ListItem, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Button, EmptyState, Field, List, ListItem, Section, Sheet } from "@sinew/ui";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { fill } from "../pantry/format";
 import { removeFrom, saveGoal } from "./actions";
@@ -32,11 +32,6 @@ export function GoalsTab({ runtime, goals, today, format, params, say }: { reado
   return (
     <>
       {adding && <AddGoal runtime={runtime} today={today} format={format} say={say} />}
-      <div className={shared["actionRow"]}>
-        <Link className={buttonClassName("filled")} to="/training/records?tab=goals&sheet=add">
-          {t("g.add")}
-        </Link>
-      </div>
       {shown.length === 0 ? (
         <EmptyState title={t("g.empty")}>{t("g.emptyBody")}</EmptyState>
       ) : (

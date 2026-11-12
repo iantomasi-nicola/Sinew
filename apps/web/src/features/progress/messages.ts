@@ -160,7 +160,7 @@ const it = {
 
   "energy.factorial": "Fabbisogno fattoriale",
   "energy.factorialBody": "Somma stimata di riposo, digestione, movimento quotidiano dai passi ed esercizio. Serve a confrontare: non cambia il tuo obiettivo.",
-  "energy.factorialDays": "Media di {days} giorni su 7 con i passi: movimento quotidiano {neat}, esercizio {eat}, digestione {tef} kcal/giorno, più il riposo.",
+  "energy.factorialDays": "Giorni con i passi: {days} su 7. Media: movimento quotidiano {neat}, esercizio {eat}, digestione {tef} kcal/giorno, più il riposo.",
   "energy.factorialSessions": "Esercizio, corse stimate dalla distanza: {model}; sessioni dalle kcal dell'orologio: {device} (±20%).",
   "energy.factorialUncounted": "Sessioni senza stima: {count} (forza, calisthenics o sport senza un MET verificato e senza kcal dell'orologio). In quei giorni il valore è un minimo.",
   "energy.factorialNoSteps": "Servono i passi giornalieri",
@@ -408,7 +408,7 @@ const en: Record<keyof typeof it, string> = {
 
   "energy.factorial": "Factorial need",
   "energy.factorialBody": "Estimated sum of rest, digestion, everyday movement from steps and exercise. It is there to compare: it does not change your goal.",
-  "energy.factorialDays": "Average of {days} days out of 7 with steps: everyday movement {neat}, exercise {eat}, digestion {tef} kcal/day, plus rest.",
+  "energy.factorialDays": "Days with steps: {days} of 7. Average: everyday movement {neat}, exercise {eat}, digestion {tef} kcal/day, plus rest.",
   "energy.factorialSessions": "Exercise, runs estimated from distance: {model}; sessions from the watch kcal: {device} (±20%).",
   "energy.factorialUncounted": "Sessions without an estimate: {count} (strength, calisthenics or sports with no verified MET and no watch kcal). On those days the value is a minimum.",
   "energy.factorialNoSteps": "Daily steps are needed",

@@ -2,7 +2,7 @@ import type { Catalog } from "../../i18n/catalog";
 
 /** Texts of the weekly report. They load with the screen (a lazy route), not with the app. */
 const it = {
-  "report.title": "Report della settimana",
+  "report.title": "Report settimanale",
   "report.lead": "Cosa hai mangiato, come ti sei allenato e come stai, da lunedì a domenica. Solo quello che hai registrato.",
   "report.failed": "Non riesco a leggere i dati della settimana",
   "report.failedBody": "I dati sul dispositivo sono rimasti com'erano. Riprova più tardi.",

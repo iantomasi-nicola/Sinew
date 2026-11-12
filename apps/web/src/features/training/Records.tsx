@@ -1,6 +1,6 @@
-import { Button, ErrorState, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
+import { Button, buttonClassName, ErrorState, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { fill } from "../pantry/format";
@@ -45,7 +45,17 @@ function RecordsScreen({ runtime }: { readonly runtime: AppRuntime }) {
 
   return (
     <>
-      <PageHeader title={t("title")} subtitle={t("rec.lead")} />
+      <PageHeader
+        title={t("title")}
+        subtitle={t("rec.lead")}
+        action={
+          tab === "zones" ? undefined : (
+            <Link className={buttonClassName("filled")} to={tab === "goals" ? "/training/records?tab=goals&sheet=add" : "/training/records?sheet=add"}>
+              {tab === "goals" ? t("g.add") : t("rec.add")}
+            </Link>
+          )
+        }
+      />
       <TrainingTabs current="records" format={format} />
       <div className={shared["segment"]}>
       <SegmentedControl

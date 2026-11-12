@@ -1,5 +1,5 @@
 import { bestBySubject, createPersonalRecord, isIsoDate, RECORD_KINDS, type IsoDate, type PersonalRecord, type RecordKind, type SubjectRecords } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Disclosure, EmptyState, Field, List, ListItem, ProvenanceBadge, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Button, Disclosure, EmptyState, Field, List, ListItem, ProvenanceBadge, Section, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -54,11 +54,6 @@ export function RecordsTab({
   return (
     <>
       {adding && <AddRecord runtime={runtime} today={today} format={format} say={say} />}
-      <div className={shared["actionRow"]}>
-        <Link className={buttonClassName("filled")} to="/training/records?sheet=add">
-          {t("rec.add")}
-        </Link>
-      </div>
       {groups.length === 0 ? (
         <EmptyState title={t("rec.empty")}>{t("rec.emptyBody")}</EmptyState>
       ) : (

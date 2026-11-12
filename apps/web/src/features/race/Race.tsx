@@ -306,8 +306,8 @@ function Selected({ race, others, today, read, t, tf, plural, km, weekday, fmt, 
                   <ListItem
                     key={s.index}
                     title={length < 1000 ? tf("pace.partial", { meters: String(Math.round(length)) }) : tf("pace.km", { n: String(s.index) })}
-                    description={tf("pace.cumulative", { time: clock(s.cumulativeSeconds) })}
-                    value={tf("pace.line", { pace: clock(s.paceSecondsPerKm) })}
+                    {...(mode === "even" ? {} : { description: tf("pace.cumulative", { time: clock(s.cumulativeSeconds) }) })}
+                    value={mode === "even" ? clock(s.cumulativeSeconds) : tf("pace.line", { pace: clock(s.paceSecondsPerKm) })}
                   />
                 );
               })}

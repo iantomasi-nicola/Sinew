@@ -38,7 +38,7 @@ test("the weekly report shows the real numbers with unknown kept unknown, shares
   const errors = watchErrors(page);
   await importBackup(page, reportBackup());
   await page.goto("/report");
-  await expect(page.getByRole("heading", { level: 1, name: "Report della settimana" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Report settimanale" })).toBeVisible();
 
   const nutrition = part(page, "Nutrizione");
   await expect(nutrition).toContainText("300");
