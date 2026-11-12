@@ -28,6 +28,7 @@ import { WELLNESS_COLLECTION_SCHEMAS } from "./wellness-records";
 import { FILL_PREFERENCES_COLLECTION_SCHEMAS } from "./fill-preferences-records";
 import { NUTRITION_TARGETS_COLLECTION_SCHEMAS } from "./nutrition-targets-records";
 import { PROGRESS_PHOTO_COLLECTION_SCHEMAS } from "./progress-photo-records";
+import { SUPPLEMENT_COLLECTION_SCHEMAS } from "./supplement-records";
 import { PROFILE_COLLECTION_SCHEMAS } from "./profile-records";
 import { DOMAIN_COLLECTION_SCHEMAS, fail, freeIntakeInputFrom, FreeIntakeDataSchema, freeIntakeToData, IdSchema, parseWith, PlanItemDataSchema, planItemFromData, planItemToData, viaFactory } from "./domain-records";
 import { toJson, type Json } from "./json";
@@ -387,4 +388,5 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...NUTRITION_TARGETS_COLLECTION_SCHEMAS,
   ...FILL_PREFERENCES_COLLECTION_SCHEMAS,
   ...PROGRESS_PHOTO_COLLECTION_SCHEMAS,
+  ...SUPPLEMENT_COLLECTION_SCHEMAS,
 };

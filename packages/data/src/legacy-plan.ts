@@ -9,13 +9,14 @@ import { nutritionTargetsFromData } from "./nutrition-targets-records";
 import { foodPriceFromData, shoppingExtraFromData } from "./price-records";
 import { profileFromData } from "./profile-records";
 import { personalRecordFromData, recordDismissalFromData } from "./record-records";
+import { supplementFromData, supplementIntakeFromData } from "./supplement-records";
 import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
 import { dailyWellnessFromData } from "./wellness-records";
 
 /** The Sinew collections the importer writes. Every one of them has a bridge in `domain-records`, `training-records` or one of the bridges next to them. */
 export const LEGACY_TARGET_COLLECTIONS = [
   "foods", "recipes", "plan_items", "meal_log", "stock_movements", "weigh_ins", "goals", "planned_workouts",
-  "food_prices", "shopping_extras", "body_measurements", "activities", "personal_records", "record_dismissals", "daily_wellness", "profile", "nutrition_targets",
+  "food_prices", "shopping_extras", "body_measurements", "activities", "personal_records", "record_dismissals", "daily_wellness", "profile", "nutrition_targets", "supplements", "supplement_intakes",
 ] as const;
 export type LegacyTargetCollection = (typeof LEGACY_TARGET_COLLECTIONS)[number];
 
@@ -38,6 +39,8 @@ export const LEGACY_TARGET_READERS: Readonly<Record<LegacyTargetCollection, (dat
   daily_wellness: dailyWellnessFromData,
   profile: profileFromData,
   nutrition_targets: nutritionTargetsFromData,
+  supplements: supplementFromData,
+  supplement_intakes: supplementIntakeFromData,
 };
 
 /** A record to create: `data` was produced by the collection's `*ToData` from a value made by the domain factory. */

@@ -86,3 +86,5 @@ export { RACE_MAX_DISTANCE_M, RACE_MAX_TARGET_S, RACE_MIN_DISTANCE_M, createRace
 export type { RaceGoal, RaceGoalError, RaceGoalInput } from "./racegoal";
 export { PHOTO_VIEWS, PROGRESS_PHOTO_FOLDER, createProgressPhoto, isPhotoView } from "./progressphoto";
 export type { PhotoView, ProgressPhoto, ProgressPhotoError, ProgressPhotoInput } from "./progressphoto";
+export { createSupplement, createSupplementIntake, isSupplementTime, SUPPLEMENT_LATE, SUPPLEMENT_MAX_STOCK, SUPPLEMENT_MAX_TIMES, SUPPLEMENT_MEAL_TOKENS } from "./supplement";
+export type { Supplement, SupplementError, SupplementInput, SupplementIntake, SupplementIntakeInput, SupplementMealToken } from "./supplement";
