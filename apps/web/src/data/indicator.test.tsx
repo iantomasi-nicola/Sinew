@@ -18,7 +18,7 @@ const idle = (pending: number, lastSyncedAt: number | null): SyncSnapshot["engin
 describe("indicatorKind", () => {
   it.each<[string, AppDataState, SyncSnapshot | null, string]>([
     ["data still opening", { phase: "loading" }, null, "loading"],
-    ["data that did not open", { phase: "failed", message: "boom" }, null, "failed"],
+    ["data that did not open", { phase: "failed", message: "boom", code: "unknown" }, null, "failed"],
     ["no cloud in this build", ready(), { ...base, configured: false, auth: "signed-out", link: null }, "local"],
     ["signed out", ready(), { ...base, auth: "signed-out", link: null }, "local"],
     ["checking the saved session", ready(), { ...base, auth: "checking", link: null }, "loading"],

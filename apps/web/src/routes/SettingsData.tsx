@@ -1,8 +1,10 @@
-import { exportBackup, readStorageStatus, requestPersistentStorage, type QuarantineEntry, type StorageStatus } from "@sinew/data";
+import { exportBackup, exportFullBackup, readStorageStatus, requestPersistentStorage, type QuarantineEntry, type StorageStatus } from "@sinew/data";
 import { ActionBar, Button, buttonClassName, Disclosure, ErrorState, Facts, List, ListItem } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { download } from "../components/download";
+import { createImageStore } from "../features/foods/photo/backup-port";
+import { sharedPhotoLocal } from "../features/foods/photo/PhotoScope";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { useCatalog } from "../i18n/catalog";
@@ -32,6 +34,7 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
   const [quarantine, setQuarantine] = useState<readonly QuarantineEntry[]>([]);
   const [exporting, setExporting] = useState(false);
   const [exportResult, setExportResult] = useState<"done" | "failed" | null>(null);
+  const [fullResult, setFullResult] = useState<{ readonly images: number; readonly missing: number } | null>(null);
 
   const refresh = useCallback(async (): Promise<void> => {
     const [all, storage, held] = await Promise.all([runtime.data.store.allRecords(), readStorageStatus(runtime.storage), runtime.data.store.listQuarantine()]);
@@ -64,6 +67,22 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
     }
   }
 
+  async function saveFull(): Promise<void> {
+    setExporting(true);
+    setExportResult(null);
+    setFullResult(null);
+    try {
+      const full = await exportFullBackup(runtime.data.ctx, createImageStore(sharedPhotoLocal(), null));
+      download(full.text, `sinew-backup-completo-${new Date(runtime.data.ctx.now()).toISOString().slice(0, 10)}.json`);
+      setFullResult({ images: full.images, missing: full.missing });
+      setExportResult("done");
+    } catch {
+      setExportResult("failed");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   const storageText = status === null || status.persistent === null ? "data.storageUnknown" : status.persistent ? "data.storageProtected" : "data.storageUnprotected";
 
   return (
@@ -87,6 +106,9 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
         }
         secondary={
           <>
+            <Button variant="tonal" busy={exporting} onClick={() => void saveFull()}>
+              {t("data.exportFull")}
+            </Button>
             {status?.persistent === false && (
               <Button variant="tonal" onClick={() => void protect()}>
                 {t("data.protect")}
@@ -99,7 +121,13 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
         }
       />
       <p className={page["lead"]} role="status">
-        {exportResult === "done" ? t("data.exported") : exportResult === "failed" ? t("data.exportFailed") : t("data.exportHint")}
+        {exportResult === "done"
+          ? fullResult === null
+            ? t("data.exported")
+            : `${t("data.exportedFull")} ${fullResult.images}${fullResult.missing > 0 ? ` · ${fullResult.missing} ${t("data.exportedFullMissing")}` : ""}`
+          : exportResult === "failed"
+            ? t("data.exportFailed")
+            : t("data.exportHint")}
       </p>
       {quarantine.length > 0 && (
         <Disclosure title={`${t("data.quarantine")} (${quarantine.length})`}>

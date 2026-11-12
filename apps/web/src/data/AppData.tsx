@@ -4,7 +4,19 @@ import type { AppRuntime, SyncSnapshot } from "./types";
 export type AppDataState =
   | { readonly phase: "loading" }
   | { readonly phase: "ready"; readonly runtime: AppRuntime }
-  | { readonly phase: "failed"; readonly message: string };
+  | { readonly phase: "failed"; readonly message: string; readonly code: StartFailure };
+
+/** Why the data layer did not open, when the cause is one the person can act on (see `StoreOpenError`). */
+export type StartFailure = "newer-than-code" | "blocked" | "unknown";
+
+/** Read the code of a `StoreOpenError` without importing the data layer, which loads after the first paint. */
+function failureOf(cause: unknown): StartFailure {
+  if (cause instanceof Error && cause.name === "StoreOpenError") {
+    const code = (cause as Error & { code?: unknown }).code;
+    if (code === "newer-than-code" || code === "blocked") return code;
+  }
+  return "unknown";
+}
 
 const AppDataContext = createContext<AppDataState | null>(null);
 
@@ -21,7 +33,7 @@ export function DataProvider({ boot, children }: { readonly boot: () => Promise<
     started.current ??= boot();
     started.current.then(
       (runtime) => current && setState({ phase: "ready", runtime }),
-      (cause: unknown) => current && setState({ phase: "failed", message: cause instanceof Error ? cause.message : String(cause) }),
+      (cause: unknown) => current && setState({ phase: "failed", message: cause instanceof Error ? cause.message : String(cause), code: failureOf(cause) }),
     );
     return () => {
       current = false;

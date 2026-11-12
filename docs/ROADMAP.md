@@ -108,16 +108,16 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 | 12 | Giudizio visivo soggettivo | Style guide presentato all'utente su staging *prima* delle schermate di dominio; design review a ogni PR UI |
 | 13 | Dipendenza da Open Food Facts/Prices (disponibilità, ODbL) | Cache, attribuzione, degradazione elegante |
 
-## Avanzamento per versione (stima della principale, aggiornata il 10/11/2026)
+## Avanzamento per versione (stima della principale, aggiornata il 12/11/2026)
 Regola: `CLAUDE.md` «Percentuale di completamento per versione». Pesi del totale: V0 10% · V0.5 25% · Beta 40% · Stable 25%. Ogni riga conta «fatto» solo con codice + test eseguiti + UI verificata; il collaudo dell'utente è a parte.
 
 | Versione | % | Cosa c'è / cosa manca |
 |---|---|---|
 | **V0 Foundation** (peso 10) | **95%** | Monorepo, CI, token e 3 palette, design in vetro, shell adattiva, PWA con aggiornamento, sync (server su Supabase dev + client), account, backup/ripristino, audit Lighthouse: fatti. Mancano: collaudo reale della sync con un utente su dev, protezione di `main` (serve una PR) |
 | **V0.5 Alpha** (peso 25) | **95%** | Con interfaccia: Foods, Recipes, Open Food Facts, Scansiona/Foto/AI (da provare con chiave reale), Dispensa, Spesa, **Meal Plan**, Check-in, Progress, Energia + profilo, **intervals.icu in lettura**, **importazione dal backup Engine**. Mancano: riconciliare le schermate notturne col nuovo design e 20 e2e rossi (in corso), e2e della catena completa, confronti Engine→Sinew, collaudo su dispositivi reali e prova di 7 giorni |
-| **V1 Beta** (peso 40) | **60%** | Fatti (10/11): bilancia S400 (BLE con porta iniettabile, schermata, da provare su Pixel 9a con la chiave vera), report della settimana e abitudini, migrazione Engine con foto dei progressi (formato foto da confermare sul file vero). Mancano: schermata Foto (SNW-920), TDEE fattoriale (tabella MET), calendario unificato, obiettivi, rifiniture |
-| **V1 Stable** (peso 25) | **12%** | Audit Lighthouse e budget in CI; mancano hardening, matrice dispositivi, revisione di sicurezza, rifiniture, logo e icone definitivi, approvazione |
-| **Totale pesato** | **60%** | 0,10·95 + 0,25·95 + 0,40·60 + 0,25·12 (10/11: S400, report settimana e migrazione completa fatti; 5/11: Oggi con dati veri, Compila con AI + USDA, Nutri-Score e foto, Gara, Piano pasti completo, Spesa/Dispensa, Check-in/Progress, design dei fogli: fatti e su staging; manca il collaudo dell'utente) |
+| **V1 Beta** (peso 40) | **72%** | Fatti (11–12/11, su staging): foto dei progressi, importazione Engine completa (impostazioni, quarantena, conflitti), sgarro nel piano e «Salva pasto come ricetta», fabbisogno fattoriale (corsa; forza/calisthenics senza MET verificato), calendario unificato, «riempi i buchi» verso i limiti con rifiniture, prima rifinitura del design, roundtrip di tutte le collezioni e checklist di collaudo. In corso: sicurezza dei dati (IndexedDB più nuovo del codice, backup con immagini), azioni dal foglio del giorno, difetti di design residui. Mancano: tabella MET (rete bloccata), integratori (SNW-940), prova su dispositivi reali (bilancia S400, fotocamera), collaudo di 7 giorni |
+| **V1 Stable** (peso 25) | **15%** | Audit Lighthouse e budget in CI; mancano hardening, matrice dispositivi, revisione di sicurezza, rifiniture, logo e icone definitivi, approvazione |
+| **Totale pesato** | **66%** | 0,10·95 + 0,25·95 + 0,40·72 + 0,25·15 (10/11: S400, report settimana e migrazione completa fatti; 5/11: Oggi con dati veri, Compila con AI + USDA, Nutri-Score e foto, Gara, Piano pasti completo, Spesa/Dispensa, Check-in/Progress, design dei fogli: fatti e su staging; manca il collaudo dell'utente) |
 
 Comunicato all'utente a ogni multiplo del 10% (di una versione o del totale).
 

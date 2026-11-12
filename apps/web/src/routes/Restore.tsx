@@ -1,8 +1,10 @@
-import { BACKUP_FORMAT, importBackup, restoreBackup, undoRestore, type BackupError, type ImportSummary, type RestoreSummary } from "@sinew/data";
+import { BACKUP_FORMAT, FULL_BACKUP_FORMAT, importBackup, previewFullBackup, restoreBackup, restoreFullBackup, undoRestore, type BackupError, type FullBackupPreview, type ImagesSummary, type ImportSummary, type RestoreSummary } from "@sinew/data";
 import { ActionBar, Button, Card, ErrorState, Facts, PageHeader } from "@sinew/ui";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { BackLink } from "../components/BackLink";
+import { createImageStore } from "../features/foods/photo/backup-port";
+import { PhotoScope, sharedPhotoLocal, usePhotoService } from "../features/foods/photo/PhotoScope";
 import { z } from "zod";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
@@ -21,13 +23,18 @@ interface Chosen {
   readonly text: string;
   /** `null` when the file is not a Sinew backup at all. */
   readonly header: { readonly exportedAt: number; readonly records: number } | null;
+  /** Set for a full backup: the checked file with its pictures, not yet applied. */
+  readonly full: FullBackupPreview | null;
 }
 
 type Outcome =
-  | { readonly kind: "merged"; readonly summary: ImportSummary }
-  | { readonly kind: "replaced"; readonly summary: RestoreSummary }
+  | { readonly kind: "merged"; readonly summary: ImportSummary; readonly images: ImagesSummary | null }
+  | { readonly kind: "replaced"; readonly summary: RestoreSummary; readonly images: ImagesSummary | null }
   | { readonly kind: "undone" }
   | { readonly kind: "failed"; readonly error: BackupError };
+
+/** Cheap look at the first characters of a file: is it a full backup (which gets the thorough check) or not? */
+const isFullBackup = (text: string): boolean => text.slice(0, 200).includes(`"${FULL_BACKUP_FORMAT}"`);
 
 function readHeader(text: string): Chosen["header"] {
   try {
@@ -44,7 +51,7 @@ export function Restore() {
   return (
     <>
       <PageHeader back={<BackLink to="/settings">{shell("nav.settings")}</BackLink>} title={t("restore.title")} subtitle={t("restore.intro")} />
-      <WithRuntime>{(runtime) => <RestoreBody runtime={runtime} />}</WithRuntime>
+      <WithRuntime>{(runtime) => <PhotoScope runtime={runtime}><RestoreBody runtime={runtime} /></PhotoScope>}</WithRuntime>
     </>
   );
 }
@@ -58,6 +65,7 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
   const [working, setWorking] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const photos = usePhotoService();
 
   async function pick(file: File | undefined): Promise<void> {
     setOutcome(null);
@@ -67,22 +75,34 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
     if (file === undefined) return;
     try {
       const text = await file.text();
-      setChosen({ name: file.name, size: file.size, text, header: readHeader(text) });
+      if (isFullBackup(text)) {
+        // The thorough check runs now, before anything is offered: a refused file is noted in the quarantine and nothing else changes.
+        const checked = await previewFullBackup(runtime.data.ctx, text);
+        if (!checked.ok) setOutcome({ kind: "failed", error: checked.error });
+        else setChosen({ name: file.name, size: file.size, text, header: { exportedAt: checked.value.exportedAt, records: checked.value.records }, full: checked.value });
+        return;
+      }
+      setChosen({ name: file.name, size: file.size, text, header: readHeader(text), full: null });
     } catch {
       setUnreadable(true);
     }
   }
 
-  async function run(mode: "merge" | "replace", text: string): Promise<void> {
+  async function run(mode: "merge" | "replace", text: string, full: FullBackupPreview | null): Promise<void> {
     setWorking(true);
     setConfirming(false);
     try {
-      if (mode === "merge") {
+      if (full !== null) {
+        const result = await restoreFullBackup(runtime.data.ctx, full, createImageStore(sharedPhotoLocal(), photos), mode);
+        if (!result.ok) setOutcome({ kind: "failed", error: result.error });
+        else if (result.value.mode === "merge") setOutcome({ kind: "merged", summary: result.value.records, images: result.value.images });
+        else setOutcome({ kind: "replaced", summary: result.value.records, images: result.value.images });
+      } else if (mode === "merge") {
         const result = await importBackup(runtime.data.ctx, text);
-        setOutcome(result.ok ? { kind: "merged", summary: result.value } : { kind: "failed", error: result.error });
+        setOutcome(result.ok ? { kind: "merged", summary: result.value, images: null } : { kind: "failed", error: result.error });
       } else {
         const result = await restoreBackup(runtime.data.ctx, text);
-        setOutcome(result.ok ? { kind: "replaced", summary: result.value } : { kind: "failed", error: result.error });
+        setOutcome(result.ok ? { kind: "replaced", summary: result.value, images: null } : { kind: "failed", error: result.error });
       }
       // What came in is waiting to be sent: do not wait for the next trigger.
       void runtime.sync.syncNow();
@@ -139,8 +159,15 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
                   { label: t("restore.fileSize"), value: fileSize(chosen.size) },
                   { label: t("restore.fileDate"), value: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(chosen.header.exportedAt) },
                   { label: t("restore.fileRecords"), value: number.format(chosen.header.records) },
+                  ...(chosen.full === null
+                    ? []
+                    : [
+                        { label: t("restore.fileImages"), value: `${number.format(chosen.full.images.length)} · ${fileSize(chosen.full.imageBytes)}` },
+                        ...(chosen.full.refused.length > 0 ? [{ label: t("restore.fileImagesRefused"), value: number.format(chosen.full.refused.length) }] : []),
+                      ]),
                 ]}
               />
+              {chosen.full !== null && <p className={page["lead"]}>{t("restore.fullNote")}</p>}
               <p className={page["lead"]}>{t("restore.checkedLater")}</p>
             </div>
           </Card>
@@ -151,7 +178,7 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
                 <p className={page["lead"]}>{t("restore.mergeBody")}</p>
                 <ActionBar
                   primary={
-                    <Button busy={working} onClick={() => void run("merge", chosen.text)}>
+                    <Button busy={working} onClick={() => void run("merge", chosen.text, chosen.full)}>
                       {working ? t("restore.working") : t("restore.merge")}
                     </Button>
                   }
@@ -165,7 +192,7 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
                     <p className={page["lead"]}>{t("restore.replaceConfirm")}</p>
                     <ActionBar
                       destructive={
-                        <Button variant="danger" busy={working} onClick={() => void run("replace", chosen.text)}>
+                        <Button variant="danger" busy={working} onClick={() => void run("replace", chosen.text, chosen.full)}>
                           {working ? t("restore.working") : t("restore.replaceYes")}
                         </Button>
                       }
@@ -227,6 +254,12 @@ function OutcomeCard({ outcome, working, onUndo }: { readonly outcome: Outcome; 
         ) : (
           <p className={page["lead"]}>
             {t("restore.replaceDone")} {outcome.summary.restored}
+          </p>
+        )}
+        {outcome.images !== null && (
+          <p className={page["lead"]}>
+            {t("restore.imagesDone")} {outcome.images.added} · {outcome.images.kept} {t("restore.imagesKept")}
+            {outcome.images.refused > 0 ? ` · ${outcome.images.refused} ${t("restore.imagesRefused")}` : ""}
           </p>
         )}
         {quarantined > 0 && (
