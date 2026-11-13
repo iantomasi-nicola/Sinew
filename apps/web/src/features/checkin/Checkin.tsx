@@ -10,6 +10,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { Icon } from "../../icons/Icon";
 import { useMealFormat } from "../mealplan/format";
+import { SupplementsRow } from "../supplements/Row";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { latestRow, NOTE_MAX, valuesFor, validate, WEIGHT_MAX_KG, WEIGHT_MIN_KG, type FieldError, type FormValues } from "./form";
 import { fill, formatDay, formatNumber, parseDecimal, todayIso } from "./format";
@@ -452,7 +453,15 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
 
   return (
     <>
-      <Split asideStart aside={formCard}>
+      <Split
+        asideStart
+        aside={
+          <>
+            {formCard}
+            <SupplementsRow runtime={runtime} />
+          </>
+        }
+      >
         <Section title={t("checkin.history")} meta={history.length > 0 ? String(history.length) : undefined}>
           {rejected > 0 && <p className={styles["hint"]}>{fill(t("checkin.rejected"), { count: rejected })}</p>}
           {history.length === 0 ? (

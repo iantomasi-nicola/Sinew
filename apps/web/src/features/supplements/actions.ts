@@ -1,0 +1,116 @@
+import {
+  checkRecord,
+  nameUuid,
+  putRecord,
+  removeRecord,
+  supplementFromData,
+  supplementIntakeFromData,
+  supplementIntakeToData,
+  supplementToData,
+  type DataContext,
+  type Json,
+  type StoredRecord,
+} from "@sinew/data";
+import { err, ok, stockAfter, takenAtFor, type IsoDate, type Moment, type Result, type Supplement, type SupplementIntake } from "@sinew/domain";
+import { SUPPLEMENT_INTAKES, SUPPLEMENTS } from "./useSupplements";
+
+/** Namespace of the ids derived by this screen. Fixed forever: changing it would change every id. */
+export const SUPPLEMENTS_NAMESPACE = "b3a1f6d2-7c48-4e19-8a35-5d0e9c2f1b76";
+
+/** The id of the tick of a dose: one per supplement, day and slot, so ticking twice (on one device or two) is the same record. */
+export const intakeIdFor = (supplementId: string, day: IsoDate, slot: string): string => nameUuid(SUPPLEMENTS_NAMESPACE, `intake:${supplementId}:${day}:${slot}`);
+
+/** A dose of a day: which supplement and which of its time tokens. The records are read again when it is written, never taken from a screen's copy. */
+export interface Target {
+  readonly supplementId: string;
+  readonly slot: string;
+}
+
+interface Item {
+  readonly collection: string;
+  readonly id: string;
+  /** `null` writes a tombstone: the row is gone, other devices learn of it. */
+  readonly data: Json | null;
+}
+
+/** Several records in one atomic write, through the same gate as a single one (schema check, clock stamp). */
+async function writeAll(ctx: DataContext, items: readonly Item[]): Promise<Result<true, string>> {
+  const records: StoredRecord[] = [];
+  for (const item of items) {
+    if (item.data === null) {
+      records.push({ collection: item.collection, id: item.id, data: null, hlc: ctx.clock.tick(), deleted: true });
+      continue;
+    }
+    const checked = checkRecord(ctx, { collection: item.collection, id: item.id, data: item.data, hlc: ctx.clock.tick(), deleted: false });
+    if (!checked.ok) return err(`${item.collection}/${item.id}: ${checked.error}`);
+    records.push(checked.value);
+  }
+  await ctx.store.write(records);
+  return ok(true);
+}
+
+async function intakesOn(ctx: DataContext, day: IsoDate): Promise<readonly SupplementIntake[]> {
+  const rows = await ctx.store.list(SUPPLEMENT_INTAKES);
+  return rows.flatMap((row) => {
+    const read = supplementIntakeFromData(row.data);
+    return read.ok && read.value.day === day ? [read.value] : [];
+  });
+}
+
+/** The stock changes that go with ticks (`-1`) or their undo (`+1`): one write per supplement, from the record as it is now. */
+async function stockItems(ctx: DataContext, counts: ReadonlyMap<string, number>, step: 1 | -1): Promise<readonly Item[]> {
+  const items: Item[] = [];
+  for (const [id, count] of counts) {
+    const row = await ctx.store.get({ collection: SUPPLEMENTS, id });
+    if (row === undefined || row.deleted) continue;
+    const read = supplementFromData(row.data);
+    if (!read.ok) continue;
+    let stock = read.value.stock;
+    for (let n = 0; n < count; n += 1) stock = stockAfter(stock, step);
+    if (stock !== undefined) items.push({ collection: SUPPLEMENTS, id, data: supplementToData({ ...read.value, stock }) });
+  }
+  return items;
+}
+
+const count = (ids: readonly string[]): ReadonlyMap<string, number> => {
+  const counts = new Map<string, number>();
+  for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return counts;
+};
+
+/**
+ * Tick doses as taken: one intake record each (the clock time for today, `late` for a day that is over) and, when the supplement counts its
+ * stock, one dose less. All in one write. A dose that already has a tick is left alone, so a double tap or two devices never count twice.
+ */
+export async function takeDoses(ctx: DataContext, targets: readonly Target[], day: IsoDate, now: Moment): Promise<Result<true, string>> {
+  const existing = await intakesOn(ctx, day);
+  const todo = targets.filter((t) => !existing.some((i) => i.supplementId === t.supplementId && i.slot === t.slot));
+  const takenAt = takenAtFor(day, now);
+  const intakes: Item[] = todo.map((t) => {
+    const id = intakeIdFor(t.supplementId, day, t.slot);
+    return { collection: SUPPLEMENT_INTAKES, id, data: supplementIntakeToData({ id, supplementId: t.supplementId, day, slot: t.slot, takenAt }) };
+  });
+  return writeAll(ctx, [...intakes, ...(await stockItems(ctx, count(todo.map((t) => t.supplementId)), -1))]);
+}
+
+/** Take ticks back: the intake records go (tombstones) and the stock gets its doses back. A dose with no tick is left alone. */
+export async function untakeDoses(ctx: DataContext, targets: readonly Target[], day: IsoDate): Promise<Result<true, string>> {
+  const existing = await intakesOn(ctx, day);
+  const done = targets.flatMap((t) => existing.filter((i) => i.supplementId === t.supplementId && i.slot === t.slot));
+  return writeAll(ctx, [
+    ...done.map((i) => ({ collection: SUPPLEMENT_INTAKES, id: i.id, data: null })),
+    ...(await stockItems(ctx, count(done.map((i) => i.supplementId)), 1)),
+  ]);
+}
+
+export async function saveSupplement(ctx: DataContext, supplement: Supplement): Promise<Result<true, string>> {
+  const written = await putRecord(ctx, { collection: SUPPLEMENTS, id: supplement.id }, supplementToData(supplement));
+  if (written.ok) return ok(true);
+  return err(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
+}
+
+/** Delete a supplement (a tombstone). The ticks of the past stay: they are what was taken. */
+export async function removeSupplement(ctx: DataContext, id: string): Promise<Result<true, string>> {
+  const removed = await removeRecord(ctx, { collection: SUPPLEMENTS, id });
+  return removed.ok ? ok(true) : err(removed.error.code);
+}
