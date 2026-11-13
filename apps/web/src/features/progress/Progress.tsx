@@ -3,6 +3,7 @@ import { addDays, type DietReport, type IsoDate } from "@sinew/domain";
 import { BarChart, Button, buttonClassName, Callout, Card, Disclosure, EmptyState, ErrorState, Facts, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, SegmentedControl, Section, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { Chevron } from "../../components/Chevron";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
@@ -114,6 +115,7 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
                 key={row.title}
                 title={<Link to={row.to}>{row.title}</Link>}
                 description={typeof row.note === "string" ? row.note : row.note.map((line) => <span key={line}>{line}</span>)}
+                action={<Chevron />}
               />
             ))}
           </List>
@@ -121,7 +123,7 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
       )}
       <Section title={t("progress.photos")}>
         <List label={t("progress.photos")}>
-          <ListItem title={<Link to="/progress/photos">{t("progress.photosOpen")}</Link>} description={t("progress.photosBody")} />
+          <ListItem title={<Link to="/progress/photos">{t("progress.photosOpen")}</Link>} description={t("progress.photosBody")} action={<Chevron />} />
         </List>
       </Section>
     </>

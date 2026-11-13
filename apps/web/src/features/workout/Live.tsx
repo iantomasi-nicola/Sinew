@@ -74,7 +74,7 @@ function Ready({ live, text, onChange }: { readonly live: LiveController; readon
       <Section title={t("live.startsWith")}>
         <List label={t("live.startsWith")}>
           {state.phases.slice(0, FIRST_PHASES).map((p) => (
-            <ListItem key={p.index} title={phaseName(p, text.words)} description={phasePosition(p, text.words)} value={phaseDetail(p, text.words) ?? undefined} />
+            <ListItem key={p.index} title={phaseName(p, text.words)} description={phasePosition(p, text.words) === phaseName(p, text.words) ? undefined : phasePosition(p, text.words)} value={phaseDetail(p, text.words) ?? undefined} />
           ))}
         </List>
       </Section>

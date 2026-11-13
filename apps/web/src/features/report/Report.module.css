@@ -103,5 +103,9 @@
     .wide {
       grid-column: 1 / -1;
     }
+    /* An odd card before the habits row would sit alone with a hole beside it: it takes the whole row. */
+    .cards > :nth-last-child(2):nth-child(odd) {
+      grid-column: 1 / -1;
+    }
   }
 }

@@ -67,7 +67,7 @@ export function LivePanel({ view, live, text }: Props) {
             <Disclosure title={t("live.upcoming")} meta={remaining}>
               <List label={t("live.upcoming")}>
                 {upcoming.map((p) => (
-                  <ListItem key={p.index} title={phaseName(p, text.words)} description={phasePosition(p, text.words)} value={phaseDetail(p, text.words) ?? undefined} />
+                  <ListItem key={p.index} title={phaseName(p, text.words)} description={phasePosition(p, text.words) === phaseName(p, text.words) ? undefined : phasePosition(p, text.words)} value={phaseDetail(p, text.words) ?? undefined} />
                 ))}
               </List>
             </Disclosure>
