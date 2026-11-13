@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { dayAt, kitchenBackup, record } from "./support/kitchen-backup";
-import { layoutProblems, rhythmProblems, type LayoutOptions } from "./support/layout-checks";
+import { layoutProblems, rhythmProblems, unevenRows, type LayoutOptions } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll, smallTargets, tallRowTitles } from "./support/page-checks";
 import { ids as trainingIds, trainingBackup } from "./support/training-backup";
 
@@ -79,6 +79,9 @@ async function look(page: Page, mode: string, name: string, options: LayoutOptio
   if (DIR !== undefined) await page.screenshot({ path: `${DIR}/${project}-${mode}-${name}.png`, fullPage: true });
 }
 
+/** A wider, different face than the one the app loads (the CI machine measures text differently from a laptop): the app styles live in a cascade layer, so an unlayered rule wins without `!important`. */
+const WIDE_FONT = "* { font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0.03em; }";
+
 async function visit(page: Page, mode: string, screens: readonly (readonly [string, string])[]): Promise<void> {
   for (const [name, path] of screens) {
     await page.goto(path);
@@ -93,6 +96,23 @@ test("body area, rich data", async ({ page }) => {
   await importBackup(page, richBackup());
   await importBackup(page, trainingBackup({ withRecords: true, withIntervals: true }));
   await visit(page, "rich", SCREENS);
+  expect(problems).toEqual([]);
+});
+
+test("body area, rich data, a wider fallback font keeps alike rows alike", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await importBackup(page, richBackup());
+  await importBackup(page, trainingBackup({ withRecords: true, withIntervals: true }));
+  // Only the structural measures: rows of one list must stay equally tall whatever the face (Race › efforts differed by 28 px on the CI).
+  const wanted = SCREENS.filter(([name]) => /^(race|records|log|checkin|progress)$/.test(name));
+  for (const [name, path] of wanted) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await page.addStyleTag({ content: WIDE_FONT });
+    await page.waitForTimeout(300);
+    for (const s of await unevenRows(page)) problems.push(`${test.info().project.name} wide font ${name}: ${s}`);
+  }
   expect(problems).toEqual([]);
 });
 

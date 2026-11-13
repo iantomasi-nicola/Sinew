@@ -351,12 +351,18 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
           className={styles["weight"]}
           value={form.values.weight}
           onChange={(event) => edit({ weight: event.target.value })}
+          // Arrow keys step the weight like the buttons do, so the keyboard keeps its short path (weight, fat, note, save).
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+            event.preventDefault();
+            stepWeight(event.key === "ArrowUp" ? 1 : -1);
+          }}
           action={
             <div className={styles["steps"]}>
-              <IconButton label={t("checkin.weightLess")} variant="tonal" onClick={() => stepWeight(-1)}>
+              <IconButton label={t("checkin.weightLess")} variant="tonal" tabIndex={-1} onClick={() => stepWeight(-1)}>
                 <Icon name="minus" />
               </IconButton>
-              <IconButton label={t("checkin.weightMore")} variant="tonal" onClick={() => stepWeight(1)}>
+              <IconButton label={t("checkin.weightMore")} variant="tonal" tabIndex={-1} onClick={() => stepWeight(1)}>
                 <Icon name="plus" />
               </IconButton>
             </div>

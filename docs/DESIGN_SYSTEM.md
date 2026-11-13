@@ -140,3 +140,14 @@ Una rotta nuova in `routes.tsx` senza URL di esempio (`SAMPLES`) fa fallire il t
 - **Una azione per riga, con nome**: Massimali ha il cestino a icona («Elimina «5 km»») con «Annulla» dello snackbar al posto di un «Gestisci» ripetuto; il Check-in corregge toccando la riga (il giorno è il bottone, nome «Correggi gio 12 nov») invece di «Correggi» su ogni riga. Una riga con un bottone nel titolo e una descrizione non impone i 44 px al bottone: il bersaglio è la riga.
 - **Riga della spesa a due righe al massimo**: «500 g · Servono 240 g, la dispensa ne copre 100 g»; il badge «aggiunto a mano» sta sulla riga del nome.
 - Il suggerimento di trascinamento (Programma) compare solo con mouse (`hover: hover` e `pointer: fine`); il giorno senza durata nota non scrive «?».
+
+### Redesign 2b: Corpo e Impostazioni (passata del 13/11/2026)
+**Regole nuove, misurate** (`design-audit-corpo.spec.ts`, anche con un carattere di ripiego più largo: le righe di una lista restano uguali qualunque sia il font della macchina)
+- **Cosa non si può ancora mostrare è una riga, non una scheda**: Progress › «Da completare» e Report › «Ancora vuoto» (titolo-link, una riga su cosa manca, chevron) al posto di schede vuote con bottone. Le schede restano solo dove c'è un dato.
+- **Righe a slot fissi, robuste al font**: una lista di righe «uguali» ha gli stessi slot in ogni riga (Gara › sforzi: titolo + una descrizione; l'indicazione «usato per la previsione» sta nella descrizione, non in uno slot valore che va a capo solo in alcune righe). Una descrizione uguale al titolo («Recupero / Recupero») non si scrive.
+- **Il dato protagonista ha il suo campo**: Check-in › Peso è un campo grande con − e + da 0,1 kg (parte dall'ultima pesata); grasso e nota stanno sotto, in coppia.
+- **Cifre dentro le frasi no**: Energia › Osservato e Obiettivo usano `Facts` (finestra, pesate, giorni con pasti, peso a settimana, incertezza, suggerito, tua scelta); il riposo del fattoriale rimanda alla scheda «A riposo» invece di ripetere il numero.
+- **Un record è una rotta**: Massimali › riga = link al foglio `?sheet=record&subject=&kind=` (valore, data, origine, storico, elimina in due passi); niente cestino per riga.
+- **Script (Allenati)**: area di testo di 4 righe che cresce con il testo (`field-sizing: content`, max 40 dvh) così l'anteprima sta sopra la barra «Avvia»; lo stato vuoto non ripete il suggerimento.
+- **Un link testuale colorato non è un'azione**: in intervals.icu › Collegamento il campo viene prima, «Dove trovo ID e chiave» è una sezione ripiegabile con un bottone tonale; la testata mostra «Collegamento» solo a connessione fatta e ha la freccia verso Impostazioni.
+- La legenda del calendario è una griglia (colonne uguali, voci su una riga); in un Report con numero dispari di schede l'ultima prende tutta la riga.

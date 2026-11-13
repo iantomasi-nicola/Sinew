@@ -25,6 +25,23 @@ const findDayRadio = async (day: string): Promise<HTMLElement> => waitFor(() => 
 const weightField = (): HTMLInputElement => screen.getByLabelText("Peso (kg)");
 
 describe("Check-in", () => {
+  it("steps the weight by a tenth of a kilo with the buttons and the arrow keys, from the last weigh-in when the field is empty", async () => {
+    const test = await createTestRuntime();
+    await seedWeighIn(test, addDays(today(), -1), 72.4);
+    await openRoute("/checkin", test);
+    await waitFor(() => expect(weightField().value).toBe("72,4"));
+    await userEvent.click(screen.getByRole("button", { name: "Togli 0,1 kg" }));
+    expect(weightField().value).toBe("72,3");
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi 0,1 kg" }));
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi 0,1 kg" }));
+    expect(weightField().value).toBe("72,5");
+    weightField().focus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    expect(weightField().value).toBe("72,3");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    await waitFor(async () => expect((await stored(test)).some((w) => w.weightKg === 72.3 && w.day === today())).toBe(true));
+  });
+
   it("types a weight, saves it, corrects it, deletes it and undoes the delete", async () => {
     const test = await createTestRuntime();
     await openRoute("/checkin", test);

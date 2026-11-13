@@ -271,7 +271,8 @@ test("skip the day, wellness without a weight, and a body goal persist after a r
   await expect(page.getByText("Obiettivo salvato.")).toBeVisible();
   await page.reload();
   await expect(goals.getByText("Partenza")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Indice di massa corporea (BMI)" })).toBeVisible();
+  // No height in the profile: the BMI is a row of the «Da completare» list that says so, not a card.
+  await expect(page.getByRole("list", { name: "Da completare" }).getByRole("link", { name: "Indice di massa corporea (BMI)" })).toBeVisible();
   await expectNoViolations(page);
   await expectTouchTargets(page);
   await noSidewaysScroll(page);
