@@ -141,7 +141,6 @@ Una rotta nuova in `routes.tsx` senza URL di esempio (`SAMPLES`) fa fallire il t
 - **Riga della spesa a due righe al massimo**: «500 g · Servono 240 g, la dispensa ne copre 100 g»; il badge «aggiunto a mano» sta sulla riga del nome.
 - Il suggerimento di trascinamento (Programma) compare solo con mouse (`hover: hover` e `pointer: fine`); il giorno senza durata nota non scrive «?».
 
-<<<<<<< HEAD
 ### Redesign 2b: Corpo e Impostazioni (passata del 13/11/2026)
 **Regole nuove, misurate** (`design-audit-corpo.spec.ts`, anche con un carattere di ripiego più largo: le righe di una lista restano uguali qualunque sia il font della macchina)
 - **Cosa non si può ancora mostrare è una riga, non una scheda**: Progress › «Da completare» e Report › «Ancora vuoto» (titolo-link, una riga su cosa manca, chevron) al posto di schede vuote con bottone. Le schede restano solo dove c'è un dato.
@@ -152,7 +151,7 @@ Una rotta nuova in `routes.tsx` senza URL di esempio (`SAMPLES`) fa fallire il t
 - **Script (Allenati)**: area di testo di 4 righe che cresce con il testo (`field-sizing: content`, max 40 dvh) così l'anteprima sta sopra la barra «Avvia»; lo stato vuoto non ripete il suggerimento.
 - **Un link testuale colorato non è un'azione**: in intervals.icu › Collegamento il campo viene prima, «Dove trovo ID e chiave» è una sezione ripiegabile con un bottone tonale; la testata mostra «Collegamento» solo a connessione fatta e ha la freccia verso Impostazioni.
 - La legenda del calendario è una griglia (colonne uguali, voci su una riga); in un Report con numero dispari di schede l'ultima prende tutta la riga.
-=======
+
 ### Redesign 2a: Cibo (passata del 13/11/2026)
 **Regole nuove, misurate da `tools/e2e/tests/redesign-food.spec.ts` (con `listBarShape` e `quietGesture` in `layout-checks.ts`)**
 - **Una sola barra per ogni lista ricercabile** (`ListBar` in `@sinew/ui`; Alimenti, Ricette, Dispensa): campo di ricerca con lente (nome accessibile = etichetta, mai ripetuta come testo), sotto i filtri come `Chip` in una riga, poi una riga con ciò che si vede (conteggio o suggerimento, annunciato) a sinistra e l'**ordine** a destra come un solo `select` nativo compatto. Niente più «Ordina e filtra» a scomparsa, segmenti per l'ordine, pannello laterale dei filtri in Dispensa, bottone accanto al campo. Chi serve fonti esterne (Open Food Facts) lo offre come **ultima riga della lista**, non come bottone del campo.
@@ -161,4 +160,3 @@ Una rotta nuova in `routes.tsx` senza URL di esempio (`SAMPLES`) fa fallire il t
 - **Barra del Piano su telefono: due righe**: vista (Giorno/Settimana) con «Riempi i buchi» e «Modelli» (glifo con nome accessibile) sulla prima, date sulla seconda; da 40 rem le parole di «Modelli» tornano visibili.
 - **Oggi › Peso**: la media a 7 giorni è un `Facts layout="grid"` (etichetta, valore, «n pesate» con provenienza «derivato»); quando coincide con l'ultimo peso lo dice («Come l'ultimo peso»). Registrare il peso è una `QuietRow`.
 - **Ricetta**: «Rimuovi» di un ingrediente è un'icona cestino con nome accessibile («Rimuovi Pasta»).
->>>>>>> origin/claude/sinew-engine2-setup-0xhk4t
