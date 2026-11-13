@@ -72,9 +72,16 @@ export function FillSheet({ controls }: { readonly controls: Controls }) {
         <ActionBar
           label={t("fill.title")}
           primary={
-            <Button disabled={chosen.length === 0} onClick={() => void apply()}>
-              {fill(t("fill.apply"), { count: String(chosen.length) })}
-            </Button>
+            // Towards limits that are not set there is nothing to add: the one thing to do is to set them.
+            place.fillFrom === "limits" && !controls.limitsSet ? (
+              <Link to={controls.href({ sheet: "targets" })} className={buttonClassName("filled")}>
+                {t("mp.setLimits")}
+              </Link>
+            ) : (
+              <Button disabled={chosen.length === 0} onClick={() => void apply()}>
+                {fill(t("fill.apply"), { count: String(chosen.length) })}
+              </Button>
+            )
           }
         />
       }
@@ -136,7 +143,6 @@ export function FillSheet({ controls }: { readonly controls: Controls }) {
 function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFrom, seed: number): Proposed {
   const { format, data, today, ctx, targets, limitsSet, fillPreferences } = controls;
   // Strings, so the memo is not redone at every render (the link function is made anew each time).
-  const limitsHref = controls.href({ sheet: "targets" });
   const sharesHref = controls.href({ sheet: "shares", fillFrom: "limits", seed });
   const againHref = controls.href({ sheet: "fill", fillFrom: "limits", seed: seed + 1 });
   const backHref = controls.href({ sheet: "fill", fillFrom: "limits", seed: seed - 1 });
@@ -166,9 +172,7 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
     const only = (note: ReactNode): Proposed => ({ ok: true, value: { entries: [], days: [], before: <>{lead}{note}</>, after: null } });
     if (!limitsSet) {
       return only(
-        <Callout>
-          {t("fill.noLimits")} <Link to={limitsHref}>{t("mp.setLimits")}</Link>
-        </Callout>,
+        <Callout>{t("fill.noLimits")}</Callout>,
       );
     }
     const made = proposeFillToLimits(days, data, targets, today, () => ctx.newId(), { seed, shares });
@@ -226,7 +230,7 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
     );
     const filledDays = result.days.filter((d) => d.status === "filled").map((d) => d.day);
     return { ok: true, value: { entries: result.entries, days: filledDays, before, after } };
-  }, [from, days, data, today, ctx, targets, limitsSet, format, limitsHref, sharesHref, againHref, backHref, seed, shares]);
+  }, [from, days, data, today, ctx, targets, limitsSet, format, sharesHref, againHref, backHref, seed, shares]);
 }
 
 const NO_SHARES: Readonly<Record<string, number>> = Object.freeze({});

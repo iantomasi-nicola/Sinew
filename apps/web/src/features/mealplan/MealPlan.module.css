@@ -30,7 +30,7 @@
   }
 
   /* View, dates, actions and history. A phone: the view and the two tools share the first row, the dates take the second (two rows, not three);
-     from 40 rem the view is a compact control with the dates beside it, and a desktop puts it all on one row. */
+     from 40 rem the view is a compact control with the dates beside it and «Templates» stays a glyph, so a tablet fits view, dates and tools on one row; from 64 rem the word returns. */
   .toolbar {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -100,10 +100,10 @@
     }
     .view {
       flex: none;
-      inline-size: 15rem;
+      inline-size: 12rem;
     }
     .nav {
-      flex: 1 1 18rem;
+      flex: 1 1 16rem;
     }
     .actions {
       justify-content: flex-start;
@@ -111,6 +111,8 @@
     .history {
       margin-inline-start: auto;
     }
+  }
+  @media (min-width: 64rem) {
     .toolIcon {
       display: none;
     }
@@ -121,8 +123,6 @@
       overflow: visible;
       clip-path: none;
     }
-  }
-  @media (min-width: 64rem) {
     .nav {
       flex: none;
     }
@@ -136,6 +136,30 @@
   .stack {
     display: grid;
     gap: var(--space-3);
+  }
+  /* The limits: one header for «Minimum» and «Maximum», one line per nutrient. */
+  .limits {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .limitsHead,
+  .limitRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .limitsHead {
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface-variant);
+  }
+  .limitName {
+    margin: 0;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface);
   }
   .choices {
     display: flex;

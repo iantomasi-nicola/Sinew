@@ -1,5 +1,5 @@
 import { type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, Section, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
+import { ActionBar, Button, Disclosure, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 import { fill } from "../pantry/format";
@@ -69,36 +69,31 @@ export function OtherSheet({ controls }: { readonly controls: Controls }) {
       }
     >
       <p className={styles["muted"]}>{t("other.hint")}</p>
-      <Section title={t("other.what")}>
-        <div className={styles["stack"]}>
-          <SegmentedControl
-            layout="fill"
-            label={t("other.mode")}
-            value={mode}
-            options={[
-              { value: "food", label: t("other.modeFood") },
-              { value: "free", label: t("other.modeFree") },
-            ]}
-            onChange={setMode}
-          />
-          {mode === "food" ? (
-            <RefPicker controls={controls} onChange={onPick} />
-          ) : (
-            <FreeFields form={free} format={format} />
-          )}
-        </div>
-      </Section>
-      <Section title={t("other.when")}>
+      <div className={styles["stack"]}>
+        <SegmentedControl
+          layout="fill"
+          label={t("other.mode")}
+          value={mode}
+          options={[
+            { value: "food", label: t("other.modeFood") },
+            { value: "free", label: t("other.modeFree") },
+          ]}
+          onChange={setMode}
+        />
+        {mode === "food" ? <RefPicker controls={controls} onChange={onPick} /> : <FreeFields form={free} format={format} />}
+      </div>
+      {/* The sheet's subtitle already says where it goes: day and meal open only to change it (or at once when no meal was tapped). */}
+      <Disclosure title={t("add.change")} open={place.slot === null}>
         <div className={styles["stack"]}>
           <DayStrip format={format.dayStrip} label={t("add.day")} anchor={place.date} value={day} onChange={setDay} />
           <SlotPick format={format} label={t("add.meal")} slots={slots} value={slot} onChange={setSlot} />
-          {error !== null && (
-            <p className={styles["error"]} role="alert">
-              {error}
-            </p>
-          )}
         </div>
-      </Section>
+      </Disclosure>
+      {error !== null && (
+        <p className={styles["error"]} role="alert">
+          {error}
+        </p>
+      )}
     </Sheet>
   );
 }

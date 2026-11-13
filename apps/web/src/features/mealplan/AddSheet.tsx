@@ -1,5 +1,5 @@
 import { type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, Section, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
+import { ActionBar, Button, Disclosure, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { fill } from "../pantry/format";
@@ -88,42 +88,41 @@ export function AddSheet({ controls }: { readonly controls: Controls }) {
         />
       }
     >
-      <Section title={t("add.what")}>
-        <div className={styles["stack"]}>
-          <SegmentedControl
-            layout="fill"
-            label={t("add.mode")}
-            value={mode}
-            options={[
-              { value: "food", label: t("other.modeFood") },
-              { value: "treat", label: t("treat.mode") },
-            ]}
-            onChange={setMode}
-          />
-          {mode === "treat" ? (
-            <>
-              <p className={styles["muted"]}>{t("treat.hint")}</p>
-              <FreeFields form={treat} format={format} presets />
-            </>
-          ) : (
-            <>
-              <RefPicker controls={controls} onChange={setPick} ingredientsChoice />
-              {!ready && <p className={styles["muted"]}>{t("add.pickFirst")}</p>}
-            </>
-          )}
-        </div>
-      </Section>
-      <Section title={t("add.when")}>
+      <div className={styles["stack"]}>
+        <SegmentedControl
+          layout="fill"
+          label={t("add.mode")}
+          value={mode}
+          options={[
+            { value: "food", label: t("other.modeFood") },
+            { value: "treat", label: t("treat.mode") },
+          ]}
+          onChange={setMode}
+        />
+        {mode === "treat" ? (
+          <>
+            <p className={styles["muted"]}>{t("treat.hint")}</p>
+            <FreeFields form={treat} format={format} presets />
+          </>
+        ) : (
+          <>
+            <RefPicker controls={controls} onChange={setPick} ingredientsChoice />
+            {!ready && <p className={styles["muted"]}>{t("add.pickFirst")}</p>}
+          </>
+        )}
+      </div>
+      {/* The sheet's subtitle already says where it goes: day and meal open only to change it (or at once when no meal was tapped). */}
+      <Disclosure title={t("add.change")} open={place.slot === null}>
         <div className={styles["stack"]}>
           <DayStrip format={format.dayStrip} label={t("add.day")} anchor={place.date} value={day} onChange={setDay} />
           <SlotPick format={format} label={t("add.meal")} slots={slots} value={slot} onChange={setSlot} />
-          {error !== null && (
-            <p className={styles["error"]} role="alert">
-              {error}
-            </p>
-          )}
         </div>
-      </Section>
+      </Disclosure>
+      {error !== null && (
+        <p className={styles["error"]} role="alert">
+          {error}
+        </p>
+      )}
     </Sheet>
   );
 }

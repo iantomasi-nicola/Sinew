@@ -1,6 +1,6 @@
 import { foodPriceToData, foodToData, putRecord, removeRecord, type FoodPrice } from "@sinew/data";
 import { findDuplicates, nutriScoreIsStale, type Food, type NutrientKey } from "@sinew/domain";
-import { ActionBar, Button } from "@sinew/ui";
+import { ActionBar, Button, Card } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -254,21 +254,17 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
                     ),
                   }
                 : {})}
-              {...(id === null
-                ? {}
-                : {
-                    destructive: (
-                      <Button variant="danger" busy={busy} onClick={() => void remove()}>
-                        {t("edit.delete")}
-                      </Button>
-                    ),
-                  })}
             />
             {id !== null && (
-              <p className={styles["fieldHint"]}>
-                {recipesUsing > 0 && `${t("edit.usedIn").replace("{n}", String(recipesUsing))} `}
-                {t("edit.deleteHint")}
-              </p>
+              <Card className={styles["removal"]} aria-label={t("edit.delete")}>
+                <p className={styles["fieldHint"]}>
+                  {recipesUsing > 0 && `${t("edit.usedIn").replace("{n}", String(recipesUsing))} `}
+                  {t("edit.deleteHint")}
+                </p>
+                <Button variant="danger" busy={busy} onClick={() => void remove()}>
+                  {t("edit.delete")}
+                </Button>
+              </Card>
             )}
           </div>
         }

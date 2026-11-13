@@ -6,6 +6,13 @@
     color: var(--color-on-surface-variant);
     overflow-wrap: anywhere;
   }
+  /* The screens of the capture flow are one column as wide as the camera: a button never spans a desktop. */
+  .column {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    max-inline-size: var(--layout-content);
+  }
   .form {
     display: grid;
     gap: var(--space-4);

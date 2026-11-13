@@ -1,5 +1,5 @@
 import { FILL_SHARE_MAX, FILL_SHARE_MIN, fillPreferencesFromData } from "@sinew/data";
-import { ActionBar, Button, Callout, Field, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Button, Callout, Field, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { fill } from "../pantry/format";
@@ -77,8 +77,7 @@ export function SharesSheet({ controls }: { readonly controls: Controls }) {
           <span role="alert">{fill(t("sh.unreadable"), { reason: fillPreferences.reason })}</span>
         </Callout>
       )}
-      <Section title={t("sh.title")}>
-        <div className={styles["pair"]}>
+      <div className={styles["pair"]}>
           {own.map((share) => (
             <Field
               key={share.slot}
@@ -90,8 +89,7 @@ export function SharesSheet({ controls }: { readonly controls: Controls }) {
               onChange={(event) => setTexts({ ...texts, [share.slot]: event.target.value })}
             />
           ))}
-        </div>
-      </Section>
+      </div>
       {error !== null && (
         <p className={styles["error"]} role="alert">
           {error}

@@ -1,6 +1,6 @@
 import { putRecord, recipeToData, type FoodPrice } from "@sinew/data";
 import { createQuantity, FOOD_ROLES, type Food, type FoodRole, type Unit } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Disclosure, EmptyState, Field, IconButton, QuantityField } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, Disclosure, EmptyState, Field, IconButton, QuantityField } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -309,15 +309,6 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
             {t("edit.save")}
           </Button>
         }
-        {...(id === null
-          ? {}
-          : {
-              secondary: (
-                <Link to={`/recipes/new?from=${id}`} className={buttonClassName("tonal")}>
-                  {t("recipe.duplicate")}
-                </Link>
-              ),
-            })}
         {...(dirty
           ? {
               tertiary: (
@@ -327,20 +318,21 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
               ),
             }
           : {})}
-        {...(id === null
-          ? {}
-          : {
-              destructive: (
-                <Button variant="danger" busy={busy} onClick={() => void remove()}>
-                  {t("recipe.delete")}
-                </Button>
-              ),
-            })}
       />
       {id !== null && (
-        <p className={styles["fieldHint"]}>
-          {t("recipe.duplicateHint")} {t("edit.deleteHint")}
-        </p>
+        <Card className={styles["removal"]} aria-label={t("recipe.delete")}>
+          <p className={styles["fieldHint"]}>
+            {t("recipe.duplicateHint")} {t("edit.deleteHint")}
+          </p>
+          <div className={styles["removalActions"]}>
+            <Link to={`/recipes/new?from=${id}`} className={buttonClassName("tonal")}>
+              {t("recipe.duplicate")}
+            </Link>
+            <Button variant="danger" busy={busy} onClick={() => void remove()}>
+              {t("recipe.delete")}
+            </Button>
+          </div>
+        </Card>
       )}
     </div>
   );

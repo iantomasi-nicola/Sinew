@@ -4,7 +4,7 @@
     gap: var(--space-3);
     min-inline-size: 0;
   }
-  /* Two ways in, side by side and the same size. */
+  /* Two ways in, the same size, side by side on a phone; from 40 rem they keep their own width at the start of the line. */
   .row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -13,6 +13,12 @@
   .row > * {
     white-space: normal;
     text-align: center;
+  }
+  @media (min-width: 40rem) {
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+    }
   }
   .glyph {
     display: inline-flex;

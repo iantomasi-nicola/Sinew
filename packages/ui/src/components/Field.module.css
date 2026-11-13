@@ -9,6 +9,14 @@
     font-weight: var(--font-weight-medium);
     color: var(--color-on-surface-variant);
   }
+  .hiddenLabel {
+    position: absolute;
+    inline-size: 0.0625rem;
+    block-size: 0.0625rem;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   /* The field is a recessed well one tone up from its panel; the hairline is the affordance, not decoration. */
   .input {
     min-block-size: var(--touch-target);

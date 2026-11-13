@@ -1,5 +1,5 @@
 import { NUTRITION_TARGET_KEYS, NUTRITION_TARGET_LIMIT, nutritionTargetsFromData, type NutritionTargetKey, type NutritionTargetsLookup } from "@sinew/data";
-import { ActionBar, Badge, Button, Callout, Field, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Badge, Button, Callout, Field, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { fill } from "../pantry/format";
@@ -64,14 +64,23 @@ export function TargetsSheet({ controls, read }: { readonly controls: Controls; 
           <span role="alert">{fill(t("tg.unreadable"), { reason: read.reason })}</span>
         </Callout>
       )}
-      {NUTRITION_TARGET_KEYS.map((key) => (
-        <Section key={key} title={t(`tg.${key}`)}>
-          <div className={styles["pair"]}>
-            <Field label={t("tg.min")} inputMode="decimal" autoComplete="off" value={texts[key].min} onChange={(event) => setTexts({ ...texts, [key]: { ...texts[key], min: event.target.value } })} />
-            <Field label={t("tg.max")} inputMode="decimal" autoComplete="off" value={texts[key].max} onChange={(event) => setTexts({ ...texts, [key]: { ...texts[key], max: event.target.value } })} />
-          </div>
-        </Section>
-      ))}
+      {/* One header for the two columns; each row is a region named by its nutrient, its fields named «Minimum» and «Maximum» for assistive technology. */}
+      <div className={styles["limits"]}>
+        <div className={styles["limitsHead"]} aria-hidden="true">
+          <span />
+          <span>{t("tg.min")}</span>
+          <span>{t("tg.max")}</span>
+        </div>
+        {NUTRITION_TARGET_KEYS.map((key) => (
+          <section key={key} className={styles["limitRow"]} aria-labelledby={`limit-${key}`}>
+            <h2 id={`limit-${key}`} className={styles["limitName"]}>
+              {t(`tg.${key}`)}
+            </h2>
+            <Field hideLabel label={t("tg.min")} inputMode="decimal" autoComplete="off" value={texts[key].min} onChange={(event) => setTexts({ ...texts, [key]: { ...texts[key], min: event.target.value } })} />
+            <Field hideLabel label={t("tg.max")} inputMode="decimal" autoComplete="off" value={texts[key].max} onChange={(event) => setTexts({ ...texts, [key]: { ...texts[key], max: event.target.value } })} />
+          </section>
+        ))}
+      </div>
       <p className={styles["muted"]}>{fill(t("tg.method"), { tolerance: fmt.number(TOLERANCE * 100), coverage: fmt.number(MIN_COVERAGE * 100) })}</p>
       {error !== null && (
         <p className={styles["error"]} role="alert">

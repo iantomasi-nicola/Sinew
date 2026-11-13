@@ -12,9 +12,11 @@ export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
    * input itself, never with the label above it. The hint and the error stay below the pair.
    */
   readonly action?: ReactNode;
+  /** The label stays the field's name for assistive technology but is not drawn: the field sits under a heading that already says it (a column of a table of limits). */
+  readonly hideLabel?: boolean;
 }
 
-export function Field({ label, hint, error, action, className, ...rest }: FieldProps) {
+export function Field({ label, hint, error, action, hideLabel = false, className, ...rest }: FieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -30,7 +32,7 @@ export function Field({ label, hint, error, action, className, ...rest }: FieldP
   );
   return (
     <div className={styles["field"]}>
-      <label className={styles["label"]} htmlFor={id}>
+      <label className={cx(styles["label"], hideLabel && styles["hiddenLabel"])} htmlFor={id}>
         {label}
       </label>
       {action === undefined ? (

@@ -1,5 +1,5 @@
 import { acceptPhotoProposals, type Aisle, type PhotoField, type PhotoFoodProposal, type PhotoWarning, type Provenance } from "@sinew/domain";
-import { Card, Disclosure, EmptyState, ErrorState, List, ListItem, PageHeader, ProposalReview, Section, Snackbar, type Proposal, type ProposalReviewLabels } from "@sinew/ui";
+import { Callout, Disclosure, EmptyState, ErrorState, List, ListItem, PageHeader, ProposalReview, Section, Snackbar, type Proposal, type ProposalReviewLabels } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BackLink } from "../../../components/BackLink";
@@ -26,13 +26,9 @@ export function ReviewPage() {
   return (
     <>
       <PageHeader back={<BackLink to={from}>{t("review.back")}</BackLink>} title={t("review.title")} {...(parsed.success ? { subtitle: t("review.lead") } : {})} />
-      {parsed.success ? (
-        <Loaded state={parsed.data} />
-      ) : (
-        <EmptyState title={t("review.lostTitle")}>
-          {t("review.lostBody")}
-        </EmptyState>
-      )}
+      <div className={styles["column"]}>
+        {parsed.success ? <Loaded state={parsed.data} /> : <EmptyState title={t("review.lostTitle")}>{t("review.lostBody")}</EmptyState>}
+      </div>
     </>
   );
 }
@@ -132,20 +128,10 @@ function Proposals({ state, review }: { readonly state: ReviewState; readonly re
 
   return (
     <>
-      {outcome.barcode?.from === "scanner" && (
-        <Card level="container">
-          <p className={styles["note"]}>{t("review.scanned")}</p>
-        </Card>
-      )}
-      {outcome.warnings.length > 0 && (
-        <Card level="container">
-          <ul className={styles["plainList"]}>
-            {outcome.warnings.map((w: PhotoWarning) => (
-              <li key={`${w.code}:${w.field ?? ""}`}>{t(warningKey(w.code)).replace("{other}", other)}</li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      {outcome.barcode?.from === "scanner" && <Callout>{t("review.scanned")}</Callout>}
+      {outcome.warnings.map((w: PhotoWarning) => (
+        <Callout key={`${w.code}:${w.field ?? ""}`}>{t(warningKey(w.code)).replace("{other}", other)}</Callout>
+      ))}
       {state.ms !== undefined && (
         <p className={styles["note"]}>
           {t("review.answered").replace("{model}", review.model).replace("{s}", new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(state.ms / 1000))}

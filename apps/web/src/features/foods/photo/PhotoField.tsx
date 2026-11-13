@@ -92,7 +92,7 @@ export function PhotoField({ current, edit, onEdit, barcode }: PhotoFieldProps) 
             </p>
           )}
           <div className={styles["actions"]}>
-            <Button variant="tonal" busy={busy} onClick={() => input.current?.click()}>
+            <Button variant="text" busy={busy} onClick={() => input.current?.click()}>
               {hasPhoto ? t("photo.pickAgain") : t("photo.pickNew")}
             </Button>
             {hasPhoto && (

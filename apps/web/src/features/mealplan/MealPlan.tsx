@@ -306,10 +306,10 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           <Link className={buttonClassName("tonal")} to={href({ sheet: "fill", slot: null, item: null, pick: null })}>
             {t("fill.open")}
           </Link>
-          {/* A glyph on a phone (the row would not fit three words), the word from 40 rem; the name is the same. */}
+          {/* A glyph up to a tablet (the row would not fit the words), the word from 64 rem; the name is the same. */}
           <Link className={buttonClassName("text")} title={t("tpl.open")} to={href({ sheet: "templates", slot: null, item: null, pick: null })}>
             <span className={styles["toolIcon"]} aria-hidden="true">
-              <Icon name="copy" />
+              <Icon name="template" />
             </span>
             <span className={styles["toolLabel"]}>{t("tpl.open")}</span>
           </Link>

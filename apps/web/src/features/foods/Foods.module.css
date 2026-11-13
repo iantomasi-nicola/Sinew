@@ -187,6 +187,23 @@
   .editor .photoPanel {
     padding-block: var(--space-2);
   }
+  /* The removal of an existing food: its own quiet panel at the end, the consequence in words beside the button that does it. */
+  .removal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+  }
+  .removal > p {
+    flex: 1 1 14rem;
+    margin: 0;
+  }
+  .removalActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
   .panelHead {
     display: flex;
     flex-wrap: wrap;

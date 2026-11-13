@@ -47,7 +47,9 @@ export function PhotoPage() {
   return (
     <>
       <PageHeader back={<BackLink to={entry.from}>{t("photo.back")}</BackLink>} title={t("photo.title")} subtitle={t("photo.lead")} />
-      <WithRuntime>{(runtime) => <PhotoFlow runtime={runtime} entry={entry} initialMode={mode} />}</WithRuntime>
+      <div className={styles["column"]}>
+        <WithRuntime>{(runtime) => <PhotoFlow runtime={runtime} entry={entry} initialMode={mode} />}</WithRuntime>
+      </div>
     </>
   );
 }

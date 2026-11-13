@@ -1,5 +1,5 @@
 import { moveItem, type IsoDate, type PlanRef, type Quantity } from "@sinew/domain";
-import { ActionBar, Badge, Button, Callout, ConfirmAction, Facts, Field, QuantityField, Section, Sheet, Switch, DayStrip } from "@sinew/ui";
+import { ActionBar, Badge, Button, Callout, ConfirmAction, Disclosure, Facts, Field, QuantityField, Section, Sheet, Switch, DayStrip } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -153,34 +153,33 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
           )}
         </div>
       </Section>
-      <Section title={t("item.move")}>
+      <Disclosure title={t("item.move")} meta={format.meal({ day, slot }, day !== item.day)}>
         <div className={styles["stack"]}>
           <DayStrip format={format.dayStrip} label={t("add.day")} anchor={item.day} value={day} onChange={setDay} />
           <SlotPick format={format} label={t("add.meal")} slots={slots} value={slot} onChange={setSlot} />
         </div>
-      </Section>
-      {ingredients !== null && (
-        <Section title={t("item.recipe")} description={t("item.saveAsRecipeHint")}>
-          <div>
-            <Button variant="tonal" onClick={saveAsRecipe}>
-              {t("item.saveAsRecipe")}
-            </Button>
-          </div>
-        </Section>
-      )}
-      <Section title={t("item.protect")}>
+      </Disclosure>
+      <Disclosure title={t("item.more")} open={locked}>
         <div className={styles["stack"]}>
           <Switch checked={locked} onChange={(next) => void toggleLock(next)}>
             {t("item.lock")}
           </Switch>
-          {locked && <Callout>{t("item.locked")}</Callout>}
+          {locked && <Callout flat>{t("item.locked")}</Callout>}
+          {ingredients !== null && (
+            <div className={styles["stack"]}>
+              <p className={styles["muted"]}>{t("item.saveAsRecipeHint")}</p>
+              <div>
+                <Button variant="tonal" onClick={saveAsRecipe}>
+                  {t("item.saveAsRecipe")}
+                </Button>
+              </div>
+            </div>
+          )}
+          <div>
+            <ConfirmAction label={t("item.remove")} prompt={fill(t("item.removeAsk"), { name })} confirmLabel={t("item.remove")} cancelLabel={t("item.keep")} disabled={locked} onConfirm={() => void remove()} />
+          </div>
         </div>
-      </Section>
-      <Section title={t("item.removal")}>
-        <div>
-          <ConfirmAction label={t("item.remove")} prompt={fill(t("item.removeAsk"), { name })} confirmLabel={t("item.remove")} cancelLabel={t("item.keep")} disabled={locked} onConfirm={() => void remove()} />
-        </div>
-      </Section>
+      </Disclosure>
     </Sheet>
   );
 }

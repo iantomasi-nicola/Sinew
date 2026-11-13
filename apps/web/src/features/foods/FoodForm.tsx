@@ -144,7 +144,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
             />
             {onLabelPhoto !== undefined && (
               <span className={styles["panelHeadEnd"]}>
-                <Button variant="tonal" className={styles["labelPhoto"]} icon={<Icon name="camera" />} onClick={onLabelPhoto} title={t("form.labelPhoto")}>
+                <Button variant="text" className={styles["labelPhoto"]} icon={<Icon name="camera" />} onClick={onLabelPhoto} title={t("form.labelPhoto")}>
                   <span className={styles["labelPhotoText"]}>{t("form.labelPhoto")}</span>
                 </Button>
               </span>
