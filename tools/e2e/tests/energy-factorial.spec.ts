@@ -54,7 +54,8 @@ test("energy: the factorial need from steps and sessions, with provenance, after
   await expect(factorial).toContainText("Media dei giorni con i passi (2 su 7)");
   // The four components are tiles with one number each (rest, movement, exercise, digestion), not figures inside a sentence.
   const tile = (label: string) => factorial.locator("dl > div", { has: page.getByText(label, { exact: true }) }).first();
-  await expect(tile("Riposo")).toHaveText("Riposo1882");
+  // The rest is the figure of the «At rest» card above: the tile points to it instead of repeating the number.
+  await expect(tile("Riposo")).toHaveText("RiposoCome «A riposo»");
   await expect(tile("Movimento")).toHaveText("Movimento161");
   await expect(tile("Esercizio")).toHaveText("Esercizio714");
   await expect(tile("Digestione")).toHaveText("Digestione306");

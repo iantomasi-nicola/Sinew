@@ -79,7 +79,7 @@ function EnergyView({ runtime, today, data }: { readonly runtime: AppRuntime; re
         </div>
         <div className={styles["column"]}>
           <ObservedCard observed={observed} locale={locale} />
-          <FactorialCard factorial={factorial} locale={locale} />
+          <FactorialCard factorial={factorial} restShown={rmr.status === "ok"} locale={locale} />
         </div>
       </div>
       <Disclosure title={t("energy.how")}>
@@ -158,13 +158,19 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
         {observed.status === "ok" && (
           <>
             <Metric size="display" value={formatNumber(observed.tdee.value, locale, 0)} unit={t("energy.kcalDayUnit")} note={<Badge provenance={observed.tdee.provenance} />} />
-            {observed.tdee.uncertainty?.kind === "sigma" && (
-              <p className={styles["small"]}>{fill(t("energy.observedSigma"), { sigma: formatNumber(observed.tdee.uncertainty.sigma, locale, 0) })}</p>
-            )}
-            <p className={styles["small"]}>
-              {fill(t("energy.observedWindow"), { days: observed.counts.windowDays, weighIns: observed.counts.weighIns, diaryDays: observed.counts.diaryDays })}
-            </p>
-            <p className={styles["small"]}>{fill(t("energy.observedSlope"), { value: formatSigned(observed.slope.value * 7, locale, 2) })}</p>
+            <Facts
+              layout="grid"
+              items={[
+                { label: t("energy.obs.window"), value: fill(t("energy.obs.days"), { days: observed.counts.windowDays }) },
+                { label: t("energy.obs.weighIns"), value: String(observed.counts.weighIns) },
+                { label: t("energy.obs.diaryDays"), value: String(observed.counts.diaryDays) },
+                { label: t("energy.obs.slope"), value: `${formatSigned(observed.slope.value * 7, locale, 2)} kg` },
+                ...(observed.tdee.uncertainty?.kind === "sigma"
+                  ? [{ label: t("energy.obs.sigma"), value: `±${fill(t("energy.kcalValue"), { value: formatNumber(observed.tdee.uncertainty.sigma, locale, 0) })}` }]
+                  : []),
+              ]}
+            />
+            {observed.tdee.uncertainty?.kind === "sigma" && <p className={styles["small"]}>{t("energy.observedSigmaNote")}</p>}
           </>
         )}
         {observed.status === "insufficient" && (
@@ -216,9 +222,9 @@ function sourceRows(factorial: Extract<Factorial, { readonly status: "ok" }>, t:
 
 /**
  * The factorial need (SCI-EN-06 factorial): a comparison beside the observed one, never the goal. One key figure, the four components
- * as tiles (every one is an estimate: the badge says it once), and the sources of the exercise in a closed section.
+ * as tiles (every one is an estimate: the badge says it once; the rest is the figure of the «At rest» card, so it points there), and the sources of the exercise in a closed section.
  */
-function FactorialCard({ factorial, locale }: { readonly factorial: Factorial; readonly locale: string }) {
+function FactorialCard({ factorial, restShown, locale }: { readonly factorial: Factorial; readonly restShown: boolean; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
   const kcal = (value: number): string => formatNumber(value, locale, 0);
   return (
@@ -240,7 +246,7 @@ function FactorialCard({ factorial, locale }: { readonly factorial: Factorial; r
           <Facts
             layout="grid"
             items={[
-              { label: t("energy.fct.rest"), value: kcal(factorial.tdee - factorial.neat - factorial.eat - factorial.tef) },
+              { label: t("energy.fct.rest"), value: restShown ? t("energy.fct.restSame") : kcal(factorial.tdee - factorial.neat - factorial.eat - factorial.tef) },
               { label: t("energy.fct.neat"), value: kcal(factorial.neat) },
               { label: t("energy.fct.eat"), value: kcal(factorial.eat) },
               { label: t("energy.fct.tef"), value: kcal(factorial.tef) },
@@ -328,11 +334,17 @@ function TargetCard({ runtime, target, saved, locale }: { readonly runtime: AppR
       {limit === null && target.status === "ok" && (
         <>
           <Metric size="display" value={formatNumber(target.kcalPerDay, locale, 0)} unit={t("energy.kcalDayUnit")} note={<Badge provenance="derived" />} />
-          <p className={styles["small"]}>{fill(t("energy.targetBody"), { offset: formatSigned(target.offsetKcal, locale, 0) })}</p>
+          <p className={styles["small"]}>{t("energy.targetBody")}</p>
+          <Facts items={[{ label: t("energy.choice"), value: fill(t("energy.kcalValue"), { value: formatSigned(target.offsetKcal, locale, 0) }) }]} />
         </>
       )}
       {limit !== null && target.status === "ok" && suggestion !== null && limit !== suggestion && (
-        <p className={styles["small"]}>{fill(t("energy.suggested"), { value: formatNumber(suggestion, locale, 0), offset: formatSigned(target.offsetKcal, locale, 0) })}</p>
+        <Facts
+          items={[
+            { label: t("energy.suggestedLabel"), value: fill(t("energy.kcalValue"), { value: formatNumber(suggestion, locale, 0) }) },
+            { label: t("energy.choice"), value: fill(t("energy.kcalValue"), { value: formatSigned(target.offsetKcal, locale, 0) }) },
+          ]}
+        />
       )}
       {suggestion !== null && limit !== suggestion && (
         <ActionBar

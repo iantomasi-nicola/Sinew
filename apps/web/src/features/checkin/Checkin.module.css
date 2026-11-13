@@ -10,6 +10,16 @@
     gap: var(--space-3);
     align-items: start;
   }
+  /* The weight is the datum of the screen: a bigger well with the two one-tap steps beside it. */
+  .weight {
+    min-block-size: calc(var(--touch-target) * 1.25);
+    font-size: var(--font-size-headline);
+    font-weight: var(--font-weight-medium);
+  }
+  .steps {
+    display: flex;
+    gap: var(--space-2);
+  }
   .hint {
     margin: 0;
     font-size: var(--font-size-caption);
@@ -48,7 +58,15 @@
   }
   /* The one legend of the history: «Measured» is said once, each row says where its number comes from. */
   .legend {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
     margin: 0;
+    text-wrap: pretty;
+  }
+  .legend > :first-child {
+    flex: none;
+    white-space: nowrap;
     font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }

@@ -152,7 +152,7 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
 
   return (
     <Split asideStart aside={chooser}>
-      <Preview text={text} workout={workout} title={title} built={built !== null && built.ok ? built.value.phases : null} bars={bars} duration={duration} sourceEmpty={sourceText.trim() === ""} />
+      <Preview text={text} workout={workout} title={title} built={built !== null && built.ok ? built.value.phases : null} bars={bars} duration={duration} />
       {workout !== null && hasUnrestedStrength(workout) && (
         <Section title={t("pick.rest.label")}>
           <SegmentedControl
@@ -209,7 +209,7 @@ function ScriptField({ value, onChange, text, issues }: ScriptFieldProps) {
         id={id}
         className={styles["textarea"]}
         value={value}
-        rows={8}
+        rows={4}
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
@@ -251,13 +251,12 @@ interface PreviewProps {
   readonly built: readonly Phase[] | null;
   readonly bars: readonly PreviewBar[];
   readonly duration: ReturnType<typeof workoutDuration> | null;
-  readonly sourceEmpty: boolean;
 }
 
-function Preview({ text, workout, title, built, bars, duration, sourceEmpty }: PreviewProps) {
+function Preview({ text, workout, title, built, bars, duration }: PreviewProps) {
   const { t, words } = text;
   if (workout === null || built === null || duration === null) {
-    return sourceEmpty ? <EmptyState title={t("pick.preview")}>{t("pick.script.empty")}</EmptyState> : null;
+    return null;
   }
   const total = bars.reduce((sum, bar) => sum + bar.durationSeconds, 0);
   const work = built.filter((p) => p.kind !== "rest" && p.restMinute !== true).length;

@@ -103,9 +103,10 @@ describe("Energy", () => {
     expect(await within(factorial).findByText("2488")).toBeTruthy();
     expect(within(factorial).getByText("Derivato")).toBeTruthy();
     expect(within(factorial).getByText("Media dei giorni con i passi (1 su 7)")).toBeTruthy();
-    // The four components are tiles, each with its own number (no figures inside sentences): rest 1882, movement 183, exercise 174, digestion 249.
+    // The four components are tiles, each with its own number (no figures inside sentences): movement 183, exercise 174, digestion 249;
+    // the rest is the 1882 of the «At rest» card above, so the tile points there instead of repeating it.
     const tile = (label: string): string | null => within(factorial).getByText(label).closest("div")?.textContent ?? null;
-    expect(tile("Riposo")).toBe("Riposo1882");
+    expect(tile("Riposo")).toBe("RiposoCome «A riposo»");
     expect(tile("Movimento")).toBe("Movimento183");
     expect(tile("Esercizio")).toBe("Esercizio174");
     expect(tile("Digestione")).toBe("Digestione249");
@@ -123,12 +124,15 @@ describe("Energy", () => {
     await openRoute("/energy", test);
     const observed = await card("Fabbisogno giornaliero osservato (TDEE)");
     expect(await within(observed).findByText("3081")).toBeTruthy();
-    expect(within(observed).getByText(/Calcolato sugli ultimi 14 giorni: 14 pesate e 14 giorni con pasti completi/)).toBeTruthy();
-    expect(within(observed).getByText(/il peso è cambiato di −0,35 kg a settimana/)).toBeTruthy();
+    const fact = (label: string): string | null => within(observed).getByText(label).closest("div")?.textContent ?? null;
+    expect(fact("Finestra")).toBe("Finestra14 giorni");
+    expect(fact("Pesate")).toBe("Pesate14");
+    expect(fact("Giorni con pasti completi")).toBe("Giorni con pasti completi14");
+    expect(fact("Peso a settimana")).toBe("Peso a settimana−0,35 kg");
     expect(within(observed).getByText("Derivato")).toBeTruthy();
     const target = await card("Obiettivo energetico");
     expect(within(target).getByText("2681")).toBeTruthy();
-    expect(within(target).getByText(/scelta di −400 kcal\/giorno/)).toBeTruthy();
+    expect(within(target).getByText("Tua scelta").closest("div")?.textContent).toBe("Tua scelta−400 kcal/giorno");
     const factorial = await card("Fabbisogno fattoriale");
     expect(within(factorial).getByText(/Servono i passi giornalieri/)).toBeTruthy();
     expect(within(factorial).queryByText(/kcal\/giorno/)).toBeNull();
@@ -183,7 +187,7 @@ describe("Energy", () => {
     await openRoute("/energy", test);
     const target = await card("Obiettivo energetico");
     expect(await within(target).findByText("2500")).toBeTruthy();
-    expect(within(target).getByText(/suggerisce 2681 kcal\/giorno/)).toBeTruthy();
+    expect(within(target).getByText("Suggerito ora").closest("div")?.textContent).toBe("Suggerito ora2681 kcal/giorno");
     await userEvent.click(within(target).getByRole("button", { name: "Aggiorna il limite di kcal" }));
     await within(target).findByText(/Limite di kcal salvato/);
     expect((await test.runtime.data.store.list(NUTRITION_TARGETS_COLLECTION))[0]?.data).toEqual({ kcal: { max: 2681 }, kcalSource: "derived" });

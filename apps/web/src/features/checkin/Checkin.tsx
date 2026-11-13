@@ -1,6 +1,6 @@
 import { dailyWellnessToData, putRecord, removeRecord, weighInToData, type Json } from "@sinew/data";
 import { createDailyWellness, createWeighIn, isIsoDate, type DailyWellness, type IsoDate, type WeighInSource } from "@sinew/domain";
-import { ActionBar, Button, Card, DayStrip, Disclosure, ErrorState, Field, List, ListItem, PageHeader, ProvenanceBadge, Section, Skeleton, Snackbar, Split } from "@sinew/ui";
+import { ActionBar, Button, Card, DayStrip, Disclosure, ErrorState, Field, IconButton, List, ListItem, PageHeader, ProvenanceBadge, Section, Skeleton, Snackbar, Split } from "@sinew/ui";
 import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -8,10 +8,11 @@ import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
+import { Icon } from "../../icons/Icon";
 import { useMealFormat } from "../mealplan/format";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
-import { NOTE_MAX, valuesFor, validate, WEIGHT_MAX_KG, WEIGHT_MIN_KG, type FieldError, type FormValues } from "./form";
-import { fill, formatDay, formatNumber, todayIso } from "./format";
+import { latestRow, NOTE_MAX, valuesFor, validate, WEIGHT_MAX_KG, WEIGHT_MIN_KG, type FieldError, type FormValues } from "./form";
+import { fill, formatDay, formatNumber, parseDecimal, todayIso } from "./format";
 import { CHECKIN_MESSAGES } from "./messages";
 import { editableOn, readWeighIns, replacedIds, WEIGH_INS, type WeighInRow } from "./records";
 import { CHECKIN_SKIPS, readSkips, skipToData, type SkippedDay } from "./skips";
@@ -303,6 +304,14 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
     );
   };
 
+  /** One tap moves the weight by a tenth of a kilo, from what is typed or else from the last weigh-in. */
+  function stepWeight(direction: 1 | -1): void {
+    const base = parseDecimal(form.values.weight) ?? latestRow(rows)?.weighIn.weightKg;
+    if (base === undefined) return;
+    const next = Math.min(WEIGHT_MAX_KG, Math.max(WEIGHT_MIN_KG, Math.round((base + direction * 0.1) * 10) / 10));
+    edit({ weight: formatNumber(next, locale, 1) });
+  }
+
   const recent = history.slice(0, RECENT);
   const older = history.slice(RECENT);
 
@@ -334,16 +343,27 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
           </p>
         )}
         <DayStrip format={dayStrip} label={t("checkin.day")} anchor={day ?? today} value={day} max={today} onChange={changeDay} />
+        <Field
+          label={t("checkin.weight")}
+          name="weight"
+          inputMode="decimal"
+          autoComplete="off"
+          className={styles["weight"]}
+          value={form.values.weight}
+          onChange={(event) => edit({ weight: event.target.value })}
+          action={
+            <div className={styles["steps"]}>
+              <IconButton label={t("checkin.weightLess")} variant="tonal" onClick={() => stepWeight(-1)}>
+                <Icon name="minus" />
+              </IconButton>
+              <IconButton label={t("checkin.weightMore")} variant="tonal" onClick={() => stepWeight(1)}>
+                <Icon name="plus" />
+              </IconButton>
+            </div>
+          }
+          {...(errors.weight !== undefined ? { error: message(errors.weight) ?? "" } : form.prefilled ? { hint: t("checkin.prefilled") } : {})}
+        />
         <div className={styles["pair"]}>
-          <Field
-            label={t("checkin.weight")}
-            name="weight"
-            inputMode="decimal"
-            autoComplete="off"
-            value={form.values.weight}
-            onChange={(event) => edit({ weight: event.target.value })}
-            {...(errors.weight !== undefined ? { error: message(errors.weight) ?? "" } : form.prefilled ? { hint: t("checkin.prefilled") } : {})}
-          />
           <Field
             label={t("checkin.bodyFat")}
             name="bodyFat"
@@ -353,17 +373,17 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
             onChange={(event) => edit({ bodyFat: event.target.value })}
             {...(errors.bodyFat !== undefined ? { error: message(errors.bodyFat) ?? "" } : {})}
           />
+          <Field
+            label={t("checkin.note")}
+            name="note"
+            autoComplete="off"
+            value={form.values.note}
+            onChange={(event) => edit({ note: event.target.value })}
+            {...(errors.note !== undefined ? { error: message(errors.note) ?? "" } : {})}
+          />
         </div>
         {target !== undefined && form.touched && <p className={styles["hint"]}>{t("checkin.existsHint")}</p>}
         {intervalsOnly && <p className={styles["hint"]}>{t("checkin.intervalsHint")}</p>}
-        <Field
-          label={t("checkin.note")}
-          name="note"
-          autoComplete="off"
-          value={form.values.note}
-          onChange={(event) => edit({ note: event.target.value })}
-          {...(errors.note !== undefined ? { error: message(errors.note) ?? "" } : {})}
-        />
         <Disclosure flush title={t("checkin.wellness")} meta={wellFilled > 0 ? String(wellFilled) : undefined} open={wellFilled > 0}>
           <div className={styles["group"]}>
             <p className={styles["hint"]}>{t("checkin.wellnessLead")}</p>
@@ -434,7 +454,8 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
           ) : (
             <>
               <p className={styles["legend"]}>
-                <ProvenanceBadge provenance="measured" label={t("checkin.provenance.measured")} /> {t("checkin.legend")}
+                <ProvenanceBadge provenance="measured" label={t("checkin.provenance.measured")} />
+                <span>{t("checkin.legend")}</span>
               </p>
               <HistoryList rows={recent} replaced={replaced} locale={locale} busy={busy} onCorrect={correct} />
               {older.length > 0 && (

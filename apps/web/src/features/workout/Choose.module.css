@@ -34,7 +34,10 @@
     box-sizing: border-box;
     inline-size: 100%;
     min-inline-size: 0;
-    min-block-size: calc(var(--touch-target) * 3);
+    min-block-size: calc(var(--touch-target) * 2);
+    /* Starts at a few lines and grows with the script, so the preview below stays in view above the start bar. */
+    field-sizing: content;
+    max-block-size: 40dvh;
     padding: var(--space-3);
     border: 0;
     border-radius: var(--radius-m);
