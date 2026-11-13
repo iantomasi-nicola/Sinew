@@ -427,11 +427,19 @@ export interface LayoutOptions {
   readonly typeScale?: boolean;
   /** Screens that have been flattened ask for the nested-tonal measure; the others adopt it as they are redesigned. */
   readonly noNesting?: boolean;
+  /** The live workout's controls are bigger than the 44 px token on purpose (64 px and up, asserted by `liveTrayProblems`): that height is not an odd button. */
+  readonly largeControls?: boolean;
+}
+
+/** True for a sentence about a button taller than 64 px: a large control of the workout, not a stray height. */
+function isLargeControl(sentence: string): boolean {
+  const m = /^(?:button «.*»|control wraps: «.*») is (\d+) px tall$/.exec(sentence);
+  return m !== null && Number(m[1]) >= 64;
 }
 
 /** Every measure of this module on the screen now shown, as one list of sentences (empty = clean): the one entry point of the design audits. */
 export async function layoutProblems(page: Page, options: LayoutOptions = {}): Promise<string[]> {
-  return [
+  const all = [
     ...(await oddButtons(page)),
     ...(options.typeScale === false ? [] : (await offScaleText(page)).map((s) => `off-scale type ${s}`)),
     ...(await unevenRows(page)),
@@ -444,6 +452,7 @@ export async function layoutProblems(page: Page, options: LayoutOptions = {}): P
     ...(await wrappedLabels(page)),
     ...(options.noNesting === true ? await nestedTonal(page) : []),
   ];
+  return options.largeControls === true ? all.filter((sentence) => !isLargeControl(sentence)) : all;
 }
 
 /**
@@ -521,4 +530,32 @@ export async function quietGesture(page: Page, name: string): Promise<{ readonly
       height: Math.round(link?.getBoundingClientRect().height ?? 0),
     };
   }, name);
+}
+
+/**
+ * The workout in progress is used with a wet hand at arm's length: on a phone the navigation steps aside (nothing but the session),
+ * the one big gesture is at least 64 px tall and wider than any other button of the tray, and the whole tray is inside the viewport
+ * (reachable without scrolling). Returns the sentences of what fails (empty = fine).
+ */
+export async function liveTrayProblems(page: Page, primaryName: string): Promise<string[]> {
+  return page.evaluate((name) => {
+    const out: string[] = [];
+    const vh = window.innerHeight;
+    const phone = window.innerWidth < 600;
+    const nav = document.querySelector<HTMLElement>("nav[aria-label]:not([aria-label=''])");
+    const bar = Array.from(document.querySelectorAll<HTMLElement>("nav")).find((n) => getComputedStyle(n).position === "fixed");
+    if (phone && bar !== undefined && getComputedStyle(bar).display !== "none") out.push("the bottom navigation is still on screen during the workout");
+    void nav;
+    const buttons = Array.from(document.querySelectorAll<HTMLElement>("main button"));
+    const primary = buttons.find((b) => b.textContent?.trim() === name);
+    if (primary === undefined) return [...out, `no «${name}» button`];
+    const box = primary.getBoundingClientRect();
+    if (box.height < 64) out.push(`«${name}» is ${Math.round(box.height)} px tall, under 64`);
+    if (box.bottom > vh + 0.5) out.push(`«${name}» ends at ${Math.round(box.bottom)} px, below the viewport (${vh})`);
+    const group = primary.closest<HTMLElement>("[role=group]");
+    for (const other of Array.from(group?.querySelectorAll<HTMLElement>("button") ?? [])) {
+      if (other !== primary && other.getBoundingClientRect().width > box.width) out.push(`«${other.textContent?.trim() ?? ""}» is wider than the primary «${name}»`);
+    }
+    return out;
+  }, primaryName);
 }
