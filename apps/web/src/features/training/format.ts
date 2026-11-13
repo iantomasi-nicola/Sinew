@@ -7,6 +7,7 @@ import { fill, useFormat, type Format } from "../pantry/format";
 import { TRAINING_MESSAGES, type TrainingKey } from "./messages";
 import { isKnownSport } from "./training";
 import type { Action } from "./training";
+import { dateTimeFormat } from "../../i18n/intl";
 
 const BCP47 = { it: "it-IT", en: "en-GB" } as const;
 
@@ -42,7 +43,7 @@ export function useTrainingFormat(): TrainingFormat {
   return useMemo<TrainingFormat>(() => {
     const tag = BCP47[locale];
     const date = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
-    const weekday = (day: IsoDate, style: "short" | "long" = "short"): string => new Intl.DateTimeFormat(tag, { weekday: style, timeZone: "UTC" }).format(date(day));
+    const weekday = (day: IsoDate, style: "short" | "long" = "short"): string => dateTimeFormat(tag, { weekday: style, timeZone: "UTC" }).format(date(day));
     const dayLabel = (day: IsoDate): string => `${weekday(day)} ${fmt.day(day)}`;
     const tf = (key: TrainingKey, values: Readonly<Record<string, string>>): string => fill(t(key), values);
     const duration = (seconds: number | null): string => {

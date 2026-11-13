@@ -13,6 +13,7 @@ import { DATA_MESSAGES, type DataKey } from "../i18n/data-messages";
 import { useLocale, useT } from "../i18n/LocaleProvider";
 import styles from "./Account.module.css";
 import page from "./Page.module.css";
+import { dateTimeFormat, numberFormat } from "../i18n/intl";
 
 /** Just enough of the file to show what it holds before anything is imported; the data layer checks the rest, row by row. */
 const HeaderSchema = z.object({ format: z.literal(BACKUP_FORMAT), exportedAt: z.number().int().nonnegative(), records: z.array(z.unknown()) });
@@ -124,8 +125,8 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
     }
   }
 
-  const number = new Intl.NumberFormat(locale);
-  const fileSize = (bytes: number): string => `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / 1000)} kB`;
+  const number = numberFormat(locale);
+  const fileSize = (bytes: number): string => `${numberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / 1000)} kB`;
 
   return (
     <>
@@ -157,7 +158,7 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
                 items={[
                   { label: t("restore.fileName"), value: chosen.name },
                   { label: t("restore.fileSize"), value: fileSize(chosen.size) },
-                  { label: t("restore.fileDate"), value: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(chosen.header.exportedAt) },
+                  { label: t("restore.fileDate"), value: dateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(chosen.header.exportedAt) },
                   { label: t("restore.fileRecords"), value: number.format(chosen.header.records) },
                   ...(chosen.full === null
                     ? []

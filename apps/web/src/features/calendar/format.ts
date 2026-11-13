@@ -5,6 +5,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
 import type { DayMarks } from "./calendar";
 import { CALENDAR_MESSAGES, type CalendarKey } from "./messages";
+import { dateTimeFormat } from "../../i18n/intl";
 
 const BCP47 = { it: "it-IT", en: "en-GB" } as const;
 
@@ -33,7 +34,7 @@ export function useCalendarFormat(): CalendarFormat {
   return useMemo<CalendarFormat>(() => {
     const tag = BCP47[locale];
     const of = (options: Intl.DateTimeFormatOptions) => {
-      const format = new Intl.DateTimeFormat(tag, { ...options, timeZone: "UTC" });
+      const format = dateTimeFormat(tag, { ...options, timeZone: "UTC" });
       return (day: IsoDate): string => format.format(new Date(`${day}T00:00:00Z`));
     };
     const tf = (key: CalendarKey, values: Readonly<Record<string, string>>): string => fill(t(key), values);

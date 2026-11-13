@@ -1,6 +1,7 @@
 import type { Money, NutrientTarget } from "@sinew/domain";
 import { fill, formatNumber, formatShortDay } from "../checkin/format";
 import type { ReportKey } from "./messages";
+import { numberFormat } from "../../i18n/intl";
 
 /** Everything the cards and the shared text need to write a figure in the person's language. */
 export interface Fmt {
@@ -31,7 +32,7 @@ export function makeFmt(locale: string, t: (key: ReportKey) => string): Fmt {
     tf,
     num,
     day: (day) => formatShortDay(day as never, locale),
-    money: (value) => new Intl.NumberFormat(locale, { style: "currency", currency: value.currency }).format(value.minor / 100),
+    money: (value) => numberFormat(locale, { style: "currency", currency: value.currency }).format(value.minor / 100),
     duration: (seconds) => minutes(seconds / 60),
     minutes,
     bound: (target) => {

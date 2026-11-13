@@ -10,6 +10,7 @@ import { Workout } from "../features/today/Workout";
 import { useToday } from "../features/pantry/useKitchen";
 import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
+import { dateTimeFormat } from "../i18n/intl";
 
 /**
  * Today: the screen that is opened and nothing else. Food first (what was eaten, the next meal, one tap to mark it), then the
@@ -19,7 +20,7 @@ import { useLocale } from "../i18n/LocaleProvider";
 export function Today() {
   const t = useCatalog(TODAY_MESSAGES);
   const { locale } = useLocale();
-  const date = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  const date = dateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
   return (
     <>
       <PageHeader title={t("td.title")} subtitle={date} />

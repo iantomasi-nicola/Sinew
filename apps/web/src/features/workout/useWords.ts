@@ -4,6 +4,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { WORKOUT_MESSAGES, type WorkoutKey } from "./messages";
 import type { SpeechWords } from "./model";
 import type { Words } from "./phaseText";
+import { dateTimeFormat, numberFormat } from "../../i18n/intl";
 
 export interface WorkoutText {
   readonly t: (key: WorkoutKey) => string;
@@ -22,8 +23,8 @@ export function useWorkoutText(): WorkoutText {
   const t = useCatalog(WORKOUT_MESSAGES);
   const { locale } = useLocale();
   return useMemo<WorkoutText>(() => {
-    const numbers = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
-    const clock = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
+    const numbers = numberFormat(locale, { maximumFractionDigits: 2 });
+    const clock = dateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" });
     return {
       t,
       locale,

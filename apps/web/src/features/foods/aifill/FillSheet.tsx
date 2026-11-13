@@ -27,6 +27,7 @@ import { fieldName, valueText, type Words } from "./format";
 import { FILL_MESSAGES } from "./messages";
 import type { Asked, FillReviewState } from "./nav";
 import { applyAccepted, buildFillReview, type FillReview as FillReviewModel, type FillRow, type RowWarning } from "./review";
+import { numberFormat } from "../../../i18n/intl";
 
 export interface FillSheetProps {
   readonly runtime: AppRuntime;
@@ -485,7 +486,7 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
     ...(source.via === "reference" && answered.demoKey ? [t("review.demoKey")] : []),
     ...(source.via === "gemini" ? [t(source.models.length > 1 ? "review.models.two" : "review.models.one")] : []),
   ];
-  const seconds = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(answered.ms / 1000);
+  const seconds = numberFormat(locale, { maximumFractionDigits: 1 }).format(answered.ms / 1000);
   const models = source.via === "gemini" ? [...new Set(source.models)].join(" e ") : source.match.model;
 
   return (

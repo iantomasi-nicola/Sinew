@@ -7,6 +7,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, useFormat, type Format } from "../pantry/format";
 import { MEALPLAN_MESSAGES, type MealPlanKey } from "./messages";
 import type { Action, CostFigure, Figure, ShownDelta, ShownStatus } from "./mealplan";
+import { dateTimeFormat } from "../../i18n/intl";
 
 const BCP47 = { it: "it-IT", en: "en-GB" } as const;
 const MINUS = "−";
@@ -52,7 +53,7 @@ export function useMealFormat(): MealFormat {
   return useMemo<MealFormat>(() => {
     const tag = BCP47[locale];
     const date = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
-    const weekday = (day: IsoDate, style: "short" | "long" = "short"): string => new Intl.DateTimeFormat(tag, { weekday: style, timeZone: "UTC" }).format(date(day));
+    const weekday = (day: IsoDate, style: "short" | "long" = "short"): string => dateTimeFormat(tag, { weekday: style, timeZone: "UTC" }).format(date(day));
     const dayLabel = (day: IsoDate): string => `${weekday(day)} ${fmt.day(day)}`;
     const unit = (key: NutritionTargetKey): string => (key === "kcal" ? "kcal" : "g");
     const figure = (f: Figure | null): string => {

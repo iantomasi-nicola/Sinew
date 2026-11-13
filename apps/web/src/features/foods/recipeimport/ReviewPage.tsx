@@ -17,6 +17,7 @@ import { FOODS_MESSAGES } from "../messages";
 import { buildProposal, saveImport, unitsOfLine } from "./flow";
 import { RECIPE_IMPORT_MESSAGES, type RecipeImportKey } from "./messages";
 import { IMPORT_PATH, ImportReviewStateSchema, type ImportReviewState } from "./nav";
+import { numberFormat } from "../../../i18n/intl";
 
 /**
  * `/recipes/import/review`: the recipe the AI read, line by line. Every ingredient shows the food it was matched to (or the
@@ -121,7 +122,7 @@ function Review({ runtime, state, reading, foods }: { readonly runtime: AppRunti
   return (
     <>
       <p className={styles["lead"]}>
-        {t("review.answered").replace("{model}", state.answer.model).replace("{s}", new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(state.ms / 1000))}
+        {t("review.answered").replace("{model}", state.answer.model).replace("{s}", numberFormat(locale, { maximumFractionDigits: 1 }).format(state.ms / 1000))}
         {state.host !== null && ` · ${state.host}`}
       </p>
       <div className={styles["form"]}>

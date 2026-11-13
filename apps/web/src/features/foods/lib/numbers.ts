@@ -1,4 +1,5 @@
 import type { Currency, NutrientKey } from "@sinew/domain";
+import { numberFormat, pluralRules } from "../../../i18n/intl";
 
 /** What a typed number is: nothing (a real answer, `null`), a number, or text that cannot be one. */
 export type ParsedDecimal =
@@ -40,17 +41,17 @@ export function minorToText(minor: number): string {
 }
 
 export function formatMoney(minor: number, currency: Currency, locale: string): string {
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(minor / 100);
+  return numberFormat(locale, { style: "currency", currency }).format(minor / 100);
 }
 
 /** At most `maximumFractionDigits` decimals, trailing zeros dropped: 12.0 gives "12", 12.34 gives "12.3". */
 export function formatAmount(value: number, locale: string, maximumFractionDigits = 1): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value);
+  return numberFormat(locale, { maximumFractionDigits }).format(value);
 }
 
 /** `one` or `other`, by the rules of the language: the key of the message that fits a count. */
 export function pluralOf(n: number, locale: string): "one" | "other" {
-  return new Intl.PluralRules(locale).select(n) === "one" ? "one" : "other";
+  return pluralRules(locale).select(n) === "one" ? "one" : "other";
 }
 
 /** The calendar day of a moment on this device, as YYYY-MM-DD. */

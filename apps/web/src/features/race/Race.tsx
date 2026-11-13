@@ -20,6 +20,7 @@ import shared from "../training/Training.module.css";
 import { RACE_MESSAGES, type RaceKey } from "./messages";
 import { countdown, forecastRace, meanPace, parseClock, planLeft, raceSplits, recentEfforts, type PaceMode } from "./race";
 import styles from "./Race.module.css";
+import { dateTimeFormat, numberFormat } from "../../i18n/intl";
 
 /** `/training/race` — race preparation: the race goal, the countdown, the finishing-time forecast, the pace table and what the plan still holds. */
 export function Race() {
@@ -76,8 +77,8 @@ function RaceScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const tf = (key: RaceKey, values: Readonly<Record<string, string>>): string => fill(t(key), values);
   const plural = (base: "cd.days" | "cd.weeks", count: number): string => tf(count === 1 ? `${base}.one` : `${base}.other`, { count: String(count) });
   const bcp = locale === "it" ? "it-IT" : "en-GB";
-  const km = (meters: number): string => `${new Intl.NumberFormat(bcp, { maximumFractionDigits: 4 }).format(meters / 1000)} km`;
-  const weekday = (day: IsoDate): string => new Intl.DateTimeFormat(bcp, { weekday: "long", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+  const km = (meters: number): string => `${numberFormat(bcp, { maximumFractionDigits: 4 }).format(meters / 1000)} km`;
+  const weekday = (day: IsoDate): string => dateTimeFormat(bcp, { weekday: "long", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
   const say = (text: string, undo?: () => void): void => setNotice({ text, ...(undo === undefined ? {} : { undo }) });
 
   const upcoming = read.races.filter((r) => r.day >= today);
