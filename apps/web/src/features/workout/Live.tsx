@@ -1,11 +1,11 @@
-import { ActionBar, Button, buttonClassName, Card, EmptyState, Metric, MetricGrid, PageHeader } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, EmptyState, Facts, List, ListItem, PageHeader, Section } from "@sinew/ui";
 import { Link, useNavigate } from "react-router";
 import { useAppData } from "../../data/AppData";
 import { ConfirmPanel } from "./ConfirmPanel";
 import { LivePanel } from "./LivePanel";
 import { fill } from "./messages";
 import { isActive } from "./model";
-import { phaseSummary } from "./phaseText";
+import { phaseDetail, phaseName, phasePosition, phaseSummary } from "./phaseText";
 import { Done, Summary } from "./Summary";
 import { useLiveSession, type LiveController } from "./useLiveSession";
 import { useWakeLock } from "./useWakeLock";
@@ -57,6 +57,9 @@ export function Live() {
   }
 }
 
+/** Phases listed before the start, so the person sees what comes first without opening anything. */
+const FIRST_PHASES = 4;
+
 function Ready({ live, text, onChange }: { readonly live: LiveController; readonly text: WorkoutText; readonly onChange: () => void }) {
   const { t } = text;
   const state = live.session?.state;
@@ -66,10 +69,15 @@ function Ready({ live, text, onChange }: { readonly live: LiveController; readon
       <PageHeader title={state.title ?? t("pick.titleFallback")} subtitle={t("live.ready")} />
       <Card>
         <p className={styles["detail"]}>{t("live.readyBody")}</p>
-        <MetricGrid label={t("live.phasesCount")}>
-          <Metric label={t("live.phasesCount")} value={String(state.phases.length)} />
-        </MetricGrid>
+        <Facts items={[{ label: t("live.phasesCount"), value: String(state.phases.length) }]} />
       </Card>
+      <Section title={t("live.startsWith")}>
+        <List label={t("live.startsWith")}>
+          {state.phases.slice(0, FIRST_PHASES).map((p) => (
+            <ListItem key={p.index} title={phaseName(p, text.words)} description={phasePosition(p, text.words)} value={phaseDetail(p, text.words) ?? undefined} />
+          ))}
+        </List>
+      </Section>
       <ActionBar
         sticky
         label={t("live.ready")}

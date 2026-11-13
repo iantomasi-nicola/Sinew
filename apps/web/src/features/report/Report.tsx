@@ -1,5 +1,5 @@
 import { addDays, isIsoDate, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Callout, EmptyState, ErrorState, IconButton, List, ListItem, PageHeader, Sheet, Skeleton } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Callout, EmptyState, ErrorState, IconButton, List, ListItem, PageHeader, Section, Sheet, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Chevron } from "../../components/Chevron";
@@ -11,7 +11,7 @@ import { Icon } from "../../icons/Icon";
 import { fill, todayIso } from "../checkin/format";
 import { mondayOf } from "../mealplan/mealplan";
 import { shareText } from "../shopping/share";
-import { BodyCard, HabitsCard, NutritionCard, SpendingCard, TrainingCard } from "./Cards";
+import { BodyCard, HabitsCard, NutritionCard, reportGaps, SpendingCard, TrainingCard } from "./Cards";
 import { useReportData, type ReportData } from "./data";
 import { makeFmt, type Fmt } from "./format";
 import { REPORT_MESSAGES } from "./messages";
@@ -58,6 +58,7 @@ function ReportView({ today, data, sharing }: { readonly today: IsoDate; readonl
   const report = useMemo(() => buildWeekReport({ ...data, week, today }), [data, week, today]);
   const thisMonday = mondayOf(today);
   const href = (monday: IsoDate): string => `/report?week=${monday}`;
+  const gaps = useMemo(() => reportGaps(report, f), [report, f]);
 
   return (
     <>
@@ -97,6 +98,25 @@ function ReportView({ today, data, sharing }: { readonly today: IsoDate; readonl
             <HabitsCard habits={report.habits} f={f} />
           </div>
         </div>
+      )}
+      {week <= thisMonday && !isEmptyWeek(report) && gaps.length > 0 && (
+        <Section title={t("report.gaps")} meta={String(gaps.length)}>
+          <List label={t("report.gaps")}>
+            {gaps.map((gap) => (
+              <ListItem
+                key={gap.to}
+                title={<Link to={gap.to}>{gap.heading}</Link>}
+                description={
+                  <>
+                    <span>{gap.title}</span>
+                    <span>{gap.body}</span>
+                  </>
+                }
+                action={<Chevron />}
+              />
+            ))}
+          </List>
+        </Section>
       )}
       <List>
         <ListItem title={<Link to="/progress/photos">{t("report.photos")}</Link>} description={t("report.photosBody")} action={<Chevron />} />

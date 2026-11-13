@@ -1,5 +1,6 @@
 import { ActionBar, Button, buttonClassName, Card, EmptyState, ErrorState, List, ListItem, PageHeader, Skeleton } from "@sinew/ui";
 import { Link } from "react-router";
+import { BackLink } from "../../components/BackLink";
 import { Chevron } from "../../components/Chevron";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -15,29 +16,55 @@ export const ICU_PATH = "/intervals";
 
 /** `/intervals` — the state of the connection, a button to read now, and the doors to what was read. */
 export function Icu() {
-  const t = useCatalog(ICU_MESSAGES);
-  return (
-    <>
-      <PageHeader title={t("icu.title")} subtitle={t("icu.lead")} action={<Link className={buttonClassName("text")} to={`${ICU_PATH}/connect`}>{t("icu.settings")}</Link>} />
-      <WithRuntime>{(runtime) => <IcuHome runtime={runtime} />}</WithRuntime>
-    </>
-  );
+  return <WithRuntime>{(runtime) => <IcuHome runtime={runtime} />}</WithRuntime>;
 }
 
 function IcuHome({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(ICU_MESSAGES);
   const { state } = useCredentials(runtime);
   const data = useIcuData(runtime);
-  if (state.phase === "loading" || data.status === "loading") return <Skeleton height="12rem" />;
-  if (state.phase === "unreadable" || data.status === "failed") return <ErrorState title={t("icu.failedLoad")}>{t("icu.failedLoadBody")}</ErrorState>;
-  if (state.credentials === null) {
+  // The connection link is the header's one action only once connected; before that the empty state below has the one primary action.
+  const connected = state.phase === "ready" && state.credentials !== null;
+  const header = (
+    <PageHeader
+      back={<BackLink to="/settings">{t("icu.backSettings")}</BackLink>}
+      title={t("icu.title")}
+      subtitle={t("icu.lead")}
+      {...(connected ? { action: <Link className={buttonClassName("tonal")} to={`${ICU_PATH}/connect`}>{t("icu.settings")}</Link> } : {})}
+    />
+  );
+  if (state.phase === "loading" || data.status === "loading") {
     return (
-      <EmptyState title={t("icu.none.title")} action={<Link className={buttonClassName("filled")} to={`${ICU_PATH}/connect`}>{t("icu.none.action")}</Link>}>
-        {t("icu.none.body")}
-      </EmptyState>
+      <>
+        {header}
+        <Skeleton height="12rem" />
+      </>
     );
   }
-  return <Connected runtime={runtime} data={data.data} />;
+  if (state.phase === "unreadable" || data.status === "failed") {
+    return (
+      <>
+        {header}
+        <ErrorState title={t("icu.failedLoad")}>{t("icu.failedLoadBody")}</ErrorState>
+      </>
+    );
+  }
+  if (state.credentials === null) {
+    return (
+      <>
+        {header}
+        <EmptyState title={t("icu.none.title")} action={<Link className={buttonClassName("filled")} to={`${ICU_PATH}/connect`}>{t("icu.none.action")}</Link>}>
+          {t("icu.none.body")}
+        </EmptyState>
+      </>
+    );
+  }
+  return (
+    <>
+      {header}
+      <Connected runtime={runtime} data={data.data} />
+    </>
+  );
 }
 
 /** The sentence that says how the last read went: an error in the error colour, otherwise when it happened. */

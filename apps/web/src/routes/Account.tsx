@@ -3,21 +3,23 @@ import { ActionBar, Button, Card, Disclosure, EmptyState, Facts, Field, PageHead
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useSyncSnapshot } from "../data/AppData";
+import { BackLink } from "../components/BackLink";
 import { indicatorKind } from "../data/indicator";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime, SyncSnapshot } from "../data/types";
 import { useCatalog } from "../i18n/catalog";
 import { DATA_MESSAGES, failureKey, type DataKey } from "../i18n/data-messages";
-import { useLocale } from "../i18n/LocaleProvider";
+import { useLocale, useT } from "../i18n/LocaleProvider";
 import styles from "./Account.module.css";
 import page from "./Page.module.css";
 
 /** Account and sync status, and the way into the first link. The state itself is explained by the words, never by colour alone. */
 export function Account() {
   const t = useCatalog(DATA_MESSAGES);
+  const shell = useT();
   return (
     <>
-      <PageHeader title={t("account.title")} />
+      <PageHeader back={<BackLink to="/more">{shell("nav.more")}</BackLink>} title={t("account.title")} />
       <WithRuntime>{(runtime) => <AccountBody runtime={runtime} />}</WithRuntime>
     </>
   );

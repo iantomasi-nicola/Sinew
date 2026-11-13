@@ -1,4 +1,4 @@
-import { ActionBar, Button, Callout, Card, Metric, MetricGrid, ProvenanceBadge, Section, Snackbar } from "@sinew/ui";
+import { ActionBar, Button, Callout, Metric, MetricGrid, ProvenanceBadge, Section, Snackbar } from "@sinew/ui";
 import { useState } from "react";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
@@ -95,8 +95,7 @@ export function WeighSection({ runtime, secrets }: { readonly runtime: AppRuntim
           </p>
         )}
         {weighing !== null && (
-          <Card>
-            <div className={styles["stack"]}>
+          <div className={styles["stack"]}>
               <ProvenanceBadge provenance="measured" label={t("scale.got.provenance")} />
               <MetricGrid label={t("scale.got.title")}>
                 <Metric label={t("scale.got.weight")} value={number(weighing.weightKg, 1)} unit={t("scale.unit.kg")} size="display" />
@@ -120,8 +119,7 @@ export function WeighSection({ runtime, secrets }: { readonly runtime: AppRuntim
                   </Button>
                 }
               />
-            </div>
-          </Card>
+          </div>
         )}
       </div>
       {notice !== null && (

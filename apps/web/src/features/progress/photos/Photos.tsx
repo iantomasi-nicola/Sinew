@@ -32,7 +32,7 @@ export function Photos() {
         title={t("photos.title")}
         subtitle={t("photos.lead")}
         action={
-          <Link className={buttonClassName("tonal")} to={`${PHOTOS_PATH}?sheet=add`}>
+          <Link className={buttonClassName("filled")} to={`${PHOTOS_PATH}?sheet=add`}>
             {t("photos.add")}
           </Link>
         }

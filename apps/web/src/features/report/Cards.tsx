@@ -1,31 +1,39 @@
 import type { Food } from "@sinew/domain";
-import { buttonClassName, Callout, Card, Disclosure, Facts, Metric, ProvenanceBadge } from "@sinew/ui";
-import { Link } from "react-router";
+import { Callout, Card, Disclosure, Facts, Metric, ProvenanceBadge } from "@sinew/ui";
 import type { Fmt } from "./format";
-import type { Body, Habits, Nutrition, Spending, Training, WellnessMean } from "./report";
+import type { Body, Habits, Nutrition, Spending, Training, WeekReport, WellnessMean } from "./report";
 import styles from "./Report.module.css";
 
-/** A card that has nothing to show yet: it says why and offers the one gesture that fills it, never an empty chart. */
-function Invite({ title, heading, body, to, action }: { readonly title: string; readonly heading: string; readonly body: string; readonly to: string; readonly action: string }) {
-  return (
-    <Card>
-      <h2 className={styles["heading"]}>{heading}</h2>
-      <Callout flat title={title}>{body}</Callout>
-      <div>
-        <Link to={to} className={buttonClassName("tonal")}>
-          {action}
-        </Link>
-      </div>
-    </Card>
-  );
+/** A part of the week with nothing to show yet: what is missing and the one place that fills it (a row of the «Still empty» list, never an empty card). */
+export interface Gap {
+  readonly heading: string;
+  readonly title: string;
+  readonly body: string;
+  readonly to: string;
+}
+
+/** The parts of the week that have no data, in the order of the cards. Errors are not gaps: their card says what failed. */
+export function reportGaps(report: WeekReport, f: Fmt): readonly Gap[] {
+  const { t } = f;
+  const gaps: Gap[] = [];
+  const { nutrition, training, body, spending } = report;
+  if (nutrition.status === "future") gaps.push({ heading: t("report.nutrition"), title: t("report.futureTitle"), body: t("report.futureBody"), to: "/meals" });
+  else if (nutrition.status !== "error" && nutrition.loggedDays === 0) gaps.push({ heading: t("report.nutrition"), title: t("report.nutrition.empty"), body: t("report.nutrition.emptyBody"), to: "/meals" });
+  if (training.done === 0) {
+    const planned = training.planned > 0 ? `${f.tf("report.training.plannedNote", { count: training.planned })}. ` : "";
+    gaps.push({ heading: t("report.training"), title: t("report.training.empty"), body: `${planned}${t("report.training.emptyBody")}`, to: "/workout" });
+  }
+  if (body.weightMean === null && body.sleepMinutes === null && body.restingHeartRate === null) gaps.push({ heading: t("report.body"), title: t("report.body.empty"), body: t("report.body.emptyBody"), to: "/checkin" });
+  if (spending.status !== "error" && spending.purchases === 0) gaps.push({ heading: t("report.spending"), title: t("report.spending.empty"), body: t("report.spending.emptyBody"), to: "/shopping" });
+  return gaps;
 }
 
 export function NutritionCard({ nutrition, foods, f }: { readonly nutrition: Nutrition; readonly foods: ReadonlyMap<string, Food>; readonly f: Fmt }) {
   const { t, tf, num } = f;
   const heading = t("report.nutrition");
-  if (nutrition.status === "future") return <Invite heading={heading} title={t("report.futureTitle")} body={t("report.futureBody")} to="/meals" action={t("report.toMeals")} />;
+  if (nutrition.status === "future") return null;
   if (nutrition.status === "error") return <Card><h2 className={styles["heading"]}>{heading}</h2><Callout flat title={t("report.nutrition.error")}>{t("report.nutrition.errorBody")}</Callout></Card>;
-  if (nutrition.loggedDays === 0) return <Invite heading={heading} title={t("report.nutrition.empty")} body={t("report.nutrition.emptyBody")} to="/meals" action={t("report.toMeals")} />;
+  if (nutrition.loggedDays === 0) return null;
 
   const kcal = nutrition.rows.find((r) => r.key === "kcal");
   const limit = kcal?.limit ?? null;
@@ -88,18 +96,7 @@ export function NutritionCard({ nutrition, foods, f }: { readonly nutrition: Nut
 
 export function TrainingCard({ training, f }: { readonly training: Training; readonly f: Fmt }) {
   const { t, tf, num } = f;
-  if (training.done === 0)
-    return (
-      <Card>
-        <h2 className={styles["heading"]}>{t("report.training")}</h2>
-        <Callout flat title={t("report.training.empty")}>{training.planned > 0 ? `${tf("report.training.plannedNote", { count: training.planned })}. ${t("report.training.emptyBody")}` : t("report.training.emptyBody")}</Callout>
-        <div>
-          <Link to="/workout" className={buttonClassName("tonal")}>
-            {t("report.toWorkout")}
-          </Link>
-        </div>
-      </Card>
-    );
+  if (training.done === 0) return null;
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("report.training")}</h2>
@@ -129,8 +126,7 @@ function wellnessValue(mean: WellnessMean | null, f: Fmt, text: (value: number) 
 
 export function BodyCard({ body, f }: { readonly body: Body; readonly f: Fmt }) {
   const { t, tf, num } = f;
-  if (body.weightMean === null && body.sleepMinutes === null && body.restingHeartRate === null)
-    return <Invite heading={t("report.body")} title={t("report.body.empty")} body={t("report.body.emptyBody")} to="/checkin" action={t("report.toCheckin")} />;
+  if (body.weightMean === null && body.sleepMinutes === null && body.restingHeartRate === null) return null;
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("report.body")}</h2>
@@ -159,7 +155,7 @@ export function BodyCard({ body, f }: { readonly body: Body; readonly f: Fmt }) 
 export function SpendingCard({ spending, f }: { readonly spending: Spending; readonly f: Fmt }) {
   const { t, tf } = f;
   if (spending.status === "error") return <Card><h2 className={styles["heading"]}>{t("report.spending")}</h2><Callout flat title={t("report.spending.error")}>{t("report.spending.errorBody")}</Callout></Card>;
-  if (spending.purchases === 0) return <Invite heading={t("report.spending")} title={t("report.spending.empty")} body={t("report.spending.emptyBody")} to="/shopping" action={t("report.toShopping")} />;
+  if (spending.purchases === 0) return null;
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("report.spending")}</h2>

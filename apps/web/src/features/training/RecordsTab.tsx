@@ -40,7 +40,7 @@ export function RecordsTab({
   readonly params: URLSearchParams;
   readonly say: (notice: Notice) => void;
 }) {
-  const { t, tf } = format;
+  const { t } = format;
   const ctx = runtime.data.ctx;
   const navigate = useNavigate();
   const groups = bestBySubject(records);

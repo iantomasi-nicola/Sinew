@@ -6,6 +6,7 @@ const it = {
   "icu.lead": "Attività, allenamenti pianificati, peso e passi, in sola lettura. Sinew non scrive mai su intervals.icu.",
   "icu.settings": "Collegamento",
   "icu.back": "intervals.icu",
+  "icu.backSettings": "Impostazioni",
 
   "icu.none.title": "Collega intervals.icu",
   "icu.none.body": "Servono il tuo ID atleta e una chiave API: restano solo su questo dispositivo. Poi le attività e gli allenamenti pianificati compaiono qui, anche offline.",
@@ -45,6 +46,7 @@ const it = {
   "icu.failedLoadBody": "I dati di questo dispositivo non si aprono. Ricarica la pagina.",
 
   "connect.title": "Collegamento",
+  "connect.where": "Dove trovo ID e chiave",
   "connect.lead": "intervals.icu si legge con il tuo ID atleta e una chiave API personale.",
   "connect.privacy": "L'ID e la chiave restano solo su questo dispositivo: non vanno in git, nei backup, nella sincronizzazione né in nessun log. Su un altro dispositivo vanno inseriti di nuovo. Sinew usa la chiave solo per leggere.",
   "connect.getKey": "Apri le impostazioni di intervals.icu",
@@ -167,6 +169,7 @@ const en: Record<keyof typeof it, string> = {
   "icu.lead": "Activities, planned workouts, weight and steps, read only. Sinew never writes to intervals.icu.",
   "icu.settings": "Connection",
   "icu.back": "intervals.icu",
+  "icu.backSettings": "Settings",
 
   "icu.none.title": "Connect intervals.icu",
   "icu.none.body": "You need your athlete ID and an API key: they stay on this device only. Then activities and planned workouts show up here, offline too.",
@@ -206,6 +209,7 @@ const en: Record<keyof typeof it, string> = {
   "icu.failedLoadBody": "The data of this device does not open. Reload the page.",
 
   "connect.title": "Connection",
+  "connect.where": "Where to find the ID and the key",
   "connect.lead": "intervals.icu is read with your athlete ID and a personal API key.",
   "connect.privacy": "The ID and the key stay on this device only: not in git, in backups, in sync or in any log. On another device they must be entered again. Sinew uses the key only to read.",
   "connect.getKey": "Open the intervals.icu settings",

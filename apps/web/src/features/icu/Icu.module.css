@@ -32,12 +32,6 @@
     align-items: center;
     gap: var(--space-3);
   }
-  .linkButton {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--touch-target);
-    color: var(--color-primary);
-  }
   .heading {
     margin: 0;
     font-size: var(--font-size-eyebrow);

@@ -1,4 +1,4 @@
-import { ActionBar, Button, Card, ErrorState, Field, PageHeader, Skeleton, Switch } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, Disclosure, ErrorState, Field, PageHeader, Skeleton, Switch } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { BackLink } from "../../components/BackLink";
@@ -95,7 +95,6 @@ function ConnectBody({ runtime }: { readonly runtime: AppRuntime }) {
     <div className={styles["form"]}>
       <Card>
         <div className={styles["stack"]}>
-          <p className={styles["note"]}>{t("connect.privacy")}</p>
           {credentials !== null && !replacing && (
             <div className={styles["stack"]}>
               <p className={styles["lead"]}>{fill(t("connect.current"), { athlete: credentials.athleteId })}</p>
@@ -106,13 +105,19 @@ function ConnectBody({ runtime }: { readonly runtime: AppRuntime }) {
           )}
           {showForm && (
             <form className={styles["stack"]} onSubmit={(event) => event.preventDefault()}>
-              <p className={styles["note"]}>{t("connect.getKeyHint")}</p>
-              <a className={styles["linkButton"]} href={SETTINGS_URL} target="_blank" rel="noreferrer noopener">
-                {t("connect.getKey")}
-              </a>
               <Field label={t("connect.athlete")} name="athlete" autoComplete="off" autoCapitalize="off" spellCheck={false} value={athlete} onChange={(e) => setAthlete(e.target.value)} {...(problems.athlete === undefined ? {} : { error: problems.athlete })} />
               <Field label={t("connect.key")} name="key" type="password" autoComplete="off" autoCapitalize="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)} {...(problems.key === undefined ? {} : { error: problems.key })} />
               <ActionBar primary={<Button onClick={() => void save()}>{t("connect.save")}</Button>} />
+              <Disclosure flush title={t("connect.where")}>
+                <div className={styles["stack"]}>
+                  <p className={styles["note"]}>{t("connect.getKeyHint")}</p>
+                  <div>
+                    <a className={buttonClassName("tonal")} href={SETTINGS_URL} target="_blank" rel="noreferrer noopener">
+                      {t("connect.getKey")}
+                    </a>
+                  </div>
+                </div>
+              </Disclosure>
             </form>
           )}
           {problems.general !== undefined && (
@@ -139,6 +144,7 @@ function ConnectBody({ runtime }: { readonly runtime: AppRuntime }) {
               }
             />
           )}
+          <p className={styles["note"]}>{t("connect.privacy")}</p>
           <div role="status" aria-live="polite">
             {notice !== null && <p className={styles["status"]}>{notice}</p>}
             {check.state === "ok" && <p className={styles["status"]}>{t("connect.testOk")}</p>}

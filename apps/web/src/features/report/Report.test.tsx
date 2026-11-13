@@ -38,9 +38,11 @@ describe("Report", () => {
     const body = await card("Corpo");
     expect(within(body).getByText("72")).toBeTruthy();
     expect(within(body).getByText(/calcolato/)).toBeTruthy();
-    const spending = await card("Spesa");
+    // No purchase: no empty card, a row of the «Ancora vuoto» list that says so and links to the Shopping list.
+    const spending = (await within(await screen.findByRole("list", { name: "Ancora vuoto" })).findByRole("link", { name: "Spesa" })).closest("li") as HTMLElement;
     expect(within(spending).getByText("Nessun acquisto registrato")).toBeTruthy();
-    expect(within(spending).queryByText(/0/)).toBeNull();
+    expect(within(spending).queryByText(/\d/)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Spesa" })).toBeNull();
     const habits = await card("Abitudini");
     expect(within(habits).getAllByRole("img").map((row) => row.getAttribute("aria-label"))[1]).toMatch(/^Pasti registrati: .* fatto/);
   });

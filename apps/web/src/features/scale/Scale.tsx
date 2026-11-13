@@ -1,4 +1,4 @@
-import { Callout, ErrorState, PageHeader, Skeleton } from "@sinew/ui";
+import { Callout, Card, ErrorState, PageHeader, Skeleton } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
@@ -44,8 +44,8 @@ function ScaleBody({ runtime }: { readonly runtime: AppRuntime }) {
   const saved = state.secrets.key !== null;
   return (
     <div className={styles["page"]}>
-      {saved ? weigh : key}
-      {saved ? key : weigh}
+      {saved ? <Card>{weigh}</Card> : <Card>{key}</Card>}
+      {saved ? key : <Card>{weigh}</Card>}
       <Callout title={t("scale.unproven.title")}>{t("scale.unproven.body")}</Callout>
     </div>
   );

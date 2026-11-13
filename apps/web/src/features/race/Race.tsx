@@ -262,7 +262,7 @@ function Selected({ race, others, today, read, t, tf, plural, km, weekday, fmt, 
             <Disclosure title={t("fc.efforts")} meta={String(forecast.efforts.length)}>
               <List label={t("fc.efforts")}>
                 {forecast.efforts.map((e) => (
-                  <ListItem key={`${e.origin}-${e.id}`} title={effortLabel(e)} description={t(`fc.origin.${e.origin}`)} value={e.id === forecast.basis.id ? t("fc.usedFor") : undefined} />
+                  <ListItem key={`${e.origin}-${e.id}`} title={effortLabel(e)} description={e.id === forecast.basis.id ? `${t(`fc.origin.${e.origin}`)} · ${t("fc.usedFor")}` : t(`fc.origin.${e.origin}`)} />
                 ))}
               </List>
             </Disclosure>
