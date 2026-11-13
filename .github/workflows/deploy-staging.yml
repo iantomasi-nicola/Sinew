@@ -1,24 +1,23 @@
 name: Deploy staging
 
-# Staging is published automatically from the integration branch only when the app changes (and on demand);
-# production is a separate step that needs the owner's confirmation.
+# Called by ci.yml after every other job is green (needs: static, build, e2e, ...). It publishes the build
+# artifact "web-dist" of that same run: what the tests exercised is what staging serves, with no rebuild.
+# Production is a separate step that needs the owner's confirmation.
+# To publish again: re-run the CI run on the integration branch (or start CI by hand from the Actions page).
 on:
-  push:
-    branches: ["claude/sinew-engine2-setup-0xhk4t"]
-    paths: ["apps/web/**", "packages/**", "pnpm-lock.yaml", ".github/workflows/deploy-staging.yml"]
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
-concurrency:
-  group: deploy-staging
-  cancel-in-progress: false
-
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
+    # Never cancelled by a newer push: a publication in progress is finished, the next one queues after it.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -30,18 +29,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Browser for the end-to-end tests
-        id: browser
-        timeout-minutes: 5
-        continue-on-error: true
-        # Without --with-deps: the runner image already has the system libraries, and the apt mirror
-        # (azure.archive.ubuntu.com) was unreachable, which hung or failed the whole job before any test ran.
-        run: pnpm --filter @sinew/e2e exec playwright install chromium
-      - name: Browser for the end-to-end tests (second attempt, the download hung or failed)
-        if: steps.browser.outcome != 'success'
-        timeout-minutes: 8
-        run: pnpm --filter @sinew/e2e exec playwright install --with-deps chromium
-      - run: pnpm check
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
       - name: Create the Pages project if it does not exist yet
         run: pnpm --filter @sinew/web exec wrangler pages project create sinew --production-branch main || echo "project already exists"
       - name: Publish the preview
