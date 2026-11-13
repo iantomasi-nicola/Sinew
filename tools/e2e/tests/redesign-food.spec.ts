@@ -79,3 +79,15 @@ test("Oggi › Peso: the mean is a labelled fact, not a dense line of figures", 
   await expect(weight.locator("dt", { hasText: "Media 7 giorni" })).toBeVisible();
   await expect(weight.locator("dd", { hasText: "80,5 kg" })).toBeVisible();
 });
+
+test("Foods: the two actions of the header have a gap between them and sit on one line", async ({ page }) => {
+  await importBackup(page, todayBackup());
+  await page.goto("/foods");
+  const camera = await page.getByRole("link", { name: "Foto", exact: true }).boundingBox();
+  const add = await page.getByRole("link", { name: "Aggiungi alimento" }).boundingBox();
+  expect(camera, "photo action drawn").not.toBeNull();
+  expect(add, "add action drawn").not.toBeNull();
+  if (camera === null || add === null) return;
+  expect(add.x - (camera.x + camera.width), "gap between the two actions").toBeGreaterThanOrEqual(8);
+  expect(Math.abs(camera.y + camera.height / 2 - (add.y + add.height / 2)), "same centre line").toBeLessThanOrEqual(1);
+});
