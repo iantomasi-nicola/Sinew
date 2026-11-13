@@ -238,8 +238,11 @@ function WeekView({ controls, week }: { readonly controls: Controls; readonly we
               {day.load.count > 0 && (
                 <p className={styles["dayLoad"]}>
                   {fill(t(day.load.count === 1 ? "load.one" : "load.other"), { count: String(day.load.count) })}
-                  {" · "}
-                  {day.load.durationKnown ? format.duration(day.load.knownSeconds) : day.load.knownSeconds > 0 ? fill(t("at-least"), { value: format.duration(day.load.knownSeconds) }) : "?"}
+                  {day.load.durationKnown
+                    ? ` · ${format.duration(day.load.knownSeconds)}`
+                    : day.load.knownSeconds > 0
+                      ? ` · ${fill(t("at-least"), { value: format.duration(day.load.knownSeconds) })}`
+                      : ""}
                 </p>
               )}
             </header>
@@ -268,7 +271,7 @@ function WeekView({ controls, week }: { readonly controls: Controls; readonly we
           </article>
         );
       })}
-      <p className={styles["note"]}>{t("dragHint")}</p>
+      <p className={styles["dragHint"]}>{t("dragHint")}</p>
     </div>
   );
 }

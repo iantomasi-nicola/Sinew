@@ -6,6 +6,19 @@
     color: var(--color-on-surface-variant);
     text-wrap: pretty;
   }
+  /* Dragging needs a mouse: the hint is for the screens that have one. */
+  .dragHint {
+    display: none;
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+    text-wrap: pretty;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .dragHint {
+      display: block;
+    }
+  }
   .error {
     margin: 0;
     font-size: var(--font-size-caption);

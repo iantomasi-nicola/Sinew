@@ -209,6 +209,13 @@ describe("Badge, Callout and Facts", () => {
     expect(await violations(container)).toEqual([]);
   });
 
+  it("a flat callout is the quiet form for a panel that is already a surface: same note, no block of its own", () => {
+    render(<Callout flat title="In attesa">Servono più dati.</Callout>);
+    const note = screen.getByRole("complementary");
+    expect(note.textContent).toContain("Servono più dati.");
+    expect(note.className).toMatch(/flat/);
+  });
+
   it("facts as a grid are the same list of terms and values", () => {
     render(<Facts layout="grid" items={[{ label: "Durata", value: "5 min" }]} />);
     expect(screen.getByText("Durata").tagName).toBe("DT");

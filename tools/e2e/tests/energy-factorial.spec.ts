@@ -51,9 +51,17 @@ test("energy: the factorial need from steps and sessions, with provenance, after
   const factorial = card(page, "Fabbisogno fattoriale");
   await expect(factorial).toContainText("3063 kcal/giorno");
   await expect(factorial).toContainText("Derivato");
-  await expect(factorial).toContainText("Giorni con i passi: 2 su 7. Media: movimento quotidiano 161, esercizio 714, digestione 306 kcal/giorno");
-  // The source of each estimate (the Compendium names its codes), its caveat and the uncertainty of the unrecorded effort.
-  await expect(factorial).toContainText(/Sessioni stimate: 1 dalla distanza \(corsa\); 2 dal Compendium 2024, codici (02054\s·\s3,5\sMET, 01040\s·\s10,0\sMET|01040\s·\s10,0\sMET, 02054\s·\s3,5\sMET)\./);
+  await expect(factorial).toContainText("Media dei giorni con i passi (2 su 7)");
+  // The four components are tiles with one number each (rest, movement, exercise, digestion), not figures inside a sentence.
+  const tile = (label: string) => factorial.locator("dl > div", { has: page.getByText(label, { exact: true }) }).first();
+  await expect(tile("Riposo")).toHaveText("Riposo1882");
+  await expect(tile("Movimento")).toHaveText("Movimento161");
+  await expect(tile("Esercizio")).toHaveText("Esercizio714");
+  await expect(tile("Digestione")).toHaveText("Digestione306");
+  // The source of each estimate (the Compendium names its codes), its caveat and the uncertainty of the unrecorded effort are in a closed section.
+  await expect(factorial.locator("details")).not.toHaveAttribute("open", "");
+  await expect(factorial).toContainText("Dalla distanza (corsa)");
+  await expect(factorial).toContainText(/Dal Compendium 2024\s*2\s*(02054\s·\s3,5\sMET, 01040\s·\s10,0\sMET|01040\s·\s10,0\sMET, 02054\s·\s3,5\sMET)/);
   await expect(factorial).not.toContainText("kcal dell'orologio");
   await expect(factorial).toContainText("I MET del Compendium sono medie di popolazione: l'errore sul singolo è ampio e il recupero dopo l'esercizio non è incluso.");
   await expect(factorial).toContainText("Sforzo non registrato: con i codici più leggeri o più intensi della stessa attività l'esercizio medio andrebbe da 714 a 804 kcal/giorno.");

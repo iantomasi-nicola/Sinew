@@ -1,6 +1,6 @@
 import { kcalReference, type NutritionTargetsLookup } from "@sinew/data";
 import type { IsoDate, Provenance } from "@sinew/domain";
-import { ActionBar, Button, Callout, Card, Disclosure, ErrorState, Metric, PageHeader, ProvenanceBadge, Skeleton } from "@sinew/ui";
+import { ActionBar, Button, Callout, Card, Disclosure, ErrorState, Facts, Metric, PageHeader, ProvenanceBadge, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -73,10 +73,14 @@ function EnergyView({ runtime, today, data }: { readonly runtime: AppRuntime; re
     <>
       {data.rejected > 0 && <p className={styles["small"]}>{fill(t("energy.rejected"), { count: data.rejected })}</p>}
       <div className={styles["metrics"]}>
-        <RestingCard rmr={rmr} profileInvalid={data.profile.status === "invalid"} locale={locale} />
-        <ObservedCard observed={observed} locale={locale} />
-        <TargetCard runtime={runtime} target={target} saved={data.targets} locale={locale} />
-        <FactorialCard factorial={factorial} locale={locale} />
+        <div className={styles["column"]}>
+          <TargetCard runtime={runtime} target={target} saved={data.targets} locale={locale} />
+          <RestingCard rmr={rmr} profileInvalid={data.profile.status === "invalid"} locale={locale} />
+        </div>
+        <div className={styles["column"]}>
+          <ObservedCard observed={observed} locale={locale} />
+          <FactorialCard factorial={factorial} locale={locale} />
+        </div>
       </div>
       <Disclosure title={t("energy.how")}>
         <p className={styles["small"]}>{t("energy.howLead")}</p>
@@ -109,7 +113,7 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
         )}
         {rmr.status === "no-profile" && (
           <>
-            <Callout>{profileInvalid ? `${t("energy.profileInvalid")}. ${t("energy.profileInvalidBody")}` : `${t("energy.needProfile")}. ${t("energy.needProfileBody")}`}</Callout>
+            <Callout flat>{profileInvalid ? `${t("energy.profileInvalid")}. ${t("energy.profileInvalidBody")}` : `${t("energy.needProfile")}. ${t("energy.needProfileBody")}`}</Callout>
             <div>
               <Button variant="tonal" onClick={() => void navigate("/energy/profile")}>
                 {t("energy.fillProfile")}
@@ -119,7 +123,7 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
         )}
         {rmr.status === "no-weight" && (
           <>
-            <Callout>
+            <Callout flat>
               {t("energy.needWeight")}. {t("energy.needWeightBody")}
             </Callout>
             <div>
@@ -130,13 +134,13 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
           </>
         )}
         {rmr.status === "no-age" && (
-          <Callout>
+          <Callout flat>
             {t("energy.needAge")}. {t("energy.needAgeBody")}
           </Callout>
         )}
         {rmr.status === "invalid" && (
           <div role="alert">
-            <Callout>
+            <Callout flat>
               {t("energy.formulaRefuses")}. {t("energy.formulaRefusesBody")}
             </Callout>
           </div>
@@ -164,7 +168,7 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
           </>
         )}
         {observed.status === "insufficient" && (
-          <Callout title={t("energy.observedWait")}>
+          <Callout flat title={t("energy.observedWait")}>
             {fill(t("energy.observedWaitBody"), {
               days: observed.counts.windowDays,
               weighIns: observed.counts.weighIns,
@@ -176,14 +180,14 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
         )}
         {observed.status === "invalid" && (
           <div role="alert">
-            <Callout>
+            <Callout flat>
               {t("energy.observedInvalid")}. {t("energy.observedInvalidBody")}
             </Callout>
           </div>
         )}
         {observed.status === "unreadable" && (
           <div role="alert">
-            <Callout>
+            <Callout flat>
               {t("energy.observedUnreadable")}. {t("energy.observedUnreadableBody")}
             </Callout>
           </div>
@@ -195,22 +199,25 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
 
 type Translate = (key: keyof (typeof PROGRESS_MESSAGES)["it"]) => string;
 
-/** Where the exercise of the window comes from, one source per counted kind; the Compendium names its codes (the source of the number). */
-function exerciseLine(factorial: Extract<Factorial, { readonly status: "ok" }>, t: Translate, locale: string): string {
+/** Where the exercise of the window comes from: one row per counted source; the Compendium row names its codes (the source of the number). */
+function sourceRows(factorial: Extract<Factorial, { readonly status: "ok" }>, t: Translate, locale: string) {
   const { runningModel, device, compendium } = factorial.sessions;
-  const parts: string[] = [];
-  if (runningModel > 0) parts.push(fill(t("energy.partModel"), { count: runningModel }));
-  if (device > 0) parts.push(fill(t("energy.partDevice"), { count: device }));
+  const rows: { readonly label: string; readonly value: string; readonly note?: string }[] = [];
+  if (runningModel > 0) rows.push({ label: t("energy.src.model"), value: String(runningModel) });
+  if (device > 0) rows.push({ label: t("energy.src.device"), value: String(device) });
   if (compendium > 0) {
-    const list = factorial.codes
+    const codes = factorial.codes
       .map((c) => fill(t(c.sessions > 1 ? "energy.codeItemTimes" : "energy.codeItem"), { code: c.code, met: formatNumber(c.met, locale, 1, 1), count: c.sessions }))
       .join(", ");
-    parts.push(fill(t("energy.partCompendium"), { count: compendium, codes: fill(t(factorial.codes.length > 1 ? "energy.codeMany" : "energy.codeOne"), { list }) }));
+    rows.push({ label: t("energy.src.compendium"), value: String(compendium), note: codes });
   }
-  return parts.length === 0 ? t("energy.factorialExerciseNone") : fill(t("energy.factorialExercise"), { parts: parts.join("; ") });
+  return rows;
 }
 
-/** The factorial need (SCI-EN-06 factorial): a comparison beside the observed one, never the goal. Every component says it is estimated. */
+/**
+ * The factorial need (SCI-EN-06 factorial): a comparison beside the observed one, never the goal. One key figure, the four components
+ * as tiles (every one is an estimate: the badge says it once), and the sources of the exercise in a closed section.
+ */
 function FactorialCard({ factorial, locale }: { readonly factorial: Factorial; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
   const kcal = (value: number): string => formatNumber(value, locale, 0);
@@ -219,29 +226,57 @@ function FactorialCard({ factorial, locale }: { readonly factorial: Factorial; r
       <h2 className={styles["heading"]}>{t("energy.factorial")}</h2>
       {factorial.status === "ok" && (
         <>
-          <Metric size="display" value={kcal(factorial.tdee)} unit={t("energy.kcalDayUnit")} note={<Badge provenance="derived" />} />
-          <p className={styles["small"]}>{fill(t("energy.factorialDays"), { days: factorial.days, neat: kcal(factorial.neat), eat: kcal(factorial.eat), tef: kcal(factorial.tef) })}</p>
-          <p className={styles["small"]}>{exerciseLine(factorial, t, locale)}</p>
-          {factorial.sessions.compendium > 0 && (
-            <p className={styles["small"]}>
-              {t("energy.factorialCompendiumNote")}
-              {factorial.effortRange !== null && ` ${fill(t("energy.factorialEffort"), { low: kcal(factorial.effortRange.low), high: kcal(factorial.effortRange.high) })}`}
-            </p>
+          <Metric
+            size="display"
+            value={kcal(factorial.tdee)}
+            unit={t("energy.kcalDayUnit")}
+            note={
+              <>
+                <Badge provenance="derived" />
+                <span>{fill(t("energy.factorialDays"), { days: factorial.days })}</span>
+              </>
+            }
+          />
+          <Facts
+            layout="grid"
+            items={[
+              { label: t("energy.fct.rest"), value: kcal(factorial.tdee - factorial.neat - factorial.eat - factorial.tef) },
+              { label: t("energy.fct.neat"), value: kcal(factorial.neat) },
+              { label: t("energy.fct.eat"), value: kcal(factorial.eat) },
+              { label: t("energy.fct.tef"), value: kcal(factorial.tef) },
+            ]}
+          />
+          {factorial.sessions.uncounted > 0 && (
+            <Callout flat>
+              {fill(t("energy.factorialUncounted"), { count: factorial.sessions.uncounted })}
+            </Callout>
           )}
-          {factorial.sessions.uncounted > 0 && <Callout>{fill(t("energy.factorialUncounted"), { count: factorial.sessions.uncounted })}</Callout>}
+          <Disclosure flush title={t("energy.factorialHow")}>
+            {sourceRows(factorial, t, locale).length === 0 ? (
+              <p className={styles["small"]}>{t("energy.factorialExerciseNone")}</p>
+            ) : (
+              <Facts items={sourceRows(factorial, t, locale)} />
+            )}
+            {factorial.sessions.compendium > 0 && (
+              <p className={styles["small"]}>
+                {t("energy.factorialCompendiumNote")}
+                {factorial.effortRange !== null && ` ${fill(t("energy.factorialEffort"), { low: kcal(factorial.effortRange.low), high: kcal(factorial.effortRange.high) })}`}
+              </p>
+            )}
+          </Disclosure>
         </>
       )}
-      {factorial.status === "no-steps" && <Callout title={t("energy.factorialNoSteps")}>{t("energy.factorialNoStepsBody")}</Callout>}
-      {factorial.status === "no-rmr" && <Callout>{t("energy.factorialNoRmr")}</Callout>}
-      {factorial.status === "disabled" && <Callout>{t("energy.factorialDisabled")}</Callout>}
+      {factorial.status === "no-steps" && <Callout flat title={t("energy.factorialNoSteps")}>{t("energy.factorialNoStepsBody")}</Callout>}
+      {factorial.status === "no-rmr" && <Callout flat>{t("energy.factorialNoRmr")}</Callout>}
+      {factorial.status === "disabled" && <Callout flat>{t("energy.factorialDisabled")}</Callout>}
       {factorial.status === "invalid" && (
         <div role="alert">
-          <Callout>{t("energy.factorialInvalid")}</Callout>
+          <Callout flat>{t("energy.factorialInvalid")}</Callout>
         </div>
       )}
       {factorial.status === "unreadable" && (
         <div role="alert">
-          <Callout>
+          <Callout flat>
             {t("energy.observedUnreadable")}. {t("energy.observedUnreadableBody")}
           </Callout>
         </div>
@@ -278,9 +313,14 @@ function TargetCard({ runtime, target, saved, locale }: { readonly runtime: AppR
         <>
           <Metric
             size="display"
-            label={t("energy.savedLimit")}
-            value={formatNumber(limit, locale, 0)} unit={t("energy.kcalDayUnit")}
-            {...(saved.status === "ok" && saved.kcalSource === "derived" ? { note: <Badge provenance="derived" /> } : {})}
+            value={formatNumber(limit, locale, 0)}
+            unit={t("energy.kcalDayUnit")}
+            note={
+              <>
+                <span>{t("energy.savedLimit")}</span>
+                {saved.status === "ok" && saved.kcalSource === "derived" && <Badge provenance="derived" />}
+              </>
+            }
           />
           <p className={styles["small"]}>{t(saved.status === "ok" && saved.kcalSource === "derived" ? "energy.savedDerived" : "energy.savedDeclared")}</p>
         </>
@@ -308,8 +348,8 @@ function TargetCard({ runtime, target, saved, locale }: { readonly runtime: AppR
           {message.text}
         </p>
       )}
-      {target.status === "no-goal" && <Callout>{t("energy.targetNoGoal")}</Callout>}
-      {target.status === "no-tdee" && <Callout>{t("energy.targetNoTdee")}</Callout>}
+      {target.status === "no-goal" && <Callout flat>{t("energy.targetNoGoal")}</Callout>}
+      {target.status === "no-tdee" && <Callout flat>{t("energy.targetNoTdee")}</Callout>}
     </Card>
   );
 }

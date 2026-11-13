@@ -233,7 +233,7 @@ export async function rhythmProblems(page: Page): Promise<string[]> {
     const inFlow = (el: Element): el is HTMLElement => {
       if (!(el instanceof HTMLElement)) return false;
       const s = getComputedStyle(el);
-      if (s.display === "none" || s.display === "contents" || s.position === "absolute" || s.position === "fixed") return false;
+      if (s.display === "none" || s.display === "contents" || s.position === "absolute" || s.position === "fixed" || s.position === "sticky") return false;
       const r = el.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && el.checkVisibility({ visibilityProperty: true });
     };
@@ -404,9 +404,29 @@ export async function wrappedLabels(page: Page): Promise<string[]> {
   });
 }
 
+/**
+ * A tonal block inside a tonal panel (a Callout or a method of the registry with its own background, inside a Card) reads as a card in a
+ * card. A flat note (no background) is the quiet form; an option or a tile of a Facts grid has no block of its own.
+ */
+export async function nestedTonal(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('main [class*="_callout_"], main [class*="_method_"]'))) {
+      if (!el.checkVisibility() || el.closest("dialog") !== null) continue;
+      const bg = getComputedStyle(el).backgroundColor;
+      if (bg === "rgba(0, 0, 0, 0)" || bg === "transparent") continue;
+      if (el.parentElement?.closest('[class*="_card_"]') == null) continue;
+      out.push(`tonal block «${(el.textContent ?? "").trim().slice(0, 40)}» inside a card`);
+    }
+    return out;
+  });
+}
+
 export interface LayoutOptions {
   /** The live workout draws its figures from its own clamp()ed sizes on purpose: the type scale is not asked of it. */
   readonly typeScale?: boolean;
+  /** Screens that have been flattened ask for the nested-tonal measure; the others adopt it as they are redesigned. */
+  readonly noNesting?: boolean;
 }
 
 /** Every measure of this module on the screen now shown, as one list of sentences (empty = clean): the one entry point of the design audits. */
@@ -422,6 +442,7 @@ export async function layoutProblems(page: Page, options: LayoutOptions = {}): P
     ...(await columnProblems(page)),
     ...(await titleAndGaps(page)),
     ...(await wrappedLabels(page)),
+    ...(options.noNesting === true ? await nestedTonal(page) : []),
   ];
 }
 

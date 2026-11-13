@@ -310,18 +310,13 @@ function RowItem({ row, food, kitchen, format, href, onBuy }: RowProps) {
 
   return (
     <ListItem
-      title={<Link to={href}>{food.name}</Link>}
-      description={
+      title={
         <>
-          {packs !== null && <span>{format.quantity(row.purchase.quantity)}</span>}
-          <span>{why}</span>
-          {wishes.length > 0 && (
-            <span>
-              <Badge>{t("shop.manual")}</Badge>
-            </span>
-          )}
+          <Link to={href}>{food.name}</Link>
+          {wishes.length > 0 && <Badge>{t("shop.manual")}</Badge>}
         </>
       }
+      description={packs === null ? why : `${format.quantity(row.purchase.quantity)} · ${why}`}
       value={packs === null ? format.quantity(row.purchase.quantity) : `${format.number(packs)} ${format.unit("pack", packs)}`}
       valueNote={
         row.cost === null ? (

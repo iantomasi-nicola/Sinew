@@ -1,7 +1,8 @@
 import { bestBySubject, createPersonalRecord, isIsoDate, RECORD_KINDS, type IsoDate, type PersonalRecord, type RecordKind, type SubjectRecords } from "@sinew/domain";
-import { ActionBar, Button, ConfirmAction, Disclosure, EmptyState, Field, List, ListItem, ProvenanceBadge, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Button, Disclosure, EmptyState, Field, IconButton, List, ListItem, ProvenanceBadge, Section, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { Icon } from "../../icons/Icon";
 import type { AppRuntime } from "../../data/types";
 import { fill } from "../pantry/format";
 import { removeFrom, saveRecord } from "./actions";
@@ -84,9 +85,14 @@ function GroupRow({ group, format, onRemove, tf }: { readonly group: SubjectReco
       }
       value={valueText(current, format)}
       valueNote={<ProvenanceBadge provenance="measured" label={t("p.measured")} />}
+      action={
+        <IconButton label={tf("rec.removeLabel", { subject: group.subject })} onClick={() => onRemove(current)}>
+          <Icon name="trash" />
+        </IconButton>
+      }
     >
-      <Disclosure title={group.history.length > 1 ? t("rec.history") : t("rec.manage")} meta={group.history.length > 1 ? String(group.history.length) : undefined}>
-        {group.history.length > 1 && (
+      {group.history.length > 1 ? (
+        <Disclosure title={t("rec.history")} meta={String(group.history.length)}>
           <ul className={shared["history"]}>
             {[...group.history].reverse().map((r) => (
               <li key={r.id}>
@@ -94,15 +100,8 @@ function GroupRow({ group, format, onRemove, tf }: { readonly group: SubjectReco
               </li>
             ))}
           </ul>
-        )}
-        <ConfirmAction
-          label={t("rec.remove")}
-          prompt={tf("rec.removeAsk", { subject: group.subject })}
-          confirmLabel={t("rec.remove")}
-          cancelLabel={t("sheet.keep")}
-          onConfirm={() => onRemove(current)}
-        />
-      </Disclosure>
+        </Disclosure>
+      ) : undefined}
     </ListItem>
   );
 }

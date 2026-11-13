@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { smallTargets } from "./support/page-checks";
 import { pickDay } from "./support/pick-day";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -63,18 +64,9 @@ async function expectNoViolations(page: Page): Promise<void> {
   expect(violations).toEqual([]);
 }
 
-/** Every control in the main area is at least 44 px tall (the touch target of the design system). */
+/** Every control is a 44 px target (a row whose title is a stretched button counts as that row): the shared measure of support/page-checks.ts. */
 async function expectTouchTargets(page: Page): Promise<void> {
-  const small = await page.evaluate(() => {
-    const out: string[] = [];
-    for (const el of Array.from(document.querySelectorAll("main button, main a, main input, main summary"))) {
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) continue;
-      if (r.height < 43.5) out.push(`${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}" ${Math.round(r.height)}px`);
-    }
-    return out;
-  });
-  expect(small).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
 }
 
 async function shot(page: Page, name: string, info: { project: { name: string } }): Promise<void> {

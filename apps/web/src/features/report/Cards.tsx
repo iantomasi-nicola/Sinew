@@ -10,7 +10,7 @@ function Invite({ title, heading, body, to, action }: { readonly title: string; 
   return (
     <Card>
       <h2 className={styles["heading"]}>{heading}</h2>
-      <Callout title={title}>{body}</Callout>
+      <Callout flat title={title}>{body}</Callout>
       <div>
         <Link to={to} className={buttonClassName("tonal")}>
           {action}
@@ -24,7 +24,7 @@ export function NutritionCard({ nutrition, foods, f }: { readonly nutrition: Nut
   const { t, tf, num } = f;
   const heading = t("report.nutrition");
   if (nutrition.status === "future") return <Invite heading={heading} title={t("report.futureTitle")} body={t("report.futureBody")} to="/meals" action={t("report.toMeals")} />;
-  if (nutrition.status === "error") return <Card><h2 className={styles["heading"]}>{heading}</h2><Callout title={t("report.nutrition.error")}>{t("report.nutrition.errorBody")}</Callout></Card>;
+  if (nutrition.status === "error") return <Card><h2 className={styles["heading"]}>{heading}</h2><Callout flat title={t("report.nutrition.error")}>{t("report.nutrition.errorBody")}</Callout></Card>;
   if (nutrition.loggedDays === 0) return <Invite heading={heading} title={t("report.nutrition.empty")} body={t("report.nutrition.emptyBody")} to="/meals" action={t("report.toMeals")} />;
 
   const kcal = nutrition.rows.find((r) => r.key === "kcal");
@@ -92,7 +92,7 @@ export function TrainingCard({ training, f }: { readonly training: Training; rea
     return (
       <Card>
         <h2 className={styles["heading"]}>{t("report.training")}</h2>
-        <Callout title={t("report.training.empty")}>{training.planned > 0 ? `${tf("report.training.plannedNote", { count: training.planned })}. ${t("report.training.emptyBody")}` : t("report.training.emptyBody")}</Callout>
+        <Callout flat title={t("report.training.empty")}>{training.planned > 0 ? `${tf("report.training.plannedNote", { count: training.planned })}. ${t("report.training.emptyBody")}` : t("report.training.emptyBody")}</Callout>
         <div>
           <Link to="/workout" className={buttonClassName("tonal")}>
             {t("report.toWorkout")}
@@ -158,13 +158,13 @@ export function BodyCard({ body, f }: { readonly body: Body; readonly f: Fmt }) 
 
 export function SpendingCard({ spending, f }: { readonly spending: Spending; readonly f: Fmt }) {
   const { t, tf } = f;
-  if (spending.status === "error") return <Card><h2 className={styles["heading"]}>{t("report.spending")}</h2><Callout title={t("report.spending.error")}>{t("report.spending.errorBody")}</Callout></Card>;
+  if (spending.status === "error") return <Card><h2 className={styles["heading"]}>{t("report.spending")}</h2><Callout flat title={t("report.spending.error")}>{t("report.spending.errorBody")}</Callout></Card>;
   if (spending.purchases === 0) return <Invite heading={t("report.spending")} title={t("report.spending.empty")} body={t("report.spending.emptyBody")} to="/shopping" action={t("report.toShopping")} />;
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("report.spending")}</h2>
       <Metric size="display" label={t("report.spending.spent")} value={spending.total === null ? null : f.money(spending.total)} missing={t("report.missing")} note={`${t("report.spending.purchases")}: ${spending.purchases}`} />
-      {spending.unpriced > 0 && <Callout>{tf(spending.total === null ? "report.spending.missingAll" : "report.spending.missing", { count: spending.unpriced })}</Callout>}
+      {spending.unpriced > 0 && <Callout flat>{tf(spending.total === null ? "report.spending.missingAll" : "report.spending.missing", { count: spending.unpriced })}</Callout>}
     </Card>
   );
 }

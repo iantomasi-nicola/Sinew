@@ -80,7 +80,7 @@ export function GoalsCard({
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("progress.goals")}</h2>
-      {own.length === 0 && <Callout>{t("progress.goalsEmpty")}</Callout>}
+      {own.length === 0 && <Callout flat>{t("progress.goalsEmpty")}</Callout>}
       {own.map((goal) => (
         <GoalRow key={goal.id} goal={goal} rows={rows} today={today} locale={locale} busy={busy} onDelete={() => void remove(goal)} />
       ))}
