@@ -48,10 +48,6 @@
   }
   /* The one legend of the history: «Measured» is said once, each row says where its number comes from. */
   .legend {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
     margin: 0;
     font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);

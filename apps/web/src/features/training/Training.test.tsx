@@ -359,6 +359,19 @@ describe("Training — records, zones and goals", () => {
     expect(within(list).getAllByText("Misurato")).toHaveLength(4);
   });
 
+  it("each record has ONE named action, delete, with the undo of the snackbar (no repeated «Gestisci»)", async () => {
+    const test = await createTestRuntime();
+    await seedRecords(test);
+    await open("/training/records", test);
+    const list = await screen.findByRole("list", { name: "Massimali e record" });
+    expect(within(list).queryByText("Gestisci")).toBeNull();
+    expect(within(list).getAllByRole("button")).toHaveLength(4);
+    await userEvent.click(within(list).getByRole("button", { name: "Elimina «5 km»" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("personal_records")).toHaveLength(3));
+    await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("personal_records")).toHaveLength(4));
+  });
+
   it("adds a record with a time typed as minutes and seconds, and takes it back", async () => {
     const test = await createTestRuntime();
     await open("/training/records?sheet=add", test);

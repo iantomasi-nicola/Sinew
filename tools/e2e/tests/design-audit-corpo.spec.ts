@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { axeViolations } from "./support/axe";
 import { dayAt, kitchenBackup, record } from "./support/kitchen-backup";
-import { layoutProblems, type LayoutOptions } from "./support/layout-checks";
+import { layoutProblems, rhythmProblems, type LayoutOptions } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll, smallTargets, tallRowTitles } from "./support/page-checks";
 import { ids as trainingIds, trainingBackup } from "./support/training-backup";
 
@@ -74,6 +74,8 @@ async function look(page: Page, mode: string, name: string, options: LayoutOptio
   for (const s of await smallTargets(page)) problems.push(`${where}: small target ${s}`);
   for (const s of await tallRowTitles(page)) problems.push(`${where}: row title ${s}`);
   for (const s of await layoutProblems(page, options)) problems.push(`${where}: ${s}`);
+  // A card stretched by its grid row must not spread its content apart (Report › Allenamento at 1440 had 90 px holes).
+  for (const s of await rhythmProblems(page)) problems.push(`${where}: rhythm ${s}`);
   if (DIR !== undefined) await page.screenshot({ path: `${DIR}/${project}-${mode}-${name}.png`, fullPage: true });
 }
 
@@ -81,7 +83,7 @@ async function visit(page: Page, mode: string, screens: readonly (readonly [stri
   for (const [name, path] of screens) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-    await look(page, mode, name);
+    await look(page, mode, name, { noNesting: true });
   }
 }
 

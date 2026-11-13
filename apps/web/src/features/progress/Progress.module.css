@@ -115,6 +115,13 @@
     font-weight: var(--font-weight-strong);
   }
 
+  /* Energy: two independent columns, so a tall card never leaves a hole under its short neighbour (SNW-1095). */
+  .column {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    min-inline-size: 0;
+  }
   @media (min-width: 600px) {
     .metrics {
       grid-template-columns: repeat(2, minmax(0, 1fr));

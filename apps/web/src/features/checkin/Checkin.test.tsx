@@ -56,6 +56,20 @@ describe("Check-in", () => {
     expect((await stored(test)).map((w) => w.weightKg)).toEqual([72.1]);
   });
 
+  it("a past weigh-in is corrected by tapping its row (the day is the button), without a repeated «Correggi» on every row", async () => {
+    const test = await createTestRuntime();
+    await openRoute("/checkin", test);
+    expect(await screen.findByText(/Ancora nessuna pesata/)).toBeTruthy();
+    await userEvent.type(weightField(), "72,4");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText("72,4 kg")).toBeTruthy();
+    expect(screen.queryAllByRole("button", { name: "Correggi" })).toHaveLength(1);
+    await userEvent.clear(weightField());
+    await userEvent.type(weightField(), "71");
+    await userEvent.click(screen.getByRole("button", { name: /^Correggi \S/ }));
+    expect((weightField() as HTMLInputElement).value).toBe("72,4");
+  });
+
   it("undoes a save that was just made", async () => {
     const test = await createTestRuntime();
     await openRoute("/checkin", test);

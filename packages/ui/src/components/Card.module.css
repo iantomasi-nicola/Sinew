@@ -1,6 +1,8 @@
 @layer components {
   .card {
     display: grid;
+    /* A card stretched by its row keeps its content at the top: the rows of the grid never spread apart. */
+    align-content: start;
     gap: var(--space-4);
     min-inline-size: 0;
     padding: var(--space-4);

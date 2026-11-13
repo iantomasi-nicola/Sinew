@@ -102,8 +102,15 @@ describe("Energy", () => {
     // 3.5 MET * 72 kg * 1 h - 1881.963/24 = 173.5849 net. No diary: (1881.963 + 183.4465 + 173.5849) / 0.9 = 2487.772 (before the table: 2295).
     expect(await within(factorial).findByText("2488")).toBeTruthy();
     expect(within(factorial).getByText("Derivato")).toBeTruthy();
-    expect(within(factorial).getByText(/Giorni con i passi: 1 su 7. Media: movimento quotidiano 183, esercizio 174, digestione 249/)).toBeTruthy();
-    expect(within(factorial).getByText("Sessioni stimate: 1 dal Compendium 2024, codice 02054 · 3,5 MET.")).toBeTruthy();
+    expect(within(factorial).getByText("Media dei giorni con i passi (1 su 7)")).toBeTruthy();
+    // The four components are tiles, each with its own number (no figures inside sentences): rest 1882, movement 183, exercise 174, digestion 249.
+    const tile = (label: string): string | null => within(factorial).getByText(label).closest("div")?.textContent ?? null;
+    expect(tile("Riposo")).toBe("Riposo1882");
+    expect(tile("Movimento")).toBe("Movimento183");
+    expect(tile("Esercizio")).toBe("Esercizio174");
+    expect(tile("Digestione")).toBe("Digestione249");
+    // The source of the exercise estimate sits in the closed section «Sessioni e fonte».
+    expect(tile("Dal Compendium 2024")).toBe("Dal Compendium 20241" + "02054\u00a0·\u00a03,5\u00a0MET");
     // The hardest strength code, 02050 (6.0 MET), adds 2.5 MET * 72 kg * 1 h = 180 kcal.
     expect(within(factorial).getByText(/I MET del Compendium sono medie di popolazione.*l'esercizio medio andrebbe da 174 a 354 kcal\/giorno/)).toBeTruthy();
     expect(within(factorial).queryByText(/Sessioni senza stima/)).toBeNull();

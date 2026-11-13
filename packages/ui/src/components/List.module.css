@@ -56,6 +56,10 @@
     line-height: var(--leading-snug);
     color: var(--color-on-surface);
   }
+  /* A badge after the name sits on the name's line, a step away from it. */
+  .title > * + * {
+    margin-inline-start: var(--space-2);
+  }
   /* A link in the title covers the whole row, so the row is one big target while the action keeps its own. */
   .title a {
     color: inherit;
@@ -78,6 +82,10 @@
     text-align: start;
     cursor: pointer;
     color: inherit;
+  }
+  /* With a line under it the row is tall already (the stretched button covers it): the button needs no height of its own. */
+  .item:has(.description) .title button {
+    min-block-size: 0;
   }
   .title button:disabled {
     opacity: 0.38;

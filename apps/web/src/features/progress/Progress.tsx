@@ -138,7 +138,7 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
       />
       {trend.daysWithWeight < 2 ? (
         <>
-          <Callout title={t("progress.chartOne")}>{t("progress.chartOneBody")}</Callout>
+          <Callout flat title={t("progress.chartOne")}>{t("progress.chartOneBody")}</Callout>
           <div>
             <Link to="/checkin" className={buttonClassName("tonal")}>
               {t("progress.toCheckin")}

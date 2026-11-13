@@ -6,6 +6,10 @@
     border-radius: var(--radius-m);
     background: var(--color-surface-container-high);
   }
+  .flat {
+    padding: 0;
+    background: none;
+  }
   .title {
     font-size: var(--font-size-label);
     font-weight: var(--font-weight-strong);

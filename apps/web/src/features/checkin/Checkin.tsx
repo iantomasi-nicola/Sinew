@@ -351,7 +351,7 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
             autoComplete="off"
             value={form.values.bodyFat}
             onChange={(event) => edit({ bodyFat: event.target.value })}
-            {...(errors.bodyFat !== undefined ? { error: message(errors.bodyFat) ?? "" } : { hint: t("checkin.bodyFatHint") })}
+            {...(errors.bodyFat !== undefined ? { error: message(errors.bodyFat) ?? "" } : {})}
           />
         </div>
         {target !== undefined && form.touched && <p className={styles["hint"]}>{t("checkin.existsHint")}</p>}
@@ -362,7 +362,7 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
           autoComplete="off"
           value={form.values.note}
           onChange={(event) => edit({ note: event.target.value })}
-          {...(errors.note !== undefined ? { error: message(errors.note) ?? "" } : { hint: t("checkin.noteHint") })}
+          {...(errors.note !== undefined ? { error: message(errors.note) ?? "" } : {})}
         />
         <Disclosure flush title={t("checkin.wellness")} meta={wellFilled > 0 ? String(wellFilled) : undefined} open={wellFilled > 0}>
           <div className={styles["group"]}>
@@ -488,7 +488,15 @@ function HistoryList({
         return (
           <ListItem
             key={w.id}
-            title={formatDay(w.day, locale)}
+            title={
+              own ? (
+                <button type="button" disabled={busy} aria-label={fill(t("checkin.correctDay"), { day: formatDay(w.day, locale) })} onClick={() => onCorrect(row)}>
+                  {formatDay(w.day, locale)}
+                </button>
+              ) : (
+                formatDay(w.day, locale)
+              )
+            }
             description={
               <>
                 <span>
@@ -500,15 +508,6 @@ function HistoryList({
               </>
             }
             value={`${formatNumber(w.weightKg, locale, 2)} kg`}
-            {...(own
-              ? {
-                  action: (
-                    <Button variant="text" busy={busy} onClick={() => onCorrect(row)}>
-                      {t("checkin.correct")}
-                    </Button>
-                  ),
-                }
-              : {})}
           />
         );
       })}
