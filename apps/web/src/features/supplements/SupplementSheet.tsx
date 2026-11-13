@@ -37,7 +37,7 @@ interface Props {
 export function SupplementSheet({ ctx, supplement, today, onClose, onDone }: Props) {
   const t = useCatalog(SUPPLEMENT_MESSAGES);
   const { dayStrip } = useMealFormat();
-  const [values, setValues] = useState<FormValues>(() => (supplement === null ? EMPTY_VALUES : valuesFor(supplement)));
+  const [values, setValues] = useState<FormValues>(() => (supplement === null ? { ...EMPTY_VALUES, since: today } : valuesFor(supplement)));
   const [clock, setClock] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
