@@ -88,3 +88,25 @@ export { PHOTO_VIEWS, PROGRESS_PHOTO_FOLDER, createProgressPhoto, isPhotoView } 
 export type { PhotoView, ProgressPhoto, ProgressPhotoError, ProgressPhotoInput } from "./progressphoto";
 export { createSupplement, createSupplementIntake, isSupplementTime, SUPPLEMENT_LATE, SUPPLEMENT_MAX_STOCK, SUPPLEMENT_MAX_TIMES, SUPPLEMENT_MEAL_TOKENS } from "./supplement";
 export type { Supplement, SupplementError, SupplementInput, SupplementIntake, SupplementIntakeInput, SupplementMealToken } from "./supplement";
+export {
+  supplementAdherence,
+  SUPPLEMENT_ADHERENCE_DAYS,
+  AFTER_MEAL_MINUTES,
+  clockMinutes,
+  daysOfStock,
+  DEFAULT_MEAL_TIMES,
+  dosesOn,
+  dosesPerDay,
+  groupByClock,
+  isDueOn,
+  isPending,
+  LOW_STOCK_DAYS,
+  minutesClock,
+  OVERDUE_AFTER_MINUTES,
+  remaining,
+  resolveSupplementTime,
+  stockAfter,
+  stockState,
+  takenAtFor,
+} from "./supplement-schedule";
+export type { DaySupplementAdherence, Dose, DoseGroup, DoseStatus, MealTimes, Moment, Remaining, StockState, SupplementAdherence } from "./supplement-schedule";
