@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { violations } from "../test-support/axe";
-import { ActionBar, Button, Card, Disclosure, Facts, IconButton, List, ListItem, Metric, MetricGrid, PageHeader, Section, SegmentedControl, Snackbar } from "../index";
+import { ActionBar, Button, Card, Disclosure, Facts, GapList, IconButton, List, ListItem, Metric, MetricGrid, PageHeader, Section, SegmentedControl, Snackbar } from "../index";
 
 describe("PageHeader", () => {
   it("has one level-1 title, the subtitle, the up link and the action in a fixed order", () => {
@@ -217,5 +217,30 @@ describe("accessibility of the patterns (axe)", () => {
       </main>,
     );
     expect(await violations(container)).toEqual([]);
+  });
+});
+
+describe("GapList", () => {
+  it("lists what is missing, one row per gap with the place that fills it, and counts them in the heading", async () => {
+    const { container } = render(
+      <main>
+        <GapList
+          title="Ancora vuoto"
+          items={[
+            { id: "/meals", title: <a href="/meals">Alimentazione</a>, lines: ["Nessun pasto", "Registra un pasto"] },
+            { id: "/checkin", title: <a href="/checkin">Corpo</a>, lines: ["Nessuna pesata"] },
+          ]}
+        />
+      </main>,
+    );
+    expect(screen.getByRole("heading", { name: "Ancora vuoto" })).toBeTruthy();
+    const list = screen.getByRole("list", { name: "Ancora vuoto" });
+    expect(within(list).getAllByRole("link").map((a) => a.textContent)).toEqual(["Alimentazione", "Corpo"]);
+    expect(screen.getByText("2")).toBeTruthy();
+    expect(await violations(container)).toEqual([]);
+  });
+  it("renders nothing when there is nothing to complete", () => {
+    const { container } = render(<GapList title="Ancora vuoto" items={[]} />);
+    expect(container.textContent).toBe("");
   });
 });

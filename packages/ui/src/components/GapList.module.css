@@ -1,0 +1,14 @@
+@layer components {
+  .chevron {
+    display: grid;
+    place-items: center;
+    inline-size: var(--space-8);
+    block-size: var(--touch-target);
+    color: var(--color-on-surface-variant);
+  }
+  .chevron::before {
+    content: "›";
+    font-size: var(--font-size-figure);
+    line-height: 1;
+  }
+}
