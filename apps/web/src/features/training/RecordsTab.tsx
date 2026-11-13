@@ -1,8 +1,7 @@
 import { bestBySubject, createPersonalRecord, isIsoDate, RECORD_KINDS, type IsoDate, type PersonalRecord, type RecordKind, type SubjectRecords } from "@sinew/domain";
-import { ActionBar, Button, Disclosure, EmptyState, Field, IconButton, List, ListItem, ProvenanceBadge, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Badge, Button, ConfirmAction, EmptyState, Facts, Field, List, ListItem, ProvenanceBadge, Section, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Icon } from "../../icons/Icon";
 import type { AppRuntime } from "../../data/types";
 import { fill } from "../pantry/format";
 import { removeFrom, saveRecord } from "./actions";
@@ -43,25 +42,29 @@ export function RecordsTab({
 }) {
   const { t, tf } = format;
   const ctx = runtime.data.ctx;
+  const navigate = useNavigate();
   const groups = bestBySubject(records);
   const adding = params.get("sheet") === "add";
+  const wanted = params.get("sheet") === "record" ? groups.find((g) => g.subject === params.get("subject") && g.kind === params.get("kind")) : undefined;
 
   const remove = async (record: PersonalRecord): Promise<void> => {
     const removed = await removeFrom(ctx, "personal_records", record.id);
     if (!removed.ok) return say({ text: fill(t("failed"), { reason: removed.error }) });
+    void navigate("/training/records", { replace: true });
     say({ text: fill(t("rec.removed"), { subject: record.subject }), undo: () => void saveRecord(ctx, record) });
   };
 
   return (
     <>
       {adding && <AddRecord runtime={runtime} today={today} format={format} say={say} />}
+      {wanted !== undefined && <RecordSheet group={wanted} format={format} onRemove={(r) => void remove(r)} />}
       {groups.length === 0 ? (
         <EmptyState title={t("rec.empty")}>{t("rec.emptyBody")}</EmptyState>
       ) : (
         <Section title={t("rec.title")} meta={String(groups.length)} description={t("rec.measuredNote")}>
           <List label={t("rec.title")}>
             {groups.map((group) => (
-              <GroupRow key={`${group.subject}|${group.kind}`} group={group} format={format} onRemove={(r) => void remove(r)} tf={tf} />
+              <GroupRow key={`${group.subject}|${group.kind}`} group={group} format={format} />
             ))}
           </List>
         </Section>
@@ -70,39 +73,56 @@ export function RecordsTab({
   );
 }
 
-function GroupRow({ group, format, onRemove, tf }: { readonly group: SubjectRecords; readonly format: TrainingFormat; readonly onRemove: (record: PersonalRecord) => void; readonly tf: TrainingFormat["tf"] }) {
+/** The address of a record's sheet: the subject and kind name it (the same pair groups the history). */
+function recordHref(group: SubjectRecords): string {
+  return `/training/records?${new URLSearchParams({ sheet: "record", subject: group.subject, kind: group.kind }).toString()}`;
+}
+
+/** One row per subject: the title opens the record's sheet (the whole row is the target); the delete lives inside it. */
+function GroupRow({ group, format }: { readonly group: SubjectRecords; readonly format: TrainingFormat }) {
   const { t } = format;
   const current = group.current;
-  const origin = current.activityId === undefined ? null : <Link to={`/training/log/activity/${current.activityId}`}>{t("rec.fromSession")}</Link>;
   return (
     <ListItem
-      title={group.subject}
-      description={
-        <>
-          {[t(`rec.kind.${group.kind}`), format.fmt.day(current.day), current.context].filter((x): x is string => x !== undefined && x !== "").join(" · ")}
-          {origin !== null && <> · {origin}</>}
-        </>
-      }
+      title={<Link to={recordHref(group)}>{group.subject}</Link>}
+      description={[t(`rec.kind.${group.kind}`), format.fmt.day(current.day), current.context].filter((x): x is string => x !== undefined && x !== "").join(" · ")}
       value={valueText(current, format)}
       valueNote={<ProvenanceBadge provenance="measured" label={t("p.measured")} />}
-      action={
-        <IconButton label={tf("rec.removeLabel", { subject: group.subject })} onClick={() => onRemove(current)}>
-          <Icon name="trash" />
-        </IconButton>
-      }
-    >
-      {group.history.length > 1 ? (
-        <Disclosure title={t("rec.history")} meta={String(group.history.length)}>
-          <ul className={shared["history"]}>
+    />
+  );
+}
+
+/** What a record is, every value it ever had, and its removal apart at the bottom. */
+function RecordSheet({ group, format, onRemove }: { readonly group: SubjectRecords; readonly format: TrainingFormat; readonly onRemove: (record: PersonalRecord) => void }) {
+  const { t, tf } = format;
+  const navigate = useNavigate();
+  const current = group.current;
+  return (
+    <Sheet title={group.subject} subtitle={t(`rec.kind.${group.kind}`)} meta={<Badge>{t("p.measured")}</Badge>} closeLabel={t("close")} onClose={() => void navigate("/training/records")}>
+      <Section title={t("rec.current")}>
+        <Facts
+          layout="grid"
+          items={[
+            { label: t(`rec.value.${group.kind}`), value: valueText(current, format) },
+            { label: t("rec.date"), value: format.fmt.day(current.day) },
+            ...(current.context === undefined || current.context === "" ? [] : [{ label: t("rec.context"), value: current.context }]),
+            ...(current.activityId === undefined ? [] : [{ label: t("rec.origin"), value: <Link to={`/training/log/activity/${current.activityId}`}>{t("rec.fromSession")}</Link> }]),
+          ]}
+        />
+      </Section>
+      {group.history.length > 1 && (
+        <Section title={t("rec.history")} meta={String(group.history.length)}>
+          <List label={t("rec.history")}>
             {[...group.history].reverse().map((r) => (
-              <li key={r.id}>
-                {format.fmt.day(r.day)}: {valueText(r, format)}
-              </li>
+              <ListItem key={r.id} title={format.fmt.day(r.day)} value={valueText(r, format)} />
             ))}
-          </ul>
-        </Disclosure>
-      ) : undefined}
-    </ListItem>
+          </List>
+        </Section>
+      )}
+      <Section title={t("rec.remove")}>
+        <ConfirmAction label={t("rec.remove")} prompt={tf("rec.removePrompt", { subject: group.subject })} confirmLabel={t("rec.remove")} cancelLabel={t("sheet.keep")} onConfirm={() => onRemove(current)} />
+      </Section>
+    </Sheet>
   );
 }
 

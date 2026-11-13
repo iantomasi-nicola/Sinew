@@ -82,8 +82,10 @@ describe("Progress: BMI and weekly balance", () => {
     const test = await createTestRuntime();
     await seedWeighIn(test, today(), 72);
     await openRoute("/progress", test);
-    const bmi = await card("Indice di massa corporea (BMI)");
-    expect(within(bmi).getByText(/Serve l'altezza nel profilo/)).toBeTruthy();
+    // A missing BMI is a row of the «Da completare» list that says what is missing and links to where it is entered; no empty card.
+    const row = (await screen.findByRole("link", { name: "Indice di massa corporea (BMI)" })).closest("li") as HTMLElement;
+    expect(within(row).getByText(/Serve l'altezza nel profilo/)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Indice di massa corporea (BMI)" })).toBeNull();
   });
 
   it("the week's balance is the intake mean minus the observed need: 2800 - 3081 = -281", async () => {
@@ -101,9 +103,9 @@ describe("Progress: BMI and weekly balance", () => {
     const food = await seedFood(test, { kcal: 400 });
     for (let i = 0; i < 5; i += 1) await seedMeal(test, addDays(today(), -i), food, 700);
     await openRoute("/progress", test);
-    const balance = await card("Bilancio dell'ultima settimana");
+    const balance = (await screen.findByRole("link", { name: "Bilancio dell'ultima settimana" })).closest("li") as HTMLElement;
     expect(within(balance).getByText(/Non ancora calcolabile/)).toBeTruthy();
-    expect(within(balance).queryByText(/kcal\/giorno/)).toBeNull();
+    expect(within(balance).queryByText(/−?\d+ kcal\/giorno/)).toBeNull();
   });
 });
 

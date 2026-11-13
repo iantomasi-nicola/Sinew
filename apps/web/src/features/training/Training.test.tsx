@@ -359,14 +359,19 @@ describe("Training — records, zones and goals", () => {
     expect(within(list).getAllByText("Misurato")).toHaveLength(4);
   });
 
-  it("each record has ONE named action, delete, with the undo of the snackbar (no repeated «Gestisci»)", async () => {
+  it("a record row is one link to its sheet (value, date, history); the delete lives there, in two steps, with the undo of the snackbar", async () => {
     const test = await createTestRuntime();
     await seedRecords(test);
     await open("/training/records", test);
     const list = await screen.findByRole("list", { name: "Massimali e record" });
     expect(within(list).queryByText("Gestisci")).toBeNull();
-    expect(within(list).getAllByRole("button")).toHaveLength(4);
-    await userEvent.click(within(list).getByRole("button", { name: "Elimina «5 km»" }));
+    expect(within(list).queryAllByRole("button")).toHaveLength(0);
+    expect(within(list).getAllByRole("link")).toHaveLength(4);
+    await userEvent.click(within(list).getByRole("link", { name: "5 km" }));
+    const sheet = await screen.findByRole("dialog", { name: "5 km" });
+    expect(within(sheet).getByText("Valore attuale")).toBeTruthy();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Elimina" }));
+    await userEvent.click(within(sheet).getByRole("group", { name: "Eliminare «5 km»?" }).querySelectorAll("button")[1] as HTMLElement);
     await waitFor(async () => expect(await test.runtime.data.store.list("personal_records")).toHaveLength(3));
     await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
     await waitFor(async () => expect(await test.runtime.data.store.list("personal_records")).toHaveLength(4));

@@ -4,6 +4,7 @@ import type { Catalog } from "../../i18n/catalog";
 const it = {
   "progress.title": "Progressi",
   "progress.photos": "Foto dei progressi",
+  "progress.waiting": "Da completare",
   "progress.photosBody": "Le tue foto per mese e il confronto tra due date. Restano sul tuo dispositivo e nella tua cartella privata.",
   "progress.photosOpen": "Apri le foto",
   "progress.lead": "Come si muovono il peso e ciò che mangi.",
@@ -271,6 +272,7 @@ const it = {
 const en: Record<keyof typeof it, string> = {
   "progress.title": "Progress",
   "progress.photos": "Progress photos",
+  "progress.waiting": "To complete",
   "progress.photosBody": "Your photos by month and a comparison of two dates. They stay on your device and in your private folder.",
   "progress.photosOpen": "Open photos",
   "progress.lead": "How your weight and what you eat are moving.",

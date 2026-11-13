@@ -1,6 +1,6 @@
 import { kcalReference } from "@sinew/data";
 import { addDays, type DietReport, type IsoDate } from "@sinew/domain";
-import { BarChart, Button, buttonClassName, Callout, Card, Disclosure, EmptyState, ErrorState, Facts, LineChart, Metric, MetricGrid, PageHeader, ProvenanceBadge, SegmentedControl, Skeleton } from "@sinew/ui";
+import { BarChart, Button, buttonClassName, Callout, Card, Disclosure, EmptyState, ErrorState, Facts, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, SegmentedControl, Section, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -40,6 +40,13 @@ function ProgressData({ runtime }: { readonly runtime: AppRuntime }) {
   return <ProgressView runtime={runtime} today={todayIso(runtime.data.ctx.now())} data={state.data} />;
 }
 
+interface WaitingRow {
+  readonly title: string;
+  /** What is missing, in one line or in a few short ones. */
+  readonly note: string | readonly string[];
+  readonly to: string;
+}
+
 function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; readonly today: IsoDate; readonly data: BodyData }) {
   const t = useCatalog(PROGRESS_MESSAGES);
   const { locale } = useLocale();
@@ -60,6 +67,24 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
   }, [data.skippedDays, weighIns, today, range]);
   // The only kcal target is the limit saved in the Meal Plan's record; Energy only suggests a number for it.
   const target = useMemo(() => (data.targets.status === "ok" ? kcalReference(data.targets.targets) : null), [data.targets]);
+  const average = trend.ok ? trend.value.currentAverage : null;
+  const bmi = average !== null && data.profile.status === "ok" ? bodyMassIndex(average, data.profile.profile.heightCm) : null;
+  // What cannot be shown yet is one quiet list at the end, each row saying what is missing and where to fix it: not a card of its own.
+  const waiting: WaitingRow[] = [];
+  if (average !== null && bmi === null) waiting.push({ title: t("progress.bmi"), note: t("progress.bmiNeedHeight"), to: "/energy/profile" });
+  if (summary.ok && summary.value.loggedDays === 0) waiting.push({ title: t("progress.nutrition"), note: [t("progress.nutritionEmpty"), t("progress.nutritionEmptyBody")], to: "/meals" });
+  if (balance !== null && balance.status !== "ok") {
+    waiting.push({
+      title: t("progress.balance"),
+      note:
+        balance.status === "no-tdee"
+          ? t("progress.balanceNoTdee")
+          : balance.status === "few-days"
+            ? fill(t("progress.balanceFew"), { min: BALANCE_MIN_DAYS, count: balance.loggedDays })
+            : t("progress.balanceIncomplete"),
+      to: "/energy",
+    });
+  }
 
   return (
     <>
@@ -72,24 +97,33 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
       {data.rejected > 0 && <p className={styles["small"]}>{fill(t("progress.rejected"), { count: data.rejected })}</p>}
       <div className={styles["cards"]}>
         {trend.ok && <WeightCard trend={trend.value} skipped={skipped} locale={locale} />}
-        {trend.ok && trend.value.daysWithWeight > 0 && <BmiCard average={trend.value.currentAverage} profile={data.profile} locale={locale} />}
+        {bmi !== null && <BmiCard bmi={bmi} locale={locale} />}
         {summary.ok ? (
-          <NutritionCard report={summary.value} target={target} days={range} locale={locale} />
+          summary.value.loggedDays > 0 && <NutritionCard report={summary.value} target={target} days={range} locale={locale} />
         ) : (
           <ErrorState title={t("progress.nutritionBlocked")}>{t("progress.nutritionBlockedBody")}</ErrorState>
         )}
-        {balance !== null && <BalanceCard balance={balance} locale={locale} />}
+        {balance !== null && balance.status === "ok" && <BalanceCard balance={balance} locale={locale} />}
         <GoalsCard runtime={runtime} goals={data.goals} rows={data.weighIns} today={today} locale={locale} />
-        <Card>
-          <h2 className={styles["heading"]}>{t("progress.photos")}</h2>
-          <p className={styles["small"]}>{t("progress.photosBody")}</p>
-          <div>
-            <Link to="/progress/photos" className={buttonClassName("tonal")}>
-              {t("progress.photosOpen")}
-            </Link>
-          </div>
-        </Card>
       </div>
+      {waiting.length > 0 && (
+        <Section title={t("progress.waiting")} meta={String(waiting.length)}>
+          <List label={t("progress.waiting")}>
+            {waiting.map((row) => (
+              <ListItem
+                key={row.title}
+                title={<Link to={row.to}>{row.title}</Link>}
+                description={typeof row.note === "string" ? row.note : row.note.map((line) => <span key={line}>{line}</span>)}
+              />
+            ))}
+          </List>
+        </Section>
+      )}
+      <Section title={t("progress.photos")}>
+        <List label={t("progress.photos")}>
+          <ListItem title={<Link to="/progress/photos">{t("progress.photosOpen")}</Link>} description={t("progress.photosBody")} />
+        </List>
+      </Section>
     </>
   );
 }
@@ -194,8 +228,6 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
 function NutritionCard({ report, target, days, locale }: { readonly report: DietReport; readonly target: number | null; readonly days: number; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
 
-  if (report.loggedDays === 0) return <EmptyState title={t("progress.nutritionEmpty")}>{t("progress.nutritionEmptyBody")}</EmptyState>;
-
   const average = (key: "kcal" | "protein" | "carbs" | "fat", unit: "kcalDay" | "gramsDay"): string => {
     const a = report.averages[key];
     if (a.perDay === null) return t("progress.chart.missing");
@@ -246,72 +278,46 @@ function NutritionCard({ report, target, days, locale }: { readonly report: Diet
   );
 }
 
-function BmiCard({ average, profile, locale }: { readonly average: number | null; readonly profile: BodyData["profile"]; readonly locale: string }) {
+function BmiCard({ bmi, locale }: { readonly bmi: number; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
-  const bmi = average !== null && profile.status === "ok" ? bodyMassIndex(average, profile.profile.heightCm) : null;
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("progress.bmi")}</h2>
-      {bmi === null ? (
-        <>
-          <p className={styles["small"]}>{average === null ? t("progress.bmiNeedWeight") : t("progress.bmiNeedHeight")}</p>
-          {average !== null && (
-            <div>
-              <Link to="/energy/profile" className={buttonClassName("tonal")}>
-                {t("progress.bmiProfile")}
-              </Link>
-            </div>
-          )}
-        </>
-      ) : (
-        <Metric
-          size="display"
-          value={fill(t("progress.bmiValue"), { value: formatNumber(bmi, locale, 1) })}
-          note={
-            <>
-              <ProvenanceBadge provenance="derived" label={t("progress.provenance.derived")} /> {t("progress.bmiBasis")}
-            </>
-          }
-        />
-      )}
-      {bmi !== null && <p className={styles["small"]}>{t("progress.bmiLimits")}</p>}
+      <Metric
+        size="display"
+        value={fill(t("progress.bmiValue"), { value: formatNumber(bmi, locale, 1) })}
+        note={
+          <>
+            <ProvenanceBadge provenance="derived" label={t("progress.provenance.derived")} /> {t("progress.bmiBasis")}
+          </>
+        }
+      />
+      <p className={styles["small"]}>{t("progress.bmiLimits")}</p>
     </Card>
   );
 }
 
-function BalanceCard({ balance, locale }: { readonly balance: WeeklyBalance; readonly locale: string }) {
+function BalanceCard({ balance, locale }: { readonly balance: Extract<WeeklyBalance, { readonly status: "ok" }>; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("progress.balance")}</h2>
-      {balance.status === "ok" ? (
-        <>
-          <Metric
-            size="display"
-            label={t("progress.balancePerDay")}
-            value={fill(t("progress.balanceKcal"), { value: formatSigned(balance.kcalPerDay, locale, 0) })}
-            note={
-              <>
-                <ProvenanceBadge provenance="derived" label={t("progress.provenance.derived")} /> {t("progress.balanceNote")}
-              </>
-            }
-          />
-          <Facts
-            items={[
-              { label: t("progress.balanceNeed"), value: fill(t("progress.balanceKcal"), { value: formatNumber(balance.tdeeKcal, locale, 0) }) },
-              { label: t("progress.balanceDays"), value: fill(t("progress.outOf"), { count: balance.loggedDays, days: BALANCE_DAYS }) },
-            ]}
-          />
-        </>
-      ) : (
-        <p className={styles["small"]}>
-          {balance.status === "no-tdee"
-            ? t("progress.balanceNoTdee")
-            : balance.status === "few-days"
-              ? fill(t("progress.balanceFew"), { min: BALANCE_MIN_DAYS, count: balance.loggedDays })
-              : t("progress.balanceIncomplete")}
-        </p>
-      )}
+      <Metric
+        size="display"
+        label={t("progress.balancePerDay")}
+        value={fill(t("progress.balanceKcal"), { value: formatSigned(balance.kcalPerDay, locale, 0) })}
+        note={
+          <>
+            <ProvenanceBadge provenance="derived" label={t("progress.provenance.derived")} /> {t("progress.balanceNote")}
+          </>
+        }
+      />
+      <Facts
+        items={[
+          { label: t("progress.balanceNeed"), value: fill(t("progress.balanceKcal"), { value: formatNumber(balance.tdeeKcal, locale, 0) }) },
+          { label: t("progress.balanceDays"), value: fill(t("progress.outOf"), { count: balance.loggedDays, days: BALANCE_DAYS }) },
+        ]}
+      />
     </Card>
   );
 }
