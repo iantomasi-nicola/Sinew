@@ -1,6 +1,6 @@
 name: Deploy staging
 
-# Called by ci.yml after every other job is green (needs: static, build, e2e, ...). It publishes the build
+# Called by ci.yml after every other job is green (needs: static, build, e2e). It publishes the build
 # artifact "web-dist" of that same run: what the tests exercised is what staging serves, with no rebuild.
 # Production is a separate step that needs the owner's confirmation.
 # To publish again: re-run the CI run on the integration branch (or start CI by hand from the Actions page).

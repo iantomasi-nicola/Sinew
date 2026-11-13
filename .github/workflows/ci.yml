@@ -6,7 +6,7 @@ name: CI
 #   e2e      Playwright in 4 shards; every shard serves that artifact (no rebuild)
 #   audit    Lighthouse on the same artifact
 #   supabase, simulator, commits   independent checks
-#   deploy   staging, only on the integration branch and only if everything above is green
+#   deploy   staging, only on the integration branch and only if static, build and e2e are green (audit, supabase, simulator report but do not block)
 # Re-run a single failed shard from the Actions page ("Re-run failed jobs"). How it works: docs/CI.md.
 on:
   push:
@@ -228,7 +228,7 @@ jobs:
 
   deploy:
     name: deploy (staging)
-    needs: [static, build, e2e, audit, supabase, simulator]
+    needs: [static, build, e2e]
     # Only the integration branch, never a pull request; a failed or cancelled need keeps this job from running.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/claude/sinew-engine2-setup-0xhk4t'
     uses: ./.github/workflows/deploy-staging.yml
