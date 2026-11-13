@@ -121,7 +121,6 @@ test("create from the review, it survives a reload, and the recipe can be scaled
   await expect(page.getByText("Salvato «Pasta e uova di prova (copia)»")).toBeVisible();
 
   // Order and filter.
-  await page.getByText("Ordina e filtra").click();
   await page.getByLabel("Ordine").selectOption("recent");
   await shot(page, "recipes-arranged");
   await checkScreen(page, "recipes list");

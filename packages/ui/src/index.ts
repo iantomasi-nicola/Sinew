@@ -13,6 +13,8 @@ export { ConfirmAction, type ConfirmActionProps } from "./components/ConfirmActi
 export { DayStrip, type DayStripFormat, type DayStripProps } from "./components/DayStrip";
 export { Disclosure, type DisclosureProps } from "./components/Disclosure";
 export { Field, type FieldProps } from "./components/Field";
+export { QuietRow, type QuietRowProps } from "./components/QuietRow";
+export { ListBar, type ListBarProps, type ListBarSort } from "./components/ListBar";
 export { List, ListItem, type ListItemProps, type ListProps } from "./components/List";
 export { Facts, Metric, MetricGrid, type FactsProps, type MetricProps } from "./components/Metric";
 export { NutriScoreBadge, type NutriScoreBadgeProps } from "./components/NutriScoreBadge";

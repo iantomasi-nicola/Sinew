@@ -1,5 +1,5 @@
 import { NUTRITION_TARGET_KEYS } from "@sinew/data";
-import { Button, buttonClassName, Card, EmptyState, List, ListItem, Metric, Section, Split } from "@sinew/ui";
+import { Button, Callout, Card, List, ListItem, Metric, QuietRow, Section, Split } from "@sinew/ui";
 import { Link } from "react-router";
 import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
@@ -20,7 +20,15 @@ export function DayView({ controls }: { readonly controls: Controls }) {
   const eaten = model.consumed;
   const macroKeys = NUTRITION_TARGET_KEYS.filter((key) => key !== "kcal");
   // One protagonist: the energy planned for the day. What was eaten is said once under it (never «0»), and per macro under its figure.
-  const summary = (
+  // An empty day has no figures to show: the panel says so once (dashes for energy and three macros would be four empty numbers) and the meals below already invite the first entry.
+  const summary = model.items === 0 && eaten === null && model.offPlan.length === 0 ? (
+    <Card aria-label={t("mp.planned")}>
+      <Callout flat title={t("mp.emptyDay")}>
+        {t("mp.emptyDayBody")}
+      </Callout>
+      {!controls.limitsSet && place.sheet !== "targets" && <LimitsInvite controls={controls} nested />}
+    </Card>
+  ) : (
     <Card aria-label={t("mp.planned")}>
       <Metric
         size="display"
@@ -76,7 +84,6 @@ export function DayView({ controls }: { readonly controls: Controls }) {
 
   return (
     <Split aside={summary}>
-      {model.items === 0 && <EmptyState title={t("mp.emptyDay")}>{t("mp.emptyDayBody")}</EmptyState>}
       {model.slots.map((slot) => {
         const addLabel = fill(t("mp.addTo"), { slot: format.slot(slot.slot) });
         const addHref = controls.href({ sheet: "add", slot: slot.slot });
@@ -109,7 +116,8 @@ export function DayView({ controls }: { readonly controls: Controls }) {
           </div>
         );
       })}
-      <Section title={t("other.section")} action={<Link className={buttonClassName("text")} to={controls.href({ sheet: "other", slot: null, item: null, pick: null })}>{t("other.open")}</Link>}>
+      {/* What was eaten outside the plan, then the one way in: a quiet row like the one of Oggi, never a bold word that reads as a figure. */}
+      <Section title={t("other.section")}>
         {model.offPlan.length > 0 && (
           <List label={t("other.section")}>
             {model.offPlan.map((line) => (
@@ -117,6 +125,9 @@ export function DayView({ controls }: { readonly controls: Controls }) {
             ))}
           </List>
         )}
+        <QuietRow>
+          <Link to={controls.href({ sheet: "other", slot: null, item: null, pick: null })}>{t("other.open")}</Link>
+        </QuietRow>
       </Section>
     </Split>
   );

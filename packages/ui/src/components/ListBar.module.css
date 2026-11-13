@@ -1,0 +1,106 @@
+@layer components {
+  .bar {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  /* The field is a recessed well like every input; the glass is its only decoration and it is not a control. */
+  .search {
+    position: relative;
+    display: block;
+  }
+  .glass {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: var(--space-3);
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+    translate: 0 -50%;
+    color: var(--color-outline);
+    pointer-events: none;
+  }
+  .input {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--touch-target);
+    padding: 0 var(--space-3) 0 var(--space-10);
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+    font-size: var(--font-size-input);
+    outline: 0.0625rem solid var(--color-hairline);
+    outline-offset: -0.0625rem;
+    transition: outline-color var(--motion-fast) var(--easing-standard);
+  }
+  .input::placeholder {
+    color: var(--color-on-surface-variant);
+  }
+  .input:hover {
+    outline-color: var(--color-outline-variant);
+  }
+  .input:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  /* What is shown at the start, the order at the end; the order keeps its place when the text is long and wraps below it. */
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
+  .status {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+  .sort {
+    position: relative;
+    display: inline-flex;
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+  }
+  /* The native menu stays (it is the right one on every device); only its own arrow is replaced so the text and the arrow sit together. */
+  .caret {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: var(--space-2);
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    translate: 0 -50%;
+    color: var(--color-outline);
+    pointer-events: none;
+  }
+  .select {
+    appearance: none;
+    max-inline-size: 100%;
+    min-block-size: var(--touch-target);
+    padding: 0 var(--space-8) 0 var(--space-2);
+    text-align-last: end;
+    border: 0;
+    border-radius: var(--radius-m);
+    background: transparent;
+    color: var(--color-on-surface-variant);
+    font: inherit;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+  }
+  .select:hover {
+    color: var(--color-on-surface);
+  }
+  .select:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: 0.0625rem;
+  }
+}

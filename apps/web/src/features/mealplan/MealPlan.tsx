@@ -296,19 +296,23 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
             </Link>
           )}
           {place.view === "day" && <QuietLink icon="more" label={`${format.dayLabel(place.date)}: ${t("mp.dayActions")}`} to={href({ sheet: "day" })} />}
-        </div>
-        <div className={styles["actions"]}>
-          <Link className={buttonClassName("tonal")} to={href({ sheet: "fill", slot: null, item: null, pick: null })}>
-            {t("fill.open")}
-          </Link>
-          <Link className={buttonClassName("text")} to={href({ sheet: "templates", slot: null, item: null, pick: null })}>
-            {t("tpl.open")}
-          </Link>
           {place.view === "week" && (
             <Chip selected={place.library} onToggle={(open) => void navigate(href({ library: open }), { replace: true })}>
               {t("lib.toggle")}
             </Chip>
           )}
+        </div>
+        <div className={styles["actions"]}>
+          <Link className={buttonClassName("tonal")} to={href({ sheet: "fill", slot: null, item: null, pick: null })}>
+            {t("fill.open")}
+          </Link>
+          {/* A glyph on a phone (the row would not fit three words), the word from 40 rem; the name is the same. */}
+          <Link className={buttonClassName("text")} title={t("tpl.open")} to={href({ sheet: "templates", slot: null, item: null, pick: null })}>
+            <span className={styles["toolIcon"]} aria-hidden="true">
+              <Icon name="copy" />
+            </span>
+            <span className={styles["toolLabel"]}>{t("tpl.open")}</span>
+          </Link>
         </div>
         <div className={styles["history"]}>
           {wide && <QuietLink icon="keyboard" label={t("kb.open")} to={href({ sheet: "keys" })} />}

@@ -87,22 +87,4 @@
     border-radius: inherit;
     background: var(--color-primary);
   }
-  /* A secondary gesture of the panel (set the limits, log something eaten elsewhere): one line from the panel's own edge, a 44 px target that reads as text, not as a button. */
-  .quietRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-block-size: var(--touch-target);
-    color: var(--color-on-surface-variant);
-    font-size: var(--font-size-label);
-    text-decoration: none;
-  }
-  .quietRow::after {
-    content: "›";
-    font-size: var(--font-size-title);
-    color: var(--color-outline);
-  }
-  .quietRow:hover {
-    color: var(--color-on-surface);
-  }
 }

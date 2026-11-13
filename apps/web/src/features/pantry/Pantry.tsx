@@ -1,5 +1,5 @@
-import { Badge, Chip, EmptyState, ErrorState, Field, List, ListItem, PageHeader, Skeleton, Split, VisuallyHidden } from "@sinew/ui";
-import { useId, useState } from "react";
+import { Badge, Chip, EmptyState, ErrorState, List, ListBar, ListItem, PageHeader, Skeleton } from "@sinew/ui";
+import { useState } from "react";
 import { Link } from "react-router";
 import { Chevron } from "../../components/Chevron";
 import { WithRuntime } from "../../data/Ready";
@@ -29,7 +29,6 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const state = useKitchen(runtime, DEFAULT_DAYS);
   const [search, setSearch] = useState("");
   const [view, setView] = useState<View>(loadView);
-  const sortId = useId();
   const choose = (next: View): void => {
     setView(next);
     saveView(next);
@@ -101,36 +100,21 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
   return (
     <>
       <PageHeader title={t("pantry.title")} subtitle={fill(t("pantry.lead"), { days: String(DEFAULT_DAYS) })} />
-      <Split
-        asideStart
-        aside={
-          <>
-            <Field label={t("pantry.search")} hint={t("pantry.searchHint")} type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
-            <div className={styles["view"]}>
-              <div className={styles["chips"]} role="group" aria-label={t("pantry.filter")}>
-                {FILTERS.map((x) => (
-                  <Chip key={x} selected={view.filter === x} onToggle={(selected) => choose({ ...view, filter: selected ? x : null })}>
-                    {t(`pantry.filter.${x}`)}
-                  </Chip>
-                ))}
-              </div>
-              <label htmlFor={sortId} className={styles["sort"]}>
-                <VisuallyHidden>{t("pantry.sort")}</VisuallyHidden>
-                <select id={sortId} className={styles["select"]} value={view.sort} onChange={(event) => choose({ ...view, sort: SORTS.find((x) => x === event.target.value) ?? view.sort })}>
-                  {SORTS.map((x) => (
-                    <option key={x} value={x}>
-                      {t(`pantry.sort.${x}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <Problems problems={kitchen.problems} foods={kitchen.foods} />
-          </>
-        }
-      >
-        {list}
-      </Split>
+      <ListBar
+        search={{ label: t("pantry.search"), value: search, onChange: setSearch }}
+        filters={{
+          label: t("pantry.filter"),
+          children: FILTERS.map((x) => (
+            <Chip key={x} selected={view.filter === x} onToggle={(selected) => choose({ ...view, filter: selected ? x : null })}>
+              {t(`pantry.filter.${x}`)}
+            </Chip>
+          )),
+        }}
+        status={t("pantry.searchHint")}
+        sort={{ label: t("pantry.sort"), value: view.sort, options: SORTS.map((x) => ({ value: x, label: t(`pantry.sort.${x}`) })), onChange: (value) => choose({ ...view, sort: SORTS.find((x) => x === value) ?? view.sort }) }}
+      />
+      {list}
+      <Problems problems={kitchen.problems} foods={kitchen.foods} />
     </>
   );
 }
