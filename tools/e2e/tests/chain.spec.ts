@@ -243,11 +243,12 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await expect(meal(page, "Spuntino")).toContainText("160 kcal");
     await expect(meal(page, "Spuntino")).toContainText("P 13 g");
     await expect(meal(page, "Spuntino")).not.toContainText(/· G \d/);
-    const planned = (label: string) => page.getByRole("row", { name: new RegExp(`^${label}`) });
-    await expect(planned("Energia")).toContainText("490 kcal");
-    await expect(planned("Proteine")).toContainText("24 g");
-    await expect(planned("Carboidrati")).toContainText("66 g");
-    await expect(planned("Grassi")).toContainText("almeno 3 g");
+    const summary = page.getByLabel("Pianificato");
+    const macro = (label: string) => summary.locator("dl > div").filter({ has: page.locator("dt", { hasText: label }) });
+    await expect(summary).toContainText("490 kcal");
+    await expect(macro("Proteine")).toContainText("24 g");
+    await expect(macro("Carboidrati")).toContainText("66 g");
+    await expect(macro("Grassi")).toContainText("almeno 3 g");
 
     // The week: the days of this week that have something planned (the Monday-to-Sunday week of today) show their kcal.
     const weekdayIndex = (new Date().getDay() + 6) % 7;
@@ -369,19 +370,21 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await meal(page, "Cena").getByRole("button", { name: "Segna mangiato" }).click();
     await meal(page, "Spuntino").getByRole("button", { name: "Segna mangiato" }).click();
     await expect(page.getByRole("button", { name: "Mangiato", exact: true })).toHaveCount(2);
-    const cell = (label: string, column: 0 | 1) => page.getByRole("row", { name: new RegExp(`^${label}`) }).getByRole("cell").nth(column);
-    await expect(cell("Energia", 1)).toContainText("510 kcal");
-    await expect(cell("Grassi", 1)).toContainText("almeno 2 g");
+    // The summary says the eaten energy once under the planned one, and each macro's eaten amount under its own figure.
+    const summary = page.getByLabel("Pianificato");
+    const eatenOf = (label: string) => summary.locator("dl > div").filter({ has: page.locator("dt", { hasText: label }) });
+    await expect(summary).toContainText("Mangiato 510 kcal");
+    await expect(eatenOf("Grassi")).toContainText("almeno 2 g");
 
     // Today: the recipe's serving and the grana are marked eaten: 330 + 160 = 490 kcal, P 24,3, C 65,8, F at least 2,7.
     await page.goto("/meals?view=day");
     await meal(page, "Pranzo").getByRole("button", { name: "Segna mangiato" }).click();
     await meal(page, "Spuntino").getByRole("button", { name: "Segna mangiato" }).click();
     await expect(page.getByRole("button", { name: "Mangiato", exact: true })).toHaveCount(2);
-    await expect(cell("Energia", 1)).toContainText("490 kcal");
-    await expect(cell("Proteine", 1)).toContainText("24 g");
-    await expect(cell("Carboidrati", 1)).toContainText("66 g");
-    await expect(cell("Grassi", 1)).toContainText("almeno 3 g");
+    await expect(summary).toContainText("Mangiato 490 kcal");
+    await expect(eatenOf("Proteine")).toContainText("Mangiato 24 g");
+    await expect(eatenOf("Carboidrati")).toContainText("Mangiato 66 g");
+    await expect(eatenOf("Grassi")).toContainText("almeno 3 g");
 
     // The plan now says what is STILL to eat: the pasta of D+1 (160 g) and D+2 (100 g) = 260 g reserved (the 80 g and the 100 g
     // eaten are no longer planned), and the sauce of D+1 (200 g) is to buy. The grana was eaten, so nothing of it is planned.
@@ -409,10 +412,10 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await context.setOffline(false);
     await page.goto("/meals?view=day");
     await expect(page.getByRole("button", { name: "Mangiato", exact: true })).toHaveCount(2);
-    await expect(cell("Energia", 1)).toContainText("490 kcal");
+    await expect(page.getByLabel("Pianificato")).toContainText("Mangiato 490 kcal");
     await page.goto(`/meals?view=day&date=${dayAt(-1)}`);
     await expect(page.getByRole("button", { name: "Mangiato", exact: true })).toHaveCount(2);
-    await expect(cell("Energia", 1)).toContainText("510 kcal");
+    await expect(page.getByLabel("Pianificato")).toContainText("Mangiato 510 kcal");
     await page.goto("/checkin");
     await expect(page.getByRole("region", { name: "Pesate precedenti" })).toContainText("72,2 kg");
   });
@@ -478,7 +481,7 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     // The device's 600 kcal of the run and the steps changed nothing of what was eaten.
     await expectEaten(page);
     await page.goto("/meals?view=day");
-    await expect(page.getByRole("row", { name: /^Energia/ }).getByRole("cell").nth(1)).toContainText("490 kcal");
+    await expect(page.getByLabel("Pianificato")).toContainText("Mangiato 490 kcal");
     await page.goto("/energy");
     await expect(page.getByRole("heading", { level: 1, name: "Energia" })).toBeVisible();
     await expect(page.locator("main")).not.toContainText("600");
