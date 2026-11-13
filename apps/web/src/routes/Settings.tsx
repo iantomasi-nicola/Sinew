@@ -25,7 +25,6 @@ export function Settings() {
             <div className={styles["block"]}>
               <h2 className={styles["heading"]}>{ts("settings.language")}</h2>
               <SegmentedControl label={ts("settings.language")} value={locale} options={LOCALES.map((l) => ({ value: l, label: t(`settings.language.${l}` satisfies MessageKey) }))} onChange={setLocale} />
-              <p className={styles["lead"]}>{ts("settings.languageHint")}</p>
             </div>
             <div className={styles["block"]}>
               <h2 className={styles["heading"]}>{ts("settings.palette")}</h2>
@@ -36,9 +35,8 @@ export function Settings() {
                 options={PALETTE_IDS.map((id) => ({ value: id, label: t(`palette.${id}` satisfies MessageKey), swatch: PALETTES[id].seed }))}
                 onChange={setPalette}
               />
-              <p className={styles["lead"]}>{ts("settings.paletteHint")}</p>
-              <p className={styles["lead"]}>{ts("settings.motionBody")}</p>
             </div>
+            <p className={styles["lead"]}>{ts("settings.appearanceHint")}</p>
           </Card>
         </div>
         <div className={styles["stack"]}>

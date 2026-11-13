@@ -52,21 +52,21 @@ export function LivePanel({ view, live, text }: Props) {
           {t("live.refused")}
         </p>
       )}
-      <div className={styles["status"]}>
-        <Facts
-          layout="grid"
-          items={[
-            { label: t("live.total"), value: formatClock(view.elapsedSeconds, "up") },
-            { label: t("live.progress"), value: fill(t("live.progressValue"), { done: view.workDone, total: view.workTotal }) },
-            ...(view.rounds !== null ? [{ label: t("live.rounds"), value: text.words.number(view.rounds) }] : []),
-          ]}
-        />
-        <div className={styles["workTrack"]} aria-hidden="true">
-          <div className={styles["fill"]} style={{ "--progress": String(view.workTotal === 0 ? 0 : view.workDone / view.workTotal) } as CSSProperties} />
-        </div>
-      </div>
       <div className={styles["layout"]}>
         <div className={styles["main"]}>
+          <div className={styles["status"]}>
+            <Facts
+              layout="grid"
+              items={[
+                { label: t("live.total"), value: formatClock(view.elapsedSeconds, "up") },
+                { label: t("live.progress"), value: fill(t("live.progressValue"), { done: view.workDone, total: view.workTotal }) },
+                ...(view.rounds !== null ? [{ label: t("live.rounds"), value: text.words.number(view.rounds) }] : []),
+              ]}
+            />
+            <div className={styles["workTrack"]} aria-hidden="true">
+              <div className={styles["fill"]} style={{ "--progress": String(view.workTotal === 0 ? 0 : view.workDone / view.workTotal) } as CSSProperties} />
+            </div>
+          </div>
           {/* Remounted at every phase: the fields of a set start from that set's own defaults. */}
           <PhaseCard key={phase.index} view={view} phase={phase} live={live} text={text} confirmingEnd={confirmingEnd} setConfirmingEnd={setConfirmingEnd} />
         </div>

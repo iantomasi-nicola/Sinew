@@ -1,6 +1,6 @@
 import { dailyWellnessToData, putRecord, removeRecord, weighInToData, type Json } from "@sinew/data";
 import { createDailyWellness, createWeighIn, isIsoDate, type DailyWellness, type IsoDate, type WeighInSource } from "@sinew/domain";
-import { ActionBar, Button, Card, DayStrip, Disclosure, ErrorState, Field, IconButton, List, ListItem, PageHeader, ProvenanceBadge, Section, Skeleton, Snackbar, Split } from "@sinew/ui";
+import { ActionBar, Button, Card, DayStrip, Disclosure, ErrorState, Field, IconButton, List, ListItem, PageHeader, ProvenanceBadge, QuietRow, Section, Skeleton, Snackbar, Split } from "@sinew/ui";
 import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -409,27 +409,6 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
             {day !== null && steps.has(day) && <p className={styles["hint"]}>{fill(t("checkin.steps"), { steps: formatNumber(steps.get(day) ?? 0, locale, 0) })}</p>}
           </div>
         </Disclosure>
-        {day !== null && !rows.some((r) => r.weighIn.day === day) && (
-          <div className={styles["skip"]}>
-            {skips.has(day) ? (
-              <>
-                <p className={styles["notice"]} role="status">
-                  {t("checkin.skipped")}
-                </p>
-                <Button variant="text" busy={busy} onClick={() => void setSkipped(false)}>
-                  {t("checkin.unskip")}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button variant="text" busy={busy} onClick={() => void setSkipped(true)}>
-                  {day === today ? t("checkin.skipToday") : t("checkin.skipDay")}
-                </Button>
-                <p className={styles["hint"]}>{t("checkin.skipHint")}</p>
-              </>
-            )}
-          </div>
-        )}
         <ActionBar
           primary={
             <Button busy={busy} onClick={() => void submit()}>
@@ -446,6 +425,29 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
                 ),
               })}
         />
+        {day !== null && !rows.some((r) => r.weighIn.day === day) && (
+          <div className={styles["skip"]}>
+            {skips.has(day) ? (
+              <>
+                <p className={styles["notice"]} role="status">
+                  {t("checkin.skipped")}
+                </p>
+                <Button variant="text" busy={busy} onClick={() => void setSkipped(false)}>
+                  {t("checkin.unskip")}
+                </Button>
+              </>
+            ) : (
+              <>
+                <QuietRow>
+                  <button type="button" disabled={busy} onClick={() => void setSkipped(true)}>
+                    {day === today ? t("checkin.skipToday") : t("checkin.skipDay")}
+                  </button>
+                </QuietRow>
+                <p className={styles["hint"]}>{t("checkin.skipHint")}</p>
+              </>
+            )}
+          </div>
+        )}
       </form>
     </Card>
   );

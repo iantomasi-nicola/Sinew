@@ -19,7 +19,6 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["photos", "/progress/photos"],
   ["race", "/training/race"],
   ["settings", "/settings"],
-  ["data", "/settings/data"],
   ["account", "/account"],
   ["restore", "/settings/restore"],
   ["quarantine", "/settings/import/quarantine"],
@@ -29,7 +28,6 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["more", "/more"],
   ["checkin", "/checkin"],
   ["progress", "/progress"],
-  ["goal-form", "/progress?sheet=goal"],
 ];
 
 async function look(page: Page, name: string, palette: string, project: string): Promise<void> {
@@ -49,6 +47,11 @@ test("design screenshots of the body screens, third pass", async ({ page }, info
       if (ONLY !== undefined && !ONLY.includes(name)) continue;
       await page.goto(path);
       await look(page, name, palette, info.project.name);
+    }
+    if (ONLY === undefined || ONLY.includes("goal-form")) {
+      await page.goto("/progress");
+      await page.getByText("Nuovo obiettivo", { exact: true }).click();
+      await look(page, "goal-form", palette, info.project.name);
     }
     if (ONLY === undefined || ONLY.includes("live")) {
       await page.goto("/workout");

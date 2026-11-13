@@ -63,3 +63,12 @@ export function CheckGlyph() {
     </Svg>
   );
 }
+
+/** A check-in still to make: a plus, so the row has its mark like the others (a circle would read as meals). */
+export function AddGlyph() {
+  return (
+    <Svg className={styles["check"] ?? ""}>
+      <path d="M6 2v8M2 6h8" fill="none" stroke="currentColor" />
+    </Svg>
+  );
+}

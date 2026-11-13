@@ -32,6 +32,8 @@ export interface DayStripProps {
   readonly origin?: IsoDate;
   /** The last day that can be chosen (today, for a photo): the later ones are shown and cannot be chosen. */
   readonly max?: IsoDate;
+  /** The first day that can be chosen (today, for a deadline): the earlier ones are shown and cannot be chosen. */
+  readonly min?: IsoDate;
 }
 
 /**
@@ -40,7 +42,7 @@ export interface DayStripProps {
  * drawn with tone AND weight, so it never rests on hue alone. The one day picker of the app (moving a workout, copying a
  * day, adding a photo): the same look in every browser.
  */
-export function DayStrip({ label, anchor, value, onChange, format, origin, max }: DayStripProps) {
+export function DayStrip({ label, anchor, value, onChange, format, origin, max, min }: DayStripProps) {
   const name = useId();
   const legend = useId();
   const [monday, setMonday] = useState(() => mondayOf(anchor));
@@ -76,7 +78,7 @@ export function DayStrip({ label, anchor, value, onChange, format, origin, max }
       <div className={styles["days"]} role="radiogroup" aria-labelledby={legend}>
         {days.map((day) => {
           const here = origin === day;
-          const disabled = here || (max !== undefined && day > max);
+          const disabled = here || (max !== undefined && day > max) || (min !== undefined && day < min);
           return (
             <label key={day} className={cx(styles["day"], disabled && styles["off"])}>
               <input
