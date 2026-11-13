@@ -214,12 +214,16 @@ function Cell({ controls, day, slot, over, onOver, onDropCell, onDragging, accep
       <div className={styles["cellHead"]}>
         <div className={styles["cellHeading"]}>
           <h3 className={styles["cellTitle"]}>{format.slot(slot.slot)}</h3>
-          {slot.totals.kcal !== null && (
-            <span className={styles["cellKcal"]}>
-              {format.figure(slot.totals.kcal)} <span className={styles["unit"]}>kcal</span>
+          {(slot.totals.kcal !== null || slot.cost !== null) && (
+            <span className={styles["cellFigures"]}>
+              {slot.totals.kcal !== null && (
+                <span className={styles["cellKcal"]}>
+                  {format.figure(slot.totals.kcal)} <span className={styles["unit"]}>kcal</span>
+                </span>
+              )}
+              {slot.cost !== null && <span className={styles["cellCost"]}>{format.cost(slot.cost)}</span>}
             </span>
           )}
-          {slot.cost !== null && <span className={styles["cellCost"]}>{format.cost(slot.cost)}</span>}
         </div>
         <div className={styles["cellActions"]}>
           <QuietLink reveal icon="more" label={`${fill(t("meal.menuAria"), { meal: format.slot(slot.slot) })} ${format.dayLabel(day.day)}`} to={controls.href({ sheet: "meal", date: day.day, slot: slot.slot, item: null, pick: null })} />

@@ -46,7 +46,9 @@ export function DayView({ controls }: { readonly controls: Controls }) {
           <div key={key} className={styles["macro"]}>
             <dt>{t(`n.${key}`)}</dt>
             <dd>
-              {format.figure(model.planned[key])} <span className={styles["unit"]}>{format.unit(key)}</span>
+              <span>
+                {format.figure(model.planned[key])} <span className={styles["unit"]}>{format.unit(key)}</span>
+              </span>
               {eaten !== null && (
                 <span className={styles["macroEaten"]}>
                   {t("mp.eaten")} {format.figure(eaten[key])} {format.unit(key)}

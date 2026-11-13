@@ -64,16 +64,25 @@
     font-weight: var(--font-weight-strong);
     color: var(--color-on-surface);
   }
-  @media (min-width: 64rem) {
+  /* From 40 rem the view is a compact control, not a bar across the page, and the dates sit beside it. */
+  @media (min-width: 40rem) {
     .toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--space-1) var(--space-4);
+      gap: var(--space-2) var(--space-4);
     }
     .view {
       flex: none;
       inline-size: 15rem;
+    }
+    .nav {
+      flex: 1 1 18rem;
+    }
+  }
+  @media (min-width: 64rem) {
+    .nav {
+      flex: none;
     }
     .range {
       flex: none;
@@ -116,7 +125,6 @@
   }
   .macro dd {
     display: grid;
-    gap: var(--space-1);
     margin: 0;
     font-size: var(--font-size-title-s);
     font-weight: var(--font-weight-medium);
@@ -301,6 +309,7 @@
   .iconLink > svg,
   .quickLink > svg,
   .emptyAdd > svg {
+    flex: none;
     inline-size: var(--space-5);
     block-size: var(--space-5);
   }
@@ -514,6 +523,13 @@
     gap: 0 var(--space-2);
     min-inline-size: 0;
   }
+  /* The meal's energy and cost: one line, side by side; in a narrow tile they sit under the name as one block. */
+  .cellFigures {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+  }
   .cellActions {
     display: flex;
     flex: none;
@@ -652,6 +668,9 @@
     }
     .cell[data-empty] {
       background: transparent;
+    }
+    .cellHeading {
+      display: grid;
     }
   }
 

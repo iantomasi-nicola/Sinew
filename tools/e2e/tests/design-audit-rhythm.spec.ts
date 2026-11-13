@@ -92,7 +92,7 @@ test("the top bar stays at the top of the window while the plan scrolls, and is 
   expect(overlap).toBeLessThanOrEqual(0);
 });
 
-test("the day summary is compact: figure columns hug the end, one status line, no figure twice, header actions are one primary and a quiet one", async ({ page }) => {
+test("the day summary is compact: one big figure, three macro columns, one status line, no figure twice", async ({ page }) => {
   await importBackup(page, kitchenBackup());
   await page.goto("/meals?view=day&sheet=targets");
   await page.getByRole("region", { name: "Energia (kcal)" }).getByRole("textbox", { name: "Massimo" }).fill("400");
@@ -105,22 +105,17 @@ test("the day summary is compact: figure columns hug the end, one status line, n
     await page.getByRole("button", { name: "Segna mangiato" }).first().click();
     await expect(page.getByRole("button", { name: "Segna mangiato" })).toHaveCount(left - 1);
   }
-  await expect(page.getByRole("columnheader", { name: "Mangiato" })).toBeVisible();
+  const card = page.getByRole("region", { name: "Pianificato" });
+  // What was eaten is said under the one big figure and under each macro, not in a second table.
+  await expect(card.getByText(/^Mangiato \d/).first()).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Piano pasti" })).toBeVisible();
   await page.waitForTimeout(300);
   // The status is said once: one verdict for the plan and what was eaten, which read the same.
   await expect(page.getByText("Sopra i limiti")).toHaveCount(1);
-  const card = page.getByRole("region", { name: "Pianificato" });
-  const table = card.locator("table");
-  const widths = await table.evaluate((el) => {
-    const box = el.getBoundingClientRect();
-    const first = el.querySelector("tbody tr td");
-    const label = el.querySelector("tbody th");
-    return { table: box.width, figure: first?.getBoundingClientRect().width ?? 0, label: label?.getBoundingClientRect().width ?? 0 };
-  });
-  // A figure column is as wide as its number (plus its gutter), never a share of the card.
-  expect(widths.figure).toBeLessThanOrEqual(110);
-  expect(widths.label).toBeGreaterThan(widths.figure);
+  // The three macros share the card's width evenly, side by side.
+  const columns = await card.locator("dl").last().locator("dd").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+  expect(columns).toHaveLength(3);
+  expect(Math.max(...columns) - Math.min(...columns)).toBeLessThanOrEqual(1);
   expect(await rhythmProblems(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   expect(await axeViolations(page)).toEqual([]);

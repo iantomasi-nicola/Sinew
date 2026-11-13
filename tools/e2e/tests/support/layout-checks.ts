@@ -424,3 +424,32 @@ export async function layoutProblems(page: Page, options: LayoutOptions = {}): P
     ...(await wrappedLabels(page)),
   ];
 }
+
+/**
+ * Rows of a list keep two levels: the row's figure (and its actions) sit beside the text or under it, never so squeezed that the
+ * text takes more than two lines or the row is taller than `maxHeight` px (a name, a quantity and a cost broken over three
+ * lines with a widow). `selector` picks the rows (e.g. the entries of a meal).
+ */
+export async function squeezedRows(page: Page, selector: string, maxHeight = 104): Promise<string[]> {
+  return page.evaluate(
+    ({ selector: sel, maxHeight: limit }) => {
+      const out: string[] = [];
+      for (const row of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
+        const box = row.getBoundingClientRect();
+        if (box.width === 0) continue;
+        const name = (row.textContent ?? "").trim().slice(0, 30);
+        if (box.height > limit) out.push(`row «${name}» is ${String(Math.round(box.height))} px tall (max ${String(limit)})`);
+        // A leaf of text broken over more than two lines (a name, a quantity and a cost run together and left with a widow).
+        for (const text of Array.from(row.querySelectorAll<HTMLElement>("span, a, p"))) {
+          if (text.children.length > 0) continue;
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const lines = new Set(Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => Math.round(r.top / 4))).size;
+          if (lines > 2) out.push(`row «${name}» breaks «${(text.textContent ?? "").trim().slice(0, 24)}» over ${String(lines)} lines`);
+        }
+      }
+      return out;
+    },
+    { selector, maxHeight },
+  );
+}

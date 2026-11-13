@@ -136,15 +136,13 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
                 <Gaps model={day} format={format} compact open />
               </div>
             ) : (
-              <Link className={styles["limitsLink"]} to={LIMITS_HREF}>
+              <Link className={styles["quietRow"]} to={LIMITS_HREF}>
                 {t("td.setLimits")}
               </Link>
             )}
-            <div className={styles["actions"]}>
-              <Link className={buttonClassName("text")} to={OTHER_HREF}>
-                {format.t("other.open")}
-              </Link>
-            </div>
+            <Link className={styles["quietRow"]} to={OTHER_HREF}>
+              {format.t("other.open")}
+            </Link>
           </Card>
         )}
         {state.unreadable.length > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(state.unreadable.length) })}</p>}
@@ -158,8 +156,12 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
             <List label={t("td.next")}>
               <ListItem
                 title={format.slot(next.slot)}
-                description={next.lines.map((line) => (line.name === "" ? format.t("mp.unknownFood") : line.name)).join(" · ")}
-                value={next.kcal === null ? "?" : `${format.figure(next.kcal)} kcal`}
+                description={
+                  <>
+                    <span>{next.lines.map((line) => (line.name === "" ? format.t("mp.unknownFood") : line.name)).join(" · ")}</span>
+                    <span>{next.kcal === null ? "?" : `${format.figure(next.kcal)} kcal`}</span>
+                  </>
+                }
                 action={
                   <Button aria-label={fill(t("td.nextAria"), { meal: format.slot(next.slot) })} busy={busy} onClick={() => void mark(next)}>
                     {format.t("eat.mark")}
