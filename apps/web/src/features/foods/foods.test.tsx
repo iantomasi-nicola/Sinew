@@ -60,7 +60,7 @@ describe("Foods list", () => {
     await screen.findByText("3 alimenti");
     const names = () => screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/foods/") && !a.getAttribute("href")?.startsWith("/foods/off") && !["/foods/new", "/foods/scan", "/foods/photo"].includes(a.getAttribute("href") ?? "")).map((a) => a.textContent?.split(" kcal")[0]?.replace(/\d.*/, "").trim());
     expect(names()).toEqual(["Àcqua", "mela", "zucchine"]);
-    await user.click(screen.getByRole("radio", { name: "Recenti" }));
+    await user.selectOptions(screen.getByLabelText("Ordine"), "recent");
     expect(names()).toEqual(["mela", "Àcqua", "zucchine"]);
   });
 

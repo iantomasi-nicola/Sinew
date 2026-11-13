@@ -1,5 +1,5 @@
 import type { Food } from "@sinew/domain";
-import { buttonClassName, Disclosure, EmptyState, Field, List, ListItem, PageHeader, SegmentedControl } from "@sinew/ui";
+import { buttonClassName, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader } from "@sinew/ui";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useCollection } from "../../data/useCollection";
@@ -127,34 +127,19 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
           <span className={styles["noticeText"]}>{photos("photo.rejected")}</span>
         </p>
       )}
-      <Field
-        label={t("foods.search")}
-        type="search"
-        name="q"
-        autoComplete="off"
-        enterKeyHint="search"
-        value={query}
-        onChange={(event) => onQuery(event.target.value)}
-        action={
-          <Link to={off} className={buttonClassName("tonal")}>
-            {t("foods.searchOff")}
-          </Link>
-        }
-      />
-      <div className={styles["spread"]}>
-        <p className={styles["lead"]} role="status">
-          {t(`foods.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}
-        </p>
-        <SegmentedControl
-          label={t("foods.sort")}
-          value={sort}
-          options={[
+      <ListBar
+        search={{ label: t("foods.search"), name: "q", value: query, onChange: onQuery }}
+        status={t(`foods.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}
+        sort={{
+          label: t("foods.sort"),
+          value: sort,
+          options: [
             { value: "name", label: t("foods.sortName") },
             { value: "recent", label: t("foods.sortRecent") },
-          ]}
-          onChange={onSort}
-        />
-      </div>
+          ],
+          onChange: (value) => onSort(value === "recent" ? "recent" : "name"),
+        }}
+      />
       {shown.length === 0 ? (
         <EmptyState
           title={t("foods.noMatchTitle")}
@@ -167,11 +152,17 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
           {t("foods.noMatchBody")}
         </EmptyState>
       ) : (
-        <List>
-          {shown.map((food) => (
-            <FoodRow key={food.id} food={food} locale={locale} />
-          ))}
-        </List>
+        <>
+          <List>
+            {shown.map((food) => (
+              <FoodRow key={food.id} food={food} locale={locale} />
+            ))}
+          </List>
+          {/* The list is the library; what is not in it is one row away, with what was typed. */}
+          <List>
+            <ListItem leading={<Icon name="search" />} title={<Link to={off}>{t("foods.searchOff")}</Link>} action={<Chevron />} />
+          </List>
+        </>
       )}
       {hasOffPhoto && <p className={styles["attribution"]}>{photos("photo.off")}</p>}
     </>
@@ -188,10 +179,10 @@ function FoodRow({ food, locale }: { readonly food: Food; readonly locale: strin
       description={
         <>
           {food.brand !== null && <span>{food.brand}</span>}
-          <span className={styles["numbers"]}>{nutritionLine(food.per100, locale, "?")}</span>
+          <span className={styles["numbers"]}>{food.basis === "ml" ? `${nutritionLine(food.per100, locale, "?")} · ${t("basis.ml")}` : nutritionLine(food.per100, locale, "?")}</span>
         </>
       }
-      {...(food.confirmed ? (food.basis === "ml" ? { valueNote: t("basis.ml") } : {}) : { valueNote: <span className={styles["tag"]}>{t("foods.unverified")}</span> })}
+      {...(food.confirmed ? {} : { valueNote: <span className={styles["tag"]}>{t("foods.unverified")}</span> })}
       action={<Chevron />}
     />
   );

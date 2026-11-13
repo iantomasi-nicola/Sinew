@@ -1,0 +1,40 @@
+@layer components {
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: var(--touch-target);
+    color: var(--color-on-surface-variant);
+    font-size: var(--font-size-label);
+  }
+  .row::after {
+    content: "›";
+    font-size: var(--font-size-title);
+    color: var(--color-outline);
+  }
+  .row > a,
+  .row > button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .row:hover,
+  .row:hover::after {
+    color: var(--color-on-surface);
+  }
+  .row > a:focus-visible,
+  .row > button:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: 0.0625rem;
+    border-radius: var(--radius-s);
+  }
+}

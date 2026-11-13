@@ -1,6 +1,6 @@
 import { NUTRITION_TARGET_KEYS } from "@sinew/data";
 import type { IsoDate, MealLogEntry } from "@sinew/domain";
-import { Button, buttonClassName, Card, EmptyState, ErrorState, List, ListItem, Metric, Section, Skeleton, Snackbar } from "@sinew/ui";
+import { Button, buttonClassName, Card, EmptyState, ErrorState, List, ListItem, Metric, QuietRow, Section, Skeleton, Snackbar } from "@sinew/ui";
 import { useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -136,13 +136,13 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
                 <Gaps model={day} format={format} compact open />
               </div>
             ) : (
-              <Link className={styles["quietRow"]} to={LIMITS_HREF}>
-                {t("td.setLimits")}
-              </Link>
+              <QuietRow>
+                <Link to={LIMITS_HREF}>{t("td.setLimits")}</Link>
+              </QuietRow>
             )}
-            <Link className={styles["quietRow"]} to={OTHER_HREF}>
-              {format.t("other.open")}
-            </Link>
+            <QuietRow>
+              <Link to={OTHER_HREF}>{format.t("other.open")}</Link>
+            </QuietRow>
           </Card>
         )}
         {state.unreadable.length > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(state.unreadable.length) })}</p>}

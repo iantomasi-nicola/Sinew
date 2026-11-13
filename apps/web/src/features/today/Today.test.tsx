@@ -96,10 +96,9 @@ describe("Today", () => {
 
     const weight = await sectionOf("Peso");
     expect(weight.textContent).toMatch(/Ultimo peso80 kg/);
-    expect(weight.textContent).toMatch(/Media 7 giorni: 80,5 kg/);
+    expect(weight.textContent).toMatch(/Media 7 giorni80,5 kg/);
     expect(weight.textContent).toMatch(/2 pesate/);
-    // Today is not logged: a quiet line and the way in.
-    expect(within(weight).getByText("Oggi non hai ancora registrato il peso.")).toBeTruthy();
+    // Today is not logged: the way in is one quiet row.
     expect(within(weight).getByRole("link", { name: "Registra peso" }).getAttribute("href")).toBe("/checkin");
 
     const shopping = await sectionOf("Spesa");

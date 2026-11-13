@@ -1,5 +1,5 @@
 import { recipeFromData } from "@sinew/data";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
@@ -79,15 +79,17 @@ describe("order and filter of the list", () => {
     const names = (): string[] => screen.getAllByRole("link", { name: /Leggera|Pesante|Ignota/ }).map((a) => a.textContent ?? "");
     await screen.findByText("3 ricette");
     expect(names()).toEqual(["Ignota", "Leggera", "Pesante"]);
-    await user.click(screen.getByText("Ordina e filtra"));
     await user.selectOptions(screen.getByLabelText("Ordine"), "kcal-high");
     expect(names()).toEqual(["Pesante", "Leggera", "Ignota"]);
     await user.selectOptions(screen.getByLabelText("Ordine"), "kcal-low");
     expect(names()).toEqual(["Leggera", "Pesante", "Ignota"]);
-    await user.selectOptions(screen.getByLabelText("Mostra"), "incomplete");
+    const filters = within(screen.getByRole("group", { name: "Mostra" }));
+    await user.click(filters.getByRole("button", { name: "Con valori mancanti" }));
     expect(names()).toEqual(["Ignota"]);
-    await user.selectOptions(screen.getByLabelText("Mostra"), "complete");
+    await user.click(filters.getByRole("button", { name: "Con tutti i valori" }));
     expect(names()).toEqual(["Leggera", "Pesante"]);
+    await user.click(filters.getByRole("button", { name: "Con tutti i valori" }));
+    expect(names()).toEqual(["Leggera", "Pesante", "Ignota"]);
   });
 
   it("offers the import next to «New recipe»", async () => {

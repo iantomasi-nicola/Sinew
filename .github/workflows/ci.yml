@@ -1,5 +1,13 @@
 name: CI
 
+# Independent jobs run in parallel; the slowest path is build -> e2e shard, not the sum of everything.
+#   static   lint, typecheck, unit tests (three jobs side by side)
+#   build    production build + size budget, published once as the artifact "web-dist"
+#   e2e      Playwright in 4 shards; every shard serves that artifact (no rebuild)
+#   audit    Lighthouse on the same artifact
+#   supabase, simulator, commits   independent checks
+#   deploy   staging, only on the integration branch and only if static, build and e2e are green (audit, supabase, simulator report but do not block)
+# Re-run a single failed shard from the Actions page ("Re-run failed jobs"). How it works: docs/CI.md.
 on:
   push:
     branches: [main, "ai/**", "claude/**"]
@@ -9,18 +17,29 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+# No workflow-level concurrency: it would also cancel a deploy that is already publishing.
+# The test jobs below cancel their own older run on the same ref; the deploy job never does.
 
 jobs:
-  check:
+  static:
+    name: static (${{ matrix.task }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
+    concurrency:
+      group: ci-${{ github.ref }}-static-${{ matrix.task }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - task: lint
+            command: pnpm lint
+          - task: typecheck
+            command: pnpm typecheck
+          - task: unit tests
+            command: pnpm test
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       # corepack ships with Node and installs the pnpm version pinned in package.json.
       - run: corepack enable
       - uses: actions/setup-node@v4
@@ -28,28 +47,189 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.command }}
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ci-${{ github.ref }}-build
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @sinew/web budget
+      # The exact build that the tests exercise is the one that staging publishes.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
+  e2e:
+    name: e2e (shard ${{ matrix.shard }}/4)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: ci-${{ github.ref }}-e2e-${{ matrix.shard }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build from this run (no rebuild)
+        uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+      - name: Playwright version (browser cache key)
+        id: pw
+        run: echo "version=$(pnpm --filter @sinew/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Playwright browser cache
+        id: pwcache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
       - name: Browser for the end-to-end tests
         id: browser
+        if: steps.pwcache.outputs.cache-hit != 'true'
         timeout-minutes: 5
         continue-on-error: true
         # Without --with-deps: the runner image already has the system libraries, and the apt mirror
         # (azure.archive.ubuntu.com) was unreachable, which hung or failed the whole job before any test ran.
         run: pnpm --filter @sinew/e2e exec playwright install chromium
       - name: Browser for the end-to-end tests (second attempt, the download hung or failed)
-        if: steps.browser.outcome != 'success'
+        if: steps.pwcache.outputs.cache-hit != 'true' && steps.browser.outcome != 'success'
         timeout-minutes: 8
         run: pnpm --filter @sinew/e2e exec playwright install --with-deps chromium
-      - name: Lint, typecheck, test, build, budget, end-to-end
-        run: pnpm check
+      - name: End-to-end tests (one quarter, served from the build artifact)
+        run: pnpm --filter @sinew/e2e exec playwright test --shard=${{ matrix.shard }}/4 --trace off
+      - name: Report of the failed shard
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report-shard-${{ matrix.shard }}
+          path: |
+            tools/e2e/playwright-report
+            tools/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+
+  audit:
+    name: audit (Lighthouse)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ci-${{ github.ref }}-audit
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+      - name: Playwright version (browser cache key)
+        id: pw
+        run: echo "version=$(pnpm --filter @sinew/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Playwright browser cache
+        id: pwcache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Browser for the audit
+        id: browser
+        if: steps.pwcache.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        continue-on-error: true
+        run: pnpm --filter @sinew/e2e exec playwright install chromium
+      - name: Browser for the audit (second attempt)
+        if: steps.pwcache.outputs.cache-hit != 'true' && steps.browser.outcome != 'success'
+        timeout-minutes: 8
+        run: pnpm --filter @sinew/e2e exec playwright install --with-deps chromium
       - name: PWA and performance audit (Lighthouse on the production build)
         run: |
           CHROME_PATH="$(pnpm --filter @sinew/e2e exec node -e "import('@playwright/test').then((m) => console.log(m.chromium.executablePath()))")"
           export CHROME_PATH
           pnpm --filter @sinew/pwa-audit lighthouse
+
+  supabase:
+    name: supabase (SQL tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ci-${{ github.ref }}-supabase
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
       - name: Supabase SQL tests (real PostgreSQL, temporary instance)
         run: bash supabase/tests/run.sh
+
+  simulator:
+    name: simulator (sync, long run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: ci-${{ github.ref }}-simulator
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       - name: Sync simulator (long run)
         run: SIM_RUNS=5000 pnpm --filter @sinew/spike-r1-sync test
-      - name: Commit messages (pull requests)
-        if: github.event_name == 'pull_request'
+
+  commits:
+    name: commits (pull requests)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Commit messages
         run: pnpm exec commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}"
+
+  deploy:
+    name: deploy (staging)
+    needs: [static, build, e2e]
+    # Only the integration branch, never a pull request; a failed or cancelled need keeps this job from running.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/claude/sinew-engine2-setup-0xhk4t'
+    uses: ./.github/workflows/deploy-staging.yml
+    secrets: inherit

@@ -29,13 +29,22 @@
     color: var(--color-on-surface-variant);
   }
 
-  /* View, dates, actions and history. Phone and tablet: the view spans the width, the dates sit on one line (the range takes the room between the arrows), then the actions; a desktop puts it all on one row. */
+  /* View, dates, actions and history. A phone: the view and the two tools share the first row, the dates take the second (two rows, not three);
+     from 40 rem the view is a compact control with the dates beside it, and a desktop puts it all on one row. */
   .toolbar {
     display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "view actions"
+      "nav nav"
+      "history history";
+    align-items: center;
     gap: var(--space-2);
   }
   .view {
+    grid-area: view;
     min-inline-size: 0;
+    inline-size: 10.5rem;
   }
   .nav,
   .history,
@@ -45,13 +54,16 @@
     gap: var(--space-1);
     min-inline-size: 0;
   }
+  .nav {
+    grid-area: nav;
+  }
   .actions {
-    flex-wrap: wrap;
-    gap: var(--space-2);
+    grid-area: actions;
+    justify-content: flex-end;
   }
   .history {
+    grid-area: history;
     justify-content: flex-end;
-    margin-inline-start: auto;
   }
   .history:empty {
     display: none;
@@ -64,12 +76,26 @@
     font-weight: var(--font-weight-strong);
     color: var(--color-on-surface);
   }
-  /* From 40 rem the view is a compact control, not a bar across the page, and the dates sit beside it. */
+  /* The «Modelli» tool: the glyph on a phone with the word hidden from sight (still its name), the word alone from 40 rem. */
+  .toolIcon {
+    display: inline-grid;
+  }
+  .toolIcon > svg {
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+  }
+  .toolLabel {
+    position: absolute;
+    inline-size: 0.0625rem;
+    block-size: 0.0625rem;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   @media (min-width: 40rem) {
     .toolbar {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
       gap: var(--space-2) var(--space-4);
     }
     .view {
@@ -78,6 +104,22 @@
     }
     .nav {
       flex: 1 1 18rem;
+    }
+    .actions {
+      justify-content: flex-start;
+    }
+    .history {
+      margin-inline-start: auto;
+    }
+    .toolIcon {
+      display: none;
+    }
+    .toolLabel {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      overflow: visible;
+      clip-path: none;
     }
   }
   @media (min-width: 64rem) {
@@ -347,12 +389,6 @@
   .invite {
     display: grid;
     gap: var(--space-1);
-  }
-  .inviteHead {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
   }
   .inviteTitle {
     margin: 0;

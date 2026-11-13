@@ -1,11 +1,12 @@
 import { putRecord, recipeToData, type FoodPrice } from "@sinew/data";
 import { createQuantity, FOOD_ROLES, type Food, type FoodRole, type Unit } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Disclosure, EmptyState, Field, QuantityField } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Disclosure, EmptyState, Field, IconButton, QuantityField } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
+import { Icon } from "../../icons/Icon";
 import { SelectField, TextAreaField } from "./components/controls";
 import { RecipeTotals } from "./components/RecipeTotals";
 import styles from "./Foods.module.css";
@@ -192,9 +193,9 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
                 <li key={row.rowId} className={styles["ingredient"]}>
                   <div className={styles["ingredientHead"]}>
                     <span className={styles["ingredientName"]}>{food === undefined ? t("recipe.foodGone") : food.name}</span>
-                    <Button variant="text" aria-label={`${t("recipe.remove")} ${food?.name ?? t("recipe.foodGone")}`} onClick={() => removeRow(row.rowId)}>
-                      {t("recipe.remove")}
-                    </Button>
+                    <IconButton label={`${t("recipe.remove")} ${food?.name ?? t("recipe.foodGone")}`} onClick={() => removeRow(row.rowId)}>
+                      <Icon name="trash" />
+                    </IconButton>
                   </div>
                   {food !== undefined && (
                     <QuantityField

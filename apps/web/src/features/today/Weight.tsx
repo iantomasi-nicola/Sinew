@@ -1,5 +1,5 @@
 import type { IsoDate } from "@sinew/domain";
-import { buttonClassName, Card, EmptyState, ErrorState, Metric, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
+import { buttonClassName, Card, EmptyState, ErrorState, Facts, Metric, ProvenanceBadge, QuietRow, Section, Skeleton } from "@sinew/ui";
 import { useMemo } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -66,29 +66,31 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
                 </>
               }
             />
-            {/* The mean is shown only when it tells something the figure above does not: one number, once. */}
-            <p className={styles["note"]}>
-              {summary.average === null ? (
-                t("td.noAverage")
-              ) : (
-                <>
-                  {sameAsAverage ? t("td.sameAsAverage") : `${t("td.average")}: ${kg(summary.average)} kg`}
-                  {" · "}
-                  {fill(t("td.samples"), { count: String(summary.samples) })}
-                  <ProvenanceBadge provenance="derived" label={t("td.derived")} />
-                </>
-              )}
-            </p>
+            {/* The mean is a tile of its own, never a line of figures: when it equals the latest weight it says so instead of repeating the number. */}
+            {summary.average === null ? (
+              <p className={styles["note"]}>{t("td.noAverage")}</p>
+            ) : (
+              <Facts
+                layout="grid"
+                items={[
+                  {
+                    label: t("td.average"),
+                    value: sameAsAverage ? t("td.sameAsLast") : `${kg(summary.average)} kg`,
+                    note: (
+                      <span className={styles["inline"]}>
+                        <span>{fill(t("td.samples"), { count: String(summary.samples) })}</span>
+                        <ProvenanceBadge provenance="derived" label={t("td.derived")} />
+                      </span>
+                    ),
+                  },
+                ]}
+              />
+            )}
           </div>
           {!summary.recordedToday && (
-            <>
-              <p className={styles["note"]}>{t("td.notToday")}</p>
-              <div className={styles["actions"]}>
-                <Link className={buttonClassName("tonal")} to={CHECKIN_HREF}>
-                  {t("td.logWeight")}
-                </Link>
-              </div>
-            </>
+            <QuietRow>
+              <Link to={CHECKIN_HREF}>{t("td.logWeight")}</Link>
+            </QuietRow>
           )}
         </Card>
       )}

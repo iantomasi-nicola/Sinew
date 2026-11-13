@@ -22,40 +22,12 @@
   .error {
     font-size: var(--font-size-caption);
   }
-  /* The filters and the order on one line: the filters at the start, the order at the end, wrapping on a narrow screen. */
-  .view {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-3);
-  }
-  .sort {
-    display: inline-flex;
-  }
   /* Flags under a row's line: what to buy, what is unaccounted for. */
   .flags {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1) var(--space-2);
     padding-block-start: var(--space-1);
-  }
-  .select {
-    min-block-size: var(--touch-target);
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: var(--radius-m);
-    background: var(--color-surface-container-high);
-    color: var(--color-on-surface);
-    font: inherit;
-    font-size: var(--font-size-input);
-    outline: 0.0625rem solid var(--color-hairline);
-    outline-offset: -0.0625rem;
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
   }
   /* The four things that can happen to a food at home: two columns, large targets. */
   .actions {

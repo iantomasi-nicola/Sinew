@@ -43,6 +43,13 @@
     align-items: center;
     gap: var(--space-1) var(--space-2);
   }
+  /* A fact and the badge of where it comes from, on one line a step apart. */
+  .inline {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
   .actions {
     display: flex;
     flex-wrap: wrap;
@@ -86,23 +93,5 @@
     inline-size: calc(var(--share) * 100%);
     border-radius: inherit;
     background: var(--color-primary);
-  }
-  /* A secondary gesture of the panel (set the limits, log something eaten elsewhere): one line from the panel's own edge, a 44 px target that reads as text, not as a button. */
-  .quietRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-block-size: var(--touch-target);
-    color: var(--color-on-surface-variant);
-    font-size: var(--font-size-label);
-    text-decoration: none;
-  }
-  .quietRow::after {
-    content: "›";
-    font-size: var(--font-size-title);
-    color: var(--color-outline);
-  }
-  .quietRow:hover {
-    color: var(--color-on-surface);
   }
 }

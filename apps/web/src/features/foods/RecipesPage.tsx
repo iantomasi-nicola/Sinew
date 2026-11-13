@@ -1,5 +1,5 @@
 import type { Food, Recipe } from "@sinew/domain";
-import { buttonClassName, Disclosure, EmptyState, Field, List, ListItem, PageHeader } from "@sinew/ui";
+import { buttonClassName, Chip, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader } from "@sinew/ui";
 import { useState } from "react";
 import { Link } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -8,7 +8,7 @@ import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { Chevron } from "../../components/Chevron";
-import { CollectionGate, SelectField } from "./components/controls";
+import { CollectionGate } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
 import { formatAmount, pluralOf } from "./lib/numbers";
@@ -93,14 +93,19 @@ function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recip
   return (
     <>
       {warning}
-      <Field label={t("recipes.search")} type="search" name="q" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} />
-      <Disclosure title={t("recipes.arrange")} meta={order === "name" && filter === "all" ? undefined : t("recipes.arrange.on")}>
-        <SelectField label={t("recipes.order")} value={order} options={RECIPE_ORDERS.map((value) => ({ value, label: t(`recipes.order.${value}`) }))} onChange={(value) => setOrder(value as RecipeOrder)} />
-        <SelectField label={t("recipes.filter")} value={filter} options={RECIPE_FILTERS.map((value) => ({ value, label: t(`recipes.filter.${value}`) }))} onChange={(value) => setFilter(value as RecipeFilter)} />
-      </Disclosure>
-      <p className={styles["lead"]} role="status">
-        {t(`recipes.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}
-      </p>
+      <ListBar
+        search={{ label: t("recipes.search"), name: "q", value: query, onChange: setQuery }}
+        filters={{
+          label: t("recipes.filter"),
+          children: RECIPE_FILTERS.filter((value) => value !== "all").map((value) => (
+            <Chip key={value} selected={filter === value} onToggle={(on) => setFilter(on ? value : "all")}>
+              {t(`recipes.filter.${value}`)}
+            </Chip>
+          )),
+        }}
+        status={t(`recipes.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}
+        sort={{ label: t("recipes.order"), value: order, options: RECIPE_ORDERS.map((value) => ({ value, label: t(`recipes.order.${value}`) })), onChange: (value) => setOrder(RECIPE_ORDERS.find((x) => x === value) ?? "name") }}
+      />
       {shown.length === 0 ? (
         <EmptyState title={t("foods.noMatchTitle")}>{t("recipes.noMatchBody")}</EmptyState>
       ) : (

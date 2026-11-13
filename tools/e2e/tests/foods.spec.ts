@@ -380,17 +380,14 @@ test("the button beside a field is level with the input, not with its label, at 
   await page.goto("/foods/off");
   await expectLevel(page.getByLabel("Nome o codice a barre"), page.getByRole("button", { name: "Cerca", exact: true }), "Open Food Facts search");
 
-  // A long action (the foods search) stays level where it leaves the input room; on a phone it drops under the input.
+  // The search of the foods has no button beside it (the list bar is the same on every list): Open Food Facts is the last row, under the list.
   await page.goto("/foods");
   const search = page.getByLabel("Cerca per nome, marca o codice a barre");
   const toOff = page.getByRole("link", { name: "Cerca su Open Food Facts" });
-  if ((page.viewportSize()?.width ?? 0) >= 600) {
-    await expectLevel(search, toOff, "search in the foods");
-  } else {
-    const field = await search.boundingBox();
-    const link = await toOff.boundingBox();
-    expect(link?.y ?? 0, "on a phone the long action sits under the input").toBeGreaterThanOrEqual((field?.y ?? 0) + (field?.height ?? 0));
-  }
+  const field = await search.boundingBox();
+  const link = await toOff.boundingBox();
+  expect(field?.height ?? 0, "the search field is one touch target tall").toBeGreaterThanOrEqual(44);
+  expect(link?.y ?? 0, "Open Food Facts is a row under the list, not beside the search").toBeGreaterThan((field?.y ?? 0) + (field?.height ?? 0));
 });
 
 test("axe finds no violation on the foods and recipes screens", async ({ page }) => {

@@ -69,23 +69,25 @@ test("no limits yet: a compact invitation inside the panel, not a panel in the p
   const title = page.getByRole("heading", { name: "Nessun limite impostato" });
   await expect(title).toBeVisible();
   const invite = await title.evaluate((el) => {
-    const box = el.parentElement?.parentElement as HTMLElement;
+    const box = el.parentElement as HTMLElement;
     return { height: box.getBoundingClientRect().height, background: getComputedStyle(box).backgroundColor };
   });
-  expect(invite.height).toBeLessThanOrEqual(120);
+  expect(invite.height).toBeLessThanOrEqual(150);
   expect(invite.background).toBe("rgba(0, 0, 0, 0)");
   await expect(page.getByRole("link", { name: "Imposta i limiti" })).toHaveCount(1);
 });
 
-test("the Day/Week selector uses the width on a phone and stays a compact control from a tablet up", async ({ page }) => {
+test("the Day/Week selector is a compact control on every width and, on a phone, shares its row with «Riempi i buchi»", async ({ page }) => {
   await importBackup(page, todayBackup());
   await page.goto("/meals?view=day");
   const group = page.getByRole("radiogroup", { name: "Vista" });
   await expect(group).toBeVisible();
   const box = await group.boundingBox();
-  const width = page.viewportSize()?.width ?? 0;
-  if (width < 640) expect(box?.width ?? 0).toBeGreaterThan(width - 48);
-  else expect(box?.width ?? 0).toBeLessThanOrEqual(16 * 16);
+  expect(box?.width ?? 0).toBeLessThanOrEqual(16 * 16);
+  if ((page.viewportSize()?.width ?? 0) < 640) {
+    const fill = await page.getByRole("link", { name: "Riempi i buchi" }).boundingBox();
+    expect(Math.abs((fill?.y ?? 0) + (fill?.height ?? 0) / 2 - ((box?.y ?? 0) + (box?.height ?? 0) / 2)), "view and fill share a row").toBeLessThan(12);
+  }
 });
 
 test("the week has the same named meal menu as the day, and no row of unnamed glyphs (SNW-1080)", async ({ page }) => {
