@@ -77,10 +77,10 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
                     label: t("td.average"),
                     value: sameAsAverage ? t("td.sameAsLast") : `${kg(summary.average)} kg`,
                     note: (
-                      <>
+                      <span className={styles["inline"]}>
                         <span>{fill(t("td.samples"), { count: String(summary.samples) })}</span>
                         <ProvenanceBadge provenance="derived" label={t("td.derived")} />
-                      </>
+                      </span>
                     ),
                   },
                 ]}

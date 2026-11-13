@@ -474,3 +474,51 @@ export async function squeezedRows(page: Page, selector: string, maxHeight = 104
     { selector, maxHeight },
   );
 }
+
+/**
+ * The bar above a searchable list (the search field, the filters, the line with the count and the order) is the same on every
+ * list screen: field height, the field's left edge and width, and the order's select aligned to the list's right edge.
+ * Returns the numbers the screens must share.
+ */
+export interface ListBarShape {
+  readonly left: number;
+  readonly width: number;
+  readonly height: number;
+  readonly sortRight: number | null;
+  readonly listRight: number | null;
+}
+
+export async function listBarShape(page: Page): Promise<ListBarShape> {
+  return page.evaluate(() => {
+    const round = (n: number): number => Math.round(n * 2) / 2;
+    const search = document.querySelector<HTMLElement>("main input[type='search']");
+    const sort = document.querySelector<HTMLElement>("main select");
+    const list = document.querySelector<HTMLElement>("main ul");
+    const box = search?.getBoundingClientRect();
+    return {
+      left: round(box?.left ?? -1),
+      width: round(box?.width ?? -1),
+      height: round(box?.height ?? -1),
+      sortRight: sort === null ? null : round(sort.getBoundingClientRect().right),
+      listRight: list === null ? null : round(list.getBoundingClientRect().right),
+    };
+  });
+}
+
+/**
+ * A secondary gesture (a row with a chevron: «I ate something else», «Set the limits») is quiet: regular weight, the secondary
+ * tone, not bold like a figure, and its words start at the edge of the panel or section it belongs to.
+ */
+export async function quietGesture(page: Page, name: string): Promise<{ readonly weight: number; readonly left: number; readonly sectionLeft: number; readonly height: number }> {
+  return page.evaluate((text) => {
+    const link = Array.from(document.querySelectorAll<HTMLElement>("main a")).find((a) => a.textContent?.trim() === text);
+    const section = link?.closest("section");
+    const head = section?.querySelector("h2");
+    return {
+      weight: Number(getComputedStyle(link ?? document.body).fontWeight),
+      left: Math.round((link?.getBoundingClientRect().left ?? -1) * 2) / 2,
+      sectionLeft: Math.round((head?.getBoundingClientRect().left ?? -2) * 2) / 2,
+      height: Math.round(link?.getBoundingClientRect().height ?? 0),
+    };
+  }, name);
+}
