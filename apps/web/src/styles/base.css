@@ -36,6 +36,8 @@
   /* The page is the lowest surface; a faint light from the top gives the glass layers something to pick up. */
   html {
     background: var(--color-surface-container-lowest);
+    /* What the browser scrolls into view (a focused field, a day tapped) never ends up under the sticky top bar. */
+    scroll-padding-block-start: calc(var(--layout-topbar) + var(--space-3));
   }
   body {
     min-block-size: 100dvh;
