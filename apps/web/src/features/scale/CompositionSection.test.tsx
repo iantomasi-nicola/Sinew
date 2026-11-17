@@ -82,14 +82,15 @@ describe("/settings/scale: body composition estimate", () => {
     await userEvent.type(screen.getByLabelText("Grasso misurato (%)"), "15,0");
     await userEvent.click(screen.getByRole("button", { name: "Salva il riferimento" }));
     expect(await screen.findByText("Riferimento salvato.")).toBeTruthy();
-    const calibrated = (await screen.findByText("Grasso, corretto col riferimento")).closest("dl");
+    const calibrated = (await screen.findByText("Grasso corretto")).closest("dl");
     // The reference days ARE the estimate's days here: corrected, both equations give the reference.
-    expect(calibrated?.textContent).toContain("15,0–15,0");
+    expect(calibrated?.textContent).toContain("15,0 %");
+    expect(calibrated?.textContent).not.toContain("15,0–15,0");
     expect(calibrated?.textContent).toMatch(/DXA, .*9 nov/);
-    expect(calibrated?.textContent).toContain("da −0,7 a +6,1 punti".replace("−", "-"));
+    expect(screen.getByText(/da −0,7 a \+6,1 punti/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Togli il riferimento" }));
     expect(await screen.findByText("Riferimento tolto.")).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText("Grasso, corretto col riferimento")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Grasso corretto")).toBeNull());
   });
 
   it("is in English too", async () => {

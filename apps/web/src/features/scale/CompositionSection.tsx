@@ -12,7 +12,7 @@ import {
 } from "@sinew/data";
 import type { IsoDate, ScaleMeasurement } from "@sinew/domain";
 import type { Quantity } from "@sinew/science";
-import { Button, buttonClassName, Disclosure, ErrorState, Field, Metric, MetricGrid, ProvenanceBadge, Section, SegmentedControl, Skeleton, Snackbar, Switch } from "@sinew/ui";
+import { Button, buttonClassName, Disclosure, ErrorState, Field, Metric, MetricGrid, ProvenanceBadge, Section, SegmentedControl, Skeleton, Switch } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -77,7 +77,12 @@ export function CompositionSection({ runtime }: { readonly runtime: AppRuntime }
           </Disclosure>
         )}
       </div>
-      {notice !== null && <Snackbar error={notice === "failed" || notice === "settingFailed"}>{t(NOTICE[notice])}</Snackbar>}
+      {/* Said in place, next to what changed: the weighing above may already hold the page's one snackbar. */}
+      {notice !== null && (
+        <p className={notice === "failed" || notice === "settingFailed" ? styles["problem"] : styles["note"]} role={notice === "failed" || notice === "settingFailed" ? "alert" : "status"}>
+          {t(NOTICE[notice])}
+        </p>
+      )}
     </Section>
   );
 }
@@ -118,7 +123,13 @@ function Estimate({ view }: { readonly view: Extract<CompositionView, { kind: "r
   const t = useCatalog(SCALE_MESSAGES);
   const { locale } = useLocale();
   const n = (value: number, digits = 1): string => formatNumber(value, locale, digits, digits);
-  const range = (q: Quantity<string>): string => (q.uncertainty?.kind === "range" ? `${n(q.uncertainty.low)}–${n(q.uncertainty.high)}` : n(q.value));
+  /** «low–high» at one decimal; when both ends read the same, one value (never «15,0–15,0»). */
+  const range = (q: Quantity<string>): string => {
+    if (q.uncertainty?.kind !== "range") return n(q.value);
+    const low = n(q.uncertainty.low);
+    const high = n(q.uncertainty.high);
+    return low === high ? low : `${low}–${high}`;
+  };
   const { estimate } = view;
   const day = (d: IsoDate): string => formatDay(d, locale);
   const basis = estimate.n === 1 ? fill(t("scale.bc.basisOne"), { day: day(view.to) }) : fill(t("scale.bc.basisMany"), { n: estimate.n, from: day(view.from), to: day(view.to) });
@@ -131,9 +142,10 @@ function Estimate({ view }: { readonly view: Extract<CompositionView, { kind: "r
         <Metric label={t("scale.bc.ffm")} value={range(estimate.ffm)} unit={t("scale.unit.kg")} note={fill(t("scale.bc.ffmBand"), { value: n(estimate.individualError.ffmKg) })} />
         <Metric label={t("scale.bc.fat")} value={range(estimate.bodyFat)} unit={t("scale.unit.percent")} note={fill(t("scale.bc.fatBand"), { value: n(estimate.individualError.bodyFatPoints) })} />
         {reference?.kind === "compared" && (
-          <Metric label={t("scale.bc.ref.calibrated")} value={range(reference.comparison.calibrated)} unit={t("scale.unit.percent")} note={<ReferenceNote reference={reference} />} />
+          <Metric label={t("scale.bc.ref.calibrated")} value={range(reference.comparison.calibrated)} unit={t("scale.unit.percent")} note={<ReferenceSource reference={reference} />} />
         )}
       </MetricGrid>
+      {reference?.kind === "compared" && <ReferenceDifference reference={reference} />}
       <p className={styles["note"]}>{basis}</p>
       <p className={styles["note"]}>{t("scale.bc.use")}</p>
       {reference?.kind === "no-mornings" && <p className={styles["note"]}>{fill(t("scale.bc.ref.noMornings"), { day: day(reference.reference.day) })}</p>}
@@ -154,18 +166,20 @@ function Estimate({ view }: { readonly view: Extract<CompositionView, { kind: "r
   );
 }
 
-function ReferenceNote({ reference }: { readonly reference: Extract<ReferenceView, { kind: "compared" }> }) {
+type Compared = Extract<ReferenceView, { kind: "compared" }>;
+
+function ReferenceSource({ reference }: { readonly reference: Compared }) {
   const t = useCatalog(SCALE_MESSAGES);
   const { locale } = useLocale();
-  const signed = (v: number): string => `${v > 0 ? "+" : ""}${formatNumber(v, locale, 1, 1)}`;
+  return <>{fill(t("scale.bc.ref.measured"), { method: t(`scale.bc.ref.${reference.reference.method}`), day: formatDay(reference.reference.day, locale) })}</>;
+}
+
+function ReferenceDifference({ reference }: { readonly reference: Compared }) {
+  const t = useCatalog(SCALE_MESSAGES);
+  const { locale } = useLocale();
+  const signed = (v: number): string => `${v > 0 ? "+" : v < 0 ? "−" : ""}${formatNumber(Math.abs(v), locale, 1, 1)}`;
   const { low, high } = reference.comparison.differencePoints;
-  return (
-    <>
-      {fill(t("scale.bc.ref.measured"), { method: t(`scale.bc.ref.${reference.reference.method}`), day: formatDay(reference.reference.day, locale) })}
-      {" · "}
-      {fill(t("scale.bc.ref.difference"), { low: signed(low), high: signed(high) })}
-    </>
-  );
+  return <p className={styles["note"]}>{fill(t("scale.bc.ref.difference"), { low: signed(low), high: signed(high) })}</p>;
 }
 
 function ReferenceForm({
