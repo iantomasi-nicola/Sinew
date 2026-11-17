@@ -19,7 +19,7 @@ const it = {
   "sup.nothingTodayBody": "Gli integratori in elenco non sono previsti oggi, oppure sono in pausa.",
 
   "sup.takeAll": "Prendi tutti",
-  "sup.takeAllAria": "Segna presi tutti gli integratori delle {clock}",
+  "sup.takeAllAria": "Prendi tutti: integratori delle {clock}",
   "sup.take": "Preso",
   "sup.takeAria": "Segna preso: {name}, {clock}",
   "sup.untake": "Annulla",
@@ -133,7 +133,7 @@ const en: Record<SupplementKey, string> = {
   "sup.nothingTodayBody": "The supplements on your list are not due on this day, or they are paused.",
 
   "sup.takeAll": "Take all",
-  "sup.takeAllAria": "Mark all the supplements of {clock} as taken",
+  "sup.takeAllAria": "Take all: supplements of {clock}",
   "sup.take": "Taken",
   "sup.takeAria": "Mark as taken: {name}, {clock}",
   "sup.untake": "Undo",

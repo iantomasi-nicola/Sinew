@@ -16,6 +16,23 @@
   .warn {
     color: var(--color-error);
   }
+  /* The day comes first on every screen (on a phone the doses are what was opened for); from a desktop the figures and the list sit beside it. */
+  .layout {
+    display: grid;
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .column {
+    display: grid;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+  @media (min-width: 68.75rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+      gap: var(--space-6);
+    }
+  }
   /* The fields of the sheet, one column. */
   .form {
     display: grid;

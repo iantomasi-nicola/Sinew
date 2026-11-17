@@ -1,5 +1,5 @@
 import { dosesOn, groupByClock, stockState, supplementAdherence, type Dose, type DoseGroup, type IsoDate, type Supplement, type SupplementMealToken } from "@sinew/domain";
-import { Badge, BarChart, Button, buttonClassName, Card, DayStrip, EmptyState, ErrorState, List, ListItem, Metric, PageHeader, Section, Skeleton, Snackbar, Split } from "@sinew/ui";
+import { Badge, BarChart, Button, buttonClassName, Card, DayStrip, EmptyState, ErrorState, List, ListItem, Metric, PageHeader, Section, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
@@ -124,7 +124,6 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
     return (
       <ListItem
         key={`${d.supplement.id}|${d.slot}`}
-        muted={taken}
         title={name}
         description={
           <>
@@ -184,6 +183,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
     </>
   );
 
+  const usesMeals = ready.supplements.some((s) => s.active && s.times.some(isMealToken));
   const adherence =
     week === null || empty ? null : (
       <Card>
@@ -195,7 +195,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           missing="?"
           note={week.ratio === null ? t("sup.adherenceNone") : fill(t("sup.adherenceNote"), { taken: String(week.taken), expected: String(week.expected) })}
         />
-        {week.ratio !== null && (
+        {week.days.some((d) => d.taken > 0) && (
           <BarChart
             label={t("sup.chart.label")}
             emptyLabel={t("sup.chart.empty")}
@@ -221,7 +221,6 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
         {ready.supplements.map((s) => (
           <ListItem
             key={s.id}
-            muted={!s.active}
             title={
               <Link to={`?sheet=${s.id}`} aria-label={fill(t("sup.edit"), { name: s.name })}>
                 {s.name}
@@ -244,18 +243,19 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   return (
     <>
       <PageHeader back={<BackLink to="/checkin">{t("sup.back")}</BackLink>} title={t("sup.title")} subtitle={t("sup.lead")} {...(empty ? {} : { action: add(t("sup.new")) })} />
-      <Split
-        aside={
-          <>
+      <div className={styles["layout"]}>
+        <div className={styles["column"]}>
+          {dayView}
+          {ready.unreadable > 0 && <p className={styles["note"]}>{fill(t("sup.unreadable"), { count: String(ready.unreadable) })}</p>}
+          {usesMeals && <p className={styles["note"]}>{fill(t("sup.mealTimes"), ready.meals)}</p>}
+        </div>
+        {!empty && (
+          <div className={styles["column"]}>
             {adherence}
             {yours}
-          </>
-        }
-      >
-        {dayView}
-        {ready.unreadable > 0 && <p className={styles["note"]}>{fill(t("sup.unreadable"), { count: String(ready.unreadable) })}</p>}
-        {!empty && <p className={styles["note"]}>{fill(t("sup.mealTimes"), ready.meals)}</p>}
-      </Split>
+          </div>
+        )}
+      </div>
       {(sheet === NEW || editing !== null) && (
         <SupplementSheet
           key={sheet}

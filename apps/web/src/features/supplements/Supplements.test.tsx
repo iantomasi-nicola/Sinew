@@ -79,12 +79,12 @@ describe("Supplements screen", () => {
     await seedSupplements(test);
     await open("/checkin/supplements", test);
     await screen.findByRole("region", { name: /^08:00/ });
-    await userEvent.click(screen.getByRole("button", { name: "Segna presi tutti gli integratori delle 08:00" }));
+    await userEvent.click(screen.getByRole("button", { name: "Prendi tutti: integratori delle 08:00" }));
     await waitFor(async () => expect(await intakes(test)).toHaveLength(2));
     expect(await stockOf(test, ID.creatine)).toBe(39);
     expect(await stockOf(test, ID.vitd)).toBe(2);
     // The group of 13:00 has one dose: no «take all» there.
-    expect(screen.queryByRole("button", { name: "Segna presi tutti gli integratori delle 13:00" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Prendi tutti: integratori delle 13:00" })).toBeNull();
     await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
     await waitFor(async () => expect(await intakes(test)).toHaveLength(0));
     expect(await stockOf(test, ID.creatine)).toBe(40);
