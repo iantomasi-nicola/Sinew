@@ -23,9 +23,9 @@ test("opens without errors, shows the shell and does not scroll sideways", async
 test("the navigation adapts to the screen and every destination is reachable", async ({ page }, info) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Navigazione principale" });
-  await expect(nav).toBeVisible();
-  const box = await nav.boundingBox();
-  expect(box).not.toBeNull();
+  // The shell may be swapped once while the app hydrates: read the box until it holds still.
+  let box = null as Awaited<ReturnType<typeof nav.boundingBox>>;
+  await expect.poll(async () => (box = await nav.boundingBox())).not.toBeNull();
   // Phone: a floating capsule at the bottom. Tablet and desktop: a floating panel on the left edge.
   if (info.project.name === "phone") expect(box!.y).toBeGreaterThan(700);
   else expect(box!.x).toBeLessThanOrEqual(16);
@@ -48,7 +48,9 @@ test("on tablets and desktops the side menu can be compacted to icons, and the c
   const main = page.locator("main");
   const expandedByDefault = info.project.name === "desktop";
   await expect(toggle).toHaveAttribute("aria-expanded", String(expandedByDefault));
-  const before = (await main.boundingBox())!.width;
+  let first = null as Awaited<ReturnType<typeof main.boundingBox>>;
+  await expect.poll(async () => (first = await main.boundingBox())).not.toBeNull();
+  const before = first!.width;
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-expanded", String(!expandedByDefault));
   // The content follows the menu: wider when the menu is compact, narrower when it is expanded.
