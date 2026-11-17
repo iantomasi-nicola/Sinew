@@ -95,6 +95,7 @@ test("move the day's workouts with a preview, one tap and Annulla; it survives a
   await checks(page);
 
   // The target is picked on the strip (the week after the day, when it is not in the first one); the preview says what will happen.
+  await expect(dialog.getByRole("radiogroup", { name: "Giorno di arrivo" })).toBeVisible();
   const target = dialog.getByRole("radio", { name: longDay(3) });
   if ((await target.count()) === 0) await dialog.getByRole("button", { name: "Settimana successiva" }).click();
   await target.check({ force: true });
@@ -114,6 +115,7 @@ test("move the day's workouts with a preview, one tap and Annulla; it survives a
   await page.goto(`/calendar?date=${dayAt(3)}&day=${dayAt(3)}`);
   await surface(page, desktop).getByRole("link", { name: "Sposta o copia" }).click();
   const back = page.getByRole("dialog", { name: /Sposta o copia/ });
+  await expect(back.getByRole("radiogroup", { name: "Giorno di arrivo" })).toBeVisible();
   const home = back.getByRole("radio", { name: longDay(1) });
   if ((await home.count()) === 0) await back.getByRole("button", { name: "Settimana precedente" }).click();
   await home.check({ force: true });
@@ -140,6 +142,7 @@ test("copy the meals offline, then Annulla removes only the copy", async ({ page
   const dialog = page.getByRole("dialog", { name: /Sposta o copia/ });
   // Today has meals only, so the choice of kind is not shown; copy to a day without meals (3 days on).
   await dialog.getByRole("radio", { name: "Copia" }).check({ force: true });
+  await expect(dialog.getByRole("radiogroup", { name: "Giorno di arrivo" })).toBeVisible();
   const target = dialog.getByRole("radio", { name: longDay(3) });
   if ((await target.count()) === 0) await dialog.getByRole("button", { name: "Settimana successiva" }).click();
   await target.check({ force: true });

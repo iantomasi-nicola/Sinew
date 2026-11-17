@@ -23,6 +23,7 @@ test("opens without errors, shows the shell and does not scroll sideways", async
 test("the navigation adapts to the screen and every destination is reachable", async ({ page }, info) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Navigazione principale" });
+  await expect(nav).toBeVisible();
   const box = await nav.boundingBox();
   expect(box).not.toBeNull();
   // Phone: a floating capsule at the bottom. Tablet and desktop: a floating panel on the left edge.
