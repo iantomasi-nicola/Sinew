@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { ffmFromBia } from "./index";
+import { bodyCompositionReference, compareWithReference, ffmDeurenberg1991, ffmFromBia, FOOT_TO_FOOT_FFM_LOA_KG, REFERENCE_MAX_SAMPLES } from "./index";
 import { Fraction, relativeError } from "./test-support/exact";
 
 const F = Fraction.of;
@@ -37,7 +37,7 @@ describe("SCI-BC-01 ffmFromBia (experimental)", () => {
     }
   });
 
-  it("registry ambiguity: the abstract reads H/R, the registry adopts H^2/R; H/R would give an impossible BF", () => {
+  it("registry: the abstract reads Stature/R; Bennett 2024 (full text) applies it as cm² / R50 · 0.327; H/R would give an impossible BF", () => {
     const literalAbstract = -2.261 + (0.327 * 178) / 500 + 0.525 * 72 + 5.462;
     const bfAbstract = ((72 - literalAbstract) / 72) * 100;
     expect(bfAbstract).toBeGreaterThan(40); // not credible for a trained athlete
@@ -75,5 +75,118 @@ describe("SCI-BC-01 ffmFromBia (experimental)", () => {
         return ffm(w, res + d) < ffm(w, res) && ffm(w + d, res) > ffm(w, res);
       }),
     );
+  });
+});
+
+const profile = { sex: "male", heightCm: 178, ageYears: 30 } as const;
+const deurenberg = { sex: "male", weightKg: 72, heightCm: 178, impedanceOhm: 500, ageYears: 30 } as const;
+
+describe("SCI-BC-03 ffmDeurenberg1991 (comparison equation)", () => {
+  it("matches the registry vector: FFM 56.81632 kg, BF 21.088444%", () => {
+    const r = ffmDeurenberg1991(deurenberg, on);
+    if (r.status !== "ok") throw new Error("expected ok");
+    expect(r.value.ffm.value).toBeCloseTo(56.81632, 9);
+    expect(r.value.bodyFat.value).toBeCloseTo(21.0884444444, 8);
+    expect(r.value.ffm).toMatchObject({ unit: "kg", provenance: "estimated", confidence: "low", method: { id: "SCI-BC-03", version: 1 } });
+  });
+
+  it("agrees with the exact form (height in metres, 10^4 factor) for both sexes", () => {
+    for (const [sex, w, h, z, a] of [["male", "72", "178", "500", "30"], ["female", "60.4", "166", "612.5", "41"], ["male", "91", "188", "431", "16"]] as const) {
+      const s = sex === "male" ? 1 : 0;
+      const hm = F(h).div(F("100"));
+      const exact = F("0.340").mul(F("10000")).mul(hm).mul(hm).div(F(z))
+        .add(F("15.34").mul(hm)).add(F("0.273").mul(F(w))).sub(F("0.127").mul(F(a))).add(F("4.56").mul(F(String(s)))).sub(F("12.44"));
+      const r = ffmDeurenberg1991({ sex, weightKg: +w, heightCm: +h, impedanceOhm: +z, ageYears: +a }, on);
+      if (r.status !== "ok") throw new Error("expected ok");
+      expect(relativeError(r.value.ffm.value, exact.toNumber())).toBeLessThan(TOL);
+      expect(relativeError(r.value.bodyFat.value, F(w).sub(exact).div(F(w)).mul(F("100")).toNumber())).toBeLessThan(TOL);
+    }
+  });
+
+  it("is off unless turned on and refuses ages outside its population (16..83) and metres", () => {
+    const codes = (r: ReturnType<typeof ffmDeurenberg1991>): string[] => (r.status === "invalid" ? r.issues.map((i) => i.code) : []);
+    expect(codes(ffmDeurenberg1991(deurenberg, { enabled: false }))).toEqual(["method_disabled"]);
+    expect(codes(ffmDeurenberg1991({ ...deurenberg, ageYears: 15 }, on))).toEqual(["out_of_range"]);
+    expect(codes(ffmDeurenberg1991({ ...deurenberg, ageYears: 84 }, on))).toEqual(["out_of_range"]);
+    expect(codes(ffmDeurenberg1991({ ...deurenberg, heightCm: 1.78 }, on))).toEqual(["unit_suspect"]);
+    expect(codes(ffmDeurenberg1991({ ...deurenberg, impedanceOhm: Number.NaN }, on))).toEqual(["not_finite"]);
+  });
+});
+
+describe("SCI-BC-04 bodyCompositionReference (range between equations on averaged mornings)", () => {
+  const samples = [{ weightKg: 72, impedance50kHzOhm: 500 }, { weightKg: 71.6, impedance50kHzOhm: 510 }, { weightKg: 72.4, impedance50kHzOhm: 490 }];
+
+  it("averages weight and impedance, then shows the range between Matias and Deurenberg (registry vector)", () => {
+    const r = bodyCompositionReference({ ...profile, samples }, on);
+    if (r.status !== "ok") throw new Error("expected ok");
+    expect(r.value.n).toBe(3);
+    expect(r.value.weightKg).toBeCloseTo(72, 12);
+    expect(r.value.methods.map((m) => m.method.id)).toEqual(["SCI-BC-01", "SCI-BC-03"]);
+    expect(r.value.ffm.uncertainty).toEqual({ kind: "range", low: expect.closeTo(56.81632, 9) as number, high: expect.closeTo(61.722336, 9) as number });
+    expect(r.value.bodyFat.uncertainty).toMatchObject({ kind: "range" });
+    expect(r.value.bodyFat.value).toBeCloseTo(17.6814888889, 8);
+    expect(r.value.ffm).toMatchObject({ provenance: "estimated", confidence: "low", extrapolated: true, method: { id: "SCI-BC-04", version: 1 } });
+    expect(r.value.individualError.ffmKg).toBe(FOOT_TO_FOOT_FFM_LOA_KG);
+    expect(r.value.individualError.bodyFatPoints).toBeCloseTo(7.1527777778, 8);
+  });
+
+  it("second road: the range equals the two single equations applied to the means", () => {
+    const r = bodyCompositionReference({ ...profile, samples }, on);
+    const a = ffmFromBia({ sex: "male", weightKg: 72, heightCm: 178, resistanceOhm: 500 }, on);
+    const b = ffmDeurenberg1991(deurenberg, on);
+    if (r.status !== "ok" || a.status !== "ok" || b.status !== "ok") throw new Error("expected ok");
+    expect(relativeError(r.value.ffm.value, (a.value.ffm.value + b.value.ffm.value) / 2)).toBeLessThan(TOL);
+  });
+
+  it("is off by default, needs at least one and at most REFERENCE_MAX_SAMPLES mornings, refuses garbage", () => {
+    const codes = (r: ReturnType<typeof bodyCompositionReference>): string[] => (r.status === "invalid" ? r.issues.map((i) => i.code) : []);
+    expect(codes(bodyCompositionReference({ ...profile, samples }, { enabled: false }))).toEqual(["method_disabled"]);
+    expect(codes(bodyCompositionReference({ ...profile, samples: [] }, on))).toEqual(["insufficient_quality"]);
+    expect(codes(bodyCompositionReference({ ...profile, samples: Array.from({ length: REFERENCE_MAX_SAMPLES + 1 }, () => samples[0] as (typeof samples)[number]) }, on))).toEqual(["out_of_range"]);
+    expect(codes(bodyCompositionReference({ ...profile, samples: [{ weightKg: 72, impedance50kHzOhm: 0 }] }, on))).toEqual(["out_of_range"]);
+  });
+
+  it("property: the lower FFM bound is never above the upper one, and both fall as impedance rises", () => {
+    fc.assert(
+      fc.property(fc.double({ min: 45, max: 140, noNaN: true }), fc.double({ min: 250, max: 900, noNaN: true }), fc.double({ min: 1, max: 100, noNaN: true }), (w, z, d) => {
+        const at = (imp: number) => {
+          const r = bodyCompositionReference({ ...profile, samples: [{ weightKg: w, impedance50kHzOhm: imp }] }, on);
+          if (r.status !== "ok" || r.value.ffm.uncertainty?.kind !== "range") throw new Error("expected ok");
+          return r.value.ffm.uncertainty;
+        };
+        const now = at(z);
+        const higher = at(z + d);
+        return now.low <= now.high && higher.low < now.low && higher.high < now.high;
+      }),
+    );
+  });
+});
+
+describe("SCI-BC-04 compareWithReference (external reference)", () => {
+  const estimate = (weightKg: number, impedance50kHzOhm: number) => {
+    const r = bodyCompositionReference({ ...profile, samples: [{ weightKg, impedance50kHzOhm }] }, on);
+    if (r.status !== "ok") throw new Error("expected ok");
+    return r.value;
+  };
+
+  it("matches the registry vector: DXA 15.0% on the reference days, later mornings calibrated to 14.57..14.82%", () => {
+    const r = compareWithReference(estimate(71, 505), estimate(72, 500), 15);
+    if (r.status !== "ok") throw new Error("expected ok");
+    expect(r.value.differencePoints.low).toBeCloseTo(-0.7254666667, 8);
+    expect(r.value.differencePoints.high).toBeCloseTo(6.0884444444, 8);
+    expect(r.value.calibrated.uncertainty).toEqual({ kind: "range", low: expect.closeTo(14.5735245975, 8) as number, high: expect.closeTo(14.8209958816, 8) as number });
+    expect(r.value.calibrated).toMatchObject({ provenance: "estimated", confidence: "low", method: { id: "SCI-BC-04" } });
+  });
+
+  it("on the reference days themselves the calibrated value IS the reference", () => {
+    const r = compareWithReference(estimate(72, 500), estimate(72, 500), 15);
+    if (r.status !== "ok" || r.value.calibrated.uncertainty?.kind !== "range") throw new Error("expected ok");
+    expect(r.value.calibrated.uncertainty.low).toBeCloseTo(15, 12);
+    expect(r.value.calibrated.uncertainty.high).toBeCloseTo(15, 12);
+  });
+
+  it("refuses a reference outside 2..70%", () => {
+    expect(compareWithReference(estimate(72, 500), estimate(72, 500), 1).status).toBe("invalid");
+    expect(compareWithReference(estimate(72, 500), estimate(72, 500), Number.NaN).status).toBe("invalid");
   });
 });

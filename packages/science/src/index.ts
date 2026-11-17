@@ -1,4 +1,16 @@
-export { ffmFromBia } from "./body-composition";
+export {
+  bodyCompositionReference,
+  compareWithReference,
+  DEURENBERG_AGE_YEARS,
+  ffmDeurenberg1991,
+  ffmFromBia,
+  FOOT_TO_FOOT_FFM_LOA_KG,
+  REFERENCE_MAX_SAMPLES,
+  type BiaSample,
+  type BodyCompositionEstimate,
+  type MethodEstimate,
+  type ReferenceComparison,
+} from "./body-composition";
 export { compendiumEnergy, compendiumMet, compendiumTable, MPH_IN_MS, YARD_IN_M, type CompendiumEnergy, type MetChoice } from "./compendium";
 export { COMPENDIUM_SPORTS, type CompendiumEntry, type CompendiumSport, type CompendiumTable } from "./compendium-2024";
 export {
