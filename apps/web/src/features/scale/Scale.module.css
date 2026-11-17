@@ -30,6 +30,15 @@
   .status {
     font-size: var(--font-size-caption);
   }
+  .list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-inline-start: var(--space-5);
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
   .problem {
     margin: 0;
     font-size: var(--font-size-caption);

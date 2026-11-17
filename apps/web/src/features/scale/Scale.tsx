@@ -5,6 +5,7 @@ import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { readScaleSecrets, type ScaleSecrets } from "./credentials";
+import { CompositionSection } from "./CompositionSection";
 import { KeySection } from "./KeySection";
 import { SCALE_MESSAGES } from "./messages";
 import styles from "./Scale.module.css";
@@ -46,6 +47,9 @@ function ScaleBody({ runtime }: { readonly runtime: AppRuntime }) {
     <div className={styles["page"]}>
       {saved ? <Card>{weigh}</Card> : <Card>{key}</Card>}
       {saved ? key : <Card>{weigh}</Card>}
+      <Card>
+        <CompositionSection runtime={runtime} />
+      </Card>
       <Callout title={t("scale.unproven.title")}>{t("scale.unproven.body")}</Callout>
     </div>
   );

@@ -82,7 +82,7 @@ export const BODY_COMPOSITION_SETTINGS_COLLECTION = "body_composition_settings";
 /** The id of the one record. Fixed forever. */
 export const BODY_COMPOSITION_SETTINGS_ID = "5e1f0000-0000-4000-8000-0000000000bc";
 
-export const REFERENCE_METHODS = ["dxa", "skinfolds", "plethysmography", "other"] as const;
+export const REFERENCE_METHODS = ["dxa", "skinfolds", "other"] as const;
 export type ReferenceMethod = (typeof REFERENCE_METHODS)[number];
 /** Bounds of a body-fat percentage a person can type: a typing guard, not a statement about bodies. */
 export const REFERENCE_BODY_FAT_RANGE = Object.freeze({ min: 2, max: 70 });
