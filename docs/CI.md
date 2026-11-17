@@ -9,7 +9,7 @@ Obiettivo: controllo completo in meno di 15 minuti e deploy in staging **solo se
 | `static` (3 voci: lint, typecheck, unit tests) | `pnpm lint`, `pnpm typecheck`, `pnpm test` in parallelo | nulla |
 | `build` | `pnpm build` + `pnpm --filter @sinew/web budget`; pubblica `apps/web/dist` come artefatto `web-dist` | nulla |
 | `e2e` (4 shard) | Playwright `--shard=i/4`; scarica `web-dist`, **non ricostruisce** | `build` |
-| `audit` | Lighthouse sulla stessa `web-dist` | `build` |
+| `audit` | Lighthouse sulla stessa `web-dist`: 5 esecuzioni, il verdetto è la **mediana** (un punteggio su un runner condiviso oscilla di 0,1 e più tra esecuzioni identiche; `AUDIT_RUNS` la cambia). Soglie invariate: performance 0,85, accessibilità 0,95 | `build` |
 | `supabase` | `bash supabase/tests/run.sh` | nulla |
 | `simulator` | simulatore di sync, 5000 run | nulla |
 | `commits` | commitlint (solo pull request) | nulla |

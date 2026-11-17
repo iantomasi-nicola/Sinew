@@ -4,7 +4,7 @@ import { icuRoutes } from "./features/icu/routes";
 import { scaleRoutes } from "./features/scale/routes";
 import { workoutRoutes } from "./features/workout/routes";
 import { trainingRoutes } from "./features/training/routes";
-import { AppShell } from "./shell/AppShell";
+import { AppShell, ShellFallback } from "./shell/AppShell";
 
 /** Screens that are a column of forms or lists keep a reading width on a desktop (the shell reads this from the matched route). */
 const READING = { measure: "reading" } as const;
@@ -13,6 +13,8 @@ const READING = { measure: "reading" } as const;
 export const routes: RouteObject[] = [
   {
     element: <AppShell />,
+    // The first screen is a lazy chunk: until it arrives the shell is already on screen instead of a blank page.
+    HydrateFallback: ShellFallback,
     // A screen that fails to open (its chunk did not download) is said in words inside the shell, not as the router's raw error page.
     children: [{ lazy: () => import("./routes/RouteError"), children: [
       { path: "/", lazy: async () => ({ Component: (await import("./routes/Today")).Today }) },

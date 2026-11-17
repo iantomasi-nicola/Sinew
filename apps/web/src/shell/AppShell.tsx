@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, useRef, type ComponentType, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useMatches, useNavigate } from "react-router";
 import { useT } from "../i18n/LocaleProvider";
 import { Icon } from "../icons/Icon";
@@ -33,7 +33,8 @@ function DestinationLink({ destination, current }: { readonly destination: Desti
   );
 }
 
-export function AppShell() {
+/** The shell as it paints first: the bar, the navigation and the main area, with the screen (or nothing yet) in the main area. */
+function AppFrame({ children }: { readonly children: ReactNode }) {
   const t = useT();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -130,9 +131,23 @@ export function AppShell() {
               ))}
             </nav>
           )}
-          <Outlet />
+          {children}
         </div>
       </main>
     </div>
   );
+}
+
+/** The shell around the screen the route is showing. */
+export function AppShell() {
+  return (
+    <AppFrame>
+      <Outlet />
+    </AppFrame>
+  );
+}
+
+/** What the first load paints while the first screen's code is still downloading: the shell, with an empty main area, so the page is not blank. */
+export function ShellFallback() {
+  return <AppFrame>{null}</AppFrame>;
 }
