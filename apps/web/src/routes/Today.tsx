@@ -8,6 +8,7 @@ import { Shopping } from "../features/today/Shopping";
 import { Weight } from "../features/today/Weight";
 import { Workout } from "../features/today/Workout";
 import { useToday } from "../features/pantry/useKitchen";
+import { SupplementsRow } from "../features/supplements/Row";
 import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
 
@@ -34,6 +35,7 @@ function Parts({ runtime }: { readonly runtime: AppRuntime }) {
     <Split asideStart aside={<Meals runtime={runtime} today={today} />}>
       <Workout runtime={runtime} today={today} />
       <Weight runtime={runtime} today={today} />
+      <SupplementsRow runtime={runtime} quiet />
       <Shopping runtime={runtime} />
       <Activity runtime={runtime} today={today} />
     </Split>

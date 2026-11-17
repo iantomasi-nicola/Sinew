@@ -1,0 +1,76 @@
+@layer components {
+  /* A line of explanation under a list or a field: quiet, never a panel. */
+  .note,
+  .hint {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
+  .error {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-error);
+  }
+  /* What is late or missed: said in the error tone and in words, never by colour alone. */
+  .warn {
+    color: var(--color-error);
+  }
+  /* The day comes first on every screen (on a phone the doses are what was opened for); from a desktop the figures and the list sit beside it. */
+  .layout {
+    display: grid;
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .column {
+    display: grid;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+  @media (min-width: 68.75rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+      gap: var(--space-6);
+    }
+  }
+  /* The fields of the sheet, one column. */
+  .form {
+    display: grid;
+    gap: var(--space-4);
+  }
+  /* A set of choices (times, days) under its own legend. */
+  .group {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  .legend {
+    padding: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .switches {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .since {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+  /* The removal sits apart from the form, after it. */
+  .danger {
+    padding-block-start: var(--space-4);
+  }
+}
