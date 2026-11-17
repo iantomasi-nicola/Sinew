@@ -89,7 +89,7 @@ export function GoalsCard({
       {own.map((goal) => (
         <GoalRow key={goal.id} goal={goal} rows={rows} today={today} locale={locale} busy={busy} onDelete={() => void remove(goal)} />
       ))}
-      <Disclosure title={t("progress.goalNew")}>
+      <Disclosure flush title={t("progress.goalNew")}>
         <form
           className={styles["form"]}
           onSubmit={(event) => {
