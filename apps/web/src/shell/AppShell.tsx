@@ -34,7 +34,7 @@ function DestinationLink({ destination, current }: { readonly destination: Desti
 }
 
 /** The shell as it paints first: the bar, the navigation and the main area, with the screen (or nothing yet) in the main area. */
-function AppFrame({ children }: { readonly children: ReactNode }) {
+function AppFrame({ children, busy = false }: { readonly children: ReactNode; readonly busy?: boolean }) {
   const t = useT();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -120,7 +120,7 @@ function AppFrame({ children }: { readonly children: ReactNode }) {
           })}
         </ul>
       </nav>
-      <main id="main" className={styles["main"]} tabIndex={-1}>
+      <main id="main" className={styles["main"]} tabIndex={-1} aria-busy={busy ? true : undefined}>
         <div className={styles["content"]} data-measure={reading ? "reading" : "wide"}>
           {tabs.length > 1 && (
             <nav ref={tabsRef} className={styles["tabs"]} aria-label={t("nav.pages")}>
@@ -147,7 +147,7 @@ export function AppShell() {
   );
 }
 
-/** What the first load paints while the first screen's code is still downloading: the shell, with an empty main area, so the page is not blank. */
+/** What the first load paints while the first screen's code is still downloading: the shell, with an empty main area marked busy, so the page is not blank. */
 export function ShellFallback() {
-  return <AppFrame>{null}</AppFrame>;
+  return <AppFrame busy>{null}</AppFrame>;
 }

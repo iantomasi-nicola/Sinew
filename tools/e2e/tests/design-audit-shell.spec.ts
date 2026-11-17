@@ -18,7 +18,7 @@ const PALETTES = (process.env["E2E_PALETTES"] ?? "forest,minimal,vivid").split("
 const problems: string[] = [];
 
 async function look(page: Page, name: string, palette: string): Promise<void> {
-  await expect(page.locator("#main")).toBeVisible();
+  await expect(page.locator("#main:not([aria-busy])")).toBeVisible();
   await page.waitForTimeout(300);
   const project = test.info().project.name;
   const label = `${project} ${palette} ${name}`;

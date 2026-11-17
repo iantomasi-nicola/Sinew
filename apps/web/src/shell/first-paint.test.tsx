@@ -17,7 +17,7 @@ describe("first paint", () => {
     );
     expect(await screen.findByRole("navigation", { name: "Navigazione principale" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Sinew" })).toBeTruthy();
-    expect(screen.getByRole("main")).toBeTruthy();
+    expect(screen.getByRole("main").getAttribute("aria-busy")).toBe("true");
     expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   });
 });
