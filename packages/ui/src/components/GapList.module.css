@@ -1,13 +1,11 @@
 @layer components {
+  /* The glyph is the span's own text (not generated content), so the box is never empty. */
   .chevron {
     display: grid;
     place-items: center;
     inline-size: var(--space-8);
     block-size: var(--touch-target);
     color: var(--color-on-surface-variant);
-  }
-  .chevron::before {
-    content: "›";
     font-size: var(--font-size-figure);
     line-height: 1;
   }

@@ -35,7 +35,11 @@ export function GapList({ title, items }: GapListProps) {
             description={item.lines.map((line, index) => (
               <span key={index}>{line}</span>
             ))}
-            action={<span className={styles["chevron"]} aria-hidden="true" />}
+            action={
+              <span className={styles["chevron"]} aria-hidden="true">
+                ›
+              </span>
+            }
           />
         ))}
       </List>
