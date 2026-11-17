@@ -68,6 +68,10 @@
   .history:empty {
     display: none;
   }
+  /* The arrows keep their 44 px however narrow the row gets: the date gives way, not they. */
+  .nav > button {
+    flex: none;
+  }
   .range {
     flex: 1 1 auto;
     min-inline-size: 0;

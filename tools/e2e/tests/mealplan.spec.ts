@@ -271,6 +271,7 @@ test("an entry is locked from its sheet, and «fill the gaps» says honestly whe
   await importBackup(page, kitchenBackup());
   await page.goto("/meals?view=day");
   await page.getByRole("link", { name: /^Uova di prova/ }).click();
+  await page.getByText("Altre azioni", { exact: true }).click();
   await page.getByRole("switch", { name: "Bloccata" }).click();
   await expect(page.getByText("Bloccata: Uova di prova.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Togli dal piano" })).toBeDisabled();

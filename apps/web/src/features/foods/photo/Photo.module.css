@@ -103,6 +103,12 @@
     flex: 0 1 auto;
     white-space: nowrap;
   }
+  /* Under the text (a phone, a wide desktop) the quiet buttons give back their side padding, so their words start where the text above starts. */
+  @media (max-width: 39.99rem), (min-width: 80rem) {
+    .actions {
+      margin-inline-start: calc(var(--space-3) * -1);
+    }
+  }
   .small {
     margin: 0;
     font-size: var(--font-size-caption);

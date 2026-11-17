@@ -55,6 +55,8 @@ test("«Salva questo pasto come ricetta»: the foods of the meal become the ingr
   const lunch = page.locator("section", { has: page.getByRole("heading", { name: "Pranzo" }) });
   await lunch.getByRole("link", { name: "Pasta al sugo di prova", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
+  // Locking, saving as a recipe and removing live in one folded section of the entry's sheet.
+  await page.getByText("Altre azioni", { exact: true }).click();
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);

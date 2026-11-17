@@ -160,3 +160,12 @@ Una rotta nuova in `routes.tsx` senza URL di esempio (`SAMPLES`) fa fallire il t
 - **Barra del Piano su telefono: due righe**: vista (Giorno/Settimana) con «Riempi i buchi» e «Modelli» (glifo con nome accessibile) sulla prima, date sulla seconda; da 40 rem le parole di «Modelli» tornano visibili.
 - **Oggi › Peso**: la media a 7 giorni è un `Facts layout="grid"` (etichetta, valore, «n pesate» con provenienza «derivato»); quando coincide con l'ultimo peso lo dice («Come l'ultimo peso»). Registrare il peso è una `QuietRow`.
 - **Ricetta**: «Rimuovi» di un ingrediente è un'icona cestino con nome accessibile («Rimuovi Pasta»).
+
+### Redesign 3a: Cibo, quello che la 2a non aveva ridisegnato (passata del 13/11/2026)
+**Regole nuove, misurate da `tools/e2e/tests/redesign-food-3a.spec.ts` (con `insidePanel`, `fillOf`, `stickyHolds` in `layout-checks.ts`)**
+- **Una tabella, una intestazione** (I tuoi limiti): «Minimo» e «Massimo» si scrivono una volta; ogni nutriente è una riga (regione con il suo nome) con due campi il cui nome accessibile resta «Minimo»/«Massimo» (`Field hideLabel`, additivo in `@sinew/ui`). Il foglio Quote non ripete il titolo come intestazione di sezione.
+- **Il foglio apre sulla destinazione che già conosce**: Aggiungi al piano e «Ho mangiato altro» mostrano giorno e pasto nel sottotitolo e li lasciano in una `Disclosure` («Cambia giorno o pasto») chiusa, aperta solo se non si è toccato un pasto; la voce del piano tiene «Sposta in un altro pasto» e «Altre azioni» (blocca, salva come ricetta, rimuovi) in due `Disclosure` invece di cinque sezioni con titolo.
+- **Riempi senza limiti**: l'azione primaria del foglio è «Imposta i limiti» (non un «Aggiungi 0» spento) e il link nella frase sparisce.
+- **Barra del Piano su tablet: una riga** (vista 12 rem, date, «Riempi i buchi» e il glifo «Modelli»); la parola di «Modelli» torna da 64 rem. Glifo dedicato `template` (finestra con testata e colonna), al posto della copia generica.
+- **Editor Alimento/Ricetta**: il vassoio mobile del telefono porta solo «Salva» (e «Scarta le modifiche» se serve); «Elimina» e «Duplica» stanno in un pannello proprio in fondo con la frase sulle conseguenze accanto (mai una frase fuori da ogni scheda). Ingressi foto: due pulsanti tonali compatti in testa (Foto o galleria, Compila con AI); «Foto dell'etichetta» e «Aggiungi foto» sono azioni quiete (testo).
+- **Foto/scan e revisione**: una colonna larga quanto la fotocamera (`--layout-content`), mai un pulsante lungo tutto il desktop; gli avvisi della revisione sono `Callout`, non schede tonali.

@@ -522,3 +522,39 @@ export async function quietGesture(page: Page, name: string): Promise<{ readonly
     };
   }, name);
 }
+
+/** True when the text sits inside a panel (a `section`) of the main content: a sentence outside every card reads as loose. */
+export async function insidePanel(page: Page, text: string): Promise<boolean> {
+  return page.evaluate((needle) => {
+    const found = Array.from(document.querySelectorAll<HTMLElement>("main p")).find((p) => (p.textContent ?? "").includes(needle));
+    return found?.closest("section") != null;
+  }, text);
+}
+
+/** The opacity of the background of a button or link by its name: 0 for a quiet (text) action, above 0 for a tonal or filled one, -1 when there is none. */
+export async function fillOf(page: Page, name: string): Promise<number> {
+  return page.evaluate((label) => {
+    const control = Array.from(document.querySelectorAll<HTMLElement>("main button, main a")).find((el) => (el.getAttribute("aria-label") ?? el.textContent ?? "").trim() === label);
+    if (control === undefined) return -1;
+    const match = /rgba?\(([^)]+)\)/.exec(getComputedStyle(control).backgroundColor);
+    const parts = (match?.[1] ?? "0,0,0,0").split(/[ ,/]+/).filter((p) => p !== "");
+    return parts.length >= 4 ? Number(parts[3]) : 1;
+  }, name);
+}
+
+/** Whether the sticky ancestor of the named button also holds the other named button (a floating tray that carries a removal too). */
+export async function stickyHolds(page: Page, name: string, other: string): Promise<boolean> {
+  return page.evaluate(
+    ({ a, b }) => {
+      const find = (label: string): HTMLElement | undefined => Array.from(document.querySelectorAll<HTMLElement>("main button, main a")).find((el) => (el.textContent ?? "").trim() === label);
+      let node: HTMLElement | null | undefined = find(a);
+      const target = find(b);
+      while (node != null && node !== document.body) {
+        if (getComputedStyle(node).position === "sticky") return target !== undefined && node.contains(target);
+        node = node.parentElement;
+      }
+      return false;
+    },
+    { a: name, b: other },
+  );
+}

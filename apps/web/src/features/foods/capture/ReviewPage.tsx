@@ -1,5 +1,5 @@
 import { acceptPhotoProposals, type Aisle, type PhotoField, type PhotoFoodProposal, type PhotoWarning, type Provenance } from "@sinew/domain";
-import { Callout, Disclosure, EmptyState, ErrorState, List, ListItem, PageHeader, ProposalReview, Section, Snackbar, type Proposal, type ProposalReviewLabels } from "@sinew/ui";
+import { Card, Disclosure, EmptyState, ErrorState, List, ListItem, PageHeader, ProposalReview, Section, Snackbar, type Proposal, type ProposalReviewLabels } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BackLink } from "../../../components/BackLink";
@@ -128,10 +128,20 @@ function Proposals({ state, review }: { readonly state: ReviewState; readonly re
 
   return (
     <>
-      {outcome.barcode?.from === "scanner" && <Callout>{t("review.scanned")}</Callout>}
-      {outcome.warnings.map((w: PhotoWarning) => (
-        <Callout key={`${w.code}:${w.field ?? ""}`}>{t(warningKey(w.code)).replace("{other}", other)}</Callout>
-      ))}
+      {outcome.barcode?.from === "scanner" && (
+        <Card level="container">
+          <p className={styles["note"]}>{t("review.scanned")}</p>
+        </Card>
+      )}
+      {outcome.warnings.length > 0 && (
+        <Card level="container">
+          <ul className={styles["plainList"]}>
+            {outcome.warnings.map((w: PhotoWarning) => (
+              <li key={`${w.code}:${w.field ?? ""}`}>{t(warningKey(w.code)).replace("{other}", other)}</li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {state.ms !== undefined && (
         <p className={styles["note"]}>
           {t("review.answered").replace("{model}", review.model).replace("{s}", new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(state.ms / 1000))}
