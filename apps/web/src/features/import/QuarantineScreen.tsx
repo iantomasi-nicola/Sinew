@@ -22,6 +22,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import styles from "./Import.module.css";
 import { fill, IMPORT_MESSAGES, labelOf, type ImportKey } from "./messages";
 import { areaOf, AREAS, reasonCode, type Area } from "./report";
+import { numberFormat } from "../../i18n/intl";
 
 /** Rows shown at a time inside a group: a quarantine can hold thousands. */
 const PAGE = 25;
@@ -206,7 +207,7 @@ function GroupRow({ group, busy, onIgnore }: { readonly group: Group; readonly b
   const [shown, setShown] = useState(PAGE);
   const label = labelOf(t, "reason", group.code);
   return (
-    <ListItem title={label} description={fill(t("preview.actionLabel"), { action: labelOf(t, "action", group.code) })} value={new Intl.NumberFormat(locale).format(group.rows.length)}>
+    <ListItem title={label} description={fill(t("preview.actionLabel"), { action: labelOf(t, "action", group.code) })} value={numberFormat(locale).format(group.rows.length)}>
       <ActionBar
         compact
         label={label}

@@ -10,6 +10,7 @@ import { useFlow, type Phase } from "./flow";
 import styles from "./Import.module.css";
 import { fill, IMPORT_MESSAGES, labelOf } from "./messages";
 import { buildReport, familyRows, reportText } from "./report";
+import { numberFormat } from "../../i18n/intl";
 
 /** `/import/report` — step 4: progress while it writes, then the result and the report to share. */
 export function Report() {
@@ -25,7 +26,7 @@ function ReportBody({ phase }: { readonly phase: Exclude<Phase, { kind: "idle" }
   const { locale } = useLocale();
   const flow = useFlow();
   const navigate = useNavigate();
-  const number = new Intl.NumberFormat(locale);
+  const number = numberFormat(locale);
 
   if (phase.kind === "running") {
     const percent = phase.total === 0 ? 100 : Math.round((phase.done / phase.total) * 100);
@@ -67,7 +68,7 @@ function Done({ summary, photos, interrupted, at, onRestart }: { readonly summar
   const t = useCatalog(IMPORT_MESSAGES);
   const { locale } = useLocale();
   const flow = useFlow();
-  const number = new Intl.NumberFormat(locale);
+  const number = numberFormat(locale);
   const [note, setNote] = useState<"copied" | "copyFailed" | "downloaded" | null>(null);
   const text = useMemo(() => (flow.plan === null ? "" : reportText(buildReport(flow.plan, summary, at, { photos, interrupted }))), [flow.plan, summary, at, photos, interrupted]);
   /** What came in, then what did not simply come in: only the non-zero parts are said. */

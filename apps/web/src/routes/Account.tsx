@@ -12,6 +12,7 @@ import { DATA_MESSAGES, failureKey, type DataKey } from "../i18n/data-messages";
 import { useLocale, useT } from "../i18n/LocaleProvider";
 import styles from "./Account.module.css";
 import page from "./Page.module.css";
+import { dateTimeFormat } from "../i18n/intl";
 
 /** Account and sync status, and the way into the first link. The state itself is explained by the words, never by colour alone. */
 export function Account() {
@@ -179,7 +180,7 @@ function SyncCard({ runtime, snapshot, onUndone }: { readonly runtime: AppRuntim
   const { engine, applied } = snapshot;
   const kind = indicatorKind({ phase: "ready", runtime }, snapshot);
   const syncing = engine?.state === "syncing";
-  const when = snapshot.lastSyncedAt === null ? null : new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(snapshot.lastSyncedAt);
+  const when = snapshot.lastSyncedAt === null ? null : dateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(snapshot.lastSyncedAt);
   const failure = engine?.state === "error" ? failureKey(engine.failure.code) : engine?.state === "offline" ? "err.network" : null;
   const appliedText = applied === null ? null : applied.choice === "merge" ? "account.appliedMerge" : applied.choice === "use-cloud" ? "account.appliedCloud" : "account.appliedLocal";
 

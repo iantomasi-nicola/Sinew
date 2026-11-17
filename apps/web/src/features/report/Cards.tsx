@@ -3,6 +3,7 @@ import { Callout, Card, Disclosure, Facts, Metric, ProvenanceBadge } from "@sine
 import type { Fmt } from "./format";
 import type { Body, Habits, Nutrition, Spending, Training, WeekReport, WellnessMean } from "./report";
 import styles from "./Report.module.css";
+import { dateTimeFormat } from "../../i18n/intl";
 
 /** A part of the week with nothing to show yet: what is missing and the one place that fills it (a row of the «Still empty» list, never an empty card). */
 export interface Gap {
@@ -174,7 +175,7 @@ const ROWS = [
 /** One mark per day and per habit. The glyph differs by shape as well as by tone, and each row reads as a sentence for screen readers. */
 export function HabitsCard({ habits, f }: { readonly habits: Habits; readonly f: Fmt }) {
   const { t, tf } = f;
-  const weekday = (day: string): string => new Intl.DateTimeFormat(f.locale, { weekday: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+  const weekday = (day: string): string => dateTimeFormat(f.locale, { weekday: "short", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
   const state = (d: Habits["days"][number], key: (typeof ROWS)[number]["key"]): "done" | "none" | "skipped" | "future" => {
     if (d[key]) return "done";
     if (d.future) return "future";

@@ -17,6 +17,7 @@ import { PHOTOS_MESSAGES } from "./messages";
 import { PhotoImage } from "./PhotoImage";
 import { deletePhoto, restorePhoto, type Deleted } from "./actions";
 import styles from "./Photos.module.css";
+import { dateTimeFormat } from "../../../i18n/intl";
 
 /**
  * `/progress/photos` — progress photos: a comparison of two dates side by side, then the thumbnails by month. The picture
@@ -67,7 +68,7 @@ function PhotosView({ runtime, photos, rejected }: { readonly runtime: AppRuntim
   const [notice, setNotice] = useState<{ readonly text: string; readonly deleted?: Deleted } | null>(null);
   const [undoFailed, setUndoFailed] = useState(false);
   const groups = useMemo(() => groupByMonth(photos), [photos]);
-  const monthName = useMemo(() => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }), [locale]);
+  const monthName = useMemo(() => dateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }), [locale]);
   const viewName = (view: PhotoView): string => t(`photos.view.${view}`);
   const open = params.get("photo");
   const opened = open === null ? undefined : photos.find((p) => p.id === open);

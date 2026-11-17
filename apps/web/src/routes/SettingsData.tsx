@@ -11,8 +11,9 @@ import { useCatalog } from "../i18n/catalog";
 import { DATA_MESSAGES } from "../i18n/data-messages";
 import { useLocale } from "../i18n/LocaleProvider";
 import page from "./Page.module.css";
+import { numberFormat } from "../i18n/intl";
 
-const megabytes = (bytes: number, locale: string): string => `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / 1_000_000)} MB`;
+const megabytes = (bytes: number, locale: string): string => `${numberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / 1_000_000)} MB`;
 
 /** Settings › Data: where the data lives, a backup to keep, and what was discarded. Closed until opened. */
 export function SettingsData() {

@@ -159,7 +159,8 @@ const round = (n: number): number => Math.round(n * 2) / 2;
 /** Opens a route and waits for the shell. A machine under load can drop a navigation now and then: one reload is allowed, a route that still draws no shell fails. */
 async function visit(page: Page, url: string): Promise<void> {
   await page.goto(url);
-  const shell = page.locator("#main");
+  // The shell paints before the screen's code arrives (its main area is then marked busy): wait for the screen itself.
+  const shell = page.locator("#main:not([aria-busy])");
   if (!(await shell.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false))) await page.reload();
   await expect(shell, `${url} draws no shell`).toBeVisible({ timeout: 20_000 });
 }

@@ -9,7 +9,7 @@ import { router } from "./router";
 import { applyPalette, PaletteProvider, readStoredPalette } from "./theme/PaletteProvider";
 import { DEFAULT_PALETTE } from "@sinew/tokens/palettes";
 
-/** The data layer (IndexedDB, sync, Supabase) is a separate chunk that loads after the first paint. */
+/** The data layer (IndexedDB, sync, Supabase) is its own chunk, kept out of the first download. */
 const bootData = () =>
   import("./data/runtime")
     .then((runtime) => runtime.startBrowserRuntime(import.meta.env))
@@ -19,8 +19,18 @@ const bootData = () =>
       return runtime;
     });
 
-/* The service worker registers after the first paint, so an update can be offered on any screen. */
-void import("./pwa/browser");
+/*
+  The download starts now, in parallel with the first screen's chunk: waiting for that screen to mount first put the two in a line
+  (screen, then data layer, then the data), which was the longest chain before the first content. The screen shows a placeholder
+  until it is ready, and the provider reports a failure, so the rejection is handled there.
+*/
+const booted = bootData();
+booted.catch(() => undefined);
+
+/* The service worker registers once the page has loaded, so its download and start never compete with the first content; an update can then be offered on any screen. */
+const registerWorker = (): void => void import("./pwa/browser");
+if (document.readyState === "complete") registerWorker();
+else window.addEventListener("load", registerWorker, { once: true });
 
 /* The palette is applied before the first paint so there is no flash of another colour. */
 applyPalette(readStoredPalette() ?? DEFAULT_PALETTE);
@@ -31,7 +41,7 @@ createRoot(root).render(
   <StrictMode>
     <PaletteProvider>
       <LocaleProvider>
-        <DataProvider boot={bootData}>
+        <DataProvider boot={() => booted}>
           <RouterProvider router={router} />
         </DataProvider>
       </LocaleProvider>

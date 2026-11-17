@@ -12,6 +12,7 @@ import { applyPhotoResult } from "./draft";
 import { CAPTURE_MESSAGES, warningKey } from "./messages";
 import { NEW_FOOD_PATH, ReviewStateSchema, type ReviewState } from "./nav";
 import { buildReview, type Review } from "./review";
+import { numberFormat } from "../../../i18n/intl";
 
 /**
  * `/foods/photo/review`: what the photos gave, as proposals. Every one is selected, each with its mark («read from the
@@ -144,7 +145,7 @@ function Proposals({ state, review }: { readonly state: ReviewState; readonly re
       )}
       {state.ms !== undefined && (
         <p className={styles["note"]}>
-          {t("review.answered").replace("{model}", review.model).replace("{s}", new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(state.ms / 1000))}
+          {t("review.answered").replace("{model}", review.model).replace("{s}", numberFormat(locale, { maximumFractionDigits: 1 }).format(state.ms / 1000))}
         </p>
       )}
       <ProposalReview proposals={items} labels={labels} onConfirm={apply} onCancel={() => void navigate(state.entry.from, { replace: true })} />

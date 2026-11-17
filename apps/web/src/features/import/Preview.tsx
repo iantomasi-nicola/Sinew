@@ -7,6 +7,7 @@ import { useFlow, type Check } from "./flow";
 import styles from "./Import.module.css";
 import { fill, IMPORT_MESSAGES, labelOf, type ImportKey } from "./messages";
 import { groupRows, slug, type CodeGroup } from "./report";
+import { numberFormat } from "../../i18n/intl";
 
 const DETAIL_LIMIT = 100;
 /** The tolerances offered above Engine's point value, in percent (the planner accepts any value up to its maximum). */
@@ -24,7 +25,7 @@ function PreviewBody({ plan }: { readonly plan: LegacyImportPlan }) {
   const { locale } = useLocale();
   const flow = useFlow();
   const source = flow.source;
-  const number = new Intl.NumberFormat(locale);
+  const number = numberFormat(locale);
   const rows = LEGACY_TARGET_COLLECTIONS.filter((c) => plan.counts[c] > 0);
   const total = rows.reduce((sum, c) => sum + plan.counts[c], 0);
   const quarantine = groupRows(plan.quarantine.map((q) => ({ path: q.path, text: q.reason })));
@@ -68,7 +69,7 @@ function PreviewBody({ plan }: { readonly plan: LegacyImportPlan }) {
         <Facts
           items={[
             { label: t("preview.fileName"), value: source?.name ?? "" },
-            { label: t("preview.fileSize"), value: `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format((source?.size ?? 0) / 1000)} kB` },
+            { label: t("preview.fileSize"), value: `${numberFormat(locale, { maximumFractionDigits: 1 }).format((source?.size ?? 0) / 1000)} kB` },
             { label: t("preview.fileSource"), value: fill(t("preview.fileSourceValue"), { app: plan.source.app ?? "?", version: plan.source.version ?? "?" }) },
             ...(plan.source.exported === null ? [] : [{ label: t("preview.fileExported"), value: plan.source.exported.slice(0, 10) }]),
           ]}
@@ -234,7 +235,7 @@ function HereFacts({ check }: { readonly check: Check }) {
   const { locale } = useLocale();
   if (check.status === "loading") return <Skeleton />;
   if (check.status === "failed") return <p className={styles["error"]}>{t("preview.checkFailed")}</p>;
-  const number = new Intl.NumberFormat(locale);
+  const number = numberFormat(locale);
   const s = check.summary;
   const items: readonly (readonly [ImportKey, number])[] = [
     ["preview.created", s.created],

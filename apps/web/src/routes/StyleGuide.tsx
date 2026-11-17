@@ -12,6 +12,7 @@ import type { Locale } from "../i18n/messages";
 import { STYLE_MESSAGES, type StyleKey } from "./style-messages";
 import { Icon } from "../icons/Icon";
 import styles from "./StyleGuide.module.css";
+import { dateTimeFormat, numberFormat } from "../i18n/intl";
 
 /** Colour roles shown in the guide, in the order of the tokens file. */
 export const SHOWN_ROLES = [
@@ -30,14 +31,14 @@ function sample<T>(result: Result<T, unknown>): T {
 /** Cooking oil: 1 ml weighs about 0.92 g. */
 const OIL_DENSITY = sample(createConversion(sample(createQuantity(1, "ml")), sample(createQuantity(0.92, "g"))));
 
-function numberFormat(locale: Locale, digits = 0): (value: number) => string {
-  const format = new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+function fixedDigits(locale: Locale, digits = 0): (value: number) => string {
+  const format = numberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   return (value) => format.format(value);
 }
 
 /** Short day and month for an ISO date, in the chosen language. */
 function dateFormat(locale: Locale): (iso: string) => string {
-  const format = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+  const format = dateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
   return (iso) => format.format(new Date(`${iso}T00:00:00Z`));
 }
 
@@ -63,7 +64,7 @@ function QuantityDemo() {
     decimalSeparator: locale === "it" ? ("," as const) : ("." as const),
   };
   const readText =
-    read.status === "empty" ? t("style.qtyNone") : read.status === "invalid" || read.value === null ? t("style.fieldError") : `${numberFormat(locale, 1)(read.value.amount)} ${read.value.unit}`;
+    read.status === "empty" ? t("style.qtyNone") : read.status === "invalid" || read.value === null ? t("style.fieldError") : `${fixedDigits(locale, 1)(read.value.amount)} ${read.value.unit}`;
 
   return (
     <>
@@ -72,7 +73,7 @@ function QuantityDemo() {
           {...common}
           units={["g", "kg"]}
           hint={t("style.qtyHint")}
-          alternative={{ unit: "kg", format: (c) => `≈ ${numberFormat(locale, 3)(c.amount)} ${c.unit}` }}
+          alternative={{ unit: "kg", format: (c) => `≈ ${fixedDigits(locale, 3)(c.amount)} ${c.unit}` }}
           onChange={(value, status) => setRead({ value, status })}
         />
         <p className={styles["muted"]} role="status">
@@ -82,7 +83,7 @@ function QuantityDemo() {
           {...common}
           units={["ml", "g"]}
           defaultValue={sample(createQuantity(250, "ml"))}
-          alternative={{ unit: "g", conversion: OIL_DENSITY, format: (c) => `≈ ${numberFormat(locale)(c.amount)} ${c.unit}` }}
+          alternative={{ unit: "g", conversion: OIL_DENSITY, format: (c) => `≈ ${fixedDigits(locale)(c.amount)} ${c.unit}` }}
           onChange={() => undefined}
         />
         <QuantityField
@@ -100,7 +101,7 @@ function QuantityDemo() {
 function ProposalDemo() {
   const t = useCatalog(STYLE_MESSAGES);
   const { locale } = useLocale();
-  const nf = numberFormat(locale);
+  const nf = fixedDigits(locale);
   const [confirmed, setConfirmed] = useState<readonly Proposal[] | null>(null);
   const labels: ProposalReviewLabels = {
     title: t("style.prTitle"),
@@ -122,7 +123,7 @@ function ProposalDemo() {
   const proposals: readonly Proposal[] = [
     { id: "protein", field: t("style.prProtein"), current: `${nf(120)} g`, proposed: `${nf(140)} g`, provenance: "estimated" },
     { id: "calories", field: t("style.prCalories"), current: null, proposed: `${nf(2600)} kcal`, provenance: "derived" },
-    { id: "sleep", field: t("style.prSleep"), current: `${numberFormat(locale, 1)(7.5)} h`, proposed: `${nf(8)} h`, provenance: "estimated" },
+    { id: "sleep", field: t("style.prSleep"), current: `${fixedDigits(locale, 1)(7.5)} h`, proposed: `${nf(8)} h`, provenance: "estimated" },
   ];
   const nothing = () => undefined;
 
@@ -160,12 +161,12 @@ const ZONE_MINUTES = [12, 38, 18, 9, 3] as const;
 function ChartsDemo() {
   const t = useCatalog(STYLE_MESSAGES);
   const { locale } = useLocale();
-  const nf0 = numberFormat(locale);
-  const nf1 = numberFormat(locale, 1);
+  const nf0 = fixedDigits(locale);
+  const nf1 = fixedDigits(locale, 1);
   const date = dateFormat(locale);
   const text = { loadingLabel: t("style.loading"), emptyLabel: t("style.chEmpty") };
   const missing = t("style.chMissing");
-  const percent = new Intl.NumberFormat(locale, { style: "percent" });
+  const percent = numberFormat(locale, { style: "percent" });
   const rings = [
     { value: 96, goal: 140, label: t("style.chRingLabel"), goalText: `${nf0(140)} g`, reachedText: `${nf0(96)} g` },
     { value: 2.6, goal: 2.4, label: t("style.chRingOver"), goalText: `${nf1(2.4)} l`, reachedText: `${nf1(2.6)} l` },

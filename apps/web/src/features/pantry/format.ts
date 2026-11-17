@@ -4,6 +4,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { COMMON_MESSAGES, type CommonKey } from "./common-messages";
 import type { Problem } from "./kitchen";
+import { dateTimeFormat, numberFormat } from "../../i18n/intl";
 
 /** Replaces `{name}` in a text. */
 export function fill(text: string, values: Readonly<Record<string, string>>): string {
@@ -37,7 +38,7 @@ export function useFormat(): Format {
   const t = useCatalog(COMMON_MESSAGES);
   return useMemo<Format>(() => {
     const tag = BCP47[locale];
-    const number = (value: number, maxFractionDigits = 2): string => new Intl.NumberFormat(tag, { maximumFractionDigits: maxFractionDigits }).format(value);
+    const number = (value: number, maxFractionDigits = 2): string => numberFormat(tag, { maximumFractionDigits: maxFractionDigits }).format(value);
     const unit = (u: Unit, amount = 2): string => {
       if (u === "piece") return t(amount === 1 ? "unit.piece.one" : "unit.piece.other");
       if (u === "pack") return t(amount === 1 ? "unit.pack.one" : "unit.pack.other");
@@ -47,8 +48,8 @@ export function useFormat(): Format {
       const shown = display(q);
       return `${number(shown.amount, shown.unit === "g" || shown.unit === "ml" ? 1 : 2)} ${unit(shown.unit, shown.amount)}`;
     };
-    const money = (m: Money): string => new Intl.NumberFormat(tag, { style: "currency", currency: m.currency }).format(m.minor / minorUnitsPerMajor(m.currency));
-    const dayFormat = new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", timeZone: "UTC" });
+    const money = (m: Money): string => numberFormat(tag, { style: "currency", currency: m.currency }).format(m.minor / minorUnitsPerMajor(m.currency));
+    const dayFormat = dateTimeFormat(tag, { day: "numeric", month: "short", timeZone: "UTC" });
     const day = (iso: string): string => {
       const date = new Date(`${iso}T00:00:00Z`);
       return Number.isNaN(date.getTime()) ? iso : dayFormat.format(date);

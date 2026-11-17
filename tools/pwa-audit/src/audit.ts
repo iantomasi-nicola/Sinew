@@ -5,10 +5,19 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { launch } from "chrome-launcher";
 import lighthouse from "lighthouse";
+import { median, medianScore } from "./median.ts";
 
 const PORT = 4191;
 const URL_UNDER_TEST = `http://localhost:${PORT}/`;
 const THRESHOLDS = { performance: 0.85, accessibility: 0.95 } as const;
+/** Lighthouse runs per audit: a score on a shared runner swings by 0.1 or more between identical runs, so the verdict is the median (as Lighthouse CI does). */
+const RUNS = Number(process.env["AUDIT_RUNS"] ?? 5);
+const METRICS = [
+  ["first-contentful-paint", "FCP", "ms"],
+  ["largest-contentful-paint", "LCP", "ms"],
+  ["total-blocking-time", "TBT", "ms"],
+  ["cumulative-layout-shift", "CLS", ""],
+] as const;
 const LOCAL_CHROMIUM = "/opt/pw-browsers/chromium";
 
 /** Chrome binary: CHROME_PATH if set, otherwise the Playwright one used by the e2e tests. */
@@ -93,16 +102,28 @@ async function main(): Promise<void> {
   try {
     await waitForServer(URL_UNDER_TEST);
     failures.push(...(await checkPwa(chrome.port)));
-    const run = await lighthouse(URL_UNDER_TEST, { port: chrome.port, output: "json", logLevel: "error", onlyCategories: ["performance", "accessibility"] });
-    if (run === undefined) throw new Error("Lighthouse returned no result");
+    const runs = [];
+    for (let i = 0; i < RUNS; i++) {
+      const run = await lighthouse(URL_UNDER_TEST, { port: chrome.port, output: "json", logLevel: "error", onlyCategories: ["performance", "accessibility"] });
+      if (run === undefined) throw new Error("Lighthouse returned no result");
+      runs.push(run.lhr);
+    }
     for (const [category, minimum] of Object.entries(THRESHOLDS)) {
-      const score = run.lhr.categories[category]?.score ?? null;
+      const scores = runs.map((lhr) => lhr.categories[category]?.score ?? null);
+      const score = medianScore(scores);
       const ok = score !== null && score >= minimum;
-      console.log(`${ok ? "ok  " : "FAIL"} ${category}: ${score === null ? "n/a" : score.toFixed(2)} (minimum ${minimum})`);
+      console.log(`${ok ? "ok  " : "FAIL"} ${category}: median ${score === null ? "n/a" : score.toFixed(2)} of ${RUNS} runs [${scores.map((s) => (s === null ? "n/a" : s.toFixed(2))).join(" ")}] (minimum ${minimum})`);
+      if (category === "performance") {
+        for (const [id, label, unit] of METRICS) {
+          const values = runs.map((lhr) => lhr.audits[id]?.numericValue).filter((v): v is number => v !== undefined);
+          if (values.length > 0) console.log(`       ${label}: median ${median(values).toFixed(unit === "" ? 3 : 0)}${unit}`);
+        }
+      }
       if (!ok) {
-        failures.push(`${category}: ${score ?? "n/a"} below ${minimum}`);
-        for (const ref of run.lhr.categories[category]?.auditRefs ?? []) {
-          const audit = run.lhr.audits[ref.id];
+        failures.push(`${category}: median ${score ?? "n/a"} below ${minimum}`);
+        const worst = runs[0];
+        for (const ref of worst?.categories[category]?.auditRefs ?? []) {
+          const audit = worst?.audits[ref.id];
           if (audit?.score !== null && audit?.score !== undefined && audit.score < 0.9 && ref.weight > 0) console.log(`       - ${ref.id}: ${audit.score} ${audit.displayValue ?? ""}`);
         }
       }

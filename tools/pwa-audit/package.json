@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lighthouse": "node src/audit.ts"
+    "lighthouse": "node src/audit.ts",
+    "test": "node --test src/median.test.ts"
   },
   "devDependencies": {
     "@types/node": "22.20.4",
