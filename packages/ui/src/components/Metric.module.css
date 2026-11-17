@@ -1,6 +1,8 @@
 @layer components {
   .metric {
     display: grid;
+    /* A tile stretched to the height of a taller neighbour keeps label and value at the top, level with the neighbours. */
+    align-content: start;
     gap: var(--space-1);
     min-inline-size: 0;
     margin: 0;
