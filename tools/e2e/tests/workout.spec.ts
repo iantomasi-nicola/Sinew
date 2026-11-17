@@ -372,7 +372,7 @@ test("every screen of Workout Live is usable on this device: touch targets, no s
   await shot(page, "choose-invalid");
   await page.getByLabel("Script dell'allenamento").fill("3x8 Pull-up +10kg rir 2 rest 90s");
   await page.getByRole("button", { name: "Avvia", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 2, name: "" }).or(page.getByText("Pronto", { exact: true }))).toBeVisible();
+  await expect(page.getByText("Pronto", { exact: true })).toBeVisible();
   await expectClean(page, "ready");
   await shot(page, "ready");
   await page.getByRole("button", { name: "Inizia", exact: true }).click();

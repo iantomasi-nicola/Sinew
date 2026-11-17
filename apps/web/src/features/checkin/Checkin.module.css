@@ -50,10 +50,11 @@
   .skip {
     display: grid;
     gap: var(--space-2);
-    justify-items: start;
+    justify-items: stretch;
   }
   /* A text button keeps its 44 px target, but its word starts where the fields above start. */
   .skip > button {
+    justify-self: start;
     margin-inline-start: calc(var(--space-3) * -1);
   }
   /* The one legend of the history: «Measured» is said once, each row says where its number comes from. */

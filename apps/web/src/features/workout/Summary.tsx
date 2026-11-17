@@ -1,6 +1,6 @@
 import { putRecord, removeRecord, workoutSessionToData } from "@sinew/data";
 import { toSavedSession, type SessionSet, type WorkoutSession } from "@sinew/domain";
-import { ActionBar, Button, Card, List, ListItem, Metric, MetricGrid, PageHeader, Section } from "@sinew/ui";
+import { ActionBar, Button, Card, Facts, List, ListItem, Metric, PageHeader, Section } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import type { AppRuntime } from "../../data/types";
 import { ConfirmPanel } from "./ConfirmPanel";
@@ -72,12 +72,18 @@ export function Summary({ live, runtime, text }: Props) {
       <PageHeader title={t("sum.title")} subtitle={summary.closeReason === "completed" ? t("sum.completed") : t("sum.stopped")} />
       <Card>
         <Metric size="display" label={t("sum.active")} value={formatClock(summary.activeSeconds, "up")} note={summary.title} />
-        <MetricGrid label={t("sum.title")}>
-          <Metric label={t("sum.rest")} value={formatClock(summary.restSeconds, "up")} />
-          {/* Total and pause only when there was a pause: otherwise they would repeat the training time. */}
-          {summary.pausedSeconds > 0 && <Metric label={t("sum.paused")} value={formatClock(summary.pausedSeconds, "up")} />}
-          {summary.pausedSeconds > 0 && <Metric label={t("sum.total")} value={formatClock(summary.totalSeconds, "up")} />}
-        </MetricGrid>
+        {/* Total and pause only when there was a pause: otherwise they would repeat the training time. */}
+        <Facts
+          items={[
+            { label: t("sum.rest"), value: formatClock(summary.restSeconds, "up") },
+            ...(summary.pausedSeconds > 0
+              ? [
+                  { label: t("sum.paused"), value: formatClock(summary.pausedSeconds, "up") },
+                  { label: t("sum.total"), value: formatClock(summary.totalSeconds, "up") },
+                ]
+              : []),
+          ]}
+        />
       </Card>
       {summary.sets.length > 0 && (
         <Section title={t("sum.sets")} meta={countParts.join(" · ")}>

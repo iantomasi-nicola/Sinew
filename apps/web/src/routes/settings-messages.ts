@@ -5,12 +5,10 @@ const it = {
   "settings.title": "Impostazioni",
   "settings.subtitle": "Lingua, colori, chiavi e dati di questo dispositivo.",
   "settings.language": "Lingua",
-  "settings.languageHint": "Si applica subito e resta salvata su questo dispositivo.",
   "settings.palette": "Palette",
-  "settings.paletteHint": "Cambia i colori dell'app. Si applica subito e resta salvata su questo dispositivo.",
   "settings.about": "Informazioni",
   "settings.version": "Versione {version} · build {commit} · {date}",
-  "settings.motionBody": "Movimento ridotto: segue l'impostazione del tuo sistema operativo, nessun comando da toccare.",
+  "settings.appearanceHint": "Lingua e colori si applicano subito e restano su questo dispositivo. Il movimento ridotto segue il tuo sistema.",
 } as const;
 
 export type SettingsKey = keyof typeof it;
@@ -19,12 +17,10 @@ const en: Record<SettingsKey, string> = {
   "settings.title": "Settings",
   "settings.subtitle": "Language, colours, keys and data of this device.",
   "settings.language": "Language",
-  "settings.languageHint": "Applies immediately and stays saved on this device.",
   "settings.palette": "Palette",
-  "settings.paletteHint": "Changes the app's colours. Applies immediately and stays saved on this device.",
   "settings.about": "About",
   "settings.version": "Version {version} · build {commit} · {date}",
-  "settings.motionBody": "Reduced motion: follows your operating system setting, nothing to switch.",
+  "settings.appearanceHint": "Language and colours apply at once and stay on this device. Reduced motion follows your system.",
 };
 
 export const SETTINGS_MESSAGES: Catalog<SettingsKey> = { it, en };

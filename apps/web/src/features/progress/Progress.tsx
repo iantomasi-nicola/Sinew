@@ -1,6 +1,6 @@
 import { kcalReference } from "@sinew/data";
 import { addDays, type DietReport, type IsoDate } from "@sinew/domain";
-import { BarChart, Button, buttonClassName, Callout, Card, Disclosure, EmptyState, ErrorState, Facts, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, SegmentedControl, Section, Skeleton } from "@sinew/ui";
+import { BarChart, Button, buttonClassName, Callout, Card, Disclosure, EmptyState, ErrorState, Facts, GapList, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, SegmentedControl, Section, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Chevron } from "../../components/Chevron";
@@ -107,20 +107,14 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
         {balance !== null && balance.status === "ok" && <BalanceCard balance={balance} locale={locale} />}
         <GoalsCard runtime={runtime} goals={data.goals} rows={data.weighIns} today={today} locale={locale} />
       </div>
-      {waiting.length > 0 && (
-        <Section title={t("progress.waiting")} meta={String(waiting.length)}>
-          <List label={t("progress.waiting")}>
-            {waiting.map((row) => (
-              <ListItem
-                key={row.title}
-                title={<Link to={row.to}>{row.title}</Link>}
-                description={typeof row.note === "string" ? row.note : row.note.map((line) => <span key={line}>{line}</span>)}
-                action={<Chevron />}
-              />
-            ))}
-          </List>
-        </Section>
-      )}
+      <GapList
+        title={t("progress.waiting")}
+        items={waiting.map((row) => ({
+          id: row.to + row.title,
+          title: <Link to={row.to}>{row.title}</Link>,
+          lines: typeof row.note === "string" ? [row.note] : row.note,
+        }))}
+      />
       <Section title={t("progress.photos")}>
         <List label={t("progress.photos")}>
           <ListItem title={<Link to="/progress/photos">{t("progress.photosOpen")}</Link>} description={t("progress.photosBody")} action={<Chevron />} />

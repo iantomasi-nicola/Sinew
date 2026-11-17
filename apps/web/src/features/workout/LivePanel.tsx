@@ -1,5 +1,5 @@
 import type { Phase } from "@sinew/domain";
-import { ActionBar, Button, Card, Disclosure, List, ListItem, Metric, MetricGrid, PageHeader, VisuallyHidden } from "@sinew/ui";
+import { ActionBar, Button, Disclosure, Facts, List, ListItem, Metric, PageHeader, VisuallyHidden } from "@sinew/ui";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { ConfirmPanel } from "./ConfirmPanel";
 import { fill } from "./messages";
@@ -54,15 +54,23 @@ export function LivePanel({ view, live, text }: Props) {
       )}
       <div className={styles["layout"]}>
         <div className={styles["main"]}>
+          <div className={styles["status"]}>
+            <Facts
+              layout="grid"
+              items={[
+                { label: t("live.total"), value: formatClock(view.elapsedSeconds, "up") },
+                { label: t("live.progress"), value: fill(t("live.progressValue"), { done: view.workDone, total: view.workTotal }) },
+                ...(view.rounds !== null ? [{ label: t("live.rounds"), value: text.words.number(view.rounds) }] : []),
+              ]}
+            />
+            <div className={styles["workTrack"]} aria-hidden="true">
+              <div className={styles["fill"]} style={{ "--progress": String(view.workTotal === 0 ? 0 : view.workDone / view.workTotal) } as CSSProperties} />
+            </div>
+          </div>
           {/* Remounted at every phase: the fields of a set start from that set's own defaults. */}
           <PhaseCard key={phase.index} view={view} phase={phase} live={live} text={text} confirmingEnd={confirmingEnd} setConfirmingEnd={setConfirmingEnd} />
         </div>
         <div className={styles["side"]}>
-          <MetricGrid label={t("live.total")}>
-            <Metric label={t("live.total")} value={formatClock(view.elapsedSeconds, "up")} />
-            <Metric label={t("live.progress")} value={fill(t("live.progressValue"), { done: view.workDone, total: view.workTotal })} />
-            {view.rounds !== null && <Metric label={t("live.rounds")} value={text.words.number(view.rounds)} />}
-          </MetricGrid>
           {upcoming.length > 0 && (
             <Disclosure title={t("live.upcoming")} meta={remaining}>
               <List label={t("live.upcoming")}>
@@ -124,11 +132,12 @@ function PhaseCard({ view, phase, live, text, confirmingEnd, setConfirmingEnd }:
   }
 
   const skipLabel = phase.kind === "rest" ? t("ctl.skipRest") : phase.kind === "amrap" ? t("ctl.endBlock") : t("ctl.skip");
-  const skip = (
-    <Button variant="tonal" onClick={() => act({ type: "skip" })}>
+  const skipAs = (variant: "tonal" | "text") => (
+    <Button variant={variant} onClick={() => act({ type: "skip" })}>
       {skipLabel}
     </Button>
   );
+  const skip = skipAs("tonal");
   const pause = (
     <Button variant={input ? "tonal" : "filled"} onClick={() => act({ type: "pause" })}>
       {t("ctl.pause")}
@@ -148,7 +157,7 @@ function PhaseCard({ view, phase, live, text, confirmingEnd, setConfirmingEnd }:
   const secondary = paused ? undefined : input ? pause : skip;
 
   return (
-    <Card className={styles["phase"]}>
+    <div className={styles["phase"]}>
       <div className={styles["head"]}>
         {position !== name && <p className={styles["eyebrow"]}>{position}</p>}
         <h2 className={styles["name"]}>{name}</h2>
@@ -191,23 +200,20 @@ function PhaseCard({ view, phase, live, text, confirmingEnd, setConfirmingEnd }:
           onNo={() => setConfirmingEnd(false)}
         />
       ) : (
-        <div className={styles["controls"]}>
-          <ActionBar sticky label={t("ctl.label")} primary={primary} secondary={secondary} />
-          <ActionBar
-            destructive={
-              <Button variant="danger" onClick={() => setConfirmingEnd(true)}>
-                {t("ctl.end")}
-              </Button>
-            }
-            tertiary={
-              <Button variant="text" disabled={live.session === null || !canUndo(live.session, view.atMs)} onClick={() => live.undo()}>
-                {t("ctl.undo")}
-              </Button>
-            }
-            secondary={input ? skip : undefined}
-          />
+        <div className={styles["tray"]}>
+          {/* One gesture is the big one; the others share the row beside it, and the two that take back or end are quiet. */}
+          <ActionBar label={t("ctl.label")} primary={primary} secondary={secondary} />
+          <div className={styles["quiet"]}>
+            <Button variant="danger" onClick={() => setConfirmingEnd(true)}>
+              {t("ctl.end")}
+            </Button>
+            <Button variant="text" disabled={live.session === null || !canUndo(live.session, view.atMs)} onClick={() => live.undo()}>
+              {t("ctl.undo")}
+            </Button>
+            {input && skipAs("text")}
+          </div>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

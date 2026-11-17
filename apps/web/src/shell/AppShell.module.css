@@ -216,6 +216,20 @@
     inset-block-start: var(--space-2);
   }
 
+  /*
+   * Focus: a screen used with a hand that is busy (the workout in progress) drops the navigation and the tabs on a phone, so the
+   * only things on screen are the session and its one button; the way out is the screen's own «End». Tablets and desktops keep them.
+   */
+  @media (max-width: 599px) {
+    .shell[data-focus="true"] {
+      --layout-bottom-inset: env(safe-area-inset-bottom);
+    }
+    .shell[data-focus="true"] .nav,
+    .shell[data-focus="true"] .tabs {
+      display: none;
+    }
+  }
+
   /* The menu head (brand and the compact/expanded switch) belongs to the side navigation of larger screens. */
   .navHead,
   .collapse {

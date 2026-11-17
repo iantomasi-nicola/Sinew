@@ -5,7 +5,7 @@ import { Chevron } from "../../components/Chevron";
 import { useTrainingFormat } from "../training/format";
 import { checkinDue, type DayMarks } from "./calendar";
 import type { CalendarFormat } from "./format";
-import { CheckGlyph, MealGlyph, RaceGlyph, SkipGlyph, WorkoutGlyph } from "./Glyphs";
+import { AddGlyph, CheckGlyph, MealGlyph, RaceGlyph, SkipGlyph, WorkoutGlyph } from "./Glyphs";
 import styles from "./Calendar.module.css";
 
 /** Where each gesture of a day leads: the screens that own the data. The calendar never edits anything itself. */
@@ -97,7 +97,7 @@ export function DaySummary({ marks, format, today, shiftHref }: { readonly marks
           <List>
             {marks.skipped && <ListItem leading={<SkipGlyph />} title={<Link to={links.checkin}>{t("sheet.openCheckin")}</Link>} description={t("sheet.skipped")} action={<Chevron />} />}
             {marks.checkedIn && <ListItem leading={<CheckGlyph />} title={<Link to={links.checkinOn(day)}>{t("sheet.openCheckin")}</Link>} description={t("sheet.checkinDone")} action={<Chevron />} />}
-            {due && <ListItem title={<Link to={links.checkinOn(day)}>{t("sheet.addCheckin")}</Link>} description={t("sheet.checkinDue")} action={<Chevron />} />}
+            {due && <ListItem leading={<AddGlyph />} title={<Link to={links.checkinOn(day)}>{t("sheet.addCheckin")}</Link>} description={t("sheet.checkinDue")} action={<Chevron />} />}
           </List>
         </Section>
       )}

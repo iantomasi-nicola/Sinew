@@ -113,7 +113,7 @@ export function KeySection({ store, secrets, reload }: { readonly store: Secrets
           destructive={<ConfirmAction label={t("scale.key.delete")} prompt={t("scale.key.deletePrompt")} confirmLabel={t("scale.key.deleteConfirm")} cancelLabel={t("scale.key.cancel")} onConfirm={() => void remove()} />}
         />
       )}
-      <Disclosure title={t("scale.where.title")}>
+      <Disclosure flush title={t("scale.where.title")}>
         <p className={styles["lead"]}>{t("scale.where.body")}</p>
       </Disclosure>
     </div>

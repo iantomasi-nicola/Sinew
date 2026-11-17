@@ -22,8 +22,10 @@
   .phase {
     --touch-target: 4rem;
     --font-size-label: var(--font-size-title);
+    display: grid;
     gap: var(--space-5);
     justify-items: stretch;
+    min-inline-size: 0;
   }
   .head {
     display: grid;
@@ -100,17 +102,64 @@
     font-size: var(--font-size-title-s);
     color: var(--color-on-surface-variant);
   }
-  .controls {
+  /* The session's own numbers: one quiet line over the whole screen, with the progress of the workout as a thin bar. */
+  .status {
     display: grid;
     gap: var(--space-3);
   }
-  /* The main buttons share the whole width on every device, not only on a phone: they are pressed without looking. */
-  .controls > [role="group"]:first-child > div:first-child > * {
+  .workTrack {
+    block-size: var(--space-1);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-container-high);
+    overflow: hidden;
+  }
+
+  /*
+   * The controls: one big gesture and, beside it, the one that stops the clock; under them the two that take back or end, quiet.
+   * On a phone the tray floats at the bottom (the navigation steps aside on this screen), where a thumb already is.
+   */
+  .tray {
+    display: grid;
+    gap: var(--space-2);
+    position: sticky;
+    inset-block-end: calc(var(--layout-bottom-inset) + var(--space-2));
+    z-index: var(--z-sticky);
+    padding: var(--space-2);
+    border-radius: var(--radius-l);
+    background: var(--color-glass-sheet);
+    box-shadow: var(--elevation-float);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+  }
+  /* The primary button takes two thirds of the row and a taller face; the rest share the remainder. */
+  .tray > [role="group"] > div > * {
     flex: 1 1 0;
   }
-  /* The figures beside the phase stay two to a row: the side column is narrow. */
-  .side > [role="group"] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .tray > [role="group"] > div > :last-child {
+    flex: 2 1 0;
+    min-block-size: calc(var(--touch-target) * 1.25);
+    font-size: var(--font-size-title);
+  }
+  .quiet {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    --touch-target: 2.75rem;
+  }
+  .quiet button {
+    padding-inline: var(--space-2);
+    font-size: var(--font-size-body);
+  }
+  @media (min-width: 37.5rem) {
+    .tray {
+      position: static;
+      padding: 0;
+      background: transparent;
+      box-shadow: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 
   /* The numbers of a set are the hero of the set: large, centred, with a button on each side. */

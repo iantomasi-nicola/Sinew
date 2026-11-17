@@ -43,7 +43,10 @@ function AppFrame({ children, busy = false }: { readonly children: ReactNode; re
   const { width, toggle } = useNavWidth();
   const tabsRef = useRef<HTMLElement>(null);
   /** A route that is a column of forms or lists says so (`handle`), and the content keeps a reading width on a desktop. */
-  const reading = useMatches().some((match) => (match.handle as { measure?: string } | undefined)?.measure === "reading");
+  const matches = useMatches();
+  const reading = matches.some((match) => (match.handle as { measure?: string } | undefined)?.measure === "reading");
+  /** A screen used with a busy hand says so (`handle.focus`): on a phone the navigation steps aside. */
+  const focus = matches.some((match) => (match.handle as { focus?: boolean } | undefined)?.focus === true);
 
   /** The tabs scroll sideways on a phone: the open page is brought into view, so it is never the one cut off at the edge. */
   useEffect(() => {
@@ -63,7 +66,7 @@ function AppFrame({ children, busy = false }: { readonly children: ReactNode; re
   }, [navigate, pathname]);
 
   return (
-    <div className={styles["shell"]} data-nav={width}>
+    <div className={styles["shell"]} data-nav={width} data-focus={focus ? "true" : undefined}>
       <a className={styles["skip"]} href="#main">
         {t("skip")}
       </a>

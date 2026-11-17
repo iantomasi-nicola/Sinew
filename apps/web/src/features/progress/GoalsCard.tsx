@@ -1,16 +1,20 @@
 import { goalToData, putRecord, removeRecord } from "@sinew/data";
-import { goalProgress, isIsoDate, type Goal, type IsoDate } from "@sinew/domain";
-import { Button, Callout, Card, Disclosure, Facts, Field, Ring, SegmentedControl, Snackbar } from "@sinew/ui";
+import { addDays, goalProgress, isIsoDate, type Goal, type IsoDate } from "@sinew/domain";
+import { Button, Callout, Card, Chip, DayStrip, Disclosure, Facts, Field, Ring, SegmentedControl, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import type { WeighInRow } from "../checkin/records";
+import { useMealFormat } from "../mealplan/format";
 import { fill, formatNumber, formatShortDay, parseDecimal } from "../checkin/format";
 import { BODY_GOAL_KINDS, goalValues, isBodyGoal, newGoal, type BodyGoalKind, type NewGoalError } from "./indicators";
 import { PROGRESS_MESSAGES } from "./messages";
 import styles from "./Progress.module.css";
 
 const GOALS = "goals";
+
+/** Round deadlines offered first (weeks from today). */
+const DEADLINE_WEEKS = [4, 8, 12] as const;
 
 type Notice = { readonly text: "saved" | "deleted" | "failed"; readonly undo?: Goal };
 
@@ -31,7 +35,8 @@ export function GoalsCard({
   const t = useCatalog(PROGRESS_MESSAGES);
   const [kind, setKind] = useState<BodyGoalKind>("weight");
   const [target, setTarget] = useState("");
-  const [deadline, setDeadline] = useState("");
+  const [deadline, setDeadline] = useState<IsoDate | null>(null);
+  const { dayStrip } = useMealFormat();
   const [error, setError] = useState<NewGoalError | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,7 +47,7 @@ export function GoalsCard({
       id: runtime.data.ctx.newId(),
       kind,
       target: parseDecimal(target),
-      deadline: isIsoDate(deadline) ? deadline : null,
+      deadline: deadline !== null && isIsoDate(deadline) ? deadline : null,
       rows,
       today,
     });
@@ -59,7 +64,7 @@ export function GoalsCard({
     }
     setError(null);
     setTarget("");
-    setDeadline("");
+    setDeadline(null);
     setNotice({ text: "saved" });
   }
 
@@ -84,7 +89,7 @@ export function GoalsCard({
       {own.map((goal) => (
         <GoalRow key={goal.id} goal={goal} rows={rows} today={today} locale={locale} busy={busy} onDelete={() => void remove(goal)} />
       ))}
-      <Disclosure title={t("progress.goalNew")}>
+      <Disclosure flush title={t("progress.goalNew")}>
         <form
           className={styles["form"]}
           onSubmit={(event) => {
@@ -101,31 +106,46 @@ export function GoalsCard({
               setError(null);
             }}
           />
-          <div className={styles["pair"]}>
-            <Field
-              label={t(`progress.goalTarget.${kind}`)}
-              name="goalTarget"
-              inputMode="decimal"
-              autoComplete="off"
-              value={target}
-              onChange={(event) => {
-                setTarget(event.target.value);
-                setError(null);
-              }}
-              {...(error !== null && error !== "bad-deadline" ? { error: t(`progress.goalErr.${error}`) } : {})}
-            />
-            <Field
-              label={t("progress.goalDeadline")}
-              name="goalDeadline"
-              type="date"
-              min={today}
+          <Field
+            label={t(`progress.goalTarget.${kind}`)}
+            name="goalTarget"
+            inputMode="decimal"
+            autoComplete="off"
+            value={target}
+            onChange={(event) => {
+              setTarget(event.target.value);
+              setError(null);
+            }}
+            {...(error !== null && error !== "bad-deadline" ? { error: t(`progress.goalErr.${error}`) } : {})}
+          />
+          {/* The deadline is optional and often weeks away: a few round choices first, the strip to fine-tune the day (no native date field). */}
+          <div className={styles["group"]}>
+            <div className={styles["chips"]} role="group" aria-label={t("progress.goalDeadline")}>
+              <Chip selected={deadline === null} onToggle={() => setDeadline(null)}>
+                {t("progress.goalNoDeadline")}
+              </Chip>
+              {DEADLINE_WEEKS.map((weeks) => (
+                <Chip key={weeks} selected={deadline === addDays(today, weeks * 7)} onToggle={() => setDeadline(addDays(today, weeks * 7))}>
+                  {fill(t("progress.goalInWeeks"), { weeks })}
+                </Chip>
+              ))}
+            </div>
+            <DayStrip
+              format={dayStrip}
+              label={t("progress.goalDeadlineDay")}
+              anchor={deadline ?? today}
               value={deadline}
-              onChange={(event) => {
-                setDeadline(event.target.value);
+              min={today}
+              onChange={(day) => {
+                setDeadline(day);
                 setError(null);
               }}
-              {...(error === "bad-deadline" ? { error: t("progress.goalErr.bad-deadline") } : {})}
             />
+            {error === "bad-deadline" && (
+              <p className={styles["small"]} role="alert">
+                {t("progress.goalErr.bad-deadline")}
+              </p>
+            )}
           </div>
           <div>
             <Button busy={busy} onClick={() => void save()}>

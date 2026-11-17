@@ -1,5 +1,5 @@
 import { addDays, isIsoDate, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Callout, EmptyState, ErrorState, IconButton, List, ListItem, PageHeader, Section, Sheet, Skeleton } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Callout, EmptyState, ErrorState, GapList, IconButton, List, ListItem, PageHeader, Sheet, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Chevron } from "../../components/Chevron";
@@ -99,24 +99,8 @@ function ReportView({ today, data, sharing }: { readonly today: IsoDate; readonl
           </div>
         </div>
       )}
-      {week <= thisMonday && !isEmptyWeek(report) && gaps.length > 0 && (
-        <Section title={t("report.gaps")} meta={String(gaps.length)}>
-          <List label={t("report.gaps")}>
-            {gaps.map((gap) => (
-              <ListItem
-                key={gap.to}
-                title={<Link to={gap.to}>{gap.heading}</Link>}
-                description={
-                  <>
-                    <span>{gap.title}</span>
-                    <span>{gap.body}</span>
-                  </>
-                }
-                action={<Chevron />}
-              />
-            ))}
-          </List>
-        </Section>
+      {week <= thisMonday && !isEmptyWeek(report) && (
+        <GapList title={t("report.gaps")} items={gaps.map((gap) => ({ id: gap.to, title: <Link to={gap.to}>{gap.heading}</Link>, lines: [gap.title, gap.body] }))} />
       )}
       <List>
         <ListItem title={<Link to="/progress/photos">{t("report.photos")}</Link>} description={t("report.photosBody")} action={<Chevron />} />

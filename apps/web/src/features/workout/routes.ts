@@ -6,5 +6,5 @@ import type { RouteObject } from "react-router";
  */
 export const workoutRoutes: RouteObject[] = [
   { path: "/workout", lazy: async () => ({ Component: (await import("./Choose")).Choose }) },
-  { path: "/workout/live", lazy: async () => ({ Component: (await import("./Live")).Live }) },
+  { path: "/workout/live", handle: { focus: true }, lazy: async () => ({ Component: (await import("./Live")).Live }) },
 ];

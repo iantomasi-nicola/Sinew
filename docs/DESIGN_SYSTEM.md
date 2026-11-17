@@ -141,6 +141,18 @@ Una rotta nuova in `routes.tsx` senza URL di esempio (`SAMPLES`) fa fallire il t
 - **Riga della spesa a due righe al massimo**: «500 g · Servono 240 g, la dispensa ne copre 100 g»; il badge «aggiunto a mano» sta sulla riga del nome.
 - Il suggerimento di trascinamento (Programma) compare solo con mouse (`hover: hover` e `pointer: fine`); il giorno senza durata nota non scrive «?».
 
+### Redesign 3b: Corpo residuo (passata del 13/11/2026)
+**Regole nuove, misurate** (`design-audit-3b.spec.ts` con `liveTrayProblems` e l'opzione `largeControls` di `layoutProblems`, tutte in `support/layout-checks.ts`)
+- **Modo focus**: una rotta può dichiararsi `handle: { focus: true }`; su telefono la barra di navigazione e le schede in alto spariscono e restano solo la sessione e il suo comando (la via d'uscita è «Termina» della schermata). Oggi solo `/workout/live`; tablet e desktop tengono la navigazione.
+- **Workout Live in corsa: un solo gesto grande**. Sopra, una riga di stato (Tempo, Fasi fatte, Giri) con la barra di avanzamento dell'allenamento; poi la fase (serie con due contatori grandi, oppure il numero del recupero/intervallo); sotto, un vassoio ancorato in basso: il gesto primario alto almeno 64 px e largo due terzi, accanto quello che ferma il tempo (Pausa), e una riga quieta con «Termina», «Annulla l'ultima» e, se serve, «Salta». Niente scheda attorno alla fase e niente doppia barra di azioni.
+- **Controlli grandi dichiarati**: i pulsanti del Live (64–96 px) sono una scelta; l'audit non li chiama «bottoni dispari» (`largeControls`) ma verifica che il primario sia ≥ 64 px, più largo di ogni altro del vassoio e dentro il viewport.
+- **Riepilogo dell'allenamento**: il tempo in `Metric` display e sotto `Facts` a righe (Recuperi, In pausa, Totale), non una griglia di schede dentro una scheda.
+- **`GapList` (`@sinew/ui`)**: «cosa manca» è una sola lista quieta (titolo-link, righe di spiegazione, chevron, conteggio nel titolo); Progress › Da completare e Report › Ancora vuoto la usano; non rende niente se non manca nulla. Il vecchio codice duplicato è stato cancellato.
+- **La scadenza di un obiettivo non usa il campo data nativo**: scelte tonde come `Chip` («Nessuna scadenza», «4/8/12 settimane») e `DayStrip` (con il nuovo `min`) per scegliere il giorno.
+- **Un gesto secondario sta sotto l'azione primaria**: Check-in › «Salta oggi» è una `QuietRow` sotto «Salva» (Salva resta la prima cosa sotto il modulo, sopra la piega su telefono).
+- **Due livelli di schede = due linguaggi**: le schede di sezione della shell sono sottolineate; le pagine interne di Allenamenti (Settimana, Registro, Massimali, Gara) sono una pista segmentata come Mese/Settimana.
+- La legenda del calendario scorre in riga e va a capo (nessuna colonna con una voce orfana); ogni riga del foglio del giorno ha il suo segno a sinistra (anche «Aggiungi il check-in»). Impostazioni: un solo rigo che spiega lingua, colori e movimento ridotto; i «Dove trovo…» dentro una scheda sono `flush` (stesso margine sinistro dei campi).
+
 ### Redesign 2b: Corpo e Impostazioni (passata del 13/11/2026)
 **Regole nuove, misurate** (`design-audit-corpo.spec.ts`, anche con un carattere di ripiego più largo: le righe di una lista restano uguali qualunque sia il font della macchina)
 - **Cosa non si può ancora mostrare è una riga, non una scheda**: Progress › «Da completare» e Report › «Ancora vuoto» (titolo-link, una riga su cosa manca, chevron) al posto di schede vuote con bottone. Le schede restano solo dove c'è un dato.
