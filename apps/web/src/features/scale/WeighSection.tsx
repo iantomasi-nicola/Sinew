@@ -1,4 +1,4 @@
-import { ActionBar, Button, Callout, Metric, MetricGrid, ProvenanceBadge, Section, Snackbar } from "@sinew/ui";
+import { ActionBar, Button, Callout, Metric, MetricGrid, ProvenanceBadge, Section, Snackbar, Switch } from "@sinew/ui";
 import { useState } from "react";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
@@ -7,7 +7,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatDay, formatNumber } from "../checkin/format";
 import type { ScaleSecrets } from "./credentials";
 import { SCALE_MESSAGES, type ScaleKey } from "./messages";
-import { dayOf, saveWeighing, undoSaved, weighInIdFor, WEIGH_INS } from "./record";
+import { dayOf, saveWeighing, startsInProtocol, undoSaved, weighInIdFor, WEIGH_INS } from "./record";
 import styles from "./Scale.module.css";
 import { useScalePort } from "./ScalePortContext";
 import { useScan } from "./useScan";
@@ -23,16 +23,20 @@ export function WeighSection({ runtime, secrets }: { readonly runtime: AppRuntim
   const stored = useCollection(runtime, WEIGH_INS);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
+  /** The person's choice for THIS weighing; a new weighing starts again from the morning window. */
+  const [protocolChoice, setProtocolChoice] = useState<{ readonly id: string; readonly on: boolean } | null>(null);
   const hasKey = secrets.key !== null;
   const listening = scan.phase === "listening" || scan.phase === "asking";
   const weighing = scan.weighing;
   const already = weighing !== null && stored.status === "ready" && stored.records.some((r) => r.id === weighInIdFor(weighing));
+  const weighingId = weighing === null ? null : weighInIdFor(weighing);
+  const inProtocol = weighing === null ? false : protocolChoice !== null && protocolChoice.id === weighingId ? protocolChoice.on : startsInProtocol(weighing);
   const number = (value: number | undefined, digits: number): string | null => (value === undefined ? null : formatNumber(value, locale, digits));
 
   async function save(): Promise<void> {
     if (weighing === null) return;
     setBusy(true);
-    const id = await saveWeighing(runtime.data.ctx, weighing);
+    const id = await saveWeighing(runtime.data.ctx, weighing, inProtocol);
     setBusy(false);
     if (id === null) {
       setNotice({ kind: "failed" });
@@ -104,6 +108,12 @@ export function WeighSection({ runtime, secrets }: { readonly runtime: AppRuntim
                 <Metric label={t("scale.got.heart")} value={number(weighing.heartRate, 0)} unit={t("scale.unit.bpm")} />
               </MetricGrid>
               <p className={styles["note"]}>{weighing.complete ? t("scale.got.complete") : t("scale.got.partial")}</p>
+              <div>
+                <Switch checked={inProtocol} onChange={(on) => weighingId !== null && setProtocolChoice({ id: weighingId, on })}>
+                  {t("scale.got.protocol")}
+                </Switch>
+                <p className={styles["note"]}>{t("scale.got.protocolHint")}</p>
+              </div>
               <p className={styles["note"]}>{fill(t("scale.got.scope"), { day: formatDay(dayOf(weighing), locale) })}</p>
               {already && <p className={styles["note"]}>{t("scale.got.already")}</p>}
               <ActionBar

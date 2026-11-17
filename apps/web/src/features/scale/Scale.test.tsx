@@ -1,4 +1,4 @@
-import { weighInFromData } from "@sinew/data";
+import { scaleMeasurementFromData, weighInFromData } from "@sinew/data";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -110,7 +110,9 @@ describe("/settings/scale: listening", () => {
     emit(port, FRAME_250, MORNING + 2_000);
     expect(await screen.findByText(/Peso e impedenza a due frequenze ricevuti/)).toBeTruthy();
     expect(screen.getByText("Impedenza 250 kHz").closest("dl")?.textContent).toContain("401,1");
-    expect(screen.getByText(/nessuna composizione corporea viene calcolata/)).toBeTruthy();
+    expect(screen.getByText(/Si salvano il peso nel check-in e la misura grezza/)).toBeTruthy();
+    // 07:30: the protocol switch starts on (morning); the person can turn it off.
+    expect(screen.getByRole("switch", { name: /In protocollo/ }).getAttribute("aria-checked")).toBe("true");
 
     await userEvent.click(screen.getByRole("button", { name: "Salva il peso" }));
     expect(await screen.findByText("Peso salvato nel check-in.")).toBeTruthy();
@@ -118,11 +120,34 @@ describe("/settings/scale: listening", () => {
     expect(records).toHaveLength(1);
     const made = weighInFromData(records[0]?.data);
     expect(made.ok && made.value).toMatchObject({ day: "2026-11-10", weightKg: 70.3, source: "scale" });
+    const raw = await test.runtime.data.store.list("scale_measurements");
+    expect(raw).toHaveLength(1);
+    const measured = scaleMeasurementFromData(raw[0]?.data);
+    expect(measured.ok && measured.value).toMatchObject({ day: "2026-11-10", minuteOfDay: 450, weightKg: 70.3, impedance50kHzOhm: 512.3, impedance250kHzOhm: 401.1, heartRateBpm: 75, standard: true, complete: true });
+    expect(raw[0]?.data).toMatchObject({ provenance: "measured" });
     expect(screen.queryByText("Misurato (bilancia)")).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     expect(await screen.findByText("Pesata annullata.")).toBeTruthy();
     expect(await test.runtime.data.store.list("weigh_ins")).toHaveLength(0);
+    expect((await test.runtime.data.store.list("scale_measurements")).filter((r) => !r.deleted)).toHaveLength(0);
+  });
+
+  it("an evening weighing starts out of protocol, and is saved so (it stays visible, out of the estimate)", async () => {
+    const test = await createTestRuntime();
+    await saveSyntheticSecrets(test);
+    const port = createFakePort();
+    await openScale(test, port);
+    await userEvent.click(await screen.findByRole("button", { name: "Cerca la bilancia" }));
+    const evening = MORNING + 12 * 3_600_000;
+    emit(port, FRAME_WEIGHT, evening);
+    const toggle = await screen.findByRole("switch", { name: /In protocollo/ });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    await userEvent.click(screen.getByRole("button", { name: "Salva il peso" }));
+    await screen.findByText("Peso salvato nel check-in.");
+    const raw = await test.runtime.data.store.list("scale_measurements");
+    const measured = scaleMeasurementFromData(raw[0]?.data);
+    expect(measured.ok && measured.value).toMatchObject({ standard: false, minuteOfDay: 1170 });
   });
 
   it("the same weighing arriving again is saved once (idempotent by its start), and says so", async () => {
