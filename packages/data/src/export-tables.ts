@@ -19,6 +19,7 @@ import { progressPhotoFromData } from "./progress-photo-records";
 import { bodyMeasurementFromData } from "./measure-records";
 import { extraPurchaseFromData, foodPriceFromData, shoppingExtraFromData } from "./price-records";
 import { fillPreferencesFromData } from "./fill-preferences-records";
+import { bodyCompositionSettingsFromData, scaleMeasurementFromData } from "./scale-records";
 import { nutritionTargetsFromData } from "./nutrition-targets-records";
 import { profileFromData } from "./profile-records";
 import { raceGoalFromData } from "./race-records";
@@ -892,6 +893,45 @@ const SPECS: readonly CollectionSpec[] = [
     () => null,
     (preferences) => ({
       fill_preferences: Object.entries(preferences.shares).map(([meal, share]) => ({ sort: [...sortText(meal)], cells: { meal: text(meal), sharePercent: num(share) } })),
+    }),
+  ),
+  spec(
+    "scale_measurements",
+    [
+      {
+        name: "scale_measurements",
+        columns: [
+          { key: "id", id: true }, { key: "day" }, { key: "minuteOfDay" }, { key: "weightKg", unit: "kg" }, { key: "impedance50kHz", unit: "ohm" }, { key: "impedance250kHz", unit: "ohm" },
+          { key: "heartRate", unit: "bpm" }, { key: "standard" }, { key: "nonStandardReason" }, { key: "note" },
+        ],
+      },
+    ],
+    scaleMeasurementFromData,
+    () => null,
+    (m, id) => ({
+      scale_measurements: [
+        {
+          sort: dayRow(m.day, [sortNumber(m.minuteOfDay)], id),
+          cells: {
+            id: text(id), day: text(m.day), minuteOfDay: num(m.minuteOfDay), weightKg: num(m.weightKg), impedance50kHz: num(m.impedance50kHzOhm), impedance250kHz: num(m.impedance250kHzOhm),
+            heartRate: num(m.heartRateBpm), standard: bool(m.standard), nonStandardReason: text(m.nonStandardReason), note: text(m.note),
+          },
+        },
+      ],
+    }),
+  ),
+  spec(
+    "body_composition_settings",
+    [{ name: "body_composition_settings", columns: [{ key: "estimateEnabled" }, { key: "referenceDay" }, { key: "referenceBodyFatPercent", unit: "%" }, { key: "referenceMethod" }] }],
+    bodyCompositionSettingsFromData,
+    () => null,
+    (s) => ({
+      body_composition_settings: [
+        {
+          sort: [],
+          cells: { estimateEnabled: bool(s.estimateEnabled), referenceDay: text(s.reference?.day), referenceBodyFatPercent: num(s.reference?.bodyFatPercent), referenceMethod: text(s.reference?.method) },
+        },
+      ],
     }),
   ),
 ];

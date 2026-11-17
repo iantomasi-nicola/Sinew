@@ -77,6 +77,8 @@ const fixture = (): StoredRecord[] => [
   live("fill_preferences", 54, { shares: { Pranzo: 40, Colazione: 30 } }),
   live("nutrition_targets", 52, { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
   live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
+  live("scale_measurements", 57, { id: uuid(57), day: "2026-10-01", minuteOfDay: 430, weightKg: 70.3, impedance50kHzOhm: 512.3, impedance250kHzOhm: 401.1, heartRateBpm: 75, standard: true, provenance: "measured" }),
+  live("body_composition_settings", 58, { estimateEnabled: true, reference: { day: "2026-09-30", bodyFatPercent: 14.5, method: "dxa" } }),
 ];
 
 describe("exportTables: coverage", () => {

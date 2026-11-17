@@ -3,7 +3,7 @@
  * so adding a collection means editing ONE place, on purpose: a new collection must be added here by the person who adds its bridge.
  */
 export const ALL_COLLECTION_NAMES: readonly string[] = [
-  "activities", "body_measurements", "daily_steps", "daily_wellness", "extra_purchases", "fill_preferences", "food_prices", "foods", "goals", "meal_log", "nutrition_targets", "personal_records", "plan_items",
-  "planned_consumption", "planned_workouts", "profile", "progress_photos", "race_goals", "recipes", "record_dismissals", "shopping_extras", "stock_movements", "supplement_intakes", "supplements", "week_templates",
+  "activities", "body_composition_settings", "body_measurements", "daily_steps", "daily_wellness", "extra_purchases", "fill_preferences", "food_prices", "foods", "goals", "meal_log", "nutrition_targets", "personal_records", "plan_items",
+  "planned_consumption", "planned_workouts", "profile", "progress_photos", "race_goals", "recipes", "record_dismissals", "scale_measurements", "shopping_extras", "stock_movements", "supplement_intakes", "supplements", "week_templates",
   "weigh_ins", "workout_sessions",
 ];

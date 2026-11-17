@@ -187,3 +187,19 @@ export {
 export type { FillPreferences, FillPreferencesLookup } from "./fill-preferences-records";
 
 export { RACE_COLLECTION_SCHEMAS, RaceGoalDataSchema, raceGoalFromData, raceGoalToData } from "./race-records";
+export {
+  BODY_COMPOSITION_SETTINGS_COLLECTION,
+  BODY_COMPOSITION_SETTINGS_ID,
+  BodyCompositionSettingsDataSchema,
+  bodyCompositionSettingsFromData,
+  bodyCompositionSettingsToData,
+  findBodyCompositionSettings,
+  REFERENCE_BODY_FAT_RANGE,
+  REFERENCE_METHODS,
+  SCALE_COLLECTION_SCHEMAS,
+  SCALE_MEASUREMENTS_COLLECTION,
+  ScaleMeasurementDataSchema,
+  scaleMeasurementFromData,
+  scaleMeasurementToData,
+} from "./scale-records";
+export type { BodyCompositionReference, BodyCompositionSettings, BodyCompositionSettingsLookup, ReferenceMethod } from "./scale-records";
