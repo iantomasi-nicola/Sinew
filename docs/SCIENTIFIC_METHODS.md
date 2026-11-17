@@ -1,6 +1,6 @@
 # SCIENTIFIC_METHODS — metodi, formule e fonti
 
-Stato: **R-SCI, prima passata completata (27/10/2026)**: registro compilato per energia (RMR, TEF, NEAT, EAT, TDEE e calibrazione), composizione corporea, proteine, zone, velocità critica e previsione gara. Restano in sospeso carboidrati giornalieri, e1RM e previsione della maratona (vedi «Non adottate / in sospeso»). Nessuna formula è ancora **attiva**: si attiva con la milestone che la usa (R9, R10, R14), con il test a due vie nel codice. **Aggiornamento 11/11/2026:** attivo il TDEE fattoriale (SCI-EN-03, 04, 05, 06 fattoriale e la nuova SCI-EN-07 per la corsa); la tabella MET per codice resta non leggibile (vedi SCI-EN-04). **Aggiornamento 12/11/2026:** `pacompendium.com` raggiungibile (permesso dell'utente): importati 35 codici del Compendium 2024 (forza, calisthenics, bici, nuoto, cammino, escursione, canottaggio), attivi nel fattoriale (SCI-EN-04, «Tabella del Compendium»).
+Stato: **R-SCI, prima passata completata (27/10/2026)**: registro compilato per energia (RMR, TEF, NEAT, EAT, TDEE e calibrazione), composizione corporea, proteine, zone, velocità critica e previsione gara. Restano in sospeso carboidrati giornalieri, e1RM e previsione della maratona (vedi «Non adottate / in sospeso»). Nessuna formula è ancora **attiva**: si attiva con la milestone che la usa (R9, R10, R14), con il test a due vie nel codice. **Aggiornamento 11/11/2026:** attivo il TDEE fattoriale (SCI-EN-03, 04, 05, 06 fattoriale e la nuova SCI-EN-07 per la corsa); la tabella MET per codice resta non leggibile (vedi SCI-EN-04). **Aggiornamento 17/11/2026:** composizione corporea dalla bilancia S400 come stima di riferimento (SCI-BC-03, SCI-BC-04, spente di default); forma H²/R di SCI-BC-01 confermata (vedi sotto). **Aggiornamento 12/11/2026:** `pacompendium.com` raggiungibile (permesso dell'utente): importati 35 codici del Compendium 2024 (forza, calisthenics, bici, nuoto, cammino, escursione, canottaggio), attivi nel fattoriale (SCI-EN-04, «Tabella del Compendium»).
 
 ## Mandato (utente, 27/10/2026)
 Le formule le sceglie l'AI, dai **gold standard** indicizzati su PubMed o accreditati (meta-analisi e revisioni sistematiche, consensus statement, linee guida, RCT, metodi di riferimento come calorimetria indiretta, acqua doppiamente marcata, DXA/multicompartimentale, *Compendium of Physical Activities*). Anche le formule del vecchio Engine si rivalutano da zero: "sempre fatte meglio e più accurate possibile". Profilo di riferimento: uomo adulto, atleta ibrido.
@@ -36,11 +36,14 @@ Raggiungibili dalla sessione AI: E-utilities di PubMed (abstract e metadati), re
 ## Candidati del vecchio progetto: esito della rilettura (R-SCI, 27/10/2026)
 | Candidato | PMID | Esito |
 |---|---|---|
-| Matias 2021 (FFM da BIA, atleti, 4C) | 32770535 | **Adottato come sperimentale** (SCI-BC-01), spento di default |
+| Matias 2021 (FFM da BIA, atleti, 4C) | 32770535 | **Adottato come sperimentale** (SCI-BC-01), spento di default; dal 17/11/2026 parte di SCI-BC-04 |
 | Campa 2022 (validazione esterna) | 35810579 | Letto (A): conferma l'equazione per atleti contro DXA in uomini allenati alla forza |
 | Nickerson 2019; Nana 2022; Oliver 2026 (SR) | 30789577; 35094958; 41718193 | Letti (A): limiti individuali ampi → confidenza «bassa», uso per tendenze |
 | Jebb 2000 | 10743490 | Non riletto in questa passata: non serve a nessuna formula adottata |
-| Bennett 2024 | 39047869 | Letto (A): differenze tra dispositivi fino a 8,8 kg di FFM con le stesse equazioni |
+| Bennett 2024 | 39047869 | Letto **(P, testo integrale PMC13660997, 17/11/2026)**: differenze tra dispositivi fino a 8,8 kg di FFM con le stesse equazioni; conferma la forma H²/R di Matias |
+| Campa 2024 (SR, equazioni «high-standard») | 38812005 | Letto (P, PMC11137940): 106 equazioni con riferimento multicompartimentale, **nessuna per il piede-piede** (SCI-BC-04) |
+| Deurenberg 1991 | 2010255 | Letto (A): **adottato** come equazione di confronto (SCI-BC-03) |
+| Kyle 2001; Sun 2003; Jebb 2000; Bousbiat 2011 / Jaffrin 2014 | 11312069; 12540391; 10743490; 21915720 / 24918180 | Letti (A), **non adottati**: vedi «Alternative scartate» di SCI-BC-04 |
 | Slinde 2001; Saunders 1998; Androutsos 2015 | 11566645; 9624647; 25158295 | Letti (A): base del protocollo di misura (SCI-BC-02) |
 | Ludlow & Weyand 2017 (costo del passo) | 28729390 | Letto (A), **non adottato**: l'equazione non è nell'abstract e il testo non è raggiungibile |
 | Shcherbina 2017 (kcal da polso) | 28538708 | Letto (A): nessun dispositivo sotto il 20% di errore sulle kcal (SCI-EN-04) |
@@ -248,12 +251,52 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
   2. La revisione sistematica Oliver 2026 (PMID 41718193 · [10.3390/jfmk11010065](https://doi.org/10.3390/jfmk11010065), A) trova la BIA non equivalente al 4C a livello individuale: limiti di 15–20 punti di BF% e oltre ±6 kg di FFM.
   3. Per il piede–piede negli atleti, Nickerson 2019 (PMID 30789577 · [10.1519/JSC.0000000000002999](https://doi.org/10.1519/JSC.0000000000002999), A) trova la FFM accettabile (±5,15 kg) ma la BF% individuale non valida per bias proporzionale.
   4. Senza DXA o un altro riferimento non si può tarare: SNW-226 resta in V1.1.
-  5. **Lettura dell'abstract:** l'estratto riporta «0,327·Stature/Resistance»; l'indice d'impedenza standard è statura²/R, e con H/R il risultato sarebbe fisiologicamente impossibile (BF% ~40% per un atleta). Si adotta **H²/R** e la forma va **verificata sul testo primario prima dell'attivazione** (backlog).
-- **Uso in V1:** si mostrano e si conservano soprattutto il peso e la R grezza come **tendenza**. La FFM e la BF% di Matias compaiono solo se l'utente accende l'equazione sperimentale, con confidenza «bassa» e banda d'errore. Non alimentano l'RMR (SCI-EN-02) né i target.
+  5. **Forma dell'indice (chiusa il 17/11/2026):** l'abstract riporta «0,327·Stature/Resistance». Il testo primario di Matias non è in PMC né raggiungibile; il **testo integrale di uno studio indipendente che applica questa equazione** — Bennett 2024, PMC13660997 (gruppo Shepherd/Heymsfield) — scrive: «resistance index (RI) was expressed as height (Ht) in centimeters squared and resistance (R) measured at 50 kHz» e «the large impact of the RI … on predicting FFM in this equation (RI · 0.327)». Anche Kyle 2001 (A) scrive esplicitamente «height²/resistance». Con H/R il risultato sarebbe impossibile (BF% > 40% per un atleta, test nel codice). **Forma H²/R confermata** su fonte secondaria letta per intero (P di Bennett), coefficienti dall'abstract di Matias (A).
+- **Uso:** dal 17/11/2026 entra solo dentro SCI-BC-04 (intervallo con SCI-BC-03), acceso dall'utente, con confidenza «bassa» e banda d'errore. Non alimenta l'RMR (SCI-EN-02) né i target.
 - **Alternative scartate:** l'algoritmo proprietario della bilancia (non documentato) e le equazioni generaliste (sovrastimano negli atleti, Campa 2022).
-- **Stato:** **A**.
+- **Stato:** **A** (coefficienti) + forma dell'indice confermata su testo integrale secondario (Bennett 2024, P).
+- **Interruttore / versione:** v1; argomento `enabled` della funzione (`ffmFromBia`), acceso solo tramite SCI-BC-04.
 - **Provenance:** `estimated`.
 - **Vettore:** M, 178 cm, R 500 Ω, 72 kg → FFM **61,722336 kg**, BF% **14,2745**.
+
+#### SCI-BC-03 — Massa magra da impedenza, equazione di confronto (Deurenberg 1991)
+- **Equazione (adulti ≥ 16 anni):** `FFM [kg] = 0,340·10⁴·H²/Z + 15,34·H + 0,273·W − 0,127·A + 4,56·S − 12,44`; `BF% = (W − FFM)/W · 100`.
+- **Unità:** H statura in **metri** (il fattore 10⁴ rende H² in cm²); Z impedenza in Ω (la S400 dà |Z| a 50 kHz); W kg; A anni; S = 1 maschio. La codifica del sesso non è scritta nell'abstract: S = 1 maschio è l'unica lettura coerente con il coefficiente positivo (gli uomini hanno più FFM a parità di altri fattori) e con l'articolo gemello degli stessi autori (BMI, PMID 2043597: «males = 1»). Dichiarata come inferenza.
+- **Fonte:** Deurenberg P, van der Kooy K, Leenen R, Weststrate JA, Seidell JC. *Int J Obes* 1991;15:17–25. PMID 2010255 (nessun DOI in PubMed).
+- **Popolazione:** 661 adulti (16–83 anni) olandesi della popolazione generale, riferimento **densitometrico** (modello a 2 compartimenti), BIA tetrapolare; validazione incrociata interna.
+- **Errore:** R² 0,93, SEE 2,63 kg (5,0%).
+- **Perché entra (solo come confronto):** è l'unica equazione con coefficienti leggibili che usa |Z| (non R e Xc), peso, statura, età e sesso, ricavata su adulti; affiancata a SCI-BC-01 mostra quanto cambia il risultato al cambiare della popolazione di derivazione. Non è per atleti e il riferimento 2C è inferiore al 4C (Campa 2024 lo escluderebbe): da sola non sarebbe adottata.
+- **Limiti:** popolazione generale; mano–piede; riferimento 2C; età fuori da 16–83 rifiutata (`out_of_range`).
+- **Stato:** **A** (abstract troncato a 250 parole, equazione completa leggibile).
+- **Interruttore / versione:** v1 dal 17/11/2026, argomento `enabled`; usata solo dentro SCI-BC-04.
+- **Provenance:** `estimated`, confidenza «bassa».
+- **Vettore:** M, 178 cm, Z 500 Ω, 72 kg, 30 anni → FFM **56,81632 kg**, BF% **21,088444** (test a due vie: virgola mobile e frazioni esatte).
+
+#### SCI-BC-04 — Stima di riferimento dalla S400 (intervallo tra equazioni, banda, riferimento esterno)
+- **Domanda dell'utente (17/11/2026):** «con l'impedenza presa dalla bilancia metti una stima più precisa possibile così da avere una reference».
+- **Evidenza chiave:** la revisione sistematica Campa 2024 (PMID 38812005 · [10.1186/s12967-024-05272-x](https://doi.org/10.1186/s12967-024-05272-x), **P**, PMC11137940) raccoglie 106 equazioni BIA ricavate con metodi di riferimento e **non ne trova nessuna per il piede–piede** («no predictive equations for hand to hand and leg to leg technology … equations typically owned by manufacturers»). Bennett 2024 (**P**) mostra che le equazioni pubblicate applicate ad altri strumenti danno errori costanti di −2,7…−4,6 kg di FFM e limiti di accordo fino a −5,9…+12,1 kg; Oliver 2026 (**P**, PMC12922097) trova la BIA non equivalente al 4C a livello individuale ma osserva che un bias anche grande con limiti stretti «allows for a straightforward correction». **Non esiste quindi una stima «precisa» per la S400**: la scelta più onesta è un riferimento con il suo margine, buono per la tendenza e tarabile con un riferimento esterno.
+- **Regola:**
+  1. **Dati:** solo pesate **in protocollo** (SCI-BC-02) con |Z| a 50 kHz; si usano quelle dei **7 giorni** che finiscono con l'ultima (al massimo 14). La media di peso e |Z| riduce il rumore da un giorno all'altro (Slinde 2001, SCI-BC-02), **non** il bias.
+  2. **Equazioni:** SCI-BC-01 (atleti, 4C) e SCI-BC-03 (adulti, 2C) applicate alla media; si mostra l'**intervallo** tra le due (FFM e BF%), mai un numero solo. Il valore centrale esiste solo nei dati (`Quantity.value`), non sullo schermo.
+  3. **Banda individuale:** ±**5,15 kg** di FFM (limiti di accordo al 95% del piede–piede in atleti maschi contro un modello 3C, Nickerson 2019, A), convertita in punti di BF% al peso medio (`5,15/W·100`). È l'unico errore misurato su questa geometria in atleti; vale per una singola stima.
+  4. **Riferimento esterno (DXA, plicometria, altro):** l'utente inserisce giorno, BF% e metodo. Per ogni equazione `scarto_i = BF_i(giorni del riferimento) − BF_rif`, dove i giorni del riferimento sono le pesate in protocollo entro **±3 giorni**; la stima corretta di oggi è `BF_i(oggi) − scarto_i`, mostrata come intervallo. Corregge il bias costante strumento+equazione per quella persona; **non** il rumore né un bias che cambia (es. idratazione). Se non ci sono pesate entro 3 giorni, il riferimento resta salvato e lo schermo dice che non è confrontabile.
+- **Parametri di prodotto (non fisiologici, dichiarati):** finestra 7 giorni, massimo 14 pesate, ±3 giorni per il riferimento, finestra mattutina 04:00–10:59 che precompila «in protocollo» (la persona conferma o spegne con un tocco).
+- **Perché spenta di default:** nessuna equazione validata per il piede–piede (Campa 2024), errore individuale ±5 kg, estrapolazione di strumento e postura (Bennett 2024). La persona la accende in Impostazioni › Bilancia; lo stato si sincronizza (`body_composition_settings`).
+- **Cosa non fa:** non alimenta l'RMR (SCI-EN-02), il TDEE né i target; non interpreta Z250/Z50 (nessuna fonte letta che lo leghi a ECW/ICW con coefficienti per questa bilancia: il rapporto resta un dato grezzo); non usa la reattanza né l'angolo di fase (la S400 non li fornisce).
+- **Alternative scartate:**
+  - Kyle 2001 (PMID 11312069 · [10.1016/s0899-9007(00)00553-0](https://doi.org/10.1016/s0899-9007(00)00553-0), A): richiede la **reattanza** (gli autori la dicono essenziale); la S400 non la dà.
+  - Sun 2003 (PMID 12540391 · [10.1093/ajcn/77.2.331](https://doi.org/10.1093/ajcn/77.2.331), A): riferimento multicompartimentale, ma i **coefficienti non sono nell'abstract** e il testo non è leggibile.
+  - Jebb 2000 (PMID 10743490 · [10.1017/s0007114500000155](https://doi.org/10.1017/s0007114500000155), A): equazione per il piede–piede (Tanita) contro il 4C, la più vicina alla S400, ma **coefficienti non nell'abstract** e testo non in PMC. Da recuperare (backlog SNW-1241).
+  - Bousbiat 2011 (PMID 21915720 · [10.1007/s11517-011-0827-y](https://doi.org/10.1007/s11517-011-0827-y)) e Jaffrin 2014 (PMID 24918180 · [10.1260/2040-2295.5.2.123](https://doi.org/10.1260/2040-2295.5.2.123)), A: equazioni piede–piede contro DXA, coefficienti non nell'abstract.
+  - Algoritmo proprietario Xiaomi: non documentato (Bennett 2024 trova che gli algoritmi del costruttore possono andare meglio delle equazioni pubbliche, ma non sono verificabili).
+  - Una sola equazione: darebbe un numero finto-preciso; la distanza tra le due è parte dell'incertezza reale.
+- **Stato:** regola **P/A** come sopra; le soglie di prodotto sono scelte da noi.
+- **Interruttore / versione:** v1 attiva dal **17/11/2026** (record `body_composition_settings.estimateEnabled`, spento se assente o invalido); argomento `enabled` di `bodyCompositionReference`.
+- **Provenance:** `estimated`, confidenza `low`, `extrapolated: true`.
+- **Vettori (due strade, virgola mobile e frazioni esatte):**
+  - pesate 72/71,6/72,4 kg e 500/510/490 Ω (medie 72 kg, 500 Ω), M, 178 cm, 30 anni → FFM **56,81632–61,722336 kg**, BF% **14,274533–21,088444**, banda ±5,15 kg = ±**7,152778** punti;
+  - riferimento DXA 15,0% sugli stessi giorni, oggi 71 kg e 505 Ω → scarti **−0,725467…+6,088444** punti, BF% corretta **14,573525–14,820996**.
+- **Rendiconto:** nessun numero salvato cambia (le stime si calcolano quando si mostrano; i record grezzi non contengono valori derivati).
 
 #### SCI-BC-02 — Protocollo di misura (BIA e peso)
 - **Regola:**
@@ -348,7 +391,7 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 | Fasce giornaliere di carboidrati per carico | Solo nei testi integrali (Burke 2011, ACSM 2016) | Testo primario; V1.1 |
 | Soglia minima di grassi | Nessuna fonte numerica letta | Revisione dedicata |
 | Partizione grasso/magro di Forbes con coefficienti | Coefficienti non leggibili | Testo di Forbes 1987 / Hall 2007 |
-| Forma H²/R di Matias 2021 | Abstract ambiguo (vedi SCI-BC-01) | Testo primario prima dell'attivazione |
+| Equazione piede–piede contro 4C (Jebb 2000) e coefficienti di Sun 2003 | Coefficienti non negli abstract, testi non in PMC (17/11/2026) | Testo primario (SNW-1241); se leggibile, Jebb 2000 sostituisce o affianca SCI-BC-03 |
 | MET per le sessioni live di Sinew, sforzo dichiarato, codici in watt, altri sport | La tabella 2024 è importata (12/11/2026) per gli sport con nome; le sessioni live non hanno uno sport, lo sforzo non si registra, la potenza non arriva | SNW-1090 (sport della sessione live), SNW-1091 (sforzo), SNW-1092 (watt), SNW-1093 (altri sport) |
 | Correzione del dislivello per la corsa | SCI-EN-07 è in piano | Fonte primaria sul costo in salita/discesa (SNW-961) |
 | EPOC (consumo dopo l'esercizio) | 6–15% del netto, evidenza eterogenea, forza poco chiara (LaForgia 2006) | Revisione dedicata; oggi dichiarato come limite |
