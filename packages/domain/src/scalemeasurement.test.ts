@@ -98,6 +98,16 @@ describe("createScaleMeasurement", () => {
     expect(createScaleMeasurement({ ...base, weightKg: 500 }).ok).toBe(true);
   });
 
+  it("keeps the heart rate the scale broadcast (bpm, raw); absent stays absent, garbage is refused", () => {
+    expect(make({ heartRateBpm: 58 }).heartRateBpm).toBe(58);
+    expect("heartRateBpm" in make()).toBe(false);
+    for (const bad of [0, 24.9, 250.1, Number.NaN, -60]) {
+      expect(createScaleMeasurement({ id: "x", day: d("2026-03-02"), minuteOfDay: 1, weightKg: 70, heartRateBpm: bad, standard: true })).toEqual({ ok: false, error: "invalid-heart-rate" });
+    }
+    expect(make({ heartRateBpm: 25 }).heartRateBpm).toBe(25);
+    expect(make({ heartRateBpm: 250 }).heartRateBpm).toBe(250);
+  });
+
   it("is frozen and keeps optional metadata", () => {
     const m = make({ standard: false, nonStandardReason: "after-meal", note: "n", deviceModel: "S400", firmwareSmoothed: true });
     expect(Object.isFrozen(m)).toBe(true);

@@ -347,6 +347,7 @@ export function readingToMeasurementInput(reading: S400Reading, context: S400Con
     weightKg: reading.weightKg,
     impedance50kHzOhm: reading.impedance50kHzOhm,
     impedance250kHzOhm: reading.impedance250kHzOhm,
+    heartRateBpm: reading.heartRate,
     standard: context.standard,
     deviceModel: "Xiaomi Body Composition Scale S400",
   };

@@ -121,7 +121,7 @@ describe("readingToMeasurementInput", () => {
     const reading = r.ok ? r.value.reading : undefined;
     if (reading === undefined) throw new Error("no reading");
     const input = readingToMeasurementInput(reading, { id: "m1", day, minuteOfDay: 450, standard: false });
-    expect(input).toMatchObject({ weightKg: 70.3, impedance50kHzOhm: 512.3, standard: false });
+    expect(input).toMatchObject({ weightKg: 70.3, impedance50kHzOhm: 512.3, heartRateBpm: 75, standard: false });
     if (input === null) throw new Error("no input");
     const made = createScaleMeasurement(input);
     expect(made.ok && made.value.complete).toBe(false); // only one frequency yet: not complete
