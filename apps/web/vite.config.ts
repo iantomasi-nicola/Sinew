@@ -48,6 +48,10 @@ export default defineConfig({
       // The domain is pure by rule (the lint forbids clocks, network and storage there), so a module nothing uses can be dropped
       // and one used only by a lazy screen stays in that screen's chunk. Without this every domain module is kept in the first
       // download as soon as one screen uses it.
+      // The domain, the data layer and zod are shared by the first screen and by many lazy ones. Left to the default splitting they fall into
+      // dozens of tiny chunks the first screen fetches one hop after the other; the ones shared by three or more chunks go in one file
+      // (the audit serves HTTP/1.1, where every extra request waits). What only one lazy screen uses stays in that screen's chunk.
+      output: { advancedChunks: { groups: [{ name: "data-core", test: /packages\/(domain|data)\/src\/|node_modules\/\.pnpm\/zod/, minShareCount: 3 }] } },
       treeshake: { moduleSideEffects: [{ test: /packages\/(domain|data)\/src\//, sideEffects: false }] },
     },
   },
