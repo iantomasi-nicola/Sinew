@@ -249,6 +249,7 @@ test("the key list explains the keys of the plan, and the screen has no sideways
   await expect.poll(measureWidows).toEqual([]);
   await shot(page, "plan-quick-week-hint");
   await page.goto("/meals?view=day");
+  await expect(page.getByRole("heading", { level: 1, name: "Piano pasti" })).toBeVisible();
   await shot(page, "plan-quick-day");
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
