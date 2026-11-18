@@ -42,8 +42,8 @@ export interface ListItemProps {
    * sheet or a key does the same). The row follows the finger and shows `swipeLabel` behind it, stronger once letting go would commit.
    */
   readonly onSwipeAway?: () => void;
-  /** The word revealed behind the row while it is swiped («Togli»). */
-  readonly swipeLabel?: string;
+  /** The icon and word revealed behind the row while it is swiped («Togli»). */
+  readonly swipeLabel?: ReactNode;
 }
 
 interface Gesture {

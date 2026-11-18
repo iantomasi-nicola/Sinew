@@ -145,6 +145,8 @@ test.describe("touch", () => {
   await touch("touchEnd", 0);
   await expect(eggs).toBeVisible();
   await expect(page).not.toHaveURL(/sheet=item/);
+  // At rest nothing of the backdrop shows around the row.
+  await expect(row.locator("span[aria-hidden]").first()).toBeHidden();
 
   // A long one: held half way it shows «Togli» behind the row (looked at by eye), released it removes the entry with an undo.
   await touch("touchStart", start);
@@ -218,6 +220,31 @@ test("the key list explains the keys of the plan, and the screen has no sideways
   await shot(page, "plan-quick-keys");
   expect(await axeViolations(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
+  // The hint under the week: short lines, never a last line of one word.
+  await page.goto("/meals?view=week");
+  await expect(page.getByText(/^Trascina un giorno o un alimento/)).toBeVisible();
+  const widows = await page.evaluate(() =>
+    Array.from(document.querySelectorAll("p"))
+      .filter((p) => (p.textContent ?? "").trim().split(/\s+/).length >= 4 && p.children.length === 0)
+      .filter((p) => {
+        const text = p.firstChild;
+        if (text === null || text.nodeType !== Node.TEXT_NODE) return false;
+        const value = text.textContent ?? "";
+        const end = value.trimEnd().length;
+        const start = value.lastIndexOf(" ", end - 1) + 1;
+        const before = value.lastIndexOf(" ", start - 2) + 1;
+        const rect = (from: number, to: number): DOMRect => {
+          const r = document.createRange();
+          r.setStart(text, from);
+          r.setEnd(text, to);
+          return r.getBoundingClientRect();
+        };
+        return rect(start, end).top - rect(before, start - 1).top > 4;
+      })
+      .map((p) => p.textContent),
+  );
+  expect(widows).toEqual([]);
+  await shot(page, "plan-quick-week-hint");
   await page.goto("/meals?view=day");
   await shot(page, "plan-quick-day");
   expect(await noSidewaysScroll(page)).toBe(true);

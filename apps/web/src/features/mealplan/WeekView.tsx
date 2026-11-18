@@ -190,7 +190,10 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
           </article>
         );
       })}
-      <p className={styles["note"]}>{t("mp.dragHint")}</p>
+      <div className={styles["hints"]}>
+        <p className={styles["note"]}>{t("mp.dragHint")}</p>
+        <p className={styles["note"]}>{t("mp.dragHintSwap")}</p>
+      </div>
     </div>
     {place.library && <Library controls={controls} onDragging={(active) => setDragging(active ? "item" : null)} />}
     </div>

@@ -149,7 +149,12 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
     <ListItem
       muted={line.problem !== null}
       onSwipeAway={() => void controls.removeLine(line)}
-      swipeLabel={t("quick.swipe")}
+      swipeLabel={
+        <>
+          <Icon name="trash" />
+          <span>{t("quick.swipe")}</span>
+        </>
+      }
       title={
         <Link to={controls.href({ sheet: "item", item: line.item.id })} data-plan-stop data-plan-item={line.item.id} aria-keyshortcuts="Delete">
           {format.entryName(line.name, line.ref)}

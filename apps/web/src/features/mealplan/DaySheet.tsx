@@ -1,5 +1,5 @@
 import { copyDay, moveMealDay, swapMealDays, swapMeals, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, Section, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
+import { ActionBar, Button, List, ListItem, Section, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { fill } from "../pantry/format";
@@ -146,21 +146,23 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
         </div>
       </Section>
       <Section title={t("clear.day")}>
-        <div className={styles["stack"]}>
-          <p className={styles["muted"]}>{t("clear.dayHint")}</p>
-          <div>
-            <Button
-              variant="tonal"
-              disabled={count === 0}
-              onClick={() => {
-                void controls.clearDay(from);
-                close();
-              }}
-            >
-              {t("clear.day")}
-            </Button>
-          </div>
-        </div>
+        <List label={t("clear.day")}>
+          <ListItem
+            title={
+              <button
+                type="button"
+                disabled={count === 0}
+                onClick={() => {
+                  void controls.clearDay(from);
+                  close();
+                }}
+              >
+                {t("clear.day")}
+              </button>
+            }
+            description={t("clear.dayHint")}
+          />
+        </List>
       </Section>
     </Sheet>
   );
