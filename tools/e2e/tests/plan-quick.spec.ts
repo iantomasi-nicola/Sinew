@@ -223,7 +223,9 @@ test("the key list explains the keys of the plan, and the screen has no sideways
   // The hint under the week: short lines, never a last line of one word.
   await page.goto("/meals?view=week");
   await expect(page.getByText(/^Trascina un giorno o un alimento/)).toBeVisible();
-  const widows = await page.evaluate(() =>
+  await page.evaluate(() => document.fonts.ready);
+  const measureWidows = (): Promise<(string | null)[]> =>
+    page.evaluate(() =>
     Array.from(document.querySelectorAll("p"))
       .filter((p) => (p.textContent ?? "").trim().split(/\s+/).length >= 4 && p.children.length === 0)
       .filter((p) => {
@@ -242,8 +244,9 @@ test("the key list explains the keys of the plan, and the screen has no sideways
         return rect(start, end).top - rect(before, start - 1).top > 4;
       })
       .map((p) => p.textContent),
-  );
-  expect(widows).toEqual([]);
+    );
+  // Measured once the page has settled (fonts and layout), not on the first frame.
+  await expect.poll(measureWidows).toEqual([]);
   await shot(page, "plan-quick-week-hint");
   await page.goto("/meals?view=day");
   await shot(page, "plan-quick-day");
