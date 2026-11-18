@@ -523,9 +523,19 @@ export function swapMeals(items: readonly PlanItem[], a: MealPlace, b: MealPlace
   return ok(items.map((i) => (inA(i) ? Object.freeze({ ...i, day: b.day, slot: slotB }) : inB(i) ? Object.freeze({ ...i, day: a.day, slot: slotA }) : i)));
 }
 
-/** Removes the unlocked items of one day. */
-export function clearDay(items: readonly PlanItem[], day: IsoDate): readonly PlanItem[] {
-  return items.filter((i) => i.day !== day || i.locked === true);
+/** Removes the unlocked items of one day, except the `protectedIds` (for the screen: what was already eaten is a fact and stays). */
+export function clearDay(items: readonly PlanItem[], day: IsoDate, protectedIds: ReadonlySet<string> = new Set()): readonly PlanItem[] {
+  return items.filter((i) => i.day !== day || i.locked === true || protectedIds.has(i.id));
+}
+
+/**
+ * Empties one meal in one step: the unlocked items of the meal go, the locked ones and the `protectedIds` stay. `kept` lists the items of
+ * the meal that stayed, so the screen can say so instead of dropping them in silence.
+ */
+export function clearMeal(items: readonly PlanItem[], place: MealPlace, protectedIds: ReadonlySet<string> = new Set()): Readonly<{ items: readonly PlanItem[]; kept: readonly PlanItem[] }> {
+  const inMeal = (i: PlanItem): boolean => i.day === place.day && i.slot === place.slot;
+  const stays = (i: PlanItem): boolean => i.locked === true || protectedIds.has(i.id);
+  return { items: items.filter((i) => !inMeal(i) || stays(i)), kept: items.filter((i) => inMeal(i) && stays(i)) };
 }
 
 /** Removes the unlocked items from `from` to `to`, both included. */

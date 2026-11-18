@@ -5,6 +5,7 @@ import { createFood, type Food } from "./food";
 import { consumptionMovement } from "./ledger";
 import {
   clearDay,
+  clearMeal,
   clearRange,
   compareToTargets,
   targetDeltas,
@@ -253,6 +254,24 @@ describe("operations never mutate their input", () => {
     expect(clearRange(items, d1, d2).map((i) => i.id)).toEqual(["b"]);
     expect(clearRange(items, d2, d2).map((i) => i.id)).toEqual(["a", "b", "c"]);
     expect(clearRange(items, d2, d1)).toEqual([...items]);
+  });
+  it("clearMeal removes the unlocked, unprotected items of one meal and reports what stayed", () => {
+    const meal = { day: d1, slot: "breakfast" };
+    expect(clearMeal(items, meal).kept).toEqual([]);
+    expect(clearMeal(items, meal).items.map((i) => i.id)).toEqual(["b", "c", "d"]);
+    // a locked item stays, and is reported
+    const lunch = clearMeal(items, { day: d1, slot: "lunch" });
+    expect(lunch.items.map((i) => i.id)).toEqual(["a", "b", "c", "d"]);
+    expect(lunch.kept.map((i) => i.id)).toEqual(["b"]);
+    // a protected id (eaten) stays too, and the other days and meals are untouched
+    const protectedOne = clearMeal(items, meal, new Set(["a"]));
+    expect(protectedOne.items).toEqual([...items]);
+    expect(protectedOne.kept.map((i) => i.id)).toEqual(["a"]);
+    expect(clearMeal(items, { day: d1, slot: "none" }).items).toEqual([...items]);
+  });
+  it("clearDay can protect ids and keeps the old behaviour without them", () => {
+    expect(clearDay(items, d1, new Set(["a"])).map((i) => i.id)).toEqual(["a", "b", "d"]);
+    expect(clearDay(items, d1).map((i) => i.id)).toEqual(["b", "d"]);
   });
   it("repeatWeek copies weekday by weekday onto the other week", () => {
     const out = value(repeatWeek(items, d1, day("2026-11-09"), ["w1", "w2", "w3", "w4"]));
