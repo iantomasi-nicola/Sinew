@@ -1,15 +1,21 @@
 export {
   bodyCompositionReference,
-  compareWithReference,
+  calibrateWithReferences,
   DEURENBERG_AGE_YEARS,
   ffmDeurenberg1991,
   ffmFromBia,
   FOOT_TO_FOOT_FFM_LOA_KG,
   REFERENCE_MAX_SAMPLES,
+  REFERENCE_MAX_USED,
+  REFERENCE_RECENCY_DAYS,
+  REFERENCE_SOURCES,
   type BiaSample,
   type BodyCompositionEstimate,
   type MethodEstimate,
-  type ReferenceComparison,
+  type CalibrationBasis,
+  type ReferenceCalibration,
+  type ReferenceCandidate,
+  type ReferenceSource,
 } from "./body-composition";
 export { compendiumEnergy, compendiumMet, compendiumTable, MPH_IN_MS, YARD_IN_M, type CompendiumEnergy, type MetChoice } from "./compendium";
 export { COMPENDIUM_SPORTS, type CompendiumEntry, type CompendiumSport, type CompendiumTable } from "./compendium-2024";

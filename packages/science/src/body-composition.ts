@@ -119,10 +119,10 @@ export interface BodyCompositionEstimate {
 
 const mean = (values: readonly number[]): number => values.reduce((a, b) => a + b, 0) / values.length;
 
-function spread<U extends string>(values: readonly number[], unit: U): Quantity<U> {
+function spread<U extends string>(values: readonly number[], unit: U, method: Method = REFERENCE): Quantity<U> {
   const low = Math.min(...values);
   const high = Math.max(...values);
-  return quantity((low + high) / 2, unit, "estimated", REFERENCE, { uncertainty: { kind: "range", low, high }, confidence: "low", extrapolated: true });
+  return quantity((low + high) / 2, unit, "estimated", method, { uncertainty: { kind: "range", low, high }, confidence: "low", extrapolated: true });
 }
 
 /**
@@ -168,33 +168,94 @@ export function bodyCompositionReference(
   });
 }
 
-export interface ReferenceComparison {
-  /** Estimate minus reference on the reference days, body-fat points, per equation (range low..high). */
+/** Where an external body-fat value came from (SCI-BC-05). */
+export const REFERENCE_SOURCES = ["dxa", "skinfold", "xiaomi_app", "other"] as const;
+export type ReferenceSource = (typeof REFERENCE_SOURCES)[number];
+/** Sources that are reference METHODS: they outrank the others. The manufacturer's app (proprietary, unverifiable) and «other» (unknown quality) do not. */
+const CRITERION_SOURCES: readonly ReferenceSource[] = ["dxa", "skinfold"];
+/** A reference counts only within this many days of the estimate (product parameter). */
+export const REFERENCE_RECENCY_DAYS = 90;
+/** At most this many references are used, the most recent ones of the winning group (product parameter). */
+export const REFERENCE_MAX_USED = 5;
+
+const ALIGNED: Method = { id: "SCI-BC-05", version: 1 };
+
+/** One external value with the estimate computed on the in-protocol mornings around its day. */
+export interface ReferenceCandidate {
+  readonly source: ReferenceSource;
+  readonly bodyFatPercent: number;
+  /** Days between the reference day and the estimate day (absolute). */
+  readonly ageDays: number;
+  readonly atReference: BodyCompositionEstimate;
+}
+
+/** `criterion`: calibrated on DXA/skinfolds. `xiaomi`: aligned to the Xiaomi app only. `aligned`: aligned to other values of unknown quality. */
+export type CalibrationBasis = "criterion" | "xiaomi" | "aligned";
+
+export interface ReferenceCalibration {
+  readonly basis: CalibrationBasis;
+  /** Indexes (in the input) of the references used, the references of lower rank, and the older ones left out. */
+  readonly used: readonly number[];
+  readonly outranked: readonly number[];
+  readonly older: readonly number[];
+  /** Median offset per equation (estimate minus reference), body-fat points, as a range low..high between equations. */
   readonly differencePoints: { readonly low: number; readonly high: number };
-  /** Current estimate with each equation shifted by its own difference on the reference days. */
+  /** Current estimate with each equation shifted by its own median offset; always low confidence. */
   readonly calibrated: Quantity<"%">;
 }
 
+function median(values: readonly number[]): number {
+  const sorted = values.slice().sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 === 1 ? (sorted[mid] as number) : ((sorted[mid - 1] as number) + (sorted[mid] as number)) / 2;
+}
+
 /**
- * SCI-BC-04, comparison with an external reference (DXA, skinfolds…): for each equation, the offset is the reference minus that
- * equation's estimate on the measurements around the reference day; the calibrated value is today's estimate plus that offset.
- * It removes a constant bias of device + equation for this person; it does not remove day-to-day noise or a bias that changes.
+ * SCI-BC-05 (off by default): calibration of the body-fat estimate with SEVERAL external references over time.
+ * For each equation, offset_i(ref) = BF_i(mornings around the reference day) - reference; the correction is the MEDIAN of the
+ * offsets of the used references (robust to one bad day); calibrated_i = BF_i(now) - median_i, shown as the range between equations.
+ * Which references are used: only those within REFERENCE_RECENCY_DAYS of the estimate; if any is DXA or skinfolds only those count
+ * (reference methods outrank the others), else the rest. At most the REFERENCE_MAX_USED most recent of the winning group.
+ * A reference from the Xiaomi app aligns the estimate to that app (useful for the trend against it); it does NOT make it more accurate,
+ * the app's algorithm being proprietary and not a reference method, so confidence stays low whatever the source.
  */
-export function compareWithReference(
+export function calibrateWithReferences(
   current: BodyCompositionEstimate,
-  atReference: BodyCompositionEstimate,
-  referenceBodyFatPercent: number,
-): Result<ReferenceComparison> {
+  candidates: readonly ReferenceCandidate[],
+  options: Enabled,
+): Result<ReferenceCalibration> {
+  if (options.enabled !== true) return disabled("SCI-BC-05");
   const c = new Checker();
-  c.range("referenceBodyFatPercent", referenceBodyFatPercent, 2, 70, "%");
-  if (current.methods.length !== atReference.methods.length || current.methods.some((m, i) => m.method.id !== atReference.methods[i]?.method.id)) {
-    c.add("methods", "out_of_range", "the two estimates must use the same equations");
-  }
+  candidates.forEach((r, i) => {
+    c.range(`candidates.${i}.bodyFatPercent`, r.bodyFatPercent, 2, 70, "%");
+    if (!(REFERENCE_SOURCES as readonly unknown[]).includes(r.source)) c.add(`candidates.${i}.source`, "out_of_range", "unknown source");
+    if (!Number.isFinite(r.ageDays) || r.ageDays < 0) c.add(`candidates.${i}.ageDays`, "out_of_range", "ageDays must be a non-negative number");
+    if (r.atReference.methods.length !== current.methods.length || current.methods.some((m, k) => m.method.id !== r.atReference.methods[k]?.method.id)) {
+      c.add(`candidates.${i}.atReference`, "out_of_range", "the two estimates must use the same equations");
+    }
+  });
   if (c.issues.length > 0) return invalid(c.issues);
-  const differences = atReference.methods.map((m) => m.bodyFat.value - referenceBodyFatPercent);
-  const calibrated = current.methods.map((m, i) => m.bodyFat.value - (differences[i] as number));
+  const indexes = candidates.map((_, i) => i);
+  const recent = indexes.filter((i) => (candidates[i] as ReferenceCandidate).ageDays <= REFERENCE_RECENCY_DAYS);
+  if (recent.length === 0) return invalid([{ field: "candidates", code: "insufficient_quality", message: `no reference within ${REFERENCE_RECENCY_DAYS} days` }]);
+  const isCriterion = (i: number): boolean => CRITERION_SOURCES.includes((candidates[i] as ReferenceCandidate).source);
+  const winners = recent.some(isCriterion) ? recent.filter(isCriterion) : recent;
+  const byRecency = winners.slice().sort((a, b) => (candidates[a] as ReferenceCandidate).ageDays - (candidates[b] as ReferenceCandidate).ageDays || a - b);
+  const used = byRecency.slice(0, REFERENCE_MAX_USED);
+  const outranked = recent.filter((i) => !winners.includes(i));
+  const older = indexes.filter((i) => !recent.includes(i)).concat(byRecency.slice(REFERENCE_MAX_USED));
+  const offsets = current.methods.map((_, k) => median(used.map((i) => {
+    const r = candidates[i] as ReferenceCandidate;
+    return (r.atReference.methods[k] as MethodEstimate).bodyFat.value - r.bodyFatPercent;
+  })));
+  const calibrated = current.methods.map((m, k) => m.bodyFat.value - (offsets[k] as number));
+  const basis: CalibrationBasis = isCriterion(used[0] as number) ? "criterion" : used.every((i) => (candidates[i] as ReferenceCandidate).source === "xiaomi_app") ? "xiaomi" : "aligned";
   return ok({
-    differencePoints: { low: Math.min(...differences), high: Math.max(...differences) },
-    calibrated: spread(calibrated, "%"),
+    basis,
+    used,
+    outranked,
+    older,
+    differencePoints: { low: Math.min(...offsets), high: Math.max(...offsets) },
+    calibrated: spread(calibrated, "%", ALIGNED),
   });
 }

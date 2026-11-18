@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { bodyCompositionReference, compareWithReference, ffmDeurenberg1991, ffmFromBia, FOOT_TO_FOOT_FFM_LOA_KG, REFERENCE_MAX_SAMPLES } from "./index";
+import { bodyCompositionReference, calibrateWithReferences, ffmDeurenberg1991, ffmFromBia, FOOT_TO_FOOT_FFM_LOA_KG, REFERENCE_MAX_SAMPLES } from "./index";
+import type { ReferenceCandidate, ReferenceSource } from "./index";
 import { Fraction, relativeError } from "./test-support/exact";
 
 const F = Fraction.of;
@@ -162,31 +163,99 @@ describe("SCI-BC-04 bodyCompositionReference (range between equations on average
   });
 });
 
-describe("SCI-BC-04 compareWithReference (external reference)", () => {
+describe("SCI-BC-05 calibrateWithReferences (several external references)", () => {
   const estimate = (weightKg: number, impedance50kHzOhm: number) => {
     const r = bodyCompositionReference({ ...profile, samples: [{ weightKg, impedance50kHzOhm }] }, on);
     if (r.status !== "ok") throw new Error("expected ok");
     return r.value;
   };
-
-  it("matches the registry vector: DXA 15.0% on the reference days, later mornings calibrated to 14.57..14.82%", () => {
-    const r = compareWithReference(estimate(71, 505), estimate(72, 500), 15);
+  const cand = (source: ReferenceSource, bodyFatPercent: number, ageDays: number, w = 72, z = 500): ReferenceCandidate => ({ source, bodyFatPercent, ageDays, atReference: estimate(w, z) });
+  const run = (now: ReturnType<typeof estimate>, list: ReferenceCandidate[]) => {
+    const r = calibrateWithReferences(now, list, on);
     if (r.status !== "ok") throw new Error("expected ok");
-    expect(r.value.differencePoints.low).toBeCloseTo(-0.7254666667, 8);
-    expect(r.value.differencePoints.high).toBeCloseTo(6.0884444444, 8);
-    expect(r.value.calibrated.uncertainty).toEqual({ kind: "range", low: expect.closeTo(14.5735245975, 8) as number, high: expect.closeTo(14.8209958816, 8) as number });
-    expect(r.value.calibrated).toMatchObject({ provenance: "estimated", confidence: "low", method: { id: "SCI-BC-04" } });
+    return r.value;
+  };
+  const range = (q: { uncertainty?: { kind: string; low?: number; high?: number } }) => q.uncertainty as { low: number; high: number };
+
+  it("one DXA reference reproduces the SCI-BC-04 vector: offsets -0.7255..+6.0884, calibrated 14.57..14.82", () => {
+    const r = run(estimate(71, 505), [cand("dxa", 15, 0)]);
+    expect(r.basis).toBe("criterion");
+    expect(r.differencePoints.low).toBeCloseTo(-0.7254666667, 8);
+    expect(r.differencePoints.high).toBeCloseTo(6.0884444444, 8);
+    expect(range(r.calibrated).low).toBeCloseTo(14.5735245975, 8);
+    expect(range(r.calibrated).high).toBeCloseTo(14.8209958816, 8);
+    expect(r.calibrated).toMatchObject({ provenance: "estimated", confidence: "low", method: { id: "SCI-BC-05", version: 1 } });
   });
 
-  it("on the reference days themselves the calibrated value IS the reference", () => {
-    const r = compareWithReference(estimate(72, 500), estimate(72, 500), 15);
-    if (r.status !== "ok" || r.value.calibrated.uncertainty?.kind !== "range") throw new Error("expected ok");
-    expect(r.value.calibrated.uncertainty.low).toBeCloseTo(15, 12);
-    expect(r.value.calibrated.uncertainty.high).toBeCloseTo(15, 12);
+  it("the correction is the MEDIAN of the offsets: direct equations and exact fractions agree (three DXA values, one bad day)", () => {
+    // Same mornings (72 kg, 500 ohm, M, 178 cm, 30 y): equations give BF 14.274533 (Matias) and 21.088444 (Deurenberg).
+    const now = estimate(71, 505);
+    const r = run(now, [cand("dxa", 14, 5), cand("dxa", 16, 10), cand("dxa", 30, 20)]);
+    const h = 1.78;
+    const bfM = ((72 - (-2.261 + (0.327 * 178 * 178) / 500 + 0.525 * 72 + 5.462)) / 72) * 100;
+    const bfD = ((72 - ((0.34e4 * h * h) / 500 + 15.34 * h + 0.273 * 72 - 0.127 * 30 + 4.56 - 12.44)) / 72) * 100;
+    const medianOffsets = [bfM - 16, bfD - 16]; // median of (x-14, x-16, x-30) is x-16
+    const bfNow = now.methods.map((m) => m.bodyFat.value);
+    const calibrated = bfNow.map((b, k) => b - (medianOffsets[k] as number));
+    expect(r.differencePoints.low).toBeCloseTo(Math.min(...medianOffsets), 9);
+    expect(r.differencePoints.high).toBeCloseTo(Math.max(...medianOffsets), 9);
+    expect(range(r.calibrated).low).toBeCloseTo(Math.min(...calibrated), 9);
+    expect(range(r.calibrated).high).toBeCloseTo(Math.max(...calibrated), 9);
+    const exactMatias = F("72").sub(F("-2.261").add(F("0.327").mul(F("178")).mul(F("178")).div(F("500"))).add(F("0.525").mul(F("72"))).add(F("5.462"))).div(F("72")).mul(F("100")).sub(F("16"));
+    expect(relativeError(r.differencePoints.low, exactMatias.toNumber())).toBeLessThan(TOL);
   });
 
-  it("refuses a reference outside 2..70%", () => {
-    expect(compareWithReference(estimate(72, 500), estimate(72, 500), 1).status).toBe("invalid");
-    expect(compareWithReference(estimate(72, 500), estimate(72, 500), Number.NaN).status).toBe("invalid");
+  it("an even number of references uses the mean of the two middle offsets", () => {
+    const now = estimate(72, 500);
+    const r = run(now, [cand("dxa", 14, 1), cand("skinfold", 18, 2)]);
+    // Same mornings as now: every equation lands exactly on the mean of the two references, 16.
+    expect(range(r.calibrated).low).toBeCloseTo(16, 9);
+    expect(range(r.calibrated).high).toBeCloseTo(16, 9);
+  });
+
+  it("DXA/skinfolds outrank the Xiaomi app and «other»: those values are left out and do not move the result", () => {
+    const now = estimate(71, 505);
+    const withApp = run(now, [cand("dxa", 15, 3), cand("xiaomi_app", 9, 1), cand("other", 25, 2)]);
+    const only = run(now, [cand("dxa", 15, 3)]);
+    expect(withApp.basis).toBe("criterion");
+    expect(withApp.used).toEqual([0]);
+    expect(withApp.outranked).toEqual([1, 2]);
+    expect(withApp.calibrated).toEqual(only.calibrated);
+  });
+
+  it("without DXA/skinfolds, Xiaomi-only is labelled xiaomi and anything with «other» aligned; confidence stays low", () => {
+    const now = estimate(71, 505);
+    expect(run(now, [cand("xiaomi_app", 12, 1)])).toMatchObject({ basis: "xiaomi", calibrated: { confidence: "low" } });
+    expect(run(now, [cand("xiaomi_app", 12, 1), cand("other", 13, 2)]).basis).toBe("aligned");
+  });
+
+  it("only references within 90 days count, and at most the 5 most recent of the winning group", () => {
+    const now = estimate(71, 505);
+    const r = run(now, [cand("dxa", 15, 200), cand("dxa", 15, 90), cand("dxa", 15, 0), cand("dxa", 16, 1), cand("dxa", 15, 2), cand("dxa", 15, 3), cand("dxa", 15, 4), cand("dxa", 15, 5)]);
+    expect(r.used).toEqual([2, 3, 4, 5, 6]);
+    expect(r.older.slice().sort()).toEqual([0, 1, 7]);
+    const none = calibrateWithReferences(now, [cand("dxa", 15, 91)], on);
+    expect(none.status === "invalid" && none.issues[0]?.code).toBe("insufficient_quality");
+  });
+
+  it("is off by default and refuses garbage (bad percentage, source, age, mismatched equations)", () => {
+    const now = estimate(72, 500);
+    expect(calibrateWithReferences(now, [cand("dxa", 15, 0)], { enabled: false }).status).toBe("invalid");
+    expect(calibrateWithReferences(now, [cand("dxa", 1, 0)], on).status).toBe("invalid");
+    expect(calibrateWithReferences(now, [cand("dxa", Number.NaN, 0)], on).status).toBe("invalid");
+    expect(calibrateWithReferences(now, [cand("bia" as ReferenceSource, 15, 0)], on).status).toBe("invalid");
+    expect(calibrateWithReferences(now, [cand("dxa", 15, -1)], on).status).toBe("invalid");
+    expect(calibrateWithReferences(now, [{ ...cand("dxa", 15, 0), atReference: { ...now, methods: now.methods.slice(0, 1) } }], on).status).toBe("invalid");
+  });
+
+  it("property: raising every reference by d raises every calibrated bound by d", () => {
+    fc.assert(
+      fc.property(fc.double({ min: 5, max: 30, noNaN: true }), fc.double({ min: 0.1, max: 5, noNaN: true }), (bf, d) => {
+        const now = estimate(71, 505);
+        const a = range(run(now, [cand("dxa", bf, 0)]).calibrated);
+        const b = range(run(now, [cand("dxa", bf + d, 0)]).calibrated);
+        return Math.abs(b.low - a.low - d) < 1e-9 && Math.abs(b.high - a.high - d) < 1e-9;
+      }),
+    );
   });
 });
