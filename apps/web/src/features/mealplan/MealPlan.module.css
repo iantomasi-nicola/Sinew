@@ -570,6 +570,26 @@
     outline: 0.125rem dashed var(--color-primary);
     outline-offset: -0.125rem;
   }
+  /* What dropping here does, said on the target while something is over it (swap a meal, move or swap a day). */
+  .cell[data-drop-label],
+  .weekDay[data-drop-label] {
+    position: relative;
+  }
+  .cell[data-drop-label]::after,
+  .weekDay[data-drop-label]::after {
+    content: attr(data-drop-label);
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+    z-index: 2;
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius-m);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    pointer-events: none;
+  }
   /* The meal's name and its figures on the left, its icon buttons on the right; when the cell is too narrow for both, the buttons go under. */
   .cellHead {
     display: flex;

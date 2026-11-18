@@ -98,6 +98,10 @@ export function useMealFormat(): MealFormat {
           return fill(t("act.paste"), { to: meal(a.to, true) });
         case "swap-days":
           return fill(t("act.swap-days"), { a: dayLabel(a.a), b: dayLabel(a.b) });
+        case "clear-meal":
+          return fill(t("act.clear-meal"), { where: meal(a.where, true) });
+        case "clear-day":
+          return fill(t("act.clear-day"), { where: dayLabel(a.day) });
         default:
           return fill(t(`act.${a.kind}`), { name: a.name });
       }

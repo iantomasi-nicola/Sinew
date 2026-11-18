@@ -9,6 +9,7 @@ import { EatToggle } from "./EatToggle";
 import { LimitsInvite } from "./LimitsInvite";
 import { buildDay, type Line, type OffPlanLine } from "./mealplan";
 import styles from "./MealPlan.module.css";
+import { mealKey } from "./planKeys";
 import { QuietLink } from "./QuietLink";
 
 /** One day: the meals with their foods and quantities, and a panel that sets what is planned against what was eaten and the limits. */
@@ -88,7 +89,7 @@ export function DayView({ controls }: { readonly controls: Controls }) {
         const addLabel = fill(t("mp.addTo"), { slot: format.slot(slot.slot) });
         const addHref = controls.href({ sheet: "add", slot: slot.slot });
         return (
-          <div key={slot.slot} className={styles["slotGroup"]}>
+          <div key={slot.slot} className={styles["slotGroup"]} data-plan-meal={mealKey({ day: place.date, slot: slot.slot })}>
             <Section
               title={format.slot(slot.slot)}
               // One entry already says its kcal on its row; the meal's total is for two or more.
@@ -101,7 +102,7 @@ export function DayView({ controls }: { readonly controls: Controls }) {
               }
             >
               {slot.lines.length === 0 ? (
-                <Link className={styles["emptyAdd"]} to={addHref} aria-label={addLabel}>
+                <Link className={styles["emptyAdd"]} to={addHref} aria-label={addLabel} data-plan-stop>
                   <Icon name="plus" />
                   <span aria-hidden="true">{addLabel}</span>
                 </Link>
@@ -147,8 +148,10 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
   return (
     <ListItem
       muted={line.problem !== null}
+      onSwipeAway={() => void controls.removeLine(line)}
+      swipeLabel={t("quick.swipe")}
       title={
-        <Link to={controls.href({ sheet: "item", item: line.item.id })}>
+        <Link to={controls.href({ sheet: "item", item: line.item.id })} data-plan-stop data-plan-item={line.item.id} aria-keyshortcuts="Delete">
           {format.entryName(line.name, line.ref)}
         </Link>
       }

@@ -1,7 +1,7 @@
 import { NUTRITION_TARGET_KEYS } from "@sinew/data";
 import { useEffect, useState, type DragEvent } from "react";
 import { Link } from "react-router";
-import { moveItem, moveMealDay } from "@sinew/domain";
+import { moveItem, moveMealDay, swapMealDays, swapMeals } from "@sinew/domain";
 import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
@@ -11,10 +11,12 @@ import { addRefs } from "./clipboard";
 import { Gaps } from "./Deltas";
 import { buildWeek, type DayModel, type SlotModel } from "./mealplan";
 import styles from "./MealPlan.module.css";
+import { mealKey, parseMeal } from "./planKeys";
 import { QuietLink } from "./QuietLink";
 
 const DAY_TYPE = "application/x-sinew-day";
 const ITEM_TYPE = "application/x-sinew-item";
+const MEAL_TYPE = "application/x-sinew-meal";
 /** How close to the top or bottom edge of the window (px) a drag starts scrolling the page. */
 const EDGE = 96;
 const SPEED = 18;
@@ -40,8 +42,12 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
   const { format, data, targets, place } = controls;
   const { t } = format;
   const week = buildWeek(place.date, data, targets);
-  const [dragging, setDragging] = useState<"day" | "item" | null>(null);
+  const [dragging, setDragging] = useState<"day" | "item" | "meal" | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  // What the day being dragged would do on the target now: Shift held turns «move» into «swap», and the target says which, so the result is seen before letting go.
+  const [swapping, setSwapping] = useState(false);
+  // The meal being dragged (its place is not readable from the drag data until the drop).
+  const [carried, setCarried] = useState<string | null>(null);
   useEdgeScroll(dragging !== null);
 
   const onDropDay = (event: DragEvent, to: DayModel["day"]): void => {
@@ -52,6 +58,10 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
     if (from === "" || from === to) return;
     const day = week.find((d) => d.day === from);
     if (day === undefined) return;
+    if (event.shiftKey) {
+      void controls.perform({ kind: "swap-days", a: day.day, b: to }, (items) => swapMealDays(items, day.day, to), fill(t("da.swapped"), { a: format.dayLabel(day.day), b: format.dayLabel(to) }));
+      return;
+    }
     void controls.perform({ kind: "move-day", from: day.day, to }, (items) => moveMealDay(items, day.day, to), fill(t("da.moved"), { from: format.dayLabel(day.day), to: format.dayLabel(to) }));
   };
 
@@ -59,10 +69,19 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
     event.preventDefault();
     setOver(null);
     setDragging(null);
-    const carried = parsePick(event.dataTransfer.getData(LIBRARY_TYPE));
-    if (carried !== null) {
-      const refs = refsOfPick(carried, data);
-      const name = carried.kind === "food" ? data.foods.get(carried.id)?.name : data.recipes.get(carried.id)?.name;
+    const meal = parseMeal(event.dataTransfer.getData(MEAL_TYPE));
+    if (meal !== null) {
+      setCarried(null);
+      if (meal.day === day && meal.slot === slot) return;
+      const here = { day, slot };
+      const across = meal.day !== day;
+      void controls.perform({ kind: "swap-meals", a: meal, b: here }, (items) => swapMeals(items, meal, here), fill(t("da.mealsSwapped"), { a: format.meal(meal, across), b: format.meal(here, across) }));
+      return;
+    }
+    const picked = parsePick(event.dataTransfer.getData(LIBRARY_TYPE));
+    if (picked !== null) {
+      const refs = refsOfPick(picked, data);
+      const name = picked.kind === "food" ? data.foods.get(picked.id)?.name : data.recipes.get(picked.id)?.name;
       if (!refs.ok || name === undefined) {
         controls.say(fill(t("mp.failed"), { reason: refs.ok ? "unknown" : refs.error }), true);
         return;
@@ -91,10 +110,12 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
             data-today={isToday || undefined}
             data-empty={day.items === 0 || undefined}
             data-drop={over === day.day || undefined}
+            data-drop-label={over === day.day ? fill(t(swapping ? "dnd.swapDay" : "dnd.moveDay"), { day: format.dayLabel(day.day) }) : undefined}
             aria-label={format.dayLabel(day.day)}
             onDragOver={(event) => {
               if (accepts(event, DAY_TYPE)) {
                 event.preventDefault();
+                setSwapping(event.shiftKey);
                 setOver(day.day);
               }
             }}
@@ -153,7 +174,7 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
               <div className={styles["quickAdd"]}>
                 <p className={styles["muted"]}>{t("mp.emptyDay")}</p>
                 {day.slots.map((slot) => (
-                  <Link key={slot.slot} className={styles["quickLink"]} to={controls.href({ sheet: "add", date: day.day, slot: slot.slot })} aria-label={`${format.dayLabel(day.day)}: ${fill(t("mp.addTo"), { slot: format.slot(slot.slot) })}`}>
+                  <Link key={slot.slot} className={styles["quickLink"]} data-plan-meal={mealKey({ day: day.day, slot: slot.slot })} data-plan-stop to={controls.href({ sheet: "add", date: day.day, slot: slot.slot })} aria-label={`${format.dayLabel(day.day)}: ${fill(t("mp.addTo"), { slot: format.slot(slot.slot) })}`}>
                     <Icon name="plus" />
                     <span aria-hidden="true">{format.slot(slot.slot)}</span>
                   </Link>
@@ -162,7 +183,7 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
             ) : (
               <div className={styles["cells"]}>
                 {day.slots.map((slot) => (
-                  <Cell key={slot.slot} controls={controls} day={day} slot={slot} over={over === `${day.day}/${slot.slot}`} onOver={setOver} onDropCell={onDropCell} onDragging={setDragging} accepts={accepts} />
+                  <Cell key={slot.slot} controls={controls} day={day} slot={slot} over={over === `${day.day}/${slot.slot}`} carried={carried} onCarry={setCarried} onOver={setOver} onDropCell={onDropCell} onDragging={setDragging} accepts={accepts} />
                 ))}
               </div>
             )}
@@ -181,37 +202,60 @@ interface CellProps {
   readonly day: DayModel;
   readonly slot: SlotModel;
   readonly over: boolean;
+  /** The meal being dragged (`day|slot`), if a meal is. */
+  readonly carried: string | null;
+  readonly onCarry: (meal: string | null) => void;
   readonly onOver: (key: string | null) => void;
   readonly onDropCell: (event: DragEvent, day: DayModel["day"], slot: string) => void;
-  readonly onDragging: (kind: "item" | null) => void;
+  readonly onDragging: (kind: "item" | "meal" | null) => void;
   readonly accepts: (event: DragEvent, type: string) => boolean;
 }
 
-function Cell({ controls, day, slot, over, onOver, onDropCell, onDragging, accepts }: CellProps) {
+function Cell({ controls, day, slot, over, carried, onCarry, onOver, onDropCell, onDragging, accepts }: CellProps) {
   const { format } = controls;
   const { t } = format;
   const key = `${day.day}/${slot.slot}`;
+  const mine = mealKey({ day: day.day, slot: slot.slot });
+  // Dropping a meal here swaps it with this one; the target says so while the meal is over it.
+  const overLabel = over && carried !== null && carried !== mine ? fill(t("dnd.swapMeal"), { meal: format.meal({ day: day.day, slot: slot.slot }, true) }) : undefined;
+  const accepted = (event: DragEvent): boolean => accepts(event, ITEM_TYPE) || accepts(event, LIBRARY_TYPE) || accepts(event, MEAL_TYPE);
   return (
     <section
       className={styles["cell"]}
       data-empty={slot.lines.length === 0 || undefined}
       data-drop={over || undefined}
+      data-drop-label={overLabel}
       aria-label={`${format.dayLabel(day.day)}, ${format.slot(slot.slot)}`}
+      data-plan-meal={mealKey({ day: day.day, slot: slot.slot })}
       onDragOver={(event) => {
-        if (accepts(event, ITEM_TYPE) || accepts(event, LIBRARY_TYPE)) {
+        if (accepted(event)) {
           event.preventDefault();
           event.stopPropagation();
           onOver(key);
         }
       }}
       onDrop={(event) => {
-        if (accepts(event, ITEM_TYPE) || accepts(event, LIBRARY_TYPE)) {
+        if (accepted(event)) {
           event.stopPropagation();
           onDropCell(event, day.day, slot.slot);
         }
       }}
     >
-      <div className={styles["cellHead"]}>
+      <div
+        className={styles["cellHead"]}
+        draggable
+        title={t("dnd.mealHandle")}
+        onDragStart={(event) => {
+          event.dataTransfer.setData(MEAL_TYPE, mine);
+          event.dataTransfer.effectAllowed = "move";
+          onCarry(mine);
+          onDragging("meal");
+        }}
+        onDragEnd={() => {
+          onCarry(null);
+          onDragging(null);
+        }}
+      >
         <div className={styles["cellHeading"]}>
           <h3 className={styles["cellTitle"]}>{format.slot(slot.slot)}</h3>
           {(slot.totals.kcal !== null || slot.cost !== null) && (
@@ -245,7 +289,7 @@ function Cell({ controls, day, slot, over, onOver, onDropCell, onDragging, accep
               }}
               onDragEnd={() => onDragging(null)}
             >
-              <Link to={controls.href({ sheet: "item", item: line.item.id, date: day.day })} className={styles["lineLink"]}>
+              <Link to={controls.href({ sheet: "item", item: line.item.id, date: day.day })} className={styles["lineLink"]} data-plan-stop data-plan-item={line.item.id} aria-keyshortcuts="Delete">
                 <span className={styles["lineName"]}>{format.entryName(line.name, line.ref)}</span>
                 {/* A meal with one entry already shows its kcal on its heading: the entry gives only the quantity. */}
                 <span className={styles["lineQty"]}>

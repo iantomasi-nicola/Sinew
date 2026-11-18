@@ -22,7 +22,8 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
   const { t } = format;
   const navigate = useNavigate();
   const from = place.date;
-  const [mode, setMode] = useState<Mode>("copy");
+  // Coming from a meal («Scambia con un altro pasto», the S key) the sheet opens on swapping meals, with that meal chosen.
+  const [mode, setMode] = useState<Mode>(place.slot !== null ? "meals" : "copy");
   const [to, setTo] = useState<IsoDate | null>(null);
   const [error, setError] = useState<string | null>(null);
   const slots = slotsOf(data.plan.filter((i) => i.day === place.date));
@@ -142,6 +143,23 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
               {error}
             </p>
           )}
+        </div>
+      </Section>
+      <Section title={t("clear.day")}>
+        <div className={styles["stack"]}>
+          <p className={styles["muted"]}>{t("clear.dayHint")}</p>
+          <div>
+            <Button
+              variant="tonal"
+              disabled={count === 0}
+              onClick={() => {
+                void controls.clearDay(from);
+                close();
+              }}
+            >
+              {t("clear.day")}
+            </Button>
+          </div>
         </div>
       </Section>
     </Sheet>

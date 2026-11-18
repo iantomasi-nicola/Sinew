@@ -1,5 +1,5 @@
 import { List, ListItem, Sheet } from "@sinew/ui";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 
@@ -45,6 +45,21 @@ export function MealSheet({ controls }: { readonly controls: Controls }) {
             </button>
           }
           description={clip === null ? t("clip.none") : undefined}
+        />
+        <ListItem title={<Link to={controls.href({ sheet: "day", date: place.date, slot: place.slot })}>{t("meal.swap")}</Link>} />
+        <ListItem
+          title={
+            <button
+              type="button"
+              onClick={() => {
+                void controls.clearMeal(meal);
+                close();
+              }}
+            >
+              {fill(t("clear.meal"), { meal: name })}
+            </button>
+          }
+          description={t("clear.mealHint")}
         />
       </List>
     </Sheet>

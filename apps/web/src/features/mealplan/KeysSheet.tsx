@@ -2,6 +2,7 @@ import { List, ListItem, Section, Sheet } from "@sinew/ui";
 import { useNavigate } from "react-router";
 import type { Controls } from "./controls";
 import styles from "./MealPlan.module.css";
+import { PLAN_KEYS } from "./planKeys";
 import { SHORTCUTS } from "./shortcuts";
 
 /** A row of key caps: the keys to press together, each in its own `<kbd>`. */
@@ -34,6 +35,14 @@ export function KeysSheet({ controls }: { readonly controls: Controls }) {
           ))}
           <ListItem title={t("kb.undo")} value={<Keys keys={["Ctrl", "Z"]} />} />
           <ListItem title={t("kb.redo")} value={<Keys keys={["Ctrl", t("kb.shift"), "Z"]} />} />
+        </List>
+      </Section>
+      <Section title={t("kb.plan")}>
+        <p className={styles["muted"]}>{t("kb.planLead")}</p>
+        <List label={t("kb.plan")}>
+          {PLAN_KEYS.map((key) => (
+            <ListItem key={key.id} title={t(key.label)} value={<Keys keys={key.keycaps.map((cap) => (cap === "Maiusc" ? t("kb.shift") : cap === "Canc" ? t("kb.delete") : cap))} />} />
+          ))}
         </List>
       </Section>
     </Sheet>

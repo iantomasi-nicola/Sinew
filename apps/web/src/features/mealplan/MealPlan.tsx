@@ -1,4 +1,4 @@
-import { type IsoDate, type MealLogEntry, type PlanItem, type PlanRef, type Result, type TemplateError, type WeekTemplate } from "@sinew/domain";
+import { ok, type IsoDate, type MealLogEntry, type PlanItem, type PlanRef, type Result, type TemplateError, type WeekTemplate } from "@sinew/domain";
 import { addDays } from "@sinew/domain";
 import { Button, buttonClassName, Chip, EmptyState, ErrorState, IconButton, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -16,12 +16,14 @@ import type { Controls } from "./controls";
 import { DayView } from "./DayView";
 import { useMealFormat } from "./format";
 import { LimitsInvite } from "./LimitsInvite";
-import { mondayOf, type Action, type Line } from "./mealplan";
+import { buildDay, mondayOf, removeItem, type Action, type Line } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { perform as performStep, redoStep, undoStep, type PlanHistory, type Step } from "./planHistory";
 import { QuietLink } from "./QuietLink";
 import { OpenSheet } from "./Sheet";
 import { WeekView } from "./WeekView";
+import { focusOf, neighbour, parseMeal, planKeyOf, stopFor, type PlanFocus, type PlanKeyId } from "./planKeys";
+import { eatenIds, sweepDay, sweepMeal, whyKept, type Sweep } from "./quick";
 import { isTyping, shortcutOf, type ShortcutId } from "./shortcuts";
 import { useMealPlan } from "./useMealPlan";
 import { useTemplates } from "./useTemplates";
@@ -67,6 +69,15 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const live = useRef<readonly PlanItem[]>([]);
   if (state.status === "ready") live.current = state.data.plan;
   const ctx = runtime.data.ctx;
+  // Where the focus goes once the plan has changed (after a key removed the entry it was on), so the keyboard never loses its place.
+  const refocus = useRef<{ readonly item?: string | undefined; readonly meal?: MealPlace | undefined } | null>(null);
+  const planNow = state.status === "ready" ? state.data.plan : null;
+  useEffect(() => {
+    const target = refocus.current;
+    if (target === null) return;
+    refocus.current = null;
+    stopFor(document, target)?.focus();
+  }, [planNow]);
 
   const say = useCallback((text: string, error = false) => setNotice({ text, ...(error ? { error } : {}) }), []);
 
@@ -158,6 +169,20 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // The keys of the plan (arrows, A, C, V, S, Delete) act on what holds the focus; the latest actions are read through a ref.
+  const planKey = useRef<(id: PlanKeyId, focus: PlanFocus, from: EventTarget | null) => boolean>(() => false);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const id = planKeyOf(event);
+      if (id === null || event.defaultPrevented || isTyping(event.target) || document.querySelector("dialog[open]") !== null) return;
+      const focus = focusOf(event.target);
+      if (focus.item === null && focus.meal === null) return;
+      if (planKey.current(id, focus, event.target)) event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   if (state.status === "loading") return <Skeleton />;
   if (state.status === "failed") return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
 
@@ -217,8 +242,90 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     say(saved.ok ? fill(t("tpl.restored"), { name: template.name }) : fill(t("mp.failed"), { reason: saved.error }), !saved.ok);
   };
 
+  /** Takes one entry out of the plan with a gesture or a key: one undoable step, no question. What is eaten or locked stays and says so. */
+  const removeLine = async (line: Line): Promise<boolean> => {
+    const name = format.entryName(line.name, line.ref);
+    const why = whyKept(line.item, eatenIds(data.log));
+    if (why !== null) {
+      say(fill(t(why === "eaten" ? "quick.eaten" : "quick.locked"), { name }));
+      return false;
+    }
+    return perform({ kind: "remove", name }, (items) => removeItem(items, line.item.id), fill(t("item.removed"), { name }));
+  };
+
+  const sweep = async (action: Action, where: string, run: (items: readonly PlanItem[]) => Sweep): Promise<boolean> => {
+    const preview = run(live.current);
+    if (preview.removed === 0) {
+      say(fill(t(preview.kept > 0 ? "clear.onlyKept" : "clear.nothing"), { where }));
+      return false;
+    }
+    const kept = preview.kept > 0 ? ` ${fill(t("clear.kept"), { count: String(preview.kept) })}` : "";
+    const done = `${fill(t(preview.removed === 1 ? "clear.doneOne" : "clear.doneOther"), { where, count: String(preview.removed) })}${kept}`;
+    return perform(action, (items) => ok(run(items).items), done);
+  };
+  const clearMealAt = (place: MealPlace): Promise<boolean> => sweep({ kind: "clear-meal", where: place }, format.meal(place, true), (items) => sweepMeal(items, place, eatenIds(data.log)));
+  const clearDayAt = (day: IsoDate): Promise<boolean> => sweep({ kind: "clear-day", day }, format.dayLabel(day), (items) => sweepDay(items, day, eatenIds(data.log)));
+
+  const lineById = (id: string): Line | undefined => {
+    const item = live.current.find((i) => i.id === id);
+    return item === undefined ? undefined : buildDay(item.day, data, targets).slots.flatMap((s) => s.lines).find((l) => l.item.id === id);
+  };
+
+  planKey.current = (id, focus, from) => {
+    const meal = focus.meal;
+    switch (id) {
+      case "up":
+      case "down": {
+        const next = neighbour(document, from, id === "down" ? 1 : -1);
+        next?.focus();
+        return next !== null;
+      }
+      case "add":
+        if (meal === null) return false;
+        void navigate(href({ sheet: "add", date: meal.day, slot: meal.slot, item: null, pick: null }));
+        return true;
+      case "copy":
+        if (meal === null) return false;
+        copyMeal(meal);
+        return true;
+      case "paste":
+        if (meal === null) return false;
+        void pasteMeal(meal);
+        return true;
+      case "swap":
+        if (meal === null) return false;
+        void navigate(href({ sheet: "day", date: meal.day, slot: meal.slot, item: null, pick: null }));
+        return true;
+      case "remove": {
+        const line = focus.item === null ? undefined : lineById(focus.item);
+        if (line === undefined) {
+          say(t("quick.noMeal"));
+          return true;
+        }
+        const next = neighbour(document, from, 1) ?? neighbour(document, from, -1);
+        const place = next === null ? null : parseMeal(next.closest<HTMLElement>("[data-plan-meal]")?.dataset["planMeal"] ?? "");
+        refocus.current = { item: next?.dataset["planItem"], meal: place ?? meal ?? undefined };
+        void removeLine(line).then((done) => {
+          if (!done) refocus.current = null;
+        });
+        return true;
+      }
+      case "clear": {
+        if (meal === null) {
+          say(t("quick.noMeal"));
+          return true;
+        }
+        refocus.current = { meal };
+        void clearMealAt(meal).then((done) => {
+          if (!done) refocus.current = null;
+        });
+        return true;
+      }
+    }
+  };
+
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { templates, deleteTemplate: removeTemplate, eatAs, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
+  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, eatAs, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;

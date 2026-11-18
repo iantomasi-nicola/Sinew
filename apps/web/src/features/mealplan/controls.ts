@@ -27,6 +27,11 @@ export interface Controls {
   readonly clip: Clip | null;
   readonly copyMeal: (place: MealPlace) => void;
   readonly pasteMeal: (place: MealPlace) => Promise<void>;
+  /** Takes one entry away with a gesture or a key: one undoable step; an eaten or locked entry stays and the screen says why. Resolves to whether it was removed. */
+  readonly removeLine: (line: Line) => Promise<boolean>;
+  /** Empties a meal / a day in one undoable step; what is eaten or locked stays and is counted in the message. Resolves to whether anything was removed. */
+  readonly clearMeal: (place: MealPlace) => Promise<boolean>;
+  readonly clearDay: (day: IsoDate) => Promise<boolean>;
   readonly toggleEaten: (line: Line) => Promise<void>;
   /** Marks a plan item eaten with the quantity really eaten (`eaten`), one atomic write; says so with an undo. Resolves to whether it worked. */
   readonly eatAs: (line: Line, eaten: PlanRef) => Promise<boolean>;
