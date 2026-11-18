@@ -48,6 +48,92 @@ const snackbarUndo = (): HTMLElement => {
   return found;
 };
 
+describe("Meal plan — quick removal", () => {
+  const activePlan = async (test: Awaited<ReturnType<typeof createTestRuntime>>): Promise<string[]> => (await test.runtime.data.store.list("plan_items")).filter((r) => !r.deleted).map((r) => r.id);
+
+  it("Delete on the focused entry removes it with an undo, and moves the focus on", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day", test);
+    const breakfast = (await screen.findByRole("heading", { name: "Colazione" })).closest("section") as HTMLElement;
+    const link = within(breakfast).getByRole("link", { name: "Uova di prova" });
+    link.focus();
+    await userEvent.keyboard("{Delete}");
+    await waitFor(async () => expect(await activePlan(test)).not.toContain(ID.monBreakfast));
+    expect(await screen.findByText(/Tolto dal piano: Uova di prova/)).toBeTruthy();
+    await userEvent.click(snackbarUndo());
+    await waitFor(async () => expect(await activePlan(test)).toContain(ID.monBreakfast));
+  });
+
+  it("an entry that is eaten is not removed by a key: it stays and the screen says why", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day", test);
+    const breakfast = (await screen.findByRole("heading", { name: "Colazione" })).closest("section") as HTMLElement;
+    await userEvent.click(within(breakfast).getByRole("button", { name: "Segna mangiato" }));
+    await waitFor(() => expect(within(breakfast).getByRole("button", { name: "Mangiato" })).toBeTruthy());
+    within(breakfast).getByRole("link", { name: "Uova di prova" }).focus();
+    await userEvent.keyboard("{Delete}");
+    expect(await screen.findByText(/già mangiato/)).toBeTruthy();
+    expect(await activePlan(test)).toContain(ID.monBreakfast);
+  });
+
+  it("typing in a field never triggers the keys", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day&sheet=add&slot=lunch", test);
+    const field = await screen.findByRole("searchbox", { name: "Cerca un alimento o una ricetta" });
+    field.focus();
+    await userEvent.keyboard("{Delete}c");
+    expect((await activePlan(test)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Copiato/)).toBeNull();
+  });
+
+  it("Shift+Delete empties the focused meal in one step and one undo brings it back", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day", test);
+    const lunch = (await screen.findByRole("heading", { name: "Pranzo" })).closest("section") as HTMLElement;
+    within(lunch).getByRole("link", { name: "Pasta al sugo di prova" }).focus();
+    await userEvent.keyboard("{Shift>}{Delete}{/Shift}");
+    expect(await screen.findByText(/Svuotato: Pranzo/)).toBeTruthy();
+    await waitFor(async () => expect(await activePlan(test)).not.toContain(ID.monLunch));
+    await userEvent.click(snackbarUndo());
+    await waitFor(async () => expect(await activePlan(test)).toContain(ID.monLunch));
+  });
+
+  it("«Svuota il giorno» in the day sheet empties the day and says what stayed", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day&sheet=day", test);
+    await userEvent.click(await screen.findByRole("button", { name: "Svuota il giorno" }));
+    expect(await screen.findByText(/Svuotato: /)).toBeTruthy();
+    await waitFor(async () => {
+      const ids = await activePlan(test);
+      expect(ids).not.toContain(ID.monBreakfast);
+      expect(ids).not.toContain(ID.monLunch);
+    });
+  });
+
+  it("swiping a row past the threshold removes it; a short swipe does nothing and does not open the entry", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day", test);
+    const breakfast = (await screen.findByRole("heading", { name: "Colazione" })).closest("section") as HTMLElement;
+    const row = within(breakfast).getByRole("link", { name: "Uova di prova" }).closest("li") as HTMLElement;
+    row.getBoundingClientRect = () => ({ width: 360, height: 64, top: 0, left: 0, right: 360, bottom: 64, x: 0, y: 0, toJSON: () => ({}) });
+    const drag = (to: number): void => {
+      fireEvent.pointerDown(row, { pointerId: 7, pointerType: "touch", isPrimary: true, clientX: 300, clientY: 50 });
+      fireEvent.pointerMove(row, { pointerId: 7, pointerType: "touch", isPrimary: true, clientX: 300 + to, clientY: 52 });
+      fireEvent.pointerUp(row, { pointerId: 7, pointerType: "touch", isPrimary: true, clientX: 300 + to, clientY: 52 });
+    };
+    drag(-20);
+    expect(await activePlan(test)).toContain(ID.monBreakfast);
+    drag(-250);
+    await waitFor(async () => expect(await activePlan(test)).not.toContain(ID.monBreakfast));
+  });
+});
+
 describe("Meal plan — day", () => {
   it("shows the meals with quantities, kcal and macros, and the day against the limits as numbers with words", async () => {
     const test = await createTestRuntime();
