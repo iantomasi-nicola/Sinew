@@ -102,7 +102,7 @@ export function WeighSection({ runtime, secrets }: { readonly runtime: AppRuntim
           <div className={styles["stack"]}>
               <ProvenanceBadge provenance="measured" label={t("scale.got.provenance")} />
               <MetricGrid label={t("scale.got.title")}>
-                <Metric label={t("scale.got.weight")} value={number(weighing.weightKg, 1)} unit={t("scale.unit.kg")} size="display" />
+                <Metric label={t("scale.got.weight")} value={number(weighing.weightKg, 1)} unit={t("scale.unit.kg")} size="display" wide />
                 <Metric label={t("scale.got.i50")} value={number(weighing.impedance50kHzOhm, 1)} unit={t("scale.unit.ohm")} />
                 <Metric label={t("scale.got.i250")} value={number(weighing.impedance250kHzOhm, 1)} unit={t("scale.unit.ohm")} />
               </MetricGrid>

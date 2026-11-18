@@ -173,6 +173,7 @@ function Estimate({ view }: { readonly view: Extract<CompositionView, { kind: "r
             label={t(calibration.basis === "criterion" ? "scale.bc.ref.calibrated" : "scale.bc.ref.aligned")}
             value={range(calibration.calibrated)}
             unit={t("scale.unit.percent")}
+            wide
             note={t(`scale.bc.ref.basis.${calibration.basis}`)}
           />
         )}

@@ -99,7 +99,7 @@ describe("/settings/scale: body composition estimate", () => {
     expect(screen.getByText(/da −0,7 a \+6,1 punti/)).toBeTruthy();
     expect(screen.queryByText(/proprietario/)).toBeNull();
     // A Xiaomi value next to the DXA one is listed but does not move the number.
-    await addReference("2026-11-10", "12", "App Xiaomi");
+    await addReference("2026-11-10", "12", "Xiaomi");
     const list = within(await screen.findByRole("list", { name: "Riferimenti salvati" }));
     expect(await list.findByText("Non usato: c'è un DXA o una plicometria")).toBeTruthy();
     expect(list.getByText("Usato nella correzione")).toBeTruthy();
@@ -112,7 +112,7 @@ describe("/settings/scale: body composition estimate", () => {
     await openScale(test, createFakePort());
     await userEvent.click(within(await card()).getByRole("switch", { name: "Stima dall'impedenza" }));
     await userEvent.click(await screen.findByText("Riferimenti esterni"));
-    await addReference("2026-11-09", "17", "App Xiaomi");
+    await addReference("2026-11-09", "17", "Xiaomi");
     const tile = (await screen.findByText("Grasso allineato")).closest("dl");
     expect(tile?.textContent).toContain("Allineato a Xiaomi");
     expect(screen.queryByText("Grasso calibrato")).toBeNull();

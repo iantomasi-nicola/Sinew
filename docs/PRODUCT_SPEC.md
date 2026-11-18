@@ -83,7 +83,7 @@ Senza sync pronta o dopo un guasto, l'Alpha funziona in **modalità locale dichi
 | Da non perdere | AI che compila i campi vuoti dei food; piano pasti settimanale; food; ricette; lista spesa; magazzino; record dei massimali; zone di corsa; planner allenamenti (spostare/cambiare); comprensione e modifica degli script intervals; report; progressi del fisico; abitudini; costo degli alimenti; goal |
 | Workout Live | Restano EMOM, AMRAP, circuiti, intervalli di corsa; il resto è semplificato |
 | Uso quotidiano | Le 3 azioni più frequenti: pianificare i pasti, check-in e conteggio kcal, report sull'andamento della dieta. Principio: **aprire l'app meno** |
-| Bilancia S400 | Funziona via BLE (battito non necessario); nessuna DXA disponibile → grasso corporeo con confidenza "bassa" dichiarata; protocollo di pesata mattutino accettato; l'autore si considera atleta ai fini delle equazioni per atleti |
+| Bilancia S400 | Funziona via BLE (il battito non è rilevato né mostrato); nessuna DXA disponibile → grasso corporeo con confidenza "bassa" dichiarata; protocollo di pesata mattutino accettato; l'autore si considera atleta ai fini delle equazioni per atleti |
 | Decisioni di progetto | Affidate all'AI ("fai tutto tu"): stack, monorepo, sync (dopo spike), migrazione, Open Prices, v. `docs/adr/` |
 
 ## Registro dei cambiamenti di impostazione (27/10)

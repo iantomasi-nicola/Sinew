@@ -17,10 +17,12 @@ export interface MetricProps {
   readonly note?: ReactNode;
   /** `display` for the key figure of a screen (one per screen), `figure` for the tiles of a grid. */
   readonly size?: "display" | "figure";
+  /** In a `MetricGrid`, takes the whole row (the key figure of a panel, or the odd one out) instead of one column. */
+  readonly wide?: boolean;
 }
 
 /** A number as the main visual element: label, value with tabular digits, unit, and what it rests on (a term and its description). */
-export function Metric({ label, value, unit, missing = "–", trend, note, size = "figure" }: MetricProps) {
+export function Metric({ label, value, unit, missing = "–", trend, note, size = "figure", wide = false }: MetricProps) {
   const body = (
     <>
       <span className={styles["line"]}>
@@ -33,9 +35,9 @@ export function Metric({ label, value, unit, missing = "–", trend, note, size 
       {note !== undefined && <span className={styles["note"]}>{note}</span>}
     </>
   );
-  if (label === undefined) return <div className={cx(styles["metric"], styles["body"], styles[size])}>{body}</div>;
+  if (label === undefined) return <div className={cx(styles["metric"], styles["body"], styles[size], wide && styles["wide"])}>{body}</div>;
   return (
-    <dl className={cx(styles["metric"], styles[size])}>
+    <dl className={cx(styles["metric"], styles[size], wide && styles["wide"])}>
       <dt className={styles["label"]}>{label}</dt>
       <dd className={styles["body"]}>{body}</dd>
     </dl>
