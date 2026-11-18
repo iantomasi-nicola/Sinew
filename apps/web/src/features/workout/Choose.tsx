@@ -132,8 +132,7 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
               <ListItem
                 key={w.id}
                 title={w.title}
-                description={[w.day === today ? t("pick.planned.today") : w.day, w.startTime, w.sport].filter((x) => x !== undefined && x !== "").join(" · ")}
-                valueNote={w.script.trim() === "" ? t("pick.planned.noScript") : undefined}
+                description={[w.day === today ? t("pick.planned.today") : w.day, w.startTime, w.sport, w.script.trim() === "" ? t("pick.planned.noScript") : undefined].filter((x) => x !== undefined && x !== "").join(" · ")}
                 action={
                   <Button variant={selected?.id === w.id ? "filled" : "tonal"} aria-pressed={selected?.id === w.id} disabled={w.script.trim() === ""} onClick={() => setSelectedId(w.id)}>
                     {selected?.id === w.id ? t("pick.planned.chosen") : t("pick.planned.choose")}
@@ -146,6 +145,7 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
       ) : (
         <ScriptField value={script} onChange={editScript} text={text} issues={parsed !== null && !parsed.ok ? parsed.error : []} />
       )}
+      {source === "planned" && read !== null && read.workouts.some((w) => w.script.trim() === "") && <p className={styles["hint"]}>{t("pick.planned.noScriptHint")}</p>}
       {source === "planned" && read !== null && read.unreadable > 0 && <p className={styles["hint"]}>{fill(t("pick.planned.unreadable"), { count: read.unreadable })}</p>}
     </div>
   );
