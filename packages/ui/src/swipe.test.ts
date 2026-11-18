@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import { axisOf, follow, SWIPE_MIN } from "./swipe";
+
+describe("swipe arithmetic", () => {
+  it("decides nothing for a small movement, then the larger axis wins", () => {
+    expect(axisOf(4, 6)).toBe("undecided");
+    expect(axisOf(-30, 8)).toBe("swipe");
+    expect(axisOf(5, 40)).toBe("scroll");
+  });
+  it("follows the finger towards the start only, never past the row", () => {
+    expect(follow(40, 360, false)).toEqual({ offset: 0, progress: 0, armed: false });
+    expect(follow(-30, 360, false).offset).toBe(-30);
+    expect(follow(-900, 360, false).offset).toBe(-360);
+  });
+  it("arms at 35 % of the width, and at least at the minimum on a narrow row", () => {
+    expect(follow(-125, 360, false).armed).toBe(false);
+    expect(follow(-126, 360, false).armed).toBe(true);
+    expect(follow(-(SWIPE_MIN - 1), 100, false).armed).toBe(false);
+    expect(follow(-SWIPE_MIN, 100, false).armed).toBe(true);
+  });
+  it("mirrors in a right-to-left line", () => {
+    expect(follow(130, 360, true)).toEqual({ offset: 130, progress: 1, armed: true });
+    expect(follow(-130, 360, true).offset).toBe(0);
+  });
+});

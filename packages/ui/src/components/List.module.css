@@ -168,4 +168,40 @@
   .large .note {
     font-size: var(--font-size-label);
   }
+
+  /* Swipe to remove: the row follows the finger over a backdrop that says what letting go does. The movement is a custom property set
+     while the finger is down; at rest nothing is moved and nothing shows. */
+  .swipeable {
+    overflow: hidden;
+  }
+  .swipeable > .row {
+    position: relative;
+    touch-action: pan-y;
+    background: var(--color-surface-container-low);
+  }
+  .swipeable[data-swiping] > .row {
+    transform: translateX(var(--swipe-x, 0));
+  }
+  .swipeable:not([data-swiping]) > .row {
+    transition: transform var(--motion-fast) var(--easing-standard);
+  }
+  .swipeBack {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: flex-end;
+    padding-inline-end: var(--space-5);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    background: var(--color-error-container);
+    color: var(--color-on-error-container);
+    opacity: calc(0.4 + var(--swipe-progress, 0) * 0.6);
+  }
+  .swipeable[data-swiping] > .swipeBack {
+    display: flex;
+  }
+  .swipeable[data-armed] > .swipeBack {
+    font-weight: var(--font-weight-strong);
+  }
 }
