@@ -19,7 +19,7 @@ import { ScalePortProvider } from "./ScalePortContext";
 
 export const SYNTHETIC_KEY = "00112233445566778899aabbccddeeff";
 export const SYNTHETIC_MAC = "a4c138112233";
-/** 70.3 kg, 75 bpm, 512.3 ohm at 50 kHz. */
+/** 70.3 kg, 512.3 ohm at 50 kHz (the frame also carries a heart-rate field, which the app ignores). */
 export const FRAME_WEIGHT = bytesFromHex("48580e4b07905f5b59c4a5419d0182934901000044454112") ?? new Uint8Array();
 /** 401.1 ohm at 250 kHz. */
 export const FRAME_250 = bytesFromHex("48580e4b0876c4c97e42d3777bccb6299200000029cb269a") ?? new Uint8Array();

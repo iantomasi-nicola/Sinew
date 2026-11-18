@@ -39,6 +39,29 @@
     line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
   }
+  .refs {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ref {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .refText {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .refMain {
+    color: var(--color-on-surface);
+    font-size: var(--font-size-body);
+    line-height: var(--leading-body);
+  }
   .problem {
     margin: 0;
     font-size: var(--font-size-caption);

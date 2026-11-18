@@ -1,10 +1,10 @@
 import type { BodyCompositionReference, BodyCompositionSettingsLookup } from "@sinew/data";
 import { daysBetween, type IsoDate, type ScaleMeasurement } from "@sinew/domain";
-import { bodyCompositionReference, compareWithReference, REFERENCE_MAX_SAMPLES, type BiaSample, type BodyCompositionEstimate, type Issue, type ReferenceComparison } from "@sinew/science";
+import { bodyCompositionReference, calibrateWithReferences, REFERENCE_MAX_SAMPLES, type BiaSample, type BodyCompositionEstimate, type Issue, type ReferenceCalibration, type ReferenceCandidate } from "@sinew/science";
 import { ageOn, type ProfileRead } from "../progress/profile";
 
 /*
-  What the body-composition card shows, as plain data (SCI-BC-04). Nothing here reads the clock or the store.
+  What the body-composition card shows, as plain data (SCI-BC-04, SCI-BC-05). Nothing here reads the clock or the store.
   Only IN-PROTOCOL measurements with the 50 kHz impedance count (SCI-BC-02); out-of-protocol ones stay saved and visible
   elsewhere but never move the estimate.
 */
@@ -14,9 +14,15 @@ export const ESTIMATE_WINDOW_DAYS = 7;
 /** An external reference is compared with the in-protocol mornings at most this many days away from it. */
 export const REFERENCE_MATCH_DAYS = 3;
 
-export type ReferenceView =
-  | { readonly kind: "compared"; readonly reference: BodyCompositionReference; readonly comparison: ReferenceComparison; readonly n: number }
-  | { readonly kind: "no-mornings"; readonly reference: BodyCompositionReference };
+/** What became of one saved reference: `used` in the calibration, `outranked` by DXA/skinfolds, `older` (past 90 days or beyond the latest 5), or `no-mornings` to compare it with. */
+export type ReferenceStatus = "used" | "outranked" | "older" | "no-mornings";
+
+export interface ReferenceView {
+  /** Every saved reference, newest first, with its status. */
+  readonly items: readonly { readonly reference: BodyCompositionReference; readonly status: ReferenceStatus }[];
+  /** The calibration of the references used; null when there is none to use. */
+  readonly calibration: ReferenceCalibration | null;
+}
 
 export type CompositionView =
   | { readonly kind: "off" }
@@ -28,7 +34,7 @@ export type CompositionView =
       readonly estimate: BodyCompositionEstimate;
       readonly from: IsoDate;
       readonly to: IsoDate;
-      readonly reference: ReferenceView | null;
+      readonly references: ReferenceView;
     };
 
 const usable = (m: ScaleMeasurement): m is ScaleMeasurement & { readonly impedance50kHzOhm: number } => m.standard && m.impedance50kHzOhm !== undefined;
@@ -69,20 +75,33 @@ export function compositionView(measurements: readonly ScaleMeasurement[], setti
   };
   const current = estimateAt(window.map(sample), last.day);
   if (current.status !== "ok") return { kind: "refused", issues: current.issues };
-  return { kind: "ready", estimate: current.value, from: first.day, to: last.day, reference: referenceOf(settings.settings.reference, measurements, current.value, estimateAt) };
+  const to = last.day;
+  return { kind: "ready", estimate: current.value, from: first.day, to, references: referencesOf(settings.settings.references, measurements, current.value, to, estimateAt) };
 }
 
-function referenceOf(
-  reference: BodyCompositionReference | undefined,
+function referencesOf(
+  saved: readonly BodyCompositionReference[],
   measurements: readonly ScaleMeasurement[],
   current: BodyCompositionEstimate,
+  to: IsoDate,
   estimateAt: (samples: readonly BiaSample[], day: IsoDate) => ReturnType<typeof bodyCompositionReference>,
-): ReferenceView | null {
-  if (reference === undefined) return null;
-  const around = referenceWindow(measurements, reference.day);
-  if (around.length === 0) return { kind: "no-mornings", reference };
-  const then = estimateAt(around.map(sample), reference.day);
-  if (then.status !== "ok") return { kind: "no-mornings", reference };
-  const comparison = compareWithReference(current, then.value, reference.bodyFatPercent);
-  return comparison.status === "ok" ? { kind: "compared", reference, comparison: comparison.value, n: around.length } : { kind: "no-mornings", reference };
+): ReferenceView {
+  const newest = saved.slice().sort((a, b) => (a.day === b.day ? 0 : a.day < b.day ? 1 : -1));
+  const candidates: { readonly reference: BodyCompositionReference; readonly candidate: ReferenceCandidate }[] = [];
+  const status = new Map<string, ReferenceStatus>();
+  for (const reference of newest) {
+    const around = referenceWindow(measurements, reference.day);
+    const then = around.length === 0 ? null : estimateAt(around.map(sample), reference.day);
+    if (then === null || then.status !== "ok") {
+      status.set(reference.id, "no-mornings");
+      continue;
+    }
+    candidates.push({ reference, candidate: { source: reference.source, bodyFatPercent: reference.bodyFatPercent, ageDays: Math.abs(daysBetween(reference.day, to)), atReference: then.value } });
+  }
+  const calibration = calibrateWithReferences(current, candidates.map((c) => c.candidate), { enabled: true });
+  const result = calibration.status === "ok" ? calibration.value : null;
+  candidates.forEach((c, i) => {
+    status.set(c.reference.id, result === null ? "older" : result.used.includes(i) ? "used" : result.outranked.includes(i) ? "outranked" : "older");
+  });
+  return { items: newest.map((reference) => ({ reference, status: status.get(reference.id) ?? "older" })), calibration: result };
 }

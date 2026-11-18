@@ -5,10 +5,12 @@ import {
   bodyCompositionSettingsToData,
   findBodyCompositionSettings,
   putRecord,
-  REFERENCE_METHODS,
+  MAX_REFERENCES,
+  REFERENCE_SOURCES,
   scaleMeasurementFromData,
+  type BodyCompositionReference,
   type BodyCompositionSettings,
-  type ReferenceMethod,
+  type ReferenceSource,
 } from "@sinew/data";
 import type { IsoDate, ScaleMeasurement } from "@sinew/domain";
 import type { Quantity } from "@sinew/science";
@@ -21,14 +23,14 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatDay, formatNumber } from "../checkin/format";
 import { PROFILE_COLLECTION, readProfile } from "../progress/profile";
-import { compositionView, type CompositionView, type ReferenceView } from "./composition";
+import { compositionView, type CompositionView, type ReferenceStatus, type ReferenceView } from "./composition";
 import { SCALE_MESSAGES, type ScaleKey } from "./messages";
 import { SCALE_MEASUREMENTS_COLLECTION } from "./record";
 import styles from "./Scale.module.css";
 
-type Notice = "saved" | "removed" | "failed" | "settingFailed";
+type Notice = "saved" | "removed" | "restored" | "failed" | "settingFailed";
 
-const OFF: BodyCompositionSettings = { estimateEnabled: false };
+const OFF: BodyCompositionSettings = { estimateEnabled: false, references: [] };
 
 /** Body composition from the scale (SCI-BC-04): the switch, the range between equations, how it is computed, an external reference. */
 export function CompositionSection({ runtime }: { readonly runtime: AppRuntime }) {
@@ -37,6 +39,8 @@ export function CompositionSection({ runtime }: { readonly runtime: AppRuntime }
   const stored = useCollection(runtime, BODY_COMPOSITION_SETTINGS_COLLECTION);
   const profile = useCollection(runtime, PROFILE_COLLECTION);
   const [notice, setNotice] = useState<Notice | null>(null);
+  /** The reference just deleted, kept in memory so «Undo» can put it back. */
+  const [removed, setRemoved] = useState<BodyCompositionReference | null>(null);
 
   const ready = raw.status === "ready" && stored.status === "ready" && profile.status === "ready";
   const measurements = useMemo<ScaleMeasurement[]>(() => {
@@ -70,18 +74,40 @@ export function CompositionSection({ runtime }: { readonly runtime: AppRuntime }
         <Body view={view} />
         {view.kind !== "off" && (
           <Disclosure flush title={t("scale.bc.ref.title")}>
-            <ReferenceForm
+            <ReferencePanel
               current={current}
-              onSave={(next, success) => write(next, success, "failed")}
+              statuses={view.kind === "ready" ? view.references : null}
+              onAdd={async (reference) => {
+                setRemoved(null);
+                return write({ ...current, references: [...current.references, reference] }, "saved", "failed");
+              }}
+              onRemove={async (reference) => {
+                const done = await write({ ...current, references: current.references.filter((r) => r.id !== reference.id) }, "removed", "failed");
+                setRemoved(done ? reference : null);
+              }}
             />
           </Disclosure>
         )}
       </div>
       {/* Said in place, next to what changed: the weighing above may already hold the page's one snackbar. */}
       {notice !== null && (
-        <p className={notice === "failed" || notice === "settingFailed" ? styles["problem"] : styles["note"]} role={notice === "failed" || notice === "settingFailed" ? "alert" : "status"}>
-          {t(NOTICE[notice])}
-        </p>
+        <div className={styles["row"]}>
+          <p className={notice === "failed" || notice === "settingFailed" ? styles["problem"] : styles["note"]} role={notice === "failed" || notice === "settingFailed" ? "alert" : "status"}>
+            {t(NOTICE[notice])}
+          </p>
+          {notice === "removed" && removed !== null && (
+            <Button
+              variant="text"
+              onClick={() => {
+                const back = removed;
+                setRemoved(null);
+                void write({ ...current, references: [...current.references, back] }, "restored", "failed");
+              }}
+            >
+              {t("scale.bc.ref.undo")}
+            </Button>
+          )}
+        </div>
       )}
     </Section>
   );
@@ -90,6 +116,7 @@ export function CompositionSection({ runtime }: { readonly runtime: AppRuntime }
 const NOTICE: Readonly<Record<Notice, ScaleKey>> = {
   saved: "scale.bc.ref.saved",
   removed: "scale.bc.ref.removed",
+  restored: "scale.bc.ref.restored",
   failed: "scale.bc.ref.failed",
   settingFailed: "scale.bc.save.failed",
 };
@@ -134,21 +161,27 @@ function Estimate({ view }: { readonly view: Extract<CompositionView, { kind: "r
   const day = (d: IsoDate): string => formatDay(d, locale);
   const basis = estimate.n === 1 ? fill(t("scale.bc.basisOne"), { day: day(view.to) }) : fill(t("scale.bc.basisMany"), { n: estimate.n, from: day(view.from), to: day(view.to) });
   const highest = estimate.methods.reduce((a, b) => (b.ffm.value > a.ffm.value ? b : a));
-  const reference = view.reference;
+  const { calibration, items } = view.references;
   return (
     <div className={styles["stack"]}>
       <ProvenanceBadge provenance="estimated" label={t("scale.bc.provenance")} />
       <MetricGrid label={t("scale.bc.title")}>
         <Metric label={t("scale.bc.ffm")} value={range(estimate.ffm)} unit={t("scale.unit.kg")} note={fill(t("scale.bc.ffmBand"), { value: n(estimate.individualError.ffmKg) })} />
         <Metric label={t("scale.bc.fat")} value={range(estimate.bodyFat)} unit={t("scale.unit.percent")} note={fill(t("scale.bc.fatBand"), { value: n(estimate.individualError.bodyFatPoints) })} />
-        {reference?.kind === "compared" && (
-          <Metric label={t("scale.bc.ref.calibrated")} value={range(reference.comparison.calibrated)} unit={t("scale.unit.percent")} note={<ReferenceSource reference={reference} />} />
+        {calibration !== null && (
+          <Metric
+            label={t(calibration.basis === "criterion" ? "scale.bc.ref.calibrated" : "scale.bc.ref.aligned")}
+            value={range(calibration.calibrated)}
+            unit={t("scale.unit.percent")}
+            note={t(`scale.bc.ref.basis.${calibration.basis}`)}
+          />
         )}
       </MetricGrid>
-      {reference?.kind === "compared" && <ReferenceDifference reference={reference} />}
+      {calibration !== null && <ReferenceDifference calibration={calibration} />}
+      {calibration !== null && calibration.basis !== "criterion" && <p className={styles["note"]}>{t(`scale.bc.ref.caution.${calibration.basis}`)}</p>}
       <p className={styles["note"]}>{basis}</p>
       <p className={styles["note"]}>{t("scale.bc.use")}</p>
-      {reference?.kind === "no-mornings" && <p className={styles["note"]}>{fill(t("scale.bc.ref.noMornings"), { day: day(reference.reference.day) })}</p>}
+      {calibration === null && items.length > 0 && items.every((i) => i.status === "no-mornings") && <p className={styles["note"]}>{t("scale.bc.ref.noMornings")}</p>}
       <Disclosure flush title={t("scale.bc.how.title")}>
         <div className={styles["stack"]}>
           <p className={styles["note"]}>{t("scale.bc.how.mean")}</p>
@@ -166,54 +199,60 @@ function Estimate({ view }: { readonly view: Extract<CompositionView, { kind: "r
   );
 }
 
-type Compared = Extract<ReferenceView, { kind: "compared" }>;
-
-function ReferenceSource({ reference }: { readonly reference: Compared }) {
-  const t = useCatalog(SCALE_MESSAGES);
-  const { locale } = useLocale();
-  return <>{fill(t("scale.bc.ref.measured"), { method: t(`scale.bc.ref.${reference.reference.method}`), day: formatDay(reference.reference.day, locale) })}</>;
-}
-
-function ReferenceDifference({ reference }: { readonly reference: Compared }) {
+function ReferenceDifference({ calibration }: { readonly calibration: NonNullable<ReferenceView["calibration"]> }) {
   const t = useCatalog(SCALE_MESSAGES);
   const { locale } = useLocale();
   const signed = (v: number): string => `${v > 0 ? "+" : v < 0 ? "−" : ""}${formatNumber(Math.abs(v), locale, 1, 1)}`;
-  const { low, high } = reference.comparison.differencePoints;
+  const { low, high } = calibration.differencePoints;
   return <p className={styles["note"]}>{fill(t("scale.bc.ref.difference"), { low: signed(low), high: signed(high) })}</p>;
 }
 
-function ReferenceForm({
+const STATUS_KEY: Readonly<Record<ReferenceStatus, ScaleKey>> = {
+  used: "scale.bc.ref.status.used",
+  outranked: "scale.bc.ref.status.outranked",
+  older: "scale.bc.ref.status.older",
+  "no-mornings": "scale.bc.ref.status.noMornings",
+};
+
+/** The saved references (newest first, each with what became of it) and the form to add one. */
+function ReferencePanel({
   current,
-  onSave,
+  statuses,
+  onAdd,
+  onRemove,
 }: {
   readonly current: BodyCompositionSettings;
-  readonly onSave: (next: BodyCompositionSettings, success: Notice) => Promise<boolean>;
+  readonly statuses: ReferenceView | null;
+  readonly onAdd: (reference: BodyCompositionReference) => Promise<boolean>;
+  readonly onRemove: (reference: BodyCompositionReference) => Promise<void>;
 }) {
   const t = useCatalog(SCALE_MESSAGES);
   const { locale } = useLocale();
-  const existing = current.reference;
-  const [day, setDay] = useState<string>(existing?.day ?? "");
-  const [fat, setFat] = useState<string>(existing === undefined ? "" : formatNumber(existing.bodyFatPercent, locale, 1));
-  const [method, setMethod] = useState<ReferenceMethod>(existing?.method ?? "dxa");
+  const [day, setDay] = useState<string>("");
+  const [fat, setFat] = useState<string>("");
+  const [source, setSource] = useState<ReferenceSource>("dxa");
   const [error, setError] = useState<{ readonly field: "day" | "fat"; readonly key: ScaleKey } | null>(null);
   const [busy, setBusy] = useState(false);
+  const full = current.references.length >= MAX_REFERENCES;
+  const rows = statuses?.items ?? current.references.slice().sort((a, b) => (a.day === b.day ? 0 : a.day < b.day ? 1 : -1)).map((reference) => ({ reference, status: null }));
 
-  async function save(): Promise<void> {
+  async function add(): Promise<void> {
     const value = Number(fat.trim().replace(",", "."));
-    const read = bodyCompositionSettingsFromData({ estimateEnabled: current.estimateEnabled, reference: { day, bodyFatPercent: fat.trim() === "" ? Number.NaN : value, method } });
+    const id = crypto.randomUUID();
+    const read = bodyCompositionSettingsFromData({
+      version: 2,
+      estimateEnabled: current.estimateEnabled,
+      references: [{ id, day, bodyFatPercent: fat.trim() === "" ? Number.NaN : value, source }],
+    });
     if (!read.ok) {
-      setError(read.error.startsWith("reference.day") ? { field: "day", key: "scale.bc.ref.invalidDay" } : { field: "fat", key: "scale.bc.ref.invalidFat" });
+      setError(read.error.startsWith("references.0.day") ? { field: "day", key: "scale.bc.ref.invalidDay" } : { field: "fat", key: "scale.bc.ref.invalidFat" });
       return;
     }
+    const reference = read.value.references[0];
+    if (reference === undefined) return;
     setError(null);
     setBusy(true);
-    await onSave(read.value, "saved");
-    setBusy(false);
-  }
-
-  async function remove(): Promise<void> {
-    setBusy(true);
-    if (await onSave({ estimateEnabled: current.estimateEnabled }, "removed")) {
+    if (await onAdd(reference)) {
       setDay("");
       setFat("");
     }
@@ -223,37 +262,45 @@ function ReferenceForm({
   return (
     <div className={styles["form"]}>
       <p className={styles["note"]}>{t("scale.bc.ref.lead")}</p>
-      <Field
-        label={t("scale.bc.ref.day")}
-        type="date"
-        value={day}
-        onChange={(event) => setDay(event.target.value)}
-        {...(error?.field === "day" ? { error: t(error.key) } : {})}
-      />
-      <Field
-        label={t("scale.bc.ref.fat")}
-        inputMode="decimal"
-        value={fat}
-        onChange={(event) => setFat(event.target.value)}
-        {...(error?.field === "fat" ? { error: t(error.key) } : {})}
-      />
-      <SegmentedControl
-        label={t("scale.bc.ref.method")}
-        layout="fill"
-        value={method}
-        options={REFERENCE_METHODS.map((m) => ({ value: m, label: t(`scale.bc.ref.${m}`) }))}
-        onChange={setMethod}
-      />
-      <div className={styles["row"]}>
-        <Button busy={busy} onClick={() => void save()}>
-          {t("scale.bc.ref.save")}
-        </Button>
-        {existing !== undefined && (
-          <Button variant="text" disabled={busy} onClick={() => void remove()}>
-            {t("scale.bc.ref.remove")}
-          </Button>
-        )}
-      </div>
+      {rows.length > 0 && (
+        <ul className={styles["refs"]} aria-label={t("scale.bc.ref.list")}>
+          {rows.map(({ reference, status }) => {
+            const name = t(`scale.bc.ref.src.${reference.source}`);
+            const when = formatDay(reference.day, locale);
+            return (
+              <li key={reference.id} className={styles["ref"]}>
+                <div className={styles["refText"]}>
+                  <span className={styles["refMain"]}>{`${name} · ${when} · ${formatNumber(reference.bodyFatPercent, locale, 1, 1)} ${t("scale.unit.percent")}`}</span>
+                  {status !== null && <span className={styles["note"]}>{t(STATUS_KEY[status])}</span>}
+                </div>
+                <Button variant="text" disabled={busy} aria-label={fill(t("scale.bc.ref.removeOne"), { source: name, day: when })} onClick={() => void onRemove(reference)}>
+                  {t("scale.bc.ref.removeShort")}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {full ? (
+        <p className={styles["note"]}>{fill(t("scale.bc.ref.full"), { n: MAX_REFERENCES })}</p>
+      ) : (
+        <>
+          <Field label={t("scale.bc.ref.day")} type="date" value={day} onChange={(event) => setDay(event.target.value)} {...(error?.field === "day" ? { error: t(error.key) } : {})} />
+          <Field label={t("scale.bc.ref.fat")} inputMode="decimal" value={fat} onChange={(event) => setFat(event.target.value)} {...(error?.field === "fat" ? { error: t(error.key) } : {})} />
+          <SegmentedControl
+            label={t("scale.bc.ref.source")}
+            layout="fill"
+            value={source}
+            options={REFERENCE_SOURCES.map((m) => ({ value: m, label: t(`scale.bc.ref.src.${m}`) }))}
+            onChange={setSource}
+          />
+          <div className={styles["row"]}>
+            <Button busy={busy} onClick={() => void add()}>
+              {t("scale.bc.ref.save")}
+            </Button>
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { BODY_COMPOSITION_SETTINGS_COLLECTION, findBodyCompositionSettings, putRecord, scaleMeasurementToData } from "@sinew/data";
+import { BODY_COMPOSITION_SETTINGS_COLLECTION, BODY_COMPOSITION_SETTINGS_ID, findBodyCompositionSettings, putRecord, scaleMeasurementToData } from "@sinew/data";
 import { createScaleMeasurement, type IsoDate } from "@sinew/domain";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -46,7 +46,7 @@ describe("/settings/scale: body composition estimate", () => {
     expect(await screen.findByText(/servono sesso, data di nascita e altezza/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Completa il profilo" }).getAttribute("href")).toBe("/energy/profile");
     const stored = findBodyCompositionSettings(await test.runtime.data.store.list(BODY_COMPOSITION_SETTINGS_COLLECTION));
-    expect(stored).toEqual({ status: "ok", settings: { estimateEnabled: true } });
+    expect(stored).toEqual({ status: "ok", settings: { estimateEnabled: true, references: [] } });
   });
 
   it("turned on, shows the range between the equations with its margin, low confidence and the mornings behind it", async () => {
@@ -66,31 +66,92 @@ describe("/settings/scale: body composition estimate", () => {
     expect(within(section).getByText("Come è calcolato").closest("details")?.hasAttribute("open")).toBe(false);
   });
 
-  it("an external reference is saved, compared with the mornings around it and shifts the estimate; it can be removed", async () => {
+  async function addReference(day: string, fat: string, source: string): Promise<void> {
+    const dayField = screen.getByLabelText("Giorno della misura");
+    await userEvent.clear(dayField);
+    await userEvent.type(dayField, day);
+    const fatField = screen.getByLabelText("Grasso misurato (%)");
+    await userEvent.clear(fatField);
+    await userEvent.type(fatField, fat);
+    await userEvent.click(screen.getByRole("radio", { name: source }));
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi il riferimento" }));
+  }
+
+  it("references are added with their source, checked, compared with the mornings around them and shift the estimate", async () => {
     const test = await createTestRuntime();
     await seed(test);
     await openScale(test, createFakePort());
     await userEvent.click(within(await card()).getByRole("switch", { name: "Stima dall'impedenza" }));
-    await userEvent.click(await screen.findByText("Riferimento esterno"));
+    await userEvent.click(await screen.findByText("Riferimenti esterni"));
     await userEvent.type(screen.getByLabelText("Grasso misurato (%)"), "99");
-    await userEvent.click(screen.getByRole("button", { name: "Salva il riferimento" }));
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi il riferimento" }));
     expect(await screen.findByText("Scegli il giorno della misura.")).toBeTruthy();
     await userEvent.type(screen.getByLabelText("Giorno della misura"), "2026-11-09");
-    await userEvent.click(screen.getByRole("button", { name: "Salva il riferimento" }));
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi il riferimento" }));
     expect(await screen.findByText("Scrivi una percentuale tra 2 e 70.")).toBeTruthy();
-    await userEvent.clear(screen.getByLabelText("Grasso misurato (%)"));
-    await userEvent.type(screen.getByLabelText("Grasso misurato (%)"), "15,0");
-    await userEvent.click(screen.getByRole("button", { name: "Salva il riferimento" }));
-    expect(await screen.findByText("Riferimento salvato.")).toBeTruthy();
-    const calibrated = (await screen.findByText("Grasso corretto")).closest("dl");
-    // The reference days ARE the estimate's days here: corrected, both equations give the reference.
+    await addReference("2026-11-09", "15,0", "DXA");
+    expect(await screen.findByText("Riferimento aggiunto.")).toBeTruthy();
+    const calibrated = (await screen.findByText("Grasso calibrato")).closest("dl");
+    // The reference days ARE the estimate's days here: calibrated, both equations give the reference.
     expect(calibrated?.textContent).toContain("15,0 %");
     expect(calibrated?.textContent).not.toContain("15,0–15,0");
-    expect(calibrated?.textContent).toMatch(/DXA, .*9 nov/);
+    expect(calibrated?.textContent).toContain("Calibrato su DXA o plicometria");
     expect(screen.getByText(/da −0,7 a \+6,1 punti/)).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Togli il riferimento" }));
-    expect(await screen.findByText("Riferimento tolto.")).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText("Grasso corretto")).toBeNull());
+    expect(screen.queryByText(/proprietario/)).toBeNull();
+    // A Xiaomi value next to the DXA one is listed but does not move the number.
+    await addReference("2026-11-10", "12", "App Xiaomi");
+    const list = within(await screen.findByRole("list", { name: "Riferimenti salvati" }));
+    expect(await list.findByText("Non usato: c'è un DXA o una plicometria")).toBeTruthy();
+    expect(list.getByText("Usato nella correzione")).toBeTruthy();
+    expect((await screen.findByText("Grasso calibrato")).closest("dl")?.textContent).toContain("15,0 %");
+  });
+
+  it("with only a Xiaomi value the tile says aligned, never calibrated, and why it is not more accurate", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await openScale(test, createFakePort());
+    await userEvent.click(within(await card()).getByRole("switch", { name: "Stima dall'impedenza" }));
+    await userEvent.click(await screen.findByText("Riferimenti esterni"));
+    await addReference("2026-11-09", "17", "App Xiaomi");
+    const tile = (await screen.findByText("Grasso allineato")).closest("dl");
+    expect(tile?.textContent).toContain("Allineato a Xiaomi");
+    expect(screen.queryByText("Grasso calibrato")).toBeNull();
+    expect(screen.getByText(/non la rende più accurata, perché l'algoritmo di Xiaomi è proprietario/)).toBeTruthy();
+  });
+
+  it("a reference is deleted and brought back with Undo; the estimate follows", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await openScale(test, createFakePort());
+    await userEvent.click(within(await card()).getByRole("switch", { name: "Stima dall'impedenza" }));
+    await userEvent.click(await screen.findByText("Riferimenti esterni"));
+    await addReference("2026-11-09", "15", "DXA");
+    await screen.findByText("Grasso calibrato");
+    await userEvent.click(screen.getByRole("button", { name: /Elimina il riferimento DXA del/ }));
+    expect(await screen.findByText("Riferimento eliminato.")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("Grasso calibrato")).toBeNull());
+    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    expect(await screen.findByText("Riferimento ripristinato.")).toBeTruthy();
+    expect(await screen.findByText("Grasso calibrato")).toBeTruthy();
+    const stored = findBodyCompositionSettings(await test.runtime.data.store.list(BODY_COMPOSITION_SETTINGS_COLLECTION));
+    expect(stored.status === "ok" && stored.settings.references.map((r) => [r.day, r.bodyFatPercent, r.source])).toEqual([["2026-11-09", 15, "dxa"]]);
+    // What is stored is version 2.
+    const record = (await test.runtime.data.store.list(BODY_COMPOSITION_SETTINGS_COLLECTION))[0];
+    expect((record?.data as { version?: number }).version).toBe(2);
+  });
+
+  it("a single reference saved before the list existed (version 1, skinfolds) is still there and used", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await putRecord(test.runtime.data.ctx, { collection: BODY_COMPOSITION_SETTINGS_COLLECTION, id: BODY_COMPOSITION_SETTINGS_ID }, {
+      estimateEnabled: true,
+      reference: { day: "2026-11-09", bodyFatPercent: 15, method: "skinfolds" },
+    });
+    await openScale(test, createFakePort());
+    const tile = (await screen.findByText("Grasso calibrato")).closest("dl");
+    expect(tile?.textContent).toContain("15,0 %");
+    await userEvent.click(await screen.findByText("Riferimenti esterni"));
+    expect(within(screen.getByRole("list", { name: "Riferimenti salvati" })).getByText(/Plicometria · .*9 nov/)).toBeTruthy();
   });
 
   it("is in English too", async () => {

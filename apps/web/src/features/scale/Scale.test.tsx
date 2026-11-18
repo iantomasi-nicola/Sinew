@@ -123,7 +123,7 @@ describe("/settings/scale: listening", () => {
     const raw = await test.runtime.data.store.list("scale_measurements");
     expect(raw).toHaveLength(1);
     const measured = scaleMeasurementFromData(raw[0]?.data);
-    expect(measured.ok && measured.value).toMatchObject({ day: "2026-11-10", minuteOfDay: 450, weightKg: 70.3, impedance50kHzOhm: 512.3, impedance250kHzOhm: 401.1, heartRateBpm: 75, standard: true, complete: true });
+    expect(measured.ok && measured.value).toMatchObject({ day: "2026-11-10", minuteOfDay: 450, weightKg: 70.3, impedance50kHzOhm: 512.3, impedance250kHzOhm: 401.1, standard: true, complete: true });
     expect(raw[0]?.data).toMatchObject({ provenance: "measured" });
     expect(screen.queryByText("Misurato (bilancia)")).toBeNull();
 

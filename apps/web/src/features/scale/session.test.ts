@@ -38,7 +38,7 @@ describe("secrets typed by the person", () => {
 describe("a listening session", () => {
   it("merges the weight frame and the 250 kHz frame into one complete weighing, values as broadcast", () => {
     let s = ingest(EMPTY_SESSION, { atMs: T0, data: FRAME_WEIGHT }, { key: secrets.key ?? null, mac: secrets.mac ?? null });
-    expect(currentWeighing(s)).toMatchObject({ weightKg: 70.3, heartRate: 75, impedance50kHzOhm: 512.3, complete: false });
+    expect(currentWeighing(s)).toMatchObject({ weightKg: 70.3, impedance50kHzOhm: 512.3, complete: false });
     expect(currentWeighing(s)?.impedance250kHzOhm).toBeUndefined();
     s = ingest(s, { atMs: T0 + 3000, data: FRAME_250 }, { key: secrets.key ?? null, mac: secrets.mac ?? null });
     expect(currentWeighing(s)).toMatchObject({ weightKg: 70.3, impedance250kHzOhm: 401.1, complete: true });

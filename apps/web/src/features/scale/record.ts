@@ -44,7 +44,7 @@ export function startsInProtocol(weighing: Weighing): boolean {
   return minute >= PROTOCOL_MORNING.fromMinute && minute <= PROTOCOL_MORNING.toMinute;
 }
 
-/** The raw measurement a weighing becomes (SNW-902): weight, both impedances and heart rate as broadcast, provenance measured. */
+/** The raw measurement a weighing becomes (SNW-902): weight and both impedances as broadcast, provenance measured. */
 export function measurementOf(weighing: Weighing, standard: boolean): Result<ScaleMeasurement, "no-weight" | "invalid"> {
   const input = weighingToMeasurementInput(weighing, { id: weighInIdFor(weighing), day: dayOf(weighing), minuteOfDay: minuteOf(weighing), standard });
   if (input === null) return err("no-weight");

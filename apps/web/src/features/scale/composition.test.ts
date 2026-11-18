@@ -1,4 +1,6 @@
 import { createScaleMeasurement, type IsoDate, type ScaleMeasurement, type ScaleMeasurementInput } from "@sinew/domain";
+import { REFERENCE_SOURCES } from "@sinew/data";
+import { REFERENCE_SOURCES as SCIENCE_SOURCES } from "@sinew/science";
 import { describe, expect, it } from "vitest";
 import type { ProfileRead } from "../progress/profile";
 import { compositionView, ESTIMATE_WINDOW_DAYS, latestWindow, referenceWindow } from "./composition";
@@ -6,7 +8,7 @@ import { compositionView, ESTIMATE_WINDOW_DAYS, latestWindow, referenceWindow } 
 /* Synthetic profile and mornings: no data of a real person. */
 
 const PROFILE: ProfileRead = { status: "ok", profile: { sex: "male", birthDate: "1996-05-01" as IsoDate, heightCm: 178 } };
-const ON = { status: "ok", settings: { estimateEnabled: true } } as const;
+const ON = { status: "ok", settings: { estimateEnabled: true, references: [] } } as const;
 
 let next = 0;
 function m(day: string, patch: Partial<ScaleMeasurementInput> = {}): ScaleMeasurement {
@@ -43,7 +45,7 @@ describe("compositionView", () => {
 
   it("is off without the record, with the switch off or with an invalid record (never guessed on)", () => {
     expect(compositionView(week, { status: "missing" }, PROFILE)).toEqual({ kind: "off" });
-    expect(compositionView(week, { status: "ok", settings: { estimateEnabled: false } }, PROFILE)).toEqual({ kind: "off" });
+    expect(compositionView(week, { status: "ok", settings: { estimateEnabled: false, references: [] } }, PROFILE)).toEqual({ kind: "off" });
     expect(compositionView(week, { status: "invalid", reason: "x" }, PROFILE)).toEqual({ kind: "off" });
   });
 
@@ -59,17 +61,43 @@ describe("compositionView", () => {
     expect(view.to).toBe("2026-11-10");
     expect(view.estimate.n).toBe(3);
     expect(view.estimate.ffm.uncertainty).toEqual({ kind: "range", low: expect.closeTo(56.81632, 6) as number, high: expect.closeTo(61.722336, 6) as number });
-    expect(view.reference).toBeNull();
+    expect(view.references).toEqual({ items: [], calibration: null });
   });
 
-  it("compares with an external reference on the mornings around it, or says there are none", () => {
-    const withRef = (day: string) => ({ status: "ok", settings: { estimateEnabled: true, reference: { day: day as IsoDate, bodyFatPercent: 15, method: "dxa" as const } } }) as const;
-    const compared = compositionView(week, withRef("2026-11-09"), PROFILE);
-    if (compared.kind !== "ready" || compared.reference?.kind !== "compared") throw new Error("expected a comparison");
-    expect(compared.reference.n).toBe(3);
-    expect(compared.reference.comparison.calibrated.uncertainty).toEqual({ kind: "range", low: expect.closeTo(15, 9) as number, high: expect.closeTo(15, 9) as number });
-    const far = compositionView(week, withRef("2026-09-01"), PROFILE);
-    expect(far.kind === "ready" && far.reference?.kind).toBe("no-mornings");
+  const ref = (id: number, day: string, bodyFatPercent: number, source: "dxa" | "skinfold" | "xiaomi_app" | "other") => ({ id: `r${id}`, day: day as IsoDate, bodyFatPercent, source });
+  const withRefs = (...references: ReturnType<typeof ref>[]) => ({ status: "ok", settings: { estimateEnabled: true, references } }) as const;
+  const ready = (view: ReturnType<typeof compositionView>) => {
+    if (view.kind !== "ready") throw new Error(view.kind);
+    return view.references;
+  };
+
+  it("compares a reference with the mornings around it: on the same days the corrected value IS the reference", () => {
+    const r = ready(compositionView(week, withRefs(ref(1, "2026-11-09", 15, "dxa")), PROFILE));
+    expect(r.items.map((i) => i.status)).toEqual(["used"]);
+    expect(r.calibration?.basis).toBe("criterion");
+    expect(r.calibration?.calibrated.uncertainty).toEqual({ kind: "range", low: expect.closeTo(15, 9) as number, high: expect.closeTo(15, 9) as number });
+  });
+
+  it("says a reference has no mornings to compare with, and keeps it listed", () => {
+    const r = ready(compositionView(week, withRefs(ref(1, "2026-09-01", 15, "dxa")), PROFILE));
+    expect(r.items.map((i) => i.status)).toEqual(["no-mornings"]);
+    expect(r.calibration).toBeNull();
+  });
+
+  it("lists newest first; DXA outranks the Xiaomi app; a reference past 90 days is older", () => {
+    const old = [m("2026-06-01"), m("2026-06-02")];
+    const r = ready(compositionView([...old, ...week], withRefs(ref(1, "2026-06-01", 15, "dxa"), ref(2, "2026-11-09", 12, "xiaomi_app"), ref(3, "2026-11-08", 15, "skinfold")), PROFILE));
+    expect(r.items.map((i) => [i.reference.id, i.status])).toEqual([["r2", "outranked"], ["r3", "used"], ["r1", "older"]]);
+    expect(r.calibration?.basis).toBe("criterion");
+  });
+
+  it("with only the Xiaomi app it aligns, and says so", () => {
+    const r = ready(compositionView(week, withRefs(ref(1, "2026-11-09", 12, "xiaomi_app")), PROFILE));
+    expect(r.calibration?.basis).toBe("xiaomi");
+  });
+
+  it("the source list of the stored settings and of the science package are the same", () => {
+    expect([...REFERENCE_SOURCES]).toEqual([...SCIENCE_SOURCES]);
   });
 
   it("a person under 16 is refused by the comparison equation, with its issue (no number)", () => {
