@@ -14,7 +14,6 @@ export type ScaleError =
   | "invalid-minute"
   | "invalid-weight"
   | "invalid-impedance"
-  | "invalid-heart-rate"
   | "invalid-standard"
   | "invalid-reason"
   | "reason-on-standard"
@@ -39,8 +38,6 @@ export type NonStandardReason = (typeof NON_STANDARD_REASONS)[number];
  * They are NOT physiology: no value inside them is "normal" or "healthy", and none outside them says anything about a body.
  */
 export const IMPEDANCE_SENSOR_RANGE_OHM = Object.freeze({ min: 100, max: 1500 });
-/** Same idea for the heart rate the scale broadcasts, in beats per minute: a packet filter, not a statement about a heart. */
-export const HEART_RATE_SENSOR_RANGE_BPM = Object.freeze({ min: 25, max: 250 });
 const MAX_WEIGHT_KG = 500;
 const MINUTES_PER_DAY = 1440;
 const MAX_RANGE_DAYS = 3660;
@@ -55,8 +52,6 @@ export type ScaleMeasurement = Readonly<{
   impedance50kHzOhm?: number;
   /** Raw, ohm at 250 kHz; absent = not received. */
   impedance250kHzOhm?: number;
-  /** Raw heart rate broadcast by the scale, bpm; absent = not received. */
-  heartRateBpm?: number;
   /** Taken under the weighing protocol (morning, fasted, barefoot). */
   standard: boolean;
   nonStandardReason?: NonStandardReason;
@@ -74,7 +69,6 @@ export type ScaleMeasurementInput = Readonly<{
   weightKg: number;
   impedance50kHzOhm?: number | undefined;
   impedance250kHzOhm?: number | undefined;
-  heartRateBpm?: number | undefined;
   standard: boolean;
   nonStandardReason?: NonStandardReason | undefined;
   note?: string | undefined;
@@ -102,8 +96,6 @@ export function createScaleMeasurement(input: ScaleMeasurementInput): Result<Sca
   }
   if (!finite(input.weightKg) || !(input.weightKg > 0) || input.weightKg > MAX_WEIGHT_KG) return err("invalid-weight");
   if (!impedanceOk(input.impedance50kHzOhm) || !impedanceOk(input.impedance250kHzOhm)) return err("invalid-impedance");
-  const hr = input.heartRateBpm;
-  if (hr !== undefined && !(finite(hr) && hr >= HEART_RATE_SENSOR_RANGE_BPM.min && hr <= HEART_RATE_SENSOR_RANGE_BPM.max)) return err("invalid-heart-rate");
   if (typeof input.standard !== "boolean") return err("invalid-standard");
   if (input.nonStandardReason !== undefined) {
     if (!(NON_STANDARD_REASONS as readonly unknown[]).includes(input.nonStandardReason)) return err("invalid-reason");
@@ -119,7 +111,6 @@ export function createScaleMeasurement(input: ScaleMeasurementInput): Result<Sca
     weightKg: input.weightKg,
     ...(input.impedance50kHzOhm === undefined ? {} : { impedance50kHzOhm: input.impedance50kHzOhm }),
     ...(input.impedance250kHzOhm === undefined ? {} : { impedance250kHzOhm: input.impedance250kHzOhm }),
-    ...(input.heartRateBpm === undefined ? {} : { heartRateBpm: input.heartRateBpm }),
     standard: input.standard,
     ...(input.nonStandardReason === undefined ? {} : { nonStandardReason: input.nonStandardReason }),
     ...(input.note === undefined ? {} : { note: input.note }),

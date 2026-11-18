@@ -902,7 +902,7 @@ const SPECS: readonly CollectionSpec[] = [
         name: "scale_measurements",
         columns: [
           { key: "id", id: true }, { key: "day" }, { key: "minuteOfDay" }, { key: "weightKg", unit: "kg" }, { key: "impedance50kHz", unit: "ohm" }, { key: "impedance250kHz", unit: "ohm" },
-          { key: "heartRate", unit: "bpm" }, { key: "standard" }, { key: "nonStandardReason" }, { key: "note" },
+          { key: "standard" }, { key: "nonStandardReason" }, { key: "note" },
         ],
       },
     ],
@@ -914,7 +914,7 @@ const SPECS: readonly CollectionSpec[] = [
           sort: dayRow(m.day, [sortNumber(m.minuteOfDay)], id),
           cells: {
             id: text(id), day: text(m.day), minuteOfDay: num(m.minuteOfDay), weightKg: num(m.weightKg), impedance50kHz: num(m.impedance50kHzOhm), impedance250kHz: num(m.impedance250kHzOhm),
-            heartRate: num(m.heartRateBpm), standard: bool(m.standard), nonStandardReason: text(m.nonStandardReason), note: text(m.note),
+            standard: bool(m.standard), nonStandardReason: text(m.nonStandardReason), note: text(m.note),
           },
         },
       ],
@@ -922,16 +922,23 @@ const SPECS: readonly CollectionSpec[] = [
   ),
   spec(
     "body_composition_settings",
-    [{ name: "body_composition_settings", columns: [{ key: "estimateEnabled" }, { key: "referenceDay" }, { key: "referenceBodyFatPercent", unit: "%" }, { key: "referenceMethod" }] }],
+    [
+      { name: "body_composition_settings", columns: [{ key: "estimateEnabled" }] },
+      { name: "body_composition_references", columns: [{ key: "id", id: true }, { key: "day" }, { key: "bodyFatPercent", unit: "%" }, { key: "source" }] },
+    ],
     bodyCompositionSettingsFromData,
     () => null,
     (s) => ({
       body_composition_settings: [
         {
           sort: [],
-          cells: { estimateEnabled: bool(s.estimateEnabled), referenceDay: text(s.reference?.day), referenceBodyFatPercent: num(s.reference?.bodyFatPercent), referenceMethod: text(s.reference?.method) },
+          cells: { estimateEnabled: bool(s.estimateEnabled) },
         },
       ],
+      body_composition_references: s.references.map((r) => ({
+        sort: dayRow(r.day, [], r.id),
+        cells: { id: text(r.id), day: text(r.day), bodyFatPercent: num(r.bodyFatPercent), source: text(r.source) },
+      })),
     }),
   ),
 ];

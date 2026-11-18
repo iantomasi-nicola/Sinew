@@ -195,11 +195,14 @@ export {
   bodyCompositionSettingsToData,
   findBodyCompositionSettings,
   REFERENCE_BODY_FAT_RANGE,
-  REFERENCE_METHODS,
+  LEGACY_REFERENCE_ID,
+  MAX_REFERENCES,
+  REFERENCE_SOURCES,
+  BODY_COMPOSITION_SETTINGS_VERSION,
   SCALE_COLLECTION_SCHEMAS,
   SCALE_MEASUREMENTS_COLLECTION,
   ScaleMeasurementDataSchema,
   scaleMeasurementFromData,
   scaleMeasurementToData,
 } from "./scale-records";
-export type { BodyCompositionReference, BodyCompositionSettings, BodyCompositionSettingsLookup, ReferenceMethod } from "./scale-records";
+export type { BodyCompositionReference, BodyCompositionSettings, BodyCompositionSettingsLookup, ReferenceSource } from "./scale-records";

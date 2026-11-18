@@ -53,12 +53,13 @@ describe("AES-128 and CCM against published vectors", () => {
 });
 
 describe("parseS400Frame", () => {
-  it("reads weight, heart rate and the 50 kHz impedance of an encrypted frame", () => {
+  it("reads weight and the 50 kHz impedance of an encrypted frame (the heart-rate field is not exposed)", () => {
     const r = parseS400Frame(FRAME_WEIGHT, { key: KEY, mac: MAC });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.value).toMatchObject({ version: 5, encrypted: true, empty: false, productId: 0x4b0e });
-    expect(r.value.reading).toEqual({ off: false, weightKg: 70.3, heartRate: 75, impedance50kHzOhm: 512.3 });
+    expect(r.value.reading).toEqual({ off: false, weightKg: 70.3, impedance50kHzOhm: 512.3 });
+    expect(Object.keys(r.value.reading ?? {})).not.toContain("heartRate");
     expect(r.value.counter).toBe(7 + 1 * 256);
   });
   it("reads the 250 kHz-only frame", () => {
@@ -92,8 +93,8 @@ describe("decodeBodyObject", () => {
     const u = (mass | (hr << 11) | (imp << 18)) >>> 0;
     return Uint8Array.of(0, u & 0xff, (u >>> 8) & 0xff, (u >>> 16) & 0xff, (u >>> 24) & 0xff, 0, 0, 0, 0);
   };
-  it("mass 11 bits (0.1 kg), heart rate +50, impedance 0.1 ohm; the unstable sentinel is no weight", () => {
-    expect(decodeBodyObject(body(803, 20, 4500))).toEqual({ off: false, weightKg: 80.3, heartRate: 70, impedance50kHzOhm: 450 });
+  it("mass 11 bits (0.1 kg), impedance 0.1 ohm; the heart-rate field only marks a weighing frame and is never returned; the unstable sentinel is no weight", () => {
+    expect(decodeBodyObject(body(803, 20, 4500))).toEqual({ off: false, weightKg: 80.3, impedance50kHzOhm: 450 });
     expect(decodeBodyObject(body(0x7ff, 0, 0))).toEqual({ off: true });
     expect(decodeBodyObject(body(0, 127, 0))).toEqual({ off: false });
   });
@@ -121,7 +122,7 @@ describe("readingToMeasurementInput", () => {
     const reading = r.ok ? r.value.reading : undefined;
     if (reading === undefined) throw new Error("no reading");
     const input = readingToMeasurementInput(reading, { id: "m1", day, minuteOfDay: 450, standard: false });
-    expect(input).toMatchObject({ weightKg: 70.3, impedance50kHzOhm: 512.3, heartRateBpm: 75, standard: false });
+    expect(input).toMatchObject({ weightKg: 70.3, impedance50kHzOhm: 512.3, standard: false });
     if (input === null) throw new Error("no input");
     const made = createScaleMeasurement(input);
     expect(made.ok && made.value.complete).toBe(false); // only one frequency yet: not complete

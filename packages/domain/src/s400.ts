@@ -29,8 +29,6 @@ export type S400Object = Readonly<{ type: number; data: Uint8Array }>;
 export type S400Reading = Readonly<{
   /** kg, one decimal as broadcast; absent when the scale sent no (or the «unstable» sentinel) mass. */
   weightKg?: number;
-  /** bpm; absent when not measured. */
-  heartRate?: number;
   /** Ohm at 50 kHz (present with a weight); the scale sends a frame with the 250 kHz reading separately. */
   impedance50kHzOhm?: number;
   impedance250kHzOhm?: number;
@@ -224,12 +222,13 @@ export function parseMac(text: string): Result<Uint8Array, "bad-mac"> {
 
 const OBJECT_BODY_COMPOSITION = 0x6e16;
 const MASS_UNSTABLE = 0x7ff;
-const HEART_RATE_NONE = 127;
 
 /**
- * Object 0x6E16: a profile byte, then a little-endian uint32 = mass (11 bits, 0.1 kg) | heart rate (7 bits, +50 bpm) |
+ * Object 0x6E16: a profile byte, then a little-endian uint32 = mass (11 bits, 0.1 kg) | heart-rate field (7 bits) |
  * impedance (14 bits, 0.1 ohm); the last four bytes are not decoded by any source and are ignored. A frame with the weight
- * carries the 50 kHz impedance; a frame with neither weight nor heart rate carries the 250 kHz one.
+ * carries the 50 kHz impedance; a frame with neither weight nor a heart-rate field carries the 250 kHz one. The heart-rate field
+ * is read ONLY to tell the frames apart: the app does not expose or store a heart rate (the scale's value is not one the app can
+ * stand behind), so it never leaves this function.
  */
 export function decodeBodyObject(body: Uint8Array): S400Reading | null {
   if (body.length !== 9) return null;
@@ -239,12 +238,10 @@ export function decodeBodyObject(body: Uint8Array): S400Reading | null {
   const rawImpedance = data >>> 18;
   const mass = rawMass === MASS_UNSTABLE ? 0 : rawMass;
   if (mass === 0 && rawHr === 0 && rawImpedance === 0) return { off: true };
-  const hasHr = rawHr > 0 && rawHr < HEART_RATE_NONE;
   const weighed = mass !== 0 || rawHr !== 0;
   return {
     off: false,
     ...(mass !== 0 ? { weightKg: mass / 10 } : {}),
-    ...(hasHr ? { heartRate: rawHr + 50 } : {}),
     ...(rawImpedance !== 0 ? (weighed ? { impedance50kHzOhm: rawImpedance / 10 } : { impedance250kHzOhm: rawImpedance / 10 }) : {}),
   };
 }
@@ -347,7 +344,6 @@ export function readingToMeasurementInput(reading: S400Reading, context: S400Con
     weightKg: reading.weightKg,
     impedance50kHzOhm: reading.impedance50kHzOhm,
     impedance250kHzOhm: reading.impedance250kHzOhm,
-    heartRateBpm: reading.heartRate,
     standard: context.standard,
     deviceModel: "Xiaomi Body Composition Scale S400",
   };
@@ -362,7 +358,6 @@ export type Weighing = Readonly<{
   startedAtMs: number;
   endedAtMs: number;
   weightKg?: number;
-  heartRate?: number;
   impedance50kHzOhm?: number;
   impedance250kHzOhm?: number;
   /** Weight and both impedances were received. */
@@ -379,17 +374,16 @@ export function groupWeighings(frames: readonly TimedReading[], gapMs: number): 
   if (!Number.isFinite(gapMs) || gapMs <= 0) return err("invalid-gap");
   const sorted = frames.filter((f) => Number.isFinite(f.atMs)).slice().sort((a, b) => a.atMs - b.atMs);
   const out: Weighing[] = [];
-  type Acc = { start: number; end: number; weightKg?: number; heartRate?: number; i50?: number; i250?: number };
+  type Acc = { start: number; end: number; weightKg?: number; i50?: number; i250?: number };
   let current: Acc | null = null;
   const close = (): void => {
     if (current === null) return;
-    const { start, end, weightKg, heartRate, i50, i250 } = current;
+    const { start, end, weightKg, i50, i250 } = current;
     if (weightKg !== undefined || i50 !== undefined || i250 !== undefined) {
       out.push({
         startedAtMs: start,
         endedAtMs: end,
         ...(weightKg === undefined ? {} : { weightKg }),
-        ...(heartRate === undefined ? {} : { heartRate }),
         ...(i50 === undefined ? {} : { impedance50kHzOhm: i50 }),
         ...(i250 === undefined ? {} : { impedance250kHzOhm: i250 }),
         complete: weightKg !== undefined && i50 !== undefined && i250 !== undefined,
@@ -406,7 +400,6 @@ export function groupWeighings(frames: readonly TimedReading[], gapMs: number): 
     const c: Acc = current ?? { start: atMs, end: atMs };
     c.end = atMs;
     if (reading.weightKg !== undefined) c.weightKg = reading.weightKg;
-    if (reading.heartRate !== undefined) c.heartRate = reading.heartRate;
     if (reading.impedance50kHzOhm !== undefined) c.i50 = reading.impedance50kHzOhm;
     if (reading.impedance250kHzOhm !== undefined) c.i250 = reading.impedance250kHzOhm;
     current = c;
@@ -422,7 +415,6 @@ export function weighingToMeasurementInput(weighing: Weighing, context: S400Cont
     {
       off: false,
       weightKg: weighing.weightKg,
-      ...(weighing.heartRate === undefined ? {} : { heartRate: weighing.heartRate }),
       ...(weighing.impedance50kHzOhm === undefined ? {} : { impedance50kHzOhm: weighing.impedance50kHzOhm }),
       ...(weighing.impedance250kHzOhm === undefined ? {} : { impedance250kHzOhm: weighing.impedance250kHzOhm }),
     },
