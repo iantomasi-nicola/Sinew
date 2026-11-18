@@ -217,7 +217,7 @@ function Cell({ controls, day, slot, over, carried, onCarry, onOver, onDropCell,
   const key = `${day.day}/${slot.slot}`;
   const mine = mealKey({ day: day.day, slot: slot.slot });
   // Dropping a meal here swaps it with this one; the target says so while the meal is over it.
-  const overLabel = over && carried !== null && carried !== mine ? fill(t("dnd.swapMeal"), { meal: format.meal({ day: day.day, slot: slot.slot }, true) }) : undefined;
+  const overLabel = over && carried !== null && carried !== mine ? fill(t("dnd.swapMeal"), { meal: format.meal({ day: day.day, slot: slot.slot }, !carried.startsWith(day.day)) }) : undefined;
   const accepted = (event: DragEvent): boolean => accepts(event, ITEM_TYPE) || accepts(event, LIBRARY_TYPE) || accepts(event, MEAL_TYPE);
   return (
     <section
