@@ -47,6 +47,11 @@ describe("scanDist", () => {
     expect(kinds(scanDist({ dist, expectUrl: PROD, forbidHosts: [DEV] })).sort()).toEqual(["forbidden-host", "missing-expected-host"]);
   });
 
+  it("reads the Cloudflare _headers file too: the policy of a dev build names the dev host", () => {
+    const dist = build({ "assets/main.js": `"${PROD}"`, _headers: `connect-src 'self' https://${DEV}` });
+    expect(kinds(scanDist({ dist, expectUrl: PROD, forbidHosts: [DEV] }))).toEqual(["forbidden-host"]);
+  });
+
   it("fails a local-only build (no Supabase values at all)", () => {
     const dist = build({ "assets/main.js": "console.log(1)" });
     expect(kinds(scanDist({ dist, expectUrl: PROD, forbidHosts: [DEV] }))).toEqual(["missing-expected-host"]);

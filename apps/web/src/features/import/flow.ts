@@ -1,4 +1,4 @@
-import type { LegacyApplyError, LegacyApplySummary, LegacyFileError, LegacyImportPlan } from "@sinew/data";
+import type { LegacyApplyError, LegacyApplySummary, LegacyFileError, LegacyImportPlan, LegacyUndoSummary } from "@sinew/data";
 import { createContext, useContext } from "react";
 import type { AppRuntime } from "../../data/types";
 import type { PhotoOutcome } from "./photos";
@@ -23,6 +23,14 @@ export type Phase =
   | { readonly kind: "done"; readonly summary: LegacyApplySummary; readonly photos: PhotoOutcome | null; readonly interrupted: boolean; readonly at: Date }
   | { readonly kind: "failed"; readonly error: LegacyApplyError };
 
+/** Taking the import back: only offered after something was written in this visit (the state before is kept in memory until the page is left). */
+export type UndoState =
+  | { readonly status: "unavailable" }
+  | { readonly status: "available" }
+  | { readonly status: "running" }
+  | { readonly status: "done"; readonly summary: LegacyUndoSummary }
+  | { readonly status: "failed"; readonly reason: string };
+
 export type ChooseProblem = { readonly kind: "unreadable" } | { readonly kind: "file"; readonly error: LegacyFileError };
 
 export interface Flow {
@@ -39,6 +47,7 @@ export interface Flow {
   /** What an import would do against the data on this device (a dry run). */
   readonly check: Check;
   readonly phase: Phase;
+  readonly undo: UndoState;
   choose(file: File | undefined): Promise<boolean>;
   setWeights(choice: WeightChoice): void;
   setTargets(choice: string): void;
@@ -46,6 +55,8 @@ export interface Flow {
   start(): void;
   /** Stops after the piece being written; what is written stays and running again completes the rest. */
   stop(): void;
+  /** Puts the device back as it was before this import started (records written, changed or deleted, and the quarantine). */
+  undoImport(): void;
   reset(): void;
 }
 

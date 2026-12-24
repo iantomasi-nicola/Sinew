@@ -58,7 +58,7 @@ const SOURCES: ReadonlyMap<string, FoodSource> = new Map([
 
 const FOOD_FIELDS = new Set(["id", "name", "brand", "barcode", "unit", "per", "servings", "pack", "source", "est", "countable", "hidden", "cat", "catUser", "stores"]);
 const RECIPE_FIELDS = new Set(["id", "name", "servings", "ingredients", "note", "time", "hidden"]);
-const ITEM_FIELDS = new Set(["id", "kind", "ref", "qty", "eaten", "snap"]);
+const ITEM_FIELDS = new Set(["id", "kind", "ref", "qty", "eaten", "snap", "m", "name"]);
 const DAY_FIELDS = new Set(["date", "meals", "lock"]);
 const PANTRY_FIELDS = new Set(["g"]);
 const PRICE_FIELDS = new Set(["eur", "g", "at", "hist", "st"]);
@@ -347,7 +347,7 @@ function importItem(
   const ref = field(item, "ref");
   const qty = numberOf(field(item, "qty"));
   if (kind === "quick") {
-    b.quarantined(path, "quick add (calories only, no food): Sinew has no off-plan entry yet", item);
+    importQuick(b, path, day, slot, locked, item);
     return;
   }
   if (kind !== "food" && kind !== "recipe") {
@@ -397,6 +397,36 @@ function importItem(
   // In the old Engine a meal is one item of the plan, ticked when eaten: the tick becomes a log entry linked to it.
   if (field(item, "eaten") === true) {
     const logged = createMealLogEntry({ id: b.idFor("meal_log", path), day, slot, ref: planRef, plannedItemId: planId });
+    if (logged.ok) b.add("meal_log", path, mealLogToData(logged.value), item);
+    else b.quarantined(`${path}#eaten`, `meal log: ${logged.error}`, item);
+  }
+}
+
+/**
+ * A quick add of the old plan (`{ name, m: { kcal, p, c, f } }`, no food behind it) is free energy: a planned treat in the plan and,
+ * when ticked as eaten, a free entry of the meal log linked to it. What the person typed is `declared`; a macro they did not type is
+ * unknown (`null`), never 0. Energy that is not above 0 or beyond the domain's bound is not guessed: it is quarantined with the row.
+ */
+function importQuick(b: LegacyPlanBuilder, path: string, day: IsoDate, slot: string, locked: boolean, item: Obj): void {
+  const m = field(item, "m");
+  const macro = (k: string): number | null => (isObj(m) ? numberOf(field(m, k)) : null);
+  const name = field(item, "name");
+  const free = {
+    kcal: macro("kcal") ?? Number.NaN,
+    protein: macro("p"),
+    carbs: macro("c"),
+    fat: macro("f"),
+    source: "declared" as const,
+    ...(typeof name === "string" && name.trim() !== "" ? { label: name.trim().slice(0, 80) } : {}),
+  };
+  const planned = createPlanItem({ id: b.idFor("plan_items", path), day, slot, ref: { kind: "free", free }, ...(locked ? { locked: true } : {}) });
+  if (!planned.ok) {
+    b.quarantined(path, "quick add (calories only, no food): the energy is missing, not above 0 or out of range, so it is not guessed", item);
+    return;
+  }
+  if (!b.add("plan_items", path, planItemToData(planned.value), item)) return;
+  if (field(item, "eaten") === true && planned.value.ref.kind === "free") {
+    const logged = createMealLogEntry({ id: b.idFor("meal_log", path), day, slot, free: planned.value.ref.free, plannedItemId: planned.value.id });
     if (logged.ok) b.add("meal_log", path, mealLogToData(logged.value), item);
     else b.quarantined(`${path}#eaten`, `meal log: ${logged.error}`, item);
   }

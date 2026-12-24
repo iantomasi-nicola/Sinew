@@ -120,6 +120,7 @@ function createSyncedStore(raw: LocalStore, clock: SyncClock, newId: () => strin
     markAcknowledged: (key, hlc) => exclusive((store) => store.markAcknowledged(key, hlc)),
     applyRemote: (rows, cursor) => exclusive((store) => store.applyRemote(rows, cursor)),
     replaceAll: (snapshot, point) => exclusive((store) => store.replaceAll(snapshot, point)),
+    eraseAll: () => exclusive((store) => store.eraseAll()),
     exclusive,
     restampFuture,
     onLocalWrite(listener) {

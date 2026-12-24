@@ -75,7 +75,9 @@ describe("storage quota exhausted", () => {
     const full = vi.spyOn(IDBObjectStore.prototype, "put").mockImplementation(function () {
       throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
     });
-    const failure = await putRecord(ctx, key(2), { kg: 99 }).catch((e: unknown) => e);
+    // Through the context the refusal is an answer; the store itself still throws the named error.
+    expect(await putRecord(ctx, key(2), { kg: 99 })).toEqual({ ok: false, error: { code: "storage-full" } });
+    const failure = await store.write([{ collection: "weights", id: key(2).id, data: { kg: 99 }, hlc: "000000000000900:000000:dev-z", deleted: false }]).catch((e: unknown) => e);
     expect(failure).toBeInstanceOf(StorageFullError);
     expect((failure as StorageFullError).message).toMatch(/spazio|space/i);
     full.mockRestore();

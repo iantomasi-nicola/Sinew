@@ -12,7 +12,7 @@
 //        [--dev-env apps/web/.env]   (the file whose VITE_SUPABASE_URL host is forbidden; default apps/web/.env, "none" to skip)
 // Exit code 0: clean. 1: findings. 2: wrong usage or unreadable build.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { extname, join, relative } from "node:path";
+import { basename, extname, join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const TEXT_EXTENSIONS = new Set([".js", ".mjs", ".css", ".html", ".json", ".webmanifest", ".map", ".txt", ".svg", ".xml"]);
@@ -70,7 +70,7 @@ export function scanDist({ dist, expectUrl, forbidHosts = [] }) {
   for (const path of walk(dist)) {
     const name = relative(dist, path);
     if (/(^|\/)\.env(\.|$)/.test(name)) findings.push({ kind: "env-file", file: name, detail: "an environment file is part of the build" });
-    if (!TEXT_EXTENSIONS.has(extname(path))) continue;
+    if (!TEXT_EXTENSIONS.has(extname(path)) && !basename(path).startsWith("_")) continue; // _headers, _redirects: Cloudflare Pages files, they carry the policy
     files += 1;
     const text = readFileSync(path, "utf8");
     const lower = text.toLowerCase();

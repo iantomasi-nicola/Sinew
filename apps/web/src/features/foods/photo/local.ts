@@ -23,11 +23,15 @@ export interface PhotoJob {
 
 export interface PhotoLocal {
   getBlob(path: string): Promise<CachedPhoto | undefined>;
+  /** What is kept, without loading the pictures: the path and the size of each. */
+  blobSizes(): Promise<readonly { readonly path: string; readonly size: number }[]>;
   putBlob(entry: CachedPhoto): Promise<void>;
   deleteBlob(path: string): Promise<void>;
   jobs(): Promise<readonly PhotoJob[]>;
   putJob(job: PhotoJob): Promise<void>;
   deleteJob(path: string): Promise<void>;
+  /** Forgets every picture and every pending job of this device. */
+  eraseAll(): Promise<void>;
 }
 
 export function createMemoryPhotoLocal(): PhotoLocal {
@@ -35,11 +39,16 @@ export function createMemoryPhotoLocal(): PhotoLocal {
   const jobs = new Map<string, PhotoJob>();
   return {
     getBlob: async (path) => blobs.get(path),
+    blobSizes: async () => [...blobs.values()].map((entry) => ({ path: entry.path, size: entry.blob.size })),
     putBlob: async (entry) => void blobs.set(entry.path, entry),
     deleteBlob: async (path) => void blobs.delete(path),
     jobs: async () => [...jobs.values()],
     putJob: async (job) => void jobs.set(job.path, job),
     deleteJob: async (path) => void jobs.delete(path),
+    eraseAll: async () => {
+      blobs.clear();
+      jobs.clear();
+    },
   };
 }
 
@@ -73,11 +82,16 @@ export function createIdbPhotoLocal(): PhotoLocal {
   }
   return {
     getBlob: (path) => run<CachedPhoto | undefined>(BLOBS, "readonly", (s) => s.get(path)),
+    blobSizes: async () => (await run<CachedPhoto[]>(BLOBS, "readonly", (s) => s.getAll())).map((entry) => ({ path: entry.path, size: entry.blob.size })),
     putBlob: async (entry) => void (await run(BLOBS, "readwrite", (s) => s.put(entry))),
     deleteBlob: async (path) => void (await run(BLOBS, "readwrite", (s) => s.delete(path))),
     jobs: () => run<PhotoJob[]>(JOBS, "readonly", (s) => s.getAll()),
     putJob: async (job) => void (await run(JOBS, "readwrite", (s) => s.put(job))),
     deleteJob: async (path) => void (await run(JOBS, "readwrite", (s) => s.delete(path))),
+    eraseAll: async () => {
+      await run(BLOBS, "readwrite", (s) => s.clear());
+      await run(JOBS, "readwrite", (s) => s.clear());
+    },
   };
 }
 

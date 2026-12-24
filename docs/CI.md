@@ -31,6 +31,9 @@ Concorrenza: non c'è un `concurrency` a livello di workflow (cancellerebbe anch
 
 Produzione: invariata, solo con la conferma esplicita dell'utente.
 
+## Deploy di produzione (`.github/workflows/deploy-production.yml`, SNW-2109)
+Solo manuale, con conferma digitata e approvazione dell'ambiente `production`; build separata con i valori Supabase di produzione, controllo del bundle (`scripts/check-prod-bundle.mjs`, test in `apps/web/scripts/`), smoke test sulla build, deploy, tag e Release Report. Procedura, prerequisiti, rollback e cosa non è provato: `docs/PRODUCTION.md` §4b. Il job `supabase` e i test delle funzioni (`pnpm --filter @sinew/edge-functions test`, parte di `pnpm test`) girano in CI come gli altri.
+
 ## Matrice dispositivi (`.github/workflows/matrix.yml`, SNW-2101) — **non bloccante**
 
 Un workflow a parte, **non** nel `ci.yml`: il deploy in staging non lo aspetta. Motivo: è lento (3 motori × fino a 6 profili × tutte le rotte principali, più i tempi con due anni di dati) e su Firefox/WebKit richiede le librerie di sistema (`playwright install --with-deps`). Parte **ogni notte alle 02:17 UTC** sul ramo predefinito e **a richiesta** da Actions → Device matrix → *Run workflow* scegliendo il ramo (il ramo di integrazione non è quello predefinito: la notte non lo copre, va lanciato a mano prima di una release). Un lavoro per motore (`chromium`, `firefox`, `webkit`), `fail-fast: false`, report solo in caso di errore (`matrix-report-<motore>`, 7 giorni).

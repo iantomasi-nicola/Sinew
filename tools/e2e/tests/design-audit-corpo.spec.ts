@@ -109,7 +109,12 @@ test("body area, rich data, a wider fallback font keeps alike rows alike", async
   for (const [name, path] of wanted) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-    await page.addStyleTag({ content: WIDE_FONT });
+    // A style tag would be refused by the security policy; a sheet made by script is not inline code.
+    await page.evaluate((css) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    }, WIDE_FONT);
     await page.waitForTimeout(300);
     for (const s of await unevenRows(page)) problems.push(`${test.info().project.name} wide font ${name}: ${s}`);
   }

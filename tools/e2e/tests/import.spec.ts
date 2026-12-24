@@ -5,8 +5,8 @@ import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/pag
 
 /*
   The import from the old Engine in a real browser, on the synthetic file of support/legacy-backup.ts. Worked out by hand:
-  2 foods + 1 recipe + 3 plan items + 1 meal log + 1 opening stock + 1 weigh-in + 1 goal = 10 records; 4 rows go to the quarantine
-  (half-portion recipe, quick entry, weight without origin, profile and preferences).
+  2 foods + 1 recipe + 4 plan items (one a free treat) + 2 meal log + 1 opening stock + 1 weigh-in + 1 goal = 12 records; 3 rows go to the quarantine
+  (half-portion recipe, weight without origin, profile and preferences).
 */
 
 const choose = async (page: Page, buffer: Buffer = legacyBackup(), name = "engine-backup-2026-10-05.json") =>
@@ -37,9 +37,9 @@ test("choose, preview, confirm, import, report; it persists, repeats without dup
   await choose(page);
   await expect(page).toHaveURL(/\/import\/preview$/);
   await expect(page.getByText("Record da importare", { exact: true })).toBeVisible();
-  await expect(page.getByText("10 in totale")).toBeVisible();
+  await expect(page.getByText("12 in totale")).toBeVisible();
   await expect(page.getByText("Ricetta con porzioni non intere")).toBeVisible();
-  await expect(fact(page, "Nuovi")).toHaveText("10");
+  await expect(fact(page, "Nuovi")).toHaveText("12");
   await checkPage(page, "import-2-preview");
 
   await page.getByRole("link", { name: "Continua" }).click();
@@ -47,11 +47,11 @@ test("choose, preview, confirm, import, report; it persists, repeats without dup
   await expect(page.getByRole("heading", { name: "Vuoi importare?" })).toBeVisible();
   await checkPage(page, "import-3-confirm");
 
-  await page.getByRole("button", { name: "Importa 10 record" }).click();
+  await page.getByRole("button", { name: "Importa 12 record" }).click();
   await expect(page).toHaveURL(/\/import\/report$/);
   await expect(page.getByRole("status").filter({ hasText: "Importazione completata" })).toBeVisible();
-  await expect(fact(page, "Nuovi")).toHaveText("10");
-  await expect(fact(page, "Nuove righe in quarantena")).toHaveText("4");
+  await expect(fact(page, "Nuovi")).toHaveText("12");
+  await expect(fact(page, "Nuove righe in quarantena")).toHaveText("3");
   await checkPage(page, "import-4-report");
 
   // The report to share: counts and codes only.
@@ -65,7 +65,7 @@ test("choose, preview, confirm, import, report; it persists, repeats without dup
   for (const text of [copied]) {
     const report = JSON.parse(text) as { kind: string; apply: { created: number; quarantined: number } };
     expect(report.kind).toBe("sinew-legacy-import-report");
-    expect(report.apply).toMatchObject({ created: 10, quarantined: 4 });
+    expect(report.apply).toMatchObject({ created: 12, quarantined: 3 });
     for (const leak of [FAKE_KEY, "Riso", "Pollo", "Pizza", "Taglio", "t-rice", "2026-10-01", "80.4"]) expect(text).not.toContain(leak);
   }
 
@@ -77,12 +77,12 @@ test("choose, preview, confirm, import, report; it persists, repeats without dup
   // Importing the same file again changes nothing.
   await page.goto("/import");
   await choose(page);
-  await expect(fact(page, "Già presenti")).toHaveText("10");
+  await expect(fact(page, "Già presenti")).toHaveText("12");
   await expect(fact(page, "Nuovi")).toHaveText("0");
   await page.getByRole("link", { name: "Continua" }).click();
   await page.getByRole("button", { name: /^Importa \d+ record$/ }).click();
   await expect(fact(page, "Nuovi")).toHaveText("0");
-  await expect(fact(page, "Già presenti")).toHaveText("10");
+  await expect(fact(page, "Già presenti")).toHaveText("12");
   await expect(fact(page, "Nuove righe in quarantena")).toHaveText("0");
 
   // The file itself never left the device: the only requests were plain GETs of the app.
@@ -98,9 +98,9 @@ test("works offline once the app is installed", async ({ page, context }) => {
   await context.setOffline(true);
   await page.goto("/import");
   await choose(page);
-  await expect(page.getByText("10 in totale")).toBeVisible();
+  await expect(page.getByText("12 in totale")).toBeVisible();
   await page.getByRole("link", { name: "Continua" }).click();
-  await page.getByRole("button", { name: "Importa 10 record" }).click();
+  await page.getByRole("button", { name: "Importa 12 record" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Importazione completata" })).toBeVisible();
   await context.setOffline(false);
 });

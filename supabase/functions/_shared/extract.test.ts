@@ -32,4 +32,19 @@ describe("recipeFromHtml", () => {
     expect(long?.text.length).toBe(MAX_TEXT_CHARS);
     expect(recipeFromHtml(`<html>${ld({ "@type": "Recipe", name: "x", recipeIngredient: Array(5_000).fill("200 g farina") })}</html>`)?.text.length).toBe(MAX_TEXT_CHARS);
   });
+
+  it("reads tags in any case, keeps line breaks and does not lose its place after letters that change length", () => {
+    const found = recipeFromHtml(`<TITLE>x</TITLE><P>İİİ ${"parola ".repeat(20)}</P><SCRIPT>alert(1)</SCRIPT><p>fine</p>`);
+    expect(found?.text.endsWith("\nfine")).toBe(true);
+    expect(found?.text).not.toContain("alert");
+  });
+
+  it("answers quickly also on a page made to make it think: tags that never open or close, spaces, entities", () => {
+    // Each of these took from tens of seconds to minutes with patterns that look ahead for the closing tag.
+    for (const unit of ["<script ", "<script>", "<style>", "<svg><script type=application/ld+json>", "<", "<!--", " \t", "\n ", "&#", "&a", "<script type="]) {
+      const started = performance.now();
+      recipeFromHtml(unit.repeat(Math.ceil(2_000_000 / unit.length)));
+      expect(performance.now() - started, unit).toBeLessThan(5_000);
+    }
+  });
 });

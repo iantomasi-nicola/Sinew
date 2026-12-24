@@ -3,6 +3,7 @@ import { openSyncedData, type SyncPolicy } from "@sinew/sync";
 import { createSupabaseGateway, parseSupabaseConfig, type AuthGateway } from "../sync/auth";
 import { browserKeyValue, browserTiming, type KeyValue } from "../sync/browser";
 import { createSyncService } from "../sync/service";
+import { guardStore, storageAlert, type StorageAlert } from "./storage-alert";
 import type { AppRuntime } from "./types";
 
 /** Name of the IndexedDB database that holds every record of the app. */
@@ -17,6 +18,8 @@ export interface RuntimeDeps {
   readonly storage: StoragePort;
   readonly writeDebounceMs?: number;
   readonly policy?: Partial<SyncPolicy>;
+  /** Where a write refused for lack of space is reported; the app's shared one by default. */
+  readonly alert?: StorageAlert;
 }
 
 /**
@@ -34,7 +37,7 @@ export function deviceNode(kv: KeyValue): string {
 /** Wire the synced data and the sync service over a store and an account gateway. Everything the browser provides arrives in `deps`. */
 export async function createRuntime(deps: RuntimeDeps): Promise<AppRuntime> {
   const data = await openSyncedData({
-    store: deps.store,
+    store: guardStore(deps.store, deps.alert ?? storageAlert),
     node: deviceNode(deps.kv),
     now: () => Date.now(),
     newId: () => crypto.randomUUID(),
