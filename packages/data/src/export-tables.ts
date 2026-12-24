@@ -25,6 +25,8 @@ import { profileFromData } from "./profile-records";
 import { personalRecordFromData } from "./record-records";
 import { supplementFromData, supplementIntakeFromData } from "./supplement-records";
 import type { StoredRecord } from "./record";
+import { journalEntryFromData, sorenessDayFromData } from "./lifestyle-records";
+import { SORENESS_GROUPS } from "@sinew/domain";
 import { weekTemplateFromData } from "./template-records";
 import { dailyWellnessFromData } from "./wellness-records";
 import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData, workoutSessionFromData } from "./training-records";
@@ -810,6 +812,25 @@ const SPECS: readonly CollectionSpec[] = [
           },
         },
       ],
+    }),
+  ),
+  spec(
+    "journal_entries",
+    [{ name: "journal_entries", columns: [{ key: "id", id: true }, { key: "day" }, { key: "time" }, { key: "text" }, { key: "tags" }] }],
+    journalEntryFromData,
+    () => null,
+    (e, id) => ({
+      journal_entries: [{ sort: dayRow(e.day, [e.time ?? "", ...sortText(e.text)], id), cells: { id: text(id), day: text(e.day), time: text(e.time), text: text(e.text), tags: text(e.tags.length === 0 ? null : e.tags.join(" ")) } }],
+    }),
+  ),
+  spec(
+    "soreness_days",
+    // One column per group: empty = not sore (or not asked), 1..3 = light/moderate/strong. A day with a row was answered.
+    [{ name: "soreness_days", columns: [{ key: "id", id: true }, { key: "day" }, ...SORENESS_GROUPS.map((g) => ({ key: g }))] }],
+    sorenessDayFromData,
+    () => null,
+    (s, id) => ({
+      soreness_days: [{ sort: dayRow(s.day, [], id), cells: { id: text(id), day: text(s.day), ...Object.fromEntries(SORENESS_GROUPS.map((g) => [g, num(s.groups[g])])) } }],
     }),
   ),
   spec(
