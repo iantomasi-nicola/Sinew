@@ -20,8 +20,8 @@ describe("applyInChunks", () => {
     const result = await applyInChunks(chunked.runtime.data.ctx, plan, { chunkSize: 2, onProgress: (done, total) => seen.push(done / total) });
     if (!direct.ok || !result.ok) throw new Error("both must succeed");
     expect(result.value).toEqual(direct.value);
-    // 9 records planned by hand: 2 foods + 1 recipe + 3 plan items + 1 meal log + 1 movement + 1 weight + 1 goal = 10
-    expect(plan.records.length).toBe(10);
+    // 9 records planned by hand: 2 foods + 1 recipe + 4 plan items + 2 meal log + 1 movement + 1 weight + 1 goal = 12
+    expect(plan.records.length).toBe(12);
     expect(seen.length).toBeGreaterThanOrEqual(5);
     expect(seen).toEqual([...seen].sort((a, b) => a - b));
     expect(seen.at(-1)).toBe(1);
@@ -36,8 +36,8 @@ describe("applyInChunks", () => {
     const first = await applyInChunks(test.runtime.data.ctx, plan, { chunkSize: 3 });
     const second = await applyInChunks(test.runtime.data.ctx, plan, { chunkSize: 3 });
     if (!first.ok || !second.ok) throw new Error("both must succeed");
-    expect(first.value.created).toBe(10);
-    expect(second.value).toMatchObject({ created: 0, updated: 0, unchanged: 10, quarantined: 0 });
+    expect(first.value.created).toBe(12);
+    expect(second.value).toMatchObject({ created: 0, updated: 0, unchanged: 12, quarantined: 0 });
   });
 
   it("does not call a record an orphan only because it sits in another chunk", async () => {
@@ -64,14 +64,14 @@ describe("applyInChunks", () => {
     expect(failed.ok).toBe(false);
     const retry = await applyInChunks(test.runtime.data.ctx, plan, { chunkSize: 2 });
     if (!retry.ok) throw new Error("retry must succeed");
-    expect(retry.value.created + retry.value.unchanged).toBe(10);
+    expect(retry.value.created + retry.value.unchanged).toBe(12);
   });
 
   it("with dryRun writes nothing", async () => {
     const test = await createTestRuntime({ store: createMemoryStore() });
     const result = await applyInChunks(test.runtime.data.ctx, planOf(), { dryRun: true, chunkSize: 3 });
     if (!result.ok) throw new Error("ok");
-    expect(result.value).toMatchObject({ dryRun: true, created: 10 });
+    expect(result.value).toMatchObject({ dryRun: true, created: 12 });
     expect(await test.store.list("foods")).toEqual([]);
   });
 
@@ -87,7 +87,7 @@ describe("applyInChunks", () => {
     const whole = await createTestRuntime({ store: createMemoryStore() });
     const direct = await applyInChunks(whole.runtime.data.ctx, plan, { chunkSize: 3 });
     if (!resumed.ok || !direct.ok) throw new Error("ok");
-    expect(resumed.value).toMatchObject({ created: 7, unchanged: 3, quarantined: direct.value.quarantined });
+    expect(resumed.value).toMatchObject({ created: 9, unchanged: 3, quarantined: direct.value.quarantined });
     const ids = async (t: typeof whole) => (await t.store.list("plan_items")).map((r) => r.id).sort();
     expect(await ids(test)).toEqual(await ids(whole));
   });

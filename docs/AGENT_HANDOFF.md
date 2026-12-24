@@ -267,6 +267,14 @@ Per la principale. Tutto nel Piano pasti, niente nuove rotte (stessi fogli e URL
 - Test: dominio `clearMeal`, `quick.test.ts`, `planKeys.test.ts`, `swipe.test.ts`, 6 test web (Canc, mangiato, campo, Maiusc+Canc, giorno, swipe) e `tools/e2e/tests/plan-quick.spec.ts` (tastiera con reload e offline, swipe touch reale via CDP con `hasTouch`, svuota con Annulla, drag swap con etichetta). Trappola e2e: il touch CDP parte dal punto indicato, quindi la riga va portata a vista prima (`scrollIntoView`) o il tocco cade sulla barra in basso.
 - Da fare (backlog): swipe nella settimana (SNW-1453), clip del giorno (SNW-1454), swipe «mangiato» (SNW-1457), sostituisci con equivalente (SNW-1460), selezione multipla (SNW-1461), tasti uniformi nelle altre aree (SNW-1463).
 
+## Revisione di sicurezza per la 1.0 (claim `security-review`, ramo locale `ai/beta/security-review`, 24/12/2026)
+- **Tutto in `docs/SECURITY.md`**: minacce, controlli con stato di verifica, rischi residui, lista prima della produzione. Seguiti: SNW-2000..2005.
+- **Migrazione `20261224100000_records_hardening.sql`** (additiva, riapplicabile): si applica da sola al progetto DEV quando la si pubblica. Limite di 4 MiB per record, retention nello stesso `push_records`, cascata da `auth.users`.
+- **CSP**: `public/_headers` ha il segnaposto `{supabase}`, riempito da `apps/web/build/headers.ts`; `vite preview` risponde con gli stessi header. Per usare un nuovo servizio aggiungere l'host lì (un test confronta la lista con i client). Negli e2e niente `addScriptTag`/`addStyleTag`: per axe usare `support/axe.ts`.
+- **`src/security/zod-policy.ts`** va importato per primo in `main.tsx` (evita la prova di `eval` di Zod).
+- **Rete**: nuove chiamate con `readTextUpTo` e `no-store`; file scelti dalla persona con `readFileText`. Un nuovo dato locale fuori dallo store va aggiunto a `src/data/erase.ts` (le chiavi `localStorage` che iniziano per `sinew` sono già coperte).
+- **pnpm**: `strictDepBuilds` fa fallire l'installazione se un pacchetto nuovo ha script di installazione non approvati.
+
 ## Swipe in Spesa e Dispensa (claim `quick-lists`, ramo locale `ai/beta/quick-lists`, 24/12/2026)
 Per la principale. Stesso gesto del Piano (`ListItem.onSwipeAway`: solo touch/penna, mai mouse, soglia 35% o 72 px, click ingoiato), nessun tasto nuovo: sono scorciatoie, l'alternativa accessibile esiste già in ogni caso.
 - **Lista della spesa**: swipe verso l'inizio su una riga o un extra = «Comprato», la stessa azione del tasto di spunta (`buyRow`/`buyExtra`, quindi un solo acquisto atomico con prezzo e desideri) e lo stesso snackbar con «Annulla».

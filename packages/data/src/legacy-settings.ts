@@ -2,6 +2,7 @@ import type { Json } from "./json";
 import type { LegacyPlanBuilder } from "./legacy-plan";
 import { entriesOf, field, isLegacyId, isObj, listOf, numberOf, sub, textOf, type Obj } from "./legacy-read";
 import { NUTRITION_TARGET_LIMIT, NUTRITION_TARGETS_ID, nutritionTargetsToData, type NutritionLimits } from "./nutrition-targets-records";
+import { withoutSecretValues } from "./secret-names";
 
 /**
  * The settings of the old Engine that Sinew can keep: the daily nutrition targets.
@@ -231,7 +232,7 @@ export function importSettingsRest(
   }
   for (const group of [...GROUPS.map((g) => g.id), "other"]) {
     const bucket = buckets.get(group);
-    if (bucket !== undefined) b.quarantined(`settings#${group}`, reasonOf(group, offer), bucket);
+    if (bucket !== undefined) b.quarantined(`settings#${group}`, reasonOf(group, offer), withoutSecretValues(bucket));
   }
   return offer;
 }

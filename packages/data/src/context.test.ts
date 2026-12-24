@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkRecord, MAX_FUTURE_STAMP_MS, putRecord, putRecords, removeRecord, seedClock } from "./context";
 import { compareHlc, HlcClock } from "./hlc";
 import { createMemoryStore } from "./memory-store";
+import { StorageFullError } from "./idb-store";
 import { validateRecord } from "./record";
 import { makeContext, NOW, record, stamp, uuid } from "./test-support/fixtures";
 
@@ -139,5 +140,28 @@ describe("clock after a restart", () => {
     const ctx = makeContext(createMemoryStore());
     await seedClock(ctx);
     expect(ctx.clock.tick()).toBe(new HlcClock("dev-a", () => NOW).tick());
+  });
+});
+
+describe("a device out of space", () => {
+  const full = () => ({ ...createMemoryStore(), write: async () => Promise.reject(new StorageFullError(new Error("QuotaExceededError"))) });
+
+  it("is an answer, not an exception: callers keep their own «not saved» path and never stay stuck on «saving»", async () => {
+    const ctx = makeContext(full());
+    expect(await putRecord(ctx, KEY, { kg: 70 })).toEqual({ ok: false, error: { code: "storage-full" } });
+    expect(await putRecords(ctx, [{ key: KEY, data: { kg: 70 } }])).toEqual({ ok: false, error: { code: "storage-full" } });
+  });
+
+  it("also when removing a record that exists", async () => {
+    const inner = createMemoryStore();
+    const ctx = makeContext(inner);
+    await putRecord(ctx, KEY, { kg: 70 });
+    const fullCtx = makeContext({ ...inner, write: full().write });
+    expect(await removeRecord(fullCtx, KEY)).toEqual({ ok: false, error: { code: "storage-full" } });
+  });
+
+  it("other failures still surface as failures", async () => {
+    const ctx = makeContext({ ...createMemoryStore(), write: async () => Promise.reject(new Error("boom")) });
+    await expect(putRecord(ctx, KEY, { kg: 70 })).rejects.toThrow("boom");
   });
 });

@@ -16,6 +16,7 @@ import {
   type OffSearchResult,
 } from "@sinew/data";
 import { err, ok, type OffProduct, type Result } from "@sinew/domain";
+import { MEGABYTE, readTextUpTo } from "../../../net/read-text";
 
 /*
   Open Food Facts from the browser. Two small layers, both replaceable:
@@ -44,6 +45,8 @@ const SEARCH = "https://search.openfoodfacts.org";
 export const OFF_HOSTS = [WORLD, SEARCH] as const;
 const PAGE_SIZE = 20;
 const DEFAULT_TIMEOUT_MS = 8000;
+/** A page of results with the fields asked for is well under a megabyte. */
+const MAX_ANSWER_BYTES = 8 * MEGABYTE;
 
 export interface FetchOffDeps {
   readonly fetch: typeof fetch;
@@ -61,8 +64,8 @@ export function createFetchOffClient(deps: FetchOffDeps): OffClient {
       controller.abort();
     }, timeoutMs);
     try {
-      const response = await deps.fetch(url, { signal: controller.signal, headers: { accept: "application/json" } });
-      return ok({ status: response.status, text: await response.text(), retryAfter: response.headers.get("retry-after") });
+      const response = await deps.fetch(url, { credentials: "omit", signal: controller.signal, headers: { accept: "application/json" } });
+      return ok({ status: response.status, text: (await readTextUpTo(response, MAX_ANSWER_BYTES)) ?? "", retryAfter: response.headers.get("retry-after") });
     } catch (cause) {
       return err(offNetworkError(timedOut ? "timeout" : cause instanceof Error ? cause.message : undefined));
     } finally {
