@@ -1,5 +1,5 @@
 import "./security/zod-policy";
-import { StrictMode } from "react";
+import { StrictMode, startTransition } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
 import { DataProvider } from "./data/AppData";
@@ -38,7 +38,11 @@ applyPalette(readStoredPalette() ?? DEFAULT_PALETTE);
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("Missing #root element");
-createRoot(root).render(
+/*
+  The first render is a transition: React then works in slices of about 5 ms and hands the thread back between them, so no single
+  task is long enough to block input or count as blocking time, which a plain render (one uninterrupted task) would.
+*/
+const app = (
   <StrictMode>
     <PaletteProvider>
       <LocaleProvider>
@@ -47,5 +51,6 @@ createRoot(root).render(
         </DataProvider>
       </LocaleProvider>
     </PaletteProvider>
-  </StrictMode>,
+  </StrictMode>
 );
+startTransition(() => createRoot(root).render(app));
