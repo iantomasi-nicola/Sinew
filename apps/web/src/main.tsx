@@ -1,5 +1,4 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { StrictMode, startTransition } from "react";
 import { RouterProvider } from "react-router";
 import { DataProvider } from "./data/AppData";
 import { LocaleProvider } from "./i18n/LocaleProvider";
@@ -35,7 +34,11 @@ applyPalette(readStoredPalette() ?? DEFAULT_PALETTE);
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("Missing #root element");
-createRoot(root).render(
+/*
+  The first render is a transition: React then works in slices of about 5 ms and hands the thread back between them, so no single
+  task is long enough to block input or count as blocking time, which a plain render (one uninterrupted task) would.
+*/
+const app = (
   <StrictMode>
     <PaletteProvider>
       <LocaleProvider>
@@ -44,5 +47,8 @@ createRoot(root).render(
         </DataProvider>
       </LocaleProvider>
     </PaletteProvider>
-  </StrictMode>,
+  </StrictMode>
 );
+/* The download of react-dom starts with the page script (see index.html); the app's own code is already evaluated when it arrives. */
+const { createRoot } = await import("./framework/react-dom");
+startTransition(() => createRoot(root).render(app));

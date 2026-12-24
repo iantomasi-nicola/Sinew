@@ -26,6 +26,7 @@
       // The app boots once the launch screen has painted, so the first paint never waits for the bundle to download and run.
       requestAnimationFrame(() =>
         setTimeout(() => {
+          void import("/src/framework/react-dom.ts");
           void import("/src/main.tsx");
           void import("/src/routes/Today.tsx");
           void import("/src/routes/RouteError.tsx");
