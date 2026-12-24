@@ -3,7 +3,12 @@ import type { Catalog } from "../../i18n/catalog";
 /** Texts of the Supplements screen and its sheet. They load with the screen (a lazy route), not with the app. */
 const it = {
   "sup.title": "Integratori",
-  "sup.lead": "Cosa prendi, a che ora, e quanta scorta ti resta. Nessun promemoria sul telefono: li trovi qui e in Oggi.",
+  "sup.lead": "Cosa prendi, a che ora, e quanta scorta ti resta.",
+  "sup.more": "Altro sugli integratori",
+  "sup.reminders": "Promemoria",
+  "sup.remindersBody": "Una notifica per ciò che prendi alla stessa ora",
+  "sup.evidence": "Cosa dicono gli studi",
+  "sup.evidenceBody": "I cinque con buone prove sulla prestazione",
   "sup.back": "Check-in",
   "sup.new": "Nuovo integratore",
   "sup.day": "Giorno",
@@ -117,7 +122,12 @@ export type SupplementKey = keyof typeof it;
 
 const en: Record<SupplementKey, string> = {
   "sup.title": "Supplements",
-  "sup.lead": "What you take, when, and how much stock is left. No phone reminders: you find them here and in Today.",
+  "sup.lead": "What you take, when, and how much stock is left.",
+  "sup.more": "More on supplements",
+  "sup.reminders": "Reminders",
+  "sup.remindersBody": "One notification for what you take at the same time",
+  "sup.evidence": "What studies say",
+  "sup.evidenceBody": "The five with good evidence on performance",
   "sup.back": "Check-in",
   "sup.new": "New supplement",
   "sup.day": "Day",

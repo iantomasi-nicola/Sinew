@@ -1,21 +1,32 @@
 import { Chevron, List, ListItem, PageHeader, Section } from "@sinew/ui";
 import { Link } from "react-router";
-import { useCatalog } from "../i18n/catalog";
+import { useCatalog, type Catalog } from "../i18n/catalog";
 import { useT } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
 import { Icon, type IconName } from "../icons/Icon";
 import { HOME_MESSAGES, type HomeKey } from "./home-messages";
-import { GO_MESSAGES } from "./go-messages";
+import { GO_MESSAGES, type GoKey } from "./go-messages";
 
 interface Row {
   readonly to: string;
-  readonly title: MessageKey | "go.restore" | "more.importTitle";
+  readonly title: MessageKey | GoKey | HomeKey;
   readonly body: HomeKey;
   readonly icon: IconName;
 }
 
-/** The destinations grouped by what the person is doing: looking after their data, connecting a source, using a tool. */
+/** The destinations grouped by what the person is doing: looking into their food, looking after their data, connecting a source, using a tool. */
 const GROUPS: readonly { readonly title: HomeKey; readonly rows: readonly Row[] }[] = [
+  {
+    title: "more.groupNutrition",
+    rows: [
+      { to: "/meals/spending", title: "more.spendingTitle", body: "more.spending", icon: "trend" },
+      { to: "/meals/micros", title: "more.microsTitle", body: "more.micros", icon: "food" },
+      { to: "/meals/fueling", title: "more.fuelingTitle", body: "more.fueling", icon: "energy" },
+      { to: "/meals/optimize", title: "more.optimizeTitle", body: "more.optimize", icon: "sparkle" },
+      { to: "/meals/supplements", title: "more.evidenceTitle", body: "more.evidence", icon: "supplement" },
+      { to: "/meals/reminders", title: "more.remindersTitle", body: "more.reminders", icon: "restore" },
+    ],
+  },
   {
     title: "more.groupData",
     rows: [
@@ -35,6 +46,8 @@ const GROUPS: readonly { readonly title: HomeKey; readonly rows: readonly Row[] 
   },
 ];
 
+const isKey = <K extends string>(catalog: Catalog<K>, key: string): key is K => key in catalog.it;
+
 /** `/more` — the index of the «More» destination: every screen that is not a daily one, one tap away. */
 export function More() {
   const t = useCatalog(HOME_MESSAGES);
@@ -50,7 +63,7 @@ export function More() {
               <ListItem
                 key={row.to}
                 leading={<Icon name={row.icon} />}
-                title={<Link to={row.to}>{row.title === "go.restore" ? go(row.title) : row.title === "more.importTitle" ? t(row.title) : shell(row.title)}</Link>}
+                title={<Link to={row.to}>{isKey(HOME_MESSAGES, row.title) ? t(row.title) : isKey(GO_MESSAGES, row.title) ? go(row.title) : shell(row.title as MessageKey)}</Link>}
                 description={t(row.body)}
                 action={<Chevron />}
               />

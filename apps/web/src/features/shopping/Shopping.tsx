@@ -1,5 +1,5 @@
 import { AISLES, type Aisle, type ExtraItem, type Food, type ShoppingRow } from "@sinew/domain";
-import { Badge, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, IconButton, List, ListItem, Metric, PageHeader, ProvenanceBadge, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
+import { Badge, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, IconButton, List, ListItem, Metric, PageHeader, ProvenanceBadge, QuietRow, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
 import { swipeOf } from "../gestures/swipeOf";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -146,6 +146,9 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
           </Button>
         </>
       )}
+      <QuietRow>
+        <Link to="/meals/spending">{t("shop.spending")}</Link>
+      </QuietRow>
     </Card>
   );
 

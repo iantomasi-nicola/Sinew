@@ -14,7 +14,20 @@ export type HomeKey =
   | "more.search"
   | "more.groupData"
   | "more.groupSources"
-  | "more.groupTools";
+  | "more.groupTools"
+  | "more.groupNutrition"
+  | "more.spendingTitle"
+  | "more.spending"
+  | "more.microsTitle"
+  | "more.micros"
+  | "more.fuelingTitle"
+  | "more.fueling"
+  | "more.optimizeTitle"
+  | "more.optimize"
+  | "more.evidenceTitle"
+  | "more.evidence"
+  | "more.remindersTitle"
+  | "more.reminders";
 
 export const HOME_MESSAGES: Catalog<HomeKey> = {
   it: {
@@ -31,6 +44,19 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
     "more.groupData": "Dispositivo e dati",
     "more.groupSources": "Fonti collegate",
     "more.groupTools": "Strumenti",
+    "more.groupNutrition": "Nutrizione",
+    "more.spendingTitle": "Spese",
+    "more.spending": "Quanto paghi per il cibo, il budget e i prezzi",
+    "more.microsTitle": "Vitamine e minerali",
+    "more.micros": "Quanto coprono i pasti registrati",
+    "more.fuelingTitle": "Prima e durante lo sforzo",
+    "more.fueling": "Carboidrati, liquidi e sodio per allenamenti e gare",
+    "more.optimizeTitle": "Ottimizza i pasti",
+    "more.optimize": "Proposte dentro i tuoi limiti, con il costo",
+    "more.evidenceTitle": "Integratori: cosa dicono gli studi",
+    "more.evidence": "I cinque con buone prove e le dosi per il tuo peso",
+    "more.remindersTitle": "Promemoria",
+    "more.reminders": "Integratori e check-in, su questo dispositivo",
   },
   en: {
     "more.title": "More",
@@ -46,5 +72,18 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
     "more.groupData": "Device and data",
     "more.groupSources": "Connected sources",
     "more.groupTools": "Tools",
+    "more.groupNutrition": "Nutrition",
+    "more.spendingTitle": "Spending",
+    "more.spending": "What you pay for food, the budget and the prices",
+    "more.microsTitle": "Vitamins and minerals",
+    "more.micros": "How much your logged meals cover",
+    "more.fuelingTitle": "Before and during effort",
+    "more.fueling": "Carbohydrate, fluids and sodium for workouts and races",
+    "more.optimizeTitle": "Optimise meals",
+    "more.optimize": "Proposals within your limits, with their cost",
+    "more.evidenceTitle": "Supplements: what studies say",
+    "more.evidence": "The five with good evidence and the doses for your weight",
+    "more.remindersTitle": "Reminders",
+    "more.reminders": "Supplements and check-in, on this device",
   },
 };
