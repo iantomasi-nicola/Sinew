@@ -100,8 +100,8 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
           ...(status !== null && status.usageBytes !== null && status.quotaBytes !== null
             ? [{ label: t("data.usage"), value: `${megabytes(status.usageBytes, locale)} / ${megabytes(status.quotaBytes, locale)}` }]
             : []),
-          { label: t("data.storage"), value: t(storageText) },
           ...(room === null ? [] : [{ label: t("data.photosCloud"), value: `${megabytes(room.usedBytes, locale)} / ${megabytes(room.quotaBytes, locale)}` }]),
+          { label: t("data.storage"), value: t(storageText) },
         ]}
       />
       <PhotoCloudNotice />
