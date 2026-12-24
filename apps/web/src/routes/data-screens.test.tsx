@@ -204,7 +204,7 @@ function stubDownloads() {
 describe("Settings › About", () => {
   it("tells which version and build of the app is running", async () => {
     await open("/settings", await createTestRuntime());
-    expect(await screen.findByText("Versione 0.0.0 · build test · 1970-01-01")).toBeTruthy();
+    expect(await screen.findByText("Versione 0.0.0 · build test · 1970\u201101\u201101")).toBeTruthy();
   });
 });
 

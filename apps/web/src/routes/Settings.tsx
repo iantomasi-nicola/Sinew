@@ -53,7 +53,7 @@ export function Settings() {
               <Mark size="m" />
               <div className={styles["aboutText"]}>
                 <p className={styles["product"]}>Sinew</p>
-                <p className={styles["lead"]}>{ts("settings.version").replace("{version}", BUILD_INFO.version).replace("{commit}", BUILD_INFO.commit).replace("{date}", BUILD_INFO.builtAt)}</p>
+                <p className={styles["lead"]}>{ts("settings.version").replace("{version}", BUILD_INFO.version).replace("{commit}", BUILD_INFO.commit).replace("{date}", BUILD_INFO.builtAt.replaceAll("-", "\u2011"))}</p>
               </div>
             </div>
           </Card>

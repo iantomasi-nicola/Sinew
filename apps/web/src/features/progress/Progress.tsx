@@ -161,7 +161,8 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
         items={[
           {
             label: t("progress.weeklyChange"),
-            value: trend.weeklyChangeKg === null ? fill(t("progress.weeklyChangeNone"), { min: WEEKLY_MIN_SAMPLES }) : `${formatSigned(trend.weeklyChangeKg, locale, 2)} kg`,
+            value: trend.weeklyChangeKg === null ? "—" : `${formatSigned(trend.weeklyChangeKg, locale, 2)} kg`,
+            ...(trend.weeklyChangeKg === null ? { note: fill(t("progress.weeklyChangeNone"), { min: WEEKLY_MIN_SAMPLES }) } : {}),
           },
           { label: t("progress.daysWithWeight"), value: fill(t("progress.outOf"), { count: trend.daysWithWeight, days: trend.days - skipped }) },
           ...(skipped > 0 ? [{ label: t("progress.skipped"), value: fill(t("progress.skippedValue"), { count: skipped }) }] : []),
@@ -214,7 +215,7 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
       )}
         </>
       )}
-      <Disclosure title={t("progress.how")}>
+      <Disclosure flush title={t("progress.how")}>
         <p className={styles["small"]}>{t("progress.howMean")}</p>
         <p className={styles["small"]}>{fill(t("progress.howWeek"), { min: WEEKLY_MIN_SAMPLES })}</p>
       </Disclosure>

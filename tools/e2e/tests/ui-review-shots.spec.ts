@@ -16,10 +16,10 @@ const PALETTES = (process.env["E2E_PALETTES"] ?? "forest,minimal,vivid").split("
 async function look(page: Page, name: string, palette: string): Promise<void> {
   await page.waitForTimeout(250);
   const where = `${test.info().project.name} ${palette} ${name}`;
+  if (DIR !== undefined) await page.screenshot({ path: `${DIR}/${test.info().project.name}-${palette}-${name}.png`, fullPage: true });
   expect(await noSidewaysScroll(page), `${where} scroll`).toBe(true);
   expect(await smallTargets(page), `${where} targets`).toEqual([]);
   expect(await layoutProblems(page, { typeScale: false }), `${where} layout`).toEqual([]);
-  if (DIR !== undefined) await page.screenshot({ path: `${DIR}/${test.info().project.name}-${palette}-${name}.png`, fullPage: true });
 }
 
 async function picture(page: Page, colour: string): Promise<Buffer> {
@@ -66,6 +66,23 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["more", "/more"],
   ["settings", "/settings"],
   ["settings-gestures", "/settings/gestures"],
+  ["recipes", "/recipes"],
+  ["body-journal", "/progress/journal"],
+  ["body-wellbeing", "/progress/wellbeing"],
+  ["body-soreness", "/progress/soreness"],
+  ["train-exercises", "/training/exercises"],
+  ["nutrition-spending", "/meals/spending"],
+  ["nutrition-prices", "/meals/prices"],
+  ["nutrition-micros", "/meals/micros"],
+  ["nutrition-fueling", "/meals/fueling"],
+  ["nutrition-supplements", "/meals/supplements"],
+  ["nutrition-reminders", "/meals/reminders"],
+  ["nutrition-optimize", "/meals/optimize"],
+  ["shopping-store", "/shopping/store"],
+  ["energy-profile", "/energy/profile"],
+  ["checkin-supplements", "/checkin/supplements"],
+  ["intervals", "/intervals"],
+  ["account", "/account"],
 ];
 
 test("ui review: all screens", async ({ page }) => {
@@ -73,6 +90,7 @@ test("ui review: all screens", async ({ page }) => {
   const errors = watchErrors(page);
   await importBackup(page, todayBackup());
   await importBackup(page, trainingBackup({ withIntervals: true }));
+  await importBackup(page, kitchenBackup({ withPlan: true, withPrices: true }));
   await addPhoto(page, "Fronte", "2026-09-20", "#7a3b2e");
   await addPhoto(page, "Lato", "2026-10-05", "#2e7a4a");
   const problems: string[] = [];
