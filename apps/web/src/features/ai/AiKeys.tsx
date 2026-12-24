@@ -218,7 +218,7 @@ function KeyBlock({ runtime, id, secret, title, hint, keyPage, getKey, fieldLabe
               {...(problem === null ? {} : { error: problem })}
             />
             <ActionBar
-              primary={<Button type="submit">{saveLabel}</Button>}
+              primary={<Button type="submit" variant="tonal">{saveLabel}</Button>}
               {...(hasKey
                 ? {
                     tertiary: (
@@ -251,7 +251,7 @@ function KeyBlock({ runtime, id, secret, title, hint, keyPage, getKey, fieldLabe
               </Button>
             }
             destructive={
-              <Button variant="danger" onClick={() => void remove()}>
+              <Button variant="danger" className={styles["flush"]} onClick={() => void remove()}>
                 {t("keys.delete")}
               </Button>
             }

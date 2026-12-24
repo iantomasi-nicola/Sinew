@@ -208,6 +208,10 @@
     inline-size: var(--space-5);
     block-size: var(--space-5);
   }
+  .swipeable[data-swipe-tone="done"] > .swipeBack {
+    background: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+  }
   .swipeable[data-swiping] > .swipeBack {
     display: flex;
   }

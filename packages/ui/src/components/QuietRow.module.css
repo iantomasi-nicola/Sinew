@@ -7,11 +7,6 @@
     color: var(--color-on-surface-variant);
     font-size: var(--font-size-label);
   }
-  .row::after {
-    content: "›";
-    font-size: var(--font-size-title);
-    color: var(--color-outline);
-  }
   .row > a,
   .row > button {
     flex: 1;
@@ -27,8 +22,7 @@
     text-decoration: none;
     cursor: pointer;
   }
-  .row:hover,
-  .row:hover::after {
+  .row:hover {
     color: var(--color-on-surface);
   }
   .row > a:focus-visible,

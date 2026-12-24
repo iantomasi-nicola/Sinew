@@ -45,4 +45,8 @@
     gap: var(--space-4);
     max-inline-size: var(--layout-content);
   }
+  /* A text button has room around its word; pull it back so the word sits on the text edge of its panel. */
+  .flush {
+    margin-inline-start: calc(-1 * var(--space-3));
+  }
 }

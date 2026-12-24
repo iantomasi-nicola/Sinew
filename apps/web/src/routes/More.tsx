@@ -1,9 +1,8 @@
-import { List, ListItem, PageHeader, Section } from "@sinew/ui";
+import { Chevron, List, ListItem, PageHeader, Section } from "@sinew/ui";
 import { Link } from "react-router";
 import { useCatalog } from "../i18n/catalog";
 import { useT } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
-import { Chevron } from "../components/Chevron";
 import { Icon, type IconName } from "../icons/Icon";
 import { HOME_MESSAGES, type HomeKey } from "./home-messages";
 import { GO_MESSAGES } from "./go-messages";

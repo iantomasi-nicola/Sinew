@@ -181,3 +181,13 @@ Una rotta nuova in `routes.tsx` senza URL di esempio (`SAMPLES`) fa fallire il t
 - **Barra del Piano su tablet: una riga** (vista 12 rem, date, «Riempi i buchi» e il glifo «Modelli»); la parola di «Modelli» torna da 64 rem. Glifo dedicato `template` (finestra con testata e colonna), al posto della copia generica.
 - **Editor Alimento/Ricetta**: il vassoio mobile del telefono porta solo «Salva» (e «Scarta le modifiche» se serve); «Elimina» e «Duplica» stanno in un pannello proprio in fondo con la frase sulle conseguenze accanto (mai una frase fuori da ogni scheda). Ingressi foto: due pulsanti tonali compatti in testa (Foto o galleria, Compila con AI); «Foto dell'etichetta» e «Aggiungi foto» sono azioni quiete (testo).
 - **Foto/scan e revisione**: una colonna larga quanto la fotocamera (`--layout-content`), mai un pulsante lungo tutto il desktop; gli avvisi della revisione sono `Callout`, non schede tonali.
+
+
+## Icone e marchio (24/12/2026)
+**Un solo set, un solo componente**: `apps/web/src/icons/Icon.tsx`. Nessun `<svg>` inline in una schermata (fanno eccezione i grafici e i segni del calendario, che sono dati disegnati, non icone). Regole di disegno:
+- Griglia **24 px**, 2 px di margine, **tratto 1,75**, terminali e giunti arrotondati, angoli 1 (oggetti piccoli) o 2 (cornici), solo contorni, `currentColor`. Un glifo = **un solo path**.
+- `size` 16, 20 o 24: il tratto cresce al ridursi della dimensione (`1,75·24/size`), così il peso visivo non cambia.
+- Un glifo dice **cosa fa**, non che «è una cornice»: il vecchio glifo generico dei Modelli (cornice con tabella) è diventato `week` (le sette colonne di un modello di settimana). Aggiunti `swap` (due frecce opposte, per scambia pasto), `clear` (righe barrate, svuota), `copy`, `supplement` (capsula), `flag` (gara), `refresh` (era disegnato a mano nel pulsante di aggiornamento).
+- Un tasto a sola icona ha sempre nome accessibile e tooltip (`IconButton`); mai una fila di icone senza nome.
+- Fuori da `Icon` restano, dichiarati, i pochi glifi dentro `packages/ui` (chiudi, frecce del DayStrip, lente, caret, ✓ ✕ della revisione AI): ora con lo stesso tratto 1,75; l'unificazione completa è SNW-2230.
+**Marchio**: componente `Mark` (`apps/web/src/brand/Mark.tsx`), tre misure (`s` barra, `m` pannello, `l` schermata), colore primario della palette. Barra in alto e rail: marchio + «Sinew»; Impostazioni → Informazioni: marchio `m`, nome e versione; pagina non trovata: marchio `l`. Un solo posto grande per schermata, mai ripetuto. Dettagli in `docs/BRAND.md` §7.

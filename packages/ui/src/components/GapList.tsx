@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { List, ListItem } from "./List";
 import { Section } from "./Section";
-import styles from "./GapList.module.css";
+import { Chevron } from "./Chevron";
 
 export interface GapListItem {
   /** Stable key of the row (the place that fills the gap). */
@@ -35,11 +35,7 @@ export function GapList({ title, items }: GapListProps) {
             description={item.lines.map((line, index) => (
               <span key={index}>{line}</span>
             ))}
-            action={
-              <span className={styles["chevron"]} aria-hidden="true">
-                ›
-              </span>
-            }
+            action={<Chevron />}
           />
         ))}
       </List>

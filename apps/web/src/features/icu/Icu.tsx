@@ -1,7 +1,6 @@
-import { ActionBar, Button, buttonClassName, Card, EmptyState, ErrorState, List, ListItem, PageHeader, Skeleton } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, Chevron, EmptyState, ErrorState, List, ListItem, PageHeader, Skeleton } from "@sinew/ui";
 import { Link } from "react-router";
 import { BackLink } from "../../components/BackLink";
-import { Chevron } from "../../components/Chevron";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";

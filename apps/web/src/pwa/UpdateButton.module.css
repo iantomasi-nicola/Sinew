@@ -31,9 +31,32 @@
     color: var(--color-on-primary);
     font-weight: var(--font-weight-strong);
   }
+  /* The word of the result («Sei aggiornato», «Controllo non riuscito») is long: on a phone it stays for assistive technology only,
+     the glyph and the sync indicator carry the row; «Aggiorna» (an action, not a result) is always drawn. */
   .label {
     font-size: var(--font-size-caption);
     white-space: nowrap;
+    position: absolute;
+    inline-size: 0.0625rem;
+    block-size: 0.0625rem;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .ready .label {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+  @media (min-width: 40rem) {
+    .label {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      overflow: visible;
+      clip-path: none;
+    }
   }
   .spin {
     display: inline-flex;

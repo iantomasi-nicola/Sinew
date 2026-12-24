@@ -112,13 +112,14 @@
       inline-size: 12rem;
     }
     .nav {
-      flex: 1 1 16rem;
+      flex: 1 1 12rem;
     }
     .actions {
       justify-content: flex-start;
     }
+    /* Undo and Redo are two more glyphs of the one row (they used to wrap to a second line on a tablet). */
     .history {
-      margin-inline-start: auto;
+      display: contents;
     }
   }
   @media (min-width: 64rem) {

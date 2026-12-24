@@ -1,6 +1,7 @@
 import { AISLES, type Aisle, type ExtraItem, type Food, type ShoppingRow } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, List, ListItem, Metric, PageHeader, ProvenanceBadge, Section, Sheet, Skeleton } from "@sinew/ui";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { SwipeBack } from "../../components/SwipeBack";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
@@ -95,6 +96,9 @@ function StoreView({ runtime, kitchen, data }: { readonly runtime: AppRuntime; r
               <ListItem
                 key={extra.id}
                 large
+                onSwipeAway={() => void buyExtraItem(extra)}
+                swipeTone="done"
+                swipeLabel={<SwipeBack icon="check" label={t("shop.swipe")} />}
                 title={
                   <button type="button" aria-pressed="false" onClick={() => void buyExtraItem(extra)}>
                     {extra.name}
@@ -115,6 +119,9 @@ function StoreView({ runtime, kitchen, data }: { readonly runtime: AppRuntime; r
                 key={movement.id}
                 large
                 muted
+                onSwipeAway={() => void undoPurchase(movement.id, food.id, food.name)}
+                swipeTone="done"
+                swipeLabel={<SwipeBack icon="restore" label={t("store.swipeBack")} />}
                 title={
                   <button type="button" aria-pressed="true" aria-label={fill(t("store.cartRow"), { name: food.name })} onClick={() => void undoPurchase(movement.id, food.id, food.name)}>
                     {food.name}
@@ -147,10 +154,14 @@ function StoreView({ runtime, kitchen, data }: { readonly runtime: AppRuntime; r
 }
 
 function ExtraInCart({ extra, label, onUndo }: { readonly extra: ExtraItem; readonly label: string; readonly onUndo: () => void }) {
+  const t = useCatalog(SHOPPING_MESSAGES);
   return (
     <ListItem
       large
       muted
+      onSwipeAway={onUndo}
+      swipeTone="done"
+      swipeLabel={<SwipeBack icon="restore" label={t("store.swipeBack")} />}
       title={
         <button type="button" aria-pressed="true" aria-label={label} onClick={onUndo}>
           {extra.name}
@@ -169,10 +180,14 @@ interface StoreRowProps {
 
 /** One big row: the name, and in front of it what to take (packs when the food has them, the exact quantity under it). The whole row is the tap. */
 function StoreRow({ row, food, format, onTick }: StoreRowProps) {
+  const t = useCatalog(SHOPPING_MESSAGES);
   const packs = row.purchase.packs;
   return (
     <ListItem
       large
+      onSwipeAway={onTick}
+      swipeTone="done"
+      swipeLabel={<SwipeBack icon="check" label={t("shop.swipe")} />}
       title={
         <button type="button" aria-pressed="false" onClick={onTick}>
           {food.name}

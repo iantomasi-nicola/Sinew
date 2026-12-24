@@ -31,6 +31,24 @@ Concorrenza: non c'è un `concurrency` a livello di workflow (cancellerebbe anch
 
 Produzione: invariata, solo con la conferma esplicita dell'utente.
 
+## Matrice dispositivi (`.github/workflows/matrix.yml`, SNW-2101) — **non bloccante**
+
+Un workflow a parte, **non** nel `ci.yml`: il deploy in staging non lo aspetta. Motivo: è lento (3 motori × fino a 6 profili × tutte le rotte principali, più i tempi con due anni di dati) e su Firefox/WebKit richiede le librerie di sistema (`playwright install --with-deps`). Parte **ogni notte alle 02:17 UTC** sul ramo predefinito e **a richiesta** da Actions → Device matrix → *Run workflow* scegliendo il ramo (il ramo di integrazione non è quello predefinito: la notte non lo copre, va lanciato a mano prima di una release). Un lavoro per motore (`chromium`, `firefox`, `webkit`), `fail-fast: false`, report solo in caso di errore (`matrix-report-<motore>`, 7 giorni).
+
+Cosa fa (`tools/e2e/playwright.matrix.config.ts`, test in `tools/e2e/matrix/`):
+- **Profili**: telefono 390, Pixel 9a (412×915, 2,625×, touch) in verticale e orizzontale, iPad Air 820 (touch) in verticale e orizzontale, desktop 1440; Firefox solo desktop (non ha emulazione mobile), WebKit telefono/iPad/desktop. `MATRIX_ENGINES=chromium,firefox,webkit` sceglie i motori (predefinito: solo chromium).
+- **Smoke su 9 rotte** (Oggi `/`, Piano `/meals`, Spesa `/shopping`, Dispensa `/pantry`, Check-in `/checkin`, Corpo `/progress`, Allenati `/training`, Impostazioni `/settings`, Bilancia `/settings/scale`): console e pageerror vuoti, nessuno scorrimento laterale, **axe** (contrasto incluso) senza violazioni, bersagli ≥ 44 px.
+- **Offline**: dopo il primo caricamento (e una riapertura, perché il service worker controlli la pagina) la rete si stacca e tutte le rotte si aprono senza scorrimento laterale.
+- **Safe-area** (solo Chromium, via CDP `Emulation.setSafeAreaInsetsOverride`): la barra in basso sta sopra l'indicatore home (34 px) e l'intestazione sotto la tacca (47 px).
+- **Rotazione**: cambiare orientamento sulla Spesa non produce scorrimento laterale.
+- **Due anni di dati** (`large-data.spec.ts`, solo Chromium telefono e desktop): 200 alimenti, 100 ricette, 5000 pasti, 700 pesi, 800 attività, 1500 movimenti sintetici ripristinati da «Ripristina»; misura apertura di Oggi, di cinque schermate, ricerca alimenti e il massimo intervallo tra due frame durante lo scorrimento. **Soglie dichiarate** (≈ 5× il valore visto su un portatile, perché un runner condiviso è lento): ripristino 60 s · apertura Oggi 8 s · ogni schermata 6 s (oppure 5× lo stesso schermo vuoto + 1,5 s) · ricerca 2,5 s · intervallo massimo tra frame 400 ms. I tempi si stampano a ogni esecuzione (`[large-data …]`).
+- In locale: `pnpm build` poi `E2E_PORT=504x pnpm --filter @sinew/e2e matrix --trace off` (o `-g offline` per un solo test).
+
+**Verificato in locale** (24/12/2026, macchina condivisa con carico 40+ su pochi core: i tempi sono pessimistici): Chromium, tutti i 6 profili, 62 test verdi + 6 offline + 2 di dati grandi. **Firefox e WebKit non si sono potuti eseguire qui**: `playwright install` fallisce perché mancano le librerie di sistema (serve `apt`/`--with-deps`, vietato). Le loro configurazioni sono scritte ma **mai eseguite**: il primo giro vero sarà quello notturno; ci si aspettano differenze (safe-area e `isMobile` in WebKit) da sistemare allora. Ciò che la matrice non può provare (Web Bluetooth, fotocamera reale, installazione PWA su iOS, Safari vero): `docs/PRODUCTION.md` §8.
+
+## Test di caos dei dati (`packages/data/src/chaos.test.ts`, SNW-2102)
+Girano con i test normali del pacchetto (`pnpm test`): ricarica durante una scrittura (batch tutto-o-niente, archivio e outbox sempre allineati), quota di storage esaurita (`StorageFullError`, nulla di salvato a metà, si riscrive appena c'è spazio, anche in un ripristino), database aperto da una scheda con versione più recente (rifiuto `newer-than-code`, dati intatti), due schede che scrivono insieme (nessuna scrittura persa, stessa chiave risolta per timbro), backup troncato in qualsiasi punto / con un carattere alterato / di versione futura (mai un'eccezione, archivio invariato, quarantena con motivo), orologio spostato indietro o molto avanti (il timbro non regredisce, un timbro a più di 24 h dal futuro non entra).
+
 ## Rilanciare un solo shard
 
 - Da GitHub: Actions → la run → «Re-run failed jobs» (o il menu del singolo lavoro `e2e (shard 3/4)` → Re-run). L'artefatto `web-dist` della run resta disponibile per 3 giorni.

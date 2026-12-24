@@ -11,14 +11,9 @@ export function IcuSettingsLink() {
     <Disclosure title={t("icu.title")}>
       <div className={styles["stack"]}>
         <p className={styles["lead"]}>{t("icu.lead")}</p>
-        <div className={styles["row"]}>
-          <Link className={buttonClassName("tonal")} to="/intervals/connect">
-            {t("icu.settings")}
-          </Link>
-          <Link className={buttonClassName("text")} to="/intervals">
-            {t("icu.title")}
-          </Link>
-        </div>
+        <Link className={buttonClassName("tonal")} to="/intervals">
+          {t("icu.open")}
+        </Link>
       </div>
     </Disclosure>
   );

@@ -18,11 +18,9 @@ import { download } from "../../components/download";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
-import { useLocale } from "../../i18n/LocaleProvider";
 import styles from "./Import.module.css";
 import { fill, IMPORT_MESSAGES, labelOf, type ImportKey } from "./messages";
 import { areaOf, AREAS, reasonCode, type Area } from "./report";
-import { numberFormat } from "../../i18n/intl";
 
 /** Rows shown at a time inside a group: a quarantine can hold thousands. */
 const PAGE = 25;
@@ -102,7 +100,7 @@ function Body({ runtime }: { readonly runtime: AppRuntime }) {
         </EmptyState>
       )}
       {conflicts.length > 0 && (
-        <Section title={t("qr.conflicts")} meta={String(conflicts.length)} description={t("qr.conflictsBody")}>
+        <Section title={t("qr.conflicts")} description={t("qr.conflictsBody")}>
           <List label={t("qr.conflicts")}>
             {conflicts.map((c) => (
               <ConflictRow key={c.entry.id} item={c} current={mine.get(c.entry.id) ?? null} busy={busy} onChoose={(choice) => run({ key: choice === "mine" ? "qr.kept" : choice === "engine" ? "qr.taken" : "qr.both" }, () => resolveConflict(ctx, c, choice))} />
@@ -187,7 +185,7 @@ function RowGroups({ rows, busy, onIgnore }: { readonly rows: readonly LegacyQua
   return (
     <>
       {AREAS.filter((a) => groups.some((g) => g.area === a)).map((area) => (
-        <Section key={area} title={labelOf(t, "area", area)} meta={String(rows.filter((r) => areaOf(r.path) === area).length)}>
+        <Section key={area} title={labelOf(t, "area", area)}>
           <List label={labelOf(t, "area", area)}>
             {groups
               .filter((g) => g.area === area)
@@ -203,11 +201,10 @@ function RowGroups({ rows, busy, onIgnore }: { readonly rows: readonly LegacyQua
 
 function GroupRow({ group, busy, onIgnore }: { readonly group: Group; readonly busy: boolean; readonly onIgnore: (rows: readonly LegacyQuarantineRow[]) => void }) {
   const t = useCatalog(IMPORT_MESSAGES);
-  const { locale } = useLocale();
   const [shown, setShown] = useState(PAGE);
   const label = labelOf(t, "reason", group.code);
   return (
-    <ListItem title={label} description={fill(t("preview.actionLabel"), { action: labelOf(t, "action", group.code) })} value={numberFormat(locale).format(group.rows.length)}>
+    <ListItem title={label} description={fill(t("preview.actionLabel"), { action: labelOf(t, "action", group.code) })}>
       <ActionBar
         compact
         label={label}

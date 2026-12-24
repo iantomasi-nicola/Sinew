@@ -1,10 +1,12 @@
-import { Badge, Chip, EmptyState, ErrorState, List, ListBar, ListItem, PageHeader, Skeleton } from "@sinew/ui";
+import { Badge, Button, Chevron, Chip, EmptyState, ErrorState, List, ListBar, ListItem, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
 import { useState } from "react";
+import type { StockMovement } from "@sinew/domain";
 import { Link } from "react-router";
-import { Chevron } from "../../components/Chevron";
+import { SwipeBack } from "../../components/SwipeBack";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
+import { finishStock, undoMovement } from "./actions";
 import { fill, useFormat } from "./format";
 import { DEFAULT_DAYS, endsOn, type FoodState } from "./kitchen";
 import { PANTRY_MESSAGES } from "./messages";
@@ -29,6 +31,7 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const state = useKitchen(runtime, DEFAULT_DAYS);
   const [search, setSearch] = useState("");
   const [view, setView] = useState<View>(loadView);
+  const [done, setDone] = useState<{ readonly text: string; readonly error?: boolean; readonly undo?: StockMovement } | null>(null);
   const choose = (next: View): void => {
     setView(next);
     saveView(next);
@@ -37,7 +40,17 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
   if (state.status === "loading") return <Skeleton />;
   if (state.status === "failed") return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
 
-  const { kitchen } = state;
+  const { kitchen, data } = state;
+  const ctx = runtime.data.ctx;
+  /** Swipe: what is at home is finished. One correction in the ledger, taken back by «Annulla» (a reversal), never a silent edit. */
+  const finish = async (s: FoodState): Promise<void> => {
+    const written = await finishStock(ctx, s.food, s.available, kitchen.today);
+    setDone(written.ok ? { text: fill(t("pantry.finished"), { name: s.food.name }), undo: written.value } : { text: fill(t("pantry.finishFailed"), { reason: written.error }), error: true });
+  };
+  const undoFinish = async (movement: StockMovement): Promise<void> => {
+    const undone = await undoMovement(ctx, data.movements, movement, kitchen.today);
+    setDone(undone.ok ? { text: t("history.undoDone") } : { text: fill(t("history.undoFailed"), { reason: undone.error }), error: true });
+  };
   const text = search.trim().toLocaleLowerCase();
   const shown = sortStates(
     kitchen.states.filter((s) => (text === "" ? hasStory(s) : `${s.food.name} ${s.food.brand ?? ""}`.toLocaleLowerCase().includes(text)) && matchesFilter(s, view.filter)),
@@ -70,6 +83,7 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
         {shown.map((s) => (
           <ListItem
             key={s.food.id}
+            {...(s.available.amount > 0 ? { onSwipeAway: () => void finish(s), swipeTone: "done", swipeLabel: <SwipeBack icon="minus" label={t("pantry.swipe")} /> } : {})}
             title={<Link to={`/pantry/${s.food.id}`}>{s.food.name}</Link>}
             description={
               <>
@@ -115,6 +129,28 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
       />
       {list}
       <Problems problems={kitchen.problems} foods={kitchen.foods} />
+      {done !== null && <FinishSnackbar done={done} label={t("history.undo")} onUndo={(movement) => void undoFinish(movement)} />}
     </>
+  );
+}
+
+/** What just happened to a food, with «Annulla» when it can be taken back. */
+function FinishSnackbar({ done, label, onUndo }: { readonly done: { readonly text: string; readonly error?: boolean; readonly undo?: StockMovement }; readonly label: string; readonly onUndo: (movement: StockMovement) => void }) {
+  const { undo } = done;
+  return (
+    <Snackbar
+      error={done.error === true}
+      {...(undo === undefined
+        ? {}
+        : {
+            action: (
+              <Button variant="text" onClick={() => onUndo(undo)}>
+                {label}
+              </Button>
+            ),
+          })}
+    >
+      {done.text}
+    </Snackbar>
   );
 }
