@@ -2,6 +2,8 @@ import { NUTRITION_TARGET_KEYS } from "@sinew/data";
 import { useEffect, useState, type DragEvent } from "react";
 import { Link } from "react-router";
 import { moveItem, moveMealDay, swapMealDays, swapMeals } from "@sinew/domain";
+import { SwipeRow } from "@sinew/ui";
+import { SwipeBack } from "../../components/SwipeBack";
 import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
@@ -137,7 +139,7 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
             >
               <div className={styles["dayTop"]}>
                 <h2 className={styles["dayHeading"]}>
-                  <Link className={styles["dayName"]} to={controls.href({ view: "day", date: day.day, sheet: null, slot: null, item: null })}>
+                  <Link className={styles["dayName"]} data-plan-day={day.day} aria-keyshortcuts="Shift+C Shift+V" to={controls.href({ view: "day", date: day.day, sheet: null, slot: null, item: null })}>
                     <span className={styles["weekday"]}>{format.weekday(day.day)}</span>
                     <span className={styles["dayNumber"]}>{format.dayNumber(day.day)}</span>
                   </Link>
@@ -280,9 +282,11 @@ function Cell({ controls, day, slot, over, carried, onCarry, onOver, onDropCell,
       {slot.lines.length > 0 && (
         <ul className={styles["cellLines"]}>
           {slot.lines.map((line) => (
-            <li
+            <SwipeRow
               key={line.item.id}
               className={styles["cellLine"]}
+              onSwipeAway={() => void controls.removeLine(line)}
+              swipeLabel={<SwipeBack icon="trash" label={t("quick.swipe")} />}
               data-eaten={line.eaten || undefined}
               draggable={line.item.locked !== true}
               onDragStart={(event) => {
@@ -292,7 +296,7 @@ function Cell({ controls, day, slot, over, carried, onCarry, onOver, onDropCell,
               }}
               onDragEnd={() => onDragging(null)}
             >
-              <Link to={controls.href({ sheet: "item", item: line.item.id, date: day.day })} className={styles["lineLink"]} data-plan-stop data-plan-item={line.item.id} aria-keyshortcuts="Delete">
+              <Link to={controls.href({ sheet: "item", item: line.item.id, date: day.day })} className={styles["lineLink"]} data-swipe-face="" data-plan-stop data-plan-item={line.item.id} aria-keyshortcuts="Delete">
                 <span className={styles["lineName"]}>{format.entryName(line.name, line.ref)}</span>
                 {/* A meal with one entry already shows its kcal on its heading: the entry gives only the quantity. */}
                 <span className={styles["lineQty"]}>
@@ -300,7 +304,7 @@ function Cell({ controls, day, slot, over, carried, onCarry, onOver, onDropCell,
                   {slot.lines.length > 1 && line.kcal !== null && ` · ${format.fmt.number(Math.round(line.kcal))} kcal`}
                 </span>
               </Link>
-            </li>
+            </SwipeRow>
           ))}
         </ul>
       )}

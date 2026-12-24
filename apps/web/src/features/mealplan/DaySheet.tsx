@@ -145,6 +145,39 @@ export function DaySheet({ controls }: { readonly controls: Controls }) {
           )}
         </div>
       </Section>
+      <Section title={t("clip.section")}>
+        <List label={t("clip.section")}>
+          <ListItem
+            title={
+              <button
+                type="button"
+                disabled={count === 0}
+                onClick={() => {
+                  controls.copyDay(from);
+                  close();
+                }}
+              >
+                {fill(t("clip.copyDay"), { day: format.dayLabel(from) })}
+              </button>
+            }
+          />
+          <ListItem
+            title={
+              <button
+                type="button"
+                disabled={controls.dayClip === null}
+                onClick={() => {
+                  void controls.pasteDay(from);
+                  close();
+                }}
+              >
+                {fill(t("clip.pasteDay"), { day: format.dayLabel(from) })}
+              </button>
+            }
+            description={controls.dayClip === null ? t("clip.dayNone") : undefined}
+          />
+        </List>
+      </Section>
       <Section title={t("clear.day")}>
         <List label={t("clear.day")}>
           <ListItem

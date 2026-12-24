@@ -319,6 +319,7 @@ export type Action =
   | { readonly kind: "template"; readonly name: string }
   | { readonly kind: "lock"; readonly name: string; readonly locked: boolean }
   | { readonly kind: "paste"; readonly to: { readonly day: IsoDate; readonly slot: string } }
+  | { readonly kind: "paste-day"; readonly to: IsoDate }
   | { readonly kind: "clear-meal"; readonly where: { readonly day: IsoDate; readonly slot: string } }
   | { readonly kind: "clear-day"; readonly day: IsoDate }
   | { readonly kind: "add"; readonly name: string }

@@ -29,11 +29,13 @@ test("the navigation adapts to the screen and every destination is reachable", a
   // Phone: a floating capsule at the bottom. Tablet and desktop: a floating panel on the left edge.
   if (info.project.name === "phone") expect(box!.y).toBeGreaterThan(700);
   else expect(box!.x).toBeLessThanOrEqual(16);
-  for (const [name, path] of [["Spesa", "/shopping"], ["Corpo", "/checkin"], ["Altro", "/more"], ["Oggi", "/"]] as const) {
+  for (const [name, path] of [["Spesa", "/shopping"], ["Corpo", "/checkin"], ["Allenati", "/training"], ["Oggi", "/"]] as const) {
     await nav.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(path);
   }
-  await page.goBack();
+  // «More» is not a daily destination: it sits in the top bar, in the same place on every screen.
+  await expect(nav.getByRole("link", { name: "Altro", exact: true })).toHaveCount(0);
+  await page.getByRole("banner").getByRole("link", { name: "Altro", exact: true }).click();
   await expect(page).toHaveURL("/more");
   // «More» lists what is not daily: settings, account, restore, style, search.
   await page.getByRole("main").getByRole("link", { name: "Impostazioni" }).click();
