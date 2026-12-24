@@ -17,7 +17,6 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["calendar", "/calendar"],
   ["calendar-day", "/calendar?day=2026-11-09"],
   ["photos", "/progress/photos"],
-  ["race", "/training/race"],
   ["settings", "/settings"],
   ["account", "/account"],
   ["restore", "/settings/restore"],

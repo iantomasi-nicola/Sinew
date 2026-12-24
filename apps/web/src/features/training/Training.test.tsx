@@ -47,6 +47,13 @@ const dayOfRecord = async (test: Test, id: string): Promise<string | undefined> 
 };
 
 describe("Training — the week", () => {
+  it("the old race URL (module removed 24/12/2026) lands on the week, and the tabs have no race page", async () => {
+    const test = await createTestRuntime();
+    const router = await open("/training/race?sheet=add", test);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/training"));
+    expect(screen.queryByRole("link", { name: /gara|race/i })).toBeNull();
+  });
+
   it("shows the seven days with their workouts, the load of each day, and «Riposo» for an empty one", async () => {
     const test = await createTestRuntime();
     await seedPlan(test);

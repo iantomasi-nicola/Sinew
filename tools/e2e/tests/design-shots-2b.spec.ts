@@ -4,7 +4,7 @@ import { trainingBackup } from "./support/training-backup";
 import { kitchenBackup } from "./support/kitchen-backup";
 
 /*
-  Screenshots of the body and settings screens for the second design pass (SNW-1110): Report, Calendar, Progress photos, Race, Workout
+  Screenshots of the body and settings screens for the second design pass (SNW-1110): Report, Calendar, Progress photos, Workout
   (choose and live), Check-in, Energy, the settings screens and More. It runs only when E2E_SHOTS names a folder:
 
     E2E_SHOTS=/path/to/folder E2E_PORT=5520 pnpm --filter @sinew/e2e test design-shots-2b --trace off
@@ -18,7 +18,6 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["calendar", "/calendar"],
   ["calendar-week", "/calendar?view=week"],
   ["photos", "/progress/photos"],
-  ["race", "/training/race"],
   ["workout-script", "/workout"],
   ["settings", "/settings"],
   ["account", "/account"],

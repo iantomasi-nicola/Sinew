@@ -29,7 +29,7 @@ Raggiungibili dalla sessione AI: E-utilities di PubMed (abstract e metadati), re
 | 5 | TDEE e calibrazione | Modello dinamico del bilancio energetico (famiglia Hall) vs regressione su peso e introito; finestra, incertezza, qualità dei dati |
 | 6 | Composizione corporea (BIA S400) | Equazione per atleti, popolazione, errore, taratura senza DXA; protocollo di misura |
 | 7 | Macro e proteine | Intervalli per atleti di endurance e forza; periodizzazione dei carboidrati (V1.1) |
-| 8 | Zone di corsa | Modello (soglia/FC/passo) e previsione gara (VDOT/Riegel) con incertezza |
+| 8 | Zone di corsa | Modello (soglia/FC/passo) e previsione gara (VDOT/Riegel: **rimossa 24/12/2026**, resta solo il modello di zone) con incertezza |
 | 9 | 1RM e massimali | Equazioni per ripetizioni, calisthenics con zavorra |
 | 10 | Score di sforzo/recupero (V1.4) | Solo se validati |
 
@@ -386,7 +386,8 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 - **Provenance:** `derived`.
 - **Vettore:** (75 s, 400 m), (165 s, 800 m), (1200 s, 5000 m) → CS **4,0759931 m/s**, D′ **110,190 m**.
 
-#### SCI-TR-03 — Previsione del tempo di gara (fino alla mezza maratona)
+#### SCI-TR-03 — Previsione del tempo di gara (fino alla mezza maratona) — **RIMOSSA, non più usata (24/12/2026)**
+- **Stato di attivazione:** rimossa insieme al modulo gara (decisione dell'utente 24/12/2026): `riegelPrediction` e `HALF_MARATHON_M` non sono più nel codice e nessuna schermata mostra una previsione di gara. La scheda sotto resta come **storia** dei coefficienti; non si riattiva senza una nuova decisione.
 - **Equazione (Riegel, come riportata e validata da Vickers 2016):** `T₂ = T₁ · (D₂/D₁)^k`, con **k = 1,07**. Si mostra anche l'intervallo con k = 1,06–1,08.
 - **Fonte:** Vickers AJ, Vertosick EA. *BMC Sports Sci Med Rehabil* 2016;8:26. PMID 27570626 · [10.1186/s13102-016-0052-y](https://doi.org/10.1186/s13102-016-0052-y), P. Su 2303 runner amatoriali la formula è **ben calibrata fino alla mezza maratona** (calibrazione verificata per 10 km e mezza) e **sottostima la maratona**: circa metà dei runner risulta almeno 10 minuti più lenta del previsto.
 - **Limiti:** si applica solo per D₂ ≤ 21,0975 km. Per la maratona la previsione **non si mostra** come numero singolo (vedi «in sospeso»). L'articolo originale di Riegel non è indicizzato: la formula entra tramite Vickers.

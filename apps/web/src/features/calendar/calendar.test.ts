@@ -1,4 +1,4 @@
-import { addDays, createMealLogEntry, createPlanItem, createPlannedWorkout, createRaceGoal, type IsoDate, type MealLogEntry, type PlanItem, type PlannedWorkout, type RaceGoal } from "@sinew/domain";
+import { addDays, createMealLogEntry, createPlanItem, createPlannedWorkout, type IsoDate, type MealLogEntry, type PlanItem, type PlannedWorkout } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { day, must, qty, uuid } from "../../test-support/kitchen";
 import type { Entry } from "../training/log";
@@ -12,10 +12,9 @@ const eaten = (n: number, d: string, plannedItemId?: string): MealLogEntry =>
   must(createMealLogEntry({ id: uuid(200 + n), day: day(d), slot: "lunch", ref: FOOD, ...(plannedItemId === undefined ? {} : { plannedItemId }) }));
 const workout = (n: number, d: string, startTime?: string): PlannedWorkout =>
   must(createPlannedWorkout({ id: uuid(300 + n), day: day(d), title: "Easy run", sport: "running", script: "", source: "local", sync: "local-only", ...(startTime === undefined ? {} : { startTime }) }));
-const race = (n: number, d: string): RaceGoal => must(createRaceGoal({ id: uuid(400 + n), name: "Sotto Zero", day: day(d), distanceMeters: 10000 }));
 const did = (id: string, d: string): Entry => ({ kind: "activity", id, day: day(d), minute: 480, sport: "running", source: "manual", seconds: 1800, meters: undefined });
 
-const input = (over: Partial<CalendarInput> = {}): CalendarInput => ({ plan: [], log: [], workouts: [], done: [], races: [], skipped: new Set(), checkedIn: new Set(), ...over });
+const input = (over: Partial<CalendarInput> = {}): CalendarInput => ({ plan: [], log: [], workouts: [], done: [], skipped: new Set(), checkedIn: new Set(), ...over });
 
 describe("states", () => {
   it("meals: none is not zero, and the three states follow eaten/planned", () => {
@@ -52,16 +51,15 @@ describe("buildMarks", () => {
     expect(marks.get(day("2026-11-09"))?.meals.state).toBe("planned");
     expect(marks.get(day("2026-11-10"))?.meals).toEqual({ planned: 0, eaten: 0, extra: 1, state: "logged" });
   });
-  it("workouts are sorted by time, the race and the skip are carried, an empty day has nothing", () => {
+  it("workouts are sorted by time, the skip is carried, an empty day has nothing", () => {
     const marks = buildMarks(
       [day("2026-11-10"), day("2026-11-29"), day("2026-11-30")],
-      input({ workouts: [workout(1, "2026-11-10", "18:00"), workout(2, "2026-11-10", "07:30")], done: [did("a", "2026-11-10")], races: [race(1, "2026-11-29")], skipped: new Set([day("2026-11-30")]) }),
+      input({ workouts: [workout(1, "2026-11-10", "18:00"), workout(2, "2026-11-10", "07:30")], done: [did("a", "2026-11-10")], skipped: new Set([day("2026-11-30")]) }),
       TODAY,
     );
     const tenth = marks.get(day("2026-11-10"));
     expect(tenth?.workouts.planned.map((w) => w.startTime)).toEqual(["07:30", "18:00"]);
     expect(tenth?.workouts.state).toBe("partial"); // two planned, one done: the day is no longer simply «done»
-    expect(marks.get(day("2026-11-29"))?.races.map((r) => r.name)).toEqual(["Sotto Zero"]);
     expect(marks.get(day("2026-11-30"))?.skipped).toBe(true);
     expect(marks.get(day("2026-11-29"))?.skipped).toBe(false);
   });

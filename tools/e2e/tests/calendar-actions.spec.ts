@@ -157,7 +157,7 @@ test("copy the meals offline, then Annulla removes only the copy", async ({ page
   expect(noise(errors)).toEqual([]);
 });
 
-test("export .ics: a file made on the device with planned workouts and races, no measurements", async ({ page }) => {
+test("export .ics: a file made on the device with planned workouts, no measurements", async ({ page }) => {
   const errors = watchErrors(page);
   await importBackup(page, backup());
   await page.goto("/calendar");

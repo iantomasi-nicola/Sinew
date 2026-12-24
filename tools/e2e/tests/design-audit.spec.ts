@@ -43,7 +43,6 @@ function auditBackup(): Buffer {
       record("activities", uuid(43), { id: uuid(43), source: "watch", sport: "strength", day: dayAt(-2), startMinute: 1080, durationSeconds: 3600 }),
       run(44, 1),
       run(45, -3),
-      record("race_goals", uuid(46), { id: uuid(46), name: "Sotto Zero", day: dayAt(10), distanceMeters: 10000 }),
       record("checkin_skips", uuid(47), { day: dayAt(-4) }),
       record("stock_movements", uuid(48), { id: uuid(48), foodId: ids.pasta, day: dayAt(0), kind: "purchase", quantity: { amount: 500, unit: "g" }, paid: { minor: 450, currency: "EUR" } }),
       roled(60, "Pollo di prova", { kcal: 165, protein: 31, carbs: 0, fat: 3.6 }, "P", { min: { amount: 100, unit: "g" }, max: { amount: 250, unit: "g" } }),

@@ -22,7 +22,7 @@ Regola: **una funzione è «approvata» solo quando l'utente la prova su disposi
 | B4 | Abitudini, costi alimenti, report allenamento | non pronta | |
 | B5 | Migrazione dal vecchio Engine (foto incluse) | non pronta | |
 
-Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare`, da provare con la checklist qui sotto): Piano pasti con «Sgarro» pianificato e modelli di settimana, Nutri-Score e foto del prodotto, «Compila con AI» (Gemini) e «da fonte di riferimento» (USDA), import ricette, Modalità negozio della spesa, «Salta oggi» nel check-in, foto dei progressi, obiettivo gara, bilancia S400, intervals.icu in lettura, importazione dal vecchio Engine con quarantena. Dal 12/11 si aggiungono integratori, Workout Live rifatto, calendario con azioni, energia fattoriale con tabella MET, composizione corporea con riferimenti multipli e piano pasti con azioni veloci: vedi la sezione H (punti 39–72) e la tabella di stato.
+Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare`, da provare con la checklist qui sotto): Piano pasti con «Sgarro» pianificato e modelli di settimana, Nutri-Score e foto del prodotto, «Compila con AI» (Gemini) e «da fonte di riferimento» (USDA), import ricette, Modalità negozio della spesa, «Salta oggi» nel check-in, foto dei progressi, bilancia S400, intervals.icu in lettura, importazione dal vecchio Engine con quarantena. Dal 12/11 si aggiungono integratori, Workout Live rifatto, calendario con azioni, energia fattoriale con tabella MET, composizione corporea con riferimenti multipli e piano pasti con azioni veloci: vedi la sezione H (punti 39–72) e la tabella di stato.
 
 # Checklist di collaudo dei 7 giorni (dal 12/11/2026)
 
@@ -68,7 +68,7 @@ Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare
 29. **intervals.icu** (solo lettura): Intervals › Collega con ID atleta e chiave API (restano sul dispositivo). «Aggiorna ora»: attività, allenamenti pianificati e benessere compaiono; nessuno viene scritto su intervals.icu.
 30. **Allenamenti**: crea un allenamento da uno script (es. `10m z1, 5x(3m z4, 2m z1), 10m z1`); l'anteprima e la spiegazione sono corrette; sposta il giorno nel planner e annulla.
 31. **Workout Live**: avvia un EMOM o un circuito; pausa, salta una serie, termina. La seduta compare nello storico con durata e serie fatte. Con lo schermo che si spegne o l'app in secondo piano, il cronometro riprende al punto giusto.
-32. **Gara** (Allenamenti › Gara): inserisci una gara (nome, data, distanza, tempo obiettivo); il conto alla rovescia e il passo obiettivo sono giusti.
+32. ~~**Gara**~~ — *rimossa il 24/12/2026 (il modulo gara non serve più)*: l'URL `/training/race` porta alla settimana di Allenamenti; nessuna scheda «Gara».
 33. **Record**: un nuovo massimale compare tra i record; «scarta» un suggerimento e dopo il ricaricamento non ricompare.
 
 ## F. Dal vecchio Engine (una volta, giorno 1 o 2)

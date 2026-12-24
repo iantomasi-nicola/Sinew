@@ -5,7 +5,7 @@ import { trainingBackup } from "./support/training-backup";
 import { kitchenBackup } from "./support/kitchen-backup";
 
 /*
-  Screenshots of the day-to-day screens (Today, Check-in, Progress, Energy, Training, Race, Workout, Settings, More) for the design
+  Screenshots of the day-to-day screens (Today, Check-in, Progress, Energy, Training, Workout, Settings, More) for the design
   review, in each palette. It runs only when E2E_SHOTS names a folder; E2E_ONE_POINT=1 keeps a single weigh-in (the empty chart):
 
     E2E_SHOTS=/path/to/folder E2E_PORT=4950 pnpm --filter @sinew/e2e test design-shots-body
@@ -24,9 +24,7 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["training", "/training"],
   ["log", "/training/log"],
   ["records", "/training/records"],
-  ["race", "/training/race"],
   ["workout", "/workout"],
-  ["race-form", "/training/race?sheet=add"],
   ["records-form", "/training/records?sheet=add"],
   ["log-form", "/training/log?sheet=add"],
   ["more", "/more"],
@@ -60,11 +58,6 @@ test("design screenshots of the day-to-day screens", async ({ page }, info) => {
   await page.getByLabel("Peso obiettivo (kg)").fill("70");
   await page.getByRole("button", { name: "Salva obiettivo" }).click();
   await expect(page.getByText("Obiettivo salvato.")).toBeVisible();
-  await page.goto("/training/race?sheet=add");
-  await page.getByRole("textbox", { name: "Nome" }).fill("StraMilano");
-  await page.getByLabel("Data").fill(day(21));
-  await page.getByRole("button", { name: "Salva" }).click();
-  await expect(page.getByText("21 giorni")).toBeVisible();
   for (const palette of PALETTES) {
     await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
     for (const [name, path] of SCREENS) {

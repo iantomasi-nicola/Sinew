@@ -1,5 +1,5 @@
-import { plannedWorkoutToData, planItemToData, raceGoalToData, weighInToData } from "@sinew/data";
-import { createPlanItem, createPlannedWorkout, createRaceGoal, createWeighIn } from "@sinew/domain";
+import { plannedWorkoutToData, planItemToData, weighInToData } from "@sinew/data";
+import { createPlanItem, createPlannedWorkout, createWeighIn } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +7,7 @@ import { day, must, NOON, open, put, qty, uuid } from "../../test-support/kitche
 import { createTestRuntime } from "../../test-support/runtime";
 import { CALENDAR_MESSAGES } from "./messages";
 
-/* «Today» is Monday 2 Nov 2026. The race is on Sunday 29 Nov. */
+/* «Today» is Monday 2 Nov 2026. */
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -21,12 +21,10 @@ afterEach(() => {
 
 type Test = Awaited<ReturnType<typeof createTestRuntime>>;
 
-const RACE = must(createRaceGoal({ id: uuid(1), name: "Sotto Zero", day: day("2026-11-29"), distanceMeters: 10000 }));
 const WORKOUT = must(createPlannedWorkout({ id: uuid(2), day: day("2026-11-03"), title: "Corsa facile", sport: "running", script: "", source: "local", sync: "local-only" }));
 const MEAL = must(createPlanItem({ id: uuid(3), day: day("2026-11-03"), slot: "lunch", ref: { kind: "food", foodId: uuid(9), quantity: qty(100, "g") } }));
 
 const seed = async (test: Test): Promise<void> => {
-  await put(test, "race_goals", RACE.id, raceGoalToData(RACE));
   await put(test, "planned_workouts", WORKOUT.id, plannedWorkoutToData(WORKOUT));
   await put(test, "plan_items", MEAL.id, planItemToData(MEAL));
 };
@@ -45,7 +43,6 @@ describe("Calendar", () => {
     await seed(test);
     await open("/calendar", test);
     expect(await screen.findByRole("link", { name: "martedì 3 novembre 2026: 1 pasto pianificato, allenamento pianificato" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "domenica 29 novembre 2026: gara Sotto Zero" })).toBeTruthy();
   });
 
   it("a day in the URL opens its summary with the links to the screens that own the data", async () => {
@@ -55,14 +52,6 @@ describe("Calendar", () => {
     const dialog = await screen.findByRole("dialog", { name: /martedì 3 novembre 2026/ });
     expect(within(dialog).getByRole("link", { name: "Apri il piano del giorno" }).getAttribute("href")).toBe("/meals?date=2026-11-03");
     expect(within(dialog).getByRole("link", { name: "Corsa facile" }).getAttribute("href")).toBe("/training?date=2026-11-03&sheet=workout&id=" + WORKOUT.id);
-  });
-
-  it("the race day links to the race preparation", async () => {
-    const test = await createTestRuntime();
-    await seed(test);
-    await open("/calendar?day=2026-11-29", test);
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("link", { name: "Sotto Zero" }).getAttribute("href")).toBe("/training/race?race=" + RACE.id);
   });
 
   it("the arrows move the month; Today comes back", async () => {

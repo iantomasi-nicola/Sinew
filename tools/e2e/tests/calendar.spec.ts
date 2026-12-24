@@ -11,7 +11,7 @@ import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from 
     workouts  day 1: planned run (in the future)                           -> «allenamento pianificato»
               day -1: planned run + an activity done that day              -> «allenamento fatto»
               day -2: planned run, nothing done, the day is over           -> «allenamento saltato»
-    race      day 10 «Sotto Zero»; check-in skipped on day -3 («I record nothing»)
+    check-in skipped on day -3 («I record nothing»)
 */
 
 const noise = (errors: string[]): string[] => errors.filter((e) => !e.includes("net::ERR_INTERNET_DISCONNECTED") && !e.includes("Failed to load resource"));
@@ -26,7 +26,6 @@ function calendarBackup(): Buffer {
       run(71, -1),
       run(72, -2),
       record("activities", uuid(73), { id: uuid(73), source: "manual", sport: "running", day: dayAt(-1), startMinute: 600, durationSeconds: 1800, distanceMeters: 5000 }),
-      record("race_goals", uuid(74), { id: uuid(74), name: "Sotto Zero", day: dayAt(10), distanceMeters: 10000 }),
       record("checkin_skips", uuid(75), { day: dayAt(-3) }),
     ],
   });
@@ -50,7 +49,6 @@ const WORDS: readonly (readonly [number, RegExp])[] = [
   [-1, /: allenamento fatto$/],
   [-2, /: allenamento saltato$/],
   [-3, /: check-in saltato$/],
-  [10, /: gara Sotto Zero$/],
 ];
 
 test("month: every day says in words what it holds; arrows and Today work; the state is in the URL and survives reload and offline", async ({ page, context }) => {
@@ -81,19 +79,18 @@ test("month: every day says in words what it holds; arrows and Today work; the s
   // The legend explains the shapes.
   await expect(page.getByRole("list", { name: "Legenda dei simboli" })).toBeVisible();
   await page.getByText("Cosa significano i riempimenti").click();
-  await expect(page.getByText(/Triangolo: gara/)).toBeVisible();
   await checks(page);
 
   // The same after a reload, and offline from the installed app.
-  await page.goto(`/calendar?date=${dayAt(10)}`);
+  await page.goto(`/calendar?date=${dayAt(0)}`);
   await page.reload();
-  await expect(page.getByRole("table").getByRole("link", { name: /: gara Sotto Zero$/ })).toBeVisible();
+  await expect(page.getByRole("table").getByRole("link", { name: /: 1 di 2 pasti mangiati$/ })).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
-  await page.goto(`/calendar?date=${dayAt(10)}`);
-  await expect(page.getByRole("table").getByRole("link", { name: /: gara Sotto Zero$/ })).toBeVisible();
+  await page.goto(`/calendar?date=${dayAt(0)}`);
+  await expect(page.getByRole("table").getByRole("link", { name: /: 1 di 2 pasti mangiati$/ })).toBeVisible();
   await context.setOffline(false);
   expect(noise(errors)).toEqual([]);
 });
@@ -119,12 +116,9 @@ test("a day opens its summary at ?day= (a sheet, or the side panel on a desktop)
   await page.getByRole("link", { name: "Corsa di prova" }).click();
   await expect(page).toHaveURL(new RegExp(`/training\\?date=${dayAt(1)}&sheet=workout&id=`));
 
-  // The done day links to the log entry; the race day to the race preparation.
+  // The done day links to the log entry.
   await page.goto(`/calendar?day=${dayAt(-1)}`);
   await expect(page.getByRole("link", { name: "Corsa", exact: true })).toBeVisible();
-  await page.goto(`/calendar?day=${dayAt(10)}`);
-  await page.getByRole("link", { name: "Sotto Zero", exact: true }).click();
-  await expect(page).toHaveURL(/\/training\/race\?race=/);
   expect(noise(errors)).toEqual([]);
 });
 

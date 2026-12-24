@@ -29,7 +29,6 @@ function richBackup(): Buffer {
       record("meal_log", uuid(30), { id: uuid(30), day: today, slot: "breakfast", ref: { kind: "food", foodId: "00000000-0000-4000-8000-000000000003", quantity: { amount: 2, unit: "piece" } } }),
       record("daily_steps", uuid(40), { id: uuid(40), day: dayAt(-1), steps: 15000, source: "intervals", provenance: "measured", scope: "whole-day" }),
       record("activities", uuid(42), { id: uuid(42), source: "intervals", sport: "running", day: dayAt(-1), startMinute: 420, durationSeconds: 3000, distanceMeters: 10000, energyKcal: 700 }),
-      record("race_goals", uuid(46), { id: uuid(46), name: "Gara di prova", day: dayAt(21), distanceMeters: 10000 }),
       record("checkin_skips", uuid(47), { day: dayAt(-4) }),
     ],
   });
@@ -58,8 +57,6 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["records-add", "/training/records?sheet=add"],
   ["zones", "/training/records?tab=zones"],
   ["goal-add", "/training/records?sheet=goal"],
-  ["race", "/training/race"],
-  ["race-add", "/training/race?sheet=add"],
   ["workout", "/workout"],
 ];
 
@@ -104,8 +101,8 @@ test("body area, rich data, a wider fallback font keeps alike rows alike", async
   await page.emulateMedia({ reducedMotion: "reduce" });
   await importBackup(page, richBackup());
   await importBackup(page, trainingBackup({ withRecords: true, withIntervals: true }));
-  // Only the structural measures: rows of one list must stay equally tall whatever the face (Race › efforts differed by 28 px on the CI).
-  const wanted = SCREENS.filter(([name]) => /^(race|records|log|checkin|progress)$/.test(name));
+  // Only the structural measures: rows of one list must stay equally tall whatever the face (the old Race › efforts differed by 28 px on the CI).
+  const wanted = SCREENS.filter(([name]) => /^(records|log|checkin|progress)$/.test(name));
   for (const [name, path] of wanted) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();

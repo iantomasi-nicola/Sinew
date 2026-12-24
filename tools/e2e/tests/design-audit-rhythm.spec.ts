@@ -31,7 +31,6 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["training", "/training"],
   ["log", "/training/log"],
   ["records", "/training/records"],
-  ["race", "/training/race"],
   ["more", "/more"],
   ["settings", "/settings"],
   ["intervals", "/intervals"],
