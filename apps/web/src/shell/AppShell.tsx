@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { startTransition, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, matchRoutes, Outlet, useLocation, useNavigate, type RouteObject } from "react-router";
 import { useT } from "../i18n/LocaleProvider";
 import { Mark } from "../brand/Mark";
@@ -80,6 +80,12 @@ export function AppShell({ screens }: { readonly screens: RouteObject[] }) {
   const { width, toggle } = useNavWidth();
   const traits = useMemo(() => matchRoutes(screens, pathname)?.at(-1)?.route.handle as ScreenTraits | undefined, [screens, pathname]);
   const reading = traits?.measure === "reading";
+  /*
+    The first screen arrives as a transition, like every later one: the busy main area stays until its code is here, then gives way at
+    once. A Suspense fallback would do the same but React holds back what follows one for up to 300 ms.
+  */
+  const [opened, setOpened] = useState(false);
+  useEffect(() => startTransition(() => setOpened(true)), []);
 
   /** Ctrl/Cmd+K opens the search-and-go screen from anywhere. */
   useEffect(() => {
@@ -155,11 +161,15 @@ export function AppShell({ screens }: { readonly screens: RouteObject[] }) {
         </ul>
       </nav>
       <Suspense fallback={<Main busy reading={reading} />}>
-        <Main reading={reading}>
-          <ScreenBoundary visit={key}>
-            <Outlet />
-          </ScreenBoundary>
-        </Main>
+        {opened ? (
+          <Main reading={reading}>
+            <ScreenBoundary visit={key}>
+              <Outlet />
+            </ScreenBoundary>
+          </Main>
+        ) : (
+          <Main busy reading={reading} />
+        )}
       </Suspense>
     </div>
   );

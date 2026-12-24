@@ -23,6 +23,8 @@
       <div class="launch" aria-hidden="true"><span class="launch-mark">S</span><span>Sinew</span></div>
     </div>
     <script type="module">
+      // Before every other module: the files below load in parallel, and the one with Zod may run first.
+      import "/src/security/zod-policy.ts";
       // The app boots once the launch screen has painted, so the first paint never waits for the bundle to download and run.
       requestAnimationFrame(() =>
         setTimeout(() => {
