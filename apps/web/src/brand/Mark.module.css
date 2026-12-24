@@ -1,0 +1,18 @@
+@layer components {
+  .mark {
+    flex: none;
+    color: var(--color-primary);
+  }
+  .mark[data-size="s"] {
+    inline-size: var(--space-6);
+    block-size: var(--space-6);
+  }
+  .mark[data-size="m"] {
+    inline-size: var(--space-10);
+    block-size: var(--space-10);
+  }
+  .mark[data-size="l"] {
+    inline-size: var(--space-16);
+    block-size: var(--space-16);
+  }
+}
