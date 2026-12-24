@@ -274,7 +274,7 @@ function importGoal(b: LegacyPlanBuilder, path: string, g: unknown): void {
   if (mapped === undefined) {
     const why =
       kind === "run"
-        ? "running goal: its start is a VDOT, which needs the race-prediction formula of R-SCI to become a time"
+        ? "running goal: its start is a VDOT, which needs a race-prediction formula that Sinew no longer has"
         : `goal kind "${String(kind).slice(0, 20)}": a Sinew goal has no exercise, distance or name field yet`;
     b.quarantined(path, why, g);
     return;
@@ -303,6 +303,9 @@ function importGoal(b: LegacyPlanBuilder, path: string, g: unknown): void {
   else b.quarantined(path, `goal: ${made.error}`, g);
 }
 
+/** What the report says of an old race row: not imported, and why. */
+export const RACE_NOT_IMPORTED = "not imported (race module removed)";
+
 function importTrain(b: LegacyPlanBuilder, train: unknown): void {
   importResults(b, train);
   for (const [key, value] of entriesOf(train)) {
@@ -316,6 +319,9 @@ function importTrain(b: LegacyPlanBuilder, train: unknown): void {
         taken.add(id);
         importGoal(b, `${path}/${id}`, g);
       });
+    } else if (key === "races") {
+      // The race module was removed (user, 24/12/2026): the old rows are not mapped, and the report says so one by one. They stay in the original file.
+      listOf(value).forEach((_, i) => b.skip(`${path}/${i}`, RACE_NOT_IMPORTED));
     } else if (Array.isArray(value)) value.forEach((x, i) => b.quarantined(`${path}/${i}`, `training data (${key}): no Sinew collection yet`, x));
     else b.quarantined(path, `training data (${key}): no Sinew collection yet`, value);
   }

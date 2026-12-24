@@ -148,6 +148,7 @@ export function legacyBackup(): Record<string, unknown> {
         { id: "t2", date: "2026-09-13", kind: "Max HR test", peak: 190 },
         { id: "t3", date: "2026-09-14", kind: "Race", km: 7, sec: 2000 },
       ],
+      races: [{ id: "r1", date: "2026-11-29", name: "City 10k", km: 10 }, { id: "r2", date: "2027-03-01", name: "Half", km: 21.0975 }],
       circuitLog: [
         { id: "k1", date: "2026-09-15", circuit: "Fire", sec: 600, kg: 10 },
         { id: "k2", date: "2026-09-16", circuit: "Fire", sec: 640 },

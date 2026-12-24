@@ -8,8 +8,15 @@ import { ALL_COLLECTION_NAMES } from "./collections";
  */
 export const WEB_OWNED_COLLECTION_NAMES: readonly string[] = ["checkin_skips"];
 
+/**
+ * Collections whose feature was removed but whose records an old backup or another device may still hold (the race module,
+ * removed 24/12/2026: `race_goals`). They have NO schema and NO screen, so the data layer carries them as opaque records:
+ * backup, restore, sync and import keep them untouched, and nothing reads them.
+ */
+export const RETIRED_COLLECTION_NAMES: readonly string[] = ["race_goals"];
+
 /** Every collection a user can have data in, sorted. */
-export const EVERY_COLLECTION_NAMES: readonly string[] = [...ALL_COLLECTION_NAMES, ...WEB_OWNED_COLLECTION_NAMES].sort();
+export const EVERY_COLLECTION_NAMES: readonly string[] = [...ALL_COLLECTION_NAMES, ...WEB_OWNED_COLLECTION_NAMES, ...RETIRED_COLLECTION_NAMES].sort();
 
 const FOOD = uuid(1);
 const RECIPE = uuid(10);
@@ -60,7 +67,7 @@ export function everyCollectionRecords(): StoredRecord[] {
     live("daily_steps", uuid(51), { id: uuid(51), day: "2026-10-01", steps: 8123 }),
     live("personal_records", uuid(52), { id: uuid(52), kind: "max-reps", subject: "Pull-up", value: 12, unit: "reps", day: "2026-10-02" }),
     live("record_dismissals", uuid(53), { id: uuid(53), subject: "Pull-up", kind: "max-reps", value: 12 }),
-    live("race_goals", uuid(54), { id: uuid(54), name: "Test 10k", day: "2026-11-29", distanceMeters: 10000, targetSeconds: 2700 }),
+    live("race_goals", uuid(54), { id: uuid(54), name: "Test 10k", day: "2026-11-29", distanceMeters: 10000, targetSeconds: 2700, futureField: { kept: true } }),
     live("body_measurements", uuid(55), { id: uuid(55), day: "2026-10-01", site: "waist", valueCm: 80.5 }),
     live("progress_photos", uuid(56), { id: uuid(56), day: "2026-10-01", view: "front", path: "progress/a.webp", bytes: 1200, updatedAt: 1 }),
     live("nutrition_targets", "5e1f0000-0000-4000-8000-000000000002", { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),

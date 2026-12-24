@@ -190,7 +190,6 @@ export {
 } from "./fill-preferences-records";
 export type { FillPreferences, FillPreferencesLookup } from "./fill-preferences-records";
 
-export { RACE_COLLECTION_SCHEMAS, RaceGoalDataSchema, raceGoalFromData, raceGoalToData } from "./race-records";
 export {
   BODY_COMPOSITION_SETTINGS_COLLECTION,
   BODY_COMPOSITION_SETTINGS_ID,

@@ -22,7 +22,6 @@ import { fillPreferencesFromData } from "./fill-preferences-records";
 import { bodyCompositionSettingsFromData, scaleMeasurementFromData } from "./scale-records";
 import { nutritionTargetsFromData } from "./nutrition-targets-records";
 import { profileFromData } from "./profile-records";
-import { raceGoalFromData } from "./race-records";
 import { personalRecordFromData } from "./record-records";
 import { supplementFromData, supplementIntakeFromData } from "./supplement-records";
 import type { StoredRecord } from "./record";
@@ -785,15 +784,6 @@ const SPECS: readonly CollectionSpec[] = [
       supplement_intakes: [
         { sort: dayRow(i.day, [...sortText(nameOf(labels, "supplements", i.supplementId)?.value), i.slot], id), cells: { id: text(id), supplementId: text(i.supplementId), supplement: nameOf(labels, "supplements", i.supplementId), day: text(i.day), slot: text(i.slot), takenAt: text(i.takenAt) } },
       ],
-    }),
-  ),
-  spec(
-    "race_goals",
-    [{ name: "race_goals", columns: [{ key: "id", id: true }, { key: "day" }, { key: "name" }, { key: "distanceMeters", unit: "m" }, { key: "targetSeconds", unit: "s" }] }],
-    raceGoalFromData,
-    () => null,
-    (r, id) => ({
-      race_goals: [{ sort: dayRow(r.day, [r.name], id), cells: { id: text(id), day: text(r.day), name: text(r.name), distanceMeters: num(r.distanceMeters), targetSeconds: num(r.targetSeconds) } }],
     }),
   ),
   spec(

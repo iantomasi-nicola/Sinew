@@ -4,7 +4,7 @@ import { EXPORT_COLLECTIONS, EXPORT_EXCLUDED_COLLECTIONS, exportTables } from ".
 import { createMemoryStore } from "./memory-store";
 import { compareKeys, validateRecord, type StoredRecord } from "./record";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
-import { EVERY_COLLECTION_NAMES, everyCollectionRecords } from "./test-support/every-collection";
+import { EVERY_COLLECTION_NAMES, everyCollectionRecords, RETIRED_COLLECTION_NAMES } from "./test-support/every-collection";
 import { makeContext } from "./test-support/fixtures";
 
 // Synthetic data only. This file is the safety net of the 7-day trial: a collection that exists in the app but is
@@ -72,21 +72,59 @@ describe("every collection survives backup and restore", () => {
 
   it("a record whose collection schema rejects it is quarantined, not restored, and the others still come back", async () => {
     const rows = sortedRecords();
-    const broken = rows.map((r) => (r.collection === "race_goals" ? { ...r, data: { name: "" } } : r));
+    const broken = rows.map((r) => (r.collection === "personal_records" ? { ...r, data: { kind: "nonsense" } } : r));
     const source = makeContext(createMemoryStore());
     await source.store.write(broken);
     const target = makeContext(createMemoryStore(), { schemas: ALL_DOMAIN_COLLECTION_SCHEMAS });
     const restored = await restoreBackup(target, await exportBackup(source));
     expect(restored.ok && restored.value).toMatchObject({ restored: rows.length - 1, quarantined: 1 });
-    expect((await target.store.list("race_goals")).length).toBe(0);
+    expect((await target.store.list("personal_records")).length).toBe(0);
   });
 });
 
 describe("every collection reaches the table export (CSV)", () => {
   it("each collection has a table or is excluded on purpose, and the fixture exports with nothing skipped", () => {
-    const covered = new Set([...EXPORT_COLLECTIONS, ...EXPORT_EXCLUDED_COLLECTIONS, "checkin_skips"]);
+    const covered = new Set([...EXPORT_COLLECTIONS, ...EXPORT_EXCLUDED_COLLECTIONS, ...RETIRED_COLLECTION_NAMES, "checkin_skips"]);
     for (const name of EVERY_COLLECTION_NAMES) expect(covered.has(name), name).toBe(true);
     const result = exportTables(everyCollectionRecords(), { header: (table, column) => `${table}.${column}` });
     expect(result.skipped).toEqual([]);
+  });
+});
+
+describe("a collection whose module was removed (race_goals, 24/12/2026) is carried, never lost and never read", () => {
+  const retired = (): StoredRecord[] => sortedRecords().filter((r) => RETIRED_COLLECTION_NAMES.includes(r.collection));
+  // An old backup may hold a record of the removed module in ANY shape (valid, extended by a newer app, or already broken): none of them may stop a restore or vanish.
+  const oldBackupRecords = (): StoredRecord[] => [
+    ...retired(),
+    { collection: "race_goals", id: "00000000-0000-4000-8000-0000000000a1", data: { id: "00000000-0000-4000-8000-0000000000a1", name: "" }, hlc: "000000000000001:000000:dev-a", deleted: false },
+    { collection: "race_goals", id: "00000000-0000-4000-8000-0000000000a2", data: null, hlc: "000000000000002:000000:dev-a", deleted: true },
+  ];
+
+  it("the app registers no schema for it: no bridge, no screen", () => {
+    expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).not.toContain("race_goals");
+    expect(EXPORT_COLLECTIONS).not.toContain("race_goals");
+  });
+
+  it("restore of a backup that holds race records succeeds, loses none, quarantines none and queues them for sync", async () => {
+    const source = makeContext(createMemoryStore());
+    await source.store.write(oldBackupRecords());
+    const text = await exportBackup(source);
+    const target = makeContext(createMemoryStore(), { schemas: ALL_DOMAIN_COLLECTION_SCHEMAS });
+    const restored = await restoreBackup(target, text);
+    expect(restored.ok && restored.value).toMatchObject({ restored: oldBackupRecords().length, quarantined: 0 });
+    expect(await target.store.list("race_goals")).toEqual(await source.store.list("race_goals"));
+    expect((await target.store.outbox()).filter((r) => r.collection === "race_goals")).toHaveLength(oldBackupRecords().length);
+    // The unknown field of a newer app survives, byte for byte.
+    expect((await target.store.list("race_goals")).find((r) => r.id === retired()[0]?.id)?.data).toMatchObject({ futureField: { kept: true } });
+    expect(await exportBackup(target)).toBe(text);
+  });
+
+  it("import (merge) keeps them too, and the table export ignores them without a skipped line", async () => {
+    const source = makeContext(createMemoryStore());
+    await source.store.write(oldBackupRecords());
+    const target = makeContext(createMemoryStore(), { schemas: ALL_DOMAIN_COLLECTION_SCHEMAS });
+    const summary = await importBackup(target, await exportBackup(source));
+    expect(summary.ok && summary.value).toMatchObject({ written: oldBackupRecords().length, quarantined: 0 });
+    expect(exportTables(await target.store.allRecords(), { header: (table, column) => `${table}.${column}` }).skipped).toEqual([]);
   });
 });

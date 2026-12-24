@@ -286,6 +286,14 @@ describe("planLegacyImport: body, training and the rest", () => {
     expect(p.skipped.some((s) => s.reason === "rest day marker, not a session")).toBe(true);
   });
 
+  it("old race rows are not imported and the report says so one by one (race module removed 24/12/2026)", () => {
+    expect(p.skipped.filter((n) => n.path.startsWith("train/races/")).map((n) => [n.path, n.reason])).toEqual([
+      ["train/races/0", "not imported (race module removed)"],
+      ["train/races/1", "not imported (race module removed)"],
+    ]);
+    expect(p.quarantine.some((q) => q.path.startsWith("train/races"))).toBe(false);
+  });
+
   it("only body goals fit a Sinew goal; the rest is quarantined with the reason", () => {
     const goal = goalFromData(data(byPath(p, "goals", "train/goals/gl-1")));
     expect(goal.ok && goal.value).toMatchObject({ kind: "weight", direction: "decrease", target: 76, unit: "kg", startValue: 81, startDay: "2026-09-30", deadline: "2026-12-31" });
