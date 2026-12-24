@@ -84,8 +84,16 @@ test("a sheet keeps the focus inside, closes with Escape and gives the focus bac
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  for (let i = 0; i < 40; i++) await page.keyboard.press("Tab");
-  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  // A modal dialog makes the page behind inert: the Tab cycle runs through the sheet and then through the browser's own
+  // interface (where the page's active element is the body). Whatever the number of presses, the focus never lands in the page behind.
+  let inside = 0;
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    const where = await dialog.evaluate((el) => (el.contains(document.activeElement) ? "sheet" : document.activeElement === document.body ? "browser" : "page"));
+    expect(where).not.toBe("page");
+    if (where === "sheet") inside++;
+  }
+  expect(inside).toBeGreaterThan(20);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
