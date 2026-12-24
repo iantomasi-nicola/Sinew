@@ -34,6 +34,7 @@ export const DailyWellnessDataSchema = z.object({
   energy: nullable(ReadingDataSchema),
   stress: nullable(ReadingDataSchema),
   productivity: nullable(ReadingDataSchema),
+  sleepQuality: nullable(ReadingDataSchema),
   note: nullable(z.string()),
 });
 

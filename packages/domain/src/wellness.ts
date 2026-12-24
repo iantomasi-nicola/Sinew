@@ -4,7 +4,7 @@ import { err, ok, type Result } from "./result";
 
 /**
  * Daily check-in data besides the weight: resting heart rate, HRV, MEASURED sleep, water, soreness (DOMS) and the
- * simplified journal (mood, energy, stress, productivity, one-line note).
+ * simplified journal (mood, energy, stress, productivity, perceived sleep quality, one-line note).
  *
  * Rules that hold for the whole file:
  * - Every field is optional. A missing field is "not recorded", never zero (null is not 0).
@@ -65,11 +65,11 @@ export const WELLNESS_LIMITS = Object.freeze({
   waterMl: Object.freeze({ min: 0, max: 20000 }),
 });
 
-export const WELLNESS_FIELDS = ["restingHeartRate", "hrv", "sleepMinutes", "waterMl", "doms", "mood", "energy", "stress", "productivity"] as const;
+export const WELLNESS_FIELDS = ["restingHeartRate", "hrv", "sleepMinutes", "waterMl", "doms", "mood", "energy", "stress", "productivity", "sleepQuality"] as const;
 export type WellnessField = (typeof WELLNESS_FIELDS)[number];
 
 /** Fields only the user can give: how one feels is not measured by a device. */
-const USER_ONLY: ReadonlySet<WellnessField> = new Set<WellnessField>(["doms", "mood", "energy", "stress", "productivity"]);
+const USER_ONLY: ReadonlySet<WellnessField> = new Set<WellnessField>(["doms", "mood", "energy", "stress", "productivity", "sleepQuality"]);
 export function isUserOnlyField(field: WellnessField): boolean {
   return USER_ONLY.has(field);
 }
@@ -113,6 +113,8 @@ export type DailyWellness = Readonly<{
   energy?: WellnessReading;
   stress?: WellnessReading;
   productivity?: WellnessReading;
+  /** How well the person felt they slept, 1..5. A feeling, not a measurement: it never replaces or corrects `sleepMinutes`. */
+  sleepQuality?: WellnessReading;
   /** One sentence the user wrote. */
   note?: string;
 }>;
@@ -129,6 +131,7 @@ export type DailyWellnessInput = Readonly<{
   energy?: WellnessReadingInput;
   stress?: WellnessReadingInput;
   productivity?: WellnessReadingInput;
+  sleepQuality?: WellnessReadingInput;
   note?: string;
 }>;
 
@@ -162,6 +165,7 @@ export function isWellnessValue(field: WellnessField, value: unknown): value is 
     case "energy":
     case "stress":
     case "productivity":
+    case "sleepQuality":
       return Number.isInteger(value) && value >= JOURNAL_SCALE.min && value <= JOURNAL_SCALE.max;
   }
 }

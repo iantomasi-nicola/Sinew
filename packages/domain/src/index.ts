@@ -108,3 +108,9 @@ export {
   takenAtFor,
 } from "./supplement-schedule";
 export type { DaySupplementAdherence, Dose, DoseGroup, DoseStatus, MealTimes, Moment, Remaining, StockState, SupplementAdherence } from "./supplement-schedule";
+export { JOURNAL_MAX_TAG_LENGTH, JOURNAL_MAX_TAGS, JOURNAL_MAX_TEXT, createJournalEntry, journalCoverage, normalizeTag, searchJournal, sortJournal, tagCounts } from "./journal";
+export type { JournalEntry, JournalEntryInput, JournalError, JournalFilter } from "./journal";
+export { SORENESS_GROUPS, SORENESS_LEVELS, createSorenessDay, isSorenessGroup, isSorenessLevel, soreGroups, sorenessHistory, sorenessSummary } from "./soreness";
+export type { SorenessCell, SorenessDay, SorenessDayInput, SorenessGroup, SorenessLevel, SorenessError } from "./soreness";
+export { comparePeriods, periodMean } from "./wellness-trend";
+export type { PeriodMean } from "./wellness-trend";

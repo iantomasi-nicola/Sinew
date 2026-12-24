@@ -793,7 +793,7 @@ const SPECS: readonly CollectionSpec[] = [
         name: "daily_wellness",
         columns: [
           { key: "id", id: true }, { key: "day" }, { key: "restingHeartRate", unit: "bpm" }, { key: "hrv", unit: "ms" }, { key: "sleepMinutes", unit: "min" },
-          { key: "waterMl", unit: "ml" }, { key: "doms" }, { key: "mood" }, { key: "energy" }, { key: "stress" }, { key: "productivity" }, { key: "note" },
+          { key: "waterMl", unit: "ml" }, { key: "doms" }, { key: "mood" }, { key: "energy" }, { key: "stress" }, { key: "productivity" }, { key: "sleepQuality" }, { key: "note" },
         ],
       },
     ],
@@ -806,7 +806,7 @@ const SPECS: readonly CollectionSpec[] = [
           cells: {
             id: text(id), day: text(w.day), restingHeartRate: num(w.restingHeartRate?.value), hrv: num(w.hrv?.value), sleepMinutes: num(w.sleepMinutes?.value),
             waterMl: num(w.waterMl?.value), doms: num(w.doms?.value), mood: num(w.mood?.value), energy: num(w.energy?.value), stress: num(w.stress?.value),
-            productivity: num(w.productivity?.value), note: text(w.note),
+            productivity: num(w.productivity?.value), sleepQuality: num(w.sleepQuality?.value), note: text(w.note),
           },
         },
       ],
