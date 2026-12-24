@@ -11,6 +11,12 @@ const it = {
   "rem.checkin": "Check-in",
   "rem.checkinNote": "Se il peso di oggi manca ancora e non hai saltato il giorno.",
   "rem.checkinTime": "Ora del promemoria",
+  "rem.journal": "Diario e come stai",
+  "rem.journalNote": "A fine giornata, solo se oggi non hai scritto né segnato nulla.",
+  "rem.journalTime": "Ora del promemoria serale",
+  "rem.soreness": "Dolori muscolari",
+  "rem.sorenessNote": "La mattina dopo un allenamento registrato: «Dolori?», un tocco apre la schermata. Non dice che cosa fare.",
+  "rem.sorenessTime": "Ora del promemoria mattutino",
   "rem.timeInvalid": "Scrivi un'ora, per esempio 08:00.",
   "rem.permission": "Il browser chiede il permesso quando accendi il primo.",
   "rem.denied": "Il browser blocca le notifiche di Sinew. Riattivale nelle impostazioni del sito, poi torna qui.",
@@ -31,6 +37,10 @@ const it = {
   "rem.note.supplements": "Integratori delle {clock}",
   "rem.note.checkin": "Check-in di oggi",
   "rem.note.checkinBody": "Peso e come stai: bastano pochi secondi.",
+  "rem.note.journal": "Com'è andata oggi?",
+  "rem.note.journalBody": "Una nota o come stai: bastano pochi secondi.",
+  "rem.note.soreness": "Dolori?",
+  "rem.note.sorenessBody": "Ieri ti sei allenato: segna se senti dolori muscolari.",
 } as const;
 export type ReminderKey = keyof typeof it;
 const en: Readonly<Record<ReminderKey, string>> = {
@@ -44,6 +54,12 @@ const en: Readonly<Record<ReminderKey, string>> = {
   "rem.checkin": "Check-in",
   "rem.checkinNote": "Only if today's weight is missing and not skipped.",
   "rem.checkinTime": "Time of the reminder",
+  "rem.journal": "Journal and how you feel",
+  "rem.journalNote": "At the end of the day, only if you have written or marked nothing today.",
+  "rem.journalTime": "Time of the evening reminder",
+  "rem.soreness": "Muscle soreness",
+  "rem.sorenessNote": "The morning after a logged workout: «Soreness?», one tap opens the screen. It never says what to do.",
+  "rem.sorenessTime": "Time of the morning reminder",
   "rem.timeInvalid": "Type a time, for example 08:00.",
   "rem.permission": "The browser asks for permission when you turn on the first one.",
   "rem.denied": "The browser blocks Sinew's notifications. Allow them in the site settings, then come back here.",
@@ -64,5 +80,9 @@ const en: Readonly<Record<ReminderKey, string>> = {
   "rem.note.supplements": "Supplements at {clock}",
   "rem.note.checkin": "Today's check-in",
   "rem.note.checkinBody": "Weight and how you feel: it takes a few seconds.",
+  "rem.note.journal": "How did today go?",
+  "rem.note.journalBody": "A note or how you feel: it takes a few seconds.",
+  "rem.note.soreness": "Soreness?",
+  "rem.note.sorenessBody": "You trained yesterday: note any muscle soreness.",
 };
 export const REMINDER_MESSAGES: Catalog<ReminderKey> = { it, en };

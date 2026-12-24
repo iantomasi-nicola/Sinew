@@ -10,7 +10,9 @@ const SETTINGS = "sinew.reminders";
 const LAST = "sinew.reminders.last";
 const CHANGED = "sinew:reminders";
 
-const SettingsSchema = z.object({ supplements: z.boolean(), checkin: z.string().refine((c) => clockMinutes(c) !== null).nullable() });
+const Clock = z.string().refine((c) => clockMinutes(c) !== null).nullable();
+/** `journal` and `soreness` are absent in what a device saved before they existed: off, like everything else by default. */
+const SettingsSchema = z.object({ supplements: z.boolean(), checkin: Clock, journal: Clock.default(null), soreness: Clock.default(null) });
 const LastSchema = z.object({ day: z.string().refine(isIsoDate), minutes: z.number().int().min(0).max(1439) });
 
 /** Storage can be blocked (private mode, policy) or hold something else: then there are no reminders, never an error. */

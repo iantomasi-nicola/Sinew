@@ -19,7 +19,7 @@ const sup = (id: string, name: string, times: string[], extra: Partial<{ days: n
 const CREATINE = sup("a", "Creatina", ["07:30", "20:00"]);
 const VITD = sup("b", "Vitamina D", ["~b"]);
 const at = (minutes: number, on = MON) => ({ day: on, minutes });
-const input = (extra: Partial<ReminderInput> = {}): ReminderInput => ({ settings: { supplements: true, checkin: "07:00" }, supplements: [VITD, CREATINE], intakes: [], meals: DEFAULT_MEAL_TIMES, checkinDone: false, ...extra });
+const input = (extra: Partial<ReminderInput> = {}): ReminderInput => ({ settings: { ...NO_REMINDERS, supplements: true, checkin: "07:00" }, supplements: [VITD, CREATINE], intakes: [], meals: DEFAULT_MEAL_TIMES, checkinDone: false, journalDone: false, sorenessAsk: false, ...extra });
 
 describe("dueReminders", () => {
   it("one reminder for everything due at the same time, once", () => {
@@ -46,14 +46,44 @@ describe("dueReminders", () => {
   it("the check-in one stops once it is done, and nothing is due when all is off", () => {
     expect(dueReminders(input({ checkinDone: true }), at(419), at(420))).toEqual([]);
     expect(dueReminders(input({ settings: NO_REMINDERS }), at(0), at(450))).toEqual([]);
-    expect([isReminderOn(NO_REMINDERS), isReminderOn({ supplements: false, checkin: "07:00" })]).toEqual([false, true]);
+    expect([isReminderOn(NO_REMINDERS), isReminderOn({ ...NO_REMINDERS, checkin: "07:00" })]).toEqual([false, true]);
+    expect([isReminderOn({ ...NO_REMINDERS, journal: "21:00" }), isReminderOn({ ...NO_REMINDERS, soreness: "08:30" })]).toEqual([true, true]);
+  });
+});
+
+describe("end-of-day journal and morning soreness reminders", () => {
+  const only = (extra: Partial<ReminderInput>): ReminderInput => input({ settings: NO_REMINDERS, ...extra });
+  it("both are off by default: nothing rings and the settings count as off", () => {
+    expect(NO_REMINDERS.journal).toBeNull();
+    expect(NO_REMINDERS.soreness).toBeNull();
+    expect(dueReminders(only({ journalDone: false, sorenessAsk: true }), at(0), at(1300))).toEqual([]);
+  });
+  it("the journal one rings at its time and not when something was already written today", () => {
+    const on = { settings: { ...NO_REMINDERS, journal: "21:00" } };
+    // 21:00 = minute 1260.
+    expect(dueReminders(only(on), at(1259), at(1260))).toEqual([{ kind: "journal", clock: "21:00" }]);
+    expect(dueReminders(only({ ...on, journalDone: true }), at(1259), at(1260))).toEqual([]);
+    expect(dueReminders(only(on), at(1260), at(1261))).toEqual([]);
+  });
+  it("the soreness one rings only when there is a reason to ask (a workout yesterday, not answered yet)", () => {
+    const on = { settings: { ...NO_REMINDERS, soreness: "08:30" } };
+    // 08:30 = minute 510.
+    expect(dueReminders(only({ ...on, sorenessAsk: true }), at(509), at(510))).toEqual([{ kind: "soreness", clock: "08:30" }]);
+    expect(dueReminders(only({ ...on, sorenessAsk: false }), at(509), at(510))).toEqual([]);
+  });
+  it("in the calendar file both are daily repeats at their time", () => {
+    const list = repeatingReminders({ ...NO_REMINDERS, journal: "21:00", soreness: "08:30" }, [], DEFAULT_MEAL_TIMES, MON);
+    expect(list).toEqual([
+      { kind: "soreness", clock: "08:30", days: [], since: MON, names: [] },
+      { kind: "journal", clock: "21:00", days: [], since: MON, names: [] },
+    ]);
   });
 });
 
 describe("repeatingReminders", () => {
   it("groups by time, weekdays and first day (a Tuesday-Wednesday one starts on Tuesday); a paused one is out; a future start is kept", () => {
     const later = day("2026-11-10");
-    const list = repeatingReminders({ supplements: true, checkin: "07:00" }, [CREATINE, VITD, sup("c", "Magnesio", ["20:00"], { days: [1, 2] }), sup("d", "Ferro", ["20:00"], { since: later }), sup("e", "Omega 3", ["20:00"], { active: false })], DEFAULT_MEAL_TIMES, MON);
+    const list = repeatingReminders({ ...NO_REMINDERS, supplements: true, checkin: "07:00" }, [CREATINE, VITD, sup("c", "Magnesio", ["20:00"], { days: [1, 2] }), sup("d", "Ferro", ["20:00"], { since: later }), sup("e", "Omega 3", ["20:00"], { active: false })], DEFAULT_MEAL_TIMES, MON);
     expect(list).toEqual([
       { kind: "checkin", clock: "07:00", days: [], since: MON, names: [] },
       { kind: "supplements", clock: "07:30", days: [], since: MON, names: ["Creatina", "Vitamina D"] },
