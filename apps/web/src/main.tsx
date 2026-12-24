@@ -1,3 +1,4 @@
+import "./security/zod-policy";
 import { StrictMode, startTransition } from "react";
 import { RouterProvider } from "react-router";
 import { DataProvider } from "./data/AppData";

@@ -18,7 +18,7 @@ begin
     perform public.push_records(jsonb_build_array(
       test_support.row('stress', ('70000000-0000-4000-8000-' || lpad((i % 40)::text, 12, '0'))::uuid,
                        test_support.hlc(i, 0, node), i),
-      test_support.row('stress-own', md5(node || i)::uuid, test_support.hlc(i, 0, node), i)));
+      test_support.row('stress_own', md5(node || i)::uuid, test_support.hlc(i, 0, node), i)));
     perform pg_sleep(random() * 0.004);
     commit;
   end loop;

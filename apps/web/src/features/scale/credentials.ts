@@ -3,7 +3,7 @@ import { hexFromBytes, parseBindKey, parseMac } from "@sinew/domain";
 /*
   The bind key of the scale is a SECRET. It lives only in the device secrets of the store (`store.secrets()`): never in a
   synced collection, in the outbox, in a backup, in a log, in git or in a test fixture of a real person. The only way out is
-  the separate, passphrase-encrypted secrets export of Settings. The MAC address is kept next to it because the decoder needs
+  the separate, passphrase-encrypted secrets export (no screen yet, SNW-2003). The MAC address is kept next to it because the decoder needs
   it when a frame does not carry its own; it is not secret by itself but it is not shared either.
 */
 

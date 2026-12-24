@@ -155,4 +155,7 @@ export interface LocalStore {
   secrets(): Promise<Readonly<Record<string, string>>>;
   setSecret(name: string, value: string): Promise<void>;
   deleteSecret(name: string): Promise<void>;
+
+  /** Empties everything above at once (records, outbox, cursor, quarantine, restore points, secrets), leaving the store as new. There is no way back. */
+  eraseAll(): Promise<void>;
 }

@@ -15,7 +15,7 @@ Basato su codice e test (non sui commenti). Il vecchio Engine non si modifica; l
 |---|---|---|---|
 | Alimenti (`foods`) | **V** | collezione `foods`; porzioni etichettate oltre al pezzo → campo non mappato; cestino non usato → saltato; alimenti di serie (`builtin`) → quarantena finché non c'è la tabella di riferimento | visibili = importati (+ quarantena) |
 | Ricette (`recipes`) | **V** | `recipes`; porzioni non intere (es. 1,5) → quarantena | idem |
-| Piano pasti (`days`) | **V** | `plan_items`; voci rapide (solo kcal) → quarantena; istantanea `snap` diversa dalla ricetta attuale → quarantena | voci = importate + quarantena; energia di ogni giorno (calcolata in due modi) |
+| Piano pasti (`days`) | **V** | `plan_items`; voci rapide (solo kcal) → **energia libera** (voce del piano `free` «dichiarata»; se mangiata anche voce libera nel registro; macro non digitati = ignoti, mai 0; kcal ≤0 o oltre il limite → quarantena); istantanea `snap` diversa dalla ricetta attuale → quarantena | voci = importate + quarantena; energia di ogni giorno (calcolata in due modi) |
 | Mangiato (`eaten`) | **V** | `meal_log` collegato alla voce | mangiate = pasti registrati |
 | Dispensa (`shop.pantry`) | **V** | un movimento `correction-add` per cibo, giorno dell'export; scadenze (`exp`) non mappate | n. alimenti e quantità totale |
 | Movimenti/acquisti (`shop.buys`) | **G** | quarantena riga per riga («storico spesa: V1.1», L215) | – |
@@ -79,3 +79,25 @@ Basato su codice e test (non sui commenti). Il vecchio Engine non si modifica; l
 
 ## Integratori: dalla migrazione alla schermata (SNW-1100, 13/11/2026)
 Le collezioni `supplements` e `supplement_intakes` importate da Engine hanno ora la loro UI: `/checkin/supplements` (dentro «Corpo > Check-in», raggiunta da una riga quieta in Oggi e nel Check-in). Funzioni pure in `packages/domain/src/supplement-schedule.ts` (orari da token, stato delle dosi, scorta, aderenza a 7 giorni). Comportamenti di Engine portati: spunta a un tocco con orario (`late` per un giorno passato), scorta che scende a ogni spunta e torna con l'annulla, aderenza. Scelte di Sinew dichiarate: orari predefiniti dei pasti 07:30/12:30/19:30/22:30 e «dopo» = +30 minuti (finché SNW-1101 non li rende un'impostazione), «scorta bassa» sotto 7 giorni di dosi, nessuna notifica push (V1.1, SNW-138). Non ancora portati: «scorta bassa -> lista della spesa» (SNW-1171), serie di giorni (SNW-1172).
+
+## Prova dell'importazione (24/12/2026, claim `engine-import-proof`)
+Strumenti: `test-support/legacy-large-fixture.ts` (file sintetico di 2 anni: ~220 alimenti, 60 ricette, 730 giorni di piano e registro, ~5000 voci, con caratteri speciali, unità miste, date con fuso +14, `null` e 0, duplicati, riferimenti rotti, valori fuori scala, giorni non di calendario, numeri come testo, formati v1/v2 «Fuel»), `legacy-large.test.ts` (validità, nessuna perdita silenziosa, idempotenza, interruzione, annullamento, fuzz, tempo), `legacy-compare.ts` (confronto Engine→Sinew), `legacy-undo.ts` (annullamento).
+
+**Bug trovati e corretti (con test prima):**
+1. Le voci rapide «solo calorie» (~7% dei pasti in un registro usato) finivano in quarantena: i kcal non entravano nei totali. Ora sono energia libera (piano e registro).
+2. Il controllo di parità «voci del piano» segnava come mancanti le voci dei giorni in quarantena intera (chiave non di calendario).
+3. Dopo un annullamento, reimportare avrebbe dato falsi conflitti sui record tolti: ora si ricreano.
+
+**Confronto Engine→Sinew** (dato Engine con formula Engine; dato importato con `dayTotals`/`logDayTotals`/peso/attività): ogni differenza ha una causa. Sul file grande: differenze non spiegate = 0.
+| Numero | Prima (Engine) | Dopo (Sinew) | Causa attesa |
+|---|---|---|---|
+| kcal/macro di un giorno con ricetta mangiata | somma dall'istantanea (`snap`) al momento del pasto | ricetta attuale | decisione: il registro segue la ricetta attuale; l'istantanea resta in quarantena (`recipe-snapshot`) |
+| kcal/macro di un giorno con voci scartate | include la voce | non la include | voce in quarantena col motivo (`quarantined-entries`) |
+| peso medio della settimana | media di tutti i pesi | media dei pesi con origine nota | pesi senza origine/stimati in quarantena |
+| distanza | somma `km` | somma dei metri importati | sedute in quarantena |
+| passi | somma `steps` | 0 | **non importati** (Sinew non ha ancora il campo): nel `#log` di quarantena, mai persi (`not-imported`) |
+Nessuna formula cambia per «evidenza migliore» in questa fase: le differenze sono di perimetro, non di formula.
+
+**Cosa NON viene importato e perché** (coerente con `LEGACY_MAP.csv`): passi e altri campi del giorno senza collezione (quarantena `#log`, SNW-3000); storico acquisti, prezzi per negozio e storico prezzi (V1.1); scadenze della dispensa; istantanee di ricette cambiate (restano in quarantena); registrazioni del player, DOMS per zona, «sensazione» dell'allenamento; obiettivi non di peso; impostazioni di energia e preferenze (quarantena in gruppi); batteria/pisolini/stima del sonno/scontrini/contatore flessioni (scartati per decisione G3); chiavi API (mai). Foto: solo se il backup è stato esportato con «Include progress photos».
+
+**Non provato:** nessun backup reale (vietato in repo e in chat): le prove sono su file sintetici costruiti dal formato documentato in `legacy-import.ts`; il sorgente di Engine non era raggiungibile da questa sessione (accesso al repository non abilitato), quindi il formato è quello già verificato da `beta-engine-migration`. Il vero collaudo è l'importazione del file dell'utente seguendo `docs/ENGINE_IMPORT_GUIDE.md`.

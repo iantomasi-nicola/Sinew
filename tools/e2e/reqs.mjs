@@ -1,0 +1,10 @@
+import { chromium } from "@playwright/test";
+import { gzipSync } from "node:zlib";
+const port = process.env.PORT; const b = await chromium.launch(); const ctx = await b.newContext({ serviceWorkers: "block" }); const p = await ctx.newPage();
+const rows = []; p.on("response", async (r) => { try { const body = await r.body(); rows.push([r.url().replace(/.*\//, ""), body.length, gzipSync(body).length]); } catch {} });
+await p.goto(`http://localhost:${port}/`, { waitUntil: "load" }); await p.waitForTimeout(3500);
+const js = rows.filter((r) => r[0].endsWith(".js")), css = rows.filter((r) => r[0].endsWith(".css"));
+const sum = (a, i) => a.reduce((s, r) => s + r[i], 0);
+console.log(`requests ${rows.length} | js n=${js.length} raw ${(sum(js, 1) / 1024).toFixed(0)} KB gz ${(sum(js, 2) / 1024).toFixed(0)} KB | css n=${css.length} raw ${(sum(css, 1) / 1024).toFixed(0)} KB gz ${(sum(css, 2) / 1024).toFixed(0)} KB`);
+if (process.env.V) js.sort((a, b) => b[2] - a[2]).slice(0, +process.env.V).forEach((r) => console.log("  ", String(r[2]).padStart(6), String(r[1]).padStart(7), r[0]));
+await b.close();

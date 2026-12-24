@@ -306,6 +306,27 @@ export function runStoreContract(label: string, openWith: (options?: StoreOption
         expect(await store.secrets()).toEqual({ intervals: "synthetic-key" });
       });
     });
+    describe("erasing everything", () => {
+      it("leaves nothing behind, local-only rows and secrets included, and the store still works", async () => {
+        const store = await openWith({ localOnly: ["off_cache"] });
+        await store.write([record(1, 100), record(2, 100, { collection: "off_cache" })]);
+        await store.applyRemote([record(3, 100)], 7);
+        await store.setSecret("ai", "synthetic-key");
+        await store.quarantine([{ id: uuid(60), quarantinedAt: 1, source: "backup", code: "invalid-record", reason: "r", payload: "p" }]);
+        await store.replaceAll({ records: [record(4, 100)], outbox: [record(4, 100)], cursor: 3 }, { id: uuid(61), createdAt: 1, reason: "restore" });
+        await store.eraseAll();
+        expect(await store.allRecords()).toEqual([]);
+        expect(await store.list("off_cache", { includeDeleted: true })).toEqual([]);
+        expect(await store.outbox()).toEqual([]);
+        expect(await store.cursor()).toBe(0);
+        expect(await store.maxHlc()).toBeNull();
+        expect(await store.listQuarantine()).toEqual([]);
+        expect(await store.listRestorePoints()).toEqual([]);
+        expect(await store.secrets()).toEqual({});
+        await store.write([record(5, 100)]);
+        expect(await store.allRecords()).toHaveLength(1);
+      });
+    });
     describe("local-only collections", () => {
       const LOCAL = ["off_cache", "ui_state"] as const;
       const openLocal = (): Promise<LocalStore> => openWith({ localOnly: LOCAL });

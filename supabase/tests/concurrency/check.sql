@@ -23,6 +23,6 @@ begin
     (select count(distinct server_seq) from public.records), (select count(*) from public.records),
     'server_seq is unique');
   perform test_support.check_eq(
-    (select count(*) from public.records where collection = 'stress-own'), 2::bigint * n,
+    (select count(*) from public.records where collection = 'stress_own'), 2::bigint * n,
     'every own-key row is stored');
 end $$;

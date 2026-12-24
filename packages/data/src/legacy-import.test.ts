@@ -90,7 +90,7 @@ describe("planLegacyImport: the file", () => {
       expect((r.data as { id: string }).id).toBe(r.id);
     }
     expect(new Set(p.records.map((r) => `${r.collection}/${r.id}`)).size).toBe(p.records.length);
-    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 5, meal_log: 3, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, activities: 6, personal_records: 9, record_dismissals: 1, daily_wellness: 1, profile: 1, nutrition_targets: 0, supplements: 0, supplement_intakes: 0 });
+    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 6, meal_log: 4, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, activities: 6, personal_records: 9, record_dismissals: 1, daily_wellness: 1, profile: 1, nutrition_targets: 0, supplements: 0, supplement_intakes: 0 });
   });
 
   it("never lets a key of the file out: settings keys are stripped from every payload", () => {
@@ -217,8 +217,27 @@ describe("planLegacyImport: recipes, plan and log", () => {
     expect(byPath(p, "meal_log", "days/2026-10-01/dinner/it-2")).toBeUndefined();
   });
 
-  it("quarantines quick adds, day settings and a changed recipe snapshot, never inventing a food", () => {
-    expect(reasonOf(p, "days/2026-10-01/dinner/it-3")).toContain("quick add");
+  it("a calories-only quick add becomes a planned treat (free energy, declared); an eaten one is also logged as free energy, macros not typed stay unknown", () => {
+    const planned = planItemFromData(data(byPath(p, "plan_items", "days/2026-10-01/dinner/it-3")));
+    expect(planned.ok && planned.value.ref).toEqual({ kind: "free", free: { kcal: 800, protein: 30, carbs: 90, fat: 30, source: "declared", label: "Pizza" } });
+    const logged = mealLogFromData(data(byPath(p, "meal_log", "days/2026-10-01/dinner/it-3")));
+    expect(logged.ok && logged.value).toMatchObject({ free: { kcal: 800, source: "declared" }, plannedItemId: legacyRecordId("plan_items", "days/2026-10-01/dinner/it-3") });
+    expect(reasonOf(p, "days/2026-10-01/dinner/it-3")).toBeUndefined();
+    const raw = legacyBackup() as { days: Record<string, { meals: Record<string, unknown[]> }> };
+    raw.days["2026-10-01"]!.meals["snack"] = [
+      { id: "q-kcal-only", kind: "quick", name: "Bar", m: { kcal: 200 }, eaten: false },
+      { id: "q-zero", kind: "quick", name: "Nothing", m: { kcal: 0 } },
+      { id: "q-huge", kind: "quick", name: "Huge", m: { kcal: 50000 } },
+      { id: "q-none", kind: "quick" },
+    ];
+    const q = plan(raw);
+    const bar = planItemFromData(data(byPath(q, "plan_items", "days/2026-10-01/snack/q-kcal-only")));
+    expect(bar.ok && bar.value.ref).toEqual({ kind: "free", free: { kcal: 200, protein: null, carbs: null, fat: null, source: "declared", label: "Bar" } });
+    expect(byPath(q, "meal_log", "days/2026-10-01/snack/q-kcal-only")).toBeUndefined();
+    for (const id of ["q-zero", "q-huge", "q-none"]) expect(reasonOf(q, `days/2026-10-01/snack/${id}`)).toContain("quick add");
+  });
+
+  it("quarantines day settings and a changed recipe snapshot, never inventing a food", () => {
     expect(reasonOf(p, "days/2026-10-02#settings")).toBe("day settings without a Sinew field: override");
     expect(p.quarantine.find((q) => q.path === "days/2026-10-03/lunch/it-6#snap")?.payload).toMatchObject({ sv: 2 });
   });
@@ -510,6 +529,14 @@ describe("planLegacyImport: parity", () => {
     expect(named("foods: visible in the old Engine = imported")).toMatchObject({ legacy: 8, imported: 7, matches: false });
   });
 
+  it("items of a day whose key is not a calendar day are accounted for by the day's quarantine entry, not reported as missing", () => {
+    const raw = legacyBackup() as { days: Record<string, unknown> };
+    raw.days["2026-02-30"] = { meals: { lunch: [{ id: "a", kind: "food", ref: "t-rice", qty: 100 }, { id: "b", kind: "food", ref: "t-rice", qty: 50 }] } };
+    const q = plan(raw);
+    expect(q.quarantine.some((e) => e.path === "days/2026-02-30")).toBe(true);
+    expect(q.parity.find((c) => c.name === "plan: old items = plan items + quarantined items")).toMatchObject({ legacy: 9, imported: 9, matches: true });
+  });
+
   it("weights and stock are compared as counts and sums", () => {
     expect(named("weigh-ins: days with a weight")).toMatchObject({ legacy: 4, imported: 3, matches: false });
     expect(named("weigh-ins: sum of kg")).toMatchObject({ legacy: 321.5, imported: 241.4 });
@@ -519,11 +546,10 @@ describe("planLegacyImport: parity", () => {
   });
 
   it("the energy of each day is computed twice, the old way and with the domain on the records (hand-checked values)", () => {
-    // 2026-10-01: bowl (200·3.5 + 300·1.1 + 10·8.84)/2 = 559.2, rice 100·3.5 = 350, quick 800 → old 1709.2, new 909.2.
+    // 2026-10-01: bowl (200·3.5 + 300·1.1 + 10·8.84)/2 = 559.2, rice 100·3.5 = 350, quick 800 (now a free treat) → old 1709.2, new 1709.2.
     // 2026-10-02: old snack 50·5 = 250, pasta (unknown) + oil 8·8.84 = 70.72 → old 320.72, new 250.
     // 2026-10-03: eaten snapshot (150·3.5 + 300·1.1)/2·2 = 855 vs current bowl 1118.4; eggs 120·1.4 = 168.
     expect(p.dayParity).toEqual([
-      { day: "2026-10-01", legacyKcal: 1709.2, importedKcal: 909.2, quarantinedEntries: 1 },
       { day: "2026-10-02", legacyKcal: 320.72, importedKcal: 250, quarantinedEntries: 1 },
       { day: "2026-10-03", legacyKcal: 1023, importedKcal: 1286.4, quarantinedEntries: 1 },
     ]);
