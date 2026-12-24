@@ -61,7 +61,7 @@ Rispetto alla tabella del prompt iniziale: aggiunta una fase **V0 Foundation** (
 | V1.3 — Connected Athlete | intervals.icu avanzato (scritture, stream), meteo, dispositivi, fattori per dispositivo |
 | V1.4 — Insights | Grafici/dashboard avanzate, score, Level, batteria/sonno (solo se validati) |
 | V1.5 — Lifestyle | Journal, DOMS, benessere |
-| V2.0 — Advanced Athlete | Moduli gara (Endurance Cup), funzioni professionali giustificate dall'uso |
+| V2.0 — Advanced Athlete | Funzioni professionali giustificate dall'uso (il modulo gara Endurance Cup / Fire Set / ranking / consiglio di categoria è stato **scartato dall'utente il 24/12/2026**) |
 
 ### Milestone di V0 + V1.0 (dipendenze, taglia, criteri di accettazione)
 Taglie: S ≤ ½ g · M ≈ 1–2 g · L ≈ 3–5 g · XL > 1 sett. (di lavoro agente+revisione; **non sono date**: la qualità prevale sul calendario).
