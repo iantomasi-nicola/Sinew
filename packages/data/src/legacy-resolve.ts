@@ -4,6 +4,7 @@ import { putRecord, type DataContext } from "./context";
 import { canonicalJson, toJson, type Json } from "./json";
 import { fingerprintOf, LEGACY_MARKS_COLLECTION, markId, QUARANTINE_MARK_COLLECTION, type LegacyConflict } from "./legacy-apply";
 import { LEGACY_NAMESPACE, uuidV5 } from "./legacy-ids";
+import { isSecretName } from "./secret-names";
 import type { QuarantineEntry } from "./store";
 
 /**
@@ -54,8 +55,6 @@ export function classifyQuarantine(entry: QuarantineEntry): LegacyQuarantineItem
 
 // ---------------------------------------------------------------- the download of one piece
 
-/** Property names that can hold a secret: their value never leaves in a download. */
-const SECRET_NAME = /(^|[^a-z])(api[-_ ]?key|key|token|secret|password|passwd|authorization|bind[-_ ]?key|service[-_ ]?role)([^a-z]|$)|apikey|bindkey/i;
 const MAX_DEPTH = 40;
 
 /**
@@ -69,7 +68,7 @@ export function redactForDownload(value: unknown, depth = 0): Json {
   if (Array.isArray(value)) return value.map((x) => redactForDownload(x, depth + 1));
   if (typeof value === "object" && value !== null) {
     const out: Record<string, Json> = {};
-    for (const [k, v] of Object.entries(value)) Object.defineProperty(out, k, { value: SECRET_NAME.test(k) ? "[removed]" : redactForDownload(v, depth + 1), enumerable: true, writable: true, configurable: true });
+    for (const [k, v] of Object.entries(value)) Object.defineProperty(out, k, { value: isSecretName(k) ? "[removed]" : redactForDownload(v, depth + 1), enumerable: true, writable: true, configurable: true });
     return out;
   }
   return toJson(value);
