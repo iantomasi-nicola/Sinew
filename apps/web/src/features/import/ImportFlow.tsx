@@ -1,4 +1,4 @@
-import { DEFAULT_TARGET_TOLERANCE_PERCENT, planLegacyImport, type LegacyImportPlan } from "@sinew/data";
+import { captureLegacyPreImage, DEFAULT_TARGET_TOLERANCE_PERCENT, planLegacyImport, undoLegacyImport, type LegacyImportPlan, type LegacyPreImage } from "@sinew/data";
 import { PageHeader } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
@@ -10,7 +10,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { PhotoScope, usePhotoService } from "../foods/photo/PhotoScope";
 import { applyInChunks } from "./apply";
 import { applyPhotos, type PhotoOutcome } from "./photos";
-import { FlowContext, type Check, type ChooseProblem, type Flow, type Phase, type Source, type WeightChoice } from "./flow";
+import { FlowContext, type Check, type ChooseProblem, type Flow, type Phase, type Source, type UndoState, type WeightChoice } from "./flow";
 import { IMPORT_MESSAGES } from "./messages";
 import { StepTitle } from "./StepTitle";
 
@@ -38,6 +38,8 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const photoService = usePhotoService();
   const controller = useRef<AbortController | null>(null);
+  const preImage = useRef<LegacyPreImage | null>(null);
+  const [undo, setUndo] = useState<UndoState>({ status: "unavailable" });
 
   const choose = useCallback(
     async (file: File | undefined): Promise<boolean> => {
@@ -54,6 +56,8 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
           return false;
         }
         setSource({ name: file.name, size: file.size, text });
+        preImage.current = null;
+        setUndo({ status: "unavailable" });
         setPlan(planned.value);
         setPhase({ kind: "idle" });
         return true;
@@ -121,6 +125,11 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
     void navigate("/import/report");
     const fail = (cause: unknown) => setPhase({ kind: "failed", error: { code: "write-failed", collection: "-", id: "-", reason: cause instanceof Error ? cause.message : String(cause) } });
     void (async () => {
+      // The state before the first write of this visit, kept so the import can be taken back; a resume keeps the first one.
+      if (preImage.current === null) {
+        preImage.current = await captureLegacyPreImage(runtime.data.ctx, plan);
+        setUndo({ status: "available" });
+      }
       const result = await applyInChunks(runtime.data.ctx, plan, { signal: abort.signal, onProgress: (done) => setPhase({ kind: "running", done, total, stage: "records", stopping: abort.signal.aborted }) });
       if (!result.ok) return setPhase({ kind: "failed", error: result.error });
       let outcome: PhotoOutcome | null = null;
@@ -143,16 +152,33 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
     setPhase((current) => (current.kind === "running" ? { ...current, stopping: true } : current));
   }, []);
 
+  const undoImport = useCallback(() => {
+    const pre = preImage.current;
+    if (pre === null || phase.kind === "running") return;
+    setUndo({ status: "running" });
+    void undoLegacyImport(runtime.data.ctx, pre).then(
+      (result) => {
+        if (!result.ok) return setUndo({ status: "failed", reason: `${result.error.collection}: ${result.error.reason}` });
+        preImage.current = null;
+        setUndo({ status: "done", summary: result.value });
+        void runtime.sync.syncNow();
+      },
+      (cause: unknown) => setUndo({ status: "failed", reason: cause instanceof Error ? cause.message : String(cause) }),
+    );
+  }, [runtime, phase.kind]);
+
   const reset = useCallback(() => {
     setSource(null);
     setPlan(null);
     setProblem(null);
     setPhase({ kind: "idle" });
+    preImage.current = null;
+    setUndo({ status: "unavailable" });
   }, []);
 
   const flow = useMemo<Flow>(
-    () => ({ runtime, source, plan, reading, problem, weights, targets, tolerance, check, phase, choose, setWeights, setTargets, setTolerance, start, stop, reset }),
-    [runtime, source, plan, reading, problem, weights, targets, tolerance, check, phase, choose, setWeights, setTargets, setTolerance, start, stop, reset],
+    () => ({ runtime, source, plan, reading, problem, weights, targets, tolerance, check, phase, undo, choose, setWeights, setTargets, setTolerance, start, stop, undoImport, reset }),
+    [runtime, source, plan, reading, problem, weights, targets, tolerance, check, phase, undo, choose, setWeights, setTargets, setTolerance, start, stop, undoImport, reset],
   );
   return <FlowContext.Provider value={flow}>{children}</FlowContext.Provider>;
 }

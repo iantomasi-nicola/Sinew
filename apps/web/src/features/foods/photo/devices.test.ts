@@ -19,7 +19,7 @@ afterEach(() => {
   clock.now = 1_800_000_000_000;
 });
 
-function device(storage: FakeStorage, options: { readonly signedIn?: boolean; readonly mayFetchAhead?: () => boolean } = {}): Device {
+function device(storage: FakeStorage, options: { readonly signedIn?: boolean; readonly mayFetchAhead?: () => Promise<boolean> } = {}): Device {
   const refs = new Map<string, number>();
   return { refs, photos: testPhotos({ storage, clock, references: async () => new Map(refs), ...options }) };
 }
@@ -58,6 +58,43 @@ describe("two devices", () => {
     storage.down = true;
     await expect(tablet.photos.service.resolve(meal)).resolves.toBe("blob:test/3000-image/webp");
     expect(tablet.photos.service.status().pending).toBe(0);
+  });
+
+  it("freeing space never deletes the only copy: the cloud is asked, not guessed from an empty queue", async () => {
+    const storage = fakeStorage();
+    const safe = await contentPath("foods", thumb());
+    const only = await contentPath("foods", thumb(300, "image/webp", 7));
+    storage.objects.set(`${PHOTO_UID}/${safe}`, { blob: thumb(), contentType: "image/webp" });
+    const phone = testPhotos({ storage, clock, references: async () => new Map([[safe, 1], [only, 1]]) });
+    // Neither has anything waiting: the second was lost by the cloud, or refused before the app was restarted.
+    await phone.local.putBlob({ path: safe, blob: thumb(), updatedAt: 1 });
+    await phone.local.putBlob({ path: only, blob: thumb(300, "image/webp", 7), updatedAt: 1 });
+    expect((await phone.service.freeCache()).count).toBe(1);
+    expect(await phone.local.paths()).toEqual([only]);
+  });
+
+  it("freeing space deletes nothing while the cloud cannot be asked", async () => {
+    const storage = fakeStorage();
+    const path = await contentPath("foods", thumb());
+    storage.objects.set(`${PHOTO_UID}/${path}`, { blob: thumb(), contentType: "image/webp" });
+    const phone = testPhotos({ storage, clock, references: async () => new Map([[path, 1]]) });
+    await phone.local.putBlob({ path, blob: thumb(), updatedAt: 1 });
+    storage.down = true;
+    expect((await phone.service.freeCache()).count).toBe(0);
+    expect(await phone.local.paths()).toEqual([path]);
+  });
+
+  it("the space that was freed is not filled again by fetching ahead; a photo that is shown still arrives", async () => {
+    const storage = fakeStorage();
+    const path = await contentPath("foods", thumb());
+    storage.objects.set(`${PHOTO_UID}/${path}`, { blob: thumb(), contentType: "image/webp" });
+    const phone = testPhotos({ storage, clock, references: async () => new Map([[path, 1]]) });
+    await phone.local.putBlob({ path, blob: thumb(), updatedAt: 1 });
+    expect((await phone.service.freeCache()).count).toBe(1);
+    await phone.service.sync();
+    await new Promise((done) => setTimeout(done, 50));
+    expect(await phone.local.paths()).toEqual([]);
+    expect(await phone.service.resolve({ path, updatedAt: 1 })).not.toBeNull();
   });
 
   it("records that arrive while a comparison is reading the old ones are compared too, at once", async () => {
@@ -196,7 +233,7 @@ describe("two devices", () => {
 
   it("fetches only what is shown when the browser saves data", async () => {
     const storage = fakeStorage();
-    const [phone, tablet] = [device(storage), device(storage, { mayFetchAhead: () => false })];
+    const [phone, tablet] = [device(storage), device(storage, { mayFetchAhead: async () => false })];
     const photo = await take(phone, thumb());
     await phone.photos.service.sync();
     follow(phone, tablet);

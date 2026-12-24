@@ -1,12 +1,12 @@
-import { exportBackup, exportFullBackup, readStorageStatus, requestPersistentStorage, type QuarantineEntry, type StorageStatus } from "@sinew/data";
+import { readStorageStatus, requestPersistentStorage, type QuarantineEntry, type StorageStatus } from "@sinew/data";
 import { ActionBar, Button, buttonClassName, ConfirmAction, Disclosure, ErrorState, Facts, List, ListItem, QuietRow } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { download } from "../components/download";
-import { createImageStore } from "../features/foods/photo/backup-port";
 import { sharedPhotoLocal } from "../features/foods/photo/browser";
 import { PhotoCloudNotice } from "../features/foods/photo/PhotoCloudNotice";
 import { PhotoScope, usePhotoStatus } from "../features/foods/photo/PhotoScope";
+import { saveBackup, saveFullBackup } from "../data/backup-actions";
+import { lastBackupKey, REASON_KEY, useBackup } from "../features/backup/useBackup";
 import { eraseDevice } from "../data/erase";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
@@ -32,6 +32,7 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(DATA_MESSAGES);
   const { locale } = useLocale();
   const { room } = usePhotoStatus();
+  const backup = useBackup(runtime);
   const [records, setRecords] = useState<number | null>(null);
   const [status, setStatus] = useState<StorageStatus | null>(null);
   const [denied, setDenied] = useState(false);
@@ -61,8 +62,8 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
     setExporting(true);
     setExportResult(null);
     try {
-      const text = await exportBackup(runtime.data.ctx);
-      download(text, `sinew-backup-${new Date(runtime.data.ctx.now()).toISOString().slice(0, 10)}.json`);
+      await saveBackup(runtime);
+      backup.refresh();
       setExportResult("done");
     } catch {
       setExportResult("failed");
@@ -76,9 +77,8 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
     setExportResult(null);
     setFullResult(null);
     try {
-      const full = await exportFullBackup(runtime.data.ctx, createImageStore(sharedPhotoLocal(), null));
-      download(full.text, `sinew-backup-completo-${new Date(runtime.data.ctx.now()).toISOString().slice(0, 10)}.json`);
-      setFullResult({ images: full.images, missing: full.missing });
+      setFullResult(await saveFullBackup(runtime));
+      backup.refresh();
       setExportResult("done");
     } catch {
       setExportResult("failed");
@@ -106,6 +106,10 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
       />
       <PhotoCloudNotice />
       <p className={page["lead"]}>{t(storageWhy)}</p>
+      <p className={page["lead"]}>
+        {t(lastBackupKey(backup.days)).replace("{n}", String(backup.days ?? ""))}
+        {backup.reason !== null && ` · ${t(REASON_KEY[backup.reason])}`}
+      </p>
       {denied && <p className={page["lead"]}>{t("data.protectDenied")}</p>}
       <ActionBar
         primary={

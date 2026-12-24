@@ -177,7 +177,14 @@ function compareParity(s: LegacyState, b: LegacyPlanBuilder, referenceFoods: unk
   }
   const itemPath = /^days\/[^/]+\/[^/]+\/[^/#]+$/;
   const quarantinedItems = b.quarantine.filter((q) => itemPath.test(q.path)).length;
-  parity.push(check("plan: old items = plan items + quarantined items", items, imported("plan_items").length + quarantinedItems, "some items are in a quarantined day or meal"));
+  // A day (or a meal) quarantined whole holds its items: they are accounted for by that entry.
+  const wholeDays = new Set(b.quarantine.filter((q) => /^days\/[^/]+$/.test(q.path)).map((q) => q.path));
+  let itemsInWholeDays = 0;
+  for (const [date, day] of entriesOf(s.parts.get("days"))) {
+    if (!wholeDays.has(`days/${pathKey(date, 40)}`)) continue;
+    for (const [, list] of entriesOf(sub(day, "meals"))) itemsInWholeDays += listOf(list).length;
+  }
+  parity.push(check("plan: old items = plan items + quarantined items", items, imported("plan_items").length + quarantinedItems + itemsInWholeDays, "some items are in a quarantined day or meal"));
   parity.push(check("plan: eaten items = meal log entries", eaten, imported("meal_log").length, "eaten items in quarantine (quick adds, missing foods)"));
 
   // Weigh-ins: the old series (`weightsSeries`: body.w, then the log without estimates) against the records.

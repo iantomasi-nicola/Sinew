@@ -30,6 +30,16 @@ export async function photoReferences(runtime: AppRuntime): Promise<ReadonlyMap<
 
 const savesData = (): boolean => (navigator as Navigator & { readonly connection?: { readonly saveData?: boolean } }).connection?.saveData === true;
 
+/** Below this much room the device's space is left to the records. */
+const ROOM_FOR_AHEAD_BYTES = 100_000_000;
+
+/** Whether photos nobody has asked for yet may be downloaded: not while saving data, not on a device short of space. */
+export async function mayFetchAhead(): Promise<boolean> {
+  if (savesData()) return false;
+  const { quota, usage } = await (navigator.storage?.estimate?.() ?? Promise.resolve<StorageEstimate>({})).catch((): StorageEstimate => ({}));
+  return quota === undefined || usage === undefined || quota - usage >= ROOM_FOR_AHEAD_BYTES;
+}
+
 export function photoServiceOf(runtime: AppRuntime): PhotoService {
   let service = services.get(runtime);
   if (service === undefined) {
@@ -40,7 +50,7 @@ export function photoServiceOf(runtime: AppRuntime): PhotoService {
       now: () => Date.now(),
       download: downloadPhoto,
       objectUrl: (blob) => URL.createObjectURL(blob),
-      mayFetchAhead: () => !savesData(),
+      mayFetchAhead,
     });
     services.set(runtime, service);
   }

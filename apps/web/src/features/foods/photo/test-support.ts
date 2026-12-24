@@ -105,7 +105,7 @@ export interface TestPhotosOptions {
   readonly local?: PhotoLocal;
   /** The photos the records show. By default: every photo kept here that is not waiting to be removed. */
   readonly references?: PhotoServiceDeps["references"];
-  readonly mayFetchAhead?: () => boolean;
+  readonly mayFetchAhead?: () => Promise<boolean>;
 }
 
 export function testPhotos(options: TestPhotosOptions = {}): TestPhotos {

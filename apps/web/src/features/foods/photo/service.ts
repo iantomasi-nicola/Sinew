@@ -86,13 +86,18 @@ export interface PhotoServiceDeps {
   readonly download: (url: string) => Promise<Blob | null>;
   /** An address for a blob the page can show (`URL.createObjectURL`). */
   readonly objectUrl: (blob: Blob) => string;
-  /** False when the person asked the browser to save data: photos are then fetched only when they are shown. */
-  readonly mayFetchAhead?: () => boolean;
+  /** False when the browser saves data or the device is short of space: photos are then fetched only when they are shown. */
+  readonly mayFetchAhead?: () => Promise<boolean>;
 }
 
 export interface PhotoRef {
   readonly path: string;
   readonly updatedAt: number;
+}
+
+export interface FreedCache {
+  readonly count: number;
+  readonly bytes: number;
 }
 
 export interface PhotoService {
@@ -108,6 +113,12 @@ export interface PhotoService {
   sync(): Promise<void>;
   /** An address to show the picture: the local copy, or one fetched from the cloud and then kept. `null` when it cannot be had now. */
   resolve(photo: PhotoRef): Promise<string | null>;
+  /**
+   * Free space on the device: delete the local copy of every photo the cloud says it holds, asked now (nothing waiting for
+   * it, not refused). They are fetched again when shown, no longer ahead of time while the app stays open. Nothing
+   * happens signed out or without an answer from the cloud: the device may hold the only copy.
+   */
+  freeCache(): Promise<FreedCache>;
   status(): PhotoStatus;
   place(path: string): PhotoPlace;
   subscribe(listener: () => void): () => void;
@@ -135,6 +146,8 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
   let again = false;
   let compareWanted = false;
   let fetching: Promise<void> | null = null;
+  /** The person made room on this device: what was freed must not come back by itself. */
+  let freed = false;
   /** What the last comparison looked at, and when the next one is due anyway. */
   let compared: { readonly key: string; readonly next: number } | null = null;
   let snapshot: PhotoStatus = NO_PHOTO_STATUS;
@@ -295,7 +308,7 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
         const missing = [...refs].filter(([path]) => !here.has(path));
         compared = { key, next: deps.now() + (missing.length > 0 ? COMPARE_MISSING_MS : COMPARE_EVERY_MS) };
         const wanted = missing.filter(([path]) => known.paths.has(path)).sort((a, b) => b[1] - a[1]);
-        if (wanted.length > 0 && deps.mayFetchAhead?.() !== false) fetchAhead(wanted, session.userId);
+        if (wanted.length > 0 && !freed && (await deps.mayFetchAhead?.()) !== false) fetchAhead(wanted, session.userId);
       }
     }
     await runJobs(due, refs, session);
@@ -352,7 +365,7 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
     fetching ??= (async () => {
       let failures = 0;
       for (const [path, updatedAt] of wanted) {
-        if (deps.session()?.userId !== userId || failures >= MAX_FETCH_FAILURES) break;
+        if (freed || deps.session()?.userId !== userId || failures >= MAX_FETCH_FAILURES) break;
         if ((await fetchFromCloud({ path, updatedAt })) === null) {
           failures += 1;
           continue;
@@ -413,6 +426,23 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
       const url = shown.get(key) ?? deps.objectUrl(blob);
       shown.set(key, url);
       return url;
+    },
+
+    async freeCache() {
+      const session = deps.session();
+      if (session === null || !(await readCloud(session)) || cloud === null) return { count: 0, bytes: 0 };
+      const { paths: held } = cloud;
+      freed = true;
+      const waiting = new Set((await deps.local.jobs()).map((job) => job.path));
+      let count = 0;
+      let bytes = 0;
+      for (const entry of await deps.local.blobSizes()) {
+        if (!held.has(entry.path) || waiting.has(entry.path) || rejected.has(entry.path)) continue;
+        await deps.local.deleteBlob(entry.path);
+        count += 1;
+        bytes += entry.size;
+      }
+      return { count, bytes };
     },
 
     status: () => snapshot,
