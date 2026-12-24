@@ -63,7 +63,9 @@ const it = {
   "fc.recordTest": "Registra un tempo",
   "fc.openLog": "Apri il registro",
   "fc.beyond": "Nessuna previsione oltre la mezza maratona",
-  "fc.beyondBody": "La formula è validata fino a 21,0975 km e sotto la maratona sottostima il tempo: per questa distanza Sinew non mostra un numero. Puoi comunque impostare un tempo obiettivo per il passo.",
+  "fc.beyondBody": "La formula è validata fino a 21,0975 km e nella maratona sottostima il tempo: per questa distanza Sinew non mostra un numero. Puoi comunque impostare un tempo obiettivo per il passo.",
+  "fc.short": "Nessuna previsione sotto i 3 km",
+  "fc.shortBody": "La formula è verificata su gare da 5 km in su: per questa distanza Sinew non mostra un numero. Puoi comunque impostare un tempo obiettivo per il passo.",
   "fc.outsideBand": "Il tempo obiettivo è fuori dalla banda della previsione: va confermato da un test.",
 
   "pace.title": "Passo gara",
@@ -159,6 +161,8 @@ const en: Record<Key, string> = {
   "fc.openLog": "Open the log",
   "fc.beyond": "No forecast beyond the half marathon",
   "fc.beyondBody": "The formula is validated up to 21.0975 km and underestimates the time for a marathon: for this distance Sinew shows no number. You can still set a target time for the pace.",
+  "fc.short": "No forecast under 3 km",
+  "fc.shortBody": "The formula was checked on races of 5 km and longer: for this distance Sinew shows no number. You can still set a target time for the pace.",
   "fc.outsideBand": "The target time is outside the forecast band: a test should confirm it.",
 
   "pace.title": "Race pace",

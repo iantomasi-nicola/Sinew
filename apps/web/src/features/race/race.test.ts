@@ -64,6 +64,11 @@ describe("forecastRace", () => {
     expect(forecastRace(10000, recentEfforts([run("short", "2026-10-30", 1500, 400)], [], TODAY))).toEqual({ status: "insufficient" });
   });
 
+  it("gives no number for a target under 3 km, where the formula was never checked", () => {
+    expect(forecastRace(1500, recentEfforts([run("a", "2026-10-30", 5000, 1290)], [], TODAY))).toEqual({ status: "too-short" });
+    expect(forecastRace(3000, recentEfforts([run("a", "2026-10-30", 5000, 1290)], [], TODAY)).status).toBe("ready");
+  });
+
   it("refuses a target beyond the half marathon", () => {
     expect(forecastRace(42195, recentEfforts([run("a", "2026-10-30", 5000, 1290)], [], TODAY))).toEqual({ status: "beyond-half-marathon" });
   });
