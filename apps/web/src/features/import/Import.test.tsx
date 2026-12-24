@@ -68,35 +68,35 @@ describe("Import: preview", () => {
     const test = await createTestRuntime();
     const router = await toPreview(test);
     expect(router.state.location.pathname).toBe("/import/preview");
-    // 2 foods, 1 recipe, 3 plan items, 1 meal log, 1 opening stock, 1 weigh-in, 1 goal = 10
-    expect(screen.getByText("10 in totale")).toBeTruthy();
+    // 2 foods, 1 recipe, 4 plan items (one is a free treat), 2 meal log, 1 opening stock, 1 weigh-in, 1 goal = 12
+    expect(screen.getByText("12 in totale")).toBeTruthy();
     const records = screen.getByRole("list", { name: "Record da importare" });
     expect(within(records).getByText("Alimenti").closest("li")?.textContent).toMatch(/2$/);
-    expect(within(records).getByText("Voci del piano").closest("li")?.textContent).toMatch(/3$/);
+    expect(within(records).getByText("Voci del piano").closest("li")?.textContent).toMatch(/4$/);
     expect(within(records).queryByText("Prezzi")).toBeNull();
-    // 4 quarantined: half recipe, quick add, weight without origin, settings
+    // 3 quarantined: half recipe, weight without origin, settings (the quick add is now a free treat)
     expect(screen.getByText("Ricetta con porzioni non intere")).toBeTruthy();
-    expect(screen.getByText("Voce rapida solo calorie, senza alimento")).toBeTruthy();
+    expect(screen.queryByText("Voce rapida solo calorie, senza alimento")).toBeNull();
     expect(screen.getByText("Peso senza origine nota")).toBeTruthy();
     expect(screen.getByText("Altre impostazioni del vecchio Engine")).toBeTruthy();
     // recipes visible = 2, imported = 1; eaten = 2, meal log = 1; weights 2 vs 1; energy differs
     expect(screen.getByText(/controlli non quadrano/)).toBeTruthy();
     expect(screen.getByText("Ricette visibili = importate").closest("li")?.textContent).toMatch(/Engine 2, Sinew 1/);
-    expect(screen.getByText(/Giorni del piano con energia diversa: 1\. Voci in quarantena in quei giorni: 1\./)).toBeTruthy();
+    expect(screen.queryByText(/Giorni del piano con energia diversa/)).toBeNull();
     expect(await test.store.list("foods")).toEqual([]);
   });
 
   it("compares with what the device holds: all new the first time, all already there after an import", async () => {
     const test = await createTestRuntime();
     await toPreview(test);
-    await waitFor(() => expect(fact("Nuovi")).toBe("10"));
+    await waitFor(() => expect(fact("Nuovi")).toBe("12"));
     expect(fact("Già presenti")).toBe("0");
     await userEvent.click(screen.getByRole("link", { name: "Continua" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Importa 10 record" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importa 12 record" }));
     await screen.findByText("Importazione completata");
     cleanup();
     await toPreview(test);
-    await waitFor(() => expect(fact("Già presenti")).toBe("10"));
+    await waitFor(() => expect(fact("Già presenti")).toBe("12"));
     expect(fact("Nuovi")).toBe("0");
   });
 
@@ -142,12 +142,12 @@ describe("Import: confirm and result", () => {
     await userEvent.click(screen.getByRole("link", { name: "Continua" }));
     expect(await screen.findByRole("heading", { name: "Vuoi importare?" })).toBeTruthy();
     expect(await test.store.list("foods")).toEqual([]);
-    await userEvent.click(screen.getByRole("button", { name: "Importa 10 record" }));
+    await userEvent.click(screen.getByRole("button", { name: "Importa 12 record" }));
     expect(await screen.findByText("Importazione completata")).toBeTruthy();
-    expect(fact("Nuovi")).toBe("10");
+    expect(fact("Nuovi")).toBe("12");
     expect((await test.store.list("foods")).length).toBe(2);
     expect((await test.store.list("recipes")).length).toBe(1);
-    expect((await test.store.listQuarantine()).length).toBe(4);
+    expect((await test.store.listQuarantine()).length).toBe(3);
   });
 
   it("importing the same file a second time changes nothing", async () => {
@@ -163,7 +163,7 @@ describe("Import: confirm and result", () => {
     cleanup();
     await run();
     expect(fact("Nuovi")).toBe("0");
-    expect(fact("Già presenti")).toBe("10");
+    expect(fact("Già presenti")).toBe("12");
     const second = JSON.parse(await exportBackup(test.runtime.data.ctx)) as { records: unknown[] };
     expect(second.records.length).toBe((JSON.parse(after) as { records: unknown[] }).records.length);
   });
@@ -172,7 +172,7 @@ describe("Import: confirm and result", () => {
     const test = await createTestRuntime();
     await toPreview(test);
     await userEvent.click(screen.getByRole("link", { name: "Continua" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Importa 10 record" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importa 12 record" }));
     await screen.findByText("Importazione completata");
     const families = screen.getByRole("list", { name: "Per famiglia di dati" });
     // Foods: 2 imported, nothing else to say. Daily log: the weight without origin waits in quarantine.
@@ -187,14 +187,14 @@ describe("Import: confirm and result", () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => void written.push(text) } });
     await toPreview(test);
     await userEvent.click(screen.getByRole("link", { name: "Continua" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Importa 10 record" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importa 12 record" }));
     await screen.findByText("Importazione completata");
     await userEvent.click(screen.getByRole("button", { name: "Copia il rapporto" }));
     expect(await screen.findByText("Rapporto copiato.")).toBeTruthy();
     const report = written[0] ?? "";
     expect(ReportSchema.safeParse(JSON.parse(report)).success).toBe(true);
     for (const leak of [MARKER, FAKE_KEY, "t-rice", "2026-10-01", "80.4", "pizza"]) expect(report).not.toContain(leak);
-    expect(JSON.parse(report).apply).toMatchObject({ created: 10, quarantined: 4 });
+    expect(JSON.parse(report).apply).toMatchObject({ created: 12, quarantined: 3 });
     expect(screen.getByRole("button", { name: "Scarica il rapporto" })).toBeTruthy();
   });
 });
