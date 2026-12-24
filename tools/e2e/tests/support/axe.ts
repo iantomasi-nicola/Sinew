@@ -23,6 +23,9 @@ export const loadAxe = async (page: Page): Promise<void> => void (await page.eva
 export async function axeViolations(page: Page): Promise<string[]> {
   await loadAxe(page);
   return page.evaluate(async () => {
+    // Colors are read as they are painted: a sheet or a hover veil still fading in blends text with its background (4.44:1 where 4.5 is
+    // met once settled), so wait for every running animation and transition to end first.
+    await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined)));
     const result = await window.axe.run(document, {});
     return result.violations.map((v) => `${v.id} (${v.impact ?? "?"}): ${v.nodes.map((n) => `${n.target.join(" ")} ${n.failureSummary ?? ""}`).join(" | ")}`);
   });
