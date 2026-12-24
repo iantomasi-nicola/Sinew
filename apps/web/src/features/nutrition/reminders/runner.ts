@@ -17,10 +17,10 @@ export const REMINDER_TICK_MS = 30_000;
 function noteOf(reminder: DueReminder, day: string): Note {
   const t = REMINDER_MESSAGES[document.documentElement.lang === "en" ? "en" : "it"];
   const tag = `${reminder.kind}-${day}-${reminder.clock}`;
+  if (reminder.kind === "supplements") return { title: fill(t["rem.note.supplements"], { clock: reminder.clock }), body: reminder.names.join(", "), tag, path: "/checkin/supplements" };
   if (reminder.kind === "journal") return { title: t["rem.note.journal"], body: t["rem.note.journalBody"], tag, path: "/progress/journal" };
   if (reminder.kind === "soreness") return { title: t["rem.note.soreness"], body: t["rem.note.sorenessBody"], tag, path: "/progress/soreness" };
-  if (reminder.kind === "checkin") return { title: t["rem.note.checkin"], body: t["rem.note.checkinBody"], tag, path: "/checkin" };
-  return { title: fill(t["rem.note.supplements"], { clock: reminder.clock }), body: reminder.names.join(", "), tag, path: "/checkin/supplements" };
+  return { title: t["rem.note.checkin"], body: t["rem.note.checkinBody"], tag, path: "/checkin" };
 }
 
 const FEELINGS = ["mood", "energy", "stress", "sleepQuality"] as const;
