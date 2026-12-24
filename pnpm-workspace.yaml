@@ -3,3 +3,22 @@ packages:
   - packages/*
   - tools/*
   - spikes/*
+# Supply chain (docs/SECURITY.md): versions published at least 14 days ago, and no package may run an install script
+# unless it is listed here. An unlisted script fails the install instead of being skipped with a warning.
+minimumReleaseAge: 20160
+strictDepBuilds: true
+# Both only verify or fetch a binary that the optional platform package already provides.
+ignoredBuiltDependencies:
+  - esbuild
+  - workerd
+# Patched versions of tools pulled in by others (pnpm audit, 24/12/2026). Same major only; remove one when its parent asks for it.
+overrides:
+  "undici@7": 7.30.1
+  "ws@7": 7.5.14
+  "ws@8": 8.23.0
+  "cross-spawn@7": 7.1.1
+  "semver@6": 6.3.2
+  "semver@7": 7.8.6
+  "terser@5": 5.51.3
+  "parse5@8": 8.1.1
+  "es-toolkit@1": 1.53.1

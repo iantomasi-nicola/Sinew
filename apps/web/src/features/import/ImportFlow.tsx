@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useNavigate } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
+import { readFileText } from "../../net/file-limits";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { PhotoScope, usePhotoService } from "../foods/photo/PhotoScope";
@@ -44,7 +45,7 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
       setProblem(null);
       setReading(true);
       try {
-        const text = await file.text();
+        const text = await readFileText(file);
         // One breath so «reading» is painted before the (synchronous) planning of a large file.
         await new Promise((resolve) => setTimeout(resolve, 0));
         const planned = planLegacyImport(text, { unknownWeightSource: weights, targets, targetTolerancePercent: tolerance });

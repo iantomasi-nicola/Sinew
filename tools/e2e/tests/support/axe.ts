@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import type { Page } from "@playwright/test";
 
@@ -15,9 +16,12 @@ declare global {
   }
 }
 
+/** Runs axe in the page. Not with a script tag: the security policy of the app refuses inline scripts, as it should. */
+export const loadAxe = async (page: Page): Promise<void> => void (await page.evaluate(`${readFileSync(require.resolve("axe-core/axe.min.js"), "utf8")};undefined`));
+
 /** The accessibility violations axe finds in the page as it is drawn now (colour contrast included, since this is a real browser). */
 export async function axeViolations(page: Page): Promise<string[]> {
-  await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+  await loadAxe(page);
   return page.evaluate(async () => {
     const result = await window.axe.run(document, {});
     return result.violations.map((v) => `${v.id} (${v.impact ?? "?"}): ${v.nodes.map((n) => `${n.target.join(" ")} ${n.failureSummary ?? ""}`).join(" | ")}`);

@@ -30,6 +30,8 @@ export interface PhotoLocal {
   jobs(): Promise<readonly PhotoJob[]>;
   putJob(job: PhotoJob): Promise<void>;
   deleteJob(path: string): Promise<void>;
+  /** Forgets every picture and every pending job of this device. */
+  eraseAll(): Promise<void>;
 }
 
 export function createMemoryPhotoLocal(): PhotoLocal {
@@ -43,6 +45,10 @@ export function createMemoryPhotoLocal(): PhotoLocal {
     jobs: async () => [...jobs.values()],
     putJob: async (job) => void jobs.set(job.path, job),
     deleteJob: async (path) => void jobs.delete(path),
+    eraseAll: async () => {
+      blobs.clear();
+      jobs.clear();
+    },
   };
 }
 
@@ -82,6 +88,10 @@ export function createIdbPhotoLocal(): PhotoLocal {
     jobs: () => run<PhotoJob[]>(JOBS, "readonly", (s) => s.getAll()),
     putJob: async (job) => void (await run(JOBS, "readwrite", (s) => s.put(job))),
     deleteJob: async (path) => void (await run(JOBS, "readwrite", (s) => s.delete(path))),
+    eraseAll: async () => {
+      await run(BLOBS, "readwrite", (s) => s.clear());
+      await run(JOBS, "readwrite", (s) => s.clear());
+    },
   };
 }
 

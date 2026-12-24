@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { securityHeaders } from "./build/headers";
 import { SHORTCUTS } from "./src/pwa/shortcuts";
 import pkg from "./package.json" with { type: "json" };
 
@@ -20,6 +21,7 @@ export default defineConfig({
   define: { __SINEW_BUILD__: JSON.stringify({ version: pkg.version, commit: commit(), builtAt: new Date().toISOString().slice(0, 10) }) },
   plugins: [
     react(),
+    securityHeaders(),
     VitePWA({
       registerType: "prompt",
       manifest: {
