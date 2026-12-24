@@ -62,6 +62,19 @@ describe("account", () => {
     expect(noStorage.runtime.sync.storageSession()).toBeNull();
   });
 
+  it("gives the Edge Functions of the signed-in account, and nothing when signed out or local-only", async () => {
+    const functions = { invoke: async () => ({ data: null, error: null }) };
+    const local = await createTestRuntime({ configured: false, functions });
+    expect(local.runtime.sync.functionsClient()).toBeNull();
+    const out = await createTestRuntime({ functions });
+    await settled(out.runtime.sync.getSnapshot, (s) => s.auth === "signed-out");
+    expect(out.runtime.sync.functionsClient()).toBeNull();
+    await out.runtime.sync.signIn(TEST_ACCOUNT.email, TEST_ACCOUNT.password);
+    expect(out.runtime.sync.functionsClient()).toBe(functions);
+    await out.runtime.sync.signOut();
+    expect(out.runtime.sync.functionsClient()).toBeNull();
+  });
+
   it("signing out keeps every local record and forgets the session", async () => {
     const { runtime } = await createTestRuntime({ signedIn: true });
     await settled(runtime.sync.getSnapshot, (s) => s.auth === "signed-in");
