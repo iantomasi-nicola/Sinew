@@ -29,9 +29,9 @@ export async function openRoute(path: string, test: TestRuntime, locale: "it" | 
 let counter = 0;
 
 /** A synthetic planned workout written through the real data layer. */
-export async function seedPlanned(test: TestRuntime, day: IsoDate, title: string, script: string): Promise<string> {
+export async function seedPlanned(test: TestRuntime, day: IsoDate, title: string, script: string, sport = "Run"): Promise<string> {
   const id = `00000000-0000-4000-8000-${String(++counter).padStart(12, "0")}`;
-  const made = createPlannedWorkout({ id, day, title, sport: "Run", script, source: "local", sync: "local-only" });
+  const made = createPlannedWorkout({ id, day, title, sport, script, source: "local", sync: "local-only" });
   if (!made.ok) throw new Error(`bad fixture: ${made.error}`);
   const put = await putRecord(test.runtime.data.ctx, { collection: "planned_workouts", id }, plannedWorkoutToData(made.value));
   if (!put.ok) throw new Error(`bad fixture: ${put.error.code}`);
