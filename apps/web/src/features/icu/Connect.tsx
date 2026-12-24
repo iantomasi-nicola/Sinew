@@ -138,7 +138,7 @@ function ConnectBody({ runtime }: { readonly runtime: AppRuntime }) {
                 </Button>
               }
               destructive={
-                <Button variant="danger" onClick={() => void remove()}>
+                <Button variant="danger" className={styles["flush"]} onClick={() => void remove()}>
                   {t("connect.remove")}
                 </Button>
               }

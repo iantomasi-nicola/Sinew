@@ -1,7 +1,6 @@
 import type { IsoDate } from "@sinew/domain";
-import { buttonClassName, List, ListItem, Section } from "@sinew/ui";
+import { buttonClassName, Chevron, List, ListItem, Section } from "@sinew/ui";
 import { Link } from "react-router";
-import { Chevron } from "../../components/Chevron";
 import { useTrainingFormat } from "../training/format";
 import { checkinDue, type DayMarks } from "./calendar";
 import type { CalendarFormat } from "./format";

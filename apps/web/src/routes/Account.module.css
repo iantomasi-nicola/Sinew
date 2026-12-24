@@ -46,7 +46,7 @@
     font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }
-  /* The ways to go on, each a nested panel with its own words and its one action at the end. */
+  /* The ways to go on, one under the other at every width (three unequal cards in columns left a ragged grid), each with its one action at the end. */
   .options {
     display: grid;
     gap: var(--space-3);
@@ -70,11 +70,5 @@
     letter-spacing: var(--tracking-eyebrow);
     text-transform: uppercase;
     color: var(--color-primary);
-  }
-  @media (min-width: 1100px) {
-    .options {
-      grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-      align-items: start;
-    }
   }
 }

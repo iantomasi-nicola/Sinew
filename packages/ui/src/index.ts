@@ -12,6 +12,7 @@ export { Chip, type ChipProps } from "./components/Chip";
 export { ConfirmAction, type ConfirmActionProps } from "./components/ConfirmAction";
 export { DayStrip, type DayStripFormat, type DayStripProps } from "./components/DayStrip";
 export { Disclosure, type DisclosureProps } from "./components/Disclosure";
+export { Chevron } from "./components/Chevron";
 export { GapList, type GapListItem, type GapListProps } from "./components/GapList";
 export { Field, type FieldProps } from "./components/Field";
 export { QuietRow, type QuietRowProps } from "./components/QuietRow";

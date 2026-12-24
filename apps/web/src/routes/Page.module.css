@@ -8,6 +8,27 @@
     text-transform: uppercase;
     color: var(--color-on-surface-variant);
   }
+  /* The mark above a message that has no data of its own (a wrong address): the one place the identity is shown large. */
+  .hero {
+    display: flex;
+    margin-block-end: var(--space-4);
+  }
+  /* Name and version of the build: the mark, then the two lines. */
+  .about {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+  .aboutText {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .product {
+    margin: 0;
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-tight);
+  }
   .lead {
     margin: 0;
     font-size: var(--font-size-caption);

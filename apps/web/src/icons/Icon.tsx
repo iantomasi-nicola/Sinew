@@ -1,4 +1,9 @@
-/** One icon set: outlines on a 24 px grid, 1.75 stroke, drawn with currentColor so they follow the text colour. */
+/**
+ * The one icon set: outlines on a 24 px grid, 2 px of live area around each glyph, 1.75 stroke, round caps and joins, corners of 1 (small
+ * objects) to 2 (frames), drawn with currentColor so they follow the text colour. A glyph is ONE path (cheap in the bundle) and says what it
+ * does, not what it looks like: nothing here is a generic frame. The drawing grid is square, so a glyph is added here and nowhere else
+ * (no inline `<svg>` in a screen). `docs/DESIGN_SYSTEM.md` («Icone») lists the rules and what each glyph is for.
+ */
 const PATHS = {
   today: "M5 5.5h14a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1ZM8 3.5v4M16 3.5v4M4 10h16M8 14h3",
   food: "M7 3.5v7a2 2 0 0 0 4 0v-7M9 10.5V20.5M16.5 20.5V3.5c2.4 1.4 3.5 4 3.5 7.2 0 2.7-1.4 4.3-3.5 4.3",
@@ -28,14 +33,24 @@ const PATHS = {
   image: "M5 4.5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1ZM4 16l4.5-4.5 3.5 3.5 2.5-2.5L20 17M9 9.5h.01",
   sparkle: "M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.5l-1.9-5.7L4.5 10.9 10.1 9 12 3.5ZM18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z",
   template: "M5 4.5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1ZM4 9.2h16M9.5 9.2v10.3M4 14.4h5.5",
+  undo: "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
+  redo: "m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13",
+  week: "M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM4 9.5h16M9.3 9.5V20M14.7 9.5V20",
+  swap: "M7.5 4 4 7.5 7.5 11M4 7.5h13M16.5 13l3.5 3.5-3.5 3.5M20 16.5H7",
+  clear: "M4 7h9M4 12h6M4 17h9M15 12.2l5 5M20 12.2l-5 5",
+  copy: "M9.5 8.5h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1ZM15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3",
+  supplement: "m10.2 20.2-6-6a4.2 4.2 0 0 1 6-6l6 6a4.2 4.2 0 0 1-6 6ZM7.2 11.2l6 6M14 12l3.4-3.4M17.4 8.6 19 7",
+  flag: "M6 20.5V4M6 5h11.5l-2.2 3.8 2.2 3.7H6",
+  refresh: "M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4",
   restore: "M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4M12 8v4l3 2",
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name }: { readonly name: IconName }) {
+/** `size` is in px; the stroke grows as the glyph shrinks, so every icon keeps the same visual weight at 16, 20 and 24. */
+export function Icon({ name, size = 24 }: { readonly name: IconName; readonly size?: 16 | 20 | 24 }) {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={(1.75 * 24) / size} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <path d={PATHS[name]} />
     </svg>
   );

@@ -34,3 +34,19 @@ IndexedDB (solo con `fake-indexeddb`, **non** è un browser: valori solo di ordi
 - **Web Worker** per `autoPlan`, `dietReport`/`intakeSeries` sul periodo lungo, `planLegacyImport`, `exportBackup`/`restoreBackup` e il parsing dei backup grandi: sono funzioni pure e già deterministiche, quindi trasferibili senza cambiare il dominio (serve solo un adattatore in `apps/web`).
 - Esportare `indexLedger`/`stockLevelIndexed` (o un `stockLevels(movements, specs, asOf)`) per le liste di dispensa; la UI memoizza per identità dell'array (immutabile) il risultato di indici e proiezioni.
 - Tenere i test di scala nella CI: falliscono se tornano i cicli cibo × movimenti o giorno × log.
+
+## Avvio e Lighthouse (SNW-1161, 24/12/2026)
+Misura: `pnpm --filter @sinew/pwa-audit lighthouse` (build di produzione, mediana di 5, preset mobile simulato 4G lento, CPU 4x). **Le misure sono sensibili al carico della macchina** (con load average 10-50 per altri processi il TBT triplica): confrontare solo build misurate nella stessa sessione, alternando le esecuzioni.
+
+| Configurazione (macchina quieta) | Perf | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|
+| Prima (979ff2e + merge integrazione) | 0,82 | 2864 ms | 3920 ms | 95 ms | 0,052 |
+| Dopo (schermata di avvio + boot dopo il primo disegno + import paralleli + riserva di altezza) | 0,81-0,84 | 760-1190 ms | 3900-4100 ms | 200-260 ms | 0,003-0,010 |
+
+Cosa è stato cambiato (comportamento e offline invariati; smoke, Oggi e service worker e2e verdi):
+- **Schermata di avvio in HTML** (`index.html` + `.launch` in `base.css`, stili collegati da `styles/global.css`): il primo disegno non aspetta più i 330 KB di JavaScript. FCP reale su rete lenta: dal primo byte di HTML+CSS (2,3 KB gzip) invece che dopo il bundle.
+- **Boot dopo il primo disegno** e **import paralleli** di app, Oggi, boundary d'errore e livello dati dallo script di ingresso (prima erano una catena: ingresso, poi app, poi schermata e dati).
+- **CLS 0,052 → ~0,005**: i segnaposto di Oggi (Pasti, Allenamento, Peso, Spesa) riservano l'altezza dello stato vuoto (misurata a 412 px) invece di restringersi quando arrivano i dati.
+- **Budget onesto**: lo script d'ingresso ora è piccolo, quindi `scripts/budget.mjs` conta ingresso + chunk dell'app + tutto ciò che importano in modo statico (107,2 KB gzip, limite 110; prima 105,6 contando solo l'ingresso).
+
+Cosa **non** ha raggiunto l'obiettivo (mediana >= 0,87): il punteggio resta 0,81-0,84. Con il primo disegno anticipato i compiti di avvio (valutazione di react-dom ~40-58 ms osservati, render ~25 ms, schemi zod ~17 ms) cadono dopo l'FCP e contano nel TBT, e il guadagno su FCP/Speed Index viene compensato. Il vincolo è il costo in byte e CPU del percorso Oggi (react-dom, data-core 71 KB gzip di cui il 78% inutilizzato). Provati e scartati: `modulepreload` dei chunk di avvio nell'HTML (FCP 2,9 → 3,5 s, i preload competono con il CSS), raggruppare i moduli piccoli in un chunk (trascina zod e dominio: 111 KB gzip, TBT 638 ms), `font-display: optional` (nessun effetto). Prossimi passi in backlog: SNW-1181 (schemi per collection lazy, richiede un registro con errore esplicito per collection non caricata, perché oggi `validateRecord` è sincrono e salta le collection senza schema), SNW-1500 e SNW-1501 (misura A/B su runner quieto, chunk react separato).

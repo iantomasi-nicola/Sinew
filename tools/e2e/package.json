@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "playwright test"
+    "test": "playwright test",
+    "matrix": "playwright test -c playwright.matrix.config.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

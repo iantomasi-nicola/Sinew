@@ -1,4 +1,8 @@
 @layer components {
+  /* The meals panel keeps the height of its loading placeholder (Meals.tsx: 14rem), so what is below it does not jump when the data arrives. */
+  .mealsBody {
+    min-block-size: 14rem;
+  }
   /* A line of explanation under a figure or a list: quiet, never a panel. */
   .note {
     margin: 0;

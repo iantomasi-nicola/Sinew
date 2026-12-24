@@ -5,6 +5,7 @@ const it = {
   "icu.title": "intervals.icu",
   "icu.lead": "Attività, allenamenti pianificati, peso e passi, in sola lettura. Sinew non scrive mai su intervals.icu.",
   "icu.settings": "Collegamento",
+  "icu.open": "Apri intervals.icu",
   "icu.back": "intervals.icu",
   "icu.backSettings": "Impostazioni",
 
@@ -168,6 +169,7 @@ const en: Record<keyof typeof it, string> = {
   "icu.title": "intervals.icu",
   "icu.lead": "Activities, planned workouts, weight and steps, read only. Sinew never writes to intervals.icu.",
   "icu.settings": "Connection",
+  "icu.open": "Open intervals.icu",
   "icu.back": "intervals.icu",
   "icu.backSettings": "Settings",
 

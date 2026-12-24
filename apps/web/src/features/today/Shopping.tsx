@@ -21,7 +21,7 @@ export function Shopping({ runtime }: { readonly runtime: AppRuntime }) {
   if (state.status === "loading") {
     return (
       <Section title={t("td.shopping")}>
-        <Skeleton height="6rem" />
+        <Skeleton height="6.625rem" />
       </Section>
     );
   }

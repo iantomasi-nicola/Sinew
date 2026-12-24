@@ -1,7 +1,7 @@
 import { exportBackup, exportFullBackup, readStorageStatus, requestPersistentStorage, type QuarantineEntry, type StorageStatus } from "@sinew/data";
-import { ActionBar, Button, buttonClassName, Disclosure, ErrorState, Facts, List, ListItem } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Disclosure, ErrorState, Facts, List, ListItem, QuietRow } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { download } from "../components/download";
 import { createImageStore } from "../features/foods/photo/backup-port";
 import { sharedPhotoLocal } from "../features/foods/photo/PhotoScope";
@@ -28,7 +28,6 @@ export function SettingsData() {
 function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(DATA_MESSAGES);
   const { locale } = useLocale();
-  const navigate = useNavigate();
   const [records, setRecords] = useState<number | null>(null);
   const [status, setStatus] = useState<StorageStatus | null>(null);
   const [denied, setDenied] = useState(false);
@@ -86,6 +85,8 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
 
   const storageText = status === null || status.persistent === null ? "data.storageUnknown" : status.persistent ? "data.storageProtected" : "data.storageUnprotected";
 
+  const storageWhy = status === null || status.persistent === null ? "data.storageWhyUnknown" : status.persistent ? "data.storageWhyProtected" : "data.storageWhyUnprotected";
+
   return (
     <>
       {!runtime.durable && <ErrorState title={t("data.memoryTitle")}>{t("data.memoryBody")}</ErrorState>}
@@ -98,6 +99,7 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
           { label: t("data.storage"), value: t(storageText) },
         ]}
       />
+      <p className={page["lead"]}>{t(storageWhy)}</p>
       {denied && <p className={page["lead"]}>{t("data.protectDenied")}</p>}
       <ActionBar
         primary={
@@ -115,9 +117,6 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
                 {t("data.protect")}
               </Button>
             )}
-            <Button variant="tonal" onClick={() => void navigate("/settings/restore")}>
-              {t("data.import")}
-            </Button>
           </>
         }
       />
@@ -130,6 +129,9 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
             ? t("data.exportFailed")
             : t("data.exportHint")}
       </p>
+      <QuietRow>
+        <Link to="/settings/restore">{t("data.import")}</Link>
+      </QuietRow>
       {quarantine.length > 0 && (
         <Disclosure title={`${t("data.quarantine")} (${quarantine.length})`}>
           <p className={page["lead"]}>{t("data.quarantineBody")}</p>

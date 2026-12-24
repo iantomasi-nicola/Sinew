@@ -1,9 +1,8 @@
 import { dosesOn, groupByClock, stockState, supplementAdherence, type Dose, type DoseGroup, type IsoDate, type Supplement, type SupplementMealToken } from "@sinew/domain";
-import { Badge, BarChart, Button, buttonClassName, Card, DayStrip, EmptyState, ErrorState, List, ListItem, Metric, PageHeader, Section, Skeleton, Snackbar } from "@sinew/ui";
+import { Badge, BarChart, Button, buttonClassName, Card, Chevron, DayStrip, EmptyState, ErrorState, List, ListItem, Metric, PageHeader, Section, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
-import { Chevron } from "../../components/Chevron";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";

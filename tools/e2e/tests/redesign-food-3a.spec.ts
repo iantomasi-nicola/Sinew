@@ -42,6 +42,43 @@ test("the plan toolbar is one row from a tablet width: view, dates and tools sha
   expect(models?.width ?? 0, "«Modelli» is a 44 px target").toBeGreaterThanOrEqual(44);
 });
 
+test("the plan toolbar stays one row when Undo and Redo appear (SNW-1192): they are 44 px glyphs on the same line", async ({ page }) => {
+  await importBackup(page, todayBackup());
+  await page.goto("/meals?view=day");
+  await page.getByRole("link", { name: "Aggiungi a Cena" }).click();
+  await page.getByRole("searchbox", { name: "Cerca un alimento o una ricetta" }).fill("latte");
+  await page.getByRole("button", { name: "Latte di prova" }).click();
+  await page.getByRole("button", { name: "Aggiungi a Cena" }).click();
+  const undo = page.getByRole("button", { name: /^Annulla: aggiungi Latte di prova/ }).first();
+  await expect(undo).toBeVisible();
+  await undo.click();
+  const redo = page.getByRole("button", { name: /^Ripeti: / }).first();
+  await expect(redo).toBeVisible();
+  const view = await page.getByRole("radiogroup", { name: "Vista" }).boundingBox();
+  const width = page.viewportSize()?.width ?? 0;
+  const redoBox = await redo.boundingBox();
+  expect(redoBox?.width ?? 0, "«Ripeti» is a 44 px target").toBeGreaterThanOrEqual(44);
+  if (width >= 640) {
+    const line = (view?.y ?? 0) + (view?.height ?? 0) / 2;
+    expect(Math.abs((redoBox?.y ?? 0) + (redoBox?.height ?? 0) / 2 - line), "«Ripeti» on the line of the view").toBeLessThanOrEqual(12);
+  }
+});
+
+test("camera refused: «Riprova» is inside the problem card and the floating tray keeps clear of the glass navigation", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
+  });
+  await page.goto("/foods/photo");
+  const card = page.getByRole("status").filter({ hasText: "Permesso per la fotocamera negato" });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("button", { name: "Riprova" })).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) < 600) {
+    const tray = await page.getByRole("button", { name: "Cerca il codice" }).boundingBox();
+    const nav = await page.getByRole("navigation", { name: "Navigazione principale" }).boundingBox();
+    expect((tray?.y ?? 0) + (tray?.height ?? 0), "the tray ends above the navigation").toBeLessThanOrEqual((nav?.y ?? 0) - 4);
+  }
+});
+
 test("food editor: one quiet photo entry per place, the sentence about deleting lives in its own panel, the tray carries only Save", async ({ page }) => {
   await importBackup(page, todayBackup());
   await page.goto(`/foods/${PASTA}`);

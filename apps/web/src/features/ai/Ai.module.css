@@ -10,8 +10,10 @@
     line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
   }
+  /* A text button is padded by its own touch area: pulled back so its words stand on the text edge of the panel. */
   .link {
     justify-self: start;
+    margin-inline-start: calc(-1 * var(--space-3));
   }
   .key {
     font-family: var(--font-mono);
@@ -21,5 +23,9 @@
     margin: 0;
     font-size: var(--font-size-caption);
     color: var(--color-error);
+  }
+  /* A text button has room around its word; pull it back so the word sits on the text edge of its panel. */
+  .flush {
+    margin-inline-start: calc(-1 * var(--space-3));
   }
 }

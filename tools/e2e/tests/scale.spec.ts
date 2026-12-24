@@ -106,3 +106,14 @@ test("Settings has the Scale section", async ({ page }) => {
   await page.getByRole("link", { name: "Apri la bilancia" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Bilancia" })).toBeVisible();
 });
+
+test("«Dove trovo la chiave?» opens to safe steps and warnings, clean on every width", async ({ page }) => {
+  const errors = watchErrors(page);
+  await fakeBluetooth(page, "works");
+  await page.goto("/settings/scale");
+  await page.getByText("Dove trovo la chiave?").click();
+  await expect(page.getByText(/Mai estrattori online/)).toBeVisible();
+  await shot(page, "scale-key-guide");
+  await expectClean(page);
+  expect(errors).toEqual([]);
+});
