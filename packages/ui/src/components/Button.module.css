@@ -18,8 +18,12 @@
     cursor: pointer;
     transition: background-color var(--motion-fast) var(--easing-standard);
   }
+  /* A label longer than the screen (large text) wraps inside the button instead of pushing the page sideways. */
   .button {
-    padding: 0 var(--space-4);
+    max-inline-size: 100%;
+    padding: var(--space-2) var(--space-4);
+    text-align: center;
+    white-space: normal;
   }
   .iconButton {
     inline-size: var(--touch-target);
