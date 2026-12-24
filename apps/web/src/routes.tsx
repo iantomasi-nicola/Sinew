@@ -1,6 +1,5 @@
 import { Navigate, type RouteObject } from "react-router";
 import { foodsRoutes } from "./features/foods/routes";
-import { lifestyleRoutes } from "./features/lifestyle/routes";
 import { icuRoutes } from "./features/icu/routes";
 import { scaleRoutes } from "./features/scale/routes";
 import { workoutRoutes } from "./features/workout/routes";
@@ -36,13 +35,12 @@ export const routes: RouteObject[] = [
       { path: "/checkin", lazy: async () => ({ Component: (await import("./features/checkin/Checkin")).Checkin }) },
       { path: "/checkin/supplements", lazy: async () => ({ Component: (await import("./features/supplements/Supplements")).Supplements }) },
       { path: "/progress", lazy: async () => ({ Component: (await import("./features/progress/Progress")).Progress }) },
-      { path: "/progress/photos", lazy: async () => ({ Component: (await import("./features/progress/photos/Photos")).Photos }) },
+      { path: "/progress/:screen", lazy: async () => ({ Component: (await import("./features/progress/sub-screens")).SubScreen }) },
       { path: "/energy", lazy: async () => ({ Component: (await import("./features/progress/Energy")).Energy }) },
       { path: "/report", lazy: async () => ({ Component: (await import("./features/report/Report")).Report }) },
       { path: "/energy/profile", lazy: async () => ({ Component: (await import("./features/progress/Profile")).Profile }) },
       { path: "/import/*", handle: READING, lazy: () => import("./features/import/ImportRouter") },
       ...foodsRoutes,
-      ...lifestyleRoutes,
       ...[...icuRoutes, ...scaleRoutes].map((route) => ({ ...route, handle: READING })),
       ...workoutRoutes,
       // The race module was removed: its old address leads to the week of the training area.
