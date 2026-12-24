@@ -1,12 +1,14 @@
 import type { Food, Recipe } from "@sinew/domain";
 import { buttonClassName, Chevron, Chip, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader } from "@sinew/ui";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
+import { addToPlanHref } from "../gestures/links";
+import { swipeOf } from "../gestures/swipeOf";
 import { CollectionGate } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
@@ -57,6 +59,7 @@ function RecipesBody({ runtime }: { readonly runtime: AppRuntime }) {
 
 function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recipe>; readonly foods: ReadonlyMap<string, Food>; readonly locale: string }) {
   const t = useCatalog(FOODS_MESSAGES);
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<RecipeOrder>("name");
   const [filter, setFilter] = useState<RecipeFilter>("all");
@@ -112,6 +115,8 @@ function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recip
           {shown.map((recipe) => (
             <ListItem
               key={recipe.id}
+              {...swipeOf("recipe.toPlan")}
+              onSwipeAway={() => void navigate(addToPlanHref({ kind: "recipe", id: recipe.id }))}
               title={<Link to={`/recipes/${recipe.id}`}>{recipe.name}</Link>}
               description={t("recipes.meta").replace("{servings}", String(recipe.servings)).replace("{ingredients}", String(recipe.ingredients.length))}
               value={kcalPerServing(recipe, foods, locale, t("totals.unavailable"))}

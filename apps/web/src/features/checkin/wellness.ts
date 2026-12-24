@@ -143,3 +143,20 @@ export function buildWellness(id: string, day: IsoDate, values: WellnessValues, 
   const empty = WELLNESS_FIELDS.every((f) => made.value[f] === undefined) && made.value.note === undefined;
   return { ok: true, input: empty ? null : input, changed };
 }
+
+/** How far one arrow key (or one tap on the water stepper) moves each field, in the unit it is typed in (sleep in hours). */
+export const WELLNESS_STEP: Readonly<Record<TypedField, number>> = { sleepMinutes: 0.25, restingHeartRate: 1, hrv: 1, waterMl: 250, doms: 1 };
+
+/**
+ * The text of a field after one step up or down, or `null` when there is nothing to step from or the result is not acceptable. A field
+ * with nothing in it steps from `from` (the last value the person had); only water starts from nothing, as nothing drunk. «Not recorded» is
+ * never turned into a number by a key press.
+ */
+export function stepWellness(field: TypedField, raw: string, direction: 1 | -1, locale: string, from?: string): string | null {
+  const typed = parseDecimal(raw);
+  const base = typed ?? (raw.trim() !== "" ? null : (parseDecimal(from ?? "") ?? (field === "waterMl" ? 0 : null)));
+  if (base === null) return null;
+  const next = Math.round((base + direction * WELLNESS_STEP[field]) * 100) / 100;
+  if (!isWellnessValue(field, field === "sleepMinutes" ? Math.round(next * 60) : next)) return null;
+  return formatNumber(next, locale, field === "sleepMinutes" ? 2 : field === "hrv" ? 1 : 0);
+}

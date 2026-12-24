@@ -1,6 +1,6 @@
 import { AISLES, type Aisle, type ExtraItem, type Food, type ShoppingRow } from "@sinew/domain";
 import { Badge, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, IconButton, List, ListItem, Metric, PageHeader, ProvenanceBadge, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
-import { SwipeBack } from "../../components/SwipeBack";
+import { swipeOf } from "../gestures/swipeOf";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import { Icon } from "../../icons/Icon";
@@ -192,8 +192,7 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
                     value={extra.expectedPrice === undefined ? undefined : format.money(extra.expectedPrice)}
                     {...(extra.expectedPrice === undefined ? { valueNote: t("shop.noPrice") } : {})}
                     onSwipeAway={() => void buyExtraItem(extra)}
-                    swipeTone="done"
-                    swipeLabel={<SwipeBack icon="check" label={t("shop.swipe")} />}
+                    {...swipeOf("shop.buy")}
                     action={<BoughtButton label={fill(t("shop.extraLabel"), { name: extra.name })} onClick={() => void buyExtraItem(extra)} />}
                   />
                 ))}
@@ -315,8 +314,7 @@ function RowItem({ row, food, kitchen, format, href, onBuy }: RowProps) {
   return (
     <ListItem
       onSwipeAway={() => void onBuy(proposedPurchase(row))}
-      swipeTone="done"
-      swipeLabel={<SwipeBack icon="check" label={t("shop.swipe")} />}
+      {...swipeOf("shop.buy")}
       title={
         <>
           <Link to={href}>{food.name}</Link>

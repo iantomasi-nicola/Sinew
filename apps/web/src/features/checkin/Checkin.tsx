@@ -17,7 +17,7 @@ import { fill, formatDay, formatNumber, parseDecimal, todayIso } from "./format"
 import { CHECKIN_MESSAGES } from "./messages";
 import { editableOn, readWeighIns, replacedIds, WEIGH_INS, type WeighInRow } from "./records";
 import { CHECKIN_SKIPS, readSkips, skipToData, type SkippedDay } from "./skips";
-import { buildWellness, readSteps, readWellness, STEPS, wellnessValuesFor, WELLNESS, type TypedField, type WellnessErrors } from "./wellness";
+import { buildWellness, readSteps, readWellness, STEPS, stepWellness, wellnessValuesFor, WELLNESS, type TypedField, type WellnessErrors } from "./wellness";
 import styles from "./Checkin.module.css";
 
 /** Rows shown before the rest folds into a closed section. */
@@ -290,6 +290,17 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
     const shown = field === "sleepMinutes" ? reading.alternative.value / 60 : reading.alternative.value;
     return `${from} · ${fill(t("checkin.alt"), { source: t(`checkin.src.${reading.alternative.source}`), value: formatNumber(shown, locale, 2) })}`;
   };
+  /** The last value the person had for a field before this day: where an arrow key starts when the field is empty. */
+  const lastValue = (field: TypedField): string | undefined => {
+    let best: DailyWellness | undefined;
+    for (const [d, entry] of wellness) if (day !== null && d < day && entry[field] !== undefined && (best === undefined || d > best.day)) best = entry;
+    return best === undefined ? undefined : wellnessValuesFor(best, locale)[field];
+  };
+  /** Up and down arrows step a wellness field like the weight (the keyboard keeps its short path); a field with nothing to step from is left alone. */
+  const stepField = (field: TypedField, direction: 1 | -1): void => {
+    const next = stepWellness(field, form.values.wellness[field], direction, locale, lastValue(field));
+    if (next !== null) editWellness(field, next);
+  };
   const wellnessField = (field: TypedField, label: "checkin.sleep" | "checkin.restingHr" | "checkin.hrv" | "checkin.water" | "checkin.doms", fixedHint?: string) => {
     const hint = sourceHint(field) ?? fixedHint;
     return (
@@ -300,6 +311,25 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
         autoComplete="off"
         value={form.values.wellness[field]}
         onChange={(event) => editWellness(field, event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+          event.preventDefault();
+          stepField(field, event.key === "ArrowUp" ? 1 : -1);
+        }}
+        {...(field === "waterMl"
+          ? {
+              action: (
+                <div className={styles["steps"]}>
+                  <IconButton label={t("checkin.waterLess")} variant="tonal" tabIndex={-1} onClick={() => stepField(field, -1)}>
+                    <Icon name="minus" />
+                  </IconButton>
+                  <IconButton label={t("checkin.waterMore")} variant="tonal" tabIndex={-1} onClick={() => stepField(field, 1)}>
+                    <Icon name="plus" />
+                  </IconButton>
+                </div>
+              ),
+            }
+          : {})}
         {...(errors[field] !== undefined ? { error: message(errors[field]) ?? "" } : hint !== undefined ? { hint } : {})}
       />
     );

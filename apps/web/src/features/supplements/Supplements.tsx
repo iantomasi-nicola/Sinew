@@ -9,6 +9,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatNumber } from "../checkin/format";
 import { useMealFormat } from "../mealplan/format";
+import { swipeOf } from "../gestures/swipeOf";
 import { saveSupplement, takeDoses, untakeDoses, type Target } from "./actions";
 import { SUPPLEMENT_MESSAGES } from "./messages";
 import { SupplementSheet } from "./SupplementSheet";
@@ -123,6 +124,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
     return (
       <ListItem
         key={`${d.supplement.id}|${d.slot}`}
+        {...(taken ? {} : { ...swipeOf("sup.take"), onSwipeAway: () => void take([targetOf(d)], fill(t("sup.noted"), { name })) })}
         title={name}
         description={
           <>

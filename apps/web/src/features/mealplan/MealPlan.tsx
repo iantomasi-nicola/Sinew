@@ -50,7 +50,7 @@ function useWide(): boolean {
 }
 
 /** `undoable`: the last plan step can be undone; `takeBack`: the entry that was just logged can be taken back. */
-type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean; readonly takeBack?: MealLogEntry; readonly restore?: WeekTemplate };
+type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean; readonly takeBack?: MealLogEntry; readonly relog?: MealLogEntry; readonly restore?: WeekTemplate };
 
 function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const format = useMealFormat();
@@ -221,9 +221,19 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     return true;
   };
 
-  const takeBack = async (entry: MealLogEntry): Promise<void> => {
+  /** Takes back a thing logged off the plan. Called from the row (button or swipe) it can itself be undone (`again`: it is eaten again); as the undo of the logging it cannot. */
+  const takeBackEntry = async (entry: MealLogEntry, again: boolean): Promise<void> => {
     const removed = await unmarkEaten(ctx, [entry], data.recipes, today);
-    say(removed.ok ? t("other.undone") : fill(t("mp.failed"), { reason: removed.error }), !removed.ok);
+    if (!removed.ok) return say(fill(t("mp.failed"), { reason: removed.error }), true);
+    if (again) setNotice({ text: t("other.undone"), relog: entry });
+    else say(t("other.undone"));
+  };
+  const takeBack = (entry: MealLogEntry): Promise<void> => takeBackEntry(entry, true);
+
+  /** The undo of a removal: the same thing eaten again, in the same meal. */
+  const eatenAgain = async (entry: MealLogEntry): Promise<void> => {
+    const meal: OtherMeal = entry.ref !== undefined ? { kind: "ref", ref: entry.ref } : { kind: "free", free: entry.free };
+    await logOtherMeal({ day: entry.day, slot: entry.slot, meal });
   };
 
   const removeTemplate = async (template: WeekTemplate): Promise<void> => {
@@ -456,7 +466,11 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
                 {t("mp.undo")}
               </Button>
             ) : notice.takeBack !== undefined ? (
-              <Button variant="text" onClick={() => void takeBack(notice.takeBack as MealLogEntry)}>
+              <Button variant="text" onClick={() => void takeBackEntry(notice.takeBack as MealLogEntry, false)}>
+                {t("mp.undo")}
+              </Button>
+            ) : notice.relog !== undefined ? (
+              <Button variant="text" onClick={() => void eatenAgain(notice.relog as MealLogEntry)}>
                 {t("mp.undo")}
               </Button>
             ) : notice.undoable && history !== null ? (
