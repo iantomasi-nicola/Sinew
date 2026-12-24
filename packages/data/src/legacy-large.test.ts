@@ -22,7 +22,8 @@ describe("the large synthetic file (two years)", () => {
   it("is planned in a reasonable time and memory, with thousands of records and no page-white failure", () => {
     expect(big.records.length).toBeGreaterThan(8000);
     expect(planMs).toBeLessThan(20_000);
-    expect(process.memoryUsage().heapUsed).toBeLessThan(1.5 * 1024 ** 3);
+    const proc = (globalThis as { process?: { memoryUsage(): { heapUsed: number } } }).process;
+    if (proc !== undefined) expect(proc.memoryUsage().heapUsed).toBeLessThan(1.5 * 1024 ** 3);
     expect(JSON.stringify(big)).not.toContain(FAKE_KEY);
   });
 
