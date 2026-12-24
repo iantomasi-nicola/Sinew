@@ -18,9 +18,11 @@
     justify-content: flex-end;
     gap: var(--space-2);
   }
-  /* Phone: the buttons of the main group share the width, so they line up with the fields above them. */
+  /* Phone: the buttons of the main group share the width, so they line up with the fields above them. A label keeps its own line
+     (the row wraps instead); only a label wider than the screen wraps inside its button (Button caps it at 100%). */
   .main > * {
     flex: 1 1 0;
+    min-inline-size: max-content;
   }
   /* Phone: a glass tray that stays above the navigation while the form it belongs to is on screen. */
   .sticky {
