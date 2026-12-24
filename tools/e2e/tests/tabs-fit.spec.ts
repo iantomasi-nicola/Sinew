@@ -56,3 +56,14 @@ for (const palette of ["forest", "minimal", "vivid"]) {
     expect(tight).toEqual([]);
   });
 }
+
+/* On a tablet the tabs keep the width of their words, left-aligned with the title: stretched over 700 px they float away from it. */
+test("tabs keep the width of their words on a tablet", async ({ page }, info) => {
+  test.skip(info.project.name !== "tablet", "the tablet layout");
+  await page.goto("/training");
+  const row = page.getByRole("main").getByRole("navigation", { name: "Pagine della sezione" });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.waitForTimeout(300);
+  const widths = await row.locator("a").evaluateAll((links) => links.map((a) => Math.round(a.getBoundingClientRect().width)));
+  expect(Math.max(...widths), `tab widths ${widths.join(",")}`).toBeLessThanOrEqual(130);
+});

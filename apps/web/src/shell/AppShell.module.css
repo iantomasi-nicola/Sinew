@@ -135,6 +135,16 @@
     border-radius: var(--radius-xs);
     background: var(--color-primary);
   }
+  /* With room to spare the tabs are as wide as their words and start at the title's edge. */
+  @media (min-width: 600px) {
+    .tab {
+      flex: 0 0 auto;
+      padding: 0 var(--space-3);
+    }
+    .tab[aria-current="page"]::after {
+      inset-inline: var(--space-3);
+    }
+  }
 
   /* ---------- navigation: a floating glass capsule on the phone ---------- */
   .nav {
