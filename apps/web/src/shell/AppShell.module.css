@@ -59,6 +59,10 @@
     background: var(--color-fill);
     color: var(--color-on-surface);
   }
+  .search[aria-current="page"] {
+    background: var(--color-accent-fill);
+    color: var(--color-primary);
+  }
   .kbd {
     display: none;
     padding: 0 var(--space-1);

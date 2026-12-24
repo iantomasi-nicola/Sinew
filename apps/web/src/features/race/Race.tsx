@@ -14,7 +14,6 @@ import type { Problem } from "../pantry/kitchen";
 import { readRows } from "../pantry/read";
 import { useToday } from "../pantry/useKitchen";
 import { clock, parseNumber } from "../training/editor";
-import { TrainingTabs } from "../training/TrainingTabs";
 import { useTrainingFormat } from "../training/format";
 import shared from "../training/Training.module.css";
 import { RACE_MESSAGES, type RaceKey } from "./messages";
@@ -108,7 +107,6 @@ function RaceScreen({ runtime }: { readonly runtime: AppRuntime }) {
               ),
             })}
       />
-      <TrainingTabs current="race" format={format} />
       {(sheet === "add" || (sheet === "edit" && selected !== null)) && (
         <RaceForm
           key={sheet === "edit" ? selected?.id : "new"}

@@ -16,7 +16,6 @@ import { buildLog, weekSummary, type Entry } from "./log";
 import shared from "./Training.module.css";
 import styles from "./Log.module.css";
 import { SPORTS } from "./training";
-import { TrainingTabs } from "./TrainingTabs";
 import { useLog } from "./useTraining";
 
 /** `/training/log` — what was done: finished live sessions and activities of every source, one list, newest first. */
@@ -57,7 +56,6 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
           </Link>
         }
       />
-      <TrainingTabs current="log" format={format} />
       {adding && <AddActivity runtime={runtime} today={today} format={format} onSaved={(text, undo) => setNotice({ text, undo })} />}
       <Section title={t("log.thisWeek")}>
         <MetricGrid label={t("log.thisWeek")}>

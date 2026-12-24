@@ -18,7 +18,6 @@ import { useTrainingFormat } from "./format";
 import { perform as performStep, redoStep, undoStep, type PlanHistory, type Step } from "./planHistory";
 import { buildWeek, changedHere, type Action, type DayModel, type Edit } from "./training";
 import styles from "./Training.module.css";
-import { TrainingTabs } from "./TrainingTabs";
 import { parsePlace, toSearch, type Place } from "./url";
 import { usePlanned } from "./useTraining";
 import { WorkoutSheet } from "./WorkoutSheet";
@@ -132,7 +131,6 @@ function TrainingScreen({ runtime }: { readonly runtime: AppRuntime }) {
           </Link>
         }
       />
-      <TrainingTabs current="plan" format={format} />
       <div className={styles["toolbar"]} role="toolbar" aria-label={t("week")}>
         <div className={styles["nav"]}>
           <IconButton label={t("prev")} onClick={() => void navigate(step(-7))}>
