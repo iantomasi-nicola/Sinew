@@ -1,3 +1,4 @@
+import type { CustomExercise } from "./customexercise";
 import type { WorkoutSession } from "./liveworkout";
 
 /**
@@ -106,11 +107,24 @@ export function exerciseSessions(sets: readonly ExerciseSet[], key: string): rea
   return out.sort((a, b) => b.atMs - a.atMs || a.sessionId.localeCompare(b.sessionId));
 }
 
-/** An exercise in the library: how often and when it was done. */
-export type LibraryEntry = Readonly<{ key: string; name: string; sessions: number; sets: number; lastAtMs: number }>;
+/**
+ * An exercise in the library: how often and when it was done, and (when the person added it) what they said about it. An exercise
+ * that was never done has `lastAtMs: null` (not 0): it only exists as a custom one.
+ */
+export type LibraryEntry = Readonly<{
+  key: string;
+  name: string;
+  sessions: number;
+  sets: number;
+  lastAtMs: number | null;
+  custom?: CustomExercise;
+}>;
 
-/** Every exercise seen in the history, most recently done first. The name shown is the one of the latest set. */
-export function exerciseLibrary(sets: readonly ExerciseSet[]): readonly LibraryEntry[] {
+/**
+ * Every exercise of the library: the ones seen in the history (most recently done first, the name of the latest set) followed by the
+ * custom ones never done (by name). A custom exercise with the same identity as a done one is the same entry and brings its details.
+ */
+export function exerciseLibrary(sets: readonly ExerciseSet[], custom: readonly CustomExercise[] = []): readonly LibraryEntry[] {
   const map = new Map<string, { name: string; sessions: Set<string>; sets: number; lastAtMs: number }>();
   for (const s of sets) {
     const e = map.get(s.key) ?? { name: s.name, sessions: new Set<string>(), sets: 0, lastAtMs: -1 };
@@ -122,9 +136,16 @@ export function exerciseLibrary(sets: readonly ExerciseSet[]): readonly LibraryE
     }
     map.set(s.key, e);
   }
-  return [...map.entries()]
-    .map(([key, e]) => ({ key, name: e.name, sessions: e.sessions.size, sets: e.sets, lastAtMs: e.lastAtMs }))
-    .sort((a, b) => b.lastAtMs - a.lastAtMs || a.key.localeCompare(b.key));
+  const details = new Map<string, CustomExercise>();
+  for (const c of custom) details.set(exerciseKey(c.name), c);
+  const done = [...map.entries()]
+    .map(([key, e]): LibraryEntry => ({ key, name: e.name, sessions: e.sessions.size, sets: e.sets, lastAtMs: e.lastAtMs, ...(details.has(key) ? { custom: details.get(key) as CustomExercise } : {}) }))
+    .sort((a, b) => (b.lastAtMs ?? 0) - (a.lastAtMs ?? 0) || a.key.localeCompare(b.key));
+  const never = [...details.entries()]
+    .filter(([key]) => !map.has(key))
+    .map(([key, c]): LibraryEntry => ({ key, name: c.name, sessions: 0, sets: 0, lastAtMs: null, custom: c }))
+    .sort((a, b) => a.key.localeCompare(b.key));
+  return [...done, ...never];
 }
 
 /** The personal bests of one exercise, every one a recorded set (never an estimate: SCI-TR-04). */

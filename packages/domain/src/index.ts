@@ -109,6 +109,8 @@ export {
 } from "./supplement-schedule";
 export type { DaySupplementAdherence, Dose, DoseGroup, DoseStatus, MealTimes, Moment, Remaining, StockState, SupplementAdherence } from "./supplement-schedule";
 
+export { CUSTOM_EXERCISE_MAX_NAME, CUSTOM_EXERCISE_MAX_NOTE, createCustomExercise, customNameTaken, EXERCISE_EQUIPMENT, isExerciseEquipment, sortCustomExercises } from "./customexercise";
+export type { CustomExercise, CustomExerciseError, CustomExerciseInput, ExerciseEquipment } from "./customexercise";
 export { exerciseBests, exerciseKey, exerciseLibrary, exerciseSessions, exerciseSets, STATS_WEEKS, strengthStats } from "./exercises";
 export type { ExerciseBests, ExerciseSession, ExerciseSet, ExerciseTotal, LibraryEntry, StatsWeeks, StrengthStats } from "./exercises";
 export { DEFAULT_PROGRESSION, INCREASE_MAX, INCREASE_MIN, isValidRule, nextLoad, suggestProgression } from "./progression";

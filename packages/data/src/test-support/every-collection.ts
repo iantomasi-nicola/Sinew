@@ -77,6 +77,7 @@ export function everyCollectionRecords(): StoredRecord[] {
     live("profile", uuid(57), { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
     live("supplements", uuid(60), { id: uuid(60), name: "Creatine", dose: "5 g", times: ["08:00", "~l+"], days: [], withFood: true, active: true, stock: 40, since: "2026-09-01" }),
     live("supplement_intakes", uuid(61), { id: uuid(61), supplementId: uuid(60), day: "2026-10-01", slot: "08:00", takenAt: "08:05" }),
+    live("custom_exercises", uuid(64), { id: uuid(64), name: "Ring row", equipment: "rings", muscles: ["back", "arms"], note: "feet forward" }),
     live("journal_entries", uuid(63), { id: uuid(63), day: "2026-10-02", time: "21:15", text: "Gambe pesanti dopo le ripetute", tags: ["corsa", "recupero"] }),
     live("soreness_days", uuid(64), { id: uuid(64), day: "2026-10-02", groups: { quadriceps: 2, calves: 1 } }),
     live("checkin_skips", uuid(58), { day: "2026-10-04" }),

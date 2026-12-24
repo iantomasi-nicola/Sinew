@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createCustomExercise } from "./customexercise";
 import { exerciseBests, exerciseKey, exerciseLibrary, exerciseSessions, exerciseSets, strengthStats } from "./exercises";
 import type { LiveResult, SetOutcome, WorkoutSession } from "./liveworkout";
 import { DEFAULT_PROGRESSION, nextLoad, suggestProgression, type ProgressionRule } from "./progression";
@@ -98,5 +99,26 @@ describe("progression (SCI-TR-05)", () => {
   });
   it("bodyweight: keeps adding reps beyond the range", () => {
     expect(suggestProgression(last([{ reps: 10 }]), rule)).toEqual({ kind: "add-reps", loadKg: null, reps: 11 });
+  });
+});
+
+describe("exerciseLibrary with custom exercises", () => {
+  const custom = (id: string, name: string) => {
+    const made = createCustomExercise({ id, name, equipment: "rings" });
+    if (!made.ok) throw new Error("fixture");
+    return made.value;
+  };
+  it("lists a never-done custom exercise after the done ones, with no last date (null, not 0)", () => {
+    const lib = exerciseLibrary(
+      [{ key: "pull up", name: "Pull-up", sessionId: "s1", atMs: 1000, setNumber: 1, reps: 5 }],
+      [custom("c1", "Ring row")],
+    );
+    expect(lib.map((e) => [e.name, e.sessions, e.lastAtMs])).toEqual([["Pull-up", 1, 1000], ["Ring row", 0, null]]);
+  });
+  it("merges a custom exercise with a done one of the same identity instead of duplicating it", () => {
+    const lib = exerciseLibrary([{ key: "pull up", name: "Pull-up", sessionId: "s1", atMs: 1000, setNumber: 1, reps: 5 }], [custom("c1", "pull UP")]);
+    expect(lib).toHaveLength(1);
+    expect(lib[0]?.custom?.equipment).toBe("rings");
+    expect(lib[0]?.name).toBe("Pull-up");
   });
 });
