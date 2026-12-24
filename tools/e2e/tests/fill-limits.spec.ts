@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { EXTRA, ignorable, kcalOf } from "./support/fill-limits-data";
 import { ids, kitchenBackup } from "./support/kitchen-backup";
@@ -43,7 +43,7 @@ test("«Verso i limiti del giorno»: a preview to choose from, never above the l
   await page.goto("/meals?view=day&sheet=fill");
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("radio", { name: "Dalle abitudini" })).toBeChecked();
-  await dialog.getByRole("radio", { name: "Verso i limiti del giorno" }).click({ force: true });
+  await dialog.getByRole("radio", { name: "Verso i limiti del giorno" }).click();
   await expect(page).toHaveURL(/from=limits/);
   await expect(dialog.getByRole("radio", { name: "Verso i limiti del giorno" })).toBeChecked();
   await expect(dialog.getByText(/nessun massimo viene superato/)).toBeVisible();
@@ -71,7 +71,7 @@ test("«Verso i limiti del giorno»: a preview to choose from, never above the l
 
   // Leave one out: the count and the button follow.
   const kept = (await entries.nth(1).innerText()).split("\n")[0] ?? "";
-  await entries.first().getByRole("switch").uncheck({ force: true });
+  await entries.first().getByRole("switch").uncheck();
   await expect(dialog.getByText(`${String(total - 1)} di ${String(total)}`)).toBeVisible();
   await dialog.getByRole("button", { name: `Aggiungi ${String(total - 1)}` }).click();
   await expect(dialog).toBeHidden();
@@ -96,7 +96,7 @@ test("«Verso i limiti del giorno»: a preview to choose from, never above the l
   await context.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
   await page.getByRole("link", { name: "Riempi i buchi" }).click();
-  await dialog.getByRole("radio", { name: "Verso i limiti del giorno" }).click({ force: true });
+  await dialog.getByRole("radio", { name: "Verso i limiti del giorno" }).click();
   await expect(dialog.getByText(/Niente da aggiungere/)).toBeVisible();
   await dialog.getByRole("button", { name: "Chiudi" }).click();
   await expect(main).toContainText(kept);

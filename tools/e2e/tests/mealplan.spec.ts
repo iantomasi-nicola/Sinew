@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { kitchenBackup } from "./support/kitchen-backup";
 import { importBackup, noSidewaysScroll, shot, smallTargets, tallRowTitles, watchErrors } from "./support/page-checks";
@@ -93,7 +93,7 @@ test("the week has seven days, each with its numbers; a day is copied, moved and
   // Copy today onto another day of the week with the day sheet (no dragging).
   await today.getByRole("link", { name: /Copia, sposta, scambia/ }).click();
   // The strip shows the week; today is marked «qui» and cannot be chosen, any other day can.
-  await page.getByRole("radiogroup", { name: "Verso quale giorno?" }).locator("input:not([disabled])").first().check({ force: true });
+  await page.getByRole("radiogroup", { name: "Verso quale giorno?" }).locator("input:not([disabled])").first().check();
   await shot(page, "mealplan-day-sheet");
   await page.getByRole("button", { name: /^Copia su / }).click();
   await expect(page.getByText(/^Copiato: /)).toBeVisible();
@@ -112,9 +112,9 @@ test("the week has seven days, each with its numbers; a day is copied, moved and
 
   // Swap two meals of the same day (breakfast and lunch of today), then the whole day with another.
   await today.getByRole("link", { name: /Copia, sposta, scambia/ }).click();
-  await page.getByRole("radio", { name: "Scambia pasti" }).check({ force: true });
-  await page.getByRole("radiogroup", { name: "Questo pasto" }).getByRole("radio", { name: "Colazione" }).check({ force: true });
-  await page.getByRole("radiogroup", { name: "Con quale pasto?" }).getByRole("radio", { name: "Pranzo" }).check({ force: true });
+  await page.getByRole("radio", { name: "Scambia pasti" }).check();
+  await page.getByRole("radiogroup", { name: "Questo pasto" }).getByRole("radio", { name: "Colazione" }).check();
+  await page.getByRole("radiogroup", { name: "Con quale pasto?" }).getByRole("radio", { name: "Pranzo" }).check();
   await shot(page, "mealplan-swap-meals");
   await page.getByRole("button", { name: "Scambia i pasti" }).click();
   await expect(page.getByText("Scambiati: Colazione ↔ Pranzo.")).toBeVisible();
@@ -124,12 +124,12 @@ test("the week has seven days, each with its numbers; a day is copied, moved and
 
   // One meal of today with one meal of another day (lunch of today with the snack of a neighbouring day): any label on either side.
   await today.getByRole("link", { name: /Copia, sposta, scambia/ }).click();
-  await page.getByRole("radio", { name: "Scambia pasti" }).check({ force: true });
-  await page.getByRole("radiogroup", { name: "Questo pasto" }).getByRole("radio", { name: "Pranzo" }).check({ force: true });
+  await page.getByRole("radio", { name: "Scambia pasti" }).check();
+  await page.getByRole("radiogroup", { name: "Questo pasto" }).getByRole("radio", { name: "Pranzo" }).check();
   // Any other day of the week: the strip lists today too (a meal can be swapped within the day), so the radio of today is left out.
   const todayLabel = (await today.getAttribute("aria-label"))!;
-  await page.getByRole("radiogroup", { name: "Con quale giorno?" }).locator(`input:not([aria-label="${todayLabel}"])`).first().check({ force: true });
-  await page.getByRole("radiogroup", { name: "Con quale pasto?" }).getByRole("radio", { name: "Spuntino" }).check({ force: true });
+  await page.getByRole("radiogroup", { name: "Con quale giorno?" }).locator(`input:not([aria-label="${todayLabel}"])`).first().check();
+  await page.getByRole("radiogroup", { name: "Con quale pasto?" }).getByRole("radio", { name: "Spuntino" }).check();
   await page.getByRole("button", { name: "Scambia i pasti" }).click();
   await expect(page.getByText(/^Scambiati: Pranzo .* ↔ Spuntino /)).toBeVisible();
   await expect(today.locator("section", { has: page.getByRole("heading", { name: "Pranzo" }) })).not.toContainText("Pasta al sugo di prova");

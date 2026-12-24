@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { dayAt, ids, record } from "./support/kitchen-backup";
 import { layoutProblems, leftEdges } from "./support/layout-checks";
@@ -54,6 +54,11 @@ const SCREENS: readonly (readonly [string, string])[] = [
 /** Page title edge by project and screen, to compare sister screens at the end. */
 const insets = new Map<string, number>();
 const problems: string[] = [];
+// Every test starts clean: a worker that runs two tests of the file would otherwise carry the first one's problems into the second.
+test.beforeEach(() => {
+  problems.length = 0;
+  insets.clear();
+});
 
 async function look(page: Page, mode: string, name: string): Promise<void> {
   await page.waitForTimeout(350);

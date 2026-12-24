@@ -1,7 +1,8 @@
 import { loadAxe } from "./support/axe";
 import { smallTargets } from "./support/page-checks";
 import { pickDay } from "./support/pick-day";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
+import { dayAt } from "./support/clock";
 
 /** Page errors and console errors, so every test can assert the app stayed clean. */
 function watchErrors(page: Page): string[] {
@@ -13,12 +14,7 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 
-/** The calendar day `offset` days from today, in the browser's own time zone (the test and the browser share the machine's). */
-function day(offset: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+const day = dayAt;
 
 /** Synthetic weigh-ins: the week before averages 72.8 kg (73.0, 72.8, 72.6), the last week 72.2 kg (72.4, 72.2, 72.0, 72.2). */
 const SERIES: readonly (readonly [number, string])[] = [

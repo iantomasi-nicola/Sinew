@@ -1,70 +1,68 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchRecipePage, recipeFromHtml } from "./page";
+import type { FunctionsClient } from "../../../sync/functions";
+import { fetchRecipePage, RECIPE_IMPORT_FUNCTION } from "./page";
 
-const ld = (value: unknown): string => `<script type="application/ld+json">${JSON.stringify(value)}</script>`;
+const reply = { kind: "schema", text: '{"name":"Torta"}', host: "ricette.example.com" };
 
-describe("recipeFromHtml", () => {
-  it("takes the schema.org Recipe, alone, in a list or in a @graph, and keeps only the useful fields", () => {
-    const recipe = { "@type": "Recipe", name: "Torta", recipeIngredient: ["200 g farina"], recipeInstructions: "Mescola.", author: "Nome Finto", image: "x.jpg" };
-    for (const wrapped of [recipe, [recipe], { "@graph": [{ "@type": "WebSite" }, recipe] }, { ...recipe, "@type": ["Thing", "Recipe"] }]) {
-      const found = recipeFromHtml(`<html>${ld(wrapped)}</html>`);
-      expect(found?.kind).toBe("schema");
-      expect(JSON.parse(found?.text ?? "{}")).toEqual({ name: "Torta", recipeIngredient: ["200 g farina"], recipeInstructions: "Mescola." });
-    }
-  });
-
-  it("skips a broken block and a block that is not a recipe, then falls back to the visible text", () => {
-    const body = "<p>Ingredienti: 200 g di farina, 3 uova e un pizzico di sale.</p><p>Procedimento: mescola tutto e cuoci per mezz'ora.</p>";
-    const found = recipeFromHtml(`<html><head><title>x</title><style>p{color:red}</style><script type="application/ld+json">{broken</script>${ld({ "@type": "WebSite" })}</head><body>${body}<script>alert(1)</script></body></html>`);
-    expect(found?.kind).toBe("text");
-    expect(found?.text).toContain("200 g di farina");
-    expect(found?.text).not.toContain("alert");
-    expect(found?.text).not.toContain("color:red");
-  });
-
-  it("decodes entities and has nothing when the page is nearly empty", () => {
-    expect(recipeFromHtml(`<body>${"Zucchero &amp; farina &#232; buono. ".repeat(5)}</body>`)?.text).toContain("Zucchero & farina è buono.");
-    expect(recipeFromHtml("<html><body>ciao</body></html>")).toBeNull();
-  });
-
-  it("reads tags in any case, keeps line breaks and does not lose its place after letters that change length", () => {
-    const found = recipeFromHtml(`<TITLE>x</TITLE><P>İİİ ${"parola ".repeat(20)}</P><SCRIPT>alert(1)</SCRIPT><p>fine</p>`);
-    expect(found?.text.endsWith("\nfine")).toBe(true);
-    expect(found?.text).not.toContain("alert");
-  });
-
-  it("answers quickly also on a page made to make it think: tags that never open or close, spaces, entities", () => {
-    // Each of these took from tens of seconds to minutes with patterns that look ahead for the closing tag.
-    for (const unit of ["<script ", "<script>", "<style>", "<svg><script type=application/ld+json>", "<", "<!--", " \t", "\n ", "&#", "&a", "<script type="]) {
-      const started = performance.now();
-      recipeFromHtml(unit.repeat(Math.ceil(2_000_000 / unit.length)));
-      expect(performance.now() - started, unit).toBeLessThan(5_000);
-    }
-  });
-});
+/** A function client that answers with `data`, or fails like supabase-js: an HTTP error carries the `Response`, a lost connection carries none. */
+function client(answer: { data?: unknown; error?: { message: string; context?: unknown } }): FunctionsClient & { readonly invoke: ReturnType<typeof vi.fn> } {
+  return { invoke: vi.fn(async () => ({ data: answer.data ?? null, error: answer.error ?? null })) };
+}
+const httpError = (code: unknown, status = 400) => ({ message: "Edge Function returned a non-2xx status code", context: new Response(JSON.stringify({ error: code }), { status }) });
 
 describe("fetchRecipePage", () => {
-  const page = `<html>${ld({ "@type": "Recipe", name: "Torta" })}</html>`;
-
-  it("fetches the cleaned address without credentials or referrer and returns the host", async () => {
-    const fetcher = vi.fn(async () => new Response(page));
-    const read = await fetchRecipePage(fetcher as unknown as typeof fetch, "Ricette.Example.com/torta?utm_campaign=a&id=2");
-    expect(read.ok && read.value.host).toBe("ricette.example.com");
-    expect(fetcher).toHaveBeenCalledWith("https://ricette.example.com/torta?id=2", expect.objectContaining({ credentials: "omit", referrerPolicy: "no-referrer" }));
+  it("asks the function for the cleaned address and returns what it read, with its host", async () => {
+    const functions = client({ data: reply });
+    const read = await fetchRecipePage(functions, "Ricette.Example.com/torta?utm_campaign=a&id=2");
+    expect(read).toEqual({ ok: true, value: reply });
+    expect(functions.invoke).toHaveBeenCalledWith(RECIPE_IMPORT_FUNCTION, expect.objectContaining({ body: { url: "https://ricette.example.com/torta?id=2" } }));
   });
 
-  it("names what went wrong: a bad address, a refusal of the browser, an error status, a page with no recipe, a stop", async () => {
-    const run = async (fetcher: () => Promise<Response>, link = "https://ricette.example.com/a", signal?: AbortSignal) => {
-      const r = await fetchRecipePage(fetcher as unknown as typeof fetch, link, signal);
+  it("does not call the function for an address that is not a public web page", async () => {
+    const functions = client({ data: reply });
+    for (const [link, problem] of [["javascript:alert(1)", "unsupported-scheme"], ["https://127.0.0.1/a", "ip-address"], ["", "empty"]] as const) {
+      expect(await fetchRecipePage(functions, link)).toEqual({ ok: false, error: problem });
+    }
+    expect(functions.invoke).not.toHaveBeenCalled();
+  });
+
+  it("names what the server said", async () => {
+    const run = async (answer: Parameters<typeof client>[0]) => {
+      const r = await fetchRecipePage(client(answer), "https://ricette.example.com/a");
       return r.ok ? "ok" : r.error;
     };
-    expect(await run(async () => new Response(page), "javascript:alert(1)")).toBe("unsupported-scheme");
-    expect(await run(async () => new Response(page), "https://127.0.0.1/a")).toBe("ip-address");
-    expect(await run(() => Promise.reject(new TypeError("Failed to fetch")))).toBe("blocked");
-    expect(await run(async () => new Response("no", { status: 503 }))).toBe("not-ok");
-    expect(await run(async () => new Response("<p>poco</p>"))).toBe("no-recipe");
+    expect(await run({ error: httpError("unauthorized", 401) })).toBe("signed-out");
+    expect(await run({ error: httpError("rate-limited", 429) })).toBe("rate-limited");
+    expect(await run({ error: httpError("forbidden-host") })).toBe("forbidden-host");
+    expect(await run({ error: httpError("dns-failed", 502) })).toBe("dns-failed");
+    expect(await run({ error: httpError("too-many-redirects", 502) })).toBe("redirect");
+    expect(await run({ error: httpError("not-ok", 502) })).toBe("not-ok");
+    expect(await run({ error: httpError("unsupported-content", 415) })).toBe("unsupported-content");
+    expect(await run({ error: httpError("timeout", 504) })).toBe("timeout");
+    expect(await run({ error: httpError("no-recipe", 422) })).toBe("no-recipe");
+    expect(await run({ error: httpError("unavailable", 503) })).toBe("unavailable");
+  });
+
+  it("a code it does not know, a broken answer and a reply that breaks the contract are `unavailable`, never a crash", async () => {
+    const run = async (answer: Parameters<typeof client>[0]) => {
+      const r = await fetchRecipePage(client(answer), "https://ricette.example.com/a");
+      return r.ok ? "ok" : r.error;
+    };
+    expect(await run({ error: httpError("brand-new-code") })).toBe("unavailable");
+    expect(await run({ error: { message: "x", context: new Response("<html>gateway</html>", { status: 502 }) } })).toBe("unavailable");
+    expect(await run({ data: { kind: "other", text: "x", host: "h" } })).toBe("unavailable");
+    expect(await run({ data: { kind: "text", text: "", host: "h" } })).toBe("unavailable");
+    expect(await run({ data: "<html>" })).toBe("unavailable");
+  });
+
+  it("no answer at all (offline, relay failure, the call throws) is `network`; a stop is `aborted`", async () => {
+    const lost = await fetchRecipePage(client({ error: { message: "Failed to send a request to the Edge Function" } }), "https://ricette.example.com/a");
+    expect(lost).toEqual({ ok: false, error: "network" });
+    const throwing: FunctionsClient = { invoke: () => Promise.reject(new TypeError("Failed to fetch")) };
+    expect(await fetchRecipePage(throwing, "https://ricette.example.com/a")).toEqual({ ok: false, error: "network" });
     const stopped = new AbortController();
     stopped.abort();
-    expect(await run(() => Promise.reject(new DOMException("aborted", "AbortError")), "https://ricette.example.com/a", stopped.signal)).toBe("aborted");
+    expect(await fetchRecipePage(throwing, "https://ricette.example.com/a", stopped.signal)).toEqual({ ok: false, error: "aborted" });
+    expect(await fetchRecipePage(client({ error: { message: "aborted" } }), "https://ricette.example.com/a", stopped.signal)).toEqual({ ok: false, error: "aborted" });
   });
 });

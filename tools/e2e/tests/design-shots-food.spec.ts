@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { todayBackup } from "./support/today-backup";
 import { importBackup } from "./support/page-checks";
 

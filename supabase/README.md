@@ -10,6 +10,7 @@ Qui **non** c'è niente che si colleghi ai progetti Supabase reali: le migrazion
 | `migrations/20261027120000_records.sql` | tabelle `records` e `record_history`, sequenza `records_server_seq`, RLS, permessi, funzioni `push_records`, `pull_records`, `purge_record_history` |
 | `migrations/20261104120000_food_photos_storage.sql` | bucket privato `food-photos` (256 KB, WebP/JPEG) e quattro politiche RLS su `storage.objects` per `authenticated` (ADR 0009) |
 | `migrations/20261224100000_records_hardening.sql` | cancellazione a cascata con l'account, limite di 4 MiB per record e nomi di collection stretti in `push_records`, retention dello storico applicata a ogni push |
+| `migrations/20261224120000_photo_storage_quota.sql` | quota delle foto (500 MB per account, 950 MB per progetto) nella politica di inserimento, `photo_storage_status()` per il client, rifiuto di cancellare un account che ha ancora foto |
 | `tests/run.sh` | avvia un Postgres 16 temporaneo, applica stub e migrazioni, esegue i test, spegne e cancella |
 | `tests/support/supabase_stub.sql` | **solo test**: schema `storage` minimo (`buckets`, `objects` con RLS attiva, `foldername`), ruoli `anon`/`authenticated`/`service_role`, `auth.uid()` finto (legge `request.jwt.claim.sub`), permessi predefiniti larghi come su Supabase |
 | `tests/support/helpers.sql` | **solo test**: asserzioni in SQL semplice (`RAISE EXCEPTION`); pgTAP non è installato |

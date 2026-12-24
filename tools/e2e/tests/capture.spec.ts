@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { FAKE_BARCODE_JPEG, FAKE_CAMERA_ARGS, FAKE_CODE, FAKE_FRONT_JPEG } from "./support/fake-camera";
 import { addKey, installFakeAi, installFakeOff, KEY } from "./support/fake-capture";
@@ -137,7 +137,7 @@ test("without a key the photo screen says how to add one and the link opens the 
   await denyCamera(page);
   await page.goto("/foods/new");
   await page.getByRole("button", { name: "Foto o galleria" }).click();
-  await page.getByRole("radio", { name: "Etichetta" }).check({ force: true });
+  await page.getByRole("radio", { name: "Etichetta" }).check();
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG]);
   await expect(page.getByText("Serve una chiave AI")).toBeVisible();
   await page.screenshot({ path: info.outputPath(`photo-nokey-${info.project.name}.png`) });
@@ -158,7 +158,7 @@ test("photos → AI → review with read and estimated values → editor, the co
   await page.getByLabel("Note", { exact: true }).fill("Frollini al burro");
   await page.getByRole("button", { name: "Foto o galleria" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Foto", exact: true })).toBeVisible();
-  await page.getByRole("radio", { name: "Etichetta" }).check({ force: true });
+  await page.getByRole("radio", { name: "Etichetta" }).check();
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG, FAKE_BARCODE_JPEG]);
   // The code in the second photo is read on the device and looked up first; Open Food Facts does not know it, so the AI reads both photos.
   await expect(page.getByText("Open Food Facts non conosce questo codice")).toBeVisible();
@@ -216,7 +216,7 @@ test("stopping the AI keeps the photos; offline they wait on the device and go o
   await denyCamera(page);
   await page.goto("/foods/new");
   await page.getByRole("button", { name: "Foto o galleria" }).click();
-  await page.getByRole("radio", { name: "Etichetta" }).check({ force: true });
+  await page.getByRole("radio", { name: "Etichetta" }).check();
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG]);
   await expect(page.getByText("1 foto pronta")).toBeVisible();
 
@@ -253,13 +253,13 @@ test("the label and product modes explain themselves and keep the shutter and th
     navigator.mediaDevices.getUserMedia = (c) => new Promise((resolve) => setTimeout(resolve, 2_000)).then(() => open(c));
   });
   await page.goto("/foods/photo");
-  await page.getByRole("radio", { name: "Etichetta" }).check({ force: true });
+  await page.getByRole("radio", { name: "Etichetta" }).check();
   await expect(page.getByRole("radiogroup", { name: "Cosa stai fotografando" })).toBeVisible();
   for (const [mode, help] of [
     ["Etichetta", /tabella dei valori nutrizionali/],
     ["Prodotto", /fronte della confezione/],
   ] as const) {
-    await page.getByRole("radio", { name: mode }).check({ force: true });
+    await page.getByRole("radio", { name: mode }).check();
     await expect(page.getByText(help)).toBeVisible();
     await expect(page.locator("video")).toBeVisible();
     await page.screenshot({ path: info.outputPath(`modes-${mode}-${info.project.name}.png`), fullPage: true });

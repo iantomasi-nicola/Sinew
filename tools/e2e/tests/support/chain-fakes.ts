@@ -1,16 +1,12 @@
 import type { BrowserContext, Page } from "@playwright/test";
+import { dayAt } from "./clock";
 
 /*
   The two outside services of the chain test, answered by Playwright from SYNTHETIC data. Nothing here is real: the products,
   the athlete id and the key are invented, and a request to any other host would be a failure (the test collects them).
 */
 
-/** The calendar day `offset` days from today in this machine's time zone, which is also the browser's (as the app reads it). */
-export function dayAt(offset: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + offset);
-  return `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
+export { dayAt };
 
 // ---------------------------------------------------------------- Open Food Facts
 

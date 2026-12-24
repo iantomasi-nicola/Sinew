@@ -6,7 +6,7 @@ const it = {
   "td.empty.open": "Apri",
   "td.unreadable": "Righe non leggibili lasciate fuori dal calcolo: {count}.",
   "td.failed": "Non riesco a leggere questa parte",
-  "td.failedBody": "I dati sul dispositivo non si leggono: {message}. Il resto della pagina funziona.",
+  "td.failedBody": "I dati sul dispositivo non si leggono. Il resto della pagina funziona.",
 
   "td.meals": "Alimentazione",
   "td.openPlan": "Piano",
@@ -82,7 +82,7 @@ const en: Record<TodayKey, string> = {
   "td.empty.open": "Open",
   "td.unreadable": "Unreadable rows left out of the calculation: {count}.",
   "td.failed": "I cannot read this part",
-  "td.failedBody": "The data on this device cannot be read: {message}. The rest of the page works.",
+  "td.failedBody": "The data on this device cannot be read. The rest of the page works.",
 
   "td.meals": "Nutrition",
   "td.openPlan": "Plan",

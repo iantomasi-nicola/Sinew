@@ -1,9 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { pickDay } from "./support/pick-day";
 import { axeViolations } from "./support/axe";
 import { ATHLETE, dayAt, GRANA, installFakeIcu, installFakeOff, KEY, PASTA, SUGO, type OffProduct } from "./support/chain-fakes";
 import { ids, kitchenBackup } from "./support/kitchen-backup";
 import { importBackup, noSidewaysScroll, shot, watchErrors } from "./support/page-checks";
+import { weekdayIndex as todayWeekdayIndex } from "./support/clock";
 
 /*
   THE CHAIN of the person who uses the app every day, through the real screens and nothing seeded between the steps:
@@ -251,7 +252,7 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await expect(macro("Grassi")).toContainText("almeno 3 g");
 
     // The week: the days of this week that have something planned (the Monday-to-Sunday week of today) show their kcal.
-    const weekdayIndex = (new Date().getDay() + 6) % 7;
+    const weekdayIndex = todayWeekdayIndex();
     const plannedDaysThisWeek = [0, 1, 2].filter((offset) => weekdayIndex + offset <= 6).length;
     await page.goto("/meals?view=week");
     await expect(page.getByRole("article")).toHaveCount(7);
@@ -308,7 +309,7 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await rowOf(page, PASTA.name).getByRole("link", { name: PASTA.name }).click();
     const priceSheet = page.getByRole("dialog");
     await priceSheet.getByLabel("Prezzo in euro").fill("1,20");
-    await priceSheet.getByRole("radio", { name: "a confezione" }).check({ force: true });
+    await priceSheet.getByRole("radio", { name: "a confezione" }).check();
     await priceSheet.getByRole("button", { name: "Salva il prezzo" }).click();
     await expect(priceSheet.getByText("Prezzo salvato.")).toBeVisible();
     await priceSheet.getByRole("button", { name: "Chiudi" }).click();

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { addKey } from "./support/fake-capture";
 import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";

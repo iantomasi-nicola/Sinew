@@ -139,7 +139,7 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
             >
               <div className={styles["dayTop"]}>
                 <h2 className={styles["dayHeading"]}>
-                  <Link className={styles["dayName"]} data-plan-day={day.day} aria-keyshortcuts="Shift+C Shift+V" to={controls.href({ view: "day", date: day.day, sheet: null, slot: null, item: null })}>
+                  <Link className={styles["dayName"]} draggable={false} data-plan-day={day.day} aria-keyshortcuts="Shift+C Shift+V" to={controls.href({ view: "day", date: day.day, sheet: null, slot: null, item: null })}>
                     <span className={styles["weekday"]}>{format.weekday(day.day)}</span>
                     <span className={styles["dayNumber"]}>{format.dayNumber(day.day)}</span>
                   </Link>

@@ -234,4 +234,18 @@
       --glass-filter: none;
     }
   }
+
+  /* More contrast asked for by the system: stronger borders and fills, opaque glass. */
+  @media (prefers-contrast: more) {
+    :root {
+      --color-glass-bar: var(--color-surface-container-high);
+      --color-glass-header: var(--color-surface-container-lowest);
+      --color-glass-sheet: var(--color-surface-container);
+      --glass-filter: none;
+      --color-hairline: color-mix(in srgb, var(--color-on-surface) 55%, transparent);
+      --color-outline-variant: var(--color-on-surface-variant);
+      --color-fill: color-mix(in srgb, var(--color-on-surface) 14%, transparent);
+      --color-accent-fill: color-mix(in srgb, var(--color-primary) 26%, transparent);
+    }
+  }
 }

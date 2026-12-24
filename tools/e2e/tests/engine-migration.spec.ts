@@ -1,20 +1,22 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { legacyBackup } from "./support/legacy-backup";
 import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
 
 /*
   The whole migration flow on a SYNTHETIC backup with synthetic progress photos (a 1x1 picture; nothing of a real person):
-  load, preview, confirm, import, report, reload, import again. Worked out by hand: 10 records + 4 photo entries: one is not an image (quarantined in the
+  load, preview, confirm, import, report, reload, import again. Worked out by hand: 12 records (two are quick adds kept as free energy) + 4 photo entries: one is not an image (quarantined in the
   preview), one has a broken image (found out when the thumbnail is made), so 2 thumbnails and 1 failure with a reason.
 */
 
 const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+// Another picture: two equal ones are kept once, under one name (ADR 0009).
+const OTHER_PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNQOOAAAAIkASFmwmXkAAAAAElFTkSuQmCC";
 
 function withPhotos(): Buffer {
   const backup = JSON.parse(legacyBackup().toString("utf8")) as Record<string, unknown>;
   // The exact format of the old Engine (read on its source): `photos` = { id: data URL } and `body.photos` = [{ id, date, pose, w }].
-  backup["photos"] = { ph1: PIXEL, ph2: PIXEL, ph3: "data:image/png;base64,@@@@", ph4: "not an image" };
+  backup["photos"] = { ph1: PIXEL, ph2: OTHER_PIXEL, ph3: "data:image/png;base64,@@@@", ph4: "not an image" };
   const body = (backup["body"] ?? {}) as Record<string, unknown>;
   backup["body"] = {
     ...body,
@@ -66,7 +68,7 @@ test("the full migration: photos become thumbnails, a bad image is explained, a 
   await expect(page.getByText(/Le foto dei progressi \(3\)/)).toBeVisible();
   await checkPage(page, "migration-2-confirm");
 
-  await page.getByRole("button", { name: "Importa 10 record" }).click();
+  await page.getByRole("button", { name: "Importa 12 record" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Importazione completata" })).toBeVisible();
   await expect(fact(page, "Miniature create")).toHaveText("2");
   await expect(fact(page, "Non riuscite (in quarantena)")).toHaveText("1");

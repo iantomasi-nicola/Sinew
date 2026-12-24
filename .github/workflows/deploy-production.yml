@@ -1,0 +1,261 @@
+name: Deploy production
+
+# Manual only. Nothing here runs on a push, a schedule or a pull request. How it is meant to be used, what it needs and how to
+# roll back: docs/PRODUCTION.md (§2, §4, §6) and docs/CI.md.
+#
+#   gate      checks the typed confirmation, the version, the branch and that CI is green on the exact commit (no secrets).
+#   publish   waits for the approval of the reviewers of the GitHub environment "production", then makes a SEPARATE build
+#             with the production Supabase values (the committed apps/web/.env is the DEV project), refuses a bundle that
+#             contains the dev host or an administrative key, runs smoke tests on that very build served by a preview,
+#             deploys it to Cloudflare Pages and checks the live headers. The secrets exist only inside this job.
+#   finish    tags the release and writes the Release Report in the job summary.
+#
+# Rollback: run it again with "rollback_to" = a previous release tag (docs/PRODUCTION.md §6); no new tag is made.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Per pubblicare scrivi esattamente: PUBBLICA IN PRODUZIONE'
+        required: true
+        type: string
+      version:
+        description: "Tag di release da creare (es. v1.0.0). Lasciare vuoto solo per un rollback"
+        required: false
+        type: string
+      rollback_to:
+        description: "Rollback: tag di una release precedente da ripubblicare (es. v0.9.0). Lasciare vuoto per una release nuova"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# Two publications never overlap, and one in progress is never cancelled.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  # The only branches a production release may be cut from (the integration branch today, main when it takes over).
+  ALLOWED_BRANCHES: "main claude/sinew-engine2-setup-0xhk4t"
+
+jobs:
+  gate:
+    name: gate (confirmation, version, CI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      mode: ${{ steps.check.outputs.mode }}
+      sha: ${{ steps.check.outputs.sha }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Check the request
+        id: check
+        env:
+          # Inputs reach the script as environment variables, never interpolated into it.
+          CONFIRM: ${{ inputs.confirm }}
+          VERSION: ${{ inputs.version }}
+          ROLLBACK_TO: ${{ inputs.rollback_to }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$CONFIRM" = "PUBBLICA IN PRODUZIONE" ] || fail "Conferma non valida: scrivi esattamente PUBBLICA IN PRODUZIONE."
+          [ "$REF_TYPE" = "branch" ] || fail "Avvia il workflow da un ramo, non da un tag."
+          case " $ALLOWED_BRANCHES " in *" $REF_NAME "*) ;; *) fail "Dal ramo $REF_NAME non si pubblica in produzione (ammessi: $ALLOWED_BRANCHES).";; esac
+          semver='^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
+          if [ -n "$ROLLBACK_TO" ]; then
+            [ -z "$VERSION" ] || fail "Rollback e nuova versione insieme: lascia vuoto il campo version."
+            printf '%s' "$ROLLBACK_TO" | grep -Eq "$semver" || fail "rollback_to non è un tag di versione (es. v0.9.0)."
+            git rev-parse -q --verify "refs/tags/$ROLLBACK_TO^{commit}" >/dev/null || fail "Il tag $ROLLBACK_TO non esiste."
+            sha="$(git rev-parse "refs/tags/$ROLLBACK_TO^{commit}")"
+            mode=rollback; version="$ROLLBACK_TO"
+          else
+            printf '%s' "$VERSION" | grep -Eq "$semver" || fail "version non valida (es. v1.0.0)."
+            ! git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null || fail "Il tag $VERSION esiste già: una versione non si riusa."
+            sha="$(git rev-parse HEAD)"
+            mode=release; version="$VERSION"
+          fi
+          # CI must be green on this exact commit: every required check, at least one successful run each. No answer = no release.
+          gh api --paginate "repos/$REPO/commits/$sha/check-runs?per_page=100" --jq '.check_runs[] | [.name, .conclusion] | @tsv' > checks.tsv
+          missing=0
+          for name in "static (lint)" "static (typecheck)" "static (unit tests)" "build" "e2e (shard 1/4)" "e2e (shard 2/4)" "e2e (shard 3/4)" "e2e (shard 4/4)" "supabase (SQL tests)"; do
+            if ! grep -Fxq "$(printf '%s\tsuccess' "$name")" checks.tsv; then echo "::error::CI non verde su $sha: manca «$name» con esito success."; missing=1; fi
+          done
+          [ "$missing" = 0 ] || exit 1
+          { echo "mode=$mode"; echo "sha=$sha"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
+          echo "Richiesta valida: $mode $version su $sha" >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    name: publish (production build, smoke tests, Cloudflare Pages)
+    needs: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # The reviewers of this environment approve here, before any production value is read. Its variables and secrets
+    # (VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, CLOUDFLARE_*) are visible to this job only.
+    environment:
+      name: production
+    permissions:
+      contents: read
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - run: corepack enable
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Production values are present and look right
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          [ -n "$VITE_SUPABASE_URL" ] && [ -n "$VITE_SUPABASE_PUBLISHABLE_KEY" ] || { echo "::error::Mancano VITE_SUPABASE_URL o VITE_SUPABASE_PUBLISHABLE_KEY nelle variabili dell'ambiente production."; exit 1; }
+          printf '%s' "$VITE_SUPABASE_URL" | grep -Eq '^https://[a-z0-9-]+\.supabase\.co$' || { echo "::error::VITE_SUPABASE_URL deve essere https://<ref>.supabase.co."; exit 1; }
+          case "$VITE_SUPABASE_PUBLISHABLE_KEY" in sb_publishable_*) ;; *) echo "::error::VITE_SUPABASE_PUBLISHABLE_KEY deve essere una chiave publishable (sb_publishable_...)."; exit 1;; esac
+
+      # A separate build: the two values enter the bundle at build time and the committed apps/web/.env is the DEV project.
+      # Values from the process environment override that file.
+      - name: Production build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: pnpm build
+      - run: pnpm --filter @sinew/web budget
+      - name: The bundle has the production host and neither the dev host nor an administrative key
+        env:
+          EXPECT_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+        run: node scripts/check-prod-bundle.mjs --dist apps/web/dist --dev-env apps/web/.env
+
+      - name: Playwright version (browser cache key)
+        id: pw
+        run: echo "version=$(pnpm --filter @sinew/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Playwright browser cache
+        id: pwcache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Browser for the smoke tests
+        id: browser
+        if: steps.pwcache.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        continue-on-error: true
+        run: pnpm --filter @sinew/e2e exec playwright install chromium
+      - name: Browser for the smoke tests (second attempt)
+        if: steps.pwcache.outputs.cache-hit != 'true' && steps.browser.outcome != 'success'
+        timeout-minutes: 8
+        run: pnpm --filter @sinew/e2e exec playwright install --with-deps chromium
+      # The smoke tests run on THIS build, served by a preview of apps/web/dist. Every Supabase request in them is answered by the
+      # tests' own fake (tools/e2e/tests/support/fake-supabase.ts): nothing here talks to the production project.
+      - name: Smoke tests on the production build (shell, sync with a fake server, recipe link)
+        run: pnpm --filter @sinew/e2e exec playwright test smoke sync recipes-import --trace off
+
+      - name: Cloudflare Pages project (created only if it does not exist)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT: ${{ vars.PAGES_PROJECT || 'sinew' }}
+        run: pnpm --filter @sinew/web exec wrangler pages project create "$PAGES_PROJECT" --production-branch main || echo "project already exists"
+      - name: Publish to Cloudflare Pages (production branch, free pages.dev domain)
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT: ${{ vars.PAGES_PROJECT || 'sinew' }}
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          set -euo pipefail
+          pnpm --filter @sinew/web exec wrangler pages deploy dist --project-name "$PAGES_PROJECT" --branch main --commit-hash "$SHA" --commit-dirty=true 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+          url="$(grep -Eo 'https://[A-Za-z0-9.-]+\.pages\.dev' "$RUNNER_TEMP/deploy.log" | tail -n 1 || true)"
+          [ -n "$url" ] || { echo "::error::Deploy fatto ma l'indirizzo non è nell'output di wrangler: controlla il pannello Cloudflare."; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Live check (page, headers, service worker)
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS -o page.html -D headers.txt "$URL/"; then break; fi
+            [ "$attempt" = 6 ] && { echo "::error::$URL non risponde dopo il deploy."; exit 1; }
+            sleep 10
+          done
+          grep -qi '^content-security-policy:' headers.txt || { echo "::error::Manca l'header Content-Security-Policy."; exit 1; }
+          grep -qi '^x-content-type-options: nosniff' headers.txt || { echo "::error::Manca X-Content-Type-Options."; exit 1; }
+          grep -qi '<title>' page.html || { echo "::error::La pagina non ha un titolo: non è l'app."; exit 1; }
+          curl -fsSI "$URL/sw.js" | grep -qi '^cache-control:.*no-cache' || { echo "::error::sw.js deve essere no-cache."; exit 1; }
+          echo "Controllo dal vivo superato: $URL"
+
+  finish:
+    name: finish (tag and Release Report)
+    needs: [gate, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+          fetch-depth: 0
+      - name: Tag the release (a rollback makes no new tag)
+        if: needs.gate.outputs.mode == 'release'
+        env:
+          VERSION: ${{ needs.gate.outputs.version }}
+          SHA: ${{ needs.gate.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" "$SHA" -m "Sinew $VERSION (production)"
+          git push origin "refs/tags/$VERSION"
+      - name: Release Report (model in docs/RELEASE_NOTES.md)
+        env:
+          MODE: ${{ needs.gate.outputs.mode }}
+          VERSION: ${{ needs.gate.outputs.version }}
+          SHA: ${{ needs.gate.outputs.sha }}
+          URL: ${{ needs.publish.outputs.url }}
+          BRANCH: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          previous="$(git tag --list 'v*' --sort=-v:refname | grep -vx "$VERSION" | head -n 1 || true)"
+          {
+            echo "# Release Report — Sinew $VERSION ($MODE)"
+            echo
+            echo "**Stato: pubblicata / in attesa di collaudo** (non «approvata»: l'approvazione la dà l'utente con la checklist di \`docs/ACCEPTANCE.md\`)."
+            echo
+            echo "1. **Versione, URL, SHA, ramo, deploy.** $VERSION · $URL · \`$SHA\` · $BRANCH · avviato da $ACTOR · deploy riuscito, controllo dal vivo superato · [run]($RUN)"
+            echo "2. **Novità.** Commit dalla release precedente (${previous:-nessuna}):"
+            echo
+            if [ -n "$previous" ] && [ "$MODE" = release ]; then git log --no-merges --format='   - %s (%h)' "$previous..$SHA" | head -n 60; else echo "   - (nessun confronto: prima release o rollback)"; fi
+            echo
+            echo "3. **Dove trovarle.** Percorsi nell'interfaccia: \`docs/RELEASE_NOTES.md\` e \`docs/ACCEPTANCE.md\`."
+            echo "4. **Come provarle** (entro 30 minuti; dettagli in \`docs/PRODUCTION.md\` §7):"
+            echo "   1. Apri $URL: titolo e shell corretti, nessun errore in console → atteso: l'app si apre."
+            echo "   2. Accedi con il tuo account → atteso: «Collega» mostra il conteggio dei record e non scrive finché non confermi."
+            echo "   3. Scrivi un peso sul telefono → atteso: compare sull'iPad entro il ciclo di sync."
+            echo "   4. Modalità aereo, ricarica la PWA, apri Oggi, Piano, Spesa → atteso: funzionano; riattiva la rete → la modifica arriva."
+            echo "   5. «Controlla aggiornamenti» da una versione precedente → atteso: porta a $VERSION."
+            echo "5. **Dispositivi.** Pixel 9a (Chrome), iPad Air 4 (Safari, PWA installata), PC Fedora (Chrome, Firefox, Brave)."
+            echo "6. **Numeri che cambiano.** Dichiarali qui se la release cambia una formula (prima/dopo sui tuoi dati): nessuno rilevato automaticamente."
+            echo "7. **Test automatici.** Gate: lint, typecheck, test, build, e2e (4 shard) e SQL verdi sullo stesso commit; build di produzione separata, controllo del bundle (host di produzione presente, host dev e chiavi amministrative assenti), smoke test sulla build, header dal vivo. Non provato dalla CI: dispositivi veri (\`docs/PRODUCTION.md\` §8)."
+            echo "8. **Rollback.** Release precedente: \`${previous:-nessuna}\`. Rapido: Cloudflare Pages → Deployments → il deploy buono → «Rollback to this deployment». Da workflow: rilancia «Deploy production» con \`rollback_to\` = \`${previous:-<tag>}\` (nessun nuovo tag). I dati non sono nella build; non cancellare i dati del sito (\`docs/PRODUCTION.md\` §6)."
+            echo "9. **Roadmap.** \`docs/ROADMAP.md\`."
+          } >> "$GITHUB_STEP_SUMMARY"

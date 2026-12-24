@@ -2,8 +2,10 @@ import { readStorageStatus, requestPersistentStorage, type QuarantineEntry, type
 import { ActionBar, Button, buttonClassName, ConfirmAction, Disclosure, ErrorState, Facts, List, ListItem, QuietRow } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import { sharedPhotoLocal } from "../features/foods/photo/browser";
+import { PhotoCloudNotice } from "../features/foods/photo/PhotoCloudNotice";
+import { PhotoScope, usePhotoStatus } from "../features/foods/photo/PhotoScope";
 import { saveBackup, saveFullBackup } from "../data/backup-actions";
-import { sharedPhotoLocal } from "../features/foods/photo/PhotoScope";
 import { lastBackupKey, REASON_KEY, useBackup } from "../features/backup/useBackup";
 import { eraseDevice } from "../data/erase";
 import { WithRuntime } from "../data/Ready";
@@ -21,7 +23,7 @@ export function SettingsData() {
   const t = useCatalog(DATA_MESSAGES);
   return (
     <Disclosure title={t("data.title")}>
-      <WithRuntime>{(runtime) => <DataBody runtime={runtime} />}</WithRuntime>
+      <WithRuntime>{(runtime) => <PhotoScope runtime={runtime}><DataBody runtime={runtime} /></PhotoScope>}</WithRuntime>
     </Disclosure>
   );
 }
@@ -29,6 +31,7 @@ export function SettingsData() {
 function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(DATA_MESSAGES);
   const { locale } = useLocale();
+  const { room } = usePhotoStatus();
   const backup = useBackup(runtime);
   const [records, setRecords] = useState<number | null>(null);
   const [status, setStatus] = useState<StorageStatus | null>(null);
@@ -97,9 +100,11 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
           ...(status !== null && status.usageBytes !== null && status.quotaBytes !== null
             ? [{ label: t("data.usage"), value: `${megabytes(status.usageBytes, locale)} / ${megabytes(status.quotaBytes, locale)}` }]
             : []),
+          ...(room === null ? [] : [{ label: t("data.photosCloud"), value: `${megabytes(room.usedBytes, locale)} / ${megabytes(room.quotaBytes, locale)}` }]),
           { label: t("data.storage"), value: t(storageText) },
         ]}
       />
+      <PhotoCloudNotice />
       <p className={page["lead"]}>{t(storageWhy)}</p>
       <p className={page["lead"]}>
         {t(lastBackupKey(backup.days)).replace("{n}", String(backup.days ?? ""))}

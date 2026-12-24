@@ -285,6 +285,7 @@ function Selected({ race, others, today, read, t, tf, plural, km, weekday, fmt, 
           </EmptyState>
         )}
         {forecast.status === "beyond-half-marathon" && <EmptyState title={t("fc.beyond")}>{t("fc.beyondBody")}</EmptyState>}
+        {forecast.status === "too-short" && <EmptyState title={t("fc.short")}>{t("fc.shortBody")}</EmptyState>}
       </Section>
 
       <Section title={t("pace.title")}>

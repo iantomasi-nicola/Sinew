@@ -31,13 +31,13 @@ export const GREEK_YOGURT: ReferenceCandidate = {
   name: "Yogurt, Greek, plain, nonfat",
   dataType: "Foundation",
   per100: { kcal: 61, protein: 10.3, carbs: 3.64, fat: 0.37, sugars: 3.27, saturated: 0.108, salt: 0.09 },
-  derived: ["salt-from-sodium"],
+  derived: ["carbs-may-include-fibre", "salt-from-sodium"],
 };
 
 export const GREEK_YOGURT_CHOBANI: ReferenceCandidate = {
   id: "171312",
   name: "Yogurt, Greek, nonfat, plain, CHOBANI",
   dataType: "SR Legacy",
-  per100: { kcal: 54, protein: 9.53, carbs: 3.43, fat: 0.24, fibre: 0.2, saturated: 0.145, salt: 0.093 },
-  derived: ["salt-from-sodium"],
+  per100: { kcal: 54, protein: 9.53, carbs: 3.23, fat: 0.24, fibre: 0.2, saturated: 0.145, salt: 0.093 },
+  derived: ["carbs-net-of-fibre", "salt-from-sodium"],
 };

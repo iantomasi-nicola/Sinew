@@ -1,5 +1,5 @@
 import "./security/zod-policy";
-import { StrictMode } from "react";
+import { StrictMode, startTransition } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
 import { DataProvider } from "./data/AppData";
@@ -15,6 +15,8 @@ const bootData = () =>
     .then((runtime) => {
       /* intervals.icu is read when the app opens and every 30 minutes (only if the person connected it): its own chunk, after the first paint. */
       void import("./features/icu/autosync").then((icu) => icu.startIcuAutoSync(runtime));
+      /* The photos follow the records to the other devices, whatever screen is open: same treatment. */
+      void import("./features/foods/photo/autosync").then((photos) => photos.startPhotoSync(runtime));
       return runtime;
     });
 
@@ -36,7 +38,11 @@ applyPalette(readStoredPalette() ?? DEFAULT_PALETTE);
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("Missing #root element");
-createRoot(root).render(
+/*
+  The first render is a transition: React then works in slices of about 5 ms and hands the thread back between them, so no single
+  task is long enough to block input or count as blocking time, which a plain render (one uninterrupted task) would.
+*/
+const app = (
   <StrictMode>
     <PaletteProvider>
       <LocaleProvider>
@@ -45,5 +51,6 @@ createRoot(root).render(
         </DataProvider>
       </LocaleProvider>
     </PaletteProvider>
-  </StrictMode>,
+  </StrictMode>
 );
+startTransition(() => createRoot(root).render(app));

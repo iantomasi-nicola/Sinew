@@ -1,6 +1,6 @@
 import type { FoodPhotoInput } from "@sinew/domain";
 import type { PhotoDraft } from "./PhotoField";
-import { extensionOf } from "./resize";
+import { contentPath, FOOD_PHOTO_FOLDER } from "./content";
 import type { PhotoService } from "./service";
 
 /*
@@ -17,15 +17,15 @@ export interface PhotoPlan {
   readonly discard: string | null;
 }
 
-export function planPhoto(edit: PhotoDraft, current: FoodPhotoInput | null, foodId: string, now: number): PhotoPlan {
+export async function planPhoto(edit: PhotoDraft, current: FoodPhotoInput | null, now: number): Promise<PhotoPlan> {
   const ownPath = current?.source === "own" ? current.path : null;
   if (edit.kind === "keep") return { photo: current, stage: null, discard: null };
   if (edit.kind === "none") return { photo: null, stage: null, discard: ownPath };
-  const path = `${foodId}.${extensionOf(edit.blob.type)}`;
+  const path = await contentPath(FOOD_PHOTO_FOLDER, edit.blob);
   return {
     photo: { source: "own", path, bytes: edit.blob.size, updatedAt: now },
     stage: { path, updatedAt: now, blob: edit.blob },
-    // A different file name (WebP before, JPEG now) leaves the old object behind: remove it.
+    // Another picture has another name: the old one is removed (unless another record still shows it, see the service).
     discard: ownPath !== null && ownPath !== path ? ownPath : null,
   };
 }

@@ -9,7 +9,7 @@ const it = {
   "sup.day": "Giorno",
   "sup.close": "Chiudi",
   "sup.failed": "Non riesco a leggere gli integratori",
-  "sup.failedBody": "I dati sul dispositivo non si leggono: {message}.",
+  "sup.failedBody": "I dati sul dispositivo non si leggono. Ricarica la pagina.",
   "sup.unreadable": "Righe non leggibili lasciate fuori dal calcolo: {count}.",
 
   "sup.empty": "Nessun integratore",
@@ -34,7 +34,7 @@ const it = {
   "sup.unnoted": "{name}: tolto.",
   "sup.notedAll": "Segnati {count} integratori.",
   "sup.undone": "Fatto, tolto.",
-  "sup.failedWrite": "Non sono riuscito a salvare: {reason}",
+  "sup.failedWrite": "Non sono riuscito a salvare. Riprova: i dati sono rimasti com'erano.",
 
   "sup.slot.~b": "A colazione",
   "sup.slot.~b+": "Dopo colazione",
@@ -123,7 +123,7 @@ const en: Record<SupplementKey, string> = {
   "sup.day": "Day",
   "sup.close": "Close",
   "sup.failed": "Cannot read the supplements",
-  "sup.failedBody": "The data on this device cannot be read: {message}.",
+  "sup.failedBody": "The data on this device cannot be read. Reload the page.",
   "sup.unreadable": "Unreadable rows left out of the calculation: {count}.",
 
   "sup.empty": "No supplements",
@@ -148,7 +148,7 @@ const en: Record<SupplementKey, string> = {
   "sup.unnoted": "{name}: removed.",
   "sup.notedAll": "{count} supplements marked.",
   "sup.undone": "Done, removed.",
-  "sup.failedWrite": "Could not save: {reason}",
+  "sup.failedWrite": "Could not save. Try again: the data stayed as it was.",
 
   "sup.slot.~b": "At breakfast",
   "sup.slot.~b+": "After breakfast",

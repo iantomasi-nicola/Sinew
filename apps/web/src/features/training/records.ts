@@ -1,5 +1,5 @@
-import { bestBySubject, type Goal, type PersonalRecord, type RecordKind, type RecordUnit } from "@sinew/domain";
-import type { Effort } from "@sinew/science";
+import { bestBySubject, daysBetween, type Goal, type PersonalRecord, type RecordKind, type RecordUnit, type IsoDate } from "@sinew/domain";
+import { CRITICAL_SPEED_MAX_M, CRITICAL_SPEED_MIN_M, type Effort } from "@sinew/science";
 
 /*
   The pure half of the records screen. Records are results the person MEASURED (SCI-TR-04: no 1RM is ever estimated from reps), so they are
@@ -38,20 +38,35 @@ export function distanceOf(subject: string): number | null {
 
 export interface UsedEffort {
   readonly subject: string;
-  readonly day: string;
+  readonly day: IsoDate;
   readonly effort: Effort;
 }
 
-/** The best time of every subject that names a distance: the efforts the critical speed is fitted on. */
+/** The efforts of the source come from the 16 weeks before one race (Smyth 2020): farther apart they describe two different levels of fitness. */
+export const EFFORTS_MAX_SPAN_DAYS = 16 * 7;
+
+/** Days between the oldest and the newest effort; 0 with none. */
+export function effortsSpanDays(efforts: readonly UsedEffort[]): number {
+  const days = efforts.map((e) => e.day).sort();
+  const [first, last] = [days[0], days.at(-1)];
+  return first === undefined || last === undefined ? 0 : daysBetween(first, last);
+}
+
+/**
+ * The best time of every distance the model was verified on (400-5000 m): the efforts the critical speed is fitted on. Two subjects that
+ * name the same distance («5 km», «5000 m») are one effort, the fastest.
+ */
 export function effortsOf(records: readonly PersonalRecord[]): readonly UsedEffort[] {
-  const out: UsedEffort[] = [];
+  const byDistance = new Map<number, UsedEffort>();
   for (const group of bestBySubject(records)) {
     if (group.kind !== "best-time") continue;
     const meters = distanceOf(group.subject);
-    if (meters === null) continue;
-    out.push({ subject: group.subject, day: group.current.day, effort: { timeS: group.current.value, distanceM: meters } });
+    if (meters === null || meters < CRITICAL_SPEED_MIN_M || meters > CRITICAL_SPEED_MAX_M) continue;
+    const known = byDistance.get(meters);
+    if (known !== undefined && known.effort.timeS <= group.current.value) continue;
+    byDistance.set(meters, { subject: group.subject, day: group.current.day, effort: { timeS: group.current.value, distanceM: meters } });
   }
-  return out;
+  return [...byDistance.values()];
 }
 
 /** The goals that belong to training; weight and body fat are shown in Progress. */

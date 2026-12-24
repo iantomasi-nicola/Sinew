@@ -1,6 +1,6 @@
 import type { Json } from "@sinew/data";
 import { backupWith } from "./backup-file";
-import { dayAt } from "./kitchen-backup";
+import { dayAt, nowMs, weekdayIndex } from "./clock";
 
 /*
   A synthetic training week, written as plain JSON on purpose: it does not call the domain, so what the tests expect is worked out by hand.
@@ -21,7 +21,7 @@ const uuid = (n: number): string => `00000000-0000-4000-8000-${n.toString(16).pa
 export const ids = { lungo: uuid(1), forza: uuid(2), session: uuid(10), manual: uuid(11), icu: uuid(12), calis: uuid(13) } as const;
 
 /** Days from today back to this week's Monday. */
-const sinceMonday = (): number => -((new Date().getDay() + 6) % 7);
+const sinceMonday = (): number => -weekdayIndex();
 
 /** The calendar day `index` days after this week's Monday (0 = Monday). */
 export const weekDay = (index: number): string => dayAt(sinceMonday() + index);
@@ -29,7 +29,7 @@ export const weekDay = (index: number): string => dayAt(sinceMonday() + index);
 let sequence = 0;
 function record(collection: string, id: string, data: Json): Json {
   sequence += 1;
-  const wall = Date.now() - 120_000 + sequence;
+  const wall = nowMs() - 120_000 + sequence;
   return { collection, id, data, hlc: `${String(wall).padStart(15, "0")}:000000:e2e`, deleted: false };
 }
 
