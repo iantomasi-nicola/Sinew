@@ -1,7 +1,6 @@
-import { Badge, Chip, EmptyState, ErrorState, List, ListBar, ListItem, PageHeader, Skeleton } from "@sinew/ui";
+import { Badge, Chevron, Chip, EmptyState, ErrorState, List, ListBar, ListItem, PageHeader, Skeleton } from "@sinew/ui";
 import { useState } from "react";
 import { Link } from "react-router";
-import { Chevron } from "../../components/Chevron";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";

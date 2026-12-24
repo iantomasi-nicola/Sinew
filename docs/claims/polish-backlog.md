@@ -4,4 +4,4 @@ branch: ai/beta/polish-backlog
 paths: apps/web/src/features/{mealplan,training,checkin,icu,import,progress}, apps/web/src/routes, packages/ui, tools/e2e/tests, docs/LEGACY_MAP.csv
 status: in-progress
 updated: 2026-12-24
-progress: 0%
+progress: 80%

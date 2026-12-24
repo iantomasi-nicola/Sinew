@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Chevron } from "./Chevron";
 import styles from "./QuietRow.module.css";
 
 export interface QuietRowProps {
@@ -11,5 +12,10 @@ export interface QuietRowProps {
  * the end, so it reads as a way in and never as a figure or a button. The primary action of a screen is never a `QuietRow`.
  */
 export function QuietRow({ children }: QuietRowProps) {
-  return <div className={styles["row"]}>{children}</div>;
+  return (
+    <div className={styles["row"]}>
+      {children}
+      <Chevron />
+    </div>
+  );
 }

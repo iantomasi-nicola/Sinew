@@ -1,5 +1,5 @@
 import type { Food, Recipe } from "@sinew/domain";
-import { buttonClassName, Chip, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader } from "@sinew/ui";
+import { buttonClassName, Chevron, Chip, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader } from "@sinew/ui";
 import { useState } from "react";
 import { Link } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -7,7 +7,6 @@ import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
-import { Chevron } from "../../components/Chevron";
 import { CollectionGate } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";

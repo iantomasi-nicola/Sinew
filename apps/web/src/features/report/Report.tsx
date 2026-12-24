@@ -1,8 +1,7 @@
 import { addDays, isIsoDate, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Callout, EmptyState, ErrorState, GapList, IconButton, List, ListItem, PageHeader, Sheet, Skeleton } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Callout, Chevron, EmptyState, ErrorState, GapList, IconButton, List, ListItem, PageHeader, Sheet, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Chevron } from "../../components/Chevron";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";

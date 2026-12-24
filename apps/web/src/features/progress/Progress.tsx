@@ -1,9 +1,8 @@
 import { kcalReference } from "@sinew/data";
 import { addDays, type DietReport, type IsoDate } from "@sinew/domain";
-import { BarChart, Button, buttonClassName, Callout, Card, Disclosure, EmptyState, ErrorState, Facts, GapList, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, SegmentedControl, Section, Skeleton } from "@sinew/ui";
+import { BarChart, Button, buttonClassName, Callout, Card, Chevron, Disclosure, EmptyState, ErrorState, Facts, GapList, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, Section, SegmentedControl, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Chevron } from "../../components/Chevron";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";

@@ -1,12 +1,11 @@
 import type { OffError } from "@sinew/data";
 import { normalizeBarcode, offToFoodInput, type OffProduct } from "@sinew/domain";
-import { Button, buttonClassName, EmptyState, ErrorState, Field, List, ListItem, PageHeader, Skeleton, VisuallyHidden } from "@sinew/ui";
+import { Button, buttonClassName, Chevron, EmptyState, ErrorState, Field, List, ListItem, PageHeader, Skeleton, VisuallyHidden } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
 import { BackLink } from "../../../components/BackLink";
-import { Chevron } from "../../../components/Chevron";
 import styles from "../Foods.module.css";
 import { nutritionLine, pluralOf } from "../lib/numbers";
 import { FOODS_MESSAGES, type FoodsKey } from "../messages";

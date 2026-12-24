@@ -140,15 +140,15 @@ export function CameraView({ mode, onCode, onShot, onUsable, ignoreCode, aim, ch
         <Card level="container" role="status">
           <h2 className={styles["cardTitle"]}>{t(`problem.${phase.problem}.title`)}</h2>
           <p className={styles["note"]}>{t(`problem.${phase.problem}.body`)}</p>
+          {retryable && (
+            <div>
+              <Button variant="tonal" onClick={() => setAttempt((n) => n + 1)}>
+                {t("problem.retry")}
+              </Button>
+            </div>
+          )}
         </Card>
         {children({ shoot: null })}
-        {retryable && (
-          <div>
-            <Button variant="text" onClick={() => setAttempt((n) => n + 1)}>
-              {t("problem.retry")}
-            </Button>
-          </div>
-        )}
       </>
     );
   }
