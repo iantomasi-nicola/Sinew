@@ -66,3 +66,36 @@ describe("Training — exercises", () => {
     expect(screen.getByText("1000")).toBeTruthy();
   });
 });
+
+describe("Training — custom exercises", () => {
+  it("adds one from the library, lists it as never done, keeps it after a reload and edits and deletes it", async () => {
+    const test = await createTestRuntime();
+    await open("/training/exercises?edit=new", test);
+    await userEvent.type(await screen.findByLabelText("Nome"), "Ring row");
+    await userEvent.click(screen.getByRole("button", { name: "Anelli" }));
+    await userEvent.click(screen.getByRole("button", { name: "Schiena" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    const link = await screen.findByRole("link", { name: "Ring row" });
+    expect(link.getAttribute("href")).toBe("/training/exercises/ring%20row");
+    expect(screen.getByText("Mai fatto")).toBeTruthy();
+    const stored = await test.store.list("custom_exercises");
+    expect(stored).toHaveLength(1);
+    cleanup();
+    await open("/training/exercises/ring%20row", test);
+    expect(await screen.findByText("Anelli")).toBeTruthy();
+    expect(screen.getByText("Schiena")).toBeTruthy();
+    await userEvent.click(screen.getByRole("link", { name: "Modifica esercizio" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Elimina" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Elimina" }));
+    await waitFor(async () => expect((await test.store.list("custom_exercises")).every((r: { deleted: boolean }) => r.deleted)).toBe(true));
+  });
+
+  it("refuses a second exercise with the same name and says why", async () => {
+    const test = await createTestRuntime();
+    await put(test, "custom_exercises", uuid(80), { id: uuid(80), name: "Dips", muscles: [] });
+    await open("/training/exercises?edit=new", test);
+    await userEvent.type(await screen.findByLabelText("Nome"), "dips");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText("C'è già un esercizio con questo nome.")).toBeTruthy();
+  });
+});
