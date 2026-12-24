@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { layoutProblems, liveTrayProblems } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll, smallTargets } from "./support/page-checks";
@@ -11,7 +11,7 @@ import { kitchenBackup } from "./support/kitchen-backup";
 
 async function startLive(page: import("@playwright/test").Page): Promise<void> {
   await page.goto("/workout");
-  await page.getByRole("radio", { name: "Script", exact: true }).check({ force: true });
+  await page.getByRole("radio", { name: "Script", exact: true }).check();
   await page.getByLabel("Script dell'allenamento").fill("# Forza\n3x8 Pull-up +10kg rest 90s\n10m Z1");
   await page.getByRole("button", { name: "Avvia", exact: true }).click();
   await page.getByRole("button", { name: "Inizia", exact: true }).click();

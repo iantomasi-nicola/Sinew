@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { ids, kitchenBackup } from "./support/kitchen-backup";
 
@@ -210,7 +210,7 @@ test("extras and foods added by hand join the list, count in the total, and pers
   await page.getByRole("link", { name: "Aggiungi alla lista" }).click();
 
   const extra = page.getByRole("dialog");
-  await extra.getByRole("radio", { name: "Prodotto non alimentare" }).check({ force: true });
+  await extra.getByRole("radio", { name: "Prodotto non alimentare" }).check();
   await extra.getByLabel(/^Nome/).fill("Sacchetti per l'immondizia");
   await extra.getByLabel(/^Prezzo previsto/).fill("2,50");
   await extra.getByRole("button", { name: "Aggiungi prodotto" }).click();
@@ -265,7 +265,7 @@ test("a price can be set from the row and the cost follows", async ({ page }) =>
   await rowOf(page, "Pasta di prova").getByRole("link", { name: "Pasta di prova" }).click();
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel("Prezzo in euro").fill("3");
-  await sheet.getByRole("radio", { name: "a confezione" }).check({ force: true });
+  await sheet.getByRole("radio", { name: "a confezione" }).check();
   await sheet.getByRole("button", { name: "Salva il prezzo" }).click();
   await expect(sheet.getByText("Prezzo salvato.")).toBeVisible();
   await sheet.getByRole("button", { name: "Chiudi" }).click();

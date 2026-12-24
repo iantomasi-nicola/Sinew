@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { pickDay } from "./support/pick-day";
 import { ids, kitchenBackup } from "./support/kitchen-backup";
+import { dayAt } from "./support/clock";
 
 /*
   Screenshots of every screen for the design review, on synthetic data, in each palette. It runs only when E2E_SHOTS names
@@ -36,11 +37,7 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["go", "/go"],
 ];
 
-function day(offset: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+const day = dayAt;
 
 async function seed(page: Page): Promise<void> {
   await page.goto("/settings/restore");

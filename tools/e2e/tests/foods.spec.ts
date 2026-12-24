@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { expectLevel } from "./support/page-checks";
 

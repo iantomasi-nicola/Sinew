@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { kitchenBackup } from "./support/kitchen-backup";
 import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
@@ -21,7 +21,7 @@ test("«Ho mangiato altro» from Today: free kcal are counted in the eaten energ
   const meals = page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Alimentazione" }) });
   await meals.getByRole("link", { name: "Ho mangiato altro" }).click();
   await expect(page.getByRole("heading", { name: /^Ho mangiato altro/ })).toBeVisible();
-  await page.getByRole("radio", { name: "Kcal libere" }).check({ force: true });
+  await page.getByRole("radio", { name: "Kcal libere" }).check();
   await page.getByRole("textbox", { name: "Kcal" }).fill("640");
   await page.getByRole("textbox", { name: "Che cos'era (facoltativo)" }).fill("pizza");
   expect(await noSidewaysScroll(page)).toBe(true);
@@ -104,7 +104,7 @@ test("the kcal limit has one home: Progress without a limit points to where it i
   await expect(page.getByText("Limiti salvati.")).toBeVisible();
   // Log a day so Progress has something to compare: 640 free kcal today.
   await page.goto("/meals?view=day&sheet=other");
-  await page.getByRole("radio", { name: "Kcal libere" }).check({ force: true });
+  await page.getByRole("radio", { name: "Kcal libere" }).check();
   await page.getByRole("textbox", { name: "Kcal" }).fill("640");
   await page.getByRole("button", { name: /^Registra in / }).click();
   await expect(page.getByText("Registrato fuori piano")).toBeVisible();

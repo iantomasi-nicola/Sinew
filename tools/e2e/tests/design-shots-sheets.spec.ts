@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { importBackup } from "./support/page-checks";
 import { ids, trainingBackup, weekDay } from "./support/training-backup";
 
@@ -29,7 +29,7 @@ test("design screenshots of the training sheets", async ({ page }, info) => {
       await page.screenshot({ path: `${file}.png` });
       if (name === "workout-sheet") {
         // The state the person is in after choosing: the day, the time and the button that says what will happen.
-        await page.getByRole("radio", { name: /ven/ }).check({ force: true });
+        await page.getByRole("radio", { name: /ven/ }).check();
         await page.getByLabel("Orario (facoltativo)").fill("1830");
         await page.getByLabel("Orario (facoltativo)").blur();
         await page.screenshot({ path: `${file}-chosen.png` });

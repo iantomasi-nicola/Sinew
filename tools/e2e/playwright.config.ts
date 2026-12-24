@@ -13,6 +13,11 @@ export default defineConfig({
   // Makes the pictures the fake camera plays and the photo tests choose (see tests/support/fake-camera.ts).
   globalSetup: "./tests/support/fake-camera.ts",
   fullyParallel: true,
+  // The default 30 s test / 5 s expect limits are tuned for an idle laptop: a test with several axe runs takes 8 s there and
+  // 28 s on a CPU 2x slower, which is what a shared CI runner is. These leave room for 3-4x without hiding a hang (a
+  // wait on something that never happens still fails, only later). E2E_CPU=3 reproduces the slow machine locally.
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   retries: 0,
   // On CI the HTML report is written too; the workflow uploads it only when a shard fails.
   reporter: process.env["CI"] ? [["list"], ["html", { open: "never" }]] : [["list"]],

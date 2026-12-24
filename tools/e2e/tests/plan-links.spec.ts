@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { kitchenBackup } from "./support/kitchen-backup";
 import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
@@ -20,7 +20,7 @@ test("«Sgarro a kcal» in the plan: counted in the day and in the limits, decla
   await expect(page.getByText("Limiti salvati.")).toBeVisible();
 
   await page.goto("/meals?view=day&sheet=add&slot=dinner");
-  await page.getByRole("radio", { name: "Sgarro a kcal" }).check({ force: true });
+  await page.getByRole("radio", { name: "Sgarro a kcal" }).check();
   await page.getByRole("button", { name: "800", exact: true }).click();
   await page.getByRole("textbox", { name: "Che cos'era (facoltativo)" }).fill("pizza");
   expect(await noSidewaysScroll(page)).toBe(true);

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { nowMs } from "./clock";
 import { BACKUP_FORMAT, BACKUP_VERSION, canonicalJson, type Json } from "@sinew/data";
 
 export interface NoteRecord {
@@ -13,7 +14,7 @@ export function note(n: number, text: string): NoteRecord {
 
 /** A Sinew backup file (format version 1) holding synthetic notes; the checksum is the one the data layer verifies. */
 export function backupWith(notes: readonly NoteRecord[], extra: readonly Json[] = []): Buffer {
-  const wall = Date.now() - 60_000;
+  const wall = nowMs() - 60_000;
   const records: Json[] = notes.map((n, i) => ({
     collection: "sandbox",
     id: n.id,
@@ -23,5 +24,5 @@ export function backupWith(notes: readonly NoteRecord[], extra: readonly Json[] 
   }));
   records.push(...extra);
   const checksum = `sha256:${createHash("sha256").update(canonicalJson(records)).digest("hex")}`;
-  return Buffer.from(JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: Date.now(), checksum, records }));
+  return Buffer.from(JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: nowMs(), checksum, records }));
 }
