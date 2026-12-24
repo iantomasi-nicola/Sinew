@@ -2,6 +2,6 @@ task: Chiusura difetti visivi/UX in backlog (SNW-1192, 1204, 1205, 1202/1153, 11
 owner: sub-agente polish-backlog (worktree agent-acfaf748306e51542)
 branch: ai/beta/polish-backlog
 paths: apps/web/src/features/{mealplan,training,checkin,icu,import,progress}, apps/web/src/routes, packages/ui, tools/e2e/tests, docs/LEGACY_MAP.csv
-status: in-progress
+status: review
 updated: 2026-12-24
-progress: 80%
+progress: 100%
