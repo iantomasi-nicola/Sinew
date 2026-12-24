@@ -88,6 +88,19 @@ describe("Workout: choose and start", () => {
     expect(loadSession()?.state.phases[0]?.durationSeconds).toBe(1800);
   });
 
+  it("writes the day and the sport of a planned workout in words, not as the stored «2026-12-21» and «running»", async () => {
+    const test = await createTestRuntime();
+    await seedPlanned(test, localDay(Date.now() + 86_400_000), "Corsa facile", "30m Z2", "running");
+    await openRoute("/workout", test);
+    await userEvent.click(await screen.findByRole("radio", { name: "Pianificati" }));
+    const row = (await screen.findAllByText("Corsa facile"))[0]?.closest("li");
+    expect(row).not.toBeNull();
+    const text = row?.textContent ?? "";
+    expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    expect(text).not.toContain("running");
+    expect(text).toContain("Corsa");
+  });
+
   it("opens on the planned workout named in the link (the one Today points at), not on the first of the day", async () => {
     const test = await createTestRuntime();
     await seedPlanned(test, localDay(Date.now()), "Corsa facile", "30m Z2");

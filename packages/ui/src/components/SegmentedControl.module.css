@@ -27,6 +27,14 @@
     text-align: center;
     line-height: var(--leading-snug);
   }
+  /* A colour choice in equal columns puts the dot above its name: dot, gap and a long name side by side do not fit three columns on a phone. */
+  .fill .segment:has(.swatch) {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .fill .swatch {
+    margin-inline-end: 0;
+  }
   .segment {
     position: relative;
     display: inline-flex;

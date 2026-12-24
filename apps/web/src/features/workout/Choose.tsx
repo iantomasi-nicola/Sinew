@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
+import { useTrainingFormat } from "../training/format";
 import { fill } from "./messages";
 import { formatClock, isClosed, startSession } from "./model";
 import { phaseDetail, phaseName, phasePosition } from "./phaseText";
@@ -63,6 +64,7 @@ function ChooseData({ runtime, text }: { readonly runtime: AppRuntime; readonly 
 
 function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly text: WorkoutText }) {
   const { t } = text;
+  const words = useTrainingFormat();
   const navigate = useNavigate();
   // `/workout?planned=<id>` opens on that planned workout (the Today screen links to it); anything else is the usual choice.
   const [params] = useSearchParams();
@@ -132,7 +134,7 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
               <ListItem
                 key={w.id}
                 title={w.title}
-                description={[w.day === today ? t("pick.planned.today") : w.day, w.startTime, w.sport, w.script.trim() === "" ? t("pick.planned.noScript") : undefined].filter((x) => x !== undefined && x !== "").join(" · ")}
+                description={[w.day === today ? t("pick.planned.today") : words.dayLabel(w.day), w.startTime, words.sport(w.sport), w.script.trim() === "" ? t("pick.planned.noScript") : undefined].filter((x) => x !== undefined && x !== "").join(" · ")}
                 action={
                   <Button variant={selected?.id === w.id ? "filled" : "tonal"} aria-pressed={selected?.id === w.id} disabled={w.script.trim() === ""} onClick={() => setSelectedId(w.id)}>
                     {selected?.id === w.id ? t("pick.planned.chosen") : t("pick.planned.choose")}
