@@ -127,7 +127,7 @@ test("nothing leaves before the device is linked; without room the photo stays h
   await page.getByRole("button", { name: "Unisci", exact: true }).click();
   await expect(page).toHaveURL("/account");
   await page.goto("/progress/photos");
-  await expect(page.getByText(/Lo spazio per le foto nel cloud è finito: 1 foto/)).toBeVisible();
+  await expect(page.getByText(/Lo spazio per le foto nel cloud è finito\. Foto solo su questo dispositivo: 1\./)).toBeVisible();
   await expect(page.getByRole("link", { name: TILE }).locator('[data-state="image"]')).toBeVisible();
   expect(fake.objects.size).toBe(0);
   await checkLayout(page, "photo-sync-2-no-room");

@@ -57,7 +57,8 @@ Scelte: **COEP non è adottato**, perché bloccherebbe le immagini di Open Food 
 | File scelti dalla persona: 256 MB per backup e import, 50 MB per una foto | test |
 | Il lettore delle pagine di ricette lavora in tempo lineare: le espressioni regolari di prima impiegavano 15 s su 100 KB ostili | test |
 | Chiavi come `__proto__` restano dati | test |
-| Le foto si ridisegnano prima dell'uso: EXIF e posizione non passano | lettura |
+| Le foto si ridisegnano prima dell'uso e, all'invio, si tolgono comunque EXIF (posizione), XMP, IPTC e commenti; ciò che non è un WebP/JPEG integro non parte. In arrivo si controllano tipo, peso e impronta | test unitari ed e2e |
+| Nessuna foto parte prima della scelta di collegamento, né se nessun record di questo archivio la mostra (dati di un altro account rimasti sul dispositivo) | test unitari ed e2e |
 
 ### Cloud (Supabase)
 | Controllo | Stato |
@@ -66,6 +67,7 @@ Scelte: **COEP non è adottato**, perché bloccherebbe le immagini di Open Food 
 | Un utente non legge, non riceve e non cancella nulla di un altro; un token senza utente o di un account cancellato non fa nulla | test SQL |
 | Limiti: 500 righe per invio, 4 MiB per record, nomi di collezione stretti, orologi oltre 60 s nel futuro rifiutati | test SQL |
 | Lo storico oltre 30 giorni di chi scrive si cancella a ogni invio; cancellare l'account cancella record e storico | test SQL |
+| Foto: 500 MB per account e stop a 950 MB nell'intero progetto, imposti da RLS sull'inserimento; un account vede solo il proprio spazio e i propri nomi; un account con foto non si può cancellare finché la sua cartella non è vuota | test SQL (`70_photo_quota.sql`); da confermare sul progetto dev |
 | Migrazioni riapplicabili senza effetti | test SQL per l'ultima; lettura per le precedenti |
 
 I test SQL girano su un PostgreSQL locale con un sostituto minimo degli schemi `auth` e `storage`: **non** provano la configurazione del progetto reale.
@@ -101,8 +103,8 @@ Come ogni sito, questi servizi vedono anche l'indirizzo IP. Google tratta ciò c
 
 | Rischio | Gravità | Seguito |
 |---|---|---|
-| Nessuna quota totale per account né limite di frequenza propri: un utente autenticato può riempire il database o lo storage | media se le registrazioni sono aperte, bassa se chiuse | SNW-2001 |
-| Le foto di un account cancellato restano nello storage; lo storico di chi non scrive più non scade | bassa | SNW-2002 |
+| Nessuna quota per account sulle righe né limite di frequenza propri: un utente autenticato può riempire il database (lo storage delle foto ha invece la sua quota) | media se le registrazioni sono aperte, bassa se chiuse | SNW-2001 |
+| Le foto non si cancellano da sole con l'account: il database rifiuta la cancellazione finché non si vuota la cartella a mano (`docs/PRODUCTION.md` §12); lo storico di chi non scrive più non scade | bassa | SNW-2002 |
 | La sessione è in `localStorage`, leggibile da codice eseguito nella pagina: la difesa è la CSP | bassa | accettato, è il modello di Supabase per le app senza server |
 | La chiave USDA è nell'indirizzo della richiesta | bassa | SNW-2004 |
 | Strumenti di sviluppo con 3 avvisi moderati | bassa | SNW-2005 |

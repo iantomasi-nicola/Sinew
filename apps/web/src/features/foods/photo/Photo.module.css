@@ -109,12 +109,12 @@
       margin-inline-start: calc(var(--space-3) * -1);
     }
   }
-  /* A state of the photos in the cloud: a quiet tonal block, like the other notices of the lists. */
+  /* A state of the photos in the cloud: the same block as a Callout, in full-strength text because it says that something is waiting. */
   .cloud {
     margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border-radius: var(--radius-l);
-    background: var(--color-surface-container-low);
+    padding: var(--space-3);
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
     color: var(--color-on-surface);
     font-size: var(--font-size-caption);
     line-height: var(--leading-body);
