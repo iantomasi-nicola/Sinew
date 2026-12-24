@@ -69,6 +69,17 @@ export async function undoMovement(ctx: DataContext, movements: readonly StockMo
   return written.ok ? ok(true) : written;
 }
 
+/** «It is finished»: counts zero at home, i.e. the correction that takes away exactly what the ledger says is there. Undone like any movement. */
+export async function finishStock(ctx: DataContext, food: Food, available: Quantity, day: IsoDate): Promise<Result<StockMovement, string>> {
+  const zero = createQuantity(0, food.basis);
+  if (!zero.ok) return err(zero.error);
+  const movement = movementForEntry("count", food, available, zero.value, ctx.newId(), day);
+  if (!movement.ok) return err(movement.error);
+  if (movement.value === null) return err("nothing-to-finish");
+  const written = await recordMovement(ctx, movement.value);
+  return written.ok ? ok(movement.value) : written;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Entering a movement by hand
 // ---------------------------------------------------------------------------------------------
