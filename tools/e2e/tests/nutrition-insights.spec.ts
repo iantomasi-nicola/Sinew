@@ -80,6 +80,10 @@ test("spending and prices: what was paid, a budget that survives offline, observ
   await measure(page, "spending-budget");
   await sheet.getByRole("button", { name: "Salva" }).click();
   await expect(page.getByText(/57,60.€ su 60,00.€/)).toBeVisible();
+  // Offline needs the service worker in charge of the page.
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText(/57,60.€ su 60,00.€/)).toBeVisible();
