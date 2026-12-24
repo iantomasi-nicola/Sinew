@@ -28,6 +28,10 @@ export interface FakeSupabase {
   readonly objects: Map<string, StoredObject>;
   /** Object names a signed address was asked for, in order. */
   readonly signed: string[];
+  /** The `recipe-import` Edge Function, invented: what it answers for an address. Without one it answers `unavailable`. */
+  recipeImport: ((url: string) => { readonly status: number; readonly body: unknown }) | null;
+  /** The calls the function got: the address asked and whether the request carried the signed-in account's token. */
+  readonly recipeImportCalls: { readonly url: string; readonly bearer: boolean }[];
 }
 
 export interface StoredObject {
@@ -57,7 +61,7 @@ function filePart(body: Buffer, contentTypeHeader: string): StoredObject | null 
 /** Answer every Supabase request of this browser context from memory. */
 export async function installFakeSupabase(context: BrowserContext, cloud: FakeCloud = new FakeCloud()): Promise<FakeSupabase> {
   const answered: string[] = [];
-  const fake: FakeSupabase = { cloud, offline: false, answered, objects: new Map(), signed: [] };
+  const fake: FakeSupabase = { cloud, offline: false, answered, objects: new Map(), signed: [], recipeImport: null, recipeImportCalls: [] };
 
   async function answer(route: Route): Promise<void> {
     const request = route.request();
@@ -95,6 +99,12 @@ export async function installFakeSupabase(context: BrowserContext, cloud: FakeCl
         fake.objects.set(name, object);
         return route.fulfill({ status: 200, headers, body: JSON.stringify({ Key: name, Id: "fake" }) });
       }
+    }
+    if (url.pathname === "/functions/v1/recipe-import" && request.method() === "POST") {
+      const asked = (JSON.parse(request.postData() ?? "{}") as { url?: string }).url ?? "";
+      fake.recipeImportCalls.push({ url: asked, bearer: /^Bearer \S+/.test(request.headers()["authorization"] ?? "") });
+      const reply = fake.recipeImport?.(asked) ?? { status: 503, body: { error: "unavailable" } };
+      return route.fulfill({ status: reply.status, headers, body: JSON.stringify(reply.body) });
     }
     const body = request.postData() === null ? {} : (JSON.parse(request.postData() ?? "{}") as Record<string, unknown>);
 

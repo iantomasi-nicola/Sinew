@@ -3,6 +3,7 @@ import { axeViolations } from "./support/axe";
 import { FAKE_CAMERA_ARGS, FAKE_FRONT_JPEG } from "./support/fake-camera";
 import { addKey, installFakeAi, KEY } from "./support/fake-capture";
 import { kitchenBackup } from "./support/kitchen-backup";
+import { ACCOUNT, installFakeSupabase } from "./support/fake-supabase";
 import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
 
 /*
@@ -147,22 +148,42 @@ test("photos: the camera and the gallery add pages, all go to the AI, and the re
   expect(errors).toEqual([]);
 });
 
-test("link: reads the schema.org recipe of the page; a page that blocks the browser asks for the text", async ({ page, context }) => {
+test("link: the server function reads the page; a page it cannot read asks for the text; the browser never fetches the site", async ({ page, context }) => {
   const errors = watchErrors(page);
   const ai = await installFakeAi(context, ANSWER);
-  const html = `<html><head><script type="application/ld+json">${JSON.stringify({ "@type": "Recipe", name: "Torta di prova", recipeIngredient: ["200 g farina"], recipeInstructions: ["Mescola."] })}</script></head><body>pagina</body></html>`;
-  await context.route("https://ricette.example.org/**", (route) => route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/html" }, body: html }));
-  await context.route("https://chiuso.example.org/**", (route) => route.abort());
+  const fake = await installFakeSupabase(context);
+  const recipe = JSON.stringify({ name: "Torta di prova", recipeIngredient: ["200 g farina"], recipeInstructions: ["Mescola."] });
+  fake.recipeImport = (url) => (url.includes("chiuso") ? { status: 400, body: { error: "forbidden-host" } } : { status: 200, body: { kind: "schema", text: recipe, host: "ricette.example.org" } });
+  // The sites themselves must never be reached from the browser: any request to them fails the test.
+  const reached: string[] = [];
+  await context.route(/^https:\/\/(ricette|chiuso)\.example\.org\//, (route) => {
+    reached.push(route.request().url());
+    return route.abort();
+  });
   await start(page);
+
+  // Signed out: it says so and calls nothing.
+  await page.getByRole("radio", { name: "Link" }).click();
+  await page.getByLabel("Indirizzo della pagina").fill("https://ricette.example.org/torta");
+  await page.getByRole("button", { name: "Leggi la pagina" }).click();
+  await expect(page.getByText(/devi accedere all'account/)).toBeVisible();
+  expect(fake.recipeImportCalls).toEqual([]);
+
+  await page.goto("/account");
+  await page.getByLabel("E-mail").fill(ACCOUNT.email);
+  await page.getByLabel("Password").fill(ACCOUNT.password);
+  await page.getByRole("button", { name: "Accedi", exact: true }).click();
+  await expect(page.getByText(ACCOUNT.email).first()).toBeVisible();
+  await page.goto("/recipes/import");
   await page.getByRole("radio", { name: "Link" }).click();
   await shot(page, "recipes-import-link");
   await checkScreen(page, "import (link)");
 
   await page.getByLabel("Indirizzo della pagina").fill("https://chiuso.example.org/torta");
   await page.getByRole("button", { name: "Leggi la pagina" }).click();
-  await expect(page.getByText(/non si lascia leggere da questo browser/)).toBeVisible();
+  await expect(page.getByText(/non è una pagina pubblica che posso leggere/)).toBeVisible();
   await shot(page, "recipes-import-blocked");
-  await checkScreen(page, "link blocked");
+  await checkScreen(page, "link refused by the server");
   expect(ai.bodies).toHaveLength(0);
   await page.getByRole("button", { name: "Incolla il testo" }).click();
   await expect(page.getByLabel("Testo della ricetta")).toBeVisible();
@@ -173,5 +194,8 @@ test("link: reads the schema.org recipe of the page; a page that blocks the brow
   await expect(page.getByText(/Risposta di/)).toBeVisible();
   expect(ai.bodies[0]).toContain("Torta di prova");
   expect(ai.bodies[0]).not.toContain("ricette.example.org");
-  expect(errors.filter((e) => !e.includes("chiuso.example.org") && !e.includes("ERR_FAILED"))).toEqual([]);
+  expect(fake.recipeImportCalls.map((c) => c.url)).toEqual(["https://chiuso.example.org/torta", "https://ricette.example.org/torta"]);
+  expect(fake.recipeImportCalls.every((c) => c.bearer)).toBe(true);
+  expect(reached).toEqual([]);
+  expect(errors.filter((e) => !e.includes("status of 400"))).toEqual([]);
 });
