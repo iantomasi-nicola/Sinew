@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { startupChunks } from "./build/chunks";
 import { securityHeaders } from "./build/headers";
 import { SHORTCUTS } from "./src/pwa/shortcuts";
 import pkg from "./package.json" with { type: "json" };
@@ -52,10 +53,9 @@ export default defineConfig({
       // The domain is pure by rule (the lint forbids clocks, network and storage there), so a module nothing uses can be dropped
       // and one used only by a lazy screen stays in that screen's chunk. Without this every domain module is kept in the first
       // download as soon as one screen uses it.
-      // The domain, the data layer and zod are shared by the first screen and by many lazy ones. Left to the default splitting they fall into
-      // dozens of tiny chunks the first screen fetches one hop after the other; the ones shared by three or more chunks go in one file
-      // (the audit serves HTTP/1.1, where every extra request waits). What only one lazy screen uses stays in that screen's chunk.
-      output: { advancedChunks: { groups: [{ name: "data-core", test: /packages\/(domain|data)\/src\/|node_modules\/\.pnpm\/zod/, minShareCount: 3 }] } },
+      // What the first screen needs comes in three files (see build/chunks.ts): left to the default splitting it is about sixty tiny ones,
+      // and on a slow network each round of requests costs more than their bytes.
+      output: { codeSplitting: { groups: startupChunks(import.meta.dirname) } },
       treeshake: { moduleSideEffects: [{ test: /packages\/(domain|data)\/src\//, sideEffects: false }] },
     },
   },
