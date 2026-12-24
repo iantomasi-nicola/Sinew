@@ -73,6 +73,10 @@ describe("Open Prices", () => {
     const bad = [{ ...row, currency: "USD" }, { ...row, price_per: "KILOGRAM" }, { ...row, duplicate_of: 7 }, { ...row, date: "2026-02-30" }, { ...row, price: 0 }, { ...row, price: "x" }, null, 5];
     expect(readOpenPrices(answer({ items: bad }), "EUR")).toEqual({ ok: true, value: { prices: [], skipped: bad.length } });
   });
+  it("a row that lacks the optional fields altogether is still a price", () => {
+    const r = readOpenPrices(answer({ items: [{ price: 1, currency: "EUR", date: "2026-10-01", location: { osm_name: "Negozio" } }] }), "EUR");
+    expect(r.ok && r.value.prices).toEqual([{ money: { minor: 100, currency: "EUR" }, day: "2026-10-01", discounted: false, pack: null, shop: "Negozio", city: null, country: null }]);
+  });
   it("a pack without a size stays unknown, and a failure is an error", () => {
     const r = readOpenPrices(answer({ items: [{ ...row, product: { product_quantity: null, product_quantity_unit: null } }] }), "EUR");
     expect(r.ok && r.value.prices[0]?.pack).toBeNull();

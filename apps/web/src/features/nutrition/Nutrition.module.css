@@ -1,0 +1,60 @@
+@layer components {
+  /* A line of explanation: quiet, never a panel. */
+  .note {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+    text-wrap: pretty;
+  }
+  .error {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-error);
+  }
+  .warn {
+    color: var(--color-error);
+  }
+  /* Fields and notes, one column. */
+  .stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+  /* Two short fields side by side; one under the other when they do not fit. */
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  /* The period between its two arrows. */
+  .period {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .periodName {
+    font-weight: var(--font-weight-medium);
+    text-align: center;
+  }
+  .sources {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
+  .sources a {
+    color: var(--color-primary);
+    overflow-wrap: anywhere;
+  }
+}

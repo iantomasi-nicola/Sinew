@@ -4,6 +4,7 @@ import { AI_PROVIDER_INFO } from "../features/ai/services";
 import { createFetchIcuClient } from "../features/icu/client";
 import { downloadPhoto } from "../features/foods/photo/browser";
 import { createFetchOffClient } from "../features/foods/off/client";
+import { fetchOffMicros, fetchOpenPrices } from "../features/nutrition/net";
 import { createFdcClient, FDC_SECRET } from "../features/foods/reference/usda";
 import type { IsoDate } from "@sinew/domain";
 
@@ -57,6 +58,15 @@ describe("clients that hold a secret", () => {
 });
 
 describe("other requests", () => {
+  it("Open Prices and the micronutrients of Open Food Facts get the barcode and no cookie", async () => {
+    for (const call of [(fetch: typeof globalThis.fetch) => fetchOpenPrices("8076800195057", "EUR", fetch), (fetch: typeof globalThis.fetch) => fetchOffMicros("8076800195057", "f", fetch)]) {
+      const { seen } = await spy(call, () => new Response("{}"));
+      expect(seen).toHaveLength(1);
+      expect(seen[0]?.init).toMatchObject({ credentials: "omit" });
+      expect(seen[0]?.url).toContain("8076800195057");
+    }
+  });
+
   it("Open Food Facts gets no cookie", async () => {
     const { seen } = await spy((fetch) => createFetchOffClient({ fetch }).product("8000000000000", "it"), () => new Response("{}"));
     expect(seen[0]?.init).toMatchObject({ credentials: "omit" });

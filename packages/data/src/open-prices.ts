@@ -24,17 +24,19 @@ export type OpenPrice = Readonly<{
 /** Newest first. `skipped`: rows left out (another currency, a price by weight, a duplicate, an unreadable row). */
 export type OpenPrices = Readonly<{ prices: readonly OpenPrice[]; skipped: number }>;
 
-const text = z.unknown().transform((v): string | null => (typeof v === "string" && v.trim() !== "" ? v.trim().slice(0, 80) : null));
+/** A field that may be missing altogether: a row without it is still a row. */
+const anything = z.unknown().optional();
+const text = anything.transform((v): string | null => (typeof v === "string" && v.trim() !== "" ? v.trim().slice(0, 80) : null));
 const RowSchema = z.object({
   type: z.literal("PRODUCT").nullish(),
-  price: z.unknown().transform(looseNumber),
-  price_without_discount: z.unknown().transform(looseNumber),
-  price_is_discounted: z.unknown().transform((v) => v === true),
-  price_per: z.unknown(),
+  price: anything.transform(looseNumber),
+  price_without_discount: anything.transform(looseNumber),
+  price_is_discounted: anything.transform((v) => v === true),
+  price_per: anything,
   currency: z.string(),
   date: z.string(),
-  duplicate_of: z.unknown(),
-  product: z.object({ product_quantity: z.unknown().transform(looseNumber), product_quantity_unit: z.unknown() }).nullish(),
+  duplicate_of: anything,
+  product: z.object({ product_quantity: anything.transform(looseNumber), product_quantity_unit: anything }).nullish(),
   location: z.object({ osm_name: text, osm_brand: text, osm_address_city: text, osm_address_country_code: text }).nullish(),
 });
 const AnswerSchema = z.object({ items: z.array(z.unknown()) });
@@ -53,7 +55,7 @@ function rowOf(raw: unknown, currency: Currency): OpenPrice | null {
   const r = parsed.data;
   if (r.duplicate_of !== null && r.duplicate_of !== undefined) return null;
   // «price_per» is set for loose goods (per kilogram): not the price of a package.
-  if (r.price_per !== null && r.price_per !== undefined && r.price_per !== "UNIT") return null;
+  if (r.price_per !== null && r.price_per !== undefined) return null;
   if (!isCurrency(r.currency) || r.currency !== currency || !isIsoDate(r.date)) return null;
   const amount = r.price_is_discounted && r.price_without_discount !== null ? r.price_without_discount : r.price;
   if (amount === null || amount <= 0 || amount > MAX_PRICE) return null;
