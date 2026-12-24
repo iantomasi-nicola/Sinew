@@ -4,7 +4,7 @@ import { openDB } from "idb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { exportBackup, restoreBackup, undoRestore } from "./backup";
 import { putRecord, removeRecord } from "./context";
-import { openIndexedDbStore, StoreOpenError, V1_SCHEMA, type StoreSchema } from "./idb-store";
+import { openIndexedDbStore, StorageFullError, StoreOpenError, V1_SCHEMA, type StoreSchema } from "./idb-store";
 import { makeContext, record, uuid } from "./test-support/fixtures";
 import type { StoreOptions } from "./store";
 import { runStoreContract } from "./test-support/store-contract";
@@ -211,7 +211,7 @@ describe("IndexedDB store: atomic transactions", () => {
     await store.write([before]);
 
     failPutsInto("outbox");
-    await expect(store.write([record(1, 200, { data: { kg: 1 } }), record(2, 200)])).rejects.toThrow("QuotaExceededError");
+    await expect(store.write([record(1, 200, { data: { kg: 1 } }), record(2, 200)])).rejects.toThrow(StorageFullError);
     vi.restoreAllMocks();
 
     expect(await store.allRecords()).toEqual([before]);
@@ -225,7 +225,7 @@ describe("IndexedDB store: atomic transactions", () => {
     await store.applyRemote([], 2);
 
     failPutsInto("meta");
-    await expect(store.applyRemote([record(1, 100)], 8)).rejects.toThrow("QuotaExceededError");
+    await expect(store.applyRemote([record(1, 100)], 8)).rejects.toThrow(StorageFullError);
     vi.restoreAllMocks();
 
     expect(await store.allRecords()).toEqual([]);
@@ -238,7 +238,7 @@ describe("IndexedDB store: atomic transactions", () => {
     await store.write([before]);
 
     failPutsInto("meta");
-    await expect(store.replaceAll({ records: [record(2, 500)], outbox: [], cursor: 3 }, { id: uuid(60), createdAt: 1, reason: "restore" })).rejects.toThrow("QuotaExceededError");
+    await expect(store.replaceAll({ records: [record(2, 500)], outbox: [], cursor: 3 }, { id: uuid(60), createdAt: 1, reason: "restore" })).rejects.toThrow(StorageFullError);
     vi.restoreAllMocks();
 
     expect(await store.allRecords()).toEqual([before]);

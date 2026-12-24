@@ -1,4 +1,4 @@
-import { ActionBar, Button, ConfirmAction, Disclosure, Facts, Field, Section, Snackbar } from "@sinew/ui";
+import { ActionBar, Button, Callout, ConfirmAction, Disclosure, Facts, Field, Section, Snackbar } from "@sinew/ui";
 import { useState } from "react";
 import { useCatalog } from "../../i18n/catalog";
 import { cleanBindKey, cleanMac, deleteScaleSecrets, formatMac, saveScaleSecrets, type ScaleSecrets, type SecretsPort } from "./credentials";
@@ -114,7 +114,22 @@ export function KeySection({ store, secrets, reload }: { readonly store: Secrets
         />
       )}
       <Disclosure flush title={t("scale.where.title")}>
-        <p className={styles["lead"]}>{t("scale.where.body")}</p>
+        <div className={styles["stack"]}>
+          <p className={styles["lead"]}>{t("scale.where.body")}</p>
+          <ol className={styles["list"]}>
+            <li>{t("scale.where.step1")}</li>
+            <li>{t("scale.where.step2")}</li>
+            <li>{t("scale.where.step3")}</li>
+            <li>{t("scale.where.step4")}</li>
+          </ol>
+          <Callout title={t("scale.where.warnTitle")}>
+            <ul className={styles["list"]}>
+              <li>{t("scale.where.warn1")}</li>
+              <li>{t("scale.where.warn2")}</li>
+              <li>{t("scale.where.warn3")}</li>
+            </ul>
+          </Callout>
+        </div>
       </Disclosure>
     </div>
   );

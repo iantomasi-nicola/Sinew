@@ -31,6 +31,16 @@ const cursorOf = async (meta: { get(key: string): Promise<{ value: number } | un
 
 const keyOf = (r: { collection: string; id: string }): [string, string] => [r.collection, r.id];
 
+/** The device has no space left: the write was refused whole (nothing half saved) and works again once space is freed. */
+export class StorageFullError extends Error {
+  constructor(cause: unknown) {
+    super("Lo spazio del dispositivo è esaurito: la modifica non è stata salvata. Libera spazio o esporta un backup e riprova. / The device is out of space: the change was not saved.", { cause });
+    this.name = "StorageFullError";
+  }
+}
+
+const isQuota = (error: unknown): boolean => error instanceof Error && (error.name === "QuotaExceededError" || /QuotaExceededError/.test(error.message));
+
 /**
  * Run `work` in one read-write transaction. A failure inside `work` (even a
  * synchronous exception, which would otherwise let IndexedDB commit what was
@@ -53,7 +63,7 @@ async function inTransaction<N extends Names, T>(
       // Already aborted by the failing request.
     }
     await tx.done.catch(() => undefined);
-    throw error;
+    throw isQuota(error) ? new StorageFullError(error) : error;
   }
 }
 

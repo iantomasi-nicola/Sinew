@@ -44,6 +44,8 @@ export interface ListItemProps {
   readonly onSwipeAway?: () => void;
   /** The icon and word revealed behind the row while it is swiped («Togli»). */
   readonly swipeLabel?: ReactNode;
+  /** What the swipe means: `remove` (the default, an alert tone: takes something away) or `done` (the accent tone: something is finished, bought, put back). */
+  readonly swipeTone?: "remove" | "done";
 }
 
 interface Gesture {
@@ -54,13 +56,13 @@ interface Gesture {
   armed: boolean;
 }
 
-export function ListItem({ leading, title, description, value, valueNote, action, children, muted = false, large = false, onSwipeAway, swipeLabel }: ListItemProps) {
+export function ListItem({ leading, title, description, value, valueNote, action, children, muted = false, large = false, onSwipeAway, swipeLabel, swipeTone = "remove" }: ListItemProps) {
   const gesture = useRef<Gesture | null>(null);
   // A swipe that ends over a link would also «click» it: that one click is swallowed.
   const swallow = useRef(false);
   const swipe = onSwipeAway === undefined ? {} : swipeHandlers(gesture, swallow, onSwipeAway);
   return (
-    <li className={cx(styles["item"], muted && styles["muted"], large && styles["large"], onSwipeAway !== undefined && styles["swipeable"])} {...swipe}>
+    <li className={cx(styles["item"], muted && styles["muted"], large && styles["large"], onSwipeAway !== undefined && styles["swipeable"])} data-swipe-tone={onSwipeAway === undefined ? undefined : swipeTone} {...swipe}>
       {onSwipeAway !== undefined && (
         <span className={styles["swipeBack"]} aria-hidden="true">
           {swipeLabel}
