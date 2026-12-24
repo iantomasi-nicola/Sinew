@@ -16,6 +16,10 @@ import { importBackup, noSidewaysScroll, smallTargets } from "./support/page-che
 const DIR = process.env["E2E_SHOTS"];
 const PALETTES = (process.env["E2E_PALETTES"] ?? "forest,minimal,vivid").split(",");
 const problems: string[] = [];
+// Every test starts clean: a worker that runs two tests of the file would otherwise carry the first one's problems into the second.
+test.beforeEach(() => {
+  problems.length = 0;
+});
 
 async function look(page: Page, name: string, palette: string): Promise<void> {
   await expect(page.locator("#main:not([aria-busy])")).toBeVisible();

@@ -64,6 +64,10 @@ const SCREENS: readonly (readonly [string, string])[] = [
 ];
 
 const problems: string[] = [];
+// Every test starts clean: a worker that runs two tests of the file would otherwise carry the first one's problems into the second.
+test.beforeEach(() => {
+  problems.length = 0;
+});
 
 async function look(page: Page, mode: string, name: string, options: LayoutOptions = {}): Promise<void> {
   await page.waitForTimeout(300);
@@ -80,7 +84,7 @@ async function look(page: Page, mode: string, name: string, options: LayoutOptio
 }
 
 /** A wider, different face than the one the app loads (the CI machine measures text differently from a laptop): the app styles live in a cascade layer, so an unlayered rule wins without `!important`. */
-const WIDE_FONT = "* { font-family: Georgia, 'Times New Roman', serif; letter-spacing: 0.03em; }";
+const WIDE_FONTS = ["Georgia, 'Times New Roman', serif", "monospace", "sans-serif"].map((face) => `* { font-family: ${face}; letter-spacing: 0.03em; }`);
 
 async function visit(page: Page, mode: string, screens: readonly (readonly [string, string])[]): Promise<void> {
   for (const [name, path] of screens) {
@@ -109,9 +113,13 @@ test("body area, rich data, a wider fallback font keeps alike rows alike", async
   for (const [name, path] of wanted) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-    await page.addStyleTag({ content: WIDE_FONT });
-    await page.waitForTimeout(300);
-    for (const s of await unevenRows(page)) problems.push(`${test.info().project.name} wide font ${name}: ${s}`);
+    // Georgia is not installed everywhere (the machine falls back to another serif), so the generic families are tried too: they always exist, and differ from each other.
+    for (const [index, content] of WIDE_FONTS.entries()) {
+      const style = await page.addStyleTag({ content });
+      await page.waitForTimeout(300);
+      for (const s of await unevenRows(page)) problems.push(`${test.info().project.name} wide font #${String(index)} ${name}: ${s}`);
+      await style.evaluate((el) => el.remove());
+    }
   }
   expect(problems).toEqual([]);
 });

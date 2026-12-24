@@ -71,6 +71,10 @@ async function picture(page: Page, colour: string): Promise<Buffer> {
 }
 
 const problems: string[] = [];
+// Every test starts clean: a worker that runs two tests of the file would otherwise carry the first one's problems into the second.
+test.beforeEach(() => {
+  problems.length = 0;
+});
 
 /** Takes the picture (screen and whole page) and notes what a picture cannot show; the problems are reported together at the end. */
 async function look(page: Page, name: string): Promise<void> {

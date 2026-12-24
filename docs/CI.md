@@ -51,3 +51,17 @@ Produzione: invariata, solo con la conferma esplicita dell'utente.
 ## Non provato (serve una run reale su GitHub)
 
 Tempi veri sui runner, riuso dell'artefatto da parte di `workflow_call`, cache dei browser alla seconda run, comportamento delle `concurrency` per lavoro in caso di push ravvicinati, e il deploy vero con i segreti. Alla prima run sul ramo di integrazione controllare la durata totale e che `deploy` compaia come richiamo del workflow.
+
+## Come scrivere un e2e stabile (SNW-1800)
+
+Regole emerse dalla caccia ai test instabili (design-audit-oggi-cibo, QuantityField, capture, calendar-actions, pantry-shopping, design-audit-corpo, smoke). Ogni regola ha la causa vista.
+
+1. **Attese su stato osservabile, mai su tempo.** `expect(locator)...` (si riprova da solo) o `expect.poll`; niente `waitForTimeout` per «aspettare che sia pronto». Il `waitForTimeout(300)` che resta negli audit serve solo a lasciar finire il layout prima di misurare, non a sincronizzare.
+2. **Niente `force: true` su radio/checkbox.** I segmenti e le strisce dei giorni hanno il radio nativo trasparente che copre il segmento: un clic normale funziona. `force` salta il controllo «stabile» e il clic cadeva su uno sheet ancora in animazione (pantry-shopping:206 falliva «Clicking the checkbox did not change its state»). Se serve forzare, è un difetto dell'app da correggere.
+3. **I limiti predefiniti sono per un portatile libero.** Un test con più passaggi axe dura 8 s in locale e 28 s con CPU dimezzata (runner condiviso). `playwright.config.ts` ha `timeout: 60_000` e `expect.timeout: 10_000`; una attesa che non arriverà mai fallisce comunque, solo più tardi. Un'attesa di calcolo lungo (decodifica del codice a barre, camera) dichiara il proprio `timeout` accanto all'asserzione.
+4. **Prova sotto carico, non solo a vuoto.** `E2E_CPU=2` (o 3) rallenta la CPU del browser (throttling DevTools), `--repeat-each=10` e `--workers=4` aggiungono concorrenza. Un test deve passare a `E2E_CPU=2`; a 3 con 4 worker anche i più pesanti vanno al limite e non è un difetto del singolo test.
+5. **Niente stato di modulo condiviso fra test.** Un array `problems` a livello di file passava da un test all'altro nello stesso worker: il secondo ereditava i difetti del primo. Si azzera in `test.beforeEach`.
+6. **Niente dipendenza dalla data di oggi.** Tutti i helper (`dayAt`, `weekDay`, `nowMs`, `weekdayIndex`) leggono `support/clock.ts`; non usare `new Date()` / `Date.now()` nei test. `E2E_TODAY=2026-11-29` esegue tutta la suite come se oggi fosse quel giorno (anche l'orologio del browser, con `support/test.ts`): provare almeno un lunedì, una domenica, un giovedì (il giorno +3 cade nella settimana dopo), fine mese/anno e il 29 febbraio. Importare `test` da `./support/test`, non da `@playwright/test`.
+7. **Le misure di layout non dipendono da un font installato.** Georgia manca su certi runner: si provano anche le famiglie generiche (`serif`, `monospace`, `sans-serif`), che esistono sempre e si misurano diverse.
+8. **Input lunghi si incollano, non si digitano.** `userEvent.type` con 400 cifre sono 400 render (1,2 s a vuoto, oltre il limite sotto carico): `userEvent.paste`.
+9. **Le sorgenti d'ingresso finte sono locali.** Rete, camera e bilancia sono risposte da Playwright; niente host reali (vedi `support/fake-*.ts`).
