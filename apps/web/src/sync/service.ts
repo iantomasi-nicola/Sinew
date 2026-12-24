@@ -188,6 +188,8 @@ export function createSyncService(deps: ServiceDeps): SyncService {
 
     syncNow,
 
+    functionsClient: () => (live === null ? null : (live.session.functions ?? null)),
+
     storageSession() {
       if (live === null || live.session.storage === undefined) return null;
       // Photos follow the same promise as the records: nothing leaves before the person has chosen how to link this device.

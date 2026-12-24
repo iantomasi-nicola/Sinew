@@ -30,6 +30,10 @@ export interface FakeSupabase {
   readonly signed: string[];
   /** The room of the account for photos: over it an upload is refused as the access rules of the real server do. */
   quotaBytes: number;
+  /** The `recipe-import` Edge Function, invented: what it answers for an address. Without one it answers `unavailable`. */
+  recipeImport: ((url: string) => { readonly status: number; readonly body: unknown }) | null;
+  /** The calls the function got: the address asked and whether the request carried the signed-in account's token. */
+  readonly recipeImportCalls: { readonly url: string; readonly bearer: boolean }[];
 }
 
 export interface StoredObject {
@@ -59,7 +63,7 @@ function filePart(body: Buffer, contentTypeHeader: string): StoredObject | null 
 /** Answer every Supabase request of this browser context from memory. A second device passes the `cloud` and the `objects` of the first. */
 export async function installFakeSupabase(context: BrowserContext, cloud: FakeCloud = new FakeCloud(), objects: Map<string, StoredObject> = new Map()): Promise<FakeSupabase> {
   const answered: string[] = [];
-  const fake: FakeSupabase = { cloud, offline: false, answered, objects, signed: [], quotaBytes: 500_000_000 };
+  const fake: FakeSupabase = { cloud, offline: false, answered, objects, signed: [], quotaBytes: 500_000_000, recipeImport: null, recipeImportCalls: [] };
 
   const usedBytes = (): number => [...fake.objects.values()].reduce((sum, object) => sum + object.bytes.length, 0);
 
@@ -100,6 +104,12 @@ export async function installFakeSupabase(context: BrowserContext, cloud: FakeCl
         fake.objects.set(name, object);
         return route.fulfill({ status: 200, headers, body: JSON.stringify({ Key: name, Id: "fake" }) });
       }
+    }
+    if (url.pathname === "/functions/v1/recipe-import" && request.method() === "POST") {
+      const asked = (JSON.parse(request.postData() ?? "{}") as { url?: string }).url ?? "";
+      fake.recipeImportCalls.push({ url: asked, bearer: /^Bearer \S+/.test(request.headers()["authorization"] ?? "") });
+      const reply = fake.recipeImport?.(asked) ?? { status: 503, body: { error: "unavailable" } };
+      return route.fulfill({ status: reply.status, headers, body: JSON.stringify(reply.body) });
     }
     const body = request.postData() === null ? {} : (JSON.parse(request.postData() ?? "{}") as Record<string, unknown>);
 

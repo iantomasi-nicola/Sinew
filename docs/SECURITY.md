@@ -47,7 +47,20 @@ Stato: **test** = provato da un test automatico eseguito; **lettura** = verifica
 
 Scelte: **COEP non è adottato**, perché bloccherebbe le immagini di Open Food Facts e Sinew non usa funzioni che lo richiedono. `Referrer-Policy` resta `strict-origin-when-cross-origin`: agli altri siti arriva al più l'origine, che serve a chi limita la propria chiave Google per sito.
 
-**Conseguenza da conoscere:** l'importazione «Ricetta da link» non può leggere altri siti, perché la policy lo vieta (e lo vietava già prima di questa revisione). L'app lo dice e propone di incollare il testo. Aprire `connect-src` a tutto il web toglierebbe la difesa principale contro la fuga dei dati; la via giusta è una funzione server (SNW-169).
+**Ricetta da link (SNW-169):** il browser non legge altri siti (la policy lo vieta, e così resta): la pagina la scarica la funzione Edge `recipe-import` sul server, con le protezioni descritte in «Funzione `recipe-import`». Senza account, offline o in modalità solo locale l'app lo dice e propone di incollare il testo. `connect-src` **non** si apre al web.
+
+### Funzione `recipe-import` (SSRF, SNW-169)
+Un server che scarica un indirizzo scelto da un utente può essere usato per raggiungere ciò che l'utente non raggiunge (rete interna, metadati del cloud). Controlli in `supabase/functions/` (`_shared/ssrf.ts`, `_shared/safe-fetch.ts`, `recipe-import/handler.ts`):
+| Controllo | Stato |
+|---|---|
+| Solo utenti autenticati: il token è verificato con `auth.getUser` (la chiave anonima e i token scaduti o falsi danno 401, e se il servizio di accesso non risponde si chiude con 503) | test (handler, con finti) |
+| Limite per utente: 20 pagine all'ora, contate **prima** di scaricare, in modo atomico nel database (`consume_recipe_import_quota`); se il controllo fallisce si chiude (503), non si apre | test SQL (`60_recipe_import_quota.sql`) e test dell'handler |
+| Solo `http`/`https`, niente nome utente o password, solo porte 80/443, niente `localhost`, nomi locali (`.local`, `.internal`, `.lan`…), niente indirizzi numerici in nessuna grafia (`2130706433`, `0x7f.1`, `[::1]`) | test (`ssrf.test.ts`) |
+| Il nome si risolve e **ogni** indirizzo ottenuto deve essere pubblico: privati, loopback, link-local (`169.254.169.254`), CGNAT, riservati, multicast; IPv6 incluse le forme che nascondono un IPv4 (mappato, NAT64, 6to4, Teredo), ULA e link-local | test |
+| Reindirizzamenti seguiti a mano, al massimo 3, e **ogni salto** è riconvalidato e risolto di nuovo (un reindirizzamento verso un IP privato o un nome che lo risolve è rifiutato) | test |
+| Scadenza di 8 s su tutto (anche un corpo che non finisce mai), lettura del corpo limitata a 2 MB con il flusso annullato, solo `text/html`, `application/xhtml+xml`, `text/plain` | test |
+| La richiesta al sito non porta cookie né l'identità dell'utente; la risposta è validata con Zod prima di uscire e dal client prima di usarla | test |
+**Limiti dichiarati.** (1) *DNS rebinding*: il nome è risolto per il controllo e poi di nuovo dal `fetch` al momento di collegarsi; un DNS ostile può rispondere «pubblico» alla prima e «privato» alla seconda. Non è mitigato qui (Deno non permette di fissare l'indirizzo); riduce il rischio il fatto che la funzione restituisce **solo** testo di ricetta estratto (non il corpo grezzo) e che gira nella rete dei servizi Supabase, ma non lo elimina (SNW-2501). (2) Il limite di frequenza è per utente, non per indirizzo IP né per sito di destinazione. (3) Il testo estratto è dato non fidato: va all'AI come dato, mai come istruzione. (4) Nulla di questo è provato contro un progetto Supabase vero (vedi `docs/PRODUCTION.md` §3b).
 
 ### Dati in ingresso
 | Controllo | Stato |
