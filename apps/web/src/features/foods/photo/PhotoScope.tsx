@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import type { AppRuntime } from "../../../data/types";
 import { photoServiceOf } from "./browser";
-import { NO_PHOTO_STATUS, type PhotoService, type PhotoStatus } from "./service";
+import { NO_PHOTO_STATUS, type PhotoPlace, type PhotoService, type PhotoStatus } from "./service";
 
 /*
   The photo service of the open screens. A test (or a build with another storage) puts its own service in the context;
@@ -33,4 +33,10 @@ const NEVER = (): (() => void) => () => undefined;
 export function usePhotoStatus(): PhotoStatus {
   const service = usePhotoService();
   return useSyncExternalStore(service?.subscribe ?? NEVER, () => service?.status() ?? NO_PHOTO_STATUS);
+}
+
+/** Where one photo is, kept up to date while the screen is open. */
+export function usePhotoPlace(path: string): PhotoPlace {
+  const service = usePhotoService();
+  return useSyncExternalStore(service?.subscribe ?? NEVER, () => (service?.status().signedIn === true ? service.place(path) : "unknown"));
 }

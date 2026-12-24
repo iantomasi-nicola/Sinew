@@ -60,6 +60,29 @@ describe("two devices", () => {
     expect(tablet.photos.service.status().pending).toBe(0);
   });
 
+  it("records that arrive while a comparison is reading the old ones are compared too, at once", async () => {
+    const storage = fakeStorage();
+    const path = await contentPath("foods", thumb());
+    storage.objects.set(`${PHOTO_UID}/${path}`, { blob: thumb(), contentType: "image/webp" });
+    let refs = new Map<string, number>();
+    let asked = 0;
+    const tablet: TestPhotos = testPhotos({
+      storage,
+      clock,
+      references: async () => {
+        const seen = refs;
+        if (++asked === 1) {
+          // The sync of the records ends right here, after this read, and asks for the photos.
+          refs = new Map([[path, 1]]);
+          void tablet.service.sync();
+        }
+        return seen;
+      },
+    });
+    await tablet.service.sync();
+    await vi.waitFor(async () => expect(await tablet.local.paths()).toEqual([path]));
+  });
+
   it("a record that arrives before its photo is asked for again until the photo is there", async () => {
     const storage = fakeStorage();
     const [phone, tablet] = [device(storage), device(storage)];

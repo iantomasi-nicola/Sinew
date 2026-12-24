@@ -5,6 +5,8 @@ import { Link } from "react-router";
 import { download } from "../components/download";
 import { createImageStore } from "../features/foods/photo/backup-port";
 import { sharedPhotoLocal } from "../features/foods/photo/browser";
+import { PhotoCloudNotice } from "../features/foods/photo/PhotoCloudNotice";
+import { PhotoScope, usePhotoStatus } from "../features/foods/photo/PhotoScope";
 import { eraseDevice } from "../data/erase";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
@@ -21,7 +23,7 @@ export function SettingsData() {
   const t = useCatalog(DATA_MESSAGES);
   return (
     <Disclosure title={t("data.title")}>
-      <WithRuntime>{(runtime) => <DataBody runtime={runtime} />}</WithRuntime>
+      <WithRuntime>{(runtime) => <PhotoScope runtime={runtime}><DataBody runtime={runtime} /></PhotoScope>}</WithRuntime>
     </Disclosure>
   );
 }
@@ -29,6 +31,7 @@ export function SettingsData() {
 function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(DATA_MESSAGES);
   const { locale } = useLocale();
+  const { room } = usePhotoStatus();
   const [records, setRecords] = useState<number | null>(null);
   const [status, setStatus] = useState<StorageStatus | null>(null);
   const [denied, setDenied] = useState(false);
@@ -98,8 +101,10 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
             ? [{ label: t("data.usage"), value: `${megabytes(status.usageBytes, locale)} / ${megabytes(status.quotaBytes, locale)}` }]
             : []),
           { label: t("data.storage"), value: t(storageText) },
+          ...(room === null ? [] : [{ label: t("data.photosCloud"), value: `${megabytes(room.usedBytes, locale)} / ${megabytes(room.quotaBytes, locale)}` }]),
         ]}
       />
+      <PhotoCloudNotice />
       <p className={page["lead"]}>{t(storageWhy)}</p>
       {denied && <p className={page["lead"]}>{t("data.protectDenied")}</p>}
       <ActionBar

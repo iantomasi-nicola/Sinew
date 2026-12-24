@@ -277,14 +277,16 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
 
   async function run(): Promise<void> {
     const session = deps.session();
+    // Taken before anything is read: a comparison asked for from here on is another one, on newer records.
+    const wantsCompare = compareWanted;
+    compareWanted = false;
     // The jobs first, the records after: a photo is deleted from its record before its removal is queued, so a removal
     // in this list is always judged on records that already know about it.
     const due = (await deps.local.jobs()).filter((job) => job.notBefore <= deps.now());
     const refs = await deps.references();
     if (session !== null) {
       const key = `${session.userId}\n${[...refs.keys()].sort().join("\n")}`;
-      const compareNow = compareWanted && (compared === null || compared.key !== key || deps.now() >= compared.next);
-      compareWanted = false;
+      const compareNow = wantsCompare && (compared === null || compared.key !== key || deps.now() >= compared.next);
       const sending = due.some((job) => job.kind === "upload" && refs.has(job.path));
       if ((compareNow || sending) && (await readCloud(session)) && compareNow && cloud !== null) {
         const known: Cloud = cloud;
@@ -333,7 +335,8 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
       if (error !== null || data === null) return null;
       const received = await deps.download(data.signedUrl);
       const blob = received === null ? null : await trustedPicture(photo.path, received);
-      if (blob === null) return null;
+      // Signed out (or everything erased) while it was arriving: it must not be left behind on this device.
+      if (blob === null || deps.session()?.userId !== session.userId) return null;
       // A device without room still shows the picture; it is fetched again next time.
       await deps.local.putBlob({ path: photo.path, blob, updatedAt: photo.updatedAt }).catch(() => undefined);
       return blob;
