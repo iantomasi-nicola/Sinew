@@ -3,7 +3,7 @@ import { useEffect, useState, type DragEvent } from "react";
 import { Link } from "react-router";
 import { moveItem, moveMealDay, swapMealDays, swapMeals } from "@sinew/domain";
 import { SwipeRow } from "@sinew/ui";
-import { SwipeBack } from "../../components/SwipeBack";
+import { swipeOf } from "../gestures/swipeOf";
 import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
@@ -286,7 +286,7 @@ function Cell({ controls, day, slot, over, carried, onCarry, onOver, onDropCell,
               key={line.item.id}
               className={styles["cellLine"]}
               onSwipeAway={() => void controls.removeLine(line)}
-              swipeLabel={<SwipeBack icon="trash" label={t("quick.swipe")} />}
+              {...swipeOf("plan.remove")}
               data-eaten={line.eaten || undefined}
               draggable={line.item.locked !== true}
               onDragStart={(event) => {
