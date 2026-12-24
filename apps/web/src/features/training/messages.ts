@@ -471,6 +471,13 @@ const it = {
   "stats.sets": "Serie",
   "stats.reps": "Ripetizioni",
   "stats.byExercise": "Per esercizio",
+  "stats.heading": "Statistiche",
+  "stats.endurance": "Resistenza",
+  "stats.bySport": "Per sport",
+  "stats.last": "ultime {count} sett.",
+  "stats.sessions.one": "{count} seduta",
+  "stats.sessions.other": "{count} sedute",
+  "stats.distanceOf": "La distanza conta {with} sedute su {all}: le altre non hanno una distanza registrata.",
   "stats.sets.n": "{sets} serie",
 };
 
@@ -944,6 +951,13 @@ const en: Record<Key, string> = {
   "stats.sets": "Sets",
   "stats.reps": "Reps",
   "stats.byExercise": "By exercise",
+  "stats.heading": "Statistics",
+  "stats.endurance": "Endurance",
+  "stats.bySport": "By sport",
+  "stats.last": "last {count} wk",
+  "stats.sessions.one": "{count} session",
+  "stats.sessions.other": "{count} sessions",
+  "stats.distanceOf": "Distance counts {with} of {all} sessions: the others have no distance recorded.",
   "stats.sets.n": "{sets} sets",
 };
 

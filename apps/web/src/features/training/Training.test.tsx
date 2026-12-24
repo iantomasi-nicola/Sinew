@@ -310,6 +310,23 @@ describe("Training — the log", () => {
     expect(screen.getAllByText("Derivato").length).toBeGreaterThan(0);
   });
 
+  it("the endurance statistics of a period: time, distance and the pace as total time over total distance, derived; a session without distance is said", async () => {
+    const test = await createTestRuntime();
+    for (const [n, day, seconds, meters] of [[61, MON, 2400, 8000], [62, MON, 1800, 5000], [63, MON, 1200, undefined]] as const) {
+      const made = createActivity({ id: uuid(n), source: "manual", sport: "running", day, durationSeconds: seconds, ...(meters === undefined ? {} : { distanceMeters: meters }) });
+      if (!made.ok) throw new Error(made.error);
+      await put(test, "activities", made.value.id, activityToData(made.value));
+    }
+    await open("/training/log?weeks=1", test);
+    const block = (await screen.findByRole("heading", { name: "Resistenza" })).closest("section") as HTMLElement;
+    // 2400 + 1800 + 1200 = 5400 s = 90 min; 13 km; pace (2400 + 1800) s / 13 km = 323 s/km = 5:23 /km (not the mean of the paces).
+    expect(within(block).getByText("1 h 30")).toBeTruthy();
+    expect(within(block).getByText("13 km")).toBeTruthy();
+    expect(within(block).getByText("5:23 /km")).toBeTruthy();
+    expect(within(block).getByText("Derivato")).toBeTruthy();
+    expect(within(block).getByText("La distanza conta 2 sedute su 3: le altre non hanno una distanza registrata.")).toBeTruthy();
+  });
+
   it("the detail of a live session: 1 of 3 sets done, volume 8 x 60 = 480 kg", async () => {
     const test = await createTestRuntime();
     const session = liveSession();

@@ -13,7 +13,7 @@ import { removeFrom, saveActivity } from "./actions";
 import { parseNumber } from "./editor";
 import { useTrainingFormat, type TrainingFormat } from "./format";
 import { buildLog, weekSummary, type Entry } from "./log";
-import { StrengthStats } from "./StrengthStats";
+import { TrainingStats } from "./Stats";
 import shared from "./Training.module.css";
 import styles from "./Log.module.css";
 import { SPORTS } from "./training";
@@ -65,7 +65,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
           <Metric label={t("log.distance")} value={week.meters === null ? null : format.distance(week.meters)} />
         </MetricGrid>
       </Section>
-      <StrengthStats sessions={state.sessions} nowMs={Date.now()} format={format} />
+      <TrainingStats sessions={state.sessions} activities={model.kept} nowMs={Date.now()} today={today} format={format} />
       {model.entries.length === 0 ? (
         <EmptyState title={t("log.empty")}>{t("log.emptyBody")}</EmptyState>
       ) : (
