@@ -165,8 +165,10 @@ describe("when the camera cannot be used", () => {
     env.camera.problem = "busy";
     const user = userEvent.setup();
     await openScan([blank], { env });
+    // The camera frees itself only after the refusal is on screen: clearing it earlier races with the first opening.
+    const again = await screen.findByRole("button", { name: "Riprova" });
     env.camera.problem = null;
-    await user.click(await screen.findByRole("button", { name: "Riprova" }));
+    await user.click(again);
     await cameraLive();
     expect(env.camera.opened).toBe(1);
 
