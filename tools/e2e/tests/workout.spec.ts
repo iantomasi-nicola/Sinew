@@ -39,12 +39,34 @@ interface Clock {
   readonly run: (ms: number) => Promise<void>;
 }
 
+/**
+ * The app boots after the launch screen has painted (a requestAnimationFrame, then a setTimeout 0, in index.html): both are the
+ * page clock's, so on a stopped clock a page that was just loaded stays on the launch screen for ever. The clock is moved a little
+ * until the app has replaced it; the time this uses is far below the tests' own steps, which are measured from their own clicks.
+ */
+async function appBooted(page: Page): Promise<void> {
+  await expect.poll(async () => { await page.clock.runFor(50); return page.locator(".launch").count(); }, { message: "the app replaces the launch screen" }).toBe(0);
+}
+
+/** Navigates on the stopped clock and waits for the app to be on screen. */
+async function visit(page: Page, path: string): Promise<void> {
+  await page.goto(path);
+  await appBooted(page);
+}
+
+async function reload(page: Page): Promise<void> {
+  await page.reload();
+  await appBooted(page);
+}
+
 /** Opens `path` on a page clock that stops, so that only `run` moves time. */
 async function openOnClock(page: Page, path: string, before?: () => Promise<void>): Promise<Clock> {
   const start = Date.now();
   await page.clock.install({ time: start });
   if (before !== undefined) await before();
   await page.goto(path);
+  // The clock still runs here: the app boots by itself; it is stopped once it is on screen.
+  await expect(page.locator(".launch")).toHaveCount(0);
   const paused = start + 10 * STEP;
   await page.clock.pauseAt(paused);
   return { start: paused, run: (ms) => page.clock.runFor(ms) };
@@ -60,7 +82,7 @@ async function chooseScript(page: Page, script: string): Promise<void> {
 }
 
 async function begin(page: Page, script: string): Promise<void> {
-  await page.goto("/workout");
+  await visit(page, "/workout");
   await chooseScript(page, script);
   await page.getByRole("button", { name: "Avvia", exact: true }).click();
   await expect(page).toHaveURL("/workout/live");
@@ -177,7 +199,7 @@ test("a strength session from script to the log, with pause, rests and an early 
   expect(saved?.sets[1]?.result).toMatchObject({ reps: 8, loadKg: 12.5 });
 
   // After a reload the session is in the log, and the screen says so without asking to resume anything.
-  await page.reload();
+  await reload(page);
   await expect(page.getByRole("heading", { level: 1, name: "Allenamento salvato" })).toBeVisible();
   expect(await storedSessions(page)).toHaveLength(1);
   await page.getByRole("button", { name: "Chiudi", exact: true }).click();
@@ -260,10 +282,10 @@ test("found again after a reload: it asks, resumes by the clock, and the time aw
 
   // Offline from here on: the page, the session and the clock do not need the network.
   await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload();
+  await reload(page);
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
-  await page.goto("/workout/live");
+  await visit(page, "/workout/live");
   await expect(page.getByRole("heading", { level: 1, name: "Riprendere l'allenamento?" })).toBeVisible();
   await shot(page, "resume");
   await expectClean(page, "resume", { axe: false });
@@ -278,7 +300,7 @@ test("found again after a reload: it asks, resumes by the clock, and the time aw
   await context.setOffline(false);
 
   // Reload again while paused: it asks again, and «finish and save» ends where the app was last seen alive, not now.
-  await page.reload();
+  await reload(page);
   await expect(page.getByRole("heading", { level: 1, name: "Riprendere l'allenamento?" })).toBeVisible();
   await expect(page.getByText("Era in pausa", { exact: false })).toBeVisible();
   await clock.run(30 * STEP);
@@ -288,7 +310,9 @@ test("found again after a reload: it asks, resumes by the clock, and the time aw
   await page.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Allenamento salvato" })).toBeVisible();
   const [saved] = await storedSessions(page);
-  expect(saved).toMatchObject({ activeSeconds: 660, closeReason: "stopped-early" });
+  expect(saved).toMatchObject({ closeReason: "stopped-early" });
+  // 11:00 of training; each time the page was loaded on the stopped clock, booting it moved the clock by up to 50 ms (appBooted), hence the half-second margin.
+  expect((saved as { activeSeconds: number }).activeSeconds).toBeCloseTo(660, 0);
   expect(errors.filter((e) => !e.includes("net::ERR_INTERNET_DISCONNECTED") && !e.includes("Failed to load resource"))).toEqual([]);
 });
 
@@ -345,7 +369,7 @@ test("signals: vibration and voice follow the 3-2-1 only when on, are remembered
   await shot(page, "signals");
 
   // Remembered on the device.
-  await page.reload();
+  await reload(page);
   await page.getByRole("button", { name: "Riprendi", exact: true }).click();
   await page.getByText("Segnali", { exact: true }).click();
   await expect(page.getByRole("switch", { name: "Voce" })).toHaveAttribute("aria-checked", "true");
@@ -382,7 +406,7 @@ test("every screen of Workout Live is usable on this device: touch targets, no s
   await expectClean(page, "set");
   for (const palette of PALETTES) {
     await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
-    await page.reload();
+    await reload(page);
     await page.getByRole("button", { name: "Riprendi", exact: true }).click();
     await expect(page.getByText("Serie 1 di 3", { exact: true })).toBeVisible();
     expect(await axeOnRunningClock(page), `set, palette ${palette}`).toEqual([]);
@@ -393,7 +417,7 @@ test("every screen of Workout Live is usable on this device: touch targets, no s
   await expect(hero(page)).toHaveText("1:30");
   for (const palette of PALETTES) {
     await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
-    await page.reload();
+    await reload(page);
     await page.getByRole("button", { name: "Riprendi", exact: true }).click();
     await expect(hero(page)).toBeVisible();
     expect(await axeOnRunningClock(page), `rest, palette ${palette}`).toEqual([]);
@@ -411,7 +435,7 @@ test("every screen of Workout Live is usable on this device: touch targets, no s
   await expectClean(page, "summary");
   for (const palette of PALETTES) {
     await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
-    await page.reload();
+    await reload(page);
     await expect(page.getByRole("heading", { level: 1, name: "Riepilogo" })).toBeVisible();
     expect(await axeOnRunningClock(page), `summary, palette ${palette}`).toEqual([]);
     await shot(page, `summary-${palette}`);
