@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -49,6 +49,32 @@ describe("navigation", () => {
     await userEvent.click(within(screen.getByRole("main")).getByRole("link", { name: "Impostazioni" }));
     expect((await screen.findByRole("heading", { level: 1, name: "Impostazioni" })).textContent).toBe("Impostazioni");
     expect(more.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("every page of Train is titled like its tab, and the exercises belong to the Log tab (SNW-3416/uniform titles)", async () => {
+    for (const [locale, rows] of [
+      ["it", [["/training", "Settimana"], ["/workout", "Sessione"], ["/calendar", "Calendario"], ["/training/log", "Registro"], ["/training/records", "Massimali"]]],
+      ["en", [["/training", "Week"], ["/workout", "Session"], ["/calendar", "Calendar"], ["/training/log", "Log"], ["/training/records", "Records"]]],
+    ] as const) {
+      for (const [path, label] of rows) {
+        const view = render(<></>);
+        view.unmount();
+        await renderAt(path, locale);
+        const tabs = screen.getByRole("navigation", { name: locale === "it" ? "Pagine della sezione" : "Pages of this section" });
+        expect(tabs.querySelector('a[aria-current="page"]')?.textContent, `${locale} ${path}`).toBe(label);
+        expect(screen.getByRole("heading", { level: 1 }).textContent, `${locale} ${path}`).toBe(label);
+        cleanup();
+      }
+    }
+  });
+
+  it("on the exercise library and an exercise page the tab of the Log stays marked, not the Week", async () => {
+    for (const path of ["/training/exercises", "/training/exercises/squat"]) {
+      await renderAt(path);
+      const tabs = screen.getByRole("navigation", { name: "Pagine della sezione" });
+      expect(tabs.querySelector('a[aria-current="page"]')?.getAttribute("href"), path).toBe("/training/log");
+      cleanup();
+    }
   });
 
   it("the pages of a destination are tabs on top, marked like the destination", async () => {

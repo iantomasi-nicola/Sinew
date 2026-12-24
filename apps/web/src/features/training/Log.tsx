@@ -49,7 +49,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
   return (
     <>
       <PageHeader
-        title={t("title")}
+        title={t("log.title")}
         subtitle={t("log.lead")}
         action={
           <Link className={buttonClassName("filled")} to="/training/log?sheet=add">

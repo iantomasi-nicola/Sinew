@@ -4,8 +4,9 @@ import type { Catalog } from "../../i18n/catalog";
 const it = {
 
   // The week
-  "title": "Programma",
-  "lead": "Settimana, registro e massimali",
+  "title": "Settimana",
+  "lead": "Il piano dei sette giorni",
+  "rec.page": "Massimali",
   "new": "Nuovo allenamento",
   "week": "Settimana",
   "prev": "Settimana precedente",
@@ -115,7 +116,7 @@ const it = {
   "sport.calisthenics": "Calisthenics",
   "sport.rowing": "Remo",
 
-  "e.back": "Programma",
+  "e.back": "Settimana",
   "e.titleNew": "Nuovo allenamento",
   "e.titleEdit": "Modifica allenamento",
   "e.leadNew": "Scrivi lo script: l'anteprima e la spiegazione si aggiornano mentre scrivi.",
@@ -477,8 +478,9 @@ type Key = keyof typeof it;
 
 const en: Record<Key, string> = {
 
-  "title": "Program",
-  "lead": "Week, log and records",
+  "title": "Week",
+  "lead": "The plan of the seven days",
+  "rec.page": "Records",
   "new": "New workout",
   "week": "Week",
   "prev": "Previous week",
@@ -587,7 +589,7 @@ const en: Record<Key, string> = {
   "sport.calisthenics": "Calisthenics",
   "sport.rowing": "Rowing",
 
-  "e.back": "Program",
+  "e.back": "Week",
   "e.titleNew": "New workout",
   "e.titleEdit": "Edit workout",
   "e.leadNew": "Write the script: the preview and the explanation update as you type.",

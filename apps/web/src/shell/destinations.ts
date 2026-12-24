@@ -4,6 +4,8 @@ import type { MessageKey } from "../i18n/messages";
 export interface Page {
   readonly to: string;
   readonly label: MessageKey;
+  /** Further paths that are shown under this tab without being under its own path (`/training/exercises` belongs to the log). */
+  readonly also?: readonly string[];
 }
 
 export interface Destination {
@@ -65,7 +67,7 @@ export const DESTINATIONS: readonly Destination[] = [
       { to: "/training", label: "nav.week" },
       { to: "/workout", label: "nav.workout" },
       { to: "/calendar", label: "nav.calendar" },
-      { to: "/training/log", label: "nav.log" },
+      { to: "/training/log", label: "nav.log", also: ["/training/exercises"] },
       { to: "/training/records", label: "nav.records" },
     ],
     tabs: true,
@@ -102,6 +104,14 @@ export const MORE: Destination = {
 /** The page of a destination that `pathname` is on: the most specific one (`/training/log` is «Log», not «Week»). */
 export function currentPage(pathname: string, pages: readonly Page[]): Page | null {
   let best: Page | null = null;
-  for (const page of pages) if (isUnder(pathname, page.to) && (best === null || page.to.length > best.to.length)) best = page;
+  let length = -1;
+  for (const page of pages) {
+    for (const base of [page.to, ...(page.also ?? [])]) {
+      if (isUnder(pathname, base) && base.length > length) {
+        best = page;
+        length = base.length;
+      }
+    }
+  }
   return best;
 }
