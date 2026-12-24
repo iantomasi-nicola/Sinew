@@ -36,37 +36,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* The three pages of the training area. */
-  .tabs {
-    display: flex;
-    gap: var(--space-1);
-    max-inline-size: 100%;
-    padding: var(--space-1);
-    border-radius: var(--radius-l);
-    background: var(--color-surface-container);
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  /* A segmented track like the other two-level choices (month/week): the shell's tabs above stay the only underlined row. */
-  .tabs > a {
-    flex: 1 1 auto;
-    padding-inline: var(--space-2);
-    background: transparent;
-    color: var(--color-on-surface-variant);
-  }
-  .tabs > a[aria-current="page"] {
-    background: var(--color-surface-container-highest);
-    color: var(--color-on-surface);
-  }
-  @media (min-width: 37.5rem) {
-    .tabs {
-      inline-size: fit-content;
-    }
-    .tabs > a {
-      padding-inline: var(--space-4);
-    }
-  }
-
   /* Navigation and history: one row on a wide screen, wrapping on a phone. */
   .toolbar {
     display: flex;

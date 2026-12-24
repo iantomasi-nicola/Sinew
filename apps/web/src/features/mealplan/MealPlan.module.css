@@ -667,6 +667,10 @@
     color: var(--color-on-surface-variant);
     text-decoration: line-through;
   }
+  /* The entry that follows the finger covers what is behind it: the page below 40rem, the meal's tile above. */
+  .cellLine > .lineLink {
+    background: var(--color-surface);
+  }
   .lineLink {
     display: grid;
     gap: 0;
@@ -766,6 +770,9 @@
     }
     .cell[data-empty] {
       background: transparent;
+    }
+    .cellLine > .lineLink {
+      background: var(--color-surface-container-high);
     }
     .cellHeading {
       display: grid;

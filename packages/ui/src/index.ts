@@ -17,6 +17,7 @@ export { GapList, type GapListItem, type GapListProps } from "./components/GapLi
 export { Field, type FieldProps } from "./components/Field";
 export { QuietRow, type QuietRowProps } from "./components/QuietRow";
 export { ListBar, type ListBarProps, type ListBarSort } from "./components/ListBar";
+export { SwipeRow, type SwipeRowProps } from "./components/SwipeRow";
 export { List, ListItem, type ListItemProps, type ListProps } from "./components/List";
 export { Facts, Metric, MetricGrid, type FactsProps, type MetricProps } from "./components/Metric";
 export { NutriScoreBadge, type NutriScoreBadgeProps } from "./components/NutriScoreBadge";

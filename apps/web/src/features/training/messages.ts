@@ -2,11 +2,6 @@ import type { Catalog } from "../../i18n/catalog";
 
 /** Texts of the training screens. They load with the screens (lazy routes), not with the app. */
 const it = {
-  "tabs.label": "Programma",
-  "tabs.plan": "Settimana",
-  "tabs.log": "Registro",
-  "tabs.records": "Massimali",
-  "tabs.race": "Gara",
 
   // The week
   "title": "Programma",
@@ -402,11 +397,6 @@ const it = {
 type Key = keyof typeof it;
 
 const en: Record<Key, string> = {
-  "tabs.label": "Program",
-  "tabs.plan": "Week",
-  "tabs.log": "Log",
-  "tabs.records": "Records",
-  "tabs.race": "Race",
 
   "title": "Program",
   "lead": "Week, log, records and race",

@@ -1,0 +1,52 @@
+@layer components {
+  /* Swipe to remove: the row follows the finger over a backdrop that says what letting go does. The movement is a custom property set
+     while the finger is down; at rest nothing is moved and nothing shows. */
+  .swipeable {
+    position: relative;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  .swipeable > [data-swipe-face] {
+    position: relative;
+    background: var(--color-surface-container-low);
+  }
+  .swipeable[data-swiping] > [data-swipe-face] {
+    transform: translateX(var(--swipe-x, 0));
+  }
+  .swipeable:not([data-swiping]) > [data-swipe-face] {
+    transition: transform var(--motion-fast) var(--easing-standard);
+  }
+  /* Only the strip the row has uncovered (as wide as its movement), so no sliver of it shows around the row; the word sits at its leading edge. */
+  .swipeBack {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: max(var(--swipe-x), calc(var(--swipe-x) * -1));
+    display: none;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-4);
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    background: var(--color-error-container);
+    color: var(--color-on-error-container);
+    opacity: calc(0.55 + var(--swipe-progress, 0) * 0.3);
+  }
+  .swipeBack > svg {
+    flex: none;
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+  }
+  .swipeable[data-swipe-tone="done"] > .swipeBack {
+    background: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+  }
+  .swipeable[data-swiping] > .swipeBack {
+    display: flex;
+  }
+  .swipeable[data-armed] > .swipeBack {
+    font-weight: var(--font-weight-strong);
+  }
+}

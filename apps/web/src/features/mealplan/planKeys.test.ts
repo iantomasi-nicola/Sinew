@@ -12,6 +12,9 @@ describe("keys of the plan", () => {
     expect(planKeyOf(press({ key: "c", code: "KeyC" }))).toBe("copy");
     expect(planKeyOf(press({ key: "v", code: "KeyV" }))).toBe("paste");
     expect(planKeyOf(press({ key: "s", code: "KeyS" }))).toBe("swap");
+    expect(planKeyOf(press({ key: "C", code: "KeyC", shiftKey: true }))).toBe("copyDay");
+    expect(planKeyOf(press({ key: "V", code: "KeyV", shiftKey: true }))).toBe("pasteDay");
+    expect(planKeyOf(press({ key: "S", code: "KeyS", shiftKey: true }))).toBeNull();
     expect(planKeyOf(press({ key: "Delete" }))).toBe("remove");
     expect(planKeyOf(press({ key: "Backspace" }))).toBe("remove");
     expect(planKeyOf(press({ key: "Delete", shiftKey: true }))).toBe("clear");
@@ -36,7 +39,10 @@ describe("keys of the plan", () => {
   });
   it("Shift with an arrow or a letter is not a plan key", () => {
     expect(planKeyOf(press({ key: "ArrowDown", shiftKey: true }))).toBeNull();
-    expect(planKeyOf(press({ key: "C", code: "KeyC", shiftKey: true }))).toBeNull();
+    expect(planKeyOf(press({ key: "S", code: "KeyS", shiftKey: true }))).toBeNull();
+    // Shift+C and Shift+V are the keys of the whole day.
+    expect(planKeyOf(press({ key: "C", code: "KeyC", shiftKey: true }))).toBe("copyDay");
+    expect(planKeyOf(press({ key: "V", code: "KeyV", shiftKey: true }))).toBe("pasteDay");
   });
 });
 
@@ -56,9 +62,9 @@ function build(): HTMLElement {
 describe("where the focus is", () => {
   it("reads the entry and the meal of the focused element", () => {
     const root = build();
-    expect(focusOf(root.querySelector("#b"))).toEqual({ item: "b", meal: { day: "2026-11-10", slot: "lunch" } });
-    expect(focusOf(root.querySelector("#plus"))).toEqual({ item: null, meal: { day: "2026-11-10", slot: "lunch" } });
-    expect(focusOf(document.body)).toEqual({ item: null, meal: null });
+    expect(focusOf(root.querySelector("#b"))).toEqual({ item: "b", meal: { day: "2026-11-10", slot: "lunch" }, day: "2026-11-10" });
+    expect(focusOf(root.querySelector("#plus"))).toEqual({ item: null, meal: { day: "2026-11-10", slot: "lunch" }, day: "2026-11-10" });
+    expect(focusOf(document.body)).toEqual({ item: null, meal: null, day: null });
     root.remove();
   });
   it("steps between the stops in reading order and stops at the ends", () => {

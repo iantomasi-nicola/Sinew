@@ -97,7 +97,7 @@ describe("side menu width", () => {
     await open();
     const nav = screen.getByRole("navigation", { name: "Navigazione principale" });
     const links = [...nav.querySelectorAll(":scope > ul > li > a")];
-    expect(links.map((a) => a.getAttribute("title"))).toEqual(["Oggi", "Cibo", "Spesa", "Corpo", "Altro"]);
-    expect(links.map((a) => a.textContent)).toEqual(["Oggi", "Cibo", "Spesa", "Corpo", "Altro"]);
+    expect(links.map((a) => a.getAttribute("title"))).toEqual(["Oggi", "Cibo", "Spesa", "Corpo", "Allenati"]);
+    expect(links.map((a) => a.textContent)).toEqual(["Oggi", "Cibo", "Spesa", "Corpo", "Allenati"]);
   });
 });
