@@ -60,4 +60,4 @@ export {
   type Result,
   type Uncertainty,
 } from "./result";
-export { criticalSpeed, HALF_MARATHON_M, riegelPrediction, type Effort } from "./running";
+export { CRITICAL_SPEED_MAX_M, CRITICAL_SPEED_MIN_M, criticalSpeed, HALF_MARATHON_M, RIEGEL_MIN_M, riegelPrediction, type Effort } from "./running";

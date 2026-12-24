@@ -1,5 +1,5 @@
 import { addDays, daysBetween, type Activity, type IsoDate, type PersonalRecord, type PlannedWorkout, type RaceGoal } from "@sinew/domain";
-import { HALF_MARATHON_M, riegelPrediction } from "@sinew/science";
+import { HALF_MARATHON_M, RIEGEL_MIN_M, riegelPrediction } from "@sinew/science";
 import { distanceOf } from "../training/records";
 
 /*
@@ -9,7 +9,7 @@ import { distanceOf } from "../training/records";
 */
 
 /** Efforts shorter than this are too far from a 10 km race for the exponent to mean anything; longer than the half marathon is outside the validated range. */
-export const EFFORT_MIN_M = 3000;
+export const EFFORT_MIN_M = RIEGEL_MIN_M;
 export const EFFORT_MAX_M = HALF_MARATHON_M;
 /** Only the last eight weeks describe today's fitness. */
 export const RECENT_DAYS = 56;
@@ -65,6 +65,8 @@ export type Forecast =
       readonly asOf: IsoDate;
     }
   | { readonly status: "beyond-half-marathon" }
+  /** Under 3 km the formula was never checked. */
+  | { readonly status: "too-short" }
   | { readonly status: "insufficient" };
 
 /**
@@ -74,6 +76,7 @@ export type Forecast =
  */
 export function forecastRace(targetMeters: number, efforts: readonly RaceEffort[]): Forecast {
   if (targetMeters > HALF_MARATHON_M) return { status: "beyond-half-marathon" };
+  if (targetMeters < RIEGEL_MIN_M) return { status: "too-short" };
   const used: UsedEffort[] = [];
   for (const e of efforts) {
     const p = riegelPrediction({ knownTimeS: e.timeSeconds, knownDistanceM: e.distanceMeters, targetDistanceM: targetMeters });

@@ -4,7 +4,7 @@ import { buttonClassName, Disclosure, EmptyState, ErrorState, Facts, List, ListI
 import { Link } from "react-router";
 import { clock } from "./editor";
 import type { TrainingFormat } from "./format";
-import { effortsOf } from "./records";
+import { EFFORTS_MAX_SPAN_DAYS, effortsOf, effortsSpanDays } from "./records";
 import shared from "./Training.module.css";
 
 /**
@@ -45,6 +45,7 @@ export function ZonesTab({ records, format }: { readonly records: readonly Perso
     );
   }
   const { criticalSpeed: cs, dPrime, rSquared } = fit.value;
+  const spanDays = effortsSpanDays(efforts);
   const secondsPerKm = 1000 / cs.value;
   const method = `${cs.method.id} v${String(cs.method.version)}`;
 
@@ -57,6 +58,7 @@ export function ZonesTab({ records, format }: { readonly records: readonly Perso
           <Metric label={t("z.dPrime")} value={fmt.number(dPrime.value, 0)} unit="m" note={<ProvenanceBadge provenance={dPrime.provenance} label={t(`p.${dPrime.provenance}`)} />} />
         </MetricGrid>
         {dPrime.value < 0 && <p className={shared["error"]}>{t("z.negativeDPrime")}</p>}
+        {spanDays > EFFORTS_MAX_SPAN_DAYS && <p className={shared["muted"]}>{tf("z.span", { days: String(spanDays) })}</p>}
         <p className={shared["muted"]}>{tf("z.fit", { rsq: fmt.number(rSquared, 3), method })}</p>
       </Section>
       <Section title={t("z.domains")}>

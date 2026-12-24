@@ -10,6 +10,8 @@ const it = {
   "ref.generic": "Sono valori generici per 100 g di questo tipo di alimento, non del tuo prodotto. Se la confezione ha un'etichetta, vale l'etichetta (o Open Food Facts).",
   "ref.accessed": "Letto il {date}.",
   "ref.derived.salt-from-sodium": "Il sale è calcolato dal sodio della scheda (sodio × 2,5).",
+  "ref.derived.carbs-net-of-fibre": "I carboidrati sono senza la fibra, come sulle etichette europee (la scheda li dà con la fibra).",
+  "ref.derived.carbs-may-include-fibre": "La scheda non dà la fibra: i carboidrati potrebbero comprenderla.",
   "ref.derived.kcal-from-kj": "Le kcal sono calcolate dai kJ della scheda (kJ ÷ 4,184).",
   "ref.derived.kcal-atwater": "Le kcal sono l'energia calcolata con i fattori Atwater della scheda.",
 
@@ -34,6 +36,8 @@ const en: Record<keyof typeof it, string> = {
   "ref.generic": "These are generic values per 100 g of this kind of food, not of your product. If the pack has a label, the label (or Open Food Facts) wins.",
   "ref.accessed": "Read on {date}.",
   "ref.derived.salt-from-sodium": "Salt is worked out from the record's sodium (sodium × 2.5).",
+  "ref.derived.carbs-net-of-fibre": "Carbohydrates are without fibre, as on European labels (the record includes it).",
+  "ref.derived.carbs-may-include-fibre": "The record gives no fibre: the carbohydrates may include it.",
   "ref.derived.kcal-from-kj": "Energy is worked out from the record's kJ (kJ ÷ 4.184).",
   "ref.derived.kcal-atwater": "Energy is the one worked out with the record's Atwater factors.",
 

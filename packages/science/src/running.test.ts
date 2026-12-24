@@ -43,7 +43,7 @@ describe("SCI-TR-02 criticalSpeed", () => {
   });
 
   it("returns a negative D' as computed instead of forcing it", () => {
-    const r = criticalSpeed([{ timeS: 100, distanceM: 250 }, { timeS: 400, distanceM: 1150 }, { timeS: 1000, distanceM: 2950 }]);
+    const r = criticalSpeed([{ timeS: 130, distanceM: 400 }, { timeS: 400, distanceM: 1480 }, { timeS: 1000, distanceM: 3880 }]);
     expect(r.status === "ok" && r.value.dPrime.value).toBeLessThan(0);
   });
 
@@ -57,6 +57,18 @@ describe("SCI-TR-02 criticalSpeed", () => {
     expect(codes([{ timeS: 100, distanceM: 1200 }, { timeS: 200, distanceM: 800 }, { timeS: 300, distanceM: 400 }])).toEqual(["out_of_range"]);
     expect(codes([...efforts, { timeS: Number.NaN, distanceM: 1000 }])).toEqual(["not_finite"]);
     expect(codes([...efforts, { timeS: -5, distanceM: 1000 }])).toEqual(["out_of_range"]);
+  });
+
+  it("refuses efforts outside 400-5000 m, the distances of Smyth 2020: a half marathon would pull the slope down", () => {
+    for (const long of [{ timeS: 2520, distanceM: 10000 }, { timeS: 5700, distanceM: HALF_MARATHON_M }, { timeS: 13, distanceM: 100 }]) {
+      const r = criticalSpeed([...efforts, long]);
+      expect(r.status === "invalid" && r.issues.map((i) => [i.field, i.code])).toEqual([["distanceM", "out_of_range"]]);
+    }
+  });
+
+  it("needs three DIFFERENT distances: the same distance twice is not a third point", () => {
+    const r = criticalSpeed([{ timeS: 75, distanceM: 400 }, { timeS: 80, distanceM: 400 }, { timeS: 1200, distanceM: 5000 }]);
+    expect(r.status === "invalid" && r.issues.map((i) => i.code)).toEqual(["insufficient_quality"]);
   });
 
   it("property: faster efforts at every distance give a higher critical speed", () => {
@@ -83,7 +95,7 @@ describe("SCI-TR-03 riegelPrediction", () => {
   });
 
   it("agrees with the direct float form and a rational-arithmetic power (exp/ln series, no floats)", () => {
-    for (const [t1, d1, d2] of [["2700", "10000", "21097.5"], ["1260", "5000", "10000"], ["6000", "21097.5", "5000"], ["300", "1000", "3000"]] as const) {
+    for (const [t1, d1, d2] of [["2700", "10000", "21097.5"], ["1260", "5000", "10000"], ["6000", "21097.5", "5000"], ["660", "3000", "5000"]] as const) {
       const ratio = +d2 / +d1;
       const direct = (k: number): number => +t1 * ratio ** k;
       const exactK = (k: string): number => +t1 * exactPower(F(d2).div(F(d1)), F(k));
@@ -115,6 +127,14 @@ describe("SCI-TR-03 riegelPrediction", () => {
     }
   });
 
+  it("refuses distances under 3 km, known or target: Vickers 2016 has no race shorter than 5 km", () => {
+    for (const x of [{ knownDistanceM: 1500, targetDistanceM: 10000 }, { knownDistanceM: 10000, targetDistanceM: 1500 }]) {
+      const r = riegelPrediction({ knownTimeS: 2700, ...x });
+      expect(r.status === "invalid" && r.issues.map((i) => i.code)).toEqual(["out_of_range"]);
+    }
+    expect(riegelPrediction({ knownTimeS: 2700, knownDistanceM: 10000, targetDistanceM: 3000 }).status).toBe("ok");
+  });
+
   it("refuses kilometres as metres, NaN, zero and negatives", () => {
     const codes = (x: Partial<Parameters<typeof riegelPrediction>[0]>): string[] => {
       const r = riegelPrediction({ ...tenK, targetDistanceM: 5000, ...x });
@@ -129,7 +149,7 @@ describe("SCI-TR-03 riegelPrediction", () => {
 
   it("property: a longer target takes longer, and a slower known time predicts slower", () => {
     fc.assert(
-      fc.property(fc.double({ min: 600, max: 7200, noNaN: true }), fc.double({ min: 1000, max: 10000, noNaN: true }), fc.double({ min: 1.05, max: 2 }), (t, d2, grow) => {
+      fc.property(fc.double({ min: 600, max: 7200, noNaN: true }), fc.double({ min: 3000, max: 10000, noNaN: true }), fc.double({ min: 1.05, max: 2 }), (t, d2, grow) => {
         const d3 = Math.min(HALF_MARATHON_M, d2 * grow);
         fc.pre(d3 > d2 * 1.01);
         const at = (time: number, dist: number): number => {
