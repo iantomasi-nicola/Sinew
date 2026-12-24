@@ -1,4 +1,4 @@
-import { addDays, autoPlan, fillShares, fillTowardLimits, type AutoPlanError, type FillLimitsError, type FillLimitsResult, type FillShare, type IsoDate, type NutrientKey, type NutrientTarget, type PlanItem, type Result, err, ok } from "@sinew/domain";
+import { addDays, autoPlan, fillShares, fillTowardLimits, type AutoPlanError, type FillLimitsError, type FillLimitsInput, type FillLimitsResult, type FillShare, type IsoDate, type NutrientKey, type NutrientTarget, type PlanItem, type Result, err, ok } from "@sinew/domain";
 import { stockSpec } from "../pantry/kitchen";
 import { TARGET_OPTIONS, mondayOf, slotsOf, type Data } from "./mealplan";
 import type { ViewKind } from "./url";
@@ -79,6 +79,30 @@ export interface LimitsChoices {
   readonly shares: Readonly<Record<string, number>>;
 }
 
+/** What the domain needs to fill `days` (today and later) towards the limits, but the seed. `null` when no day is ahead. The meal optimiser asks the same question many times. */
+export function limitsFillInput(days: readonly IsoDate[], data: Data, limits: Partial<Record<NutrientKey, NutrientTarget>>, today: IsoDate, newId: () => string, shares: LimitsChoices["shares"]): Omit<FillLimitsInput, "seed"> | null {
+  const ahead = days.filter((d) => d >= today);
+  const first = ahead[0];
+  const last = ahead[ahead.length - 1];
+  if (first === undefined || last === undefined) return null;
+  const labels = slotsOf(data.plan);
+  const meals = ahead.length * labels.length;
+  return {
+    days: ahead,
+    slots: labels,
+    limits,
+    foods: data.foods,
+    recipes: data.recipes,
+    plan: data.plan,
+    newIds: Array.from({ length: meals * PARTS_PER_MEAL * (meals + 1) }, () => newId()),
+    customShares: shares,
+    // What is at home is preferred when two foods fit the same part; nothing is required of it.
+    ...(data.movements === undefined || data.movements.length === 0 ? {} : { pantry: { today, specs: [...data.foods.values()].map(stockSpec), movements: data.movements } }),
+    shareWindow: { from: addDays(first, -SHARE_DAYS), to: last },
+    habits: { log: data.log, window: { from: addDays(today, -HABIT_DAYS), to: today } },
+  };
+}
+
 /**
  * The empty meals of `days` (today and later) filled towards the person's limits: foods and recipes with a meal role, portions
  * inside their range, no maximum ever passed. Pure: the ids come from the caller's `newId` (enough for every round the domain may
@@ -92,28 +116,8 @@ export function proposeFillToLimits(
   newId: () => string,
   choices: LimitsChoices,
 ): Result<FillLimitsResult | null, FillLimitsError> {
-  const ahead = days.filter((d) => d >= today);
-  const first = ahead[0];
-  const last = ahead[ahead.length - 1];
-  if (first === undefined || last === undefined) return ok(null);
-  const labels = slotsOf(data.plan);
-  const meals = ahead.length * labels.length;
-  const newIds = Array.from({ length: meals * PARTS_PER_MEAL * (meals + 1) }, () => newId());
-  return fillTowardLimits({
-    days: ahead,
-    slots: labels,
-    limits,
-    foods: data.foods,
-    recipes: data.recipes,
-    plan: data.plan,
-    newIds,
-    seed: choices.seed,
-    customShares: choices.shares,
-    // What is at home is preferred when two foods fit the same part; nothing is required of it.
-    ...(data.movements === undefined || data.movements.length === 0 ? {} : { pantry: { today, specs: [...data.foods.values()].map(stockSpec), movements: data.movements } }),
-    shareWindow: { from: addDays(first, -SHARE_DAYS), to: last },
-    habits: { log: data.log, window: { from: addDays(today, -HABIT_DAYS), to: today } },
-  });
+  const input = limitsFillInput(days, data, limits, today, newId, choices.shares);
+  return input === null ? ok(null) : fillTowardLimits({ ...input, seed: choices.seed });
 }
 
 /**

@@ -186,6 +186,8 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
     const notFilled = result.days.filter((d) => d.status === "missing-data").map((d) => format.dayLabel(d.day));
     const empty = result.days.flatMap((d) => (d.status === "missing-data" ? [] : d.empty.map((slot) => format.meal({ day: d.day, slot }, true))));
     const some = result.entries.length > 0;
+    // The optimiser works on one day.
+    const day = days.length === 1 ? days[0] : undefined;
     const before = (
       <>
         {lead}
@@ -222,6 +224,7 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
           <Section title={t("fill.sharesRow")}>
             <List label={t("fill.sharesRow")}>
               <ListItem title={<Link to={sharesHref}>{t("fill.sharesEdit")}</Link>} description={t(sharesNote(result.shares))} />
+              {day !== undefined && <ListItem title={<Link to={`/meals/optimize?day=${day}`}>{t("fill.optimize")}</Link>} />}
             </List>
           </Section>
         )}

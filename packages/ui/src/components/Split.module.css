@@ -10,14 +10,15 @@
     gap: var(--space-5);
     min-inline-size: 0;
   }
+  /* The side column never takes more than 45%: with text at 200% its rem width would leave the main column a few words wide. */
   @media (min-width: 68.75rem) {
     .split {
-      grid-template-columns: minmax(0, 1fr) minmax(20rem, 24rem);
+      grid-template-columns: minmax(0, 1fr) minmax(min(20rem, 45%), min(24rem, 45%));
       grid-template-areas: "main aside";
       gap: var(--space-6);
     }
     .start {
-      grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr);
+      grid-template-columns: minmax(min(20rem, 45%), min(24rem, 45%)) minmax(0, 1fr);
       grid-template-areas: "aside main";
     }
     .aside {

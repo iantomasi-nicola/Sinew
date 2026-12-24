@@ -1,6 +1,8 @@
 import {
   fromDayNumber,
   minorUnitsPerMajor,
+  MICRO_KEYS,
+  MICRO_UNITS,
   NUTRIENT_KEYS,
   type Money,
   type FreeIntake,
@@ -18,6 +20,8 @@ import {
 import { progressPhotoFromData } from "./progress-photo-records";
 import { bodyMeasurementFromData } from "./measure-records";
 import { extraPurchaseFromData, foodPriceFromData, shoppingExtraFromData } from "./price-records";
+import { foodMicrosFromData } from "./food-micros-records";
+import { spendBudgetFromData } from "./spending-settings-records";
 import { fillPreferencesFromData } from "./fill-preferences-records";
 import { bodyCompositionSettingsFromData, scaleMeasurementFromData } from "./scale-records";
 import { nutritionTargetsFromData } from "./nutrition-targets-records";
@@ -905,6 +909,31 @@ const SPECS: readonly CollectionSpec[] = [
     (preferences) => ({
       fill_preferences: Object.entries(preferences.shares).map(([meal, share]) => ({ sort: [...sortText(meal)], cells: { meal: text(meal), sharePercent: num(share) } })),
     }),
+  ),
+  spec(
+    "food_micros",
+    // One row per value, because each has its own source; an unknown nutrient has no row, never a 0.
+    [{ name: "food_micros", columns: [{ key: "foodId", id: true }, { key: "food" }, { key: "nutrient" }, { key: "per100" }, { key: "unit" }, { key: "source" }] }],
+    foodMicrosFromData,
+    () => null,
+    (micros, _id, labels) => ({
+      food_micros: MICRO_KEYS.flatMap((key) => {
+        const entry = micros.per100[key];
+        if (entry === undefined) return [];
+        const food = nameOf(labels, "foods", micros.foodId);
+        return [{ sort: [...sortText(food?.value), micros.foodId, key], cells: { foodId: text(micros.foodId), food, nutrient: text(key), per100: num(entry.value), unit: text(MICRO_UNITS[key]), source: text(entry.source) } }];
+      }),
+    }),
+  ),
+  spec(
+    "spending_settings",
+    [{ name: "spending_settings", columns: [{ key: "every" }, { key: "amount" }, { key: "currency" }] }],
+    spendBudgetFromData,
+    () => null,
+    (budget) => {
+      const [amount, currency] = moneyCells(budget.amount);
+      return { spending_settings: [{ sort: [], cells: { every: text(budget.every), amount, currency } }] };
+    },
   ),
   spec(
     "scale_measurements",

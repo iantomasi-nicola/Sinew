@@ -56,7 +56,7 @@ Rispetto alla tabella del prompt iniziale: aggiunta una fase **V0 Foundation** (
 | **V1.0-beta** (`1.0.0-beta.N`) | **Tutte le funzioni di V1, già funzionanti e online il prima possibile** (vedi «Strategia di rilascio»); poi raffinazione |
 | **V0 — Foundation** | Repo, monorepo, CI, design token, shell PWA, dati+sync, auth, migrazione di prova |
 | **V1.0 — Athlete Essentials** | Come `docs/PRODUCT_SPEC.md` §2 |
-| V1.1 — Nutrition Intelligence | Prezzi osservati/Open Prices, spese, micronutrienti, fueling, ricetta da link, notifiche, integratori, ottimizzatore |
+| V1.1 — Nutrition Intelligence | Prezzi osservati/Open Prices, spese, micronutrienti, fueling, ricetta da link, notifiche, integratori, ottimizzatore. **Prima versione completa in locale il 24/12/2026 (stima 75%)**, rotte `/meals/*`; mancano: Web Push (SNW-2511), deploy di `recipe-import` (SNW-2502), fasce di carboidrati per carico (SNW-2510), promemoria di misure/foto/test (SNW-2514), scadenze e svuota-dispensa (SNW-300) |
 | V1.2 — Training | Schede, progressioni, esercizi, storico, record/PB, story allenamento |
 | V1.3 — Connected Athlete | intervals.icu avanzato (scritture, stream), meteo, dispositivi, fattori per dispositivo |
 | V1.4 — Insights | Grafici/dashboard avanzate, score, Level, batteria/sonno (solo se validati) |

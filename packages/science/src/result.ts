@@ -4,7 +4,8 @@ import type { Provenance } from "@sinew/domain";
 export interface Method {
   readonly id:
     | "SCI-EN-01" | "SCI-EN-02" | "SCI-EN-03" | "SCI-EN-04" | "SCI-EN-05" | "SCI-EN-06" | "SCI-EN-07"
-    | "SCI-BC-01" | "SCI-BC-03" | "SCI-BC-04" | "SCI-BC-05" | "SCI-TR-02";
+    | "SCI-BC-01" | "SCI-BC-03" | "SCI-BC-04" | "SCI-BC-05" | "SCI-TR-02"
+    | "SCI-NU-04" | "SCI-NU-05" | "SCI-NU-06";
   readonly version: 1;
 }
 
@@ -62,4 +63,17 @@ export function quantity<U extends string>(
   extra: { uncertainty?: Uncertainty; confidence?: "low"; extrapolated?: true } = {},
 ): Quantity<U> {
   return { value, unit, provenance, method, ...extra };
+}
+
+/** A recommendation that the source gives as an interval: the interval is the value, no middle point is invented. */
+export interface Range<U extends string> {
+  readonly low: number;
+  readonly high: number;
+  readonly unit: U;
+  readonly provenance: "derived";
+  readonly method: Method;
+}
+
+export function range<U extends string>(low: number, high: number, unit: U, method: Method): Range<U> {
+  return { low, high, unit, provenance: "derived", method };
 }

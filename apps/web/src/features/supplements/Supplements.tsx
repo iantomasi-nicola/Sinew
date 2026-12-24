@@ -252,12 +252,16 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           {ready.unreadable > 0 && <p className={styles["note"]}>{fill(t("sup.unreadable"), { count: String(ready.unreadable) })}</p>}
           {usesMeals && <p className={styles["note"]}>{fill(t("sup.mealTimes"), ready.meals)}</p>}
         </div>
-        {!empty && (
-          <div className={styles["column"]}>
-            {adherence}
-            {yours}
-          </div>
-        )}
+        <div className={styles["column"]}>
+          {adherence}
+          {yours}
+          <Section title={t("sup.more")}>
+            <List label={t("sup.more")}>
+              <ListItem title={<Link to="/meals/reminders">{t("sup.reminders")}</Link>} description={t("sup.remindersBody")} action={<Chevron />} />
+              <ListItem title={<Link to="/meals/supplements">{t("sup.evidence")}</Link>} description={t("sup.evidenceBody")} action={<Chevron />} />
+            </List>
+          </Section>
+        </div>
       </div>
       {(sheet === NEW || editing !== null) && (
         <SupplementSheet

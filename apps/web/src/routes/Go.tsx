@@ -5,6 +5,7 @@ import { PALETTE_IDS } from "@sinew/tokens/palettes";
 import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
 import { GO_MESSAGES } from "./go-messages";
+import { HOME_MESSAGES, type HomeKey } from "./home-messages";
 import { LOCALES, type MessageKey } from "../i18n/messages";
 import { DESTINATIONS, MORE, type Page } from "../shell/destinations";
 import { usePalette } from "../theme/PaletteProvider";
@@ -12,6 +13,16 @@ import styles from "./Go.module.css";
 
 /** Every screen of the map; the profile and the restore screens, reached from inside another one, are added below. */
 const SCREENS: readonly Page[] = [...DESTINATIONS, MORE].flatMap((d): readonly Page[] => (d.pages.length === 0 ? [{ to: d.to, label: d.label }] : d.pages));
+
+/** The nutrition screens, reached from More and from the screen each one belongs to. */
+const NUTRITION: readonly (readonly [string, HomeKey])[] = [
+  ["/meals/spending", "more.spendingTitle"],
+  ["/meals/micros", "more.microsTitle"],
+  ["/meals/fueling", "more.fuelingTitle"],
+  ["/meals/optimize", "more.optimizeTitle"],
+  ["/meals/supplements", "more.evidenceTitle"],
+  ["/meals/reminders", "more.remindersTitle"],
+];
 
 const GROUPS = ["go.screens", "go.actions"] as const;
 
@@ -26,6 +37,7 @@ interface Command {
 export function Go() {
   const { t, setLocale } = useLocale();
   const tg = useCatalog(GO_MESSAGES);
+  const th = useCatalog(HOME_MESSAGES);
   const { setPalette } = usePalette();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -35,6 +47,7 @@ export function Go() {
     const screen = (to: string, label: string): Command => ({ id: `screen:${to}`, group: "go.screens", label, run: () => void navigate(to, { replace: true }) });
     const screens: Command[] = [
       ...SCREENS.map((s) => screen(s.to, t(s.label))),
+      ...NUTRITION.map(([to, label]) => screen(to, th(label))),
       screen("/energy/profile", tg("go.profile")),
       screen("/settings/gestures", tg("go.gestures")),
       screen("/settings/restore", tg("go.restore")),
@@ -58,7 +71,7 @@ export function Go() {
       },
     }));
     return [...screens, ...palettes, ...languages];
-  }, [t, tg, navigate, setPalette, setLocale]);
+  }, [t, tg, th, navigate, setPalette, setLocale]);
 
   const needle = query.trim().toLowerCase();
   const shown = commands.filter((c) => c.label.toLowerCase().includes(needle));

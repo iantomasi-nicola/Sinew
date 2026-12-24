@@ -71,6 +71,8 @@ export function everyCollectionRecords(): StoredRecord[] {
     live("body_measurements", uuid(55), { id: uuid(55), day: "2026-10-01", site: "waist", valueCm: 80.5 }),
     live("progress_photos", uuid(56), { id: uuid(56), day: "2026-10-01", view: "front", path: "progress/a.webp", bytes: 1200, updatedAt: 1 }),
     live("nutrition_targets", "5e1f0000-0000-4000-8000-000000000002", { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
+    live("spending_settings", "5e1f0000-0000-4000-8000-000000000004", { every: "month", amount: { minor: 30000, currency: "EUR" } }),
+    live("food_micros", uuid(61), { foodId: uuid(1), per100: { calcium: { value: 120, source: "label" } } }),
     live("fill_preferences", "5e1f0000-0000-4000-8000-000000000003", { shares: { Colazione: 30, Pranzo: 40, Cena: 30 } }),
     live("profile", uuid(57), { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
     live("supplements", uuid(60), { id: uuid(60), name: "Creatine", dose: "5 g", times: ["08:00", "~l+"], days: [], withFood: true, active: true, stock: 40, since: "2026-09-01" }),

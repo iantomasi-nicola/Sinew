@@ -75,6 +75,8 @@ const fixture = (): StoredRecord[] => [
   live("journal_entries", 59, { id: uuid(59), day: "2026-10-02", time: "21:15", text: "Gambe pesanti", tags: ["corsa"] }),
   live("soreness_days", 60, { id: uuid(60), day: "2026-10-02", groups: { quadriceps: 2 } }),
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
+  live("spending_settings", 60, { every: "week", amount: { minor: 8050, currency: "EUR" } }),
+  live("food_micros", 61, { foodId: FOOD_A, per100: { vitaminD: { value: 1.3, source: "reference" }, calcium: { value: 0, source: "label" } } }),
   live("fill_preferences", 54, { shares: { Pranzo: 40, Colazione: 30 } }),
   live("nutrition_targets", 52, { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
   live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
@@ -155,6 +157,15 @@ describe("exportTables: examples by hand", () => {
     const shares = table(result, "fill_preferences");
     expect(column(shares, "meal")).toEqual([T("Colazione"), T("Pranzo")]);
     expect(column(shares, "sharePercent")).toEqual([N("30"), N("40")]);
+  });
+
+  it("micronutrients: one row per value with its unit and source, a true zero stays 0; the budget in decimal money", () => {
+    const micros = table(result, "food_micros");
+    expect(column(micros, "nutrient")).toEqual([T("calcium"), T("vitaminD")]);
+    expect(column(micros, "per100")).toEqual([N("0"), N("1.3")]);
+    expect(column(micros, "unit")).toEqual([T("mg"), T("µg")]);
+    expect(column(micros, "source")).toEqual([T("label"), T("reference")]);
+    expect(column(table(result, "spending_settings"), "amount")).toEqual([N("80.50")]);
   });
 
   it("headers come from the caller, never from the module", () => {

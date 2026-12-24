@@ -119,3 +119,11 @@ export { SORENESS_GROUPS, SORENESS_LEVELS, createSorenessDay, isSorenessGroup, i
 export type { SorenessCell, SorenessDay, SorenessDayInput, SorenessGroup, SorenessLevel, SorenessError } from "./soreness";
 export { comparePeriods, periodMean } from "./wellness-trend";
 export type { PeriodMean } from "./wellness-trend";
+export { BUDGET_PERIODS, budgetPeriodOf, budgetState, createSpendBudget, isBudgetPeriod, shiftPeriod } from "./budget";
+export type { BudgetError, BudgetPeriod, BudgetState, SpendBudget } from "./budget";
+export { createFoodMicros, isMicroKey, mergeMicros, MICRO_KEYS, MICRO_MIN_COVERAGE, MICRO_SOURCES, MICRO_UNITS, microReport, microVerdict } from "./micros";
+export type { FoodMicros, MicroContribution, MicroIntake, MicroKey, MicroReference, MicroReport, MicrosError, MicroSource, MicroUnit, MicroValue, MicroVerdict } from "./micros";
+export { dueReminders, isReminderOn, NO_REMINDERS, repeatingReminders } from "./reminders";
+export type { DueReminder, ReminderInput, ReminderSettings, RepeatingReminder } from "./reminders";
+export { OPTIMIZE_CHEAPER_ROUNDS, OPTIMIZE_PRIORITIES, OPTIMIZE_SEEDS, OPTIMIZE_SLACK, optimizeFill } from "./optimizer";
+export type { OptimizedFill, OptimizeError, OptimizeInput, OptimizePriority, OptimizeResult } from "./optimizer";

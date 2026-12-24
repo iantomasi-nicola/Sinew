@@ -33,6 +33,8 @@ import { PROFILE_COLLECTION_SCHEMAS } from "./profile-records";
 import { SCALE_COLLECTION_SCHEMAS } from "./scale-records";
 import { DOMAIN_COLLECTION_SCHEMAS, fail, freeIntakeInputFrom, FreeIntakeDataSchema, freeIntakeToData, IdSchema, parseWith, PlanItemDataSchema, planItemFromData, planItemToData, viaFactory } from "./domain-records";
 import { toJson, type Json } from "./json";
+import { FOOD_MICROS_COLLECTION_SCHEMAS } from "./food-micros-records";
+import { SPENDING_SETTINGS_COLLECTION_SCHEMAS } from "./spending-settings-records";
 import type { CollectionSchemas } from "./record";
 
 /**
@@ -391,4 +393,6 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...SUPPLEMENT_COLLECTION_SCHEMAS,
   ...LIFESTYLE_COLLECTION_SCHEMAS,
   ...SCALE_COLLECTION_SCHEMAS,
+  ...SPENDING_SETTINGS_COLLECTION_SCHEMAS,
+  ...FOOD_MICROS_COLLECTION_SCHEMAS,
 };

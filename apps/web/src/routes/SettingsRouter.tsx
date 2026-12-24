@@ -1,0 +1,17 @@
+import { Route, Routes } from "react-router";
+import { NotFound } from "./NotFound";
+import { QuarantineScreen } from "../features/import/QuarantineScreen";
+import { Gestures } from "../features/gestures/Gestures";
+import { Restore } from "./Restore";
+
+/** The screens under `/settings/`: one lazy entry in the route table (like Foods), so the first download does not grow with each screen. Every screen has its own URL. */
+export function SettingsRouter() {
+  return (
+    <Routes>
+      <Route path="import/quarantine" element={<QuarantineScreen />} />
+      <Route path="gestures" element={<Gestures />} />
+      <Route path="restore" element={<Restore />} />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  );
+}

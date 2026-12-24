@@ -5,6 +5,7 @@ import { headersFor, renderHeaders } from "../../build/headers";
 import { AI_PROVIDER_INFO } from "../features/ai/services";
 import { OFF_HOSTS } from "../features/foods/off/client";
 import { FDC_HOST } from "../features/foods/reference/usda";
+import { OPEN_PRICES_HOST } from "../features/nutrition/net";
 import { ICU_API } from "../features/icu/client";
 
 const template = readFileSync(join(process.cwd(), "public", "_headers"), "utf8");
@@ -27,7 +28,7 @@ describe("security headers", () => {
   });
 
   it("talks to the hosts the clients use and to no other", () => {
-    const used = [PROJECT, ...OFF_HOSTS, FDC_HOST, new URL(ICU_API).origin, ...Object.values(AI_PROVIDER_INFO).map((info) => new URL(info.host).origin)];
+    const used = [PROJECT, ...OFF_HOSTS, OPEN_PRICES_HOST, FDC_HOST, new URL(ICU_API).origin, ...Object.values(AI_PROVIDER_INFO).map((info) => new URL(info.host).origin)];
     expect([...(policy(PROJECT).get("connect-src") ?? [])].sort()).toEqual(["'self'", ...new Set(used)].sort());
   });
 

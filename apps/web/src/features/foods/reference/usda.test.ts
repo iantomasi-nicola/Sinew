@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import sample from "./fixtures/search-greek-yogurt.json";
-import { candidatesFromSearch, createFdcClient, per100FromNutrients, referenceErrorKey, FDC_SECRET } from "./usda";
+import { candidatesFromSearch, createFdcClient, microsFromNutrients, per100FromNutrients, referenceErrorKey, FDC_SECRET } from "./usda";
 
 /*
   The fixture is a reduced copy of a REAL answer of FoodData Central (5/11/2026, query «greek yogurt plain nonfat»).
@@ -28,6 +28,17 @@ describe("values per 100 g from a real record", () => {
   it("reads fibre when the record has it; sodium 37 mg gives 0.0925 g of salt, kept as 0.093 (three decimals)", () => {
     // 3.43 g by difference - 0.2 g of fibre = 3.23 g available.
     expect(found[1]?.per100).toEqual({ kcal: 54, protein: 9.53, carbs: 3.23, fat: 0.24, fibre: 0.2, saturated: 0.145, salt: 0.093 });
+  });
+});
+
+describe("vitamins and minerals", () => {
+  const n = (nutrientNumber: string, unitName: string, value: number) => ({ nutrientNumber, unitName, value });
+  it("reads a real record (spinach, raw, fdcId 168462, 24/12/2026); vitamin A = 0 + 5630/6 + 0 = 938.333 µg RE", () => {
+    const spinach = [n("319", "UG", 0), n("301", "MG", 99), n("306", "MG", 558), n("303", "MG", 2.71), n("334", "UG", 0), n("321", "UG", 5630), n("322", "UG", 0), n("435", "UG", 194), n("430", "UG", 483), n("328", "UG", 0)];
+    expect(microsFromNutrients(spinach)).toEqual({ calcium: 99, potassium: 558, iron: 2.71, folate: 194, vitaminK: 483, vitaminD: 0, vitaminA: 938.333 });
+  });
+  it("another unit is not read (vitamin D in IU), and vitamin A with a missing part stays unknown", () => {
+    expect(microsFromNutrients([n("324", "IU", 40), n("328", "IU", 40), n("319", "UG", 46), n("321", "UG", 1)])).toEqual({});
   });
 });
 

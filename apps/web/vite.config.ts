@@ -43,7 +43,7 @@ export default defineConfig({
         ],
         shortcuts: SHORTCUTS.map((shortcut) => ({ ...shortcut, icons: [...shortcut.icons] })),
       },
-      workbox: { navigateFallback: "/index.html", globPatterns: ["**/*.{js,css,html,svg,png,woff2}"] },
+      workbox: { importScripts: ["notification-click.js"], navigateFallback: "/index.html", globPatterns: ["**/*.{js,css,html,svg,png,woff2}"] },
     }),
   ],
   build: {

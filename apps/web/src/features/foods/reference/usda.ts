@@ -1,5 +1,6 @@
-import type { NutrientKey, ReferenceDataType } from "@sinew/domain";
-import { err, ok, REFERENCE_DATA_TYPES, type Result } from "@sinew/domain";
+import type { MicroKey, NutrientKey, ReferenceDataType } from "@sinew/domain";
+import { err, MICRO_UNITS, ok, REFERENCE_DATA_TYPES, type Result } from "@sinew/domain";
+import { retinolEquivalents } from "@sinew/science";
 import { MEGABYTE, readTextUpTo } from "../../../net/read-text";
 
 /*
@@ -45,6 +46,8 @@ export interface ReferenceCandidate {
   readonly dataType: ReferenceDataType;
   readonly per100: Readonly<Partial<Record<NutrientKey, number>>>;
   readonly derived: readonly DerivedNote[];
+  /** Vitamins and minerals per 100 g, in the units of `MICRO_UNITS`. */
+  readonly micros: Readonly<Partial<Record<MicroKey, number>>>;
 }
 
 export interface ReferenceClient {
@@ -136,6 +139,45 @@ export function per100FromNutrients(raw: unknown): { readonly per100: Partial<Re
   return { per100, derived };
 }
 
+/** Nutrient numbers of FoodData Central, checked in its own `nutrient.csv` and on a real answer (24/12/2026). Vitamin D is 328 (µg), not 324 (IU); folate is 435 (dietary folate equivalents). */
+const MICRO_NUMBERS: Readonly<Record<Exclude<MicroKey, "vitaminA">, string>> = {
+  calcium: "301",
+  iron: "303",
+  magnesium: "304",
+  phosphorus: "305",
+  potassium: "306",
+  zinc: "309",
+  copper: "312",
+  iodine: "314",
+  selenium: "317",
+  vitaminC: "401",
+  vitaminB2: "405",
+  vitaminB6: "415",
+  vitaminB12: "418",
+  vitaminD: "328",
+  vitaminE: "323",
+  vitaminK: "430",
+  folate: "435",
+};
+const FDC_UNIT = { mg: "MG", "µg": "UG" } as const;
+
+/**
+ * The vitamins and minerals of a record, only in the unit expected. Vitamin A is worked out as EFSA counts it (retinol equivalents), from
+ * retinol 319, beta-carotene 321, alpha-carotene 322 and beta-cryptoxanthin 334: with one of them missing it stays unknown.
+ */
+export function microsFromNutrients(raw: unknown): Readonly<Partial<Record<MicroKey, number>>> {
+  const list = readings(raw);
+  const find = (number: string, unit: string): number | undefined => list.find((r) => r.number === number && r.unit === unit)?.value;
+  const out: Partial<Record<MicroKey, number>> = {};
+  for (const [key, number] of Object.entries(MICRO_NUMBERS) as [Exclude<MicroKey, "vitaminA">, string][]) {
+    const value = find(number, FDC_UNIT[MICRO_UNITS[key]]);
+    if (value !== undefined) out[key] = round3(value);
+  }
+  const [retinol, beta, alpha, crypto] = ["319", "321", "322", "334"].map((n) => find(n, "UG"));
+  if (retinol !== undefined && beta !== undefined && alpha !== undefined && crypto !== undefined) out.vitaminA = round3(retinolEquivalents(retinol, beta, alpha + crypto));
+  return out;
+}
+
 /** The records of a search answer that can be used: a real id, a name, a reference data type and an energy value. The others are left out. */
 export function candidatesFromSearch(body: unknown): readonly ReferenceCandidate[] {
   if (!isRecord(body) || !Array.isArray(body["foods"])) return [];
@@ -150,7 +192,7 @@ export function candidatesFromSearch(body: unknown): readonly ReferenceCandidate
     if (type === undefined) continue;
     const { per100, derived } = per100FromNutrients(food["foodNutrients"]);
     if (per100.kcal === undefined) continue;
-    out.push({ id: String(id), name: name.trim().slice(0, 200), dataType: type, per100, derived });
+    out.push({ id: String(id), name: name.trim().slice(0, 200), dataType: type, per100, derived, micros: microsFromNutrients(food["foodNutrients"]) });
   }
   return out;
 }
