@@ -11,6 +11,7 @@ const MicroFood = lazy(async () => ({ default: (await import("./micros/MicroFood
 const Fueling = lazy(async () => ({ default: (await import("./fueling/Fueling")).Fueling }));
 const Evidence = lazy(async () => ({ default: (await import("./evidence/Evidence")).Evidence }));
 const Reminders = lazy(async () => ({ default: (await import("./reminders/Reminders")).Reminders }));
+const Optimizer = lazy(async () => ({ default: (await import("./optimizer/Optimizer")).Optimizer }));
 
 export function Component() {
   return (
@@ -23,6 +24,7 @@ export function Component() {
         <Route path="fueling" element={<Fueling />} />
         <Route path="supplements" element={<Evidence />} />
         <Route path="reminders" element={<Reminders />} />
+        <Route path="optimize" element={<Optimizer />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
