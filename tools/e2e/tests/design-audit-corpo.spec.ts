@@ -114,11 +114,20 @@ test("body area, rich data, a wider fallback font keeps alike rows alike", async
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     // Georgia is not installed everywhere (the machine falls back to another serif), so the generic families are tried too: they always exist, and differ from each other.
+    // A style tag would be refused by the security policy; a sheet made by script is not inline code.
     for (const [index, content] of WIDE_FONTS.entries()) {
-      const style = await page.addStyleTag({ content });
+      await page.evaluate((css) => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+        (window as unknown as { __wide?: CSSStyleSheet }).__wide = sheet;
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      }, content);
       await page.waitForTimeout(300);
       for (const s of await unevenRows(page)) problems.push(`${test.info().project.name} wide font #${String(index)} ${name}: ${s}`);
-      await style.evaluate((el) => (el as HTMLElement).remove());
+      await page.evaluate(() => {
+        const sheet = (window as unknown as { __wide?: CSSStyleSheet }).__wide;
+        document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+      });
     }
   }
   expect(problems).toEqual([]);

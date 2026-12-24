@@ -13,6 +13,8 @@ const optional = (load: () => Promise<{ default: ComponentType }>) => lazy(() =>
 /** The «data safe» indicator and the update button load right after the first paint, in the space the bar keeps for them. */
 const SyncIndicator = optional(() => import("./SyncIndicator").then((m) => ({ default: m.SyncIndicator })));
 const UpdateControl = optional(() => import("../pwa/UpdateControl"));
+/** Appears on every screen, above it, only while the device is out of space (a write was refused). */
+const StorageNotice = optional(() => import("./StorageNotice"));
 
 function DestinationLink({ destination, current }: { readonly destination: Destination; readonly current: boolean }) {
   const t = useT();
@@ -118,6 +120,9 @@ function AppFrame({ children, busy = false }: { readonly children: ReactNode; re
       </nav>
       <main id="main" className={styles["main"]} tabIndex={-1} aria-busy={busy ? true : undefined}>
         <div className={styles["content"]} data-measure={reading ? "reading" : "wide"}>
+          <Suspense fallback={null}>
+            <StorageNotice />
+          </Suspense>
           {tabs.length > 1 && (
             <nav ref={tabsRef} className={styles["tabs"]} aria-label={t("nav.pages")}>
               {tabs.map((page) => (

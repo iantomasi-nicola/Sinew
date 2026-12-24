@@ -98,6 +98,7 @@ export interface LegacyImportPlan {
 }
 
 export type { LegacyFileError } from "./legacy-read";
+import { withoutSecretValues } from "./secret-names";
 
 /** The plan of an import. Pure: same input and options, same plan, and nothing is written. */
 export function planLegacyImport(rawBackup: unknown, options: LegacyImportOptions = {}): Result<LegacyImportPlan, LegacyFileError> {
@@ -119,7 +120,7 @@ export function planLegacyImport(rawBackup: unknown, options: LegacyImportOption
     { body: part("body"), logm: part("logm"), train: part("train"), settings: part("settings"), shop: part("shop"), photos: part("photos") },
     { unknownWeightSource: options.unknownWeightSource ?? "quarantine", ...(options.targets === undefined ? {} : { targets: options.targets }), ...(options.targetTolerancePercent === undefined ? {} : { targetTolerancePercent: options.targetTolerancePercent }) },
   );
-  for (const [key, value] of s.unknown) b.quarantined(pathKey(key, 80), "a part this importer does not know", value);
+  for (const [key, value] of s.unknown) b.quarantined(pathKey(key, 80), "a part this importer does not know", withoutSecretValues(value));
 
   const records = [...b.records].sort((x, y) => (x.collection === y.collection ? (x.id < y.id ? -1 : 1) : x.collection < y.collection ? -1 : 1));
   const counts = Object.fromEntries(LEGACY_TARGET_COLLECTIONS.map((c) => [c, b.count(c)])) as Record<LegacyTargetCollection, number>;
@@ -176,7 +177,14 @@ function compareParity(s: LegacyState, b: LegacyPlanBuilder, referenceFoods: unk
   }
   const itemPath = /^days\/[^/]+\/[^/]+\/[^/#]+$/;
   const quarantinedItems = b.quarantine.filter((q) => itemPath.test(q.path)).length;
-  parity.push(check("plan: old items = plan items + quarantined items", items, imported("plan_items").length + quarantinedItems, "some items are in a quarantined day or meal"));
+  // A day (or a meal) quarantined whole holds its items: they are accounted for by that entry.
+  const wholeDays = new Set(b.quarantine.filter((q) => /^days\/[^/]+$/.test(q.path)).map((q) => q.path));
+  let itemsInWholeDays = 0;
+  for (const [date, day] of entriesOf(s.parts.get("days"))) {
+    if (!wholeDays.has(`days/${pathKey(date, 40)}`)) continue;
+    for (const [, list] of entriesOf(sub(day, "meals"))) itemsInWholeDays += listOf(list).length;
+  }
+  parity.push(check("plan: old items = plan items + quarantined items", items, imported("plan_items").length + quarantinedItems + itemsInWholeDays, "some items are in a quarantined day or meal"));
   parity.push(check("plan: eaten items = meal log entries", eaten, imported("meal_log").length, "eaten items in quarantine (quick adds, missing foods)"));
 
   // Weigh-ins: the old series (`weightsSeries`: body.w, then the log without estimates) against the records.

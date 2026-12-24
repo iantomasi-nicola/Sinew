@@ -53,6 +53,11 @@ export interface PhotoRef {
   readonly updatedAt: number;
 }
 
+export interface FreedCache {
+  readonly count: number;
+  readonly bytes: number;
+}
+
 export interface PhotoService {
   /** Keep the thumbnail on this device and queue its upload. */
   stage(photo: PhotoRef, blob: Blob): Promise<void>;
@@ -64,6 +69,11 @@ export interface PhotoService {
   flush(): Promise<void>;
   /** An address to show the picture: the local copy, or one fetched from the cloud and then kept. `null` when it cannot be had now. */
   resolve(photo: PhotoRef): Promise<string | null>;
+  /**
+   * Free space on the device: delete the local copy of every photo the cloud already holds (signed in, nothing waiting for
+   * it, not refused by the cloud). They are fetched again when shown. Nothing happens signed out: the device holds the only copy.
+   */
+  freeCache(): Promise<FreedCache>;
   status(): PhotoStatus;
   subscribe(listener: () => void): () => void;
 }
@@ -212,6 +222,20 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
       })().finally(() => inFlight.delete(key));
       inFlight.set(key, work);
       return work;
+    },
+
+    async freeCache() {
+      if (deps.session() === null) return { count: 0, bytes: 0 };
+      const waiting = new Set((await deps.local.jobs()).map((job) => job.path));
+      let count = 0;
+      let bytes = 0;
+      for (const entry of await deps.local.blobSizes()) {
+        if (waiting.has(entry.path) || rejected.has(entry.path)) continue;
+        await deps.local.deleteBlob(entry.path);
+        count += 1;
+        bytes += entry.size;
+      }
+      return { count, bytes };
     },
 
     status: () => snapshot,

@@ -49,6 +49,11 @@ function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRe
   );
 }
 
+/** Forgets every photo that waits for a connection. Fails when they cannot be removed. */
+export async function erasePendingPhotos(): Promise<void> {
+  await run("readwrite", (store) => store.clear());
+}
+
 export function createIdbPendingStore(): PendingStore {
   return {
     async load(key) {

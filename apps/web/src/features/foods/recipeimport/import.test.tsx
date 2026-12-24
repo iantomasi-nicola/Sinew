@@ -175,7 +175,7 @@ describe("importing a recipe", () => {
     await user.click(screen.getByRole("radio", { name: "Link" }));
     await user.type(screen.getByLabelText("Indirizzo della pagina"), "ricette.example.com/torta");
     await user.click(screen.getByRole("button", { name: "Leggi la pagina" }));
-    expect(await screen.findByText(/non si lascia leggere da questo browser/)).toBeTruthy();
+    expect(await screen.findByText(/non può leggere da sé le pagine di altri siti/)).toBeTruthy();
     expect(ai.requests).toHaveLength(0);
     await user.click(screen.getByRole("button", { name: "Incolla il testo" }));
     expect(screen.getByLabelText("Testo della ricetta")).toBeTruthy();
