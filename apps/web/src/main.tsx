@@ -1,5 +1,6 @@
 import "./security/zod-policy";
 import { StrictMode, startTransition } from "react";
+import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
 import { DataProvider } from "./data/AppData";
 import { LocaleProvider } from "./i18n/LocaleProvider";
@@ -50,6 +51,4 @@ const app = (
     </PaletteProvider>
   </StrictMode>
 );
-/* The download of react-dom starts with the page script (see index.html); the app's own code is already evaluated when it arrives. */
-const { createRoot } = await import("./framework/react-dom");
 startTransition(() => createRoot(root).render(app));
