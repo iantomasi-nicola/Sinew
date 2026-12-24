@@ -6,6 +6,7 @@ import { BackLink } from "../components/BackLink";
 import { createImageStore } from "../features/foods/photo/backup-port";
 import { sharedPhotoLocal } from "../features/foods/photo/browser";
 import { PhotoScope, usePhotoService } from "../features/foods/photo/PhotoScope";
+import { readFileText } from "../net/file-limits";
 import { z } from "zod";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
@@ -76,7 +77,7 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
     setChosen(null);
     if (file === undefined) return;
     try {
-      const text = await file.text();
+      const text = await readFileText(file);
       if (isFullBackup(text)) {
         // The thorough check runs now, before anything is offered: a refused file is noted in the quarantine and nothing else changes.
         const checked = await previewFullBackup(runtime.data.ctx, text);
