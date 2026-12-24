@@ -38,8 +38,8 @@ test("a week is saved as a template, applied to another week with a preview, tak
   expect((await smallTargets(page)).filter((m) => !m.startsWith("a «"))).toEqual([]);
   await shot(page, "templates-list");
 
-  // The next week is empty: the template opens there, with «Sostituisci» chosen and the days that change listed.
-  await page.goto(`/meals?view=week&date=${dayAt(7)}&sheet=templates`);
+  // A week two weeks on is empty whatever today is (the synthetic plan reaches 2 days ahead, which on a Sunday is already «next week»): the template opens there, with «Sostituisci» chosen and the days that change listed.
+  await page.goto(`/meals?view=week&date=${dayAt(14)}&sheet=templates`);
   await page.getByRole("link", { name: "Settimana tipo" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("list", { name: "Cosa cambia" })).toBeVisible();
