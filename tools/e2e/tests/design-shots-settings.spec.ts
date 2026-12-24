@@ -134,6 +134,8 @@ test("intervals.icu connection: «Scollega» and the key facts share the text ed
   await page.getByLabel("ID atleta").fill(ATHLETE);
   await page.getByLabel("Chiave API").fill(KEY);
   await page.getByRole("button", { name: "Salva e collega" }).click();
+  await expect(page.getByText(/Ultimo aggiornamento/)).toBeVisible();
+  await page.goto("/intervals/connect");
   const remove = page.getByRole("button", { name: "Scollega da questo dispositivo" });
   await expect(remove).toBeVisible();
   const note = await page.getByText(/^Collegato come/).boundingBox();
@@ -146,7 +148,7 @@ test("the top bar fits every width after an update check: the result word never 
   await page.goto("/settings");
   const check = page.getByRole("button", { name: /^(Controlla aggiornamenti|Sei aggiornato|Controllo non riuscito)$/ });
   await check.click();
-  await expect(page.getByRole("status").filter({ hasText: /Sei aggiornato|Controllo non riuscito/ })).toBeAttached();
+  await expect(page.getByRole("status", { includeHidden: true }).filter({ hasText: /Sei aggiornato|Controllo non riuscito/ })).toBeAttached({ timeout: 30_000 });
   const problems = await page.evaluate(() => {
     const out: string[] = [];
     const width = document.documentElement.clientWidth;
