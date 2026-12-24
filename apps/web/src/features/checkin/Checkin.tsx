@@ -11,6 +11,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { Icon } from "../../icons/Icon";
 import { useMealFormat } from "../mealplan/format";
 import { SupplementsRow } from "../supplements/Row";
+import { LifestyleRow } from "../lifestyle/Links";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { latestRow, NOTE_MAX, valuesFor, validate, WEIGHT_MAX_KG, WEIGHT_MIN_KG, type FieldError, type FormValues } from "./form";
 import { fill, formatDay, formatNumber, parseDecimal, todayIso } from "./format";
@@ -491,6 +492,7 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
           <>
             {formCard}
             <SupplementsRow runtime={runtime} />
+            <LifestyleRow />
           </>
         }
       >

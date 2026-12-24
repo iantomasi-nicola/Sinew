@@ -75,7 +75,7 @@ function parseField(field: TypedField, raw: string): number | null | "bad" {
   return isWellnessValue(field, value) ? value : "bad";
 }
 
-function carry(r: WellnessReading): WellnessReadingInput {
+export function carry(r: WellnessReading): WellnessReadingInput {
   return {
     value: r.value,
     source: r.source,

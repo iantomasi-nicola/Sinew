@@ -15,6 +15,7 @@ import { BALANCE_DAYS, BALANCE_MIN_DAYS, bodyMassIndex, weeklyBalance, type Week
 import { PROGRESS_MESSAGES } from "./messages";
 import { nutritionSummary } from "./nutrition";
 import { weightTrend, WEEKLY_MIN_SAMPLES, type WeightTrend } from "./trend";
+import { LifestyleLinks } from "../lifestyle/Links";
 import styles from "./Progress.module.css";
 
 const RANGES = [7, 30, 90] as const;
@@ -114,6 +115,7 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
           lines: typeof row.note === "string" ? [row.note] : row.note,
         }))}
       />
+      <LifestyleLinks />
       <Section title={t("progress.photos")}>
         <List label={t("progress.photos")}>
           <ListItem title={<Link to="/progress/photos">{t("progress.photosOpen")}</Link>} description={t("progress.photosBody")} action={<Chevron />} />

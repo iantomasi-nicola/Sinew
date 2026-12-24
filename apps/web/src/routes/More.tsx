@@ -9,7 +9,7 @@ import { GO_MESSAGES } from "./go-messages";
 
 interface Row {
   readonly to: string;
-  readonly title: MessageKey | "go.restore" | "more.importTitle";
+  readonly title: MessageKey | "go.restore" | "more.importTitle" | "more.lifestyleTitle";
   readonly body: HomeKey;
   readonly icon: IconName;
 }
@@ -29,6 +29,7 @@ const GROUPS: readonly { readonly title: HomeKey; readonly rows: readonly Row[] 
   {
     title: "more.groupTools",
     rows: [
+      { to: "/progress/journal", title: "more.lifestyleTitle", body: "more.lifestyle", icon: "trend" },
       { to: "/style", title: "nav.styleGuide", body: "more.style", icon: "style" },
       { to: "/go", title: "nav.search", body: "more.search", icon: "search" },
     ],
@@ -50,7 +51,7 @@ export function More() {
               <ListItem
                 key={row.to}
                 leading={<Icon name={row.icon} />}
-                title={<Link to={row.to}>{row.title === "go.restore" ? go(row.title) : row.title === "more.importTitle" ? t(row.title) : shell(row.title)}</Link>}
+                title={<Link to={row.to}>{row.title === "go.restore" ? go(row.title) : row.title === "more.importTitle" || row.title === "more.lifestyleTitle" ? t(row.title) : shell(row.title)}</Link>}
                 description={t(row.body)}
                 action={<Chevron />}
               />
