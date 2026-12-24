@@ -1,7 +1,7 @@
 import { exportBackup, exportFullBackup } from "@sinew/data";
 import { download } from "../components/download";
 import { createImageStore } from "../features/foods/photo/backup-port";
-import { sharedPhotoLocal } from "../features/foods/photo/PhotoScope";
+import { sharedPhotoLocal } from "../features/foods/photo/browser";
 import { browserKeyValue } from "../sync/browser";
 import { recordBackup } from "./backup-state";
 import type { AppRuntime } from "./types";

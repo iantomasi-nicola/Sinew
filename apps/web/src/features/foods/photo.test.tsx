@@ -153,10 +153,10 @@ describe("the photo of a food in its editor", () => {
     await screen.findByText("Salvato «Riso»");
 
     const data = (await stored(test, "foods"))[0]?.data as { photo: { source: string; path: string; bytes: number; updatedAt: number } };
-    expect(data.photo).toMatchObject({ source: "own", path: `${riso.id}.webp`, bytes: 12_345 });
+    expect(data.photo).toMatchObject({ source: "own", path: expect.stringMatching(/^foods\/[0-9a-f]{64}\.webp$/), bytes: 12_345 });
     expect(data.photo.path).not.toContain(PHOTO_UID);
     await photos.service.flush();
-    expect(photos.storage.objects.get(`${PHOTO_UID}/${riso.id}.webp`)?.blob.size).toBe(12_345);
+    expect(photos.storage.objects.get(`${PHOTO_UID}/${data.photo.path}`)?.blob.size).toBe(12_345);
     expect(photos.service.status().pending).toBe(0);
   });
 
@@ -172,11 +172,12 @@ describe("the photo of a food in its editor", () => {
     await user.upload(screen.getByTestId("photo-file"), file);
     await user.click(await screen.findByRole("button", { name: "Togli la foto" }).then(() => screen.getByRole("button", { name: "Salva" })));
     await screen.findByText("Salvato «Riso»");
-    expect(((await stored(test, "foods"))[0]?.data as { photo: { path: string } }).photo.path).toBe(`${riso.id}.jpg`);
+    const { path } = ((await stored(test, "foods"))[0]?.data as { photo: { path: string } }).photo;
+    expect(path).toMatch(/^foods\/[0-9a-f]{64}\.jpg$/);
     expect(photos.service.status().pending).toBe(1);
     photos.signedIn = true;
     await photos.service.flush();
-    expect(photos.storage.objects.has(`${PHOTO_UID}/${riso.id}.jpg`)).toBe(true);
+    expect(photos.storage.objects.has(`${PHOTO_UID}/${path}`)).toBe(true);
   });
 
   it("says when an image cannot be read or cannot be made small enough, and changes nothing", async () => {
@@ -210,7 +211,7 @@ describe("the photo of a food in its editor", () => {
     await screen.findByText("Salvato «Yogurt»");
     expect(((await stored(test, "foods"))[0]?.data as Record<string, unknown>)["photo"] ?? null).toBeNull();
     expect(photos.storage.objects.size).toBe(1);
-    expect(photos.service.status().pending).toBe(1);
+    expect(await photos.local.jobs()).toMatchObject([{ path: "yog.webp", kind: "remove" }]);
   });
 
   it("deleting a food queues its photo for removal, and the undo of the deletion cancels that", async () => {
@@ -225,9 +226,9 @@ describe("the photo of a food in its editor", () => {
     await screen.findByLabelText("Nome");
     await user.click(screen.getByRole("button", { name: "Elimina" }));
     await screen.findByText(/Eliminato «Yogurt»/);
-    await waitFor(() => expect(photos.service.status().pending).toBe(1));
+    await waitFor(async () => expect(await photos.local.jobs()).toMatchObject([{ path: "yog.webp", kind: "remove" }]));
     await user.click(screen.getByRole("button", { name: "Annulla" }));
-    await waitFor(() => expect(photos.service.status().pending).toBe(0));
+    await waitFor(async () => expect(await photos.local.jobs()).toEqual([]));
     expect(photos.storage.objects.size).toBe(1);
   });
 });

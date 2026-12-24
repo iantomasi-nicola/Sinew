@@ -188,7 +188,16 @@ export function createSyncService(deps: ServiceDeps): SyncService {
 
     syncNow,
 
-    storageSession: () => (live === null || live.session.storage === undefined ? null : { userId: live.session.userId, storage: live.session.storage }),
+    functionsClient: () => (live === null ? null : (live.session.functions ?? null)),
+
+    storageSession() {
+      if (live === null || live.session.storage === undefined) return null;
+      // Photos follow the same promise as the records: nothing leaves before the person has chosen how to link this device.
+      const phase = linkPhase(live.link);
+      if (phase !== "linked" && phase !== "synced") return null;
+      const { userId, storage, client } = live.session;
+      return { userId, storage, photoStatus: () => client.rpc("photo_storage_status", {}) };
+    },
 
     dispose() {
       live?.stop();

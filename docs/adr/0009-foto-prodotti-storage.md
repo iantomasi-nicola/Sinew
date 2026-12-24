@@ -55,3 +55,13 @@
 - Nuova migrazione idempotente (bucket in upsert, politiche ricreate) e uno schema `storage` minimo nello stub di test (`supabase/tests/support/supabase_stub.sql`, **solo test**): da confrontare con il progetto dev al primo giro del workflow, come per lo stub di `auth`.
 - RLS è già attiva su `storage.objects` nei progetti Supabase: la migrazione non la modifica (il ruolo di migrazione non ne è il proprietario).
 - Backlog: client di caricamento e cache (SNW-540), pulizia orfani (SNW-541), URL firmati e rinnovo (SNW-542).
+
+## Aggiornamento 24/12/2026 (SNW-2113): sincronizzazione tra dispositivi
+Sostituisce, dove diverso, quanto scritto sopra su nomi, sostituzione e quota.
+- **Nome dal contenuto:** `foods/<sha-256>.webp` e `progress/<sha-256>.webp`. Lo stesso nome non può indicare due immagini: due dispositivi che cambiano la stessa foto offline non si sovrascrivono (i record decidono quale si vede) e la stessa immagine si salva una volta. I nomi precedenti restano validi; per quelli parte solo la versione che il record mostra.
+- **Confronto col cloud** dopo ogni sincronizzazione dei record: ciò che manca nel cloud si rimette in coda, ciò che manca qui si scarica in anticipo (non in risparmio dati, non con meno di 100 MB liberi sul dispositivo, non dopo «libera spazio»). «Libera spazio» toglie solo le copie che il cloud, interrogato in quel momento, dichiara di avere. Vale su qualunque schermata, con l'app aperta.
+- **Cosa parte:** solo a dispositivo collegato, solo foto mostrate da un record, senza metadati.
+- **Eliminazione:** il cloud dopo un'ora e solo se nessun record mostra più la foto; la copia sugli altri dispositivi dopo 30 giorni (un punto di ripristino può farla tornare). Se una foto ancora mostrata sparisce dal cloud, la rimanda un dispositivo che la conserva.
+- **Spazio:** quota di 500 MB per account e 950 MB per progetto (RLS). La dimensione non è nota quando la regola viene valutata: lo sforamento massimo è un oggetto per caricamento contemporaneo. A spazio finito la foto resta in coda sul dispositivo.
+- **Account:** cancellare con SQL le righe di Storage lascerebbe i file (documentazione Supabase, «Delete objects»), quindi non c'è una cascata finta: un trigger rifiuta di cancellare l'account finché ha foto.
+- **Pasti ed etichette:** le foto lette dall'AI continuano a non essere conservate (SNW-347), quindi non c'è nulla da sincronizzare; si sincronizzano le foto degli alimenti e dei progressi.

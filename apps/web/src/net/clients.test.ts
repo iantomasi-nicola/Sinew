@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createFetchAiClient } from "../features/ai/client";
 import { AI_PROVIDER_INFO } from "../features/ai/services";
 import { createFetchIcuClient } from "../features/icu/client";
-import { downloadPhoto } from "../features/foods/photo/PhotoScope";
+import { downloadPhoto } from "../features/foods/photo/browser";
 import { createFetchOffClient } from "../features/foods/off/client";
 import { createFdcClient, FDC_SECRET } from "../features/foods/reference/usda";
 import type { IsoDate } from "@sinew/domain";

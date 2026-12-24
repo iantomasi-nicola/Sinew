@@ -3,6 +3,7 @@ packages:
   - packages/*
   - tools/*
   - spikes/*
+  - supabase/functions
 # Supply chain (docs/SECURITY.md): versions published at least 14 days ago, and no package may run an install script
 # unless it is listed here. An unlisted script fails the install instead of being skipped with a warning.
 minimumReleaseAge: 20160

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { saveBackup } from "../data/backup-actions";
 import { storageAlert } from "../data/storage-alert";
 import type { AppRuntime } from "../data/types";
-import { browserService } from "../features/foods/photo/PhotoScope";
+import { photoServiceOf } from "../features/foods/photo/browser";
 import { useCatalog } from "../i18n/catalog";
 import { DATA_MESSAGES, type DataKey } from "../i18n/data-messages";
 import { useLocale } from "../i18n/LocaleProvider";
@@ -41,7 +41,7 @@ export function StorageNoticeBody({ runtime }: { readonly runtime: AppRuntime })
 
   const free = (): Promise<void> =>
     run("free", async () => {
-      const freed = await browserService(runtime).freeCache();
+      const freed = await photoServiceOf(runtime).freeCache();
       if (freed.count === 0) return { key: "space.nothing" };
       storageAlert.clear();
       return { key: "space.freed", extra: `${freed.count} · ${numberFormat(locale, { maximumFractionDigits: 1 }).format(freed.bytes / 1_000_000)} MB` };

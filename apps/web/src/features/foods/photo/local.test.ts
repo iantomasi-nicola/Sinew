@@ -15,6 +15,7 @@ describe.each<[string, () => PhotoLocal]>([
     await local.putBlob({ path: "a.webp", blob: blob(20), updatedAt: 2 });
     const kept = await local.getBlob("a.webp");
     expect(kept?.updatedAt).toBe(2);
+    expect(await local.paths()).toEqual(["a.webp"]);
     // jsdom's Blob does not survive fake-indexeddb's structured clone; a real browser stores it (the e2e test checks that).
     if (name === "memory") expect(kept?.blob.size).toBe(20);
 

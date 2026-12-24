@@ -37,8 +37,8 @@ const OVERLOADED = new Set(["server", "rate-limited", "timeout", "network"]);
 /**
  * `/recipes/import`: a recipe from a pasted text, from photos (camera or gallery, several pages) or from a link. The AI turns it
  * into ingredients with grams, millilitres or pieces; the answer always opens the review (`/recipes/import/review`), where
- * every line is checked and nothing is saved before the person says so. A page that cannot be read from the browser is said,
- * and the text can be pasted instead.
+ * every line is checked and nothing is saved before the person says so. A link is read by a server function (it needs the account
+ * and the network); when it cannot be read the screen says why and the text can be pasted instead.
  */
 export function ImportPage() {
   const t = useCatalog(RECIPE_IMPORT_MESSAGES);
@@ -147,8 +147,16 @@ function ImportFlow({ runtime }: { readonly runtime: AppRuntime }) {
     const controller = new AbortController();
     stopper.current = controller;
     if (source === "link") {
+      // Reading a page is the job of a server function that needs the signed-in account: say so before asking, never after a refusal.
+      const functions = runtime.sync.functionsClient();
+      const unavailable = !env.isOnline() ? "import.offline" : !runtime.sync.getSnapshot().configured ? "link.local-only" : functions === null ? "link.signed-out" : null;
+      if (unavailable !== null || functions === null) {
+        stopper.current = null;
+        setPhase({ kind: "failed", text: t(unavailable ?? "link.signed-out") });
+        return;
+      }
       setPhase({ kind: "reading" });
-      const page = await fetchRecipePage(globalThis.fetch.bind(globalThis), link, controller.signal);
+      const page = await fetchRecipePage(functions, link, controller.signal);
       if (stopper.current !== controller) return;
       if (!page.ok) {
         stopper.current = null;
@@ -157,7 +165,7 @@ function ImportFlow({ runtime }: { readonly runtime: AppRuntime }) {
           setPhase({ kind: "collect" });
           return;
         }
-        // The page could not be read here: the way on is to paste its text, and the screen says so.
+        // The page could not be read: the way on is to paste its text, and the screen says so.
         setPhase({ kind: "failed", text: t(`link.${page.error}`) });
         return;
       }
