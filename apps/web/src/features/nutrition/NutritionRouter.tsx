@@ -6,6 +6,10 @@ import { NotFound } from "../../routes/NotFound";
 /* `/meals/<screen>`: one lazy entry in the route table (the first download does not grow), then one chunk per screen. */
 const Spending = lazy(async () => ({ default: (await import("./spending/Spending")).Spending }));
 const Prices = lazy(async () => ({ default: (await import("./prices/Prices")).Prices }));
+const Micros = lazy(async () => ({ default: (await import("./micros/Micros")).Micros }));
+const MicroFood = lazy(async () => ({ default: (await import("./micros/MicroFood")).MicroFood }));
+const Fueling = lazy(async () => ({ default: (await import("./fueling/Fueling")).Fueling }));
+const Evidence = lazy(async () => ({ default: (await import("./evidence/Evidence")).Evidence }));
 
 export function Component() {
   return (
@@ -13,6 +17,10 @@ export function Component() {
       <Routes>
         <Route path="spending" element={<Spending />} />
         <Route path="prices" element={<Prices />} />
+        <Route path="micros" element={<Micros />} />
+        <Route path="micros/:foodId" element={<MicroFood />} />
+        <Route path="fueling" element={<Fueling />} />
+        <Route path="supplements" element={<Evidence />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>
