@@ -86,7 +86,7 @@ describe("Vitamins and minerals", () => {
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ product: { nutriments: { calcium_100g: 0.1, iron_100g: 0.002 } } })));
     await open(`/meals/micros/${ID.eggs}`, test);
     await user.click(await screen.findByRole("button", { name: "Leggi da Open Food Facts" }));
-    await screen.findByText("1 valori inseriti: controlla e salva.");
+    await screen.findByText("Valori inseriti: 1. Controlla e salva.");
     expect(screen.getByLabelText<HTMLInputElement>("Ferro (mg)").value).toBe("2");
     expect(screen.getByLabelText<HTMLInputElement>("Calcio (mg)").value).toBe("50");
     await waitFor(async () => expect(JSON.stringify(await test.runtime.data.store.list("food_micros"))).not.toContain("iron"));

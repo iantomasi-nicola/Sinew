@@ -51,15 +51,15 @@ describe("dueReminders", () => {
 });
 
 describe("repeatingReminders", () => {
-  it("groups by time, weekdays and first day; a paused one is out; a future start is kept", () => {
+  it("groups by time, weekdays and first day (a Tuesday-Wednesday one starts on Tuesday); a paused one is out; a future start is kept", () => {
     const later = day("2026-11-10");
-    const list = repeatingReminders({ supplements: true, checkin: "07:00" }, [CREATINE, VITD, sup("c", "Magnesio", ["20:00"], { days: [0, 2] }), sup("d", "Ferro", ["20:00"], { since: later }), sup("e", "Omega 3", ["20:00"], { active: false })], DEFAULT_MEAL_TIMES, MON);
+    const list = repeatingReminders({ supplements: true, checkin: "07:00" }, [CREATINE, VITD, sup("c", "Magnesio", ["20:00"], { days: [1, 2] }), sup("d", "Ferro", ["20:00"], { since: later }), sup("e", "Omega 3", ["20:00"], { active: false })], DEFAULT_MEAL_TIMES, MON);
     expect(list).toEqual([
       { kind: "checkin", clock: "07:00", days: [], since: MON, names: [] },
       { kind: "supplements", clock: "07:30", days: [], since: MON, names: ["Creatina", "Vitamina D"] },
       { kind: "supplements", clock: "20:00", days: [], since: MON, names: ["Creatina"] },
       { kind: "supplements", clock: "20:00", days: [], since: later, names: ["Ferro"] },
-      { kind: "supplements", clock: "20:00", days: [0, 2], since: MON, names: ["Magnesio"] },
+      { kind: "supplements", clock: "20:00", days: [1, 2], since: day("2026-11-03"), names: ["Magnesio"] },
     ]);
     expect(repeatingReminders(NO_REMINDERS, [CREATINE], DEFAULT_MEAL_TIMES, MON)).toEqual([]);
   });

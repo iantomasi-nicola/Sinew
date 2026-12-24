@@ -1,6 +1,6 @@
-import type { IsoDate } from "./calendar";
+import { addDays, type IsoDate } from "./calendar";
 import type { Supplement, SupplementIntake } from "./supplement";
-import { clockMinutes, dosesOn, groupByClock, OVERDUE_AFTER_MINUTES, resolveSupplementTime, type MealTimes, type Moment } from "./supplement-schedule";
+import { clockMinutes, dosesOn, groupByClock, isDueOn, OVERDUE_AFTER_MINUTES, resolveSupplementTime, type MealTimes, type Moment } from "./supplement-schedule";
 
 /**
  * Reminders the person turned on: what is due now, and the same thing as weekly repeats for a calendar. Pure functions: whoever calls
@@ -50,7 +50,7 @@ export function dueReminders(input: ReminderInput, last: Moment, now: Moment): r
   return Object.freeze(out);
 }
 
-/** The same reminders as repeats: `days` are weekdays (0 = Monday), empty for every day; `since` is the first day when it is still to come. */
+/** The same reminders as repeats: `days` are weekdays (0 = Monday), empty for every day; `since` is the first day it rings, always one of its own weekdays. */
 export type RepeatingReminder = Readonly<{ kind: "supplements" | "checkin"; clock: string; days: readonly number[]; since: IsoDate; names: readonly string[] }>;
 
 /** Supplements that share clock time, weekdays and first day make one repeat, so the calendar rings once. */
@@ -59,7 +59,8 @@ export function repeatingReminders(settings: ReminderSettings, supplements: read
   if (settings.supplements) {
     for (const s of supplements) {
       if (!s.active) continue;
-      const since = s.since !== undefined && s.since > today ? s.since : today;
+      let since = s.since !== undefined && s.since > today ? s.since : today;
+      while (!isDueOn(s, since)) since = addDays(since, 1);
       for (const token of s.times) {
         const clock = resolveSupplementTime(token, meals);
         const key = `${clock}|${s.days.join(",")}|${since}`;
