@@ -61,3 +61,32 @@ Fatto: il primo `render` e gli aggiornamenti che portano i dati (`DataProvider`,
 Provato e scartato: `react-dom` come entry separata (nessun guadagno: la valutazione di react-dom è trascurabile, i 15 ms del task `main` sono router + codice app; costa +3 KB nel budget perché si perde la compressione condivisa). Togliere `ALL_DOMAIN_COLLECTION_SCHEMAS` dal runtime non riduce `data-core` (242 KB invariato): il gruppo `data-core` raccoglie ogni modulo condiviso da 3+ chunk anche se Oggi non lo usa, e senza gruppo le richieste all'avvio salgono da 56 a 83 (HTTP/1.1 nell'audit). Lazy loading per ridurre il budget: il set iniziale contato è solo react-dom + react-router + shell, non c'è nulla da rendere lazy senza toccare le librerie.
 
 Non raggiunto: punteggio mediano >= 0,87 non verificabile su macchina quieta. Prossimi passi in backlog: SNW-2701 (data-core a gruppi + registro schemi lazy), SNW-2702 (zod/mini), SNW-2703 (ICU e budget).
+
+## Avvio, terzo giro (SNW-2701, SNW-2703, 24/12/2026)
+**Metodo**: stesso Lighthouse di `pnpm --filter @sinew/pwa-audit lighthouse` (13.5, mobile simulato, solo prestazioni, un Chrome nuovo per giro), build **alternate** A/B nella stessa sessione, mediana. La macchina è condivisa: ogni giro parte solo se nell'ultimo secondo la CPU è libera almeno all'85%. La build di partenza dà 0,80, cioè il valore visto in CI (0,81-0,84): le condizioni sono confrontabili. Con la macchina carica la stessa build di partenza scende a 0,55-0,63: quei giri non si usano.
+
+| Build (mediana di 7, alternate) | Perf | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|
+| Prima (f724c99) | **0,80** (0,79-0,82) | 1213 ms | 4425 ms | 230 ms | 0,004 |
+| Dopo | **0,89** (0,85-0,92) | 1211 ms | 3127 ms | 224 ms | 0,006 |
+
+In un giro separato (mediana di 5, CPU libera all'80%): prima 0,78, solo router 0,84, router + accorpamento 0,86.
+
+| Prima visita | Prima | Dopo |
+|---|---|---|
+| Budget JS (shell) | 109,8 KB gzip | **90,3 KB** (limite 110) |
+| Script fino a Oggi | 52 file, 268,5 KB gzip | **6 file, 239,3 KB** |
+| Precache del service worker | 183 voci, 2603 KB | 131 voci, 2530 KB |
+
+Cosa pesava davvero, e cosa è cambiato:
+- **Il «data router» di react-router** (loader, action, fetcher, idratazione: funzioni mai usate) era circa un sesto del budget. Ora il router è quello dichiarativo (`BrowserRouter` + `useRoutes`); le schermate sono elementi caricati a richiesta (`shell/screen.tsx`) dentro un solo confine d'errore. Una schermata il cui download è fallito viene richiesta di nuovo alla visita successiva. Il messaggio d'errore si scarica dopo il caricamento, non più prima di Oggi.
+- **Le richieste, più dei byte**: i circa 50 file piccoli di Oggi, sei alla volta su HTTP/1.1 con 150 ms di latenza, costavano oltre un secondo di LCP. `build/chunks.ts` li raccoglie in `main` (shell), `data-core`, `ui` e `start` (Oggi, archivio, parti tardive della shell). Gli insiemi si calcolano dal grafo dei moduli, non da un elenco scritto a mano. In staging (HTTP/2 o 3) il guadagno sarà minore: non misurato.
+- **Il budget controlla anche la prima visita**: al massimo 10 script e 260 KB gzip (`scripts/budget.mjs`); sulla build di prima fallisce.
+
+Attenzione per chi tocca i gruppi: l'aiutante di Vite per `import()` deve stare con lo script di avvio (gruppo `boot`). Se finisce in `main`, l'HTML precarica tutta la shell prima del primo disegno.
+
+Resta:
+- `data-core` (73,7 KB gzip) è ancora scaricato e valutato per intero, compresi gli schemi di raccolte che Oggi non usa (SNW-2701).
+- Il codice JSON Schema di zod è ancora nel percorso di avvio (SNW-2702).
+- La prima chiamata a `Intl` non è stata toccata (SNW-2703).
+- I testi di Piano, dati e intervals.icu si caricano interi e in due lingue per poche frasi di Oggi: circa 25 KB gzip nei sorgenti (SNW-2704).

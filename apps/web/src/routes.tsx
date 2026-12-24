@@ -50,7 +50,7 @@ export const routes: RouteObject[] = [{ element: <AppShell screens={screens} />,
 
 /**
  * The routes for the address the surrounding router holds. The router is a declarative one (`BrowserRouter`, `MemoryRouter` in the
- * tests): the data router's loaders, actions and fetchers are not used here and weighed about a quarter of the first download.
+ * tests): the data router's loaders, actions and fetchers are not used here and weighed 17 KB gzip of the first download.
  */
 export function AppRoutes() {
   return useRoutes(routes);
