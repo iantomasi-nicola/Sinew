@@ -1,3 +1,4 @@
+import { Mark } from "../brand/Mark";
 import { Card, PageHeader, SegmentedControl } from "@sinew/ui";
 import { PALETTE_IDS, PALETTES } from "@sinew/tokens/palettes";
 import { useCatalog } from "../i18n/catalog";
@@ -46,7 +47,13 @@ export function Settings() {
           <SettingsData />
           <Card>
             <h2 className={styles["heading"]}>{ts("settings.about")}</h2>
-            <p className={styles["lead"]}>{ts("settings.version").replace("{version}", BUILD_INFO.version).replace("{commit}", BUILD_INFO.commit).replace("{date}", BUILD_INFO.builtAt)}</p>
+            <div className={styles["about"]}>
+              <Mark size="m" />
+              <div className={styles["aboutText"]}>
+                <p className={styles["product"]}>Sinew</p>
+                <p className={styles["lead"]}>{ts("settings.version").replace("{version}", BUILD_INFO.version).replace("{commit}", BUILD_INFO.commit).replace("{date}", BUILD_INFO.builtAt)}</p>
+              </div>
+            </div>
           </Card>
         </div>
       </div>

@@ -35,7 +35,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
   if (read === null || summary === null) {
     return (
       <Section title={t("td.weight")}>
-        <Skeleton height="6rem" />
+        <Skeleton height="10.375rem" />
       </Section>
     );
   }

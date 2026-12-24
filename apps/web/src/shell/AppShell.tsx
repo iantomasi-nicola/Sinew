@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, type ComponentType, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useMatches, useNavigate } from "react-router";
 import { useT } from "../i18n/LocaleProvider";
+import { Mark } from "../brand/Mark";
 import { Icon } from "../icons/Icon";
 import styles from "./AppShell.module.css";
 import { DESTINATIONS, destinationOf, isUnder, type Destination } from "./destinations";
@@ -12,14 +13,6 @@ const optional = (load: () => Promise<{ default: ComponentType }>) => lazy(() =>
 /** The «data safe» indicator and the update button load right after the first paint, in the space the bar keeps for them. */
 const SyncIndicator = optional(() => import("./SyncIndicator").then((m) => ({ default: m.SyncIndicator })));
 const UpdateControl = optional(() => import("../pwa/UpdateControl"));
-
-function Mark() {
-  return (
-    <span className={styles["mark"]} aria-hidden="true">
-      S
-    </span>
-  );
-}
 
 function DestinationLink({ destination, current }: { readonly destination: Destination; readonly current: boolean }) {
   const t = useT();

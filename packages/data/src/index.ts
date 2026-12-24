@@ -4,7 +4,7 @@ export { checkRecord, MAX_FUTURE_STAMP_MS, putRecord, putRecords, removeRecord, 
 export type { DataContext, WriteError } from "./context";
 export { compareHlc, formatHlc, HlcClock, hlcWall } from "./hlc";
 export type { Clock, HlcParts } from "./hlc";
-export { CURRENT_SCHEMA, openIndexedDbStore, StoreOpenError, V1_SCHEMA } from "./idb-store";
+export { CURRENT_SCHEMA, openIndexedDbStore, StoreOpenError, StorageFullError, V1_SCHEMA } from "./idb-store";
 export type { ClosedReason, IndexedDbStore, OpenHooks, StoreOpenErrorCode, StoreSchema, UpgradeStep } from "./idb-store";
 export { ingestRemote, recoverQuarantined } from "./ingest";
 export type { IngestError, IngestSummary, RecoverError } from "./ingest";

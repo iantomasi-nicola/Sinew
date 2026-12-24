@@ -416,7 +416,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
           {/* A glyph up to a tablet (the row would not fit the words), the word from 64 rem; the name is the same. */}
           <Link className={buttonClassName("text")} title={t("tpl.open")} to={href({ sheet: "templates", slot: null, item: null, pick: null })}>
             <span className={styles["toolIcon"]} aria-hidden="true">
-              <Icon name="template" />
+              <Icon name="week" />
             </span>
             <span className={styles["toolLabel"]}>{t("tpl.open")}</span>
           </Link>

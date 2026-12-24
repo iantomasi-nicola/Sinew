@@ -1,0 +1,47 @@
+name: Device matrix
+
+# Not blocking: the staging deploy in ci.yml does not wait for this workflow (it is slow: three engines, six emulated
+# device profiles, two years of data). It runs every night on the default branch and on demand from the Actions page
+# for any branch ("Run workflow" -> pick the branch). What it covers and what it cannot: docs/CI.md and docs/PRODUCTION.md §8.
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  matrix:
+    name: matrix (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      MATRIX_ENGINES: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: corepack enable
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Browser with its system libraries (Firefox and WebKit need them)
+        run: pnpm --filter @sinew/e2e exec playwright install --with-deps ${{ matrix.engine }}
+      - name: Device matrix
+        run: pnpm --filter @sinew/e2e exec playwright test -c playwright.matrix.config.ts --trace off
+      - name: Report of the failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: matrix-report-${{ matrix.engine }}
+          path: |
+            tools/e2e/playwright-report
+            tools/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 7
