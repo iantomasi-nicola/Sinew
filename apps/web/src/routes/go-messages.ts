@@ -12,6 +12,7 @@ const it = {
   "go.setLanguage": "Lingua",
   "go.profile": "Profilo per l'energia",
   "go.restore": "Ripristina da un backup",
+  "go.gestures": "Gesti e scorciatoie",
 } as const;
 
 export type GoKey = keyof typeof it;
@@ -27,6 +28,7 @@ const en: Record<GoKey, string> = {
   "go.setLanguage": "Language",
   "go.profile": "Profile for energy",
   "go.restore": "Restore from a backup",
+  "go.gestures": "Gestures and shortcuts",
 };
 
 export const GO_MESSAGES: Catalog<GoKey> = { it, en };

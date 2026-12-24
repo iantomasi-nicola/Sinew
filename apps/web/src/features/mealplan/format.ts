@@ -96,6 +96,8 @@ export function useMealFormat(): MealFormat {
           return fill(t(a.locked ? "act.lock" : "act.unlock"), { name: a.name });
         case "paste":
           return fill(t("act.paste"), { to: meal(a.to, true) });
+        case "paste-day":
+          return fill(t("act.paste-day"), { to: dayLabel(a.to) });
         case "swap-days":
           return fill(t("act.swap-days"), { a: dayLabel(a.a), b: dayLabel(a.b) });
         case "clear-meal":

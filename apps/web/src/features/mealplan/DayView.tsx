@@ -1,7 +1,7 @@
 import { NUTRITION_TARGET_KEYS } from "@sinew/data";
 import { Button, Callout, Card, List, ListItem, Metric, QuietRow, Section, Split } from "@sinew/ui";
 import { Link } from "react-router";
-import { SwipeBack } from "../../components/SwipeBack";
+import { swipeOf } from "../gestures/swipeOf";
 import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
@@ -150,7 +150,7 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
     <ListItem
       muted={line.problem !== null}
       onSwipeAway={() => void controls.removeLine(line)}
-      swipeLabel={<SwipeBack icon="trash" label={t("quick.swipe")} />}
+      {...swipeOf("plan.remove")}
       title={
         <Link to={controls.href({ sheet: "item", item: line.item.id })} data-plan-stop data-plan-item={line.item.id} aria-keyshortcuts="Delete">
           {format.entryName(line.name, line.ref)}
@@ -195,6 +195,8 @@ function OffPlanRow({ line, controls }: { readonly line: OffPlanLine; readonly c
   const detail = free === undefined ? format.quantity(entry.ref) : [t(free.source === "estimated" ? "other.sourceEstimated" : "other.sourceDeclared"), ...macros].join(" · ");
   return (
     <ListItem
+      {...swipeOf("log.remove")}
+      onSwipeAway={() => void controls.takeBack(entry)}
       title={name}
       description={`${format.slot(entry.slot)} · ${detail}`}
       value={line.kcal === null ? "?" : `${format.fmt.number(Math.round(line.kcal))} kcal`}

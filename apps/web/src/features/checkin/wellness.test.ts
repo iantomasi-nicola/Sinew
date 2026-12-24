@@ -1,6 +1,6 @@
 import { createDailyWellness, type DailyWellness, type IsoDate } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
-import { buildWellness, EMPTY_WELLNESS, wellnessValuesFor } from "./wellness";
+import { buildWellness, EMPTY_WELLNESS, stepWellness, wellnessValuesFor } from "./wellness";
 
 const DAY = "2026-11-04" as IsoDate;
 
@@ -66,5 +66,24 @@ describe("buildWellness", () => {
     expect(wellnessValuesFor(before, "it").sleepMinutes).toBe("7,33");
     // 7,33 h = 439.8 min -> 440: re-saving an unchanged field does not rewrite the record.
     expect(buildWellness("w1", DAY, wellnessValuesFor(before, "it"), before)).toMatchObject({ ok: true, changed: false });
+  });
+});
+
+describe("stepWellness", () => {
+  it("moves a typed value by the step of its field and keeps the decimal comma of the language", () => {
+    expect(stepWellness("sleepMinutes", "7,5", 1, "it")).toBe("7,75");
+    expect(stepWellness("sleepMinutes", "7.5", -1, "en")).toBe("7.25");
+    expect(stepWellness("restingHeartRate", "52", 1, "it")).toBe("53");
+    expect(stepWellness("waterMl", "500", 1, "it")).toBe("750");
+  });
+  it("does not invent a number from «not recorded»: an empty field steps from the last value, and only water starts at nothing", () => {
+    expect(stepWellness("restingHeartRate", "", 1, "it")).toBeNull();
+    expect(stepWellness("restingHeartRate", "", 1, "it", "50")).toBe("51");
+    expect(stepWellness("waterMl", "", 1, "it")).toBe("250");
+    expect(stepWellness("hrv", "abc", 1, "it", "40")).toBeNull();
+  });
+  it("stops at what the field accepts instead of writing an invalid value", () => {
+    expect(stepWellness("waterMl", "0", -1, "it")).toBeNull();
+    expect(stepWellness("sleepMinutes", "0", -1, "it")).toBeNull();
   });
 });

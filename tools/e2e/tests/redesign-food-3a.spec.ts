@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { fillOf, insidePanel, stickyHolds } from "./support/layout-checks";
 import { importBackup } from "./support/page-checks";
 import { todayBackup } from "./support/today-backup";

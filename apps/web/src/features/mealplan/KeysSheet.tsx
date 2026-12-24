@@ -6,7 +6,7 @@ import { PLAN_KEYS } from "./planKeys";
 import { SHORTCUTS } from "./shortcuts";
 
 /** A row of key caps: the keys to press together, each in its own `<kbd>`. */
-function Keys({ keys }: { readonly keys: readonly string[] }) {
+export function Keys({ keys }: { readonly keys: readonly string[] }) {
   return (
     <span className={styles["keys"]}>
       {keys.map((key) => (

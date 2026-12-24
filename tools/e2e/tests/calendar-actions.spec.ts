@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import type { Json } from "@sinew/data";
 import { axeViolations } from "./support/axe";
 import { dayAt, kitchenBackup, record } from "./support/kitchen-backup";
@@ -98,7 +98,7 @@ test("move the day's workouts with a preview, one tap and Annulla; it survives a
   await expect(dialog.getByRole("radiogroup", { name: "Giorno di arrivo" })).toBeVisible();
   const target = dialog.getByRole("radio", { name: longDay(3) });
   if ((await target.count()) === 0) await dialog.getByRole("button", { name: "Settimana successiva" }).click();
-  await target.check({ force: true });
+  await target.check();
   await expect(dialog.getByText(/Sposta 2 allenamenti da /)).toBeVisible();
   await shot(page, "calendar-actions-preview");
   await checks(page);
@@ -118,7 +118,7 @@ test("move the day's workouts with a preview, one tap and Annulla; it survives a
   await expect(back.getByRole("radiogroup", { name: "Giorno di arrivo" })).toBeVisible();
   const home = back.getByRole("radio", { name: longDay(1) });
   if ((await home.count()) === 0) await back.getByRole("button", { name: "Settimana precedente" }).click();
-  await home.check({ force: true });
+  await home.check();
   await back.getByRole("button", { name: /^Sposta al / }).click();
   await expect(page.getByText(/^Spostato: 2 allenamenti al /)).toBeVisible();
   await page.getByRole("button", { name: "Annulla" }).click();
@@ -141,11 +141,11 @@ test("copy the meals offline, then Annulla removes only the copy", async ({ page
   await surface(page, desktop).getByRole("link", { name: "Sposta o copia" }).click();
   const dialog = page.getByRole("dialog", { name: /Sposta o copia/ });
   // Today has meals only, so the choice of kind is not shown; copy to a day without meals (3 days on).
-  await dialog.getByRole("radio", { name: "Copia" }).check({ force: true });
+  await dialog.getByRole("radio", { name: "Copia" }).check();
   await expect(dialog.getByRole("radiogroup", { name: "Giorno di arrivo" })).toBeVisible();
   const target = dialog.getByRole("radio", { name: longDay(3) });
   if ((await target.count()) === 0) await dialog.getByRole("button", { name: "Settimana successiva" }).click();
-  await target.check({ force: true });
+  await target.check();
   await expect(dialog.getByText(/Copia 2 pasti da /)).toBeVisible();
   await dialog.getByRole("button", { name: /^Copia sul / }).click();
   await expect(page.getByText(/^Copiato: 2 pasti sul /)).toBeVisible();

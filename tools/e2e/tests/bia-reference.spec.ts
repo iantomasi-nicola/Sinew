@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { advertise, fakeBluetooth, FRAME_250, FRAME_WEIGHT, KEY, MAC } from "./support/fake-bluetooth";
 import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
@@ -87,7 +87,7 @@ test("raw weighing saved in protocol, estimate off by default, then the range wi
   // A second value, from the Xiaomi app, is listed but DXA outranks it.
   await section.getByLabel("Giorno della misura").fill("2026-11-09");
   await section.getByLabel("Grasso misurato (%)").fill("18,5");
-  await section.getByRole("radio", { name: "Xiaomi" }).check({ force: true });
+  await section.getByRole("radio", { name: "Xiaomi" }).check();
   await section.getByRole("button", { name: "Aggiungi il riferimento" }).click();
   await expect(section.getByText("Non usato: c'è un DXA o una plicometria")).toBeVisible();
   await expect(calibrated).toContainText("15,0");

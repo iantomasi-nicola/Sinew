@@ -69,7 +69,9 @@ describe("QuantityField", () => {
 
   it("rejects a number too large to be a quantity", async () => {
     const { onChange, input } = setup();
-    await userEvent.type(input, "9".repeat(400));
+    // Pasted, not typed: 400 keystrokes are 400 renders and take seconds on a loaded machine, which is what the 5 s limit tripped on.
+    await userEvent.click(input);
+    await userEvent.paste("9".repeat(400));
     expect(onChange).toHaveBeenLastCalledWith(null, "invalid");
     expect(screen.getByRole("alert").textContent).toBe(MESSAGES.notANumber);
   });

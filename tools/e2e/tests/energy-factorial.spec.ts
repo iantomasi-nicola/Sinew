@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { dayAt, kitchenBackup, record } from "./support/kitchen-backup";
 import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";

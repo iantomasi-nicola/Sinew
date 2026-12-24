@@ -23,6 +23,7 @@ export const routes: RouteObject[] = [
       { path: "/go", handle: READING, lazy: async () => ({ Component: (await import("./routes/Go")).Go }) },
       { path: "/settings", lazy: async () => ({ Component: (await import("./routes/Settings")).Settings }) },
       { path: "/settings/import/quarantine", handle: READING, lazy: async () => ({ Component: (await import("./features/import/QuarantineScreen")).QuarantineScreen }) },
+      { path: "/settings/gestures", handle: READING, lazy: async () => ({ Component: (await import("./features/gestures/Gestures")).Gestures }) },
       { path: "/settings/restore", handle: READING, lazy: async () => ({ Component: (await import("./routes/Restore")).Restore }) },
       { path: "/account", handle: READING, lazy: async () => ({ Component: (await import("./routes/Account")).Account }) },
       { path: "/account/link", handle: READING, lazy: async () => ({ Component: (await import("./routes/AccountLink")).AccountLink }) },
@@ -42,7 +43,7 @@ export const routes: RouteObject[] = [
       ...foodsRoutes,
       ...[...icuRoutes, ...scaleRoutes].map((route) => ({ ...route, handle: READING })),
       ...workoutRoutes,
-      // The race module was removed (24/12/2026): an old link or bookmark lands on the training week.
+      // The race module was removed: its old address leads to the week of the training area.
       { path: "/training/race", element: <Navigate to="/training" replace /> },
       ...trainingRoutes,
       { path: "/calendar", lazy: async () => ({ Component: (await import("./features/calendar/Calendar")).Calendar }) },

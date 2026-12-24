@@ -6,12 +6,12 @@ import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
 import { GO_MESSAGES } from "./go-messages";
 import { LOCALES, type MessageKey } from "../i18n/messages";
-import { DESTINATIONS, type Page } from "../shell/destinations";
+import { DESTINATIONS, MORE, type Page } from "../shell/destinations";
 import { usePalette } from "../theme/PaletteProvider";
 import styles from "./Go.module.css";
 
 /** Every screen of the map; the profile and the restore screens, reached from inside another one, are added below. */
-const SCREENS: readonly Page[] = DESTINATIONS.flatMap((d): readonly Page[] => (d.pages.length === 0 ? [{ to: d.to, label: d.label }] : d.pages));
+const SCREENS: readonly Page[] = [...DESTINATIONS, MORE].flatMap((d): readonly Page[] => (d.pages.length === 0 ? [{ to: d.to, label: d.label }] : d.pages));
 
 const GROUPS = ["go.screens", "go.actions"] as const;
 
@@ -36,6 +36,7 @@ export function Go() {
     const screens: Command[] = [
       ...SCREENS.map((s) => screen(s.to, t(s.label))),
       screen("/energy/profile", tg("go.profile")),
+      screen("/settings/gestures", tg("go.gestures")),
       screen("/settings/restore", tg("go.restore")),
     ];
     const palettes: Command[] = PALETTE_IDS.map((id) => ({

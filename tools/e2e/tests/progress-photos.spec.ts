@@ -1,5 +1,5 @@
 import { pickDay } from "./support/pick-day";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
 
@@ -38,7 +38,7 @@ async function checkPage(page: Page, name: string): Promise<void> {
 async function add(page: Page, view: "Fronte" | "Lato" | "Retro", day: string, colour: string): Promise<void> {
   await page.goto("/progress/photos?sheet=add");
   const dialog = page.getByRole("dialog", { name: "Nuova foto" });
-  await dialog.getByRole("radio", { name: view }).check({ force: true });
+  await dialog.getByRole("radio", { name: view }).check();
   await pickDay(dialog, day);
   await dialog.getByTestId("photo-gallery").setInputFiles({ name: "p.png", mimeType: "image/png", buffer: await picture(page, colour) });
   await expect(page.getByRole("dialog")).toHaveCount(0);

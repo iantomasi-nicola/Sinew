@@ -4,7 +4,7 @@ import { useT } from "../i18n/LocaleProvider";
 import { Mark } from "../brand/Mark";
 import { Icon } from "../icons/Icon";
 import styles from "./AppShell.module.css";
-import { DESTINATIONS, destinationOf, isUnder, type Destination } from "./destinations";
+import { currentPage, DESTINATIONS, destinationOf, MORE, type Destination } from "./destinations";
 import { useNavWidth } from "./nav-width";
 
 /** A chunk that cannot be fetched (the network dropped in that moment) leaves its slot empty instead of an error screen. */
@@ -35,6 +35,8 @@ function AppFrame({ children, busy = false }: { readonly children: ReactNode; re
   const { pathname } = useLocation();
   const active = destinationOf(pathname);
   const tabs = active !== null && active.tabs ? active.pages : [];
+  const shown = currentPage(pathname, active?.pages ?? []);
+  const inMore = active?.id === "more";
   const { width, toggle } = useNavWidth();
   const tabsRef = useRef<HTMLElement>(null);
   /** A route that is a column of forms or lists says so (`handle`), and the content keeps a reading width on a desktop. */
@@ -77,6 +79,9 @@ function AppFrame({ children, busy = false }: { readonly children: ReactNode; re
           <Suspense fallback={null}>
             <UpdateControl />
           </Suspense>
+          <Link to={MORE.to} className={styles["search"] ?? ""} aria-label={t(MORE.label)} title={t(MORE.label)} aria-current={inMore ? "page" : undefined}>
+            <Icon name="more" />
+          </Link>
           <Link to="/go" className={styles["search"] ?? ""} aria-label={`${t("nav.search")}, Ctrl K`} title={`${t("nav.search")} (Ctrl K)`}>
             <Icon name="search" />
             <kbd className={styles["kbd"]} aria-hidden="true">
@@ -106,7 +111,7 @@ function AppFrame({ children, busy = false }: { readonly children: ReactNode; re
                   <ul className={styles["pages"]}>
                     {destination.pages.map((page) => (
                       <li key={page.to}>
-                        <Link to={page.to} className={styles["page"] ?? ""} aria-current={isUnder(pathname, page.to) ? "page" : undefined}>
+                        <Link to={page.to} className={styles["page"] ?? ""} aria-current={page === shown ? "page" : undefined}>
                           {t(page.label)}
                         </Link>
                       </li>
@@ -126,7 +131,7 @@ function AppFrame({ children, busy = false }: { readonly children: ReactNode; re
           {tabs.length > 1 && (
             <nav ref={tabsRef} className={styles["tabs"]} aria-label={t("nav.pages")}>
               {tabs.map((page) => (
-                <Link key={page.to} to={page.to} className={styles["tab"] ?? ""} aria-current={isUnder(pathname, page.to) ? "page" : undefined}>
+                <Link key={page.to} to={page.to} className={styles["tab"] ?? ""} aria-current={page === shown ? "page" : undefined}>
                   {t(page.label)}
                 </Link>
               ))}

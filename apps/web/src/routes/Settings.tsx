@@ -11,6 +11,7 @@ import { AiKeys } from "../features/ai/AiKeys";
 import { IcuSettingsLink } from "../features/icu/SettingsLink";
 import { ScaleSettingsLink } from "../features/scale/SettingsLink";
 import { BUILD_INFO } from "../build-info";
+import { GesturesSettingsLink } from "../features/gestures/SettingsLink";
 import { SettingsData } from "./SettingsData";
 
 export function Settings() {
@@ -44,6 +45,7 @@ export function Settings() {
           <AiKeys />
           <IcuSettingsLink />
           <ScaleSettingsLink />
+          <GesturesSettingsLink />
           <SettingsData />
           <Card>
             <h2 className={styles["heading"]}>{ts("settings.about")}</h2>

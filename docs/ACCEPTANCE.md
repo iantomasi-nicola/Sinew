@@ -69,7 +69,9 @@ Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare
 30. **Allenamenti**: crea un allenamento da uno script (es. `10m z1, 5x(3m z4, 2m z1), 10m z1`); l'anteprima e la spiegazione sono corrette; sposta il giorno nel planner e annulla.
 31. **Workout Live**: avvia un EMOM o un circuito; pausa, salta una serie, termina. La seduta compare nello storico con durata e serie fatte. Con lo schermo che si spegne o l'app in secondo piano, il cronometro riprende al punto giusto.
 32. ~~**Gara**~~ — *rimossa il 24/12/2026 (il modulo gara non serve più)*: l'URL `/training/race` porta alla settimana di Allenamenti; nessuna scheda «Gara».
-33. **Record**: un nuovo massimale compare tra i record; «scarta» un suggerimento e dopo il ricaricamento non ricompare.
+33. **Navigazione Corpo/Allenati**: la barra bassa ha cinque voci (Oggi, Cibo, Spesa, Corpo, Allenati); «Corpo» ha 4 schede (Check-in, Progressi, Energia, Report), «Allenati» 5 (Settimana, Sessione, Calendario, Registro, Massimali), una sola riga di schede. «Altro» (Impostazioni, Account) si apre dall'icona ⋯ in alto accanto alla lente; Ctrl+K trova ogni pagina. I vecchi indirizzi funzionano.
+33b. **Piano pasti › Settimana** (desktop/tablet touch): scorri una voce verso sinistra per «Togli» (con Annulla); Maiusc+C / Maiusc+V copiano e incollano un giorno intero (o dal foglio «Copia, sposta, scambia» › Appunti).
+34. **Record**: un nuovo massimale compare tra i record; «scarta» un suggerimento e dopo il ricaricamento non ricompare.
 
 ## F. Dal vecchio Engine (una volta, giorno 1 o 2)
 34. Impostazioni › Dati › «Importa o ripristina un backup» (o «Importa da Engine»): scegli il tuo backup del vecchio Engine (lo leggi tu dal tuo dispositivo, non lo mandi a nessuno). L'anteprima mostra quanti alimenti, ricette, pesi, foto verranno importati e cosa è in **quarantena**. Importa: i conteggi coincidono con l'anteprima. Un secondo import dello stesso file **non duplica** nulla.
@@ -83,7 +85,7 @@ Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare
 ## H. Novità dal 12/11 (staging del 18/11/2026)
 Stesso stato delle righe sopra: `su staging, da collaudare`. Provale dopo A–G; i punti 31 e 34–35 restano validi e vanno ripetuti sulla versione nuova.
 
-**Integratori** (Corpo › Integratori; compaiono anche in Oggi e nel Check-in)
+**Integratori** (Check-in › Integratori; compaiono anche in Oggi e nel Check-in)
 39. **P, I**: apri Integratori e aggiungi un integratore con dose e orari. Risultato: compare nel giorno di oggi; con la voce «fatto» diventa preso, la riga resta in elenco senza sparire.
 40. **P, I, C**: segna un integratore come preso da Oggi e poi dal Check-in. Risultato: la stessa presa compare in entrambi; nessun doppio conteggio.
 41. **C**: apri Integratori › storico. Risultato: l'aderenza mostra i giorni presi; il grafico compare solo se ci sono dati, altrimenti c'è solo il testo.
@@ -132,6 +134,11 @@ Stesso stato delle righe sopra: `su staging, da collaudare`. Provale dopo A–G;
 **Importazione dal vecchio Engine con quarantena** (Impostazioni › Dati; Impostazioni › Importa › Quarantena)
 71. **P, I, C**: nell'anteprima dell'import scegli la tolleranza sopra il target (predefinito +5%). Risultato: l'anteprima la applica e i conteggi cambiano di conseguenza; importando, i conteggi coincidono con l'anteprima.
 72. **P, I, C**: controlla che integratori e foto dei progressi compaiano dopo l'import (dal backup Engine). Risultato: le voci importate ci sono; un secondo import dello stesso file non duplica nulla.
+73. **P, I**: in Integratori fai scorrere verso sinistra una dose da prendere, oltre un terzo della riga. Risultato: compare «Preso» dietro la riga, la dose risulta presa con l'ora di adesso e «Annulla» la rimette; un movimento breve non fa nulla.
+74. **P, I**: in Alimenti (e in Ricette) fai scorrere una riga a sinistra. Risultato: si apre «Aggiungi» del Piano pasti con quell'alimento (o ricetta) già scelto; non cambia nulla finché non confermi.
+75. **P, I**: in Piano pasti › «Fuori piano» fai scorrere a sinistra una voce. Risultato: la voce va via e «Annulla» la mangia di nuovo nello stesso pasto.
+76. **P, I, C**: in Check-in, nei campi del benessere, premi ↑ / ↓ (sonno ±15 min, battito, HRV, DOMS ±1, acqua ±250 ml); l'acqua ha anche i tasti − / +. Risultato: i valori cambiano a passi; un campo vuoto non diventa un numero (tranne l'acqua, che parte da zero).
+77. **P, I, C**: apri Impostazioni › «Gesti e scorciatoie» (o cercala con Ctrl K). Risultato: l'elenco di tutti i gesti e i tasti, ciascuno con l'alternativa; sul telefono, la prima volta, sotto la lista di Alimenti compare una riga «Puoi far scorrere le righe…» che non torna dopo averla aperta o chiusa.
 
 ## Stato per area (18/11/2026)
 
@@ -146,6 +153,7 @@ Stesso stato delle righe sopra: `su staging, da collaudare`. Provale dopo A–G;
 | Bilancia S400 e composizione corporea | su staging, da collaudare | P | BLE solo Chrome su Pixel; collaudo con la bilancia reale da fare (SNW-1243); nessun battito |
 | Piano pasti: azioni veloci e swap | su staging, da collaudare | P, I (gesti); C (tasti e trascinamento) | punti 63–70 |
 | Importazione Engine: tolleranza, integratori, foto | su staging, da collaudare | P, I, C | punti 71–72 |
+| Gesti e scorciatoie (Integratori, Alimenti, Ricette, fuori piano, Check-in, pagina elenco) | da collaudare dopo l'integrazione | P, I (gesti); C (tasti) | punti 73–77 |
 | Planner allenamenti (sposta/cambia), script intervals | non pronta | — | |
 | Record e massimali, zone di corsa, goal | non pronta | — | |
 | Abitudini, costi alimenti, report allenamento | non pronta | — | |

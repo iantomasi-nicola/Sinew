@@ -1,8 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { pickDay } from "./support/pick-day";
 import { importBackup } from "./support/page-checks";
 import { trainingBackup } from "./support/training-backup";
 import { kitchenBackup } from "./support/kitchen-backup";
+import { dayAt } from "./support/clock";
 
 /*
   Screenshots of the day-to-day screens (Today, Check-in, Progress, Energy, Training, Workout, Settings, More) for the design
@@ -31,11 +32,7 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["settings", "/settings"],
 ];
 
-function day(offset: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+const day = dayAt;
 
 async function weigh(page: Page, points: readonly (readonly [number, string])[]): Promise<void> {
   await page.goto("/checkin");

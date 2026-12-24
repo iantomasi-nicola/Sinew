@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { importBackup } from "./support/page-checks";
 import { trainingBackup } from "./support/training-backup";
 import { kitchenBackup } from "./support/kitchen-backup";
@@ -54,7 +54,7 @@ test("design screenshots of the body screens, third pass", async ({ page }, info
     }
     if (ONLY === undefined || ONLY.includes("live")) {
       await page.goto("/workout");
-      await page.getByRole("radio", { name: "Script", exact: true }).check({ force: true });
+      await page.getByRole("radio", { name: "Script", exact: true }).check();
       await page.getByLabel("Script dell'allenamento").fill("# Forza\n3x8 Pull-up +10kg rest 90s\n10m Z1");
       await page.getByRole("button", { name: "Avvia" }).click();
       await page.getByRole("button", { name: "Inizia" }).click();

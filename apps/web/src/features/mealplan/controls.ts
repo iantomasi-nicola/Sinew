@@ -2,7 +2,7 @@ import { type FillPreferencesLookup, type NutritionLimits } from "@sinew/data";
 import type { DataContext } from "@sinew/data";
 import type { IsoDate, MealLogEntry, PlanItem, PlanRef, Result, TemplateError, WeekTemplate } from "@sinew/domain";
 import type { OtherMeal } from "./actions";
-import type { Clip, MealPlace } from "./clipboard";
+import type { Clip, DayClip, MealPlace } from "./clipboard";
 import type { MealFormat } from "./format";
 import type { Action, Data, Line } from "./mealplan";
 import type { Place } from "./url";
@@ -27,6 +27,10 @@ export interface Controls {
   readonly clip: Clip | null;
   readonly copyMeal: (place: MealPlace) => void;
   readonly pasteMeal: (place: MealPlace) => Promise<void>;
+  /** The day copied last, if any (one at a time, apart from the meal). */
+  readonly dayClip: DayClip | null;
+  readonly copyDay: (day: IsoDate) => void;
+  readonly pasteDay: (day: IsoDate) => Promise<void>;
   /** Takes one entry away with a gesture or a key: one undoable step; an eaten or locked entry stays and the screen says why. Resolves to whether it was removed. */
   readonly removeLine: (line: Line) => Promise<boolean>;
   /** Empties a meal / a day in one undoable step; what is eaten or locked stays and is counted in the message. Resolves to whether anything was removed. */

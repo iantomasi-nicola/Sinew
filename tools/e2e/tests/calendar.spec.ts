@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import type { Json } from "@sinew/data";
 import { axeViolations } from "./support/axe";
 import { dayAt, ids, kitchenBackup, record } from "./support/kitchen-backup";

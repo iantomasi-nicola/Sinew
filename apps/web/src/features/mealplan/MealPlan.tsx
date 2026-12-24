@@ -10,7 +10,7 @@ import { fill } from "../pantry/format";
 import { Problems } from "../pantry/Problems";
 import type { Problem } from "../pantry/kitchen";
 import { useToday } from "../pantry/useKitchen";
-import { clipOf, pasteClip, type Clip, type MealPlace } from "./clipboard";
+import { clipOf, dayClipOf, dayClipSize, pasteClip, pasteDayClip, type Clip, type DayClip, type MealPlace } from "./clipboard";
 import { commit, deleteTemplate, logOther, markEaten, saveTemplate, unmarkEaten, type OtherMeal } from "./actions";
 import type { Controls } from "./controls";
 import { DayView } from "./DayView";
@@ -50,7 +50,7 @@ function useWide(): boolean {
 }
 
 /** `undoable`: the last plan step can be undone; `takeBack`: the entry that was just logged can be taken back. */
-type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean; readonly takeBack?: MealLogEntry; readonly restore?: WeekTemplate };
+type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean; readonly takeBack?: MealLogEntry; readonly relog?: MealLogEntry; readonly restore?: WeekTemplate };
 
 function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const format = useMealFormat();
@@ -64,6 +64,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const place = useMemo(() => parsePlace(params, today, wide), [params, today, wide]);
   const [history, setHistory] = useState<PlanHistory | null>(null);
   const [clip, setClip] = useState<Clip | null>(null);
+  const [dayClip, setDayClip] = useState<DayClip | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   // The latest plan, readable inside handlers without making them change on every write.
   const live = useRef<readonly PlanItem[]>([]);
@@ -132,6 +133,31 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     [clip, ctx, format, perform, say, t],
   );
 
+  const copyDay = useCallback(
+    (day: IsoDate): void => {
+      const copied = dayClipOf(live.current, day);
+      if (copied === null) {
+        say(fill(t("clip.dayNothing"), { day: format.dayLabel(day) }));
+        return;
+      }
+      setDayClip(copied);
+      say(fill(t("clip.dayCopied"), { day: format.dayLabel(day) }));
+    },
+    [format, say, t],
+  );
+
+  const pasteDay = useCallback(
+    async (day: IsoDate): Promise<void> => {
+      if (dayClip === null) {
+        say(t("clip.dayNone"));
+        return;
+      }
+      const ids = Array.from({ length: dayClipSize(dayClip) }, () => ctx.newId());
+      await perform({ kind: "paste-day", to: day }, (items) => pasteDayClip(items, dayClip, day, ids), fill(t("clip.dayPasted"), { day: format.dayLabel(day) }));
+    },
+    [dayClip, ctx, format, perform, say, t],
+  );
+
   const undo = useCallback(async (): Promise<void> => {
     const step = undoStep(history);
     if (step !== null) await write(step, "", false);
@@ -176,7 +202,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
       const id = planKeyOf(event);
       if (id === null || event.defaultPrevented || isTyping(event.target) || document.querySelector("dialog[open]") !== null) return;
       const focus = focusOf(event.target);
-      if (focus.item === null && focus.meal === null) return;
+      if (focus.item === null && focus.meal === null && focus.day === null) return;
       if (planKey.current(id, focus, event.target)) event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
@@ -221,9 +247,19 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     return true;
   };
 
-  const takeBack = async (entry: MealLogEntry): Promise<void> => {
+  /** Takes back a thing logged off the plan. Called from the row (button or swipe) it can itself be undone (`again`: it is eaten again); as the undo of the logging it cannot. */
+  const takeBackEntry = async (entry: MealLogEntry, again: boolean): Promise<void> => {
     const removed = await unmarkEaten(ctx, [entry], data.recipes, today);
-    say(removed.ok ? t("other.undone") : fill(t("mp.failed"), { reason: removed.error }), !removed.ok);
+    if (!removed.ok) return say(fill(t("mp.failed"), { reason: removed.error }), true);
+    if (again) setNotice({ text: t("other.undone"), relog: entry });
+    else say(t("other.undone"));
+  };
+  const takeBack = (entry: MealLogEntry): Promise<void> => takeBackEntry(entry, true);
+
+  /** The undo of a removal: the same thing eaten again, in the same meal. */
+  const eatenAgain = async (entry: MealLogEntry): Promise<void> => {
+    const meal: OtherMeal = entry.ref !== undefined ? { kind: "ref", ref: entry.ref } : { kind: "free", free: entry.free };
+    await logOtherMeal({ day: entry.day, slot: entry.slot, meal });
   };
 
   const removeTemplate = async (template: WeekTemplate): Promise<void> => {
@@ -292,6 +328,14 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
         if (meal === null) return false;
         void pasteMeal(meal);
         return true;
+      case "copyDay":
+        if (focus.day === null) return false;
+        copyDay(focus.day);
+        return true;
+      case "pasteDay":
+        if (focus.day === null) return false;
+        void pasteDay(focus.day);
+        return true;
       case "swap":
         if (meal === null) return false;
         void navigate(href({ sheet: "day", date: meal.day, slot: meal.slot, item: null, pick: null }));
@@ -325,7 +369,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, eatAs, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
+  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, eatAs, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;
@@ -456,7 +500,11 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
                 {t("mp.undo")}
               </Button>
             ) : notice.takeBack !== undefined ? (
-              <Button variant="text" onClick={() => void takeBack(notice.takeBack as MealLogEntry)}>
+              <Button variant="text" onClick={() => void takeBackEntry(notice.takeBack as MealLogEntry, false)}>
+                {t("mp.undo")}
+              </Button>
+            ) : notice.relog !== undefined ? (
+              <Button variant="text" onClick={() => void eatenAgain(notice.relog as MealLogEntry)}>
                 {t("mp.undo")}
               </Button>
             ) : notice.undoable && history !== null ? (

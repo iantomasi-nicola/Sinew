@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { ids, kitchenBackup } from "./support/kitchen-backup";
 import { importBackup, noSidewaysScroll, smallTargets } from "./support/page-checks";

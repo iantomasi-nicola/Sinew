@@ -10,7 +10,7 @@ import type { MealPlanKey } from "./messages";
   sheet open, or when the focus is not on the plan. One list serves the handler and the «Scorciatoie» sheet.
 */
 
-export type PlanKeyId = "up" | "down" | "add" | "copy" | "paste" | "swap" | "remove" | "clear";
+export type PlanKeyId = "up" | "down" | "add" | "copy" | "paste" | "copyDay" | "pasteDay" | "swap" | "remove" | "clear";
 
 export interface PlanKey {
   readonly id: PlanKeyId;
@@ -24,6 +24,8 @@ export const PLAN_KEYS: readonly PlanKey[] = [
   { id: "add", keycaps: ["A"], label: "kb.add" },
   { id: "copy", keycaps: ["C"], label: "kb.copy" },
   { id: "paste", keycaps: ["V"], label: "kb.paste" },
+  { id: "copyDay", keycaps: ["Maiusc", "C"], label: "kb.copyDay" },
+  { id: "pasteDay", keycaps: ["Maiusc", "V"], label: "kb.pasteDay" },
   { id: "swap", keycaps: ["S"], label: "kb.swap" },
   { id: "remove", keycaps: ["Canc"], label: "kb.remove" },
   { id: "clear", keycaps: ["Maiusc", "Canc"], label: "kb.clear" },
@@ -47,7 +49,7 @@ export function planKeyOf(event: PlanKeyEvent): PlanKeyId | null {
   if (event.key === "ArrowUp" || event.key === "ArrowDown") return event.shiftKey ? null : event.key === "ArrowUp" ? "up" : "down";
   if (event.repeat) return null;
   if (event.key === "Delete" || event.key === "Backspace") return event.shiftKey ? "clear" : "remove";
-  if (event.shiftKey) return null;
+  if (event.shiftKey) return event.code === "KeyC" ? "copyDay" : event.code === "KeyV" ? "pasteDay" : null;
   return LETTERS[event.code] ?? null;
 }
 
@@ -55,14 +57,18 @@ export function planKeyOf(event: PlanKeyEvent): PlanKeyId | null {
 export interface PlanFocus {
   readonly item: string | null;
   readonly meal: MealPlace | null;
+  /** The day the focus is on: that of the meal or entry, or the one of a day heading (`data-plan-day`). */
+  readonly day: IsoDate | null;
 }
 
 /** Reads where the focus is from the data attributes of the plan's markup: `data-plan-item` (an entry) and `data-plan-meal` (`day|slot`). */
 export function focusOf(target: EventTarget | null): PlanFocus {
-  if (!(target instanceof Element)) return { item: null, meal: null };
+  if (!(target instanceof Element)) return { item: null, meal: null, day: null };
   const item = target.closest<HTMLElement>("[data-plan-item]")?.dataset["planItem"] ?? null;
   const raw = target.closest<HTMLElement>("[data-plan-meal]")?.dataset["planMeal"] ?? null;
-  return { item, meal: raw === null ? null : parseMeal(raw) };
+  const meal = raw === null ? null : parseMeal(raw);
+  const head = target.closest<HTMLElement>("[data-plan-day]")?.dataset["planDay"] ?? null;
+  return { item, meal, day: meal?.day ?? (head !== null && isIsoDate(head) ? head : null) };
 }
 
 export function parseMeal(raw: string): MealPlace | null {

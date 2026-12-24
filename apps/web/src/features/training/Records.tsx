@@ -10,7 +10,6 @@ import { useToday } from "../pantry/useKitchen";
 import { useTrainingFormat } from "./format";
 import { GoalsTab } from "./GoalsTab";
 import { RecordsTab } from "./RecordsTab";
-import { TrainingTabs } from "./TrainingTabs";
 import { useRecords } from "./useTraining";
 import { ZonesTab } from "./ZonesTab";
 
@@ -47,7 +46,6 @@ function RecordsScreen({ runtime }: { readonly runtime: AppRuntime }) {
           </Link>
         }
       />
-      <TrainingTabs current="records" format={format} />
       <RecordsTab runtime={runtime} records={state.records} today={today} format={format} params={params} say={setNotice} />
       <GoalsTab runtime={runtime} goals={state.goals} today={today} format={format} params={params} say={setNotice} />
       <Disclosure title={t("rec.tab.zones")} open={params.get("tab") === "zones"}>

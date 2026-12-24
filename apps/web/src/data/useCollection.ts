@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { StoredRecord } from "@sinew/data";
 import { useSyncSnapshot } from "./AppData";
 import type { AppRuntime } from "./types";
@@ -21,7 +21,7 @@ export function useCollection(runtime: AppRuntime, collection: string): Collecti
   const load = useCallback(() => {
     const ticket = ++latest.current;
     runtime.data.store.list(collection).then(
-      (records) => ticket === latest.current && startTransition(() => setState({ status: "ready", records })),
+      (records) => ticket === latest.current && setState({ status: "ready", records }),
       (cause: unknown) => ticket === latest.current && setState({ status: "failed", message: cause instanceof Error ? cause.message : String(cause) }),
     );
   }, [runtime, collection]);
