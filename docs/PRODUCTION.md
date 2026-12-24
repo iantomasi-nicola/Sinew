@@ -128,5 +128,9 @@ Niente servizi di terze parti che ricevano dati di salute (nessun analytics, nes
 - **CI**: il job `matrix` notturno e Lighthouse segnalano regressioni di compatibilità e prestazioni prima dell'utente.
 - **Rotazioni e scadenze**: promemoria (nel calendario dell'utente) per rotazione chiavi (12 mesi), rinnovo del dominio, verifica del ripristino (ogni 6 mesi).
 
-## 12. Cosa resta da decidere all'utente prima della 1.0
-Piano Supabase (Free o Pro, per i backup); nome del dominio; chi approva le PR; se attivare Web Analytics; se tenere una copia periodica delle foto.
+## 12. Decisioni dell'utente (24/12/2026)
+- **Piano Supabase: Free.** Il piano Free non include backup automatici giornalieri: la protezione dei dati resta l'export/backup dell'app (completo con foto) da fare a mano e prima di ogni migrazione. Si rivaluta il piano Pro quando ci sono dati reali (SNW-2112).
+- **Dominio: gratuito di Cloudflare Pages** (`*.pages.dev`), nessun dominio proprio per ora.
+- **Approvazione delle PR: delegata alla principale.** Con un solo sviluppatore la protezione di `main` richiede CI verde (static, build, e2e) e nessuna approvazione umana obbligatoria; un'approvazione automatica non sostituisce il collaudo dell'utente, e la pubblicazione in produzione resta con la sua conferma esplicita. Va ancora creata la PR di introduzione (solo se l'utente la chiede).
+- **Web Analytics: no.** Nessuna telemetria.
+- **Foto: copia sul server e sincronizzazione tra i dispositivi: sì.** Bucket privato `food-photos` con RLS per utente, limite di dimensione, cancellazione in cascata alla cancellazione dell'account; le foto restano comunque nell'export completo (SNW-2113: verificare e provare la sincronizzazione delle foto tra due dispositivi, dichiarare i limiti di spazio del piano Free: 1 GB di Storage).
