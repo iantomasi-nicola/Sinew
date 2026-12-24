@@ -1,5 +1,5 @@
 import { exerciseSets, STATS_WEEKS, strengthStats, type StatsWeeks, type WorkoutSession } from "@sinew/domain";
-import { List, ListItem, Metric, MetricGrid, Section, SegmentedControl } from "@sinew/ui";
+import { buttonClassName, List, ListItem, Metric, MetricGrid, Section, SegmentedControl } from "@sinew/ui";
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { TrainingFormat } from "./format";
@@ -23,7 +23,7 @@ export function StrengthStats({ sessions, nowMs, format }: { readonly sessions: 
     setParams(next, { replace: true });
   };
   return (
-    <Section title={t("stats.title")} action={<Link to="/training/exercises">{t("ex.all")}</Link>}>
+    <Section title={t("stats.title")} action={<Link className={buttonClassName("text")} to="/training/exercises">{t("ex.all")}</Link>}>
       <SegmentedControl
         label={t("stats.period")}
         options={STATS_WEEKS.map((w) => ({ value: String(w), label: tf("stats.weeks", { count: String(w) }) }))}

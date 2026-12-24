@@ -63,6 +63,7 @@ test("strength totals by period, the exercise library, and an exercise with its 
   await expect(page.getByText("2000").first()).toBeVisible(); // only the session of yesterday: 20 reps x 100 kg
   await shot(page, "training-strength-stats");
   expect(await noSidewaysScroll(page)).toBe(true);
+  expect(await smallTargets(page)).toEqual([]);
 
   await page.getByRole("link", { name: "Esercizi", exact: true }).first().click();
   await expect(page).toHaveURL(/\/training\/exercises$/);
