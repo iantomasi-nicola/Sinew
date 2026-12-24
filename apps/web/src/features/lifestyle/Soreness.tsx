@@ -1,5 +1,5 @@
-import { addDays, SORENESS_GROUPS, sorenessHistory, sorenessSummary, soreGroups, type SorenessDay, type SorenessGroup, type SorenessLevel } from "@sinew/domain";
-import { Button, Card, DayStrip, ErrorState, PageHeader, Skeleton, Snackbar, VisuallyHidden } from "@sinew/ui";
+import { addDays, hasGroupAnswer, planDomsMove, planDomsRestore, SORENESS_GROUPS, sorenessHistory, sorenessSummary, soreGroups, type SorenessDay, type SorenessGroup, type SorenessLevel } from "@sinew/domain";
+import { Button, Callout, Card, DayStrip, Disclosure, ErrorState, PageHeader, Skeleton, Snackbar, VisuallyHidden } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
@@ -8,8 +8,10 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatShortDay } from "../checkin/format";
 import { useMealFormat } from "../mealplan/format";
+import { saveBackup } from "../../data/backup-actions";
 import { saveSoreness } from "./actions";
-import { useSoreness } from "./data";
+import { useSoreness, useWellnessDays } from "./data";
+import { moveDoms, restoreDoms } from "./migration";
 import styles from "./Lifestyle.module.css";
 import { LIFESTYLE_MESSAGES, type LifestyleKey } from "./messages";
 import { LifestyleTabs } from "./Tabs";
@@ -37,17 +39,42 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const { dayStrip } = useMealFormat();
   const { today, day, setDay } = useDay(runtime);
   const state = useSoreness(runtime);
+  const wellness = useWellnessDays(runtime);
   const [notice, setNotice] = useState<Notice | null>(null);
   const ctx = runtime.data.ctx;
   const days = state.status === "ready" ? state.days : null;
-  const record = days?.get(day);
-  const yesterday = days?.get(addDays(day, -1));
+  const stored = days?.get(day);
+  /** The day's answer BY GROUP: a day that holds only the old overall value is not an answer (nothing is «not sore» there). */
+  const record = hasGroupAnswer(stored) ? stored : undefined;
+  const yesterday = hasGroupAnswer(days?.get(addDays(day, -1))) ? days?.get(addDays(day, -1)) : undefined;
 
   const all = useMemo(() => (days === null ? [] : [...days.values()]), [days]);
   const from = addDays(today, -(HISTORY_DAYS - 1));
   const summary = useMemo(() => sorenessSummary(all, today, HISTORY_DAYS), [all, today]);
   const history = useMemo(() => SORENESS_GROUPS.map((g) => ({ group: g, cells: sorenessHistory(all, g, from, today) })), [all, from, today]);
   const columns = history[0]?.cells ?? [];
+
+  const toMove = useMemo(() => (wellness.status === "ready" && days !== null ? planDomsMove([...wellness.days.values()], all) : null), [wellness, days, all]);
+  const kept = useMemo(() => (wellness.status === "ready" && days !== null ? planDomsRestore([...wellness.days.values()], all) : null), [wellness, days, all]);
+  const [migrating, setMigrating] = useState(false);
+
+  /** The copy first: if it cannot be saved nothing is moved. */
+  const move = async (): Promise<void> => {
+    setMigrating(true);
+    try {
+      await saveBackup(runtime);
+      const done = await moveDoms(ctx);
+      setNotice(done.ok ? { text: fill(t("sr.mig.done"), { count: done.value.moved }) } : { text: t("sr.mig.failed"), error: true });
+    } catch {
+      setNotice({ text: t("sr.mig.failed"), error: true });
+    } finally {
+      setMigrating(false);
+    }
+  };
+  const moveBack = async (): Promise<void> => {
+    const done = await restoreDoms(ctx);
+    setNotice(done.ok ? { text: fill(t("sr.mig.backDone"), { count: done.value.moved }) } : { text: t("ls.failedWrite"), error: true });
+  };
 
   const failed = (): void => setNotice({ text: t("ls.failedWrite"), error: true });
   const write = async (groups: SorenessDay["groups"] | null, text: string): Promise<void> => {
@@ -78,6 +105,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const sore = record === undefined ? 0 : soreGroups(record).length;
+  const overallNote = stored?.overall === undefined ? null : fill(t(record === undefined ? "sr.overallOnly" : "sr.overall"), { value: stored.overall });
   const status = record === undefined ? t("sr.status.unrecorded") : sore === 0 ? t("sr.status.none") : sore === 1 ? t("sr.status.some.one") : fill(t("sr.status.some"), { count: sore });
   const yesterdaySore = yesterday !== undefined && soreGroups(yesterday).length > 0;
 
@@ -93,6 +121,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
               <p className={styles["note"]} role="status">
                 {status}
               </p>
+              {overallNote !== null && <p className={styles["note"]}>{overallNote}</p>}
               <ul className={styles["groups"]} aria-label={t("sr.title")}>
                 {SORENESS_GROUPS.map((g) => {
                   const level = levelOf(record, g);
@@ -177,6 +206,33 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
               )}
             </div>
           </Card>
+          {toMove !== null && toMove.moves.length > 0 && (
+            <Card>
+              <div className={styles["form"]}>
+                <Callout flat title={t("sr.mig.title")}>
+                  {fill(t("sr.mig.body"), { count: toMove.moves.length })}
+                  {toMove.conflicts.length > 0 && ` ${fill(t("sr.mig.conflict"), { count: toMove.conflicts.length })}`}
+                </Callout>
+                <div className={styles["actions"]}>
+                  <Button variant="tonal" busy={migrating} onClick={() => void move()}>
+                    {t("sr.mig.go")}
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          )}
+          {toMove !== null && toMove.moves.length === 0 && kept !== null && kept.moves.length > 0 && (
+            <Disclosure title={t("sr.mig.kept")} meta={kept.moves.length}>
+              <div className={styles["form"]}>
+                <p className={styles["note"]}>{fill(t("sr.mig.keptBody"), { count: kept.moves.length })}</p>
+                <div className={styles["actions"]}>
+                  <Button variant="text" onClick={() => void moveBack()}>
+                    {t("sr.mig.back")}
+                  </Button>
+                </div>
+              </div>
+            </Disclosure>
+          )}
           {state.unreadable > 0 && <p className={styles["note"]}>{fill(t("ls.unreadable"), { count: state.unreadable })}</p>}
         </div>
       </div>

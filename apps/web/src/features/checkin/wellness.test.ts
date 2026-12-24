@@ -22,13 +22,26 @@ describe("buildWellness", () => {
     expect(built.input.doms).toBeUndefined();
   });
 
+  it("the old overall soreness is not typed here any more and survives a Check-in save untouched (SNW-2806)", () => {
+    const before = createDailyWellness({ id: "w1", day: DAY, doms: { value: 6, source: "user" }, restingHeartRate: { value: 50, source: "user" } });
+    if (!before.ok) throw new Error(before.error);
+    const built = buildWellness("w1", DAY, { ...EMPTY_WELLNESS, restingHeartRate: "52" }, before.value);
+    if (!built.ok || built.input === null) throw new Error("expected input");
+    expect(built.input.doms).toEqual({ value: 6, source: "user" });
+    expect(built.input.restingHeartRate).toEqual({ value: 52, source: "user" });
+    // A day that holds only the old reading is still a day with something recorded: a save does not drop it.
+    const only = createDailyWellness({ id: "w2", day: DAY, doms: { value: 3, source: "user" } });
+    if (!only.ok) throw new Error(only.error);
+    expect(buildWellness("w2", DAY, EMPTY_WELLNESS, only.value)).toMatchObject({ ok: true, changed: false });
+  });
+
   it("an all-empty day is nothing recorded", () => {
     expect(buildWellness("w1", DAY, EMPTY_WELLNESS, undefined)).toEqual({ ok: true, input: null, changed: false });
   });
 
   it("refuses values outside the field's bounds and says which field", () => {
-    const built = buildWellness("w1", DAY, { ...EMPTY_WELLNESS, doms: "11", restingHeartRate: "abc" }, undefined);
-    expect(built).toEqual({ ok: false, errors: { doms: "errWellness", restingHeartRate: "errWellness" } });
+    const built = buildWellness("w1", DAY, { ...EMPTY_WELLNESS, waterMl: "30000", restingHeartRate: "abc" }, undefined);
+    expect(built).toEqual({ ok: false, errors: { waterMl: "errWellness", restingHeartRate: "errWellness" } });
   });
 
   it("zero water is a value, an empty field is not", () => {

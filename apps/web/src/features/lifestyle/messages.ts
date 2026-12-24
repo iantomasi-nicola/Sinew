@@ -125,6 +125,18 @@ const it = {
   "sr.grid.label": "Dolore per giorno, ultimi {days} giorni",
   "sr.cell.unrecorded": "non segnato",
   "sr.cell.none": "nessun dolore",
+  "sr.overall": "Complessivo del vecchio Check-in: {value} su 10",
+  "sr.overallOnly": "C'è solo il valore complessivo del vecchio Check-in: {value} su 10. I gruppi non sono stati segnati.",
+  "sr.mig.title": "Il DOMS 0–10 del Check-in ora è qui",
+  "sr.mig.body": "Hai {count} giorni con il vecchio valore complessivo (0–10). Si spostano qui così come sono, senza trasformarli in gruppi. Prima si salva una copia dei dati; si può tornare indietro.",
+  "sr.mig.conflict": "{count} giorni hanno due valori diversi: restano com'erano.",
+  "sr.mig.go": "Salva una copia e sposta",
+  "sr.mig.done": "Spostati {count} giorni. Copia dei dati salvata.",
+  "sr.mig.failed": "Non è stato spostato nulla: la copia dei dati o la scrittura non è riuscita.",
+  "sr.mig.kept": "Valori complessivi del vecchio Check-in",
+  "sr.mig.keptBody": "{count} giorni hanno il valore complessivo 0–10 spostato dal Check-in. Si vedono nel giorno, non entrano nello storico per gruppo.",
+  "sr.mig.back": "Annulla lo spostamento",
+  "sr.mig.backDone": "Rimessi {count} giorni nel campo del vecchio Check-in.",
 
 } as const;
 
@@ -254,6 +266,18 @@ const en: Record<LifestyleKey, string> = {
   "sr.grid.label": "Soreness per day, last {days} days",
   "sr.cell.unrecorded": "not recorded",
   "sr.cell.none": "no soreness",
+  "sr.overall": "Overall from the old Check-in: {value} of 10",
+  "sr.overallOnly": "Only the overall value from the old Check-in is here: {value} of 10. The groups were not recorded.",
+  "sr.mig.title": "The Check-in's 0–10 soreness now lives here",
+  "sr.mig.body": "You have {count} days with the old overall value (0–10). They move here as they are, without turning them into groups. A copy of your data is saved first; you can go back.",
+  "sr.mig.conflict": "{count} days have two different values: they stay as they were.",
+  "sr.mig.go": "Save a copy and move",
+  "sr.mig.done": "Moved {count} days. Copy of your data saved.",
+  "sr.mig.failed": "Nothing was moved: saving the copy or writing failed.",
+  "sr.mig.kept": "Overall values from the old Check-in",
+  "sr.mig.keptBody": "{count} days hold the 0–10 overall value moved from the Check-in. They show on the day and stay out of the history by group.",
+  "sr.mig.back": "Undo the move",
+  "sr.mig.backDone": "Put {count} days back in the old Check-in field.",
 
 };
 

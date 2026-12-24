@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NOON, open, put, uuid } from "../../test-support/kitchen";
 import { createTestRuntime, type TestRuntime } from "../../test-support/runtime";
 
+const saveBackup = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("../../data/backup-actions", () => ({ saveBackup }));
+
 // Synthetic Monday 2 Nov 2026, 12:00. Expected values are written by hand.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -59,6 +62,49 @@ describe("Soreness", () => {
     expect(text).toContain("Forte");
     expect(text).toContain("nessun dolore");
     expect(text).toContain("non segnato");
+  });
+});
+
+describe("Soreness and the old overall DOMS of the Check-in (SNW-2806)", () => {
+  const user = (value: number) => ({ value, source: "user", provenance: "user" });
+  it("offers the move only when old values exist, saves a copy first, keeps the values and shows them on their day", async () => {
+    const test = await createTestRuntime();
+    await put(test, "daily_wellness", uuid(320), { id: uuid(320), day: "2026-11-01", doms: user(6), mood: user(4) });
+    await open("/progress/soreness", test);
+    await userEvent.click(await screen.findByRole("button", { name: "Salva una copia e sposta" }));
+    await screen.findByText("Spostati 1 giorni. Copia dei dati salvata.");
+    expect(saveBackup).toHaveBeenCalledTimes(1);
+    expect((await list(test, "daily_wellness"))[0]).toMatchObject({ mood: { value: 4 } });
+    expect((await list(test, "daily_wellness"))[0]?.["doms"]).toBeUndefined();
+    expect((await list(test, "soreness_days"))[0]).toMatchObject({ day: "2026-11-01", overall: 6, groupsKnown: false, groups: {} });
+    expect(screen.queryByRole("button", { name: "Salva una copia e sposta" })).toBeNull();
+    // Yesterday is not «not sore»: it holds only the old value, which the day shows with a plain sentence.
+    cleanup();
+    await open("/progress/soreness?day=2026-11-01", test);
+    expect(await screen.findByText("C'è solo il valore complessivo del vecchio Check-in: 6 su 10. I gruppi non sono stati segnati.")).toBeTruthy();
+    expect(screen.getByText("Giorno non ancora segnato")).toBeTruthy();
+  });
+  it("nothing is moved when the copy cannot be saved; with nothing old there is no card at all", async () => {
+    saveBackup.mockRejectedValueOnce(new Error("blocked"));
+    const test = await createTestRuntime();
+    await put(test, "daily_wellness", uuid(321), { id: uuid(321), day: "2026-11-01", doms: user(2) });
+    await open("/progress/soreness", test);
+    await userEvent.click(await screen.findByRole("button", { name: "Salva una copia e sposta" }));
+    await screen.findByText(/Non è stato spostato nulla/);
+    expect((await list(test, "daily_wellness"))[0]).toMatchObject({ doms: { value: 2 } });
+    expect(await list(test, "soreness_days")).toEqual([]);
+    cleanup();
+    const fresh = await createTestRuntime();
+    await open("/progress/soreness", fresh);
+    await screen.findByText("Giorno non ancora segnato");
+    expect(screen.queryByText("Il DOMS 0–10 del Check-in ora è qui")).toBeNull();
+  });
+  it("the Check-in no longer asks for the overall DOMS and keeps a stored one when it saves", async () => {
+    const test = await createTestRuntime();
+    await put(test, "daily_wellness", uuid(322), { id: uuid(322), day: "2026-11-02", doms: user(5) });
+    await open("/checkin", test);
+    await screen.findByRole("link", { name: "Come stai e dolori: un tocco" });
+    expect(screen.queryByLabelText(/DOMS/)).toBeNull();
   });
 });
 
