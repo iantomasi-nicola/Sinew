@@ -4,7 +4,6 @@ import { ActionBar, Button, Field, SegmentedControl, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
-import { fill } from "../../pantry/format";
 import { parseEuro } from "../../shopping/money-input";
 import styles from "../Nutrition.module.css";
 import { SPENDING_MESSAGES } from "./messages";
@@ -41,7 +40,7 @@ export function BudgetSheet({ ctx, budget, every, onClose, onDone }: Props) {
   const write = async (next: SpendBudget | null, text: string): Promise<void> => {
     const failed = await writeBudget(ctx, next);
     if (failed !== null) {
-      setError(fill(t("spend.writeFailed"), { reason: failed }));
+      setError(t("spend.writeFailed"));
       return;
     }
     onDone(text, budget);

@@ -44,7 +44,7 @@ interface ScreenProps {
   readonly shares: Readonly<Record<string, number>>;
 }
 
-type Search = { readonly state: "idle" | "searching" } | { readonly state: "failed"; readonly reason: string } | { readonly state: "done"; readonly day: IsoDate; readonly result: OptimizeResult };
+type Search = { readonly state: "idle" | "searching" | "failed" } | { readonly state: "done"; readonly day: IsoDate; readonly result: OptimizeResult };
 
 const isPriority = (value: string | null): value is OptimizePriority => (OPTIMIZE_PRIORITIES as readonly (string | null)[]).includes(value);
 
@@ -80,16 +80,16 @@ function Screen({ runtime, data, limits, shares }: ScreenProps) {
       const input = limitsFillInput([day], data, limits, today, () => ctx.newId(), shares);
       if (input === null) return setSearch({ state: "idle" });
       const found = optimizeFill({ fill: input, prices: data.prices, currency: CURRENCY, priority, ...(most === null ? {} : { budget: most }) });
-      setSearch(found.ok ? { state: "done", day, result: found.value } : { state: "failed", reason: found.error });
+      setSearch(found.ok ? { state: "done", day, result: found.value } : { state: "failed" });
     }, 30);
   };
 
   const apply = async (proposal: OptimizedFill): Promise<void> => {
     const added = await commit(ctx, { put: proposal.entries, remove: [] });
-    if (!added.ok) return setNotice({ text: fill(t("opt.failed"), { reason: added.error }), error: true });
+    if (!added.ok) return setNotice({ text: t("opt.failed"), error: true });
     const undo = async (): Promise<void> => {
       const back = await commit(ctx, { put: [], remove: proposal.entries.map((e) => e.id) });
-      setNotice(back.ok ? { text: t("opt.undone") } : { text: fill(t("opt.failed"), { reason: back.error }), error: true });
+      setNotice(back.ok ? { text: t("opt.undone") } : { text: t("opt.failed"), error: true });
     };
     setNotice({ text: fill(t("opt.applied"), { count: String(proposal.entries.length) }), undo });
   };
@@ -167,7 +167,7 @@ function Screen({ runtime, data, limits, shares }: ScreenProps) {
       {header}
       <Split asideStart aside={aside}>
         {(search.state === "idle" || search.state === "searching") && <EmptyState title={t("opt.ready")}>{t("opt.readyBody")}</EmptyState>}
-        {search.state === "failed" && <ErrorState title={t("opt.none")}>{fill(t("opt.searchFailed"), { reason: search.reason })}</ErrorState>}
+        {search.state === "failed" && <ErrorState title={t("opt.none")}>{t("opt.searchFailed")}</ErrorState>}
         {search.state === "done" && search.result.proposals.length === 0 && <EmptyState title={t("opt.none")}>{t("opt.noneBody")}</EmptyState>}
         {search.state === "done" && search.result.proposals.length > 0 && (
           <>

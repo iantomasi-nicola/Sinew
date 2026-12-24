@@ -38,8 +38,8 @@ const it = {
   "opt.applied": "Aggiunti al piano: {count}",
   "opt.undo": "Annulla",
   "opt.undone": "Piano ripristinato",
-  "opt.failed": "Non salvato: {reason}",
-  "opt.searchFailed": "La ricerca non è riuscita: {reason}",
+  "opt.failed": "Non sono riuscito a salvare. Riprova: i dati sono rimasti com'erano.",
+  "opt.searchFailed": "Un alimento o un prezzo salvato non è leggibile, quindi non posso calcolare. Controlla gli alimenti del piano e riprova.",
 } as const;
 export type OptimizerKey = keyof typeof it;
 const en: Readonly<Record<OptimizerKey, string>> = {
@@ -80,7 +80,7 @@ const en: Readonly<Record<OptimizerKey, string>> = {
   "opt.applied": "Added to the plan: {count}",
   "opt.undo": "Undo",
   "opt.undone": "Plan restored",
-  "opt.failed": "Not saved: {reason}",
-  "opt.searchFailed": "The search failed: {reason}",
+  "opt.failed": "I could not save. Try again: your data stayed as it was.",
+  "opt.searchFailed": "A saved food or price cannot be read, so I cannot work it out. Check the foods in the plan and try again.",
 };
 export const OPTIMIZER_MESSAGES: Catalog<OptimizerKey> = { it, en };

@@ -51,10 +51,10 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const use = async (food: Food, price: Price): Promise<void> => {
     const previous = prices.get(food.id);
     const failed = await writePrice(ctx, food.id, price);
-    if (failed !== null) return setNotice({ text: fill(t("price.failed"), { reason: failed }), error: true });
+    if (failed !== null) return setNotice({ text: t("price.failed"), error: true });
     const undo = async (): Promise<void> => {
       const back = await writePrice(ctx, food.id, previous);
-      setNotice(back === null ? { text: t("price.undone") } : { text: fill(t("price.failed"), { reason: back }), error: true });
+      setNotice(back === null ? { text: t("price.undone") } : { text: t("price.failed"), error: true });
     };
     setNotice({ text: fill(t("price.saved"), { food: food.name }), undo });
     void navigate("/meals/prices", { replace: true });

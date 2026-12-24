@@ -90,7 +90,7 @@ const it = {
   "micro.edit.source.reference": "da USDA",
   "micro.edit.invalid": "Scrivi un numero da zero in su.",
   "micro.edit.save": "Salva",
-  "micro.edit.failed": "Non salvato: {reason}",
+  "micro.edit.failed": "Non sono riuscito a salvare. Riprova: i dati sono rimasti com'erano.",
   "micro.edit.fix": "Correggi i valori segnati.",
 } as const;
 
@@ -185,7 +185,7 @@ const en: Readonly<Record<MicroMessage, string>> = {
   "micro.edit.source.reference": "from USDA",
   "micro.edit.invalid": "Type a number from zero up.",
   "micro.edit.save": "Save",
-  "micro.edit.failed": "Not saved: {reason}",
+  "micro.edit.failed": "I could not save. Try again: your data stayed as it was.",
   "micro.edit.fix": "Correct the marked values.",
 };
 

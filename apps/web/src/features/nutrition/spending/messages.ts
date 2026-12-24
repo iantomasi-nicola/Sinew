@@ -5,7 +5,7 @@ const it = {
   "spend.lead": "Quanto hai pagato davvero per il cibo, dagli acquisti che hai registrato.",
   "spend.back": "Spesa",
   "spend.failed": "Le spese non si possono calcolare",
-  "spend.failedBody": "Motivo: {reason}.",
+  "spend.failedBody": "Un acquisto o un prezzo salvato non torna, quindi non mostro un totale sbagliato. Controlla gli acquisti registrati in Dispensa.",
   "spend.period": "Periodo",
   "spend.week": "Settimana",
   "spend.month": "Mese",
@@ -65,7 +65,7 @@ const it = {
   "spend.close": "Chiudi",
   "spend.undo": "Annulla",
   "spend.undone": "Annullato",
-  "spend.writeFailed": "Non salvato: {reason}",
+  "spend.writeFailed": "Non sono riuscito a salvare. Riprova: i dati sono rimasti com'erano.",
 } as const;
 
 export type SpendingKey = keyof typeof it;
@@ -75,7 +75,7 @@ const en: Readonly<Record<SpendingKey, string>> = {
   "spend.lead": "What you really paid for food, from the purchases you recorded.",
   "spend.back": "Shopping",
   "spend.failed": "Spending cannot be worked out",
-  "spend.failedBody": "Reason: {reason}.",
+  "spend.failedBody": "A saved purchase or price does not add up, so I do not show a wrong total. Check the purchases logged in Pantry.",
   "spend.period": "Period",
   "spend.week": "Week",
   "spend.month": "Month",
@@ -135,7 +135,7 @@ const en: Readonly<Record<SpendingKey, string>> = {
   "spend.close": "Close",
   "spend.undo": "Undo",
   "spend.undone": "Undone",
-  "spend.writeFailed": "Not saved: {reason}",
+  "spend.writeFailed": "I could not save. Try again: your data stayed as it was.",
 };
 
 export const SPENDING_MESSAGES: Catalog<SpendingKey> = { it, en };

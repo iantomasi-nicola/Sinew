@@ -45,7 +45,7 @@ const it = {
   "price.saved": "Prezzo di {food} aggiornato",
   "price.undone": "Prezzo di prima ripristinato",
   "price.undo": "Annulla",
-  "price.failed": "Non salvato: {reason}",
+  "price.failed": "Non sono riuscito a salvare. Riprova: i dati sono rimasti com'erano.",
   "price.close": "Chiudi",
 } as const;
 
@@ -96,7 +96,7 @@ const en: Readonly<Record<PriceKey, string>> = {
   "price.saved": "Price of {food} updated",
   "price.undone": "Previous price restored",
   "price.undo": "Undo",
-  "price.failed": "Not saved: {reason}",
+  "price.failed": "I could not save. Try again: your data stayed as it was.",
   "price.close": "Close",
 };
 

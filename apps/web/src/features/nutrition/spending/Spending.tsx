@@ -77,7 +77,7 @@ function Screen({ runtime, kitchen, data, budget, unreadableBudget }: ScreenProp
     return (
       <>
         {header}
-        <ErrorState title={t("spend.failed")}>{fill(t("spend.failedBody"), { reason: view })}</ErrorState>
+        <ErrorState title={t("spend.failed")}>{t("spend.failedBody")}</ErrorState>
       </>
     );
   }
@@ -98,7 +98,7 @@ function Screen({ runtime, kitchen, data, budget, unreadableBudget }: ScreenProp
 
   const restore = (previous: SpendBudget | null) => async (): Promise<void> => {
     const failed = await writeBudget(ctx, previous);
-    setNotice(failed === null ? { text: t("spend.undone") } : { text: fill(t("spend.writeFailed"), { reason: failed }), error: true });
+    setNotice(failed === null ? { text: t("spend.undone") } : { text: t("spend.writeFailed"), error: true });
   };
 
   const aside = (

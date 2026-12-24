@@ -123,10 +123,10 @@ function Editor({ runtime, food, held }: { readonly runtime: AppRuntime; readonl
     }
     const key = { collection: FOOD_MICROS_COLLECTION, id: nutritionIdFor(`micros:${food.id}`) };
     const made = Object.keys(values).length === 0 ? null : createFoodMicros(food.id, values);
-    if (made !== null && !made.ok) return setNotice({ text: fill(t("micro.edit.failed"), { reason: made.error }), error: true });
+    if (made !== null && !made.ok) return setNotice({ text: t("micro.edit.failed"), error: true });
     const ctx = runtime.data.ctx;
     const written = made === null ? await removeRecord(ctx, key) : await putRecord(ctx, key, foodMicrosToData(made.value));
-    if (!written.ok) return setNotice({ text: fill(t("micro.edit.failed"), { reason: written.error.code === "invalid-record" ? written.error.reason : written.error.code }), error: true });
+    if (!written.ok) return setNotice({ text: t("micro.edit.failed"), error: true });
     void navigate("/meals/micros");
   };
 
