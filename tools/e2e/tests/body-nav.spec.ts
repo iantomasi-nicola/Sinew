@@ -5,7 +5,7 @@ import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from 
 
 /*
   The two areas of the body (SNW-1741, SNW-1205): «Corpo» (check-in, progress, energy, report) and «Allenati» (week, session, calendar,
-  log, records, race), one row of tabs each and no second level; «Altro» sits in the top bar. And the week of the meal plan: a swipe takes
+  log, records), one row of tabs each and no second level; «Altro» sits in the top bar. And the week of the meal plan: a swipe takes
   an entry away (touch only), a day is copied and pasted with Shift+C / Shift+V or from the day sheet, every step with «Annulla».
 */
 
@@ -20,7 +20,7 @@ test("Corpo and Allenati each have one row of tabs; the page you are on is the o
   for (const name of body) await expect(row.getByRole("link", { name, exact: true })).toBeVisible();
   await expect(row.getByRole("link", { name: "Settimana", exact: true })).toHaveCount(0);
 
-  for (const [path, current] of [["/training", "Settimana"], ["/training/log", "Registro"], ["/training/records", "Massimali"], ["/training/race", "Gara"], ["/workout", "Sessione"], ["/calendar", "Calendario"]] as const) {
+  for (const [path, current] of [["/training", "Settimana"], ["/training/log", "Registro"], ["/training/records", "Massimali"], ["/workout", "Sessione"], ["/calendar", "Calendario"]] as const) {
     await page.goto(path);
     const links = row.getByRole("link", { name: current, exact: true });
     await expect(links).toHaveAttribute("aria-current", "page");
@@ -29,11 +29,17 @@ test("Corpo and Allenati each have one row of tabs; the page you are on is the o
     await expect(page.getByRole("main").getByRole("navigation")).toHaveCount(info.project.name === "desktop" ? 0 : 1);
   }
   await page.goto("/training/log");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await shot(page, "body-nav-train-log");
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   expect(errors.filter((e) => !e.includes("Failed to load resource"))).toEqual([]);
+});
+
+test("the old race address leads to the week of Allenati", async ({ page }) => {
+  await page.goto("/training/race");
+  await expect(page).toHaveURL("/training");
 });
 
 test("the bottom bar has five destinations, «Altro» is in the top bar, and search-and-go finds every page", async ({ page }) => {
@@ -60,7 +66,7 @@ test.describe("week of the meal plan", () => {
     const today = page.locator("article[data-today]");
     const eggs = today.getByRole("link", { name: /Uova di prova/ });
     await expect(eggs).toBeVisible();
-    const row = page.locator("li", { has: eggs });
+    const row = today.locator("li", { has: page.getByRole("link", { name: /Uova di prova/ }) });
     await row.evaluate((e) => e.scrollIntoView({ block: "center" }));
     const box = (await row.boundingBox())!;
     const y = box.y + box.height / 2;
@@ -93,7 +99,9 @@ test("week: Shift+C and Shift+V copy a day into another, and the day sheet does 
   await importBackup(page, kitchenBackup());
   await page.goto("/meals?view=week");
   const today = page.locator("article[data-today]");
-  const empty = page.locator("article[data-empty]").first();
+  // The empty day is found once by its name: after the paste it is no longer empty.
+  const emptyName = (await page.locator("article[data-empty]").first().getAttribute("aria-label"))!;
+  const empty = page.locator("article").and(page.getByLabel(emptyName, { exact: true }));
   await expect(today).toContainText("Pasta al sugo di prova");
   await page.locator("article[data-today] [data-plan-day]").focus();
   await page.keyboard.press("Shift+C");

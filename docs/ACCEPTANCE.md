@@ -68,8 +68,10 @@ Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare
 29. **intervals.icu** (solo lettura): Intervals › Collega con ID atleta e chiave API (restano sul dispositivo). «Aggiorna ora»: attività, allenamenti pianificati e benessere compaiono; nessuno viene scritto su intervals.icu.
 30. **Allenamenti**: crea un allenamento da uno script (es. `10m z1, 5x(3m z4, 2m z1), 10m z1`); l'anteprima e la spiegazione sono corrette; sposta il giorno nel planner e annulla.
 31. **Workout Live**: avvia un EMOM o un circuito; pausa, salta una serie, termina. La seduta compare nello storico con durata e serie fatte. Con lo schermo che si spegne o l'app in secondo piano, il cronometro riprende al punto giusto.
-32. **Gara** (Allenamenti › Gara): inserisci una gara (nome, data, distanza, tempo obiettivo); il conto alla rovescia e il passo obiettivo sono giusti.
-33. **Record**: un nuovo massimale compare tra i record; «scarta» un suggerimento e dopo il ricaricamento non ricompare.
+32. **Gara** (Allenati › Gara): inserisci una gara (nome, data, distanza, tempo obiettivo); il conto alla rovescia e il passo obiettivo sono giusti.
+33. **Navigazione Corpo/Allenati**: la barra bassa ha cinque voci (Oggi, Cibo, Spesa, Corpo, Allenati); «Corpo» ha 4 schede (Check-in, Progressi, Energia, Report), «Allenati» 5 (Settimana, Sessione, Calendario, Registro, Massimali), una sola riga di schede. «Altro» (Impostazioni, Account) si apre dall'icona ⋯ in alto accanto alla lente; Ctrl+K trova ogni pagina. I vecchi indirizzi funzionano.
+33b. **Piano pasti › Settimana** (desktop/tablet touch): scorri una voce verso sinistra per «Togli» (con Annulla); Maiusc+C / Maiusc+V copiano e incollano un giorno intero (o dal foglio «Copia, sposta, scambia» › Appunti).
+34. **Record**: un nuovo massimale compare tra i record; «scarta» un suggerimento e dopo il ricaricamento non ricompare.
 
 ## F. Dal vecchio Engine (una volta, giorno 1 o 2)
 34. Impostazioni › Dati › «Importa o ripristina un backup» (o «Importa da Engine»): scegli il tuo backup del vecchio Engine (lo leggi tu dal tuo dispositivo, non lo mandi a nessuno). L'anteprima mostra quanti alimenti, ricette, pesi, foto verranno importati e cosa è in **quarantena**. Importa: i conteggi coincidono con l'anteprima. Un secondo import dello stesso file **non duplica** nulla.
@@ -83,7 +85,7 @@ Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare
 ## H. Novità dal 12/11 (staging del 18/11/2026)
 Stesso stato delle righe sopra: `su staging, da collaudare`. Provale dopo A–G; i punti 31 e 34–35 restano validi e vanno ripetuti sulla versione nuova.
 
-**Integratori** (Corpo › Integratori; compaiono anche in Oggi e nel Check-in)
+**Integratori** (Check-in › Integratori; compaiono anche in Oggi e nel Check-in)
 39. **P, I**: apri Integratori e aggiungi un integratore con dose e orari. Risultato: compare nel giorno di oggi; con la voce «fatto» diventa preso, la riga resta in elenco senza sparire.
 40. **P, I, C**: segna un integratore come preso da Oggi e poi dal Check-in. Risultato: la stessa presa compare in entrambi; nessun doppio conteggio.
 41. **C**: apri Integratori › storico. Risultato: l'aderenza mostra i giorni presi; il grafico compare solo se ci sono dati, altrimenti c'è solo il testo.

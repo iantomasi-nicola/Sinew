@@ -41,7 +41,7 @@ describe("navigation", () => {
     expect(nav.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/");
     // «More» is not a daily destination: it opens from the top bar, and the bar then marks no destination.
     expect(within(nav).queryByRole("link", { name: "Altro" })).toBeNull();
-    const more = within(screen.getByRole("banner")).getByRole("link", { name: "Altro" });
+    const more = screen.getByRole("link", { name: "Altro" });
     await userEvent.click(more);
     expect((await screen.findByRole("heading", { level: 1, name: "Altro" })).textContent).toBe("Altro");
     expect(more.getAttribute("aria-current")).toBe("page");
@@ -64,7 +64,7 @@ describe("navigation", () => {
   it("Allenati has one row of tabs and the most specific page is the marked one, not the area's first page", async () => {
     await renderAt("/training/log");
     const tabs = screen.getByRole("navigation", { name: "Pagine della sezione" });
-    expect(within(tabs).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/training", "/workout", "/calendar", "/training/log", "/training/records", "/training/race"]);
+    expect(within(tabs).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/training", "/workout", "/calendar", "/training/log", "/training/records"]);
     expect([...tabs.querySelectorAll('a[aria-current="page"]')].map((a) => a.getAttribute("href"))).toEqual(["/training/log"]);
     const nav = screen.getByRole("navigation", { name: "Navigazione principale" });
     expect(nav.querySelector(':scope > ul > li > a[aria-current="page"]')?.getAttribute("href")).toBe("/training");
