@@ -89,62 +89,64 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
           </Link>
         }
       >
-        {day.items === 0 && eaten === null ? (
-          <EmptyState
-            title={t("td.noPlan")}
-            action={
-              <div className={styles["actions"]}>
-                <Link className={buttonClassName("tonal")} to={PLAN_HREF}>{t("td.planMeals")}</Link>
-                <Link className={buttonClassName("tonal")} to={OTHER_HREF}>{format.t("other.open")}</Link>
-              </div>
-            }
-          >
-            {t("td.noPlanBody")}
-          </EmptyState>
-        ) : (
-          <Card>
-            <Metric
-              size="display"
-              label={format.t("mp.eaten")}
-              value={eaten === null ? "0" : eaten.kcal === null ? null : format.figure(eaten.kcal)}
-              unit="kcal"
-              {...(day.items === 0 ? {} : { note: fill(t(eaten === null ? "td.notLoggedOf" : "td.eatenOf"), { value: format.figure(day.planned.kcal) }) })}
-            />
-            <dl className={styles["macros"]}>
-              {NUTRITION_TARGET_KEYS.filter((key) => key !== "kcal").map((key) => {
-                const done = eaten === null ? null : eaten[key];
-                const planned = day.planned[key];
-                const share = day.items === 0 || planned === null || planned.amount <= 0 || done === null ? 0 : Math.min(1, done.amount / planned.amount);
-                // Nothing logged is 0; a macro that was logged without data stays «–» (unknown), never 0.
-                const eatenText = eaten === null ? "0" : format.figure(done);
-                return (
-                  <div key={key} className={styles["macro"]}>
-                    <dt>{format.t(`n.${key}`)}</dt>
-                    <dd>
-                      {day.items === 0
-                        ? fill(t("td.macroEaten"), { eaten: eatenText, unit: unit(key) })
-                        : fill(t("td.macroOf"), { eaten: eatenText, planned: format.figure(planned), unit: unit(key) })}
-                    </dd>
-                    <span className={styles["bar"]} aria-hidden="true" style={{ "--share": share } as CSSProperties} />
-                  </div>
-                );
-              })}
-            </dl>
-            {limitsSet ? (
-              <div className={styles["block"]}>
-                <p className={styles["caption"]}>{t("td.vsLimits")}</p>
-                <Gaps model={day} format={format} compact open />
-              </div>
-            ) : (
+        <div className={styles["mealsBody"]}>
+          {day.items === 0 && eaten === null ? (
+            <EmptyState
+              title={t("td.noPlan")}
+              action={
+                <div className={styles["actions"]}>
+                  <Link className={buttonClassName("tonal")} to={PLAN_HREF}>{t("td.planMeals")}</Link>
+                  <Link className={buttonClassName("tonal")} to={OTHER_HREF}>{format.t("other.open")}</Link>
+                </div>
+              }
+            >
+              {t("td.noPlanBody")}
+            </EmptyState>
+          ) : (
+            <Card>
+              <Metric
+                size="display"
+                label={format.t("mp.eaten")}
+                value={eaten === null ? "0" : eaten.kcal === null ? null : format.figure(eaten.kcal)}
+                unit="kcal"
+                {...(day.items === 0 ? {} : { note: fill(t(eaten === null ? "td.notLoggedOf" : "td.eatenOf"), { value: format.figure(day.planned.kcal) }) })}
+              />
+              <dl className={styles["macros"]}>
+                {NUTRITION_TARGET_KEYS.filter((key) => key !== "kcal").map((key) => {
+                  const done = eaten === null ? null : eaten[key];
+                  const planned = day.planned[key];
+                  const share = day.items === 0 || planned === null || planned.amount <= 0 || done === null ? 0 : Math.min(1, done.amount / planned.amount);
+                  // Nothing logged is 0; a macro that was logged without data stays «–» (unknown), never 0.
+                  const eatenText = eaten === null ? "0" : format.figure(done);
+                  return (
+                    <div key={key} className={styles["macro"]}>
+                      <dt>{format.t(`n.${key}`)}</dt>
+                      <dd>
+                        {day.items === 0
+                          ? fill(t("td.macroEaten"), { eaten: eatenText, unit: unit(key) })
+                          : fill(t("td.macroOf"), { eaten: eatenText, planned: format.figure(planned), unit: unit(key) })}
+                      </dd>
+                      <span className={styles["bar"]} aria-hidden="true" style={{ "--share": share } as CSSProperties} />
+                    </div>
+                  );
+                })}
+              </dl>
+              {limitsSet ? (
+                <div className={styles["block"]}>
+                  <p className={styles["caption"]}>{t("td.vsLimits")}</p>
+                  <Gaps model={day} format={format} compact open />
+                </div>
+              ) : (
+                <QuietRow>
+                  <Link to={LIMITS_HREF}>{t("td.setLimits")}</Link>
+                </QuietRow>
+              )}
               <QuietRow>
-                <Link to={LIMITS_HREF}>{t("td.setLimits")}</Link>
+                <Link to={OTHER_HREF}>{format.t("other.open")}</Link>
               </QuietRow>
-            )}
-            <QuietRow>
-              <Link to={OTHER_HREF}>{format.t("other.open")}</Link>
-            </QuietRow>
-          </Card>
-        )}
+            </Card>
+          )}
+        </div>
         {state.unreadable.length > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(state.unreadable.length) })}</p>}
       </Section>
 

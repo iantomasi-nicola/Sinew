@@ -22,7 +22,7 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
   if (state.status === "loading") {
     return (
       <Section title={t("td.workout")}>
-        <Skeleton height="5rem" />
+        <Skeleton height="9.25rem" />
       </Section>
     );
   }
