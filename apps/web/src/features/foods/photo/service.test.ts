@@ -162,17 +162,15 @@ describe("photo service: one request per picture (SNW-2705)", () => {
   it("does not ask the cloud twice when the screen fetches a picture while the background comparison is about to", async () => {
     const other = { path: "twice.webp", updatedAt: 1 };
     let screen: Promise<string | null> = Promise.resolve(null);
-    let handle: ReturnType<typeof testPhotos> | undefined;
     // The comparison has seen the picture missing and waits for the permission to fetch ahead; meanwhile the screen gets it.
-    const t = testPhotos({
+    const t: ReturnType<typeof testPhotos> = testPhotos({
       references: async () => new Map([[other.path, other.updatedAt]]),
       mayFetchAhead: async () => {
-        screen = handle?.service.resolve(other) ?? Promise.resolve(null);
+        screen = t.service.resolve(other);
         await screen;
         return true;
       },
     });
-    handle = t;
     t.storage.objects.set(`${PHOTO_UID}/${other.path}`, { blob: thumb(321), contentType: "image/webp" });
     await t.service.sync();
     await screen;

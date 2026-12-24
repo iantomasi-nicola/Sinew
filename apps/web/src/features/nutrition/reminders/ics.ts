@@ -12,11 +12,11 @@ export function reminderIcs(reminders: readonly RepeatingReminder[], options: { 
     const days = r.days.map((d) => WEEKDAYS[d]).filter((d) => d !== undefined);
     return [
       "BEGIN:VEVENT",
-      `UID:reminder-${r.kind}-${r.clock.replace(":", "")}-${days.length === 0 ? "daily" : days.join("")}-${r.since}@sinew.local`,
+      `UID:reminder-${r.kind}-${r.clock.replace(":", "")}-${days.length === 0 ? (r.everyDays === undefined ? "daily" : `every${r.everyDays}d`) : days.join("")}-${r.since}@sinew.local`,
       `DTSTAMP:${options.stamp}`,
       `DTSTART:${r.since.replaceAll("-", "")}T${r.clock.replace(":", "")}00`,
       "DURATION:PT5M",
-      days.length === 0 ? "RRULE:FREQ=DAILY" : `RRULE:FREQ=WEEKLY;BYDAY=${days.join(",")}`,
+      days.length === 0 ? `RRULE:FREQ=DAILY${r.everyDays === undefined ? "" : `;INTERVAL=${r.everyDays}`}` : `RRULE:FREQ=WEEKLY;BYDAY=${days.join(",")}`,
       `SUMMARY:${escapeText(options.title(r))}`,
       "TRANSP:TRANSPARENT",
       "BEGIN:VALARM",
