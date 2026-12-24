@@ -64,7 +64,6 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   if (state.status === "loading") return <Skeleton height="12rem" />;
 
   const failed = (): void => setNotice({ text: t("ls.failedWrite"), error: true });
-  const filtered = query.trim() !== "" || tag !== null;
 
   const remove = async (entry: JournalEntry): Promise<void> => {
     const done = await deleteJournal(ctx, entry.id);
@@ -80,7 +79,6 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const dayHeading = (day: IsoDate): string => (day === today ? t("jr.today") : formatDay(day, locale));
-  let lastDay: string | null = null;
 
   return (
     <>
@@ -113,7 +111,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           {(entries?.length ?? 0) > 0 && (
             <Card>
               <div className={styles["form"]}>
-                <Field label={t("jr.search")} hint={t("jr.searchHint")} type="search" value={query} onChange={(e) => update({ q: e.target.value })} />
+                <Field label={t("jr.search")} type="search" value={query} onChange={(e) => update({ q: e.target.value })} />
                 {tags.length > 0 && (
                   <fieldset className={styles["group"]}>
                     <legend className={styles["legend"]}>{t("jr.filterTag")}</legend>
@@ -138,24 +136,16 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           ) : visible.length === 0 ? (
             <EmptyState title={t("jr.noMatch")}>{t("jr.noMatchBody")}</EmptyState>
           ) : (
-            <Section title={filtered ? (visible.length === 1 ? t("jr.count.one") : fill(t("jr.count"), { count: visible.length })) : t("jr.title")}>
+            <Section title={visible.length === 1 ? t("jr.count.one") : fill(t("jr.count"), { count: visible.length })}>
               <List label={t("jr.title")}>
                 {visible.map((entry) => {
-                  const heading = entry.day !== lastDay ? dayHeading(entry.day) : null;
-                  lastDay = entry.day;
-                  const when = heading ?? "";
                   return (
                     <ListItem
                       key={entry.id}
-                      title={
-                        <>
-                          {heading !== null && <span className={styles["dayHeading"]}>{when}</span>}
-                          <span className={styles["entryText"]}>{entry.text}</span>
-                        </>
-                      }
+                      title={entry.time === undefined ? dayHeading(entry.day) : `${dayHeading(entry.day)} · ${entry.time}`}
                       description={
                         <>
-                          {entry.time !== undefined && <span>{entry.time}</span>}
+                          <span className={styles["entryText"]}>{entry.text}</span>
                           {entry.tags.length > 0 && (
                             <span className={styles["entryTags"]}>
                               {entry.tags.map((x) => (
@@ -244,7 +234,7 @@ function Composer({ t, editing, knownTags, onCancel, onSave }: ComposerProps) {
           void submit();
         }}
       >
-        <h2 className={styles["feelingName"]}>{editing === null ? t("jr.new") : t("jr.edit")}</h2>
+        <h2 className={styles["cardTitle"]}>{editing === null ? t("jr.new") : t("jr.edit")}</h2>
         <label className={styles["label"]}>
           {t("jr.text")}
           <textarea className={styles["textarea"]} value={text} maxLength={JOURNAL_MAX_TEXT} onChange={(e) => setText(e.target.value)} />

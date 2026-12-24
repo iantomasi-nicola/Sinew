@@ -1,5 +1,5 @@
 import { addDays, comparePeriods, type DailyWellness, type WellnessField } from "@sinew/domain";
-import { BarChart, Button, Card, DayStrip, ErrorState, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
+import { BarChart, Button, buttonClassName, Card, DayStrip, ErrorState, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { BackLink } from "../../components/BackLink";
@@ -151,7 +151,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                 </div>
               )}
               <p className={styles["note"]}>
-                {t("wb.measuredNote")} <Link to="/checkin">{t("wb.checkinLink")}</Link>
+                {t("wb.measuredNote")} <Link to="/checkin" className={buttonClassName("text")}>{t("wb.checkinLink")}</Link>
               </p>
             </div>
           </Card>
@@ -173,7 +173,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                           {fill(t("wb.coverage"), { recorded: c.current.recordedDays, days: c.current.days })} · {c.previous.mean === null ? t("wb.previousNone") : fill(t("wb.previous"), { mean: mean(c.previous.mean) })}
                         </p>
                       </div>
-                      <div>
+                      <div className={styles["trendFigure"]}>
                         <span className={styles["figure"]}>{c.current.mean === null ? "–" : mean(c.current.mean)}</span>
                         {c.difference !== null && <p className={styles["hint"]}>{fill(t("wb.diff"), { diff: formatSigned(c.difference, locale, 1) })}</p>}
                       </div>
@@ -185,7 +185,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           )}
           {anyData && (
             <>
-              <SegmentedControl label={t("wb.trend")} value={chartField} options={FEELINGS.map((f) => ({ value: f, label: name(f) }))} onChange={setChartField} />
+              <SegmentedControl label={t("wb.trend")} layout="fill" value={chartField} options={FEELINGS.map((f) => ({ value: f, label: name(f) }))} onChange={setChartField} />
               <BarChart
                 status="ready"
                 bars={bars}

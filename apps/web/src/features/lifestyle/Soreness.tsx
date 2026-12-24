@@ -100,9 +100,11 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                     <li key={g}>
                       <button type="button" className={styles["group9"]} data-level={level} aria-label={fill(t("sr.cycle"), { group: groupName(g), level: levelName(level) })} onClick={() => tap(g)}>
                         <span>{groupName(g)}</span>
-                        <span className={styles["groupLevel"]} aria-hidden="true">
-                          {levelName(level)}
-                        </span>
+                        {level > 0 && (
+                          <span className={styles["groupLevel"]} aria-hidden="true">
+                            {levelName(level)}
+                          </span>
+                        )}
                       </button>
                     </li>
                   );
@@ -145,7 +147,9 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                   <table className={styles["grid"]} aria-label={fill(t("sr.grid.label"), { days: HISTORY_DAYS })}>
                     <thead>
                       <tr>
-                        <th scope="col" />
+                        <th scope="col">
+                          <VisuallyHidden>{t("sr.groupCol")}</VisuallyHidden>
+                        </th>
                         {columns.map((c) => (
                           <th key={c.day} scope="col" title={formatShortDay(c.day, locale)}>
                             <span aria-hidden="true">{Number(c.day.slice(8))}</span>
