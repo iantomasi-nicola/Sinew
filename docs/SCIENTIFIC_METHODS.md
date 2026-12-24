@@ -410,6 +410,15 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
   - La variabilità tra individui è grande, quindi un e1RM a numero singolo prometterebbe una precisione che non esiste.
 - **Alternativa scartata:** Reynolds 2006 (PMID 16937972 · [10.1519/R-15304.1](https://doi.org/10.1519/R-15304.1), A), con equazioni lineari da 5RM solo per panca e pressa, non generalizzabili al calisthenics. Epley e Brzycki: fonti non indicizzate.
 
+#### SCI-TR-05 — Progressione del carico (doppia progressione con controllo dello sforzo)
+- **Regola:** si lavora in un intervallo di ripetizioni (predefinito 6–10). Finché la serie più debole dell'ultima seduta è sotto il massimo dell'intervallo il carico **non** cambia e l'obiettivo è **una ripetizione in più** (mai sotto il minimo). Quando **tutte** le serie fatte raggiungono il massimo, il carico sale del **2–10 %**: 2 % arrotondato per eccesso al passo dei dischi (predefinito 2 kg, regolabile; almeno un passo) e le ripetizioni ripartono dal minimo. Se un solo passo supera il 10 % del carico (carichi leggeri) non si propone un aumento: si ripete la seduta. Senza carico (corpo libero) si continua ad aggiungere ripetizioni.
+- **Sforzo:** se l'ultima serie registrata è a **RIR 0** (nessuna ripetizione di riserva) il massimo è stato raggiunto al limite: la regola dice «ripeti», non «sali». Lo sforzo può solo **trattenere** un aumento, non causarlo, e la regola **non abbassa mai** il carico da sola.
+- **Fonti:** ACSM, *Med Sci Sports Exerc* 2009;41:687–708. PMID 19204579 · [10.1249/MSS.0b013e3181915670](https://doi.org/10.1249/MSS.0b013e3181915670), **A** (abstract letto il 24/12/2026): «a 2–10% increase in load be applied when the individual can perform the current workload for one to two repetitions over the desired number»; 1–12 RM nei praticanti avanzati, 6–12 RM per l'ipertrofia. Zourdos MC et al. *J Strength Cond Res* 2016;30:267–75. PMID 26049792 · [10.1519/JSC.0000000000001049](https://doi.org/10.1519/JSC.0000000000001049), **A**: la scala RPE basata sulle ripetizioni in riserva (RPE 10 = 0 RIR) correla con la velocità (r −0,88 / −0,77) ed è un modo pratico di regolare il carico del giorno.
+- **Limiti:** la «doppia progressione» come schema è una pratica codificata, **non** un protocollo validato in studi comparativi; ciò che l'evidenza sostiene è l'aumento percentuale quando si supera l'obiettivo di 1–2 ripetizioni (ACSM) e che il RIR dichiarato è una misura soggettiva (più precisa negli esperti, Zourdos). Nessun numero di 1RM viene stimato (SCI-TR-04). Il passo e l'intervallo sono impostazioni dell'utente, non verità fisiologiche.
+- **Stato:** **A** (abstract). Interruttore: la proposta è sempre solo un suggerimento, mai scritta nel piano da sola.
+- **Provenance:** `derived` (dalle serie registrate).
+- **Vettore:** 100 kg, tutte le serie a 10 ripetizioni, passo 2 kg → 2 % = 2,0 kg → **102 kg**, ripetizioni 6. Con 60 kg e passo 2,5 kg → 2 % = 1,2 kg → un passo → **62,5 kg**. Con 10 kg e passo 2 kg un passo vale il 20 % → «ripeti».
+
 ## Non adottate / in sospeso (backlog scientifico)
 | Tema | Perché non entra ora | Per sbloccare |
 |---|---|---|

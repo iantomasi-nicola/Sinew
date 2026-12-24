@@ -108,3 +108,8 @@ export {
   takenAtFor,
 } from "./supplement-schedule";
 export type { DaySupplementAdherence, Dose, DoseGroup, DoseStatus, MealTimes, Moment, Remaining, StockState, SupplementAdherence } from "./supplement-schedule";
+
+export { exerciseBests, exerciseKey, exerciseLibrary, exerciseSessions, exerciseSets, STATS_WEEKS, strengthStats } from "./exercises";
+export type { ExerciseBests, ExerciseSession, ExerciseSet, ExerciseTotal, LibraryEntry, StatsWeeks, StrengthStats } from "./exercises";
+export { DEFAULT_PROGRESSION, INCREASE_MAX, INCREASE_MIN, isValidRule, nextLoad, suggestProgression } from "./progression";
+export type { ProgressionRule, Suggestion } from "./progression";
