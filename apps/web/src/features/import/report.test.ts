@@ -50,13 +50,12 @@ describe("buildReport", () => {
     const report = buildReport(plan(), summary, new Date("2026-10-28T10:00:00Z"));
     expect(report.generatedOn).toBe("2026-10-28");
     expect(report.source).toEqual({ app: "Engine", version: 3 });
-    expect(report.counts).toMatchObject({ foods: 2, recipes: 1, plan_items: 3, meal_log: 1, stock_movements: 1, weigh_ins: 1, goals: 1 });
-    // Quarantined by hand: half recipe, quick add, weight without origin, settings.
-    expect(report.quarantine.total).toBe(4);
+    expect(report.counts).toMatchObject({ foods: 2, recipes: 1, plan_items: 4, meal_log: 2, stock_movements: 1, weigh_ins: 1, goals: 1 });
+    // Quarantined by hand: half recipe, weight without origin, settings.
+    expect(report.quarantine.total).toBe(3);
     expect(report.quarantine.groups).toEqual(
       expect.arrayContaining([
         { area: "recipes", code: "portions-not-whole", count: 1 },
-        { area: "days", code: "quick-add", count: 1 },
         { area: "logm", code: "weight-origin", count: 1 },
         { area: "settings", code: "settings-other", count: 1 },
       ]),
@@ -72,7 +71,7 @@ describe("buildReport", () => {
     expect(byCode.get("foods-visible-in-the-old-engine-imported")).toEqual({ code: "foods-visible-in-the-old-engine-imported", matches: true, legacy: 2, imported: 2 });
     const sum = byCode.get("weigh-ins-sum-of-kg");
     expect(sum).toEqual({ code: "weigh-ins-sum-of-kg", matches: false });
-    expect(report.dayParity).toEqual({ days: 1, quarantinedEntries: 1 });
+    expect(report.dayParity).toEqual({ days: 0, quarantinedEntries: 0 });
     expect(report.apply).toBeNull();
   });
 

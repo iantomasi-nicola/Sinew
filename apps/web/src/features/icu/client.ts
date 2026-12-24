@@ -1,4 +1,5 @@
 import { err, ok, type IsoDate, type Result } from "@sinew/domain";
+import { MEGABYTE, readTextUpTo } from "../../net/read-text";
 import type { IcuCredentials } from "./credentials";
 
 /*
@@ -33,6 +34,8 @@ export interface FetchIcuDeps {
 }
 
 const DEFAULT_TIMEOUT_MS = 20_000;
+/** Months of activities and wellness days are a few megabytes. */
+const MAX_ANSWER_BYTES = 32 * MEGABYTE;
 
 const fail = (kind: IcuFetchErrorKind): Result<never, IcuFetchError> => err({ kind });
 
@@ -67,8 +70,10 @@ export function createFetchIcuClient(deps: FetchIcuDeps): IcuClient {
         headers: { Accept: "application/json", Authorization: `Basic ${btoa(`API_KEY:${credentials.apiKey}`)}` },
       });
       if (!response.ok) return fail(statusKind(response.status));
+      const text = await readTextUpTo(response, MAX_ANSWER_BYTES);
+      if (text === null) return fail("invalid-json");
       try {
-        return ok(JSON.parse(await response.text()) as unknown);
+        return ok(JSON.parse(text) as unknown);
       } catch {
         return fail("invalid-json");
       }

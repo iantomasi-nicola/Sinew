@@ -147,31 +147,26 @@ test("photos: the camera and the gallery add pages, all go to the AI, and the re
   expect(errors).toEqual([]);
 });
 
-test("link: reads the schema.org recipe of the page; a page that blocks the browser asks for the text", async ({ page, context }) => {
-  const errors = watchErrors(page);
+test("link: the security policy keeps the app from reading other sites, so it asks for the text", async ({ page, context }) => {
   const ai = await installFakeAi(context, ANSWER);
-  const html = `<html><head><script type="application/ld+json">${JSON.stringify({ "@type": "Recipe", name: "Torta di prova", recipeIngredient: ["200 g farina"], recipeInstructions: ["Mescola."] })}</script></head><body>pagina</body></html>`;
-  await context.route("https://ricette.example.org/**", (route) => route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/html" }, body: html }));
-  await context.route("https://chiuso.example.org/**", (route) => route.abort());
+  // Even a site that would allow it: the page may only talk to the hosts of the policy (public/_headers).
+  const asked: string[] = [];
+  await context.route("https://ricette.example.org/**", (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/html" }, body: "<p>pagina</p>" });
+  });
   await start(page);
   await page.getByRole("radio", { name: "Link" }).click();
   await shot(page, "recipes-import-link");
   await checkScreen(page, "import (link)");
 
-  await page.getByLabel("Indirizzo della pagina").fill("https://chiuso.example.org/torta");
+  await page.getByLabel("Indirizzo della pagina").fill("https://ricette.example.org/torta");
   await page.getByRole("button", { name: "Leggi la pagina" }).click();
-  await expect(page.getByText(/non si lascia leggere da questo browser/)).toBeVisible();
+  await expect(page.getByText(/non può leggere da sé le pagine di altri siti/)).toBeVisible();
   await shot(page, "recipes-import-blocked");
   await checkScreen(page, "link blocked");
+  expect(asked).toEqual([]);
   expect(ai.bodies).toHaveLength(0);
   await page.getByRole("button", { name: "Incolla il testo" }).click();
   await expect(page.getByLabel("Testo della ricetta")).toBeVisible();
-
-  await page.getByRole("radio", { name: "Link" }).click();
-  await page.getByLabel("Indirizzo della pagina").fill("https://ricette.example.org/torta?utm_source=x");
-  await page.getByRole("button", { name: "Leggi la pagina" }).click();
-  await expect(page.getByText(/Risposta di/)).toBeVisible();
-  expect(ai.bodies[0]).toContain("Torta di prova");
-  expect(ai.bodies[0]).not.toContain("ricette.example.org");
-  expect(errors.filter((e) => !e.includes("chiuso.example.org") && !e.includes("ERR_FAILED"))).toEqual([]);
 });

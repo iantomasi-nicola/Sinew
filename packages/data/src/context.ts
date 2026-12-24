@@ -2,7 +2,7 @@ import { compareHlc, hlcWall, type Clock } from "./hlc";
 import { err, ok, type Result } from "@sinew/domain";
 import { validateRecord, type CollectionSchemas, type RecordKey, type StoredRecord } from "./record";
 import type { Json } from "./json";
-import type { LocalStore } from "./store";
+import type { LocalStore, WriteOutcome } from "./store";
 
 /**
  * Everything the data layer takes from the outside, so the core stays
@@ -51,7 +51,20 @@ export async function seedClock(ctx: DataContext): Promise<void> {
   if (highest !== null) ctx.clock.observe(highest);
 }
 
-export type WriteError = { readonly code: "invalid-record"; readonly reason: string } | { readonly code: "stale" } | { readonly code: "not-found" };
+export type WriteError = { readonly code: "invalid-record"; readonly reason: string } | { readonly code: "stale" } | { readonly code: "not-found" } | { readonly code: "storage-full" };
+
+/** The device refused the write for lack of space (`StorageFullError`); named, so this file does not import the IndexedDB store. */
+const isStorageFull = (error: unknown): boolean => error instanceof Error && error.name === "StorageFullError";
+
+/** `store.write`, with a device out of space turned into a value: nothing was written, and the caller says so instead of throwing past its own error path. */
+async function writeAll(store: LocalStore, records: readonly StoredRecord[]): Promise<readonly WriteOutcome[] | "storage-full"> {
+  try {
+    return await store.write(records);
+  } catch (error) {
+    if (isStorageFull(error)) return "storage-full";
+    throw error;
+  }
+}
 
 /**
  * Create or replace a record. A record of a local-only collection (`store.localOnly`) is stored on this device
@@ -59,8 +72,9 @@ export type WriteError = { readonly code: "invalid-record"; readonly reason: str
 export async function putRecord(ctx: DataContext, key: RecordKey, data: Json): Promise<Result<StoredRecord, WriteError>> {
   const checked = validateRecord({ ...key, data, hlc: ctx.clock.tick(), deleted: false }, ctx.schemas);
   if (!checked.ok) return err({ code: "invalid-record", reason: checked.error });
-  const [outcome] = await ctx.store.write([checked.value]);
-  return outcome === "written" ? ok(checked.value) : err({ code: "stale" });
+  const outcomes = await writeAll(ctx.store, [checked.value]);
+  if (outcomes === "storage-full") return err({ code: "storage-full" });
+  return outcomes[0] === "written" ? ok(checked.value) : err({ code: "stale" });
 }
 
 /**
@@ -80,7 +94,8 @@ export async function putRecords(ctx: DataContext, items: readonly { readonly ke
   // skipped by the store while the others are written. Look first, write only if every record wins.
   const current = await Promise.all(checked.map((r) => ctx.store.get(r)));
   if (current.some((stored, i) => stored !== undefined && compareHlc((checked[i] as StoredRecord).hlc, stored.hlc) <= 0)) return err({ code: "stale" });
-  const outcomes = await ctx.store.write(checked);
+  const outcomes = await writeAll(ctx.store, checked);
+  if (outcomes === "storage-full") return err({ code: "storage-full" });
   return outcomes.every((o) => o === "written") ? ok(checked) : err({ code: "stale" });
 }
 
@@ -93,6 +108,7 @@ export async function removeRecord(ctx: DataContext, key: RecordKey): Promise<Re
   const current = await ctx.store.get(key);
   if (current === undefined || current.deleted) return err({ code: "not-found" });
   const tombstone: StoredRecord = { ...key, data: null, hlc: ctx.clock.tick(), deleted: true };
-  const [outcome] = await ctx.store.write([tombstone]);
-  return outcome === "written" ? ok(tombstone) : err({ code: "stale" });
+  const outcomes = await writeAll(ctx.store, [tombstone]);
+  if (outcomes === "storage-full") return err({ code: "storage-full" });
+  return outcomes[0] === "written" ? ok(tombstone) : err({ code: "stale" });
 }
