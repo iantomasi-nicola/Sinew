@@ -1,4 +1,5 @@
 import { err, ok, recipeSourceFromUrl, type RecipeUrlError, type Result } from "@sinew/domain";
+import { MEGABYTE, readTextUpTo } from "../../../net/read-text";
 import { MAX_SOURCE_CHARS } from "./prompt";
 
 /*
@@ -10,10 +11,54 @@ import { MAX_SOURCE_CHARS } from "./prompt";
 export type PageProblem = "blocked" | "not-ok" | "no-recipe" | "aborted";
 export type LinkProblem = RecipeUrlError | PageProblem;
 
-/** The most of a page that is read: a recipe page is a few hundred kilobytes at most. */
+/** The most of a page that is looked at: a recipe page is a few hundred kilobytes at most. */
 const MAX_HTML = 2_000_000;
+/** The most of an answer that is downloaded; a longer page is not a recipe page. */
+const MAX_ANSWER_BYTES = 8 * MEGABYTE;
 
-const LD_JSON = /<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi;
+/** Elements whose content is not text to read. */
+const HIDDEN = new Set(["script", "style", "noscript", "svg", "title"]);
+const BREAKS = new Set(["br", "/p", "/li", "/div", "/h1", "/h2", "/h3", "/h4", "/h5", "/h6", "/tr"]);
+const LD_JSON = /\btype\s*=\s*["']?application\/ld\+json\b/i;
+
+interface Piece {
+  readonly kind: "text" | "ld-json";
+  readonly text: string;
+}
+
+/**
+ * The page cut into visible text and structured data, in one pass from left to right. Every search starts where the last one
+ * ended and a closing tag that is missing is looked for only once, so the time grows with the length of the page: patterns
+ * with a lazy «anything» took minutes on a page made of tags that never close.
+ */
+function* piecesOf(html: string): Generator<Piece> {
+  // Letters A-Z only: `toLowerCase` can change the length of a text, and the positions must be those of `html`.
+  const lower = html.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
+  const missing = new Set<string>();
+  let at = 0;
+  while (at < html.length) {
+    const open = html.indexOf("<", at);
+    const close = open < 0 ? -1 : html.indexOf(">", open);
+    if (close < 0) {
+      yield { kind: "text", text: html.slice(at) };
+      return;
+    }
+    if (open > at) yield { kind: "text", text: html.slice(at, open) };
+    const tag = lower.slice(open + 1, close);
+    const name = /^\/?[a-z][a-z0-9]*/.exec(tag)?.[0] ?? "";
+    at = close + 1;
+    yield { kind: "text", text: BREAKS.has(name) ? "\n" : " " };
+    if (!HIDDEN.has(name) || missing.has(name)) continue;
+    const isData = name === "script" && LD_JSON.test(tag);
+    const end = lower.indexOf(`</${name}`, at);
+    if (end < 0) {
+      missing.add(name);
+      continue;
+    }
+    if (isData) yield { kind: "ld-json", text: html.slice(at, end) };
+    at = end;
+  }
+}
 
 const isRecord = (v: unknown): v is Readonly<Record<string, unknown>> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isRecipeType = (v: unknown): boolean => (Array.isArray(v) ? v.some(isRecipeType) : typeof v === "string" && v.toLowerCase().endsWith("recipe"));
@@ -35,22 +80,20 @@ function findRecipe(value: unknown, depth = 0): Readonly<Record<string, unknown>
 
 const ENTITIES: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
-/** The visible text of a page, roughly: scripts, styles and tags out, entities decoded, spaces collapsed. */
-function textOf(html: string): string {
-  return html
-    .replace(/<(script|style|noscript|svg|head)\b[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<(br|\/p|\/li|\/div|\/h[1-6]|\/tr)\b[^>]*>/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (m, e: string) => {
+/** Text pieces as a person would read them: entities decoded, spaces collapsed, one line break at a time. */
+function tidy(text: string): string {
+  return text
+    .replace(/&(#\d{1,7}|#x[0-9a-f]{1,6}|[a-z]{1,10});/gi, (m, e: string) => {
       if (e.startsWith("#")) {
         const code = e[1]?.toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
         return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : " ";
       }
       return ENTITIES[e.toLowerCase()] ?? m;
     })
-    .replace(/[ \t\f\v]+/g, " ")
-    .replace(/\s*\n\s*/g, "\n")
-    .trim();
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter((line) => line !== "")
+    .join("\n");
 }
 
 export type PageRecipe = Readonly<{
@@ -64,10 +107,15 @@ const SCHEMA_KEYS = ["name", "recipeYield", "totalTime", "cookTime", "prepTime",
 /** The recipe of a page: its schema.org data when it has them (exact and short), otherwise its visible text. `null` when there is nothing to read. */
 export function recipeFromHtml(html: string): PageRecipe | null {
   const source = html.length > MAX_HTML ? html.slice(0, MAX_HTML) : html;
-  for (const match of source.matchAll(LD_JSON)) {
+  const visible: string[] = [];
+  for (const piece of piecesOf(source)) {
+    if (piece.kind === "text") {
+      visible.push(piece.text);
+      continue;
+    }
     let parsed: unknown;
     try {
-      parsed = JSON.parse((match[1] ?? "").trim());
+      parsed = JSON.parse(piece.text.trim());
     } catch {
       continue;
     }
@@ -77,7 +125,7 @@ export function recipeFromHtml(html: string): PageRecipe | null {
       return { kind: "schema", text: JSON.stringify(slim).slice(0, MAX_SOURCE_CHARS) };
     }
   }
-  const text = textOf(source);
+  const text = tidy(visible.join(""));
   return text.length < 80 ? null : { kind: "text", text: text.slice(0, MAX_SOURCE_CHARS) };
 }
 
@@ -89,7 +137,9 @@ export async function fetchRecipePage(fetcher: typeof fetch, link: string, signa
   try {
     const response = await fetcher(source.value.url, { signal: signal ?? null, credentials: "omit", referrerPolicy: "no-referrer", redirect: "follow" });
     if (!response.ok) return err("not-ok");
-    html = await response.text();
+    const text = await readTextUpTo(response, MAX_ANSWER_BYTES);
+    if (text === null) return err("no-recipe");
+    html = text;
   } catch {
     return err(signal?.aborted === true ? "aborted" : "blocked");
   }
