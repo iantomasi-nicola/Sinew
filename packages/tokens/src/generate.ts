@@ -126,6 +126,14 @@ const DERIVED_COLOURS = {
   ambient: "color-mix(in srgb, var(--color-primary) 7%, transparent)",
 } as const;
 
+/** Borders and fills raised for people who ask the system for more contrast. */
+const MORE_CONTRAST = [
+  "--color-hairline: color-mix(in srgb, var(--color-on-surface) 55%, transparent);",
+  "--color-outline-variant: var(--color-on-surface-variant);",
+  "--color-fill: color-mix(in srgb, var(--color-on-surface) 14%, transparent);",
+  "--color-accent-fill: color-mix(in srgb, var(--color-primary) 26%, transparent);",
+] as const;
+
 /**
  * The Nutri-Score scale: a fixed label of the product world (green to red), the same in every palette, never blue.
  * Each step pairs a fill with the text colour that reads on it (4.5:1 or more), and the letter is always written.
@@ -212,6 +220,14 @@ ${indent(opaque, 6)}
   @media (prefers-reduced-transparency: reduce) {
     :root {
 ${indent(opaque, 6)}
+    }
+  }
+
+  /* More contrast asked for by the system: stronger borders and fills, opaque glass. */
+  @media (prefers-contrast: more) {
+    :root {
+${indent(opaque, 6)}
+${indent(MORE_CONTRAST, 6)}
     }
   }
 }

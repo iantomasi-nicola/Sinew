@@ -16,6 +16,7 @@
     z-index: var(--z-sticky);
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: var(--space-2);
     min-block-size: var(--layout-topbar);
     padding: env(safe-area-inset-top) var(--space-2) 0 var(--space-4);
@@ -38,8 +39,11 @@
   .navBrand {
     display: none;
   }
+  /* At large text sizes the tools drop under the brand instead of pushing the page sideways. */
   .tools {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
     gap: var(--space-1);
     margin-inline-start: auto;
@@ -78,6 +82,8 @@
   }
   .content {
     display: grid;
+    /* A long row (a title beside its action at large text) may not widen the column past the screen. */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
     max-inline-size: var(--layout-content);
     margin: 0 auto;

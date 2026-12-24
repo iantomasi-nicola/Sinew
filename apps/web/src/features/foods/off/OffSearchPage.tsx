@@ -12,7 +12,7 @@ import { FOODS_MESSAGES, type FoodsKey } from "../messages";
 import { useOffSearch } from "./hooks";
 import { classifyOffQuery } from "./query";
 
-const ERROR_KEY: Readonly<Record<OffError["kind"], FoodsKey>> = {
+export const ERROR_KEY: Readonly<Record<OffError["kind"], FoodsKey>> = {
   network: "off.error.network",
   "not-found": "off.error.notFound",
   "rate-limited": "off.error.rateLimited",
@@ -105,7 +105,7 @@ function Results({ query, state, retry }: { readonly query: ReturnType<typeof cl
     }
     return (
       <ErrorState title={t(ERROR_KEY[state.error.kind])} action={<Button onClick={retry}>{t("off.retry")}</Button>}>
-        {state.error.kind === "network" ? t("off.error.networkBody") : state.error.message}
+        {state.error.kind === "network" ? t("off.error.networkBody") : t("off.error.otherBody")}
       </ErrorState>
     );
   }
