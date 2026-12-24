@@ -36,10 +36,20 @@ export const SorenessDayDataSchema = z.object({
   id: IdSchema,
   day: z.string(),
   groups: z.record(z.string(), z.number()).nullish().transform((v) => v ?? {}),
+  /** The old overall 0..10 reading moved from the Check-in (SNW-2806). */
+  overall: z.number().nullish().transform((v) => v ?? undefined),
+  /** Written only when `false`: the day holds an overall reading and no answer by group. Absent = answered by group (every record before the move). */
+  groupsKnown: z.boolean().nullish().transform((v) => v ?? true),
 });
 
 export function sorenessDayToData(s: SorenessDay): Json {
-  return { id: s.id, day: s.day, groups: Object.fromEntries(soreGroups(s).map((g) => [g.group, g.level])) };
+  return {
+    id: s.id,
+    day: s.day,
+    groups: Object.fromEntries(soreGroups(s).map((g) => [g.group, g.level])),
+    ...(s.overall === undefined ? {} : { overall: s.overall }),
+    ...(s.groupsKnown ? {} : { groupsKnown: false }),
+  };
 }
 
 export function sorenessDayFromData(data: unknown): Result<SorenessDay, string> {
@@ -47,7 +57,7 @@ export function sorenessDayFromData(data: unknown): Result<SorenessDay, string> 
   if (!parsed.ok) return parsed;
   const raw = parsed.value;
   if (!isIsoDate(raw.day)) return fail("day", "not a real calendar date (YYYY-MM-DD)");
-  const made = createSorenessDay({ id: raw.id, day: raw.day, groups: raw.groups });
+  const made = createSorenessDay({ id: raw.id, day: raw.day, groups: raw.groups, groupsKnown: raw.groupsKnown, ...(raw.overall === undefined ? {} : { overall: raw.overall }) });
   return made.ok ? made : fail("soreness day", made.error);
 }
 

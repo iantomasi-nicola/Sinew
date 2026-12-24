@@ -829,12 +829,13 @@ const SPECS: readonly CollectionSpec[] = [
   ),
   spec(
     "soreness_days",
-    // One column per group: empty = not sore (or not asked), 1..3 = light/moderate/strong. A day with a row was answered.
-    [{ name: "soreness_days", columns: [{ key: "id", id: true }, { key: "day" }, ...SORENESS_GROUPS.map((g) => ({ key: g }))] }],
+    // One column per group: empty = not sore (or not asked), 1..3 = light/moderate/strong. A day with a row was answered, unless `groupsKnown` is
+    // "no": then the row only carries the old overall 0..10 reading (`overall`) and the group columns say nothing.
+    [{ name: "soreness_days", columns: [{ key: "id", id: true }, { key: "day" }, ...SORENESS_GROUPS.map((g) => ({ key: g })), { key: "overall" }, { key: "groupsKnown" }] }],
     sorenessDayFromData,
     () => null,
     (s, id) => ({
-      soreness_days: [{ sort: dayRow(s.day, [], id), cells: { id: text(id), day: text(s.day), ...Object.fromEntries(SORENESS_GROUPS.map((g) => [g, num(s.groups[g])])) } }],
+      soreness_days: [{ sort: dayRow(s.day, [], id), cells: { id: text(id), day: text(s.day), ...Object.fromEntries(SORENESS_GROUPS.map((g) => [g, num(s.groups[g])])), overall: num(s.overall), groupsKnown: text(s.groupsKnown ? null : "no") } }],
     }),
   ),
   spec(
