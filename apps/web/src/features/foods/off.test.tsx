@@ -1,5 +1,5 @@
 import { offHttpError } from "@sinew/data";
-import { screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
@@ -53,6 +53,7 @@ describe("Open Food Facts search", () => {
     expect(await screen.findByRole("link", { name: /Prodotto UPC finto/ })).toBeTruthy();
     expect(off.calls).toEqual(["product:0036000291452"]);
 
+    cleanup();
     const quiet = fakeOff();
     await openAt("/foods/off?q=8001234567890", await createTestRuntime(), { off: quiet });
     expect(await screen.findByText("L'ultima cifra non torna: controlla di aver scritto bene il codice.")).toBeTruthy();
@@ -213,6 +214,7 @@ describe("Open Food Facts preview and import", () => {
     expect(await screen.findByText("Proteine, carboidrati e grassi insieme superano 100 g")).toBeTruthy();
     expect(await test.runtime.data.store.list("foods")).toHaveLength(0);
 
+    cleanup();
     const nameless = fakeOff();
     nameless.state.products.set("4006381333931", offProduct({ code: "4006381333931", name: null }));
     await openAt("/foods/off/4006381333931", await createTestRuntime(), { off: nameless });

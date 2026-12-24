@@ -1,14 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, type ComponentType, type ReactNode } from "react";
-import { Link, Outlet, useLocation, useMatches, useNavigate } from "react-router";
+import { Suspense, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { Link, matchRoutes, Outlet, useLocation, useNavigate, type RouteObject } from "react-router";
 import { useT } from "../i18n/LocaleProvider";
 import { Mark } from "../brand/Mark";
 import { Icon } from "../icons/Icon";
 import styles from "./AppShell.module.css";
 import { currentPage, DESTINATIONS, destinationOf, MORE, type Destination } from "./destinations";
 import { useNavWidth } from "./nav-width";
-
-/** A chunk that cannot be fetched (the network dropped in that moment) leaves its slot empty instead of an error screen. */
-const optional = (load: () => Promise<{ default: ComponentType }>) => lazy(() => load().catch((): { default: ComponentType } => ({ default: () => null })));
+import { optional, ScreenBoundary } from "./screen";
 
 /** The «data safe» indicator and the update button load right after the first paint, in the space the bar keeps for them. */
 const SyncIndicator = optional(() => import("./SyncIndicator").then((m) => ({ default: m.SyncIndicator })));
@@ -28,27 +26,60 @@ function DestinationLink({ destination, current }: { readonly destination: Desti
   );
 }
 
-/** The shell as it paints first: the bar, the navigation and the main area, with the screen (or nothing yet) in the main area. */
-function AppFrame({ children, busy = false }: { readonly children: ReactNode; readonly busy?: boolean }) {
+/** What a route says about its screen (`handle` in the route table). */
+interface ScreenTraits {
+  /** A column of forms or lists: the content keeps a reading width on a desktop. */
+  readonly measure?: "reading";
+  /** Used with a busy hand: on a phone the navigation steps aside. */
+  readonly focus?: boolean;
+}
+
+/** The main area: the tabs of the open destination above the screen, or above nothing (marked busy) while the first screen is still downloading. */
+function Main({ children, reading, busy = false }: { readonly children?: ReactNode; readonly reading: boolean; readonly busy?: boolean }) {
   const t = useT();
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const active = destinationOf(pathname);
   const tabs = active !== null && active.tabs ? active.pages : [];
   const shown = currentPage(pathname, active?.pages ?? []);
-  const inMore = active?.id === "more";
-  const { width, toggle } = useNavWidth();
   const tabsRef = useRef<HTMLElement>(null);
-  /** A route that is a column of forms or lists says so (`handle`), and the content keeps a reading width on a desktop. */
-  const matches = useMatches();
-  const reading = matches.some((match) => (match.handle as { measure?: string } | undefined)?.measure === "reading");
-  /** A screen used with a busy hand says so (`handle.focus`): on a phone the navigation steps aside. */
-  const focus = matches.some((match) => (match.handle as { focus?: boolean } | undefined)?.focus === true);
 
   /** The tabs scroll sideways on a phone: the open page is brought into view, so it is never the one cut off at the edge. */
   useEffect(() => {
     tabsRef.current?.querySelector("[aria-current=page]")?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
   }, [pathname]);
+
+  return (
+    <main id="main" className={styles["main"]} tabIndex={-1} aria-busy={busy ? true : undefined}>
+      <div className={styles["content"]} data-measure={reading ? "reading" : "wide"}>
+        <Suspense fallback={null}>
+          <StorageNotice />
+        </Suspense>
+        {tabs.length > 1 && (
+          <nav ref={tabsRef} className={styles["tabs"]} aria-label={t("nav.pages")}>
+            {tabs.map((page) => (
+              <Link key={page.to} to={page.to} className={styles["tab"] ?? ""} aria-current={page === shown ? "page" : undefined}>
+                {t(page.label)}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {children}
+      </div>
+    </main>
+  );
+}
+
+/** The shell around the screen the route is showing: the bar and the navigation paint at once, whatever the screen is still waiting for. */
+export function AppShell({ screens }: { readonly screens: RouteObject[] }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const { pathname, key } = useLocation();
+  const active = destinationOf(pathname);
+  const shown = currentPage(pathname, active?.pages ?? []);
+  const inMore = active?.id === "more";
+  const { width, toggle } = useNavWidth();
+  const traits = useMemo(() => matchRoutes(screens, pathname)?.at(-1)?.route.handle as ScreenTraits | undefined, [screens, pathname]);
+  const reading = traits?.measure === "reading";
 
   /** Ctrl/Cmd+K opens the search-and-go screen from anywhere. */
   useEffect(() => {
@@ -63,7 +94,7 @@ function AppFrame({ children, busy = false }: { readonly children: ReactNode; re
   }, [navigate, pathname]);
 
   return (
-    <div className={styles["shell"]} data-nav={width} data-focus={focus ? "true" : undefined}>
+    <div className={styles["shell"]} data-nav={width} data-focus={traits?.focus === true ? "true" : undefined}>
       <a className={styles["skip"]} href="#main">
         {t("skip")}
       </a>
@@ -123,37 +154,13 @@ function AppFrame({ children, busy = false }: { readonly children: ReactNode; re
           })}
         </ul>
       </nav>
-      <main id="main" className={styles["main"]} tabIndex={-1} aria-busy={busy ? true : undefined}>
-        <div className={styles["content"]} data-measure={reading ? "reading" : "wide"}>
-          <Suspense fallback={null}>
-            <StorageNotice />
-          </Suspense>
-          {tabs.length > 1 && (
-            <nav ref={tabsRef} className={styles["tabs"]} aria-label={t("nav.pages")}>
-              {tabs.map((page) => (
-                <Link key={page.to} to={page.to} className={styles["tab"] ?? ""} aria-current={page === shown ? "page" : undefined}>
-                  {t(page.label)}
-                </Link>
-              ))}
-            </nav>
-          )}
-          {children}
-        </div>
-      </main>
+      <Suspense fallback={<Main busy reading={reading} />}>
+        <Main reading={reading}>
+          <ScreenBoundary visit={key}>
+            <Outlet />
+          </ScreenBoundary>
+        </Main>
+      </Suspense>
     </div>
   );
-}
-
-/** The shell around the screen the route is showing. */
-export function AppShell() {
-  return (
-    <AppFrame>
-      <Outlet />
-    </AppFrame>
-  );
-}
-
-/** What the first load paints while the first screen's code is still downloading: the shell, with an empty main area marked busy, so the page is not blank. */
-export function ShellFallback() {
-  return <AppFrame busy>{null}</AppFrame>;
 }

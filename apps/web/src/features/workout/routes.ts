@@ -1,10 +1,11 @@
 import type { RouteObject } from "react-router";
+import { screen } from "../../shell/screen";
 
 /**
  * Workout Live loads on demand: the choice screen and the session each have their own URL, and the first download only
- * carries this one line (the screens export themselves by name, which is what a lazy route reads).
+ * carries this one line.
  */
 export const workoutRoutes: RouteObject[] = [
-  { path: "/workout", lazy: async () => ({ Component: (await import("./Choose")).Choose }) },
-  { path: "/workout/live", handle: { focus: true }, lazy: async () => ({ Component: (await import("./Live")).Live }) },
+  { path: "/workout", element: screen(async () => (await import("./Choose")).Choose) },
+  { path: "/workout/live", handle: { focus: true }, element: screen(async () => (await import("./Live")).Live) },
 ];

@@ -9,7 +9,7 @@ import { Report } from "./Report";
  * `/import`, `/import/preview`, `/import/confirm`, `/import/report`: one lazy entry in the route table (like Foods), one URL per step.
  * The flow keeps the file in memory only; a step opened without it goes back to the first.
  */
-export function Component() {
+export function ImportRouter() {
   return (
     <ImportFlow>
       <Routes>

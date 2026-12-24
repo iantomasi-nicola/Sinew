@@ -1,10 +1,10 @@
 import "./security/zod-policy";
 import { StrictMode, startTransition } from "react";
 import { createRoot } from "react-dom/client";
-import { RouterProvider } from "react-router";
+import { BrowserRouter } from "react-router";
 import { DataProvider } from "./data/AppData";
 import { LocaleProvider } from "./i18n/LocaleProvider";
-import { router } from "./router";
+import { AppRoutes } from "./routes";
 import { applyPalette, PaletteProvider, readStoredPalette } from "./theme/PaletteProvider";
 import { DEFAULT_PALETTE } from "@sinew/tokens/palettes";
 
@@ -29,9 +29,13 @@ const booted = bootData();
 booted.catch(() => undefined);
 
 /* The service worker registers once the page has loaded, so its download and start never compete with the first content; an update can then be offered on any screen. */
-const registerWorker = (): void => void import("./pwa/browser");
-if (document.readyState === "complete") registerWorker();
-else window.addEventListener("load", registerWorker, { once: true });
+const afterLoad = (): void => {
+  void import("./pwa/browser");
+  /* The message for a screen that cannot be downloaded has to be here before the network drops. */
+  import("./routes/RouteError").catch(() => undefined);
+};
+if (document.readyState === "complete") afterLoad();
+else window.addEventListener("load", afterLoad, { once: true });
 
 /* The palette is applied before the first paint so there is no flash of another colour. */
 applyPalette(readStoredPalette() ?? DEFAULT_PALETTE);
@@ -47,7 +51,9 @@ const app = (
     <PaletteProvider>
       <LocaleProvider>
         <DataProvider boot={() => booted}>
-          <RouterProvider router={router} />
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
         </DataProvider>
       </LocaleProvider>
     </PaletteProvider>

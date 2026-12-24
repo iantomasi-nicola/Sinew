@@ -2,17 +2,16 @@ import { foodPriceToData, foodToData, putRecord, recipeToData } from "@sinew/dat
 import { createFood, createMoney, createPrice, createQuantity, createRecipe, err, isIsoDate, ok, type Food, type FoodInput, type OffProduct, type Price, type Recipe, type RecipeIngredient } from "@sinew/domain";
 import { offHttpError, offNetworkError, type OffError } from "@sinew/data";
 import { render, screen } from "@testing-library/react";
-import { RouterProvider, createMemoryRouter } from "react-router";
 import { DataProvider } from "../../data/AppData";
 import type { AppRuntime } from "../../data/types";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
-import { routes } from "../../routes";
 import type { TestRuntime } from "../../test-support/runtime";
 import { PaletteProvider } from "../../theme/PaletteProvider";
 import type { OffAnswer, OffClient } from "./off/client";
 import { OffClientProvider } from "./off/OffClientContext";
 import { PhotoServiceProvider } from "./photo/PhotoScope";
 import type { PhotoService } from "./photo/service";
+import { memoryRouter } from "../../test-support/router";
 
 /*
   Shared by the screen tests of this feature. Everything here is synthetic: invented foods, an invented OFF, a memory
@@ -121,13 +120,13 @@ export interface OpenOptions {
 /** Renders the real route table at a URL, over the test runtime, with a fake Open Food Facts. */
 export async function openAt(path: string, test: TestRuntime, options: OpenOptions = {}) {
   const boot = async (): Promise<AppRuntime> => test.runtime;
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const { router, routed } = memoryRouter(path);
   const view = render(
     <PaletteProvider>
       <LocaleProvider initial={options.locale ?? "it"}>
         <DataProvider boot={boot}>
           <OffClientProvider client={options.off ?? fakeOff()}>
-            {options.photos === undefined ? <RouterProvider router={router} /> : <PhotoServiceProvider service={options.photos}><RouterProvider router={router} /></PhotoServiceProvider>}
+            {options.photos === undefined ? routed : <PhotoServiceProvider service={options.photos}>{routed}</PhotoServiceProvider>}
           </OffClientProvider>
         </DataProvider>
       </LocaleProvider>

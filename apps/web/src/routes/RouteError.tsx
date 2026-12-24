@@ -4,7 +4,7 @@ import { useCatalog } from "../i18n/catalog";
 import { ROUTE_MESSAGES } from "./route-messages";
 
 /** What a screen shows when it could not open (its chunk did not download, or it failed while drawing): inside the shell, with a way forward. */
-export function ErrorBoundary() {
+export function RouteError() {
   const t = useCatalog(ROUTE_MESSAGES);
   return (
     <>

@@ -25,7 +25,7 @@ function Back() {
  * `/foods`, `/foods/new`, `/foods/off`, `/foods/off/:code`, `/foods/photo`, `/foods/photo/review`, `/foods/:id` (with `#ai-fill` the AI sheet is open over it),
  * `/recipes`, `/recipes/new`, `/recipes/import`, `/recipes/import/review`, `/recipes/:id`.
  */
-export function Component() {
+export function FoodsRouter() {
   const [group, first, second, ...more] = useLocation().pathname.split("/").filter((segment) => segment !== "");
   if (more.length > 0) return <Back />;
   if (group === "recipes") {

@@ -1,11 +1,10 @@
 import { render, screen } from "@testing-library/react";
-import { RouterProvider, createMemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { DataProvider } from "../data/AppData";
 import { LocaleProvider } from "../i18n/LocaleProvider";
-import { routes } from "../routes";
 import { createTestRuntime } from "../test-support/runtime";
 import { PaletteProvider } from "../theme/PaletteProvider";
+import { memoryRouter } from "../test-support/router";
 
 // The indicator's chunk cannot be fetched (the network dropped just then).
 vi.mock("./SyncIndicator", () => {
@@ -14,12 +13,12 @@ vi.mock("./SyncIndicator", () => {
 
 describe("shell without its indicator", () => {
   it("keeps working: the screen renders and no error screen appears", async () => {
-    const router = createMemoryRouter(routes, { initialEntries: ["/"] });
+    const { routed } = memoryRouter("/");
     render(
       <PaletteProvider>
         <LocaleProvider initial="it">
           <DataProvider boot={async () => (await createTestRuntime()).runtime}>
-            <RouterProvider router={router} />
+            {routed}
           </DataProvider>
         </LocaleProvider>
       </PaletteProvider>,

@@ -1,16 +1,15 @@
 import { createMemoryStore, formatHlc, StorageFullError, type StoredRecord } from "@sinew/data";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataProvider } from "../data/AppData";
 import { BACKUP_STATE_KEY } from "../data/backup-state";
 import { storageAlert } from "../data/storage-alert";
 import type { AppRuntime } from "../data/types";
 import { LocaleProvider } from "../i18n/LocaleProvider";
-import { routes } from "../routes";
 import { createTestRuntime } from "../test-support/runtime";
 import { PaletteProvider } from "../theme/PaletteProvider";
+import { memoryRouter } from "../test-support/router";
 
 const record = (n: number): StoredRecord => ({ collection: "sandbox", id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, data: { n }, hlc: formatHlc({ wall: 1_700_000_000_000 + n, counter: 0, node: "aaaa" }), deleted: false });
 
@@ -40,7 +39,7 @@ async function open(runtime: AppRuntime, locale: "it" | "en" = "it") {
     <PaletteProvider>
       <LocaleProvider initial={locale}>
         <DataProvider boot={async () => runtime}>
-          <RouterProvider router={createMemoryRouter(routes, { initialEntries: ["/settings"] })} />
+          {memoryRouter("/settings").routed}
         </DataProvider>
       </LocaleProvider>
     </PaletteProvider>,

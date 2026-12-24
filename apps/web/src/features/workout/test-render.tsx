@@ -1,23 +1,22 @@
 import { plannedWorkoutToData, putRecord } from "@sinew/data";
 import { createPlannedWorkout, type IsoDate } from "@sinew/domain";
 import { render, screen } from "@testing-library/react";
-import { RouterProvider, createMemoryRouter } from "react-router";
 import { DataProvider } from "../../data/AppData";
 import type { AppRuntime } from "../../data/types";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
-import { routes } from "../../routes";
 import type { TestRuntime } from "../../test-support/runtime";
 import { PaletteProvider } from "../../theme/PaletteProvider";
+import { memoryRouter } from "../../test-support/router";
 
 /** Opens the app at a route over a test runtime, the way the screens tests of the shell do. */
 export async function openRoute(path: string, test: TestRuntime, locale: "it" | "en" = "it") {
   const boot = async (): Promise<AppRuntime> => test.runtime;
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const { router, routed } = memoryRouter(path);
   const view = render(
     <PaletteProvider>
       <LocaleProvider initial={locale}>
         <DataProvider boot={boot}>
-          <RouterProvider router={router} />
+          {routed}
         </DataProvider>
       </LocaleProvider>
     </PaletteProvider>,

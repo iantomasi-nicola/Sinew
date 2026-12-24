@@ -4,11 +4,9 @@ import type { ReferenceClient } from "../reference/usda";
 import { err, ok, type Result } from "@sinew/domain";
 import type { AiProviderError } from "@sinew/data";
 import { render, screen } from "@testing-library/react";
-import { RouterProvider, createMemoryRouter } from "react-router";
 import { DataProvider } from "../../../data/AppData";
 import type { AppRuntime } from "../../../data/types";
 import { LocaleProvider } from "../../../i18n/LocaleProvider";
-import { routes } from "../../../routes";
 import type { TestRuntime } from "../../../test-support/runtime";
 import { PaletteProvider } from "../../../theme/PaletteProvider";
 import { AiClientProvider } from "../../ai/AiClientContext";
@@ -20,6 +18,7 @@ import { createFrameDecoder, type Frame } from "./decode";
 import { CaptureEnvProvider, type CameraProblem, type CameraSession, type CaptureEnv, type PhotoProblem } from "./env";
 import type { PendingStore } from "./pending";
 import type { PreparedImage, PreparedPhoto } from "./photo";
+import { memoryRouter } from "../../../test-support/router";
 
 /*
   Everything a capture test needs from the outside, invented: a camera that shows given pictures, photos that are already
@@ -164,7 +163,7 @@ export interface OpenCapture {
 export async function openCapture(path: string, test: TestRuntime, options: OpenCapture = {}) {
   const boot = async (): Promise<AppRuntime> => test.runtime;
   const url = new URL(path, "http://localhost");
-  const router = createMemoryRouter(routes, { initialEntries: [{ pathname: url.pathname, search: url.search, hash: url.hash, state: options.state ?? null }] });
+  const { router, routed } = memoryRouter({ pathname: url.pathname, search: url.search, hash: url.hash, state: options.state ?? null });
   const env = options.env ?? fakeEnv();
   const ai = options.ai ?? fakeAi();
   const off = options.off ?? fakeOff();
@@ -176,7 +175,7 @@ export async function openCapture(path: string, test: TestRuntime, options: Open
             <AiClientProvider client={ai}>
               <CaptureEnvProvider env={env}>
                 <ReferenceClientProvider client={options.reference ?? fakeReference()}>
-                  <RouterProvider router={router} />
+                  {routed}
                 </ReferenceClientProvider>
               </CaptureEnvProvider>
             </AiClientProvider>

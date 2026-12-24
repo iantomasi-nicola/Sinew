@@ -1,16 +1,15 @@
 import { bytesFromHex } from "@sinew/domain";
 import { render, screen } from "@testing-library/react";
-import { RouterProvider, createMemoryRouter } from "react-router";
 import { DataProvider } from "../../data/AppData";
 import type { AppRuntime } from "../../data/types";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
-import { routes } from "../../routes";
 import type { TestRuntime } from "../../test-support/runtime";
 import { PaletteProvider } from "../../theme/PaletteProvider";
 import { err, ok } from "@sinew/domain";
 import type { Advertisement, ScalePort, ScanFailure } from "./ble";
 import { SCALE_KEY_SECRET, SCALE_MAC_SECRET } from "./credentials";
 import { ScalePortProvider } from "./ScalePortContext";
+import { memoryRouter } from "../../test-support/router";
 
 /*
   Test helpers ONLY. Every secret and packet below is SYNTHETIC, invented for the tests (the same ones the domain decoder tests
@@ -66,13 +65,13 @@ export async function saveSyntheticSecrets(test: TestRuntime, withMac = true): P
 
 export async function openScale(test: TestRuntime, port: ScalePort, locale: "it" | "en" = "it", path = "/settings/scale") {
   const boot = async (): Promise<AppRuntime> => test.runtime;
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const { router, routed } = memoryRouter(path);
   const view = render(
     <PaletteProvider>
       <LocaleProvider initial={locale}>
         <DataProvider boot={boot}>
           <ScalePortProvider port={port}>
-            <RouterProvider router={router} />
+            {routed}
           </ScalePortProvider>
         </DataProvider>
       </LocaleProvider>

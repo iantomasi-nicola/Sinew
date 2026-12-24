@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createTestRuntime } from "../../../test-support/runtime";
@@ -165,11 +165,13 @@ describe("when the camera cannot be used", () => {
     env.camera.problem = "busy";
     const user = userEvent.setup();
     await openScan([blank], { env });
+    const again = await screen.findByRole("button", { name: "Riprova" });
     env.camera.problem = null;
-    await user.click(await screen.findByRole("button", { name: "Riprova" }));
+    await user.click(again);
     await cameraLive();
     expect(env.camera.opened).toBe(1);
 
+    cleanup();
     const nocamera = fakeEnv();
     nocamera.camera.problem = "no-camera";
     await openScan([blank], { env: nocamera });

@@ -16,7 +16,7 @@ function Back() {
 }
 
 /** `/training`, `/training/new`, `/training/:id`, `/training/log`, `/training/log/session/:id`, `/training/log/activity/:id`, `/training/records`. */
-export function Component() {
+export function TrainingRouter() {
   const [first, second, third, ...more] = useLocation().pathname.split("/").filter((segment) => segment !== "").slice(1);
   if (more.length > 0) return <Back />;
   if (first === undefined) return <Training />;

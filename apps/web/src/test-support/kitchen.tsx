@@ -27,13 +27,12 @@ import {
   type Unit,
 } from "@sinew/domain";
 import { render, screen } from "@testing-library/react";
-import { RouterProvider, createMemoryRouter } from "react-router";
 import { DataProvider } from "../data/AppData";
 import type { AppRuntime } from "../data/types";
 import { LocaleProvider } from "../i18n/LocaleProvider";
-import { routes } from "../routes";
 import { PaletteProvider } from "../theme/PaletteProvider";
 import type { TestRuntime } from "./runtime";
+import { memoryRouter } from "./router";
 
 /*
   Synthetic data for the Pantry and Shopping screens: every id, name and number is invented. The expected results are
@@ -161,12 +160,12 @@ export async function seed(test: TestRuntime, what: Seed = { foods: FOODS, recip
 
 export async function open(path: string, test: TestRuntime, locale: "it" | "en" = "it") {
   const boot = async (): Promise<AppRuntime> => test.runtime;
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const { router, routed } = memoryRouter(path);
   render(
     <PaletteProvider>
       <LocaleProvider initial={locale}>
         <DataProvider boot={boot}>
-          <RouterProvider router={router} />
+          {routed}
         </DataProvider>
       </LocaleProvider>
     </PaletteProvider>,

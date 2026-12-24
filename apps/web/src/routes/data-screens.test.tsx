@@ -2,29 +2,28 @@ import { canonicalJson, exportBackup, exportFullBackup, putRecord, type Json } f
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createHash } from "node:crypto";
-import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataProvider } from "../data/AppData";
 import type { AppRuntime } from "../data/types";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import { createImageStore } from "../features/foods/photo/backup-port";
 import { sharedPhotoLocal } from "../features/foods/photo/browser";
-import { routes } from "../routes";
 import { FakeCloud } from "../test-support/fake-cloud";
 import { createTestRuntime, TEST_ACCOUNT, type TestRuntime } from "../test-support/runtime";
 import { PaletteProvider } from "../theme/PaletteProvider";
+import { memoryRouter } from "../test-support/router";
 
 const id = (n: number): string => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const note = (n: number, text: string) => ({ collection: "sandbox", id: id(n), hlc: `${String(1_700_000_000_000 + n).padStart(15, "0")}:000000:other`, deleted: false, data: { text } });
 
 async function open(path: string, test: TestRuntime, locale: "it" | "en" = "it") {
   const boot = async (): Promise<AppRuntime> => test.runtime;
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const { router, routed } = memoryRouter(path);
   render(
     <PaletteProvider>
       <LocaleProvider initial={locale}>
         <DataProvider boot={boot}>
-          <RouterProvider router={router} />
+          {routed}
         </DataProvider>
       </LocaleProvider>
     </PaletteProvider>,

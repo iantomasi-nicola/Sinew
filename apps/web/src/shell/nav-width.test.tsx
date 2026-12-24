@@ -1,13 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { RouterProvider, createMemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataProvider } from "../data/AppData";
 import { LocaleProvider } from "../i18n/LocaleProvider";
-import { routes } from "../routes";
 import { createTestRuntime } from "../test-support/runtime";
 import { PaletteProvider } from "../theme/PaletteProvider";
 import { readStoredWidth } from "./nav-width";
+import { memoryRouter } from "../test-support/router";
 
 /** A screen as wide as a desktop (or not): matchMedia answers the shell's desktop query. */
 function screenWidth(desktop: boolean): void {
@@ -20,12 +19,12 @@ function screenWidth(desktop: boolean): void {
 }
 
 async function open(): Promise<void> {
-  const router = createMemoryRouter(routes, { initialEntries: ["/"] });
+  const { routed } = memoryRouter("/");
   render(
     <PaletteProvider>
       <LocaleProvider initial="it">
         <DataProvider boot={async () => (await createTestRuntime()).runtime}>
-          <RouterProvider router={router} />
+          {routed}
         </DataProvider>
       </LocaleProvider>
     </PaletteProvider>,
