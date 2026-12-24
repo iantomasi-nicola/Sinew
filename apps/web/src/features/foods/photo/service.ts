@@ -344,6 +344,9 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
     const work = (async () => {
       const session = deps.session();
       if (session === null) return null;
+      // Another request for this path may have finished since the caller looked: the copy on the device is then current, and the cloud is not asked again.
+      const kept = await deps.local.getBlob(photo.path).catch(() => undefined);
+      if (kept !== undefined && isCurrent(kept.updatedAt, photo)) return kept.blob;
       const { data, error } = await session.storage.from(PHOTO_BUCKET).createSignedUrl(`${session.userId}/${photo.path}`, SIGNED_URL_SECONDS);
       if (error !== null || data === null) return null;
       const received = await deps.download(data.signedUrl);
@@ -420,7 +423,7 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
       const known = shown.get(key);
       if (known !== undefined) return known;
       const cached = await deps.local.getBlob(photo.path).catch(() => undefined);
-      const current = cached !== undefined && (hashOfPath(photo.path) !== null || cached.updatedAt >= photo.updatedAt);
+      const current = cached !== undefined && isCurrent(cached.updatedAt, photo);
       const blob = current ? cached.blob : await fetchFromCloud(photo);
       if (blob === null) return null;
       const url = shown.get(key) ?? deps.objectUrl(blob);
@@ -458,6 +461,11 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
       return () => listeners.delete(listener);
     },
   };
+}
+
+/** The copy kept on the device shows this photo: its path names its content, or it is not older than the record. */
+function isCurrent(keptAt: number, photo: PhotoRef): boolean {
+  return hashOfPath(photo.path) !== null || keptAt >= photo.updatedAt;
 }
 
 /** A named-by-content path is one picture for ever; an older path is one picture per `updatedAt`. */
