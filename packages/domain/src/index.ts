@@ -114,3 +114,5 @@ export { createFoodMicros, isMicroKey, mergeMicros, MICRO_KEYS, MICRO_MIN_COVERA
 export type { FoodMicros, MicroContribution, MicroIntake, MicroKey, MicroReference, MicroReport, MicrosError, MicroSource, MicroUnit, MicroValue, MicroVerdict } from "./micros";
 export { dueReminders, isReminderOn, NO_REMINDERS, repeatingReminders } from "./reminders";
 export type { DueReminder, ReminderInput, ReminderSettings, RepeatingReminder } from "./reminders";
+export { OPTIMIZE_CHEAPER_ROUNDS, OPTIMIZE_PRIORITIES, OPTIMIZE_SEEDS, OPTIMIZE_SLACK, optimizeFill } from "./optimizer";
+export type { OptimizedFill, OptimizeError, OptimizeInput, OptimizePriority, OptimizeResult } from "./optimizer";
