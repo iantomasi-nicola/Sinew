@@ -1,6 +1,7 @@
 import { PageHeader, Split } from "@sinew/ui";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
+import { BackupReminder } from "../features/backup/BackupReminder";
 import { Activity } from "../features/today/Activity";
 import { Meals } from "../features/today/Meals";
 import { TODAY_MESSAGES } from "../features/today/messages";
@@ -33,12 +34,15 @@ export function Today() {
 function Parts({ runtime }: { readonly runtime: AppRuntime }) {
   const today = useToday(runtime);
   return (
-    <Split asideStart aside={<Meals runtime={runtime} today={today} />}>
+    <>
+      <BackupReminder runtime={runtime} />
+      <Split asideStart aside={<Meals runtime={runtime} today={today} />}>
       <Workout runtime={runtime} today={today} />
       <Weight runtime={runtime} today={today} />
       <SupplementsRow runtime={runtime} quiet />
       <Shopping runtime={runtime} />
       <Activity runtime={runtime} today={today} />
-    </Split>
+      </Split>
+    </>
   );
 }

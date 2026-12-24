@@ -153,3 +153,33 @@ describe("photo service: showing a picture", () => {
     await expect(t.service.resolve({ path: "x.webp", updatedAt: 1 })).resolves.toBeNull();
   });
 });
+
+describe("photo service: free space", () => {
+  it("removes only the local copies the cloud already holds", async () => {
+    const t = testPhotos();
+    await t.service.stage(ref, thumb(3_000));
+    await t.service.flush();
+    t.signedIn = false;
+    await t.service.stage({ path: "food-2.webp", updatedAt: ref.updatedAt }, thumb(1_000));
+    t.signedIn = true;
+    // food-2 is still waiting for the cloud: it is the only copy and stays.
+    const freed = await t.service.freeCache();
+    expect(freed).toEqual({ count: 1, bytes: 3_000 });
+    expect(await t.service.freeCache()).toEqual({ count: 0, bytes: 0 });
+  });
+
+  it("does nothing while signed out: the device holds the only copy", async () => {
+    const t = testPhotos({ signedIn: false });
+    await t.service.stage(ref, thumb(3_000));
+    expect(await t.service.freeCache()).toEqual({ count: 0, bytes: 0 });
+  });
+
+  it("keeps a picture the cloud refused for good", async () => {
+    const t = testPhotos();
+    t.storage.failNext = [{ message: "x", status: 413 }];
+    await t.service.stage(ref, thumb(3_000));
+    await t.service.flush();
+    expect(t.service.status().rejected).toHaveLength(1);
+    expect(await t.service.freeCache()).toEqual({ count: 0, bytes: 0 });
+  });
+});
