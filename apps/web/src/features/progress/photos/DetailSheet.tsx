@@ -4,6 +4,8 @@ import { useNavigate } from "react-router";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
 import { fill, formatDay } from "../../checkin/format";
+import { PHOTO_MESSAGES } from "../../foods/photo/messages";
+import { usePhotoPlace } from "../../foods/photo/PhotoScope";
 import { PHOTOS_PATH } from "./group";
 import { PHOTOS_MESSAGES } from "./messages";
 import { PhotoImage } from "./PhotoImage";
@@ -12,6 +14,8 @@ import styles from "./Photos.module.css";
 /** One photo opened large (`?photo=<id>`), with the way to delete it (two steps; «Undo» follows on the screen below). */
 export function DetailSheet({ photo, onDelete }: { readonly photo: ProgressPhoto; readonly onDelete: () => void }) {
   const t = useCatalog(PHOTOS_MESSAGES);
+  const tPhoto = useCatalog(PHOTO_MESSAGES);
+  const place = usePhotoPlace(photo.path);
   const { locale } = useLocale();
   const navigate = useNavigate();
   const day = formatDay(photo.day, locale);
@@ -34,6 +38,11 @@ export function DetailSheet({ photo, onDelete }: { readonly photo: ProgressPhoto
       <div className={styles["large"]}>
         <PhotoImage photo={photo} alt={fill(t("photos.alt"), { view, day })} unavailable={t("photos.unavailable")} />
       </div>
+      {place !== "unknown" && (
+        <p className={styles["place"]} role="status">
+          {tPhoto(`photo.place.${place}`)}
+        </p>
+      )}
     </Sheet>
   );
 }

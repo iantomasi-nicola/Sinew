@@ -9,7 +9,8 @@ import { useCollection } from "../../../data/useCollection";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
 import { fill, formatDay, formatShortDay, todayIso } from "../../checkin/format";
-import { PhotoScope, usePhotoService, usePhotoStatus } from "../../foods/photo/PhotoScope";
+import { PhotoCloudNotice } from "../../foods/photo/PhotoCloudNotice";
+import { PhotoScope, usePhotoService } from "../../foods/photo/PhotoScope";
 import { AddSheet } from "./AddSheet";
 import { DetailSheet } from "./DetailSheet";
 import { defaultPair, daysBetween, groupByMonth, PHOTOS_PATH, PROGRESS_PHOTOS, readPhotos, type Pair } from "./group";
@@ -63,7 +64,6 @@ function PhotosView({ runtime, photos, rejected }: { readonly runtime: AppRuntim
   const { locale } = useLocale();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const status = usePhotoStatus();
   const service = usePhotoService();
   const [notice, setNotice] = useState<{ readonly text: string; readonly deleted?: Deleted } | null>(null);
   const [undoFailed, setUndoFailed] = useState(false);
@@ -105,8 +105,7 @@ function PhotosView({ runtime, photos, rejected }: { readonly runtime: AppRuntim
     <>
       <Callout>{t("photos.privacy")}</Callout>
       {rejected > 0 && <p className={styles["small"]}>{fill(t("photos.rejected"), { count: rejected })}</p>}
-      {status.pending > 0 && status.signedIn && <p className={styles["small"]}>{fill(t("photos.pending"), { n: status.pending })}</p>}
-      {status.rejected.length > 0 && <Callout>{t("photos.rejectedCloud")}</Callout>}
+      <PhotoCloudNotice />
       {photos.length === 0 ? (
         <EmptyState title={t("photos.empty")}>{t("photos.emptyBody")}</EmptyState>
       ) : (

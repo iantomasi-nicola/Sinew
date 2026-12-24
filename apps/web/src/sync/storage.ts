@@ -24,4 +24,6 @@ export interface StorageClient {
 export interface StorageSession {
   readonly userId: string;
   readonly storage: StorageClient;
+  /** What the account has stored and how much room is left: the answer of `photo_storage_status()`, to be validated by the caller. */
+  photoStatus(): PromiseLike<{ readonly data: unknown; readonly error: { readonly message: string } | null }>;
 }

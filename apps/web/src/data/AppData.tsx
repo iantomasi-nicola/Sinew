@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, startTransition, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { AppRuntime, SyncSnapshot } from "./types";
 
 export type AppDataState =
@@ -32,7 +32,8 @@ export function DataProvider({ boot, children }: { readonly boot: () => Promise<
     let current = true;
     started.current ??= boot();
     started.current.then(
-      (runtime) => current && setState({ phase: "ready", runtime }),
+      // A transition: the screens that appear with the data render in slices instead of one long task.
+      (runtime) => current && startTransition(() => setState({ phase: "ready", runtime })),
       (cause: unknown) => current && setState({ phase: "failed", message: cause instanceof Error ? cause.message : String(cause), code: failureOf(cause) }),
     );
     return () => {

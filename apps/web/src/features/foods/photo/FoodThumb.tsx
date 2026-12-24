@@ -7,22 +7,24 @@ import { usePhotoService, usePhotoStatus } from "./PhotoScope";
 /** The address of a photo of the athlete's own: from this device, or fetched once from the cloud. `null` while it is not available. */
 export function useOwnPhotoUrl(photo: FoodPhotoInput | null): string | null {
   const service = usePhotoService();
-  // A session restored after the screen opened (a cold start) makes a picture that was not available fetchable: try again then.
-  const { signedIn } = usePhotoStatus();
+  // A session restored after the screen opened, or photos that have just arrived, make a missing picture worth another try.
+  const { signedIn, arrivals } = usePhotoStatus();
   const path = photo?.source === "own" ? photo.path : null;
   const updatedAt = photo?.source === "own" ? photo.updatedAt : 0;
-  const [url, setUrl] = useState<string | null>(null);
+  const wanted = path === null ? null : `${path}@${updatedAt}`;
+  const [found, setFound] = useState<{ readonly wanted: string; readonly url: string } | null>(null);
+  const url = found !== null && found.wanted === wanted ? found.url : null;
+  const missing = url === null;
   useEffect(() => {
-    setUrl(null);
-    if (path === null || service === null) return;
+    if (path === null || wanted === null || service === null || !missing) return;
     let live = true;
-    void service.resolve({ path, updatedAt }).then((found) => {
-      if (live) setUrl(found);
+    void service.resolve({ path, updatedAt }).then((address) => {
+      if (live && address !== null) setFound({ wanted, url: address });
     });
     return () => {
       live = false;
     };
-  }, [service, path, updatedAt, signedIn]);
+  }, [service, path, updatedAt, wanted, missing, signedIn, arrivals]);
   return url;
 }
 

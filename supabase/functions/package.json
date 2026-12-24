@@ -1,0 +1,19 @@
+{
+  "name": "@sinew/edge-functions",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Supabase Edge Functions (Deno at runtime). The logic is plain TypeScript with injected dependencies so that Node tests can run it; only each function's index.ts touches Deno.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.117.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vitest": "5.0.4"
+  }
+}
