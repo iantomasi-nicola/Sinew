@@ -41,11 +41,16 @@ export function isValidRule(rule: ProgressionRule): boolean {
 }
 
 /** The next load: 2 % rounded UP to the step, at least one step; `null` when even that exceeds 10 % (light loads: add reps instead). */
+const maxOf = (a: number, b: number): number => (a > b ? a : b);
+const minOf = (values: readonly number[]): number => values.reduce((m, v) => (v < m ? v : m), values[0] ?? 0);
+/** Smallest whole number ≥ x, for x ≥ 0. */
+const ceilPos = (x: number): number => (x % 1 === 0 ? x : x - (x % 1) + 1);
+
 export function nextLoad(loadKg: number, stepKg: number): number | null {
-  const steps = Math.max(1, Math.ceil((loadKg * INCREASE_MIN) / stepKg - 1e-9));
+  const steps = maxOf(1, ceilPos((loadKg * INCREASE_MIN) / stepKg - 1e-9));
   const increase = steps * stepKg;
   if (increase > loadKg * INCREASE_MAX + 1e-9) return null;
-  return Math.round((loadKg + increase) * 1000) / 1000;
+  return Number((loadKg + increase).toFixed(3));
 }
 
 /** What to do next time, from the last session of the exercise. */
@@ -54,9 +59,9 @@ export function suggestProgression(last: ExerciseSession | undefined, rule: Prog
   const sets = last.sets.filter((s) => s.reps !== undefined);
   if (sets.length === 0) return { kind: "no-data" };
   const reps = sets.map((s) => s.reps ?? 0);
-  const weakest = Math.min(...reps);
+  const weakest = minOf(reps);
   const loadKg = last.top.loadKg ?? null;
-  if (weakest < rule.repMax) return { kind: "add-reps", loadKg, reps: Math.max(rule.repMin, weakest + 1) };
+  if (weakest < rule.repMax) return { kind: "add-reps", loadKg, reps: maxOf(rule.repMin, weakest + 1) };
   // Every set reached the top of the range.
   const final = sets[sets.length - 1];
   if (final?.rir === 0) return { kind: "repeat", loadKg, reps: rule.repMax, reason: "limit-set" };

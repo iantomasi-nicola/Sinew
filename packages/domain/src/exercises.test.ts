@@ -4,7 +4,7 @@ import type { LiveResult, SetOutcome, WorkoutSession } from "./liveworkout";
 import { DEFAULT_PROGRESSION, nextLoad, suggestProgression, type ProgressionRule } from "./progression";
 
 const DAY = 24 * 3600 * 1000;
-const T0 = Date.UTC(2026, 11, 1, 10);
+const T0 = 1_796_119_200_000;
 
 function session(id: string, atMs: number, sets: readonly (readonly [string, LiveResult, SetOutcome?])[]): WorkoutSession {
   const list = sets.map(([label, result, outcome], i) => ({ phase: { index: i, kind: "set" as const, label, setNumber: i + 1 }, outcome: outcome ?? ("done" as SetOutcome), result }));
