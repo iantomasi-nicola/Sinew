@@ -11,18 +11,18 @@ Regola: **una funzione è «approvata» solo quando l'utente la prova su disposi
 | B2 | Ricette | su staging, da collaudare | automatizzato: catena e2e (totali per porzione calcolati a mano) |
 | B2 | Dispensa e movimenti di magazzino | su staging, da collaudare | automatizzato: catena e2e («ho contato», acquisto, annulla e rifai); il mangiato scala la dispensa (SNW-460, corretto) |
 | B2 | Lista della spesa e costi | su staging, da collaudare | automatizzato: catena e2e (piano meno dispensa, confezioni, costo, acquisto, annulla) |
-| B2 | Piano pasti (giorno e settimana) | non pronta | automatizzato: catena e2e (tre giorni, quantità, kcal e macro, «mangiato» anche offline) |
+| B2 | Piano pasti (giorno e settimana) | su staging, da collaudare | azioni veloci dal 18/11 (sezione H); automatizzato: catena e2e (tre giorni, quantità, kcal e macro, «mangiato» anche offline) |
 | B3 | Check-in e conteggio kcal | su staging, da collaudare | peso e storico; le kcal arrivano col Piano; automatizzato: catena e2e (pesate offline, un peso di intervals.icu non sovrascrive uno digitato) |
-| B3 | Energia / TDEE con «come è calcolato» | non pronta | |
-| B3 | Bilancia S400 (BLE) e composizione corporea | non pronta | solo Pixel |
+| B3 | Energia / TDEE con «come è calcolato» | su staging, da collaudare | scheda fattoriale e tabella MET (sezione H) |
+| B3 | Bilancia S400 (BLE) e composizione corporea | su staging, da collaudare | solo Pixel per il BLE; senza battito; collaudo con la bilancia reale ancora da fare (SNW-1243) |
 | B3 | Report sull'andamento della dieta, progressi del fisico | non pronta | automatizzato: catena e2e (trend del peso e riepilogo del consumato, offline e ricarica) |
 | B4 | Record e massimali, zone di corsa, goal | non pronta | |
 | B4 | Planner allenamenti (sposta/cambia) e script intervals | non pronta | |
-| B4 | Workout Live (EMOM, AMRAP, circuiti, intervalli) | non pronta | |
+| B4 | Workout Live (EMOM, AMRAP, circuiti, intervalli) | su staging, da collaudare | rifatto con la schermata a fuoco e il vassoio comandi (sezione H; punto 31 da ripetere) |
 | B4 | Abitudini, costi alimenti, report allenamento | non pronta | |
 | B5 | Migrazione dal vecchio Engine (foto incluse) | non pronta | |
 
-Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare`, da provare con la checklist qui sotto): Piano pasti con «Sgarro» pianificato e modelli di settimana, Nutri-Score e foto del prodotto, «Compila con AI» (Gemini) e «da fonte di riferimento» (USDA), import ricette, Modalità negozio della spesa, «Salta oggi» nel check-in, foto dei progressi, obiettivo gara, bilancia S400, intervals.icu in lettura, importazione dal vecchio Engine con quarantena.
+Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare`, da provare con la checklist qui sotto): Piano pasti con «Sgarro» pianificato e modelli di settimana, Nutri-Score e foto del prodotto, «Compila con AI» (Gemini) e «da fonte di riferimento» (USDA), import ricette, Modalità negozio della spesa, «Salta oggi» nel check-in, foto dei progressi, obiettivo gara, bilancia S400, intervals.icu in lettura, importazione dal vecchio Engine con quarantena. Dal 12/11 si aggiungono integratori, Workout Live rifatto, calendario con azioni, energia fattoriale con tabella MET, composizione corporea con riferimenti multipli e piano pasti con azioni veloci: vedi la sezione H (punti 39–72) e la tabella di stato.
 
 # Checklist di collaudo dei 7 giorni (dal 12/11/2026)
 
@@ -79,6 +79,78 @@ Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare
 36. Impostazioni › Lingua: Italiano ↔ English; tutte le schermate cambiano, nessun testo resta mezzo tradotto.
 37. Impostazioni › Palette: prova ogni palette; nessuna ha blu; testo sempre leggibile.
 38. **I** in verticale e orizzontale, **C** a finestra stretta: nessuno scorrimento orizzontale, nessun pulsante troppo piccolo da toccare.
+
+## H. Novità dal 12/11 (staging del 18/11/2026)
+Stesso stato delle righe sopra: `su staging, da collaudare`. Provale dopo A–G; i punti 31 e 34–35 restano validi e vanno ripetuti sulla versione nuova.
+
+**Integratori** (Corpo › Integratori; compaiono anche in Oggi e nel Check-in)
+39. **P, I**: apri Integratori e aggiungi un integratore con dose e orari. Risultato: compare nel giorno di oggi; con la voce «fatto» diventa preso, la riga resta in elenco senza sparire.
+40. **P, I, C**: segna un integratore come preso da Oggi e poi dal Check-in. Risultato: la stessa presa compare in entrambi; nessun doppio conteggio.
+41. **C**: apri Integratori › storico. Risultato: l'aderenza mostra i giorni presi; il grafico compare solo se ci sono dati, altrimenti c'è solo il testo.
+42. **P, I, C**: con un integratore che ha una scorta registrata, segna le dosi prese. Risultato: la scorta scende di conseguenza e mostra i pezzi rimasti; un acquisto la rimette a posto. Se non torna, è un `no` da segnalare (la soglia di avviso non è ancora collaudata).
+
+**Workout Live rifatto** (Allenati › Live)
+43. **P, I, C**: avvia un allenamento a serie. Risultato: la schermata mostra una sola cosa per volta, con il vassoio comandi in basso e il gesto principale grande (almeno 64 px sul telefono).
+44. **P, I**: in verticale e in orizzontale, pausa, salta una serie, termina. Risultato: ogni comando è raggiungibile senza scorrere; la seduta compare nello storico.
+45. **P**: con lo schermo che si spegne, ripeti il punto 31. Risultato: il cronometro riprende al punto giusto (la modifica non cambia questo comportamento).
+
+**Calendario con azioni** (Calendario; foglio del giorno)
+46. **P, I, C**: tocca un giorno. Risultato: si apre il foglio con le azioni del giorno (sposta, copia, check-in), senza cambiare schermata.
+47. **P, I, C**: nel foglio scegli «Sposta» e un altro giorno. Risultato: la voce compare nel nuovo giorno e sparisce dal vecchio.
+48. **P, I, C**: nel foglio scegli «Copia» e un altro giorno. Risultato: la voce compare nel secondo giorno; il primo resta com'era.
+49. **P, I**: dal foglio apri il check-in del giorno. Risultato: si apre il check-in di quella data, non quello di oggi.
+50. **C**: esporta il calendario come `.ics`. Risultato: il file si apre nel calendario del sistema con gli eventi del periodo scelto.
+
+**Foto, scansione e Nutri-Score**
+51. **P**: Alimenti › Scansiona, inquadra un codice a barre di un prodotto con dati su Open Food Facts. Risultato: si apre l'alimento con la foto del prodotto e l'attribuzione «Open Food Facts»; se il permesso fotocamera è negato, l'app lo dice.
+52. **P, I, C**: apri l'alimento importato: la lettera Nutri-Score compare solo se Open Food Facts la fornisce. Risultato: nessuna lettera inventata; se nessuna lettera c'è, lo schermo non mostra un «C» di default.
+53. **P, I, C**: cambia un valore nutrizionale di quell'alimento e salva. Risultato: la lettera resta ma compare l'avviso «lettera di Open Food Facts, valori modificati dopo»; la foto non sparisce.
+54. **P**: Compila con AI › «Genera da USDA» (serve la chiave Gemini; la chiave USDA è facoltativa). Risultato: le proposte hanno la provenienza «da fonte di riferimento»; niente si applica da solo; applicando solo le righe scelte restano segnate come da riferimento. Nota: la risposta reale di USDA non è stata provata.
+
+**Energia: fattoriale (TDEE) e tabella MET** (Energia)
+55. **P, I, C**: apri la scheda fattoriale. Risultato: ogni attività mostra il nome del codice MET (Compendium 2024) e l'intervallo di sforzo; nessun blocco di testo senza struttura.
+56. **P, I, C**: togli un'attività dalla giornata. Risultato: il TDEE cambia e il valore resta coerente con la somma mostrata; ricaricando il dato è lo stesso.
+57. **C**: apri «come è calcolato». Risultato: si legge la formula, il codice MET scelto per la sessione e la provenienza di ogni numero (misurato / derivato / stimato).
+58. **P, I**: con il profilo senza altezza o età. Risultato: l'app chiede il dato mancante e non inventa un TDEE.
+
+**Composizione corporea dalla bilancia** (Impostazioni › Bilancia)
+59. **P**: fai una pesata con la S400 in protocollo. Risultato: il peso e la misura grezza vengono salvati insieme; «Annulla» toglie entrambi; l'interruttore «In protocollo» è acceso nella fascia 04:00–10:59. Nessun battito cardiaco compare in nessuna schermata.
+60. **P, I, C**: apri la card «Composizione corporea». Risultato: la stima mostra un intervallo tra le equazioni, il margine, «come funziona» e il riferimento esterno; la stima è sempre a confidenza bassa dichiarata; non cambia RMR, TDEE o target.
+61. **P, I, C**: aggiungi un riferimento esterno (DXA, plicometria o Xiaomi, con fonte e data). Risultato: con DXA o plicometria recenti la tessera diventa «Grasso calibrato»; con Xiaomi diventa «Grasso allineato». La lista mostra la fonte di ogni riferimento.
+62. **P, I, C**: elimina un riferimento. Risultato: compare «Annulla» e il ripristino riporta la tessera com'era; senza riferimenti la stima torna grezza.
+
+**Piano pasti: azioni veloci** (Piano; vista giorno e settimana)
+63. **P, I**: nella vista giorno scorri una voce verso sinistra oltre il 35% della larghezza (o 72 px). Risultato: compare lo sfondo «Togli» che si rafforza; rilasciando la voce sparisce e il messaggio offre «Annulla».
+64. **C**: seleziona una voce e premi Canc (o Backspace). Risultato: la voce si toglie con «Annulla» disponibile; il focus passa alla voce vicina.
+65. **C**: premi Maiusc+Canc su un pasto, oppure apri il menu del pasto › «Svuota {pasto}». Risultato: il pasto si svuota con un solo «Annulla».
+66. **P, I, C**: nel foglio del giorno scegli «Svuota il giorno». Risultato: il giorno si svuota; le voci già mangiate o bloccate restano e il messaggio dice quante sono.
+67. **P, I, C**: prova a togliere con gesto o tasto una voce già mangiata o bloccata. Risultato: la voce resta e il messaggio spiega il perché; dal foglio della voce si toglie come prima.
+68. **C**: usa ↑ e ↓ per scorrere voci e pasti vuoti; poi A (aggiungi), C (copia), V (incolla), S (scambia). Risultato: S apre «Scambia pasti» su quel pasto; Ctrl, Cmd o Alt non fanno nulla di Sinew; con un campo di testo in focus o un foglio aperto i tasti non agiscono. L'elenco delle scorciatoie è in Impostazioni › Scorciatoie.
+69. **C**: nella settimana trascina un pasto su un altro. Risultato: i due pasti si scambiano; trascinando un giorno su un altro lo sposta, e con Maiusc lo scambia; sopra il bersaglio compare «Scambia con…» o «Sposta su…».
+70. **P, I**: senza trascinare, apri il foglio del giorno e scegli «Scambia pasti» o «Scambia giorno». Risultato: stesso scambio del trascinamento, senza gesti sul puntatore.
+
+**Importazione dal vecchio Engine con quarantena** (Impostazioni › Dati; Impostazioni › Importa › Quarantena)
+71. **P, I, C**: nell'anteprima dell'import scegli la tolleranza sopra il target (predefinito +5%). Risultato: l'anteprima la applica e i conteggi cambiano di conseguenza; importando, i conteggi coincidono con l'anteprima.
+72. **P, I, C**: controlla che integratori e foto dei progressi compaiano dopo l'import (dal backup Engine). Risultato: le voci importate ci sono; un secondo import dello stesso file non duplica nulla.
+
+## Stato per area (18/11/2026)
+
+| Area | Stato | Dispositivi da provare | Note |
+|---|---|---|---|
+| Integratori (scorte, aderenza, storico) | su staging, da collaudare | P, I, C | punti 39–42 |
+| Workout Live rifatto | su staging, da collaudare | P, I, C | punti 43–45; il punto 31 va ripetuto |
+| Calendario: sposta, copia, check-in, `.ics` | su staging, da collaudare | P, I, C | punti 46–50 |
+| Foto, scansione, Nutri-Score | su staging, da collaudare | P (fotocamera) | foto AI con la chiave reale non ancora provata |
+| Compila con AI da USDA | su staging, da collaudare | P | risposta reale di USDA non provata |
+| Energia: fattoriale (TDEE) e tabella MET | su staging, da collaudare | P, I, C | punti 55–58 |
+| Bilancia S400 e composizione corporea | su staging, da collaudare | P | BLE solo Chrome su Pixel; collaudo con la bilancia reale da fare (SNW-1243); nessun battito |
+| Piano pasti: azioni veloci e swap | su staging, da collaudare | P, I (gesti); C (tasti e trascinamento) | punti 63–70 |
+| Importazione Engine: tolleranza, integratori, foto | su staging, da collaudare | P, I, C | punti 71–72 |
+| Planner allenamenti (sposta/cambia), script intervals | non pronta | — | |
+| Record e massimali, zone di corsa, goal | non pronta | — | |
+| Abitudini, costi alimenti, report allenamento | non pronta | — | |
+| Migrazione completa (foto incluse) | non pronta | — | |
+| Sync con utente reale su dev | non pronta | — | serve un utente creato nel progetto dev |
 
 ## Cosa mi serve a fine settimana
 - Per ogni `no`: numero, dispositivo, cosa hai visto (uno screenshot basta; **senza chiavi o dati personali visibili**).
