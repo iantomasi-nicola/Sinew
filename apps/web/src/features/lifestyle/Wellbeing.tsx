@@ -143,16 +143,17 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                   </div>
                 );
               })}
-              {canCopy && (
-                <div className={styles["actions"]}>
+              <p className={styles["note"]}>{t("wb.measuredNote")}</p>
+              <div className={styles["actions"]}>
+                {canCopy && (
                   <Button variant="tonal" onClick={() => void copyYesterday()}>
                     {t("wb.sameAsYesterday")}
                   </Button>
-                </div>
-              )}
-              <p className={styles["note"]}>
-                {t("wb.measuredNote")} <Link to="/checkin" className={buttonClassName("text")}>{t("wb.checkinLink")}</Link>
-              </p>
+                )}
+                <Link to="/checkin" className={buttonClassName("text")}>
+                  {t("wb.checkinLink")}
+                </Link>
+              </div>
             </div>
           </Card>
         </div>

@@ -33,9 +33,9 @@ function richBackup(): Buffer {
           id: uuid(40 + i),
           day: dayAt(-i - 1),
           mood: { value: 1 + ((i * 2) % 5), source: "user" },
-          energy: { value: 1 + ((i * 3 + (i > 7 ? 2 : 0)) % 5), source: "user" },
-          stress: { value: 1 + ((i + 1) % 4), source: "user" },
-          ...(i % 2 === 0 ? { sleepQuality: { value: 2 + (i % 4), source: "user" } } : {}),
+          energy: { value: 1 + ((i * 3 + (i > 3 ? 1 : 0)) % 5), source: "user" },
+          stress: { value: 1 + (i % 4), source: "user" },
+          ...(i % 2 === 0 ? { sleepQuality: { value: 3 + (i % 3), source: "user" } } : {}),
         }),
       ),
     ],
@@ -104,8 +104,11 @@ test("a feeling and a soreness tap survive a reload", async ({ page }) => {
   await page.goto("/progress/wellbeing");
   const mood = page.getByRole("radiogroup", { name: "Umore" });
   await mood.locator("label", { hasText: "4" }).click();
+  // The write is asynchronous: wait for its confirmation before leaving the page.
+  await expect(page.getByText("Umore: 4 su 5.")).toBeVisible();
   await page.goto("/progress/soreness");
   await page.getByRole("button", { name: /^Glutei / }).click();
+  await expect(page.getByText("Segnato: 1 gruppo")).toBeVisible();
   await page.reload();
   await expect(page.getByText("Segnato: 1 gruppo")).toBeVisible();
   await page.goto("/progress/wellbeing");
