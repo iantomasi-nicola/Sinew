@@ -48,8 +48,17 @@ interface CdpMessage {
 
 /** Minimal CDP session over the browser's debugging WebSocket. */
 async function openPage(port: number): Promise<{ send: (method: string, params?: object) => Promise<unknown>; close: () => void }> {
-  const targets = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as { type: string; webSocketDebuggerUrl: string }[];
-  const page = targets.find((t) => t.type === "page");
+  // Right after launch Chrome may not list its first page yet: ask again for a few seconds before giving up.
+  let page: { type: string; webSocketDebuggerUrl: string } | undefined;
+  for (let attempt = 0; attempt < 40 && page === undefined; attempt++) {
+    try {
+      const targets = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as { type: string; webSocketDebuggerUrl: string }[];
+      page = targets.find((t) => t.type === "page");
+    } catch {
+      // the debugging port is not open yet
+    }
+    if (page === undefined) await new Promise((resolve) => setTimeout(resolve, 250));
+  }
   if (page === undefined) throw new Error("No page target in Chrome");
   const socket = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise<void>((resolve, reject) => {

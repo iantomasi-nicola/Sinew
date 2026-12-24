@@ -8,7 +8,9 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(dirname "$here")"
-pg_bin="${PG_BIN:-/usr/lib/postgresql/16/bin}"
+# PG_BIN wins; otherwise the newest PostgreSQL installed by the distribution (16 or later).
+newest="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -n 1 || true)"
+pg_bin="${PG_BIN:-${newest:-/usr/lib/postgresql/16/bin}}"
 port="${PG_TEST_PORT:-54329}"
 pushes="${CONCURRENCY_PUSHES:-300}"
 
