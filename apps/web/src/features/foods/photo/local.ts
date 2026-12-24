@@ -15,7 +15,11 @@ export interface CachedPhoto {
 /** One pending thing per path; the newest intention for a path replaces the older. */
 export interface PhotoJob {
   readonly path: string;
-  readonly kind: "upload" | "remove";
+  /**
+   * `upload` and `remove` concern the cloud; `forget` only this device: the copy of a photo no record shows any more
+   * (deleted on another device) is dropped when its time comes, if nothing shows it by then.
+   */
+  readonly kind: "upload" | "remove" | "forget";
   /** Not before this moment (epoch ms): a deletion waits a little so that «Undo» can still bring the food back. */
   readonly notBefore: number;
   readonly attempts: number;
@@ -24,6 +28,8 @@ export interface PhotoJob {
 export interface PhotoLocal {
   getBlob(path: string): Promise<CachedPhoto | undefined>;
   putBlob(entry: CachedPhoto): Promise<void>;
+  /** The paths of every thumbnail kept here. */
+  paths(): Promise<readonly string[]>;
   deleteBlob(path: string): Promise<void>;
   jobs(): Promise<readonly PhotoJob[]>;
   putJob(job: PhotoJob): Promise<void>;
@@ -36,6 +42,7 @@ export function createMemoryPhotoLocal(): PhotoLocal {
   return {
     getBlob: async (path) => blobs.get(path),
     putBlob: async (entry) => void blobs.set(entry.path, entry),
+    paths: async () => [...blobs.keys()],
     deleteBlob: async (path) => void blobs.delete(path),
     jobs: async () => [...jobs.values()],
     putJob: async (job) => void jobs.set(job.path, job),
@@ -74,6 +81,7 @@ export function createIdbPhotoLocal(): PhotoLocal {
   return {
     getBlob: (path) => run<CachedPhoto | undefined>(BLOBS, "readonly", (s) => s.get(path)),
     putBlob: async (entry) => void (await run(BLOBS, "readwrite", (s) => s.put(entry))),
+    paths: async () => (await run(BLOBS, "readonly", (s) => s.getAllKeys())).map(String),
     deleteBlob: async (path) => void (await run(BLOBS, "readwrite", (s) => s.delete(path))),
     jobs: () => run<PhotoJob[]>(JOBS, "readonly", (s) => s.getAll()),
     putJob: async (job) => void (await run(JOBS, "readwrite", (s) => s.put(job))),

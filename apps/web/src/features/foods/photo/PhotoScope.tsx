@@ -1,53 +1,20 @@
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import type { AppRuntime } from "../../../data/types";
-import { createBrowserPhotoLocal, type PhotoLocal } from "./local";
-import { createPhotoService, type PhotoService, type PhotoStatus } from "./service";
+import { photoServiceOf } from "./browser";
+import { NO_PHOTO_STATUS, type PhotoService, type PhotoStatus } from "./service";
 
 /*
   The photo service of the open screens. A test (or a build with another storage) puts its own service in the context;
-  otherwise the browser one is made once per runtime: the device's database, the account's storage, the real clock.
+  otherwise it is the one of the runtime, which also works while no screen with photos is open (`autosync`).
 */
 
 const PhotoServiceContext = createContext<PhotoService | null>(null);
 
-let sharedLocal: PhotoLocal | null = null;
-
-/** The device's photo database, opened once and shared by the photo service and the full backup. */
-export function sharedPhotoLocal(): PhotoLocal {
-  sharedLocal ??= createBrowserPhotoLocal();
-  return sharedLocal;
-}
-
-const services = new WeakMap<AppRuntime, PhotoService>();
-
-async function download(url: string): Promise<Blob | null> {
-  const response = await fetch(url);
-  return response.ok ? response.blob() : null;
-}
-
-function browserService(runtime: AppRuntime): PhotoService {
-  let service = services.get(runtime);
-  if (service === undefined) {
-    service = createPhotoService({ local: sharedPhotoLocal(), session: () => runtime.sync.storageSession(), now: () => Date.now(), download, objectUrl: (blob) => URL.createObjectURL(blob) });
-    services.set(runtime, service);
-  }
-  return service;
-}
-
-/** Wraps the screens that show or change photos; it also sends whatever is waiting for the cloud when the screen opens, when the connection returns and when the account changes. */
+/** Wraps the screens that show or change photos; opening one sends what is waiting and looks for what is missing. */
 export function PhotoScope({ runtime, children }: { readonly runtime: AppRuntime; readonly children: ReactNode }) {
   const outer = useContext(PhotoServiceContext);
-  const service = useMemo(() => outer ?? browserService(runtime), [outer, runtime]);
-  useEffect(() => {
-    const send = (): void => void service.flush();
-    send();
-    window.addEventListener("online", send);
-    const stop = runtime.sync.subscribe(send);
-    return () => {
-      window.removeEventListener("online", send);
-      stop();
-    };
-  }, [service, runtime]);
+  const service = useMemo(() => outer ?? photoServiceOf(runtime), [outer, runtime]);
+  useEffect(() => void service.sync(), [service]);
   return <PhotoServiceContext value={service}>{children}</PhotoServiceContext>;
 }
 
@@ -61,10 +28,9 @@ export function usePhotoService(): PhotoService | null {
   return useContext(PhotoServiceContext);
 }
 
-const EMPTY: PhotoStatus = { pending: 0, signedIn: false, rejected: [] };
 const NEVER = (): (() => void) => () => undefined;
 
 export function usePhotoStatus(): PhotoStatus {
   const service = usePhotoService();
-  return useSyncExternalStore(service?.subscribe ?? NEVER, () => service?.status() ?? EMPTY);
+  return useSyncExternalStore(service?.subscribe ?? NEVER, () => service?.status() ?? NO_PHOTO_STATUS);
 }

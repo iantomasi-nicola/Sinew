@@ -1,3 +1,4 @@
+import { withoutMetadata } from "@sinew/data";
 import { err, MAX_PHOTO_BYTES, ok, type Result } from "@sinew/domain";
 
 /*
@@ -37,6 +38,12 @@ function toBlob(canvas: HTMLCanvasElement, type: ThumbnailType, quality: number)
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
+/** Some browsers write an EXIF block of their own into a canvas picture: taken off here, so the picture is final before it is named and measured. */
+async function clean(picture: Blob): Promise<Blob | null> {
+  const bytes = withoutMetadata(new Uint8Array(await picture.arrayBuffer()));
+  return bytes === null ? null : new Blob([bytes as BlobPart], { type: picture.type });
+}
+
 /** The browser side: decode (honouring the camera's rotation), scale, encode. */
 export async function thumbnailFromFile(file: Blob): Promise<Result<Blob, ThumbnailProblem>> {
   let bitmap: ImageBitmap;
@@ -54,9 +61,9 @@ export async function thumbnailFromFile(file: Blob): Promise<Result<Blob, Thumbn
       canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       // A browser that cannot write WebP answers with PNG: ask for JPEG then, and never accept anything else.
       const webp = await toBlob(canvas, "image/webp", quality);
-      if (webp !== null && isThumbnailType(webp.type)) return webp;
+      if (webp !== null && isThumbnailType(webp.type)) return clean(webp);
       const jpeg = await toBlob(canvas, "image/jpeg", quality);
-      return jpeg !== null && isThumbnailType(jpeg.type) ? jpeg : null;
+      return jpeg !== null && isThumbnailType(jpeg.type) ? clean(jpeg) : null;
     };
     return await shrinkToLimit(encode);
   } finally {

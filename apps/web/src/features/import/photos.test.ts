@@ -48,7 +48,8 @@ describe("applyPhotos", () => {
     // The private cloud folder of the account is the same bucket and queue as the photos of foods.
     await photos.service.flush();
     expect([...photos.storage.objects.keys()].every((name) => name.startsWith(`${photos.storage.session.userId}/progress/`))).toBe(true);
-    expect(photos.storage.objects.size).toBe(2);
+    // The two sources give the same picture here: two records, one object.
+    expect(photos.storage.objects.size).toBe(1);
   });
 
   it("is idempotent: a second run creates nothing, and a photo the person deleted stays deleted", async () => {

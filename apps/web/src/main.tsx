@@ -14,6 +14,8 @@ const bootData = () =>
     .then((runtime) => {
       /* intervals.icu is read when the app opens and every 30 minutes (only if the person connected it): its own chunk, after the first paint. */
       void import("./features/icu/autosync").then((icu) => icu.startIcuAutoSync(runtime));
+      /* The photos follow the records to the other devices, whatever screen is open: same treatment. */
+      void import("./features/foods/photo/autosync").then((photos) => photos.startPhotoSync(runtime));
       return runtime;
     });
 

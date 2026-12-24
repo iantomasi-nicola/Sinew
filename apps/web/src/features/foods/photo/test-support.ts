@@ -1,6 +1,7 @@
 import type { StorageBucket, StorageFailure, StorageSession } from "../../../sync/storage";
-import { createMemoryPhotoLocal } from "./local";
-import { createPhotoService, type PhotoService } from "./service";
+import { MAX_PHOTO_BYTES } from "@sinew/domain";
+import { createMemoryPhotoLocal, type PhotoLocal } from "./local";
+import { createPhotoService, type PhotoService, type PhotoServiceDeps } from "./service";
 
 /** The account that owns the fake storage. Invented. */
 export const PHOTO_UID = "22222222-2222-4222-8222-222222222222";
@@ -16,9 +17,21 @@ export interface FakeStorage {
   failNext: (StorageFailure | undefined)[];
   /** While true every call fails like a lost connection. */
   down: boolean;
+  /** The limits the server enforces (the real ones are in the migration). */
+  quotaBytes: number;
+  projectFull: boolean;
+  /** How many times the usage was asked. */
+  statusCalls: number;
+  /** False: a server where the migration of the quota has not been applied yet. */
+  hasStatus: boolean;
 }
 
-/** A storage that keeps objects in memory and fails on demand. No network. */
+const used = (objects: FakeStorage["objects"]): number => [...objects.values()].reduce((sum, object) => sum + object.blob.size, 0);
+
+/**
+ * A storage that keeps objects in memory, applies the bucket's size limit and the quota like the real one (a refusal by
+ * the access rules is HTTP 400 with 403 in the body) and fails on demand. No network. Two devices can share one.
+ */
 export function fakeStorage(): FakeStorage {
   const state: FakeStorage = {
     objects: new Map(),
@@ -26,7 +39,17 @@ export function fakeStorage(): FakeStorage {
     buckets: [],
     failNext: [],
     down: false,
+    quotaBytes: 500_000_000,
+    projectFull: false,
+    statusCalls: 0,
+    hasStatus: true,
     session: {
+      async photoStatus() {
+        state.statusCalls += 1;
+        if (state.down || !state.hasStatus) return { data: null, error: { message: state.down ? "Failed to fetch" : "no such function" } };
+        const prefix = `${PHOTO_UID}/`;
+        return { data: { usedBytes: used(state.objects), quotaBytes: state.quotaBytes, projectFull: state.projectFull, paths: [...state.objects.keys()].map((name) => name.slice(prefix.length)) }, error: null };
+      },
       userId: PHOTO_UID,
       storage: {
         from(bucket: string): StorageBucket {
@@ -36,6 +59,8 @@ export function fakeStorage(): FakeStorage {
               state.calls.push(`upload:${path}`);
               const failure = state.down ? { message: "Failed to fetch" } : state.failNext.shift();
               if (failure !== undefined) return { error: failure };
+              if (body.size > MAX_PHOTO_BYTES) return { error: { message: "Payload too large", status: 400, statusCode: "413" } };
+              if (state.projectFull || used(state.objects) >= state.quotaBytes) return { error: { message: "new row violates row-level security policy", status: 400, statusCode: "403" } };
               state.objects.set(path, { blob: body, contentType: options.contentType });
               return { error: null };
             },
@@ -63,26 +88,45 @@ export function fakeStorage(): FakeStorage {
 export interface TestPhotos {
   readonly service: PhotoService;
   readonly storage: FakeStorage;
+  readonly local: PhotoLocal;
   /** The clock; move it to let a grace period pass. */
   readonly clock: { now: number };
-  /** Whether the account is signed in (the storage is reachable). */
+  /** Whether the account is signed in and linked (the storage is reachable). */
   signedIn: boolean;
   /** Pictures downloaded through signed addresses. */
   readonly downloads: string[];
 }
 
-export function testPhotos(options: { readonly signedIn?: boolean } = {}): TestPhotos {
-  const storage = fakeStorage();
-  const clock = { now: 1_800_000_000_000 };
+export interface TestPhotosOptions {
+  readonly signedIn?: boolean;
+  /** Shared by two devices of the same account. */
+  readonly storage?: FakeStorage;
+  readonly clock?: { now: number };
+  readonly local?: PhotoLocal;
+  /** The photos the records show. By default: every photo kept here that is not waiting to be removed. */
+  readonly references?: PhotoServiceDeps["references"];
+  readonly mayFetchAhead?: () => boolean;
+}
+
+export function testPhotos(options: TestPhotosOptions = {}): TestPhotos {
+  const storage = options.storage ?? fakeStorage();
+  const clock = options.clock ?? { now: 1_800_000_000_000 };
+  const local = options.local ?? createMemoryPhotoLocal();
   const downloads: string[] = [];
+  const kept = async (): Promise<ReadonlyMap<string, number>> => {
+    const removed = new Set((await local.jobs()).filter((job) => job.kind === "remove").map((job) => job.path));
+    return new Map((await local.paths()).filter((path) => !removed.has(path)).map((path) => [path, 0]));
+  };
   const handle: TestPhotos = {
     storage,
+    local,
     clock,
     downloads,
     signedIn: options.signedIn ?? true,
     service: createPhotoService({
-      local: createMemoryPhotoLocal(),
+      local,
       session: () => (handle.signedIn ? storage.session : null),
+      references: options.references ?? kept,
       now: () => clock.now,
       download: async (url) => {
         downloads.push(url);
@@ -90,9 +134,29 @@ export function testPhotos(options: { readonly signedIn?: boolean } = {}): TestP
         return storage.objects.get(name)?.blob ?? null;
       },
       objectUrl: (blob) => `blob:test/${blob.size}-${blob.type}`,
+      ...(options.mayFetchAhead === undefined ? {} : { mayFetchAhead: options.mayFetchAhead }),
     }),
   };
   return handle;
 }
 
-export const thumb = (bytes = 2_000, type = "image/webp"): Blob => new Blob([new Uint8Array(bytes)], { type });
+/** A picture of exactly `bytes` bytes with a real header and nothing inside; `seed` makes two of the same size differ. */
+export function thumb(bytes = 2_000, type: "image/webp" | "image/jpeg" = "image/webp", seed = 0): Blob {
+  const data = new Uint8Array(bytes);
+  const write = (at: number, values: readonly number[]): void => data.set(values, at);
+  const ascii = (text: string): number[] => [...text].map((char) => char.charCodeAt(0));
+  if (type === "image/webp") {
+    // RIFF header and one chunk that fills the rest.
+    const view = new DataView(data.buffer);
+    write(0, ascii("RIFF"));
+    view.setUint32(4, bytes - 8, true);
+    write(8, ascii("WEBPVP8 "));
+    view.setUint32(16, bytes - 20, true);
+    data[20] = seed;
+  } else {
+    // Start, one empty scan, its data, end.
+    write(0, [0xff, 0xd8, 0xff, 0xda, 0, 2, seed]);
+    write(bytes - 2, [0xff, 0xd9]);
+  }
+  return new Blob([data], { type });
+}

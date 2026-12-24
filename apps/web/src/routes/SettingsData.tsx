@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { download } from "../components/download";
 import { createImageStore } from "../features/foods/photo/backup-port";
-import { sharedPhotoLocal } from "../features/foods/photo/PhotoScope";
+import { sharedPhotoLocal } from "../features/foods/photo/browser";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { useCatalog } from "../i18n/catalog";
