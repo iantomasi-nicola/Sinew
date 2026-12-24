@@ -37,7 +37,7 @@ export function ListBar({ search, filters, sort, status }: ListBarProps) {
     <div className={styles["bar"]}>
       <label className={styles["search"]}>
         <VisuallyHidden>{search.label}</VisuallyHidden>
-        <svg className={styles["glass"]} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg className={styles["glass"]} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M10.8 17.6a6.8 6.8 0 1 0 0-13.6 6.8 6.8 0 0 0 0 13.6ZM15.6 15.6 20 20" />
         </svg>
         <input
@@ -73,7 +73,7 @@ export function ListBar({ search, filters, sort, status }: ListBarProps) {
                   </option>
                 ))}
               </select>
-              <svg className={styles["caret"]} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg className={styles["caret"]} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="m6 9.5 6 6 6-6" />
               </svg>
             </label>
