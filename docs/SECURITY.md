@@ -49,6 +49,10 @@ Scelte: **COEP non è adottato**, perché bloccherebbe le immagini di Open Food 
 
 **Ricetta da link (SNW-169):** il browser non legge altri siti (la policy lo vieta, e così resta): la pagina la scarica la funzione Edge `recipe-import` sul server, con le protezioni descritte in «Funzione `recipe-import`». Senza account, offline o in modalità solo locale l'app lo dice e propone di incollare il testo. `connect-src` **non** si apre al web.
 
+**Open Prices (SNW-223):** `connect-src` ammette anche `https://prices.openfoodfacts.org` (lettura pubblica, nessuna chiave). La richiesta parte solo quando si tocca «Cerca su Open Prices» e contiene il solo codice a barre; la risposta passa da uno schema Zod e un prezzo adottato resta «non confermato».
+
+**Notifiche:** locali, spente finché l'utente non le accende; nessun server e nessun segreto. Preferenze solo su questo dispositivo (`localStorage`, fuori da backup e sync). Il file `.ics` può omettere i nomi degli integratori, perché un calendario può essere condiviso.
+
 ### Funzione `recipe-import` (SSRF, SNW-169)
 Un server che scarica un indirizzo scelto da un utente può essere usato per raggiungere ciò che l'utente non raggiunge (rete interna, metadati del cloud). Controlli in `supabase/functions/` (`_shared/ssrf.ts`, `_shared/safe-fetch.ts`, `recipe-import/handler.ts`):
 | Controllo | Stato |
@@ -107,6 +111,7 @@ I test SQL girano su un PostgreSQL locale con un sostituto minimo degli schemi `
 | Supabase (il progetto dell'app) | Record, miniature di alimenti e foto dei progressi, e-mail dell'account | Dopo accesso e collegamento |
 | Google Gemini | Le foto scelte; testo o foto di una ricetta; nome, note e valori di un alimento. Nessun nome, e-mail, peso o identificatore | Solo premendo il pulsante, con la propria chiave |
 | Open Food Facts | Codice a barre o parole cercate | Cercando o leggendo un codice |
+| Open Prices | Il solo codice a barre | Toccando «Cerca su Open Prices» |
 | USDA FoodData Central | Parole cercate e chiave USDA | Premendo «Genera da USDA» |
 | intervals.icu | Chiave e id atleta, in sola lettura | All'apertura e ogni 30 minuti, se collegato |
 

@@ -348,7 +348,7 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
   - carboidrati = energia del target − proteine − grassi;
   - grassi = preferenza dell'utente, dichiarata come **preferenza e non raccomandazione scientifica**: nessuna fonte con soglia numerica è stata letta in questa passata.
 - **Riferimento mostrato:** l'ISSN (Kerksick 2017, PMID 28919842 · [10.1186/s12970-017-0189-4](https://doi.org/10.1186/s12970-017-0189-4), A) indica 8–12 g/kg/d per massimizzare il glicogeno nei carichi elevati e 30–60 g/h durante sforzi > 60–70 min. Burke 2011 (PMID 21660838 · [10.1080/02640414.2011.585473](https://doi.org/10.1080/02640414.2011.585473), A) indica 30–60 g/h e fino a 90 g/h oltre 2,5 h.
-- **Non adottato:** le fasce giornaliere graduate per carico (3–5 / 5–7 / 6–10 / 8–12 g/kg). Sono nei testi integrali di Burke 2011 e ACSM 2016 (PMID 26891166), non leggibili qui. La periodizzazione dei carboidrati resta nel backlog (SNW-2501); il «durante» è in SCI-NU-05.
+- **Non adottato:** le fasce giornaliere graduate per carico (3–5 / 5–7 / 6–10 / 8–12 g/kg). Sono nei testi integrali di Burke 2011 e ACSM 2016 (PMID 26891166), non leggibili qui. La periodizzazione dei carboidrati resta nel backlog (SNW-2510); il «durante» è in SCI-NU-05.
 
 #### SCI-NU-03 — Valori nutrizionali di un alimento generico: fonte di riferimento (USDA FoodData Central)
 - **Regola:** «recupera, non inventare». Per un alimento generico i valori per 100 g si prendono da una **scheda** di USDA FoodData Central (FDC), tipi di dato **Foundation** (analisi di laboratorio) e **SR Legacy** (tabelle di riferimento). L'AI non scrive nessun numero: traduce il nome in parole di ricerca inglesi e **sceglie la scheda** per id fra quelle restituite (un id non offerto è rifiutato in codice); il modello non vede mai i valori della scheda. «Branded», «Survey (FNDDS)» e «Experimental» non si usano.
@@ -455,7 +455,7 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 | e1RM stimato con incertezza (Nuzzo 2024) | Tabella completa non leggibile (figura/OSF) | Leggere i dati OSF; poi e1RM con intervallo |
 | Previsione maratona (Vickers modelli 1–2) | Formule nel file supplementare, non letto | Leggere il supplemento |
 | Costo del cammino (Ludlow & Weyand 2017) | Equazione non nell'abstract | Testo primario |
-| Fasce giornaliere di carboidrati per carico | Solo nei testi integrali (Burke 2011, ACSM 2016) | Testo primario (SNW-2501) |
+| Fasce giornaliere di carboidrati per carico | Solo nei testi integrali (Burke 2011, ACSM 2016) | Testo primario (SNW-2510) |
 | Soglia minima di grassi | Nessuna fonte numerica letta | Revisione dedicata |
 | Partizione grasso/magro di Forbes con coefficienti | Coefficienti non leggibili | Testo di Forbes 1987 / Hall 2007 |
 | Equazione piede–piede contro 4C (Jebb 2000) e coefficienti di Sun 2003 | Coefficienti non negli abstract, testi non in PMC (17/11/2026) | Testo primario (SNW-1241); se leggibile, Jebb 2000 sostituisce o affianca SCI-BC-03 |
@@ -466,7 +466,7 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 | kcal da FC; score di sforzo/recupero | Non rivisti; gli score sono in V1.4 «solo se validati» | Revisione dedicata |
 
 ## Rendiconto «prima/dopo»
-**24/12/2026 — V1.1 Nutrition Intelligence (SCI-NU-04, SCI-NU-05, SCI-NU-06):** numeri **nuovi** in schermate nuove (Micronutrienti, Prima e durante lo sforzo, Integratori: cosa dicono gli studi). **Non cambia** nessun numero esistente: energia, macro, limiti, piano e proteine restano come prima.
+**24/12/2026 — V1.1 Nutrition Intelligence (SCI-NU-04, SCI-NU-05, SCI-NU-06):** numeri **nuovi** in schermate nuove (Micronutrienti, Prima e durante lo sforzo, Integratori e prove). **Non cambia** nessun numero esistente: energia, macro, limiti, piano e proteine restano come prima.
 
 **24/12/2026 — Revisione pre-1.0 (SCI-TR-02, SCI-TR-03, SCI-NU-03):** i coefficienti attivi non cambiano; si restringe il dominio di due formule e si corregge una definizione.
 - **Velocità critica:** cambia solo per chi ha registrato migliori tempi sopra i 5 km o sotto i 400 m, che ora non entrano. Esempio (400 m 1:15, 800 m 2:45, 5 km 20:00, 10 km 42:00, mezza 1:35:00): passo critico **4:32 → 4:05 /km**. Chi non ha tre distanze fra 400 m e 5 km non vede più un numero.
