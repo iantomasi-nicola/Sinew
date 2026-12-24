@@ -31,3 +31,28 @@ for (const width of [390, 360]) {
     }
   });
 }
+
+/*
+  The palette choice of Settings (swatch + name, three columns): every name sits inside its own segment with room on both sides.
+  Seen in the UI review: at 390 px «Accattivante» touched the left edge of its segment.
+*/
+for (const palette of ["forest", "minimal", "vivid"]) {
+  test(`palette names fit their segments (${palette})`, async ({ page }) => {
+    await page.goto("/settings");
+    await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
+    await page.reload();
+    const group = page.getByRole("radiogroup").filter({ has: page.getByRole("radio", { name: "Minimal" }) });
+    await expect(group).toBeVisible();
+    const tight = await group.evaluate((el) =>
+      Array.from(el.querySelectorAll("label")).flatMap((segment) => {
+        const box = segment.getBoundingClientRect();
+        const parts = Array.from(segment.querySelectorAll("span")).map((span) => span.getBoundingClientRect());
+        const left = Math.min(...parts.map((r) => r.left));
+        const right = Math.max(...parts.map((r) => r.right));
+        const room = Math.min(left - box.left, box.right - right);
+        return room < 7.5 ? [`${segment.textContent ?? ""}: ${String(Math.round(room))} px of room`] : [];
+      }),
+    );
+    expect(tight).toEqual([]);
+  });
+}

@@ -88,8 +88,8 @@ test("ui review: all screens", async ({ page }) => {
       }
     }
     await page.goto("/settings");
-    await page.getByRole("link", { name: /Dati/ }).first().click().catch(() => undefined);
-    for (const summary of await page.locator("summary").all()) await summary.click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
     try {
       await look(page, "settings-data-open", palette);
     } catch (e) {
@@ -97,5 +97,56 @@ test("ui review: all screens", async ({ page }) => {
     }
   }
   console.log(`PROBLEMS:\n${problems.join("\n---\n")}`);
+  expect(problems).toEqual([]);
   expect(errors.filter((e) => !e.includes("Failed to load resource"))).toEqual([]);
+});
+
+test.describe("touch", () => {
+  test.use({ hasTouch: true });
+  test("ui review: plan with swipe, storage full", async ({ page }, info) => {
+    test.setTimeout(300_000);
+    await importBackup(page, kitchenBackup());
+    for (const palette of PALETTES) {
+      await page.goto("/meals?view=day");
+      await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
+      await page.reload();
+      await look(page, "plan-day", palette);
+      await page.goto("/meals");
+      await look(page, "plan-week", palette);
+      if (info.project.name === "phone") {
+        await page.goto("/meals?view=day");
+        const eggs = page.getByRole("link", { name: "Uova di prova", exact: true });
+        await expect(eggs).toBeVisible();
+        const row = page.locator("li", { has: eggs });
+        await row.evaluate((e) => e.scrollIntoView({ block: "center" }));
+        const box = (await row.boundingBox())!;
+        const y = box.y + box.height / 2;
+        const start = box.x + box.width * 0.5;
+        const cdp = await page.context().newCDPSession(page);
+        const touch = async (type: "touchStart" | "touchMove" | "touchEnd", x: number): Promise<void> => {
+          await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+        };
+        await touch("touchStart", start);
+        for (const dx of [20, 60, 110, 150]) await touch("touchMove", start - dx);
+        await look(page, "plan-swipe", palette);
+        await touch("touchEnd", 0);
+      }
+    }
+    await page.goto("/checkin");
+    await page.evaluate(() => {
+      const w = window as unknown as { __quota: boolean };
+      w.__quota = true;
+      for (const name of ["put", "add"] as const) {
+        const original = IDBObjectStore.prototype[name];
+        IDBObjectStore.prototype[name] = function (this: IDBObjectStore, ...args: Parameters<typeof original>) {
+          if (w.__quota) throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+          return original.apply(this, args);
+        } as typeof original;
+      }
+    });
+    await page.getByLabel("Peso (kg)").fill("79,5");
+    await page.getByRole("button", { name: "Salva", exact: true }).click();
+    await expect(page.locator("[role=alert]", { hasText: "NON è stata salvata" })).toBeVisible();
+    await look(page, "space-full", PALETTES[0] ?? "forest");
+  });
 });
