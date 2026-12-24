@@ -118,7 +118,7 @@ test("body area, rich data, a wider fallback font keeps alike rows alike", async
       const style = await page.addStyleTag({ content });
       await page.waitForTimeout(300);
       for (const s of await unevenRows(page)) problems.push(`${test.info().project.name} wide font #${String(index)} ${name}: ${s}`);
-      await style.evaluate((el) => el.remove());
+      await style.evaluate((el) => (el as HTMLElement).remove());
     }
   }
   expect(problems).toEqual([]);
