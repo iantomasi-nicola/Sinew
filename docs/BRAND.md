@@ -96,3 +96,39 @@ Tutti sopra AA (4,5:1 per il testo, 3:1 per i controlli). **Il colore resta sema
 1. Logo SVG definitivo (positivo, negativo, monocromo), icone app 192/512/maskable, favicon, schermata di avvio: in R5.
 2. Script dei token da seed (Material Color Utilities) e style guide navigabile: in R5.
 3. Eventuale verifica formale del nome prima di registrare dominio o store.
+
+
+## 7. Marchio e icone definitivi (24/12/2026)
+
+L'utente ha detto «disegna tu». Il nome è Sinew (§3); qui la direzione grafica adottata. Sorgente unica della geometria: `apps/web/src/brand/mark.ts`; tutti i file derivano da lì con `node tools/brand/generate.mjs` (Chromium, nessun raster come sorgente).
+
+### Concetto
+Il tendine è **la cosa che trasmette la forza dal muscolo all'osso**: una fibra tesa, ancorata ai due capi. Il marchio è una **S disegnata con un solo tratto continuo** che finisce in due code orizzontali: le code sono i punti d'attacco, la curva centrale è la fibra sotto carico. Un solo gesto, nessuna decorazione: «una cosa sola», come i dati dell'app (cibo, corsa, forza e corpo nello stesso motore).
+
+### Geometria
+- Griglia **64 × 64**, centro (32,32). Due semicerchi tangenti di **raggio 10** (centri (32,22) e (32,42)), code orizzontali di **14** (da x=32 a x=46 in alto, da x=32 a x=18 in basso). Percorso: `M46 12H32A10 10 0 0 0 32 32A10 10 0 0 1 32 52H18`.
+- **Tratto 6** (≈ 9,4% del lato), terminali e giunti **arrotondati**: coerente con il tratto 1,75/24 delle icone dell'interfaccia (7,3%) ma un poco più pieno perché è il segno principale e deve reggere a 16 px.
+- Spazio libero: il segno occupa 28 × 40 unità + tratto; massimo raggio dal centro 27,4 unità. Nelle icone viene scalato a 0,93 perché resti **dentro il cerchio dell'80%** (zona sicura delle maskable). Nei file «liberi» (marchio solo) e nel badge è scalato a 1,35.
+- Colore: **primario della palette** (nell'interfaccia segue la palette scelta, tramite `currentColor`); nei file (icone, og-image) è il primario della palette predefinita *forest* `#71dba1` su superficie `#111412`, letti da `packages/tokens/tokens.css` dallo script. Nessun blu; il test `brand.test.ts` lo controlla sull'SVG.
+- Versione monocromatica: `docs/brand/mark-mono.svg` (`currentColor`) e `apps/web/public/badge-96.png` (bianco su trasparente, per le notifiche, che l'OS tinge).
+- **Wordmark**: «Sinew» in Roboto Flex (peso 620 nell'og-image, `--font-weight-strong` nell'interfaccia), tracking stretto, caratteri minuscoli dopo la S maiuscola. È testo vivo, non un tracciato (SNW-2231).
+
+### Alternative scartate
+1. **Due fibre intrecciate** (idea del primo giro, §3): a 16 px diventa una X o una macchia; due colori in un'icona da 16 px non si leggono e raddoppiano i casi da collaudare per palette.
+2. **Monogramma «S» in font** dentro un tondo/quadrato: è il segnaposto che sostituiamo; sembra un'app qualunque e dipende dal font.
+3. **Nodo/treccia di tre capi** (cibo, corsa, forza): bello come illustrazione, ma non è un segno da icona (troppo denso, nessuna lettura a 16 px) e fissa tre discipline nel logo mentre l'app ne avrà altre.
+
+### Cosa è prodotto
+| File | Uso |
+|---|---|
+| `icon.svg`, `favicon.ico` (16/32/48) | scheda del browser |
+| `icon-192.png`, `icon-512.png` | manifest, `purpose: any` (tessera con angoli arrotondati, angoli trasparenti) |
+| `icon-maskable-192/512.png` | manifest, `purpose: maskable` (pieno lato, segno nel cerchio dell'80%) |
+| `apple-touch-icon.png` (180) | iOS, pieno lato opaco (iOS arrotonda) |
+| `badge-96.png` | badge/icona delle notifiche |
+| `og-image.png` (1200×630) | anteprima del link (meta `og:`) |
+| `docs/brand/mark.svg`, `mark-mono.svg` | sorgenti liberi |
+La schermata di avvio è la **shell** stessa (barra con marchio e parola già al primo paint, nessuna immagine da scaricare): l'LCP non cambia. Le schermate di avvio iOS dedicate sono in backlog (SNW-2232).
+
+### Verifiche fatte e non fatte
+Fatte: zona sicura maskable misurata **sui pixel** dallo script (il pixel più lontano sta al 40,0% del lato dal centro: limite 40%); leggibilità a 16 px guardata ingrandita; dimensioni dei PNG e voci dell'ICO nel test. **Non verificate**: resa su iOS/iPad reale e sulle maschere dei launcher Android (cerchio, squircle, goccia) su dispositivo; icona «tematica» Android 13+ (SNW-2234).
