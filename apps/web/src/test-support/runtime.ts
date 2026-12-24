@@ -2,6 +2,7 @@ import { createMemoryStore, type LocalStore, type StoragePort } from "@sinew/dat
 import { err, ok, type Result } from "@sinew/domain";
 import type { AuthFailure, AppRuntime } from "../data/types";
 import { createRuntime } from "../data/runtime";
+import type { StorageAlert } from "../data/storage-alert";
 import type { AuthGateway, AuthSession } from "../sync/auth";
 import type { KeyValue } from "../sync/browser";
 import type { StorageClient } from "../sync/storage";
@@ -78,12 +79,12 @@ export interface TestRuntime {
 
 /** The real data layer over a memory store and a fake cloud, as the screens and the service tests see it. */
 export async function createTestRuntime(
-  options: { readonly cloud?: FakeCloud; readonly configured?: boolean; readonly signedIn?: boolean; readonly durable?: boolean; readonly store?: LocalStore; readonly kv?: KeyValue; readonly storage?: StorageClient } = {},
+  options: { readonly cloud?: FakeCloud; readonly configured?: boolean; readonly signedIn?: boolean; readonly durable?: boolean; readonly store?: LocalStore; readonly kv?: KeyValue; readonly storage?: StorageClient; readonly alert?: StorageAlert } = {},
 ): Promise<TestRuntime> {
   const cloud = options.cloud ?? new FakeCloud();
   const gateway = options.configured === false ? null : new FakeGateway(cloud, options.signedIn ?? false, options.storage);
   const store = options.store ?? createMemoryStore();
   const kv = options.kv ?? memoryKeyValue();
-  const runtime = await createRuntime({ store, durable: options.durable ?? true, gateway, kv, storage: persistentPort, writeDebounceMs: 10, policy: { baseDelayMs: 1, maxDelayMs: 2 } });
+  const runtime = await createRuntime({ store, durable: options.durable ?? true, gateway, kv, storage: persistentPort, ...(options.alert === undefined ? {} : { alert: options.alert }), writeDebounceMs: 10, policy: { baseDelayMs: 1, maxDelayMs: 2 } });
   return { runtime, cloud, gateway, store, kv };
 }

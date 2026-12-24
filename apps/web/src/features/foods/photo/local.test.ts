@@ -26,5 +26,11 @@ describe.each<[string, () => PhotoLocal]>([
     await local.deleteBlob("a.webp");
     expect(await local.jobs()).toEqual([]);
     expect(await local.getBlob("a.webp")).toBeUndefined();
+
+    await local.putBlob({ path: "b.webp", blob: blob(10), updatedAt: 1 });
+    await local.putJob({ path: "b.webp", kind: "upload", notBefore: 0, attempts: 0 });
+    await local.eraseAll();
+    expect(await local.jobs()).toEqual([]);
+    expect(await local.getBlob("b.webp")).toBeUndefined();
   });
 });

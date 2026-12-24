@@ -1,10 +1,11 @@
-import { exportBackup, exportFullBackup, readStorageStatus, requestPersistentStorage, type QuarantineEntry, type StorageStatus } from "@sinew/data";
-import { ActionBar, Button, buttonClassName, Disclosure, ErrorState, Facts, List, ListItem, QuietRow } from "@sinew/ui";
+import { readStorageStatus, requestPersistentStorage, type QuarantineEntry, type StorageStatus } from "@sinew/data";
+import { ActionBar, Button, buttonClassName, ConfirmAction, Disclosure, ErrorState, Facts, List, ListItem, QuietRow } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { download } from "../components/download";
-import { createImageStore } from "../features/foods/photo/backup-port";
+import { saveBackup, saveFullBackup } from "../data/backup-actions";
 import { sharedPhotoLocal } from "../features/foods/photo/PhotoScope";
+import { lastBackupKey, REASON_KEY, useBackup } from "../features/backup/useBackup";
+import { eraseDevice } from "../data/erase";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { useCatalog } from "../i18n/catalog";
@@ -28,6 +29,7 @@ export function SettingsData() {
 function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(DATA_MESSAGES);
   const { locale } = useLocale();
+  const backup = useBackup(runtime);
   const [records, setRecords] = useState<number | null>(null);
   const [status, setStatus] = useState<StorageStatus | null>(null);
   const [denied, setDenied] = useState(false);
@@ -57,8 +59,8 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
     setExporting(true);
     setExportResult(null);
     try {
-      const text = await exportBackup(runtime.data.ctx);
-      download(text, `sinew-backup-${new Date(runtime.data.ctx.now()).toISOString().slice(0, 10)}.json`);
+      await saveBackup(runtime);
+      backup.refresh();
       setExportResult("done");
     } catch {
       setExportResult("failed");
@@ -72,9 +74,8 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
     setExportResult(null);
     setFullResult(null);
     try {
-      const full = await exportFullBackup(runtime.data.ctx, createImageStore(sharedPhotoLocal(), null));
-      download(full.text, `sinew-backup-completo-${new Date(runtime.data.ctx.now()).toISOString().slice(0, 10)}.json`);
-      setFullResult({ images: full.images, missing: full.missing });
+      setFullResult(await saveFullBackup(runtime));
+      backup.refresh();
       setExportResult("done");
     } catch {
       setExportResult("failed");
@@ -100,6 +101,10 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
         ]}
       />
       <p className={page["lead"]}>{t(storageWhy)}</p>
+      <p className={page["lead"]}>
+        {t(lastBackupKey(backup.days)).replace("{n}", String(backup.days ?? ""))}
+        {backup.reason !== null && ` · ${t(REASON_KEY[backup.reason])}`}
+      </p>
       {denied && <p className={page["lead"]}>{t("data.protectDenied")}</p>}
       <ActionBar
         primary={
@@ -149,6 +154,47 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
           </List>
         </Disclosure>
       )}
+      <EraseDevice runtime={runtime} />
     </>
+  );
+}
+
+/** The way out: nothing of the person stays on the device. The page starts again from the first screen, because what is open still holds the old data. */
+function EraseDevice({ runtime }: { readonly runtime: AppRuntime }) {
+  const t = useCatalog(DATA_MESSAGES);
+  const [unsynced, setUnsynced] = useState(0);
+  const [state, setState] = useState<"idle" | "working" | "failed">("idle");
+
+  useEffect(() => {
+    void runtime.data.store.outbox().then((waiting) => setUnsynced(waiting.length));
+  }, [runtime]);
+
+  async function erase(): Promise<void> {
+    setState("working");
+    try {
+      await eraseDevice(runtime, sharedPhotoLocal());
+      window.location.assign("/");
+    } catch {
+      setState("failed");
+    }
+  }
+
+  return (
+    <Disclosure title={t("data.erase")} flush>
+      <p className={page["lead"]}>{t("data.eraseBody")}</p>
+      {unsynced > 0 && (
+        <p className={page["lead"]}>
+          {t("data.eraseUnsynced")} {unsynced}
+        </p>
+      )}
+      {state === "working" ? (
+        <p className={page["lead"]} role="status">
+          {t("data.eraseBusy")}
+        </p>
+      ) : (
+        <ConfirmAction label={t("data.eraseStart")} prompt={t("data.erasePrompt")} confirmLabel={t("data.eraseConfirm")} cancelLabel={t("data.eraseCancel")} onConfirm={() => void erase()} />
+      )}
+      {state === "failed" && <ErrorState title={t("data.eraseFailed")} />}
+    </Disclosure>
   );
 }

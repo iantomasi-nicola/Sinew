@@ -161,6 +161,7 @@ function Done({ summary, photos, interrupted, at, onRestart }: { readonly summar
           <pre className={styles["reportText"]}>{text}</pre>
         </Disclosure>
       </Section>
+      <UndoSection />
       <ActionBar
         primary={
           <Link className={buttonClassName("filled")} to="/foods">
@@ -181,5 +182,37 @@ function Done({ summary, photos, interrupted, at, onRestart }: { readonly summar
         }
       />
     </div>
+  );
+}
+
+/** Take the import back: only after something was written in this visit, with an explicit second tap. */
+function UndoSection() {
+  const t = useCatalog(IMPORT_MESSAGES);
+  const { locale } = useLocale();
+  const { undo, undoImport } = useFlow();
+  const [asking, setAsking] = useState(false);
+  const number = numberFormat(locale);
+  if (undo.status === "unavailable") return null;
+  if (undo.status === "running") return <p className={styles["lead"]} role="status">{t("report.undoRunning")}</p>;
+  if (undo.status === "done") {
+    const s = undo.summary;
+    return (
+      <p className={styles["lead"]} role="status">
+        {fill(t("report.undoDone"), { removed: number.format(s.removed), restored: number.format(s.restored), quarantine: number.format(s.quarantineRemoved + s.quarantineRestored) })}
+      </p>
+    );
+  }
+  return (
+    <Section title={t("report.undoTitle")} description={t("report.undoBody")}>
+      {undo.status === "failed" && <p className={styles["error"]} role="status">{fill(t("report.undoFailed"), { reason: undo.reason })}</p>}
+      {asking ? (
+        <ActionBar
+          primary={<Button onClick={() => { setAsking(false); undoImport(); }}>{t("report.undoConfirm")}</Button>}
+          tertiary={<Button variant="text" onClick={() => setAsking(false)}>{t("report.undoKeep")}</Button>}
+        />
+      ) : (
+        <ActionBar secondary={<Button variant="tonal" onClick={() => setAsking(true)}>{t("report.undo")}</Button>} />
+      )}
+    </Section>
   );
 }

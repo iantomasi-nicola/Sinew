@@ -163,5 +163,10 @@ export function createMemoryStore(options?: StoreOptions): LocalStore {
       secrets.delete(name);
       return Promise.resolve();
     },
+    eraseAll() {
+      for (const table of [records, outbox, quarantine, points, secrets]) table.clear();
+      cursor = 0;
+      return Promise.resolve();
+    },
   };
 }

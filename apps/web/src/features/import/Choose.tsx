@@ -1,4 +1,4 @@
-import { Button, Card, ActionBar, ErrorState } from "@sinew/ui";
+import { Button, Card, ActionBar, Disclosure, ErrorState } from "@sinew/ui";
 import { useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useCatalog } from "../../i18n/catalog";
@@ -41,6 +41,13 @@ export function Choose() {
         }
       />
       <p className={styles["note"]}>{t("choose.hint")}</p>
+      <Disclosure title={t("choose.guide")}>
+        <ol className={styles["note"]}>
+          {(["choose.guide.1", "choose.guide.2", "choose.guide.3", "choose.guide.4", "choose.guide.5"] as const).map((key) => (
+            <li key={key}>{t(key)}</li>
+          ))}
+        </ol>
+      </Disclosure>
       {problem !== null && (
         <ErrorState title={t("choose.failedTitle")}>
           {problem.kind === "unreadable" ? t("choose.readFailed") : t(`choose.code.${problem.error.code}`)} {t("choose.kept")}
