@@ -1,10 +1,11 @@
 import { exportBackup, exportFullBackup, readStorageStatus, requestPersistentStorage, type QuarantineEntry, type StorageStatus } from "@sinew/data";
-import { ActionBar, Button, buttonClassName, Disclosure, ErrorState, Facts, List, ListItem } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, ConfirmAction, Disclosure, ErrorState, Facts, List, ListItem } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { download } from "../components/download";
 import { createImageStore } from "../features/foods/photo/backup-port";
 import { sharedPhotoLocal } from "../features/foods/photo/PhotoScope";
+import { eraseDevice } from "../data/erase";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { useCatalog } from "../i18n/catalog";
@@ -147,6 +148,47 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
           </List>
         </Disclosure>
       )}
+      <EraseDevice runtime={runtime} />
     </>
+  );
+}
+
+/** The way out: nothing of the person stays on the device. The page starts again from the first screen, because what is open still holds the old data. */
+function EraseDevice({ runtime }: { readonly runtime: AppRuntime }) {
+  const t = useCatalog(DATA_MESSAGES);
+  const [unsynced, setUnsynced] = useState(0);
+  const [state, setState] = useState<"idle" | "working" | "failed">("idle");
+
+  useEffect(() => {
+    void runtime.data.store.outbox().then((waiting) => setUnsynced(waiting.length));
+  }, [runtime]);
+
+  async function erase(): Promise<void> {
+    setState("working");
+    try {
+      await eraseDevice(runtime, sharedPhotoLocal());
+      window.location.assign("/");
+    } catch {
+      setState("failed");
+    }
+  }
+
+  return (
+    <Disclosure title={t("data.erase")} flush>
+      <p className={page["lead"]}>{t("data.eraseBody")}</p>
+      {unsynced > 0 && (
+        <p className={page["lead"]}>
+          {t("data.eraseUnsynced")} {unsynced}
+        </p>
+      )}
+      {state === "working" ? (
+        <p className={page["lead"]} role="status">
+          {t("data.eraseBusy")}
+        </p>
+      ) : (
+        <ConfirmAction label={t("data.eraseStart")} prompt={t("data.erasePrompt")} confirmLabel={t("data.eraseConfirm")} cancelLabel={t("data.eraseCancel")} onConfirm={() => void erase()} />
+      )}
+      {state === "failed" && <ErrorState title={t("data.eraseFailed")} />}
+    </Disclosure>
   );
 }

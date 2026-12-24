@@ -340,5 +340,9 @@ export async function openIndexedDbStore(name: string, options?: StoreOptions, h
       await db.put("secrets", { name, value });
     },
     deleteSecret: (name) => db.delete("secrets", name),
+    eraseAll: () =>
+      inTransaction(db, ["records", "outbox", "meta", "quarantine", "restorePoints", "secrets"], async (tx) => {
+        await Promise.all([...tx.objectStoreNames].map((name) => tx.objectStore(name).clear()));
+      }),
   };
 }
