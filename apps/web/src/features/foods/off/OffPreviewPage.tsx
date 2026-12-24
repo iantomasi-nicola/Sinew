@@ -17,7 +17,7 @@ import { FoodThumb } from "../photo/FoodThumb";
 import { PHOTO_MESSAGES } from "../photo/messages";
 import photoStyles from "../photo/Photo.module.css";
 import { useOffProduct } from "./hooks";
-import { OffAttribution } from "./OffSearchPage";
+import { ERROR_KEY, OffAttribution } from "./OffSearchPage";
 
 /**
  * `/foods/off/:code`: what Open Food Facts says about one product, before anything is saved. A result of the search opens
@@ -74,8 +74,8 @@ function Preview({ runtime, code }: { readonly runtime: AppRuntime; readonly cod
       );
     }
     return (
-      <ErrorState title={t("off.error.network")} action={<Button onClick={retry}>{t("off.retry")}</Button>}>
-        {state.error.kind === "network" ? t("off.error.networkBody") : state.error.message}
+      <ErrorState title={t(ERROR_KEY[state.error.kind])} action={<Button onClick={retry}>{t("off.retry")}</Button>}>
+        {state.error.kind === "network" ? t("off.error.networkBody") : t("off.error.otherBody")}
       </ErrorState>
     );
   }

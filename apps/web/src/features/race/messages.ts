@@ -10,7 +10,7 @@ const it = {
   "removeLabel": "Elimina la gara {name}",
   "removed": "Gara eliminata.",
   "saved": "Gara salvata.",
-  "failed": "Non riesco a salvare: {reason}",
+  "failed": "Non riesco a salvare. Riprova: i dati sono rimasti com'erano.",
   "undo": "Annulla",
   "others": "Altre gare",
   "empty": "Nessuna gara in programma",
@@ -91,7 +91,7 @@ const it = {
   "plan.past": "La gara è passata.",
 
   "loading.failed": "Non riesco a caricare i dati",
-  "loading.failedBody": "{message}",
+  "loading.failedBody": "Ricarica la pagina. I dati sul dispositivo non sono stati toccati.",
 } as const;
 
 type Key = keyof typeof it;
@@ -105,7 +105,7 @@ const en: Record<Key, string> = {
   "removeLabel": "Delete the race {name}",
   "removed": "Race deleted.",
   "saved": "Race saved.",
-  "failed": "Cannot save: {reason}",
+  "failed": "Cannot save. Try again: the data stayed as it was.",
   "undo": "Undo",
   "others": "Other races",
   "empty": "No race planned",
@@ -186,7 +186,7 @@ const en: Record<Key, string> = {
   "plan.past": "The race is over.",
 
   "loading.failed": "Cannot load the data",
-  "loading.failedBody": "{message}",
+  "loading.failedBody": "Reload the page. The data on this device has not been touched.",
 };
 
 export const RACE_MESSAGES: Catalog<Key> = { it, en };

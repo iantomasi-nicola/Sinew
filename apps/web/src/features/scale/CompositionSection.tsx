@@ -52,7 +52,7 @@ export function CompositionSection({ runtime }: { readonly runtime: AppRuntime }
   }, [raw]);
 
   const failed = [raw, stored, profile].find((s) => s.status === "failed");
-  if (failed !== undefined && failed.status === "failed") return <ErrorState title={failed.message} />;
+  if (failed !== undefined && failed.status === "failed") return <ErrorState title={t("scale.bc.loadFailed")} />;
   if (!ready) return <Skeleton height="8rem" />;
 
   const lookup = findBodyCompositionSettings(stored.records);
