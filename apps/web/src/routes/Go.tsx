@@ -36,6 +36,7 @@ export function Go() {
     const screens: Command[] = [
       ...SCREENS.map((s) => screen(s.to, t(s.label))),
       screen("/energy/profile", tg("go.profile")),
+      screen("/settings/gestures", tg("go.gestures")),
       screen("/settings/restore", tg("go.restore")),
     ];
     const palettes: Command[] = PALETTE_IDS.map((id) => ({

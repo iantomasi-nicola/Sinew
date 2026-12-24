@@ -132,6 +132,11 @@ Stesso stato delle righe sopra: `su staging, da collaudare`. Provale dopo A–G;
 **Importazione dal vecchio Engine con quarantena** (Impostazioni › Dati; Impostazioni › Importa › Quarantena)
 71. **P, I, C**: nell'anteprima dell'import scegli la tolleranza sopra il target (predefinito +5%). Risultato: l'anteprima la applica e i conteggi cambiano di conseguenza; importando, i conteggi coincidono con l'anteprima.
 72. **P, I, C**: controlla che integratori e foto dei progressi compaiano dopo l'import (dal backup Engine). Risultato: le voci importate ci sono; un secondo import dello stesso file non duplica nulla.
+73. **P, I**: in Integratori fai scorrere verso sinistra una dose da prendere, oltre un terzo della riga. Risultato: compare «Preso» dietro la riga, la dose risulta presa con l'ora di adesso e «Annulla» la rimette; un movimento breve non fa nulla.
+74. **P, I**: in Alimenti (e in Ricette) fai scorrere una riga a sinistra. Risultato: si apre «Aggiungi» del Piano pasti con quell'alimento (o ricetta) già scelto; non cambia nulla finché non confermi.
+75. **P, I**: in Piano pasti › «Fuori piano» fai scorrere a sinistra una voce. Risultato: la voce va via e «Annulla» la mangia di nuovo nello stesso pasto.
+76. **P, I, C**: in Check-in, nei campi del benessere, premi ↑ / ↓ (sonno ±15 min, battito, HRV, DOMS ±1, acqua ±250 ml); l'acqua ha anche i tasti − / +. Risultato: i valori cambiano a passi; un campo vuoto non diventa un numero (tranne l'acqua, che parte da zero).
+77. **P, I, C**: apri Impostazioni › «Gesti e scorciatoie» (o cercala con Ctrl K). Risultato: l'elenco di tutti i gesti e i tasti, ciascuno con l'alternativa; sul telefono, la prima volta, sotto la lista di Alimenti compare una riga «Puoi far scorrere le righe…» che non torna dopo averla aperta o chiusa.
 
 ## Stato per area (18/11/2026)
 
@@ -146,6 +151,7 @@ Stesso stato delle righe sopra: `su staging, da collaudare`. Provale dopo A–G;
 | Bilancia S400 e composizione corporea | su staging, da collaudare | P | BLE solo Chrome su Pixel; collaudo con la bilancia reale da fare (SNW-1243); nessun battito |
 | Piano pasti: azioni veloci e swap | su staging, da collaudare | P, I (gesti); C (tasti e trascinamento) | punti 63–70 |
 | Importazione Engine: tolleranza, integratori, foto | su staging, da collaudare | P, I, C | punti 71–72 |
+| Gesti e scorciatoie (Integratori, Alimenti, Ricette, fuori piano, Check-in, pagina elenco) | da collaudare dopo l'integrazione | P, I (gesti); C (tasti) | punti 73–77 |
 | Planner allenamenti (sposta/cambia), script intervals | non pronta | — | |
 | Record e massimali, zone di corsa, goal | non pronta | — | |
 | Abitudini, costi alimenti, report allenamento | non pronta | — | |

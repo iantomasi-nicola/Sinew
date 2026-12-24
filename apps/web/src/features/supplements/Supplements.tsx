@@ -10,6 +10,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatNumber } from "../checkin/format";
 import { useMealFormat } from "../mealplan/format";
 import { swipeOf } from "../gestures/swipeOf";
+import { GestureHint } from "../gestures/Hint";
 import { saveSupplement, takeDoses, untakeDoses, type Target } from "./actions";
 import { SUPPLEMENT_MESSAGES } from "./messages";
 import { SupplementSheet } from "./SupplementSheet";
@@ -247,6 +248,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
       <div className={styles["layout"]}>
         <div className={styles["column"]}>
           {dayView}
+          <GestureHint />
           {ready.unreadable > 0 && <p className={styles["note"]}>{fill(t("sup.unreadable"), { count: String(ready.unreadable) })}</p>}
           {usesMeals && <p className={styles["note"]}>{fill(t("sup.mealTimes"), ready.meals)}</p>}
         </div>

@@ -23,6 +23,7 @@ export const routes: RouteObject[] = [
       { path: "/go", handle: READING, lazy: async () => ({ Component: (await import("./routes/Go")).Go }) },
       { path: "/settings", lazy: async () => ({ Component: (await import("./routes/Settings")).Settings }) },
       { path: "/settings/import/quarantine", handle: READING, lazy: async () => ({ Component: (await import("./features/import/QuarantineScreen")).QuarantineScreen }) },
+      { path: "/settings/gestures", handle: READING, lazy: async () => ({ Component: (await import("./features/gestures/Gestures")).Gestures }) },
       { path: "/settings/restore", handle: READING, lazy: async () => ({ Component: (await import("./routes/Restore")).Restore }) },
       { path: "/account", handle: READING, lazy: async () => ({ Component: (await import("./routes/Account")).Account }) },
       { path: "/account/link", handle: READING, lazy: async () => ({ Component: (await import("./routes/AccountLink")).AccountLink }) },

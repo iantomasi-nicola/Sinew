@@ -13,7 +13,7 @@ import type { IconName } from "../../icons/Icon";
 
 export type SwipeId = "plan.remove" | "shop.buy" | "shop.putBack" | "pantry.finish" | "sup.take" | "log.remove" | "food.toMeal" | "recipe.toPlan";
 
-export type GestureArea = "plan" | "shop" | "pantry" | "sup" | "foods" | "recipes";
+export type GestureArea = "plan" | "log" | "shop" | "pantry" | "sup" | "foods" | "recipes";
 
 export interface SwipeGesture {
   readonly id: SwipeId;
@@ -28,7 +28,7 @@ export interface SwipeGesture {
 
 export const SWIPES: readonly SwipeGesture[] = [
   { id: "plan.remove", area: "plan", icon: "trash", tone: "remove", effect: "changes" },
-  { id: "log.remove", area: "plan", icon: "trash", tone: "remove", effect: "changes" },
+  { id: "log.remove", area: "log", icon: "trash", tone: "remove", effect: "changes" },
   { id: "shop.buy", area: "shop", icon: "check", tone: "done", effect: "changes" },
   { id: "shop.putBack", area: "shop", icon: "restore", tone: "done", effect: "changes" },
   { id: "pantry.finish", area: "pantry", icon: "minus", tone: "done", effect: "changes" },

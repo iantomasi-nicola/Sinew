@@ -10,6 +10,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { Icon } from "../../icons/Icon";
 import { addToPlanHref } from "../gestures/links";
 import { swipeOf } from "../gestures/swipeOf";
+import { GestureHint } from "../gestures/Hint";
 import { CollectionGate } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
@@ -159,6 +160,7 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
               <FoodRow key={food.id} food={food} locale={locale} />
             ))}
           </List>
+          <GestureHint />
           {/* The list is the library; what is not in it is one row away, with what was typed. */}
           <List>
             <ListItem leading={<Icon name="search" />} title={<Link to={off}>{t("foods.searchOff")}</Link>} action={<Chevron />} />
