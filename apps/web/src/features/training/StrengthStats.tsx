@@ -29,6 +29,7 @@ export function StrengthStats({ sessions, nowMs, format }: { readonly sessions: 
         options={STATS_WEEKS.map((w) => ({ value: String(w), label: tf("stats.weeks", { count: String(w) }) }))}
         value={String(weeks)}
         onChange={choose}
+        layout="fill"
       />
       <MetricGrid label={t("stats.title")}>
         <Metric label={t("log.sessions")} value={String(stats.sessions)} />

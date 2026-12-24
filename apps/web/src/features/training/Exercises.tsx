@@ -8,6 +8,7 @@ import { fill } from "../pantry/format";
 import { todayOf } from "../pantry/kitchen";
 import { parseNumber } from "./editor";
 import { useTrainingFormat, type TrainingFormat } from "./format";
+import styles from "./Exercises.module.css";
 import shared from "./Training.module.css";
 import type { TrainingKey } from "./messages";
 import { useLog } from "./useTraining";
@@ -50,7 +51,7 @@ function Library({ sets, format }: { readonly sets: readonly ExerciseSet[]; read
               <ListItem
                 key={e.key}
                 title={<Link to={`/training/exercises/${encodeURIComponent(e.key)}`}>{e.name}</Link>}
-                description={tf("ex.counts", { sessions: String(e.sessions), sets: String(e.sets) })}
+                description={tf(e.sessions === 1 ? "ex.counts.one" : "ex.counts.other", { sessions: String(e.sessions), sets: String(e.sets) })}
                 value={fmt.day(todayOf(e.lastAtMs))}
               />
             ))}
@@ -98,20 +99,20 @@ function Detail({ sets, exerciseKey, format }: { readonly sets: readonly Exercis
   };
   return (
     <>
-      <PageHeader title={name} subtitle={tf("ex.counts", { sessions: String(sessions.length), sets: String(sessions.reduce((n, s) => n + s.sets.length, 0)) })} back={back(format, "/training/exercises", "ex.back")} />
+      <PageHeader title={name} subtitle={tf(sessions.length === 1 ? "ex.counts.one" : "ex.counts.other", { sessions: String(sessions.length), sets: String(sessions.reduce((n, s) => n + s.sets.length, 0)) })} back={back(format, "/training/exercises", "ex.back")} />
       <Section title={t("ex.bests")}>
         <List label={t("ex.bests")}>
           {bests.heaviest !== null && <ListItem title={t("ex.best.heaviest")} description={fmt.day(todayOf(bests.heaviest.atMs))} value={setText(bests.heaviest)} valueNote={badge} />}
-          {bests.mostReps !== null && <ListItem title={t("ex.best.reps")} description={fmt.day(todayOf(bests.mostReps.atMs))} value={setText(bests.mostReps)} valueNote={badge} />}
+          {bests.mostReps !== null && bests.mostReps !== bests.heaviest && <ListItem title={t("ex.best.reps")} description={fmt.day(todayOf(bests.mostReps.atMs))} value={setText(bests.mostReps)} valueNote={badge} />}
           {bests.longestHold !== null && <ListItem title={t("ex.best.hold")} description={fmt.day(todayOf(bests.longestHold.atMs))} value={setText(bests.longestHold)} valueNote={badge} />}
         </List>
       </Section>
       <Section title={t("ex.next")} description={t("ex.nextLead")}>
-        <div className={shared["pair"]}>
+        <div className={styles["rule"]}>
           <Field label={t("ex.repMin")} value={params.get("min") ?? String(DEFAULT_PROGRESSION.repMin)} inputMode="numeric" onChange={(e) => change("min", e.target.value)} />
           <Field label={t("ex.repMax")} value={params.get("max") ?? String(DEFAULT_PROGRESSION.repMax)} inputMode="numeric" onChange={(e) => change("max", e.target.value)} />
+          <Field label={t("ex.step")} value={params.get("step") ?? String(DEFAULT_PROGRESSION.stepKg)} inputMode="decimal" onChange={(e) => change("step", e.target.value)} />
         </div>
-        <Field label={t("ex.step")} value={params.get("step") ?? String(DEFAULT_PROGRESSION.stepKg)} inputMode="decimal" hint={t("ex.stepHint")} onChange={(e) => change("step", e.target.value)} />
         {valid ? <SuggestionText suggestion={suggestProgression(sessions[0], rule)} format={format} /> : <p className={shared["error"]} role="alert">{t("ex.badRule")}</p>}
       </Section>
       <Section title={t("ex.history")} meta={String(sessions.length)}>
@@ -150,19 +151,18 @@ function SuggestionText({ suggestion, format }: { readonly suggestion: Suggestio
   }
   return (
     <List label={t("ex.next")}>
-      <ListItem title={title} description={body} valueNote={suggestion.kind === "no-data" ? undefined : <ProvenanceBadge provenance="derived" label={t("p.derived")} />} />
+      <ListItem title={title} description={body} />
     </List>
   );
 }
 
 function HistoryRow({ session, format, setText }: { readonly session: ExerciseSession; readonly format: TrainingFormat; readonly setText: (s: ExerciseSet) => string }) {
-  const { fmt, t } = format;
+  const { fmt } = format;
   return (
     <ListItem
       title={<Link to={`/training/log/session/${session.sessionId}`}>{fmt.day(todayOf(session.atMs))}</Link>}
       description={session.sets.map(setText).join(" · ")}
       value={session.volumeKg === null ? undefined : `${fmt.number(session.volumeKg, 0)} kg`}
-      valueNote={session.volumeKg === null ? undefined : t("log.volume")}
     />
   );
 }
