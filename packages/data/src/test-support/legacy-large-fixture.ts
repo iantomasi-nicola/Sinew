@@ -204,6 +204,8 @@ export function legacyLargeBackup(options: LargeFixtureOptions = {}): LargeFixtu
 /** The same file as an old format: version 1, app "Fuel", without the parts added later. */
 export function legacyOldFormat(version: 1 | 2): Record<string, unknown> {
   const { backup } = legacyLargeBackup({ days: 60 });
-  const { train: _train, shop: _shop, ...rest } = backup;
+  const rest: Record<string, unknown> = { ...backup };
+  delete rest["train"];
+  delete rest["shop"];
   return { ...rest, app: "Fuel", version };
 }
