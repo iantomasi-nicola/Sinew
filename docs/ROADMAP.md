@@ -60,7 +60,7 @@ Rispetto alla tabella del prompt iniziale: aggiunta una fase **V0 Foundation** (
 | V1.2 — Training | Schede, progressioni, esercizi, storico, record/PB, story allenamento |
 | V1.3 — Connected Athlete | intervals.icu avanzato (scritture, stream), meteo, dispositivi, fattori per dispositivo |
 | V1.4 — Insights | Grafici/dashboard avanzate, score, Level, batteria/sonno (solo se validati) |
-| V1.5 — Lifestyle | Journal, DOMS, benessere |
+| V1.5 — Lifestyle | Journal, DOMS, benessere — **fatto in forma minima intera (24/12/2026)**: Diario (note, etichette, ricerca), Come stai (umore, energia, stress, sonno percepito, medie con copertura), Dolori per gruppo muscolare con storico; rotte `/progress/journal`, `/progress/wellbeing`, `/progress/soreness`; nessun punteggio. Restano promemoria, heatmap mensile, correlazioni, riepilogo AI (SNW-2801..2806) |
 | V2.0 — Advanced Athlete | Funzioni professionali giustificate dall'uso (il modulo gara Endurance Cup / Fire Set / ranking / consiglio di categoria è stato **scartato dall'utente il 24/12/2026**) |
 
 ### Milestone di V0 + V1.0 (dipendenze, taglia, criteri di accettazione)
