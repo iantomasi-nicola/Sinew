@@ -112,3 +112,5 @@ export { BUDGET_PERIODS, budgetPeriodOf, budgetState, createSpendBudget, isBudge
 export type { BudgetError, BudgetPeriod, BudgetState, SpendBudget } from "./budget";
 export { createFoodMicros, isMicroKey, mergeMicros, MICRO_KEYS, MICRO_MIN_COVERAGE, MICRO_SOURCES, MICRO_UNITS, microReport, microVerdict } from "./micros";
 export type { FoodMicros, MicroContribution, MicroIntake, MicroKey, MicroReference, MicroReport, MicrosError, MicroSource, MicroUnit, MicroValue, MicroVerdict } from "./micros";
+export { dueReminders, isReminderOn, NO_REMINDERS, repeatingReminders } from "./reminders";
+export type { DueReminder, ReminderInput, ReminderSettings, RepeatingReminder } from "./reminders";

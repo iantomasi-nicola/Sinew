@@ -15,7 +15,12 @@ export function useLastWeight(runtime: AppRuntime): LastWeight | null | undefine
   return useMemo(() => {
     if (state.status === "loading") return undefined;
     if (state.status === "failed") return null;
-    const last = weightSeries(readWeighIns(state.records).rows.map((r) => r.weighIn)).at(-1);
-    return last === undefined ? null : { kg: last.weightKg, day: last.day };
+    const all = readWeighIns(state.records).rows.map((r) => r.weighIn);
+    const day = all.reduce<IsoDate | null>((latest, w) => (latest === null || w.day > latest ? w.day : latest), null);
+    if (day === null) return null;
+    // The domain decides which weigh-in of the day counts.
+    const point = weightSeries(all, day, day);
+    const kg = point.ok ? (point.value[0]?.weightKg ?? null) : null;
+    return kg === null ? null : { kg, day };
   }, [state]);
 }

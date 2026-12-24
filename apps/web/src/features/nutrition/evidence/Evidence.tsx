@@ -42,7 +42,7 @@ function Screen({ last }: { readonly last: LastWeight | null }) {
 
   return (
     <>
-      <PageHeader back={<BackLink to="/supplements">{t("ev.back")}</BackLink>} title={t("ev.title")} subtitle={t("ev.lead")} />
+      <PageHeader back={<BackLink to="/checkin/supplements">{t("ev.back")}</BackLink>} title={t("ev.title")} subtitle={t("ev.lead")} />
       <Split
         asideStart
         aside={
