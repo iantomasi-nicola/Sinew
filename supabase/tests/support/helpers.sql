@@ -78,3 +78,9 @@ end;
 $$;
 
 grant execute on all functions in schema test_support to anon, authenticated, service_role;
+
+-- The accounts the tests act as: records belong to an existing user.
+insert into auth.users (id) values
+  ('11111111-1111-4111-8111-111111111111'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');
