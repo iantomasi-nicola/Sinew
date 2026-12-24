@@ -1,7 +1,8 @@
 import { putRecord, progressPhotoToData, removeRecord } from "@sinew/data";
 import { createProgressPhoto, err, ok, PROGRESS_PHOTO_FOLDER, type IsoDate, type PhotoView, type ProgressPhoto, type Result } from "@sinew/domain";
 import type { AppRuntime } from "../../../data/types";
-import { extensionOf, thumbnailFromFile, type ThumbnailProblem } from "../../foods/photo/resize";
+import { contentPath } from "../../foods/photo/content";
+import { thumbnailFromFile, type ThumbnailProblem } from "../../foods/photo/resize";
 import type { PhotoService } from "../../foods/photo/service";
 import { PROGRESS_PHOTOS } from "./group";
 
@@ -18,7 +19,7 @@ export async function addPhoto(runtime: AppRuntime, service: PhotoService | null
   const { ctx } = runtime.data;
   const id = ctx.newId();
   const updatedAt = ctx.now();
-  const made = createProgressPhoto({ id, day: input.day, view: input.view, path: `${PROGRESS_PHOTO_FOLDER}/${id}.${extensionOf(small.value.type)}`, bytes: small.value.size, updatedAt });
+  const made = createProgressPhoto({ id, day: input.day, view: input.view, path: await contentPath(PROGRESS_PHOTO_FOLDER, small.value), bytes: small.value.size, updatedAt });
   if (!made.ok) return err("write");
   await service.stage({ path: made.value.path, updatedAt }, small.value);
   const written = await putRecord(ctx, { collection: PROGRESS_PHOTOS, id }, progressPhotoToData(made.value));

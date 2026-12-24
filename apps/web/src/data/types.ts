@@ -53,7 +53,7 @@ export interface SyncService {
   undoLink(): Promise<Result<void, LinkError>>;
   /** Sync now if the device is linked; otherwise nothing to do. */
   syncNow(): Promise<void>;
-  /** The signed-in account's file storage, or `null` while signed out or local-only. */
+  /** The file storage of the account this device is linked to, or `null` while signed out, not linked yet or local-only. */
   storageSession(): StorageSession | null;
   dispose(): void;
 }

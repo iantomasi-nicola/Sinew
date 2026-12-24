@@ -8,7 +8,7 @@ import { DataProvider } from "../data/AppData";
 import type { AppRuntime } from "../data/types";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import { createImageStore } from "../features/foods/photo/backup-port";
-import { sharedPhotoLocal } from "../features/foods/photo/PhotoScope";
+import { sharedPhotoLocal } from "../features/foods/photo/browser";
 import { routes } from "../routes";
 import { FakeCloud } from "../test-support/fake-cloud";
 import { createTestRuntime, TEST_ACCOUNT, type TestRuntime } from "../test-support/runtime";

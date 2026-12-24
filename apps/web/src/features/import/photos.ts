@@ -1,7 +1,8 @@
 import { legacyRecordId, progressPhotoToData, putRecord, type DataContext, type LegacyPhotoSource } from "@sinew/data";
 import { createProgressPhoto, err, ok, PROGRESS_PHOTO_FOLDER, type Result } from "@sinew/domain";
 import type { PhotoService } from "../foods/photo/service";
-import { extensionOf, thumbnailFromFile, type ThumbnailProblem } from "../foods/photo/resize";
+import { contentPath } from "../foods/photo/content";
+import { thumbnailFromFile, type ThumbnailProblem } from "../foods/photo/resize";
 
 /*
   Progress photos from the backup become thumbnails on this device (the same place and queue as the photos of foods, so they
@@ -95,7 +96,7 @@ async function importOne(ctx: DataContext, photo: LegacyPhotoSource, service: Ph
   const small = await thumbnail(image);
   if (!small.ok) return err(small.error);
   const updatedAt = ctx.now();
-  const path = `${PROGRESS_PHOTO_FOLDER}/${photo.id}.${extensionOf(small.value.type)}`;
+  const path = await contentPath(PROGRESS_PHOTO_FOLDER, small.value);
   const made = createProgressPhoto({ id: photo.id, day: photo.day, view: photo.view, path, bytes: small.value.size, updatedAt });
   if (!made.ok) return err("write");
   await service.stage({ path, updatedAt }, small.value);

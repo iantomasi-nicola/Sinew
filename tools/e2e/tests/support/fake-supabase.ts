@@ -1,4 +1,4 @@
-import type { BrowserContext, Route } from "@playwright/test";
+import { expect, type BrowserContext, type Page, type Route } from "@playwright/test";
 import { FakeCloud } from "../../../../apps/web/src/test-support/fake-cloud";
 
 /*
@@ -28,6 +28,8 @@ export interface FakeSupabase {
   readonly objects: Map<string, StoredObject>;
   /** Object names a signed address was asked for, in order. */
   readonly signed: string[];
+  /** The room of the account for photos: over it an upload is refused as the access rules of the real server do. */
+  quotaBytes: number;
 }
 
 export interface StoredObject {
@@ -54,10 +56,12 @@ function filePart(body: Buffer, contentTypeHeader: string): StoredObject | null 
   }
 }
 
-/** Answer every Supabase request of this browser context from memory. */
-export async function installFakeSupabase(context: BrowserContext, cloud: FakeCloud = new FakeCloud()): Promise<FakeSupabase> {
+/** Answer every Supabase request of this browser context from memory. A second device passes the `cloud` and the `objects` of the first. */
+export async function installFakeSupabase(context: BrowserContext, cloud: FakeCloud = new FakeCloud(), objects: Map<string, StoredObject> = new Map()): Promise<FakeSupabase> {
   const answered: string[] = [];
-  const fake: FakeSupabase = { cloud, offline: false, answered, objects: new Map(), signed: [] };
+  const fake: FakeSupabase = { cloud, offline: false, answered, objects, signed: [], quotaBytes: 500_000_000 };
+
+  const usedBytes = (): number => [...fake.objects.values()].reduce((sum, object) => sum + object.bytes.length, 0);
 
   async function answer(route: Route): Promise<void> {
     const request = route.request();
@@ -92,6 +96,7 @@ export async function installFakeSupabase(context: BrowserContext, cloud: FakeCl
       if (request.method() === "POST" || request.method() === "PUT") {
         const object = filePart(request.postDataBuffer() ?? Buffer.alloc(0), request.headers()["content-type"] ?? "");
         if (object === null) return route.fulfill({ status: 400, headers, body: JSON.stringify({ message: "no file" }) });
+        if (usedBytes() >= fake.quotaBytes) return route.fulfill({ status: 400, headers, body: JSON.stringify({ statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" }) });
         fake.objects.set(name, object);
         return route.fulfill({ status: 200, headers, body: JSON.stringify({ Key: name, Id: "fake" }) });
       }
@@ -107,6 +112,11 @@ export async function installFakeSupabase(context: BrowserContext, cloud: FakeCl
     if (url.pathname === "/auth/v1/token") return route.fulfill({ status: 200, headers, body: JSON.stringify(session()) });
     if (url.pathname === "/auth/v1/logout") return route.fulfill({ status: 204, headers, body: "" });
     if (url.pathname === "/auth/v1/user") return route.fulfill({ status: 200, headers, body: JSON.stringify(session().user) });
+    if (url.pathname === "/rest/v1/rpc/photo_storage_status") {
+      const folder = `food-photos/${ACCOUNT.id}/`;
+      const paths = [...fake.objects.keys()].filter((name) => name.startsWith(folder)).map((name) => name.slice(folder.length));
+      return route.fulfill({ status: 200, headers, body: JSON.stringify({ usedBytes: usedBytes(), quotaBytes: fake.quotaBytes, projectFull: false, paths }) });
+    }
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const reply = cloud.call(url.pathname.slice("/rest/v1/rpc/".length), body);
       return route.fulfill({ status: reply.status, headers, body: JSON.stringify(reply.body) });
@@ -116,4 +126,16 @@ export async function installFakeSupabase(context: BrowserContext, cloud: FakeCl
 
   await context.route(/^https:\/\/[a-z0-9-]+\.supabase\.co\//, (route) => answer(route));
   return fake;
+}
+
+/** Signs in and links this device by merging, as a person does: from here on records and photos are synced. */
+export async function signInAndLink(page: Page): Promise<void> {
+  await page.goto("/account");
+  await page.getByLabel("E-mail").fill(ACCOUNT.email);
+  await page.getByLabel("Password").fill(ACCOUNT.password);
+  await page.getByRole("button", { name: "Accedi", exact: true }).click();
+  await page.getByRole("button", { name: "Controlla i dati" }).click();
+  await page.getByRole("button", { name: "Unisci", exact: true }).click();
+  await expect(page).toHaveURL("/account");
+  await expect(page.getByRole("link", { name: /Dati al sicuro/ })).toBeVisible();
 }

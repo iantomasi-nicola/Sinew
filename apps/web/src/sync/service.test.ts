@@ -46,7 +46,7 @@ describe("account", () => {
     expect(snapshot.email).toBe(TEST_ACCOUNT.email);
   });
 
-  it("gives the photo storage of the signed-in account, and nothing when signed out or local-only", async () => {
+  it("gives the photo storage only once the person has chosen how to link this device: nothing before, signed out or local-only", async () => {
     const storage = { from: () => { throw new Error("not used"); } };
     const local = await createTestRuntime({ configured: false, storage });
     expect(local.runtime.sync.storageSession()).toBeNull();
@@ -54,7 +54,15 @@ describe("account", () => {
     await settled(out.runtime.sync.getSnapshot, (s) => s.auth === "signed-out");
     expect(out.runtime.sync.storageSession()).toBeNull();
     await out.runtime.sync.signIn(TEST_ACCOUNT.email, TEST_ACCOUNT.password);
-    expect(out.runtime.sync.storageSession()).toEqual({ userId: TEST_ACCOUNT.userId, storage });
+    // Signed in is not enough: the account page promises that nothing is sent before the choice.
+    expect(out.runtime.sync.storageSession()).toBeNull();
+    await out.runtime.sync.beginLink();
+    expect(out.runtime.sync.storageSession()).toBeNull();
+    await out.runtime.sync.applyLink("merge", false);
+    const session = out.runtime.sync.storageSession();
+    expect(session).toMatchObject({ userId: TEST_ACCOUNT.userId, storage });
+    await session?.photoStatus();
+    expect(out.cloud.calls.at(-1)).toEqual({ fn: "photo_storage_status", args: {} });
     await out.runtime.sync.signOut();
     expect(out.runtime.sync.storageSession()).toBeNull();
     const noStorage = await createTestRuntime({ signedIn: true });
