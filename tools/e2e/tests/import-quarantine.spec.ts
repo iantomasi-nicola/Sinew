@@ -94,6 +94,8 @@ test("settings are chosen in the preview, the rest waits in labelled groups, a c
   await expect(fact(page, "In conflitto, lasciati")).toHaveText("0");
   await expect(fact(page, "Nuove righe in quarantena")).toHaveText("0");
   await page.goto("/settings/import/quarantine");
+  // «Nothing here» assertions pass on a blank page: wait for the screen itself before asserting absence and measuring.
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Conflitti" })).toHaveCount(0);
   await expect(page.getByText("Preferenze alimentari")).toHaveCount(0);
   await checkPage(page, "iq-5-after");
