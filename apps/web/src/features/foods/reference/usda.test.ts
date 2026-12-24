@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import sample from "./fixtures/search-greek-yogurt.json";
-import { candidatesFromSearch, createFdcClient, microsFromNutrients, per100FromNutrients, referenceErrorKey, FDC_SECRET } from "./usda";
+import { candidatesFromSearch, createFdcClient, densityFromPortions, microsFromNutrients, per100FromNutrients, referenceErrorKey, FDC_SECRET } from "./usda";
 
 /*
   The fixture is a reduced copy of a REAL answer of FoodData Central (5/11/2026, query «greek yogurt plain nonfat»).
@@ -143,5 +143,61 @@ describe("the client", () => {
   it("an answer with nothing usable is an empty list, not an error", async () => {
     const result = await createFdcClient({ fetch: reply(200, { foods: [{ fdcId: "x" }, null] }), readSecrets: secrets({}) }).search("x");
     expect(result).toEqual({ ok: true, value: [] });
+  });
+});
+
+/*
+  Densities worked by hand from the SR Legacy table `food_portion.csv` (FoodData_Central_sr_legacy_food_csv_2018-04, read 24/12/2026).
+  1 US cup = 236.5882365 ml, 1 US fl oz = 29.5735295625 ml, 1 tbsp = fl oz / 2, 1 tsp = fl oz / 6.
+*/
+describe("density of a food from the portions of its own record (SNW-2515)", () => {
+  const secrets = (value: Record<string, string>) => async () => value;
+  const portion = (modifier: string, gramWeight: number, amount = 1) => ({ amount, modifier, gramWeight, measureUnit: { name: "undetermined" } });
+
+  it("milk, whole 3.25 % (171265): 244 g per cup -> 244 / 236.5882 = 1.0313 g/ml, and the fl oz and tbsp portions agree", () => {
+    const d = densityFromPortions({ foodPortions: [portion("cup", 244), portion("fl oz", 30.5), portion("tbsp", 15)] });
+    expect(d).toBeCloseTo(1.0313, 3);
+  });
+
+  it("olive oil (171413): 216 g per cup = 0.913 g/ml; orange juice (169098): 248 g per cup and 31 g per fl oz both give 1.048 g/ml", () => {
+    expect(densityFromPortions({ foodPortions: [portion("cup", 216)] })).toBeCloseTo(0.913, 3);
+    expect(densityFromPortions({ foodPortions: [portion("cup", 248), portion("fl oz", 31)] })).toBeCloseTo(1.048, 3);
+  });
+
+  it("uses the biggest volume (the least rounding) and reads a quantity of more than one", () => {
+    // 4 fl oz = 118.294 ml weighing 122 g -> 1.0313 g/ml
+    expect(densityFromPortions({ foodPortions: [portion("fl oz", 122, 4)] })).toBeCloseTo(1.0313, 3);
+  });
+
+  it("reads the unit from the measure unit when the modifier is empty (Foundation records)", () => {
+    expect(densityFromPortions({ foodPortions: [{ amount: 1, modifier: "", gramWeight: 218, measureUnit: { name: "cup" } }] })).toBeCloseTo(0.9214, 3);
+  });
+
+  it("is unknown (null) when portions disagree by more than 5 %, as for a record with two different products", () => {
+    expect(densityFromPortions({ foodPortions: [portion("fl oz", 30, 5), portion("fl oz", 152, 5)] })).toBeNull();
+  });
+
+  it("is unknown when the portions are of a bulk food (cup, chopped), of pieces, or absent", () => {
+    expect(densityFromPortions({ foodPortions: [portion("cup, chopped", 117)] })).toBeNull();
+    expect(densityFromPortions({ foodPortions: [portion("slice", 30)] })).toBeNull();
+    expect(densityFromPortions({ foodPortions: [] })).toBeNull();
+    expect(densityFromPortions({})).toBeNull();
+    expect(densityFromPortions(null)).toBeNull();
+  });
+
+  it("is unknown for values that cannot be a density (0, negative, over 3 g/ml)", () => {
+    expect(densityFromPortions({ foodPortions: [portion("cup", 0)] })).toBeNull();
+    expect(densityFromPortions({ foodPortions: [portion("cup", 900)] })).toBeNull();
+  });
+
+  it("the client asks for one record by id with the person's key and reads its density", async () => {
+    let asked = "";
+    const client = createFdcClient({ fetch: async (url) => { asked = String(url); return new Response(JSON.stringify({ foodPortions: [portion("cup", 244)] }), { status: 200 }); }, readSecrets: secrets({ [FDC_SECRET]: "mykey1234567890abcdef" }) });
+    const result = await client.density("171265");
+    expect(result.ok && result.value).toBeCloseTo(1.0313, 3);
+    expect(asked).toContain("/fdc/v1/food/171265?");
+    expect(asked).toContain("api_key=mykey1234567890abcdef");
+    const limited = await createFdcClient({ fetch: reply(429), readSecrets: secrets({}) }).density("171265");
+    expect(limited).toEqual({ ok: false, error: { kind: "rate-limited", demoKey: true } });
   });
 });

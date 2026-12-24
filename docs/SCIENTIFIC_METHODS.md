@@ -404,6 +404,14 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 - **Stato:** **P** (caffeina-sicurezza: pagina ufficiale EFSA). **Provenance:** `derived`. **Versione:** v1 dal 24/12/2026.
 - **Vettore:** 70 kg → caffeina 210–420 mg; beta-alanina 4,55 g/d; bicarbonato 14–28 g.
 
+#### SCI-NU-07 — Densità di un alimento in ml dalla scheda USDA (SNW-2515)
+- **Regola:** un alimento misurato in ml riceve i micronutrienti USDA (per 100 g) convertiti per 100 ml: **valore/100 ml = valore/100 g × densità**, con **densità (g/ml) = peso in grammi ÷ (quantità × millilitri dell'unità)** presa dalle porzioni *della stessa scheda* USDA (tazza, oncia liquida, cucchiaio, cucchiaino, ml; «cup, chopped» o «slice» non contano). Guida la porzione di volume maggiore (arrotondamento minore); se un'altra porzione si discosta di più del **5%** la scheda è ambigua e la densità è **n.d.**: nessun valore inserito, mai una densità tipica inventata o presa dall'AI. Fuori da 0,2–3 g/ml è n.d. (lettura sbagliata).
+- **Costanti:** tazza USA 236,5882365 ml; oncia liquida USA 29,5735295625 ml (1 gal = 3,785411784 l per definizione, 128 fl oz); cucchiaio = 1/2 fl oz; cucchiaino = 1/6 fl oz.
+- **Fonte (P, dati primari):** file ufficiale `food_portion.csv` di USDA FoodData Central, SR Legacy (FoodData_Central_sr_legacy_food_csv_2018-04.zip, fdc.nal.usda.gov, scaricato e letto il 24/12/2026). Che la tazza sia USA e non da 240 ml lo mostra il dato: latte intero (fdcId 171265) 244 g/tazza, 30,5 g/fl oz, 15 g/cucchiaio.
+- **Vettori a mano (due strade):** latte intero 244 ÷ 236,5882 = **1,0313 g/ml**, con 30,5 ÷ 29,5735 = 1,0313 e 15 ÷ 14,7868 = 1,0144 (scarto 1,6% < 5%); olio d'oliva (171413) 216 ÷ 236,5882 = **0,9130**; succo d'arancia (169098) 248 ÷ 236,5882 = 1,0482 e 31 ÷ 29,5735 = 1,0482. Calcio 113 mg/100 g × 1,0313 = **116,5 mg/100 ml**. Test: `usda.test.ts`, `Micros.test.tsx`.
+- **Popolazione e limiti:** vale per liquidi e semiliquidi omogenei; l'errore è quello della pesata di porzione di USDA (arrotondata al grammo). Un record Foundation può non avere porzioni di volume (allora n.d.). **Non verificato dal vivo:** la forma esatta di `foodPortions` nella risposta di `GET /fdc/v1/food/{fdcId}` (DEMO_KEY al limite, 429): il codice legge in modo difensivo `amount`, `gramWeight`, `modifier`, `portionDescription` e `measureUnit.name`; se la forma fosse diversa il risultato è n.d., mai un valore sbagliato. Da confermare con una chiave vera.
+- **Alternative scartate:** tabella di densità tipiche (FAO/INFOODS): non letta, e sarebbe un valore non del record; stima dell'AI: vietata. **Stato:** **P** (dati), forma della risposta **non verificata**. **Provenance:** `reference` (letto da USDA, derivato). **Versione:** v1 dal 24/12/2026; si spegne togliendo la ricerca USDA dagli alimenti in ml.
+
 ### Allenamento
 
 #### SCI-TR-01 — Domini e zone di intensità per la corsa

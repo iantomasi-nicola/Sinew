@@ -7,6 +7,10 @@ export interface FakeReference extends ReferenceClient {
   /** The answer to every search: records, or a failure. */
   answer: readonly ReferenceCandidate[] | ReferenceError;
   demo: boolean;
+  /** The density asked for, by record id. */
+  readonly densities: string[];
+  /** The answer to a density question: g/ml, `null` (the record does not say), or a failure. */
+  density_answer: number | null | ReferenceError;
 }
 
 export function fakeReference(answer: FakeReference["answer"] = []): FakeReference {
@@ -14,6 +18,13 @@ export function fakeReference(answer: FakeReference["answer"] = []): FakeReferen
     searches: [],
     answer,
     demo: false,
+    densities: [],
+    density_answer: null,
+    async density(id): Promise<Result<number | null, ReferenceError>> {
+      fake.densities.push(id);
+      const answer = fake.density_answer;
+      return answer === null || typeof answer === "number" ? ok(answer) : err(answer);
+    },
     async usesDemoKey() {
       return fake.demo;
     },
