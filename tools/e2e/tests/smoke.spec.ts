@@ -10,6 +10,9 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 
+/** The first paint is the shell around an empty, busy main area; the real shell replaces it (a new set of elements) once the first screen has loaded. Anything done before that, such as focusing a button, is lost in the swap. */
+const shellReady = (page: Page) => expect(page.locator("main")).not.toHaveAttribute("aria-busy", "true");
+
 test("opens without errors, shows the shell and does not scroll sideways", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/");
@@ -22,10 +25,10 @@ test("opens without errors, shows the shell and does not scroll sideways", async
 
 test("the navigation adapts to the screen and every destination is reachable", async ({ page }, info) => {
   await page.goto("/");
+  await shellReady(page);
   const nav = page.getByRole("navigation", { name: "Navigazione principale" });
-  // The shell may be swapped once while the app hydrates: read the box until it holds still.
-  let box = null as Awaited<ReturnType<typeof nav.boundingBox>>;
-  await expect.poll(async () => (box = await nav.boundingBox())).not.toBeNull();
+  const box = await nav.boundingBox();
+  expect(box).not.toBeNull();
   // Phone: a floating capsule at the bottom. Tablet and desktop: a floating panel on the left edge.
   if (info.project.name === "phone") expect(box!.y).toBeGreaterThan(700);
   else expect(box!.x).toBeLessThanOrEqual(16);
@@ -43,6 +46,7 @@ test("the navigation adapts to the screen and every destination is reachable", a
 test("on tablets and desktops the side menu can be compacted to icons, and the choice is kept", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "the phone has the bottom capsule, which never collapses");
   await page.goto("/");
+  await shellReady(page);
   const nav = page.getByRole("navigation", { name: "Navigazione principale" });
   const toggle = page.getByRole("button", { name: "Menu laterale con le etichette" });
   const main = page.locator("main");
@@ -61,6 +65,7 @@ test("on tablets and desktops the side menu can be compacted to icons, and the c
   await nav.getByRole("link", { name: "Spesa", exact: true }).click();
   await expect(page).toHaveURL("/shopping");
   await page.reload();
+  await shellReady(page);
   await expect(page.getByRole("button", { name: "Menu laterale con le etichette" })).toHaveAttribute("aria-expanded", String(!expandedByDefault));
   // The keyboard reaches and works the switch.
   await page.getByRole("button", { name: "Menu laterale con le etichette" }).focus();

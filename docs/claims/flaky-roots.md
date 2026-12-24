@@ -2,7 +2,7 @@ task: stabilità dei test (flaky alla radice: design-audit-oggi-cibo, QuantityFi
 owner: sub-agente Sonnet «flaky-roots»
 branch: ai/beta/flaky-roots (SOLO LOCALE, non pushato)
 paths: tools/e2e (solo i test citati), packages/ui (test QuantityField), docs/CI.md
-status: in-progress
-progress: 5%
+status: review
+progress: 100%
 updated: 2026-12-24
-notes: avvio.
+notes: vedi docs/CI.md «Come scrivere un e2e stabile». Non riprodotto: capture:61 (SNW-1803).
