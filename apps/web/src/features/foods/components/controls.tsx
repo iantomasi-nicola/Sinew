@@ -108,6 +108,6 @@ export function CollectionGate({ state, children }: { readonly state: Collection
       </div>
     );
   }
-  if (state.status === "failed") return <ErrorState title={t("loadFailed")}>{state.message}</ErrorState>;
+  if (state.status === "failed") return <ErrorState title={t("loadFailed")}>{t("loadFailedBody")}</ErrorState>;
   return <>{children(state.records)}</>;
 }

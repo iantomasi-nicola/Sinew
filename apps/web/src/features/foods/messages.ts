@@ -4,6 +4,7 @@ import type { Catalog } from "../../i18n/catalog";
 const it = {
   loading: "Caricamento…",
   loadFailed: "Non riesco a leggere i dati",
+  loadFailedBody: "Ricarica la pagina. I dati sul dispositivo non sono stati toccati.",
   "nav.foods": "Alimenti",
   "nav.recipes": "Ricette",
 
@@ -197,6 +198,7 @@ const it = {
   "off.error.server": "Open Food Facts ha un problema in questo momento",
   "off.error.http": "Open Food Facts ha rifiutato la richiesta",
   "off.error.unexpected": "Risposta inattesa da Open Food Facts",
+  "off.error.otherBody": "Riprova tra poco. Il tuo archivio funziona lo stesso.",
   "off.attribution": "Dati di Open Food Facts, licenza ODbL. I valori possono essere incompleti o sbagliati: controllali prima di salvare.",
 
   "preview.title": "Anteprima prodotto",
@@ -296,6 +298,7 @@ const it = {
 const en: Record<keyof typeof it, string> = {
   loading: "Loading…",
   loadFailed: "Cannot read the data",
+  loadFailedBody: "Reload the page. The data on this device has not been touched.",
   "nav.foods": "Foods",
   "nav.recipes": "Recipes",
 
@@ -489,6 +492,7 @@ const en: Record<keyof typeof it, string> = {
   "off.error.server": "Open Food Facts has a problem right now",
   "off.error.http": "Open Food Facts refused the request",
   "off.error.unexpected": "Unexpected answer from Open Food Facts",
+  "off.error.otherBody": "Try again shortly. Your archive works all the same.",
   "off.attribution": "Data from Open Food Facts, ODbL licence. Values may be incomplete or wrong: check them before saving.",
 
   "preview.title": "Product preview",

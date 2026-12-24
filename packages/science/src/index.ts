@@ -60,4 +60,4 @@ export {
   type Result,
   type Uncertainty,
 } from "./result";
-export { criticalSpeed, type Effort } from "./running";
+export { CRITICAL_SPEED_MAX_M, CRITICAL_SPEED_MIN_M, criticalSpeed, type Effort } from "./running";

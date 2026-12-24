@@ -74,6 +74,24 @@ describe.each(PALETTE_IDS)("colour tokens: %s", (id) => {
     }
   });
 
+  /** The tonal fills of chips and badges are translucent: the text on them is checked over the darkest and the lightest surface. */
+  it("text on the tonal chips and badges reads over every surface (4.5:1)", () => {
+    for (const behind of ["surfaceContainerLowest", "surface", "surfaceContainerLow", "surfaceContainerHigh", "surfaceContainerHighest"] as const) {
+      // The accent fill (active chip, badge, current day) sits on pages and cards, never on the highest surface (that one is for inputs and pressed states).
+      if (behind !== "surfaceContainerHighest") expect(contrast(palette.primary, mix(palette.primary, palette[behind], 0.16)), `primary on accent fill over ${behind}`).toBeGreaterThanOrEqual(4.5);
+      const neutral = mix(palette.onSurface, palette[behind], 0.07);
+      expect(contrast(palette.onSurfaceVariant, neutral), `onSurfaceVariant on neutral fill over ${behind}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  /** Placeholder text uses onSurfaceVariant on the field fill (surfaceContainerHigh); the focus ring is primary against the page. */
+  it("placeholders and the focus ring are visible", () => {
+    expect(contrast(palette.onSurfaceVariant, palette.surfaceContainerHigh)).toBeGreaterThanOrEqual(4.5);
+    for (const behind of ["surfaceContainerLowest", "surface", "surfaceContainerLow", "surfaceContainerHigh"] as const) {
+      expect(contrast(palette.primary, palette[behind]), `focus ring on ${behind}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it("surfaces get lighter in the documented order", () => {
     const order: ColorRole[] = ["surfaceContainerLowest", "surface", "surfaceContainerLow", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest"];
     const lum = order.map((r) => luminance(palette[r]));
@@ -108,6 +126,14 @@ describe("generated css", () => {
     for (const id of PALETTE_IDS) expect(css).toContain(`:root[data-palette="${id}"]`);
     expect(PALETTE_IDS).toContain(DEFAULT_PALETTE);
     expect(css).toContain(`default palette (${DEFAULT_PALETTE})`);
+  });
+
+  it("strengthens borders and fills and turns glass opaque when more contrast is asked for", () => {
+    const css = buildCss();
+    const block = css.split("@media (prefers-contrast: more)")[1] ?? "";
+    expect(block).toContain("--color-hairline");
+    expect(block).toContain("--color-outline-variant");
+    expect(block).toContain("--glass-filter: none;");
   });
 
   it("collapses motion durations under reduced motion", () => {

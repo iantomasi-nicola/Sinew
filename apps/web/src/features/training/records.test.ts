@@ -1,7 +1,7 @@
 import { createPersonalRecord, isIsoDate, type PersonalRecord, type RecordKind, type RecordUnit } from "@sinew/domain";
 import { criticalSpeed } from "@sinew/science";
 import { describe, expect, it } from "vitest";
-import { distanceOf, effortsOf, UNIT_OF } from "./records";
+import { distanceOf, EFFORTS_MAX_SPAN_DAYS, effortsOf, effortsSpanDays, UNIT_OF } from "./records";
 
 const rec = (id: string, kind: RecordKind, subject: string, value: number, dayText = "2026-10-01"): PersonalRecord => {
   if (!isIsoDate(dayText)) throw new Error("day");
@@ -64,6 +64,23 @@ describe("the efforts of the critical speed", () => {
     expect(fit.value.criticalSpeed.provenance).toBe("derived");
     // 1000 / 4.0759931 = 245.34 s per km = 4:05.
     expect(1000 / fit.value.criticalSpeed.value).toBeCloseTo(245.34, 1);
+  });
+
+  it("leaves out the distances the model was not verified on (under 400 m, over 5 km): the result does not change", () => {
+    const more = [...records, rec("8", "best-time", "21,0975 km", 5700), rec("9", "best-time", "10 km", 2520), rec("10", "best-time", "100 m", 13)];
+    expect(effortsOf(more)).toEqual(effortsOf(records));
+  });
+
+  it("counts a distance once even when it was written in two ways, with its fastest time", () => {
+    const efforts = effortsOf([rec("1", "best-time", "5 km", 1300), rec("2", "best-time", "5000 m", 1200), rec("3", "best-time", "400 m", 75)]);
+    expect(efforts.map((e) => [e.effort.distanceM, e.effort.timeS]).sort()).toEqual([[400, 75], [5000, 1200]].sort());
+  });
+
+  it("measures the days between the oldest and the newest effort (16 weeks at most in the source)", () => {
+    expect(EFFORTS_MAX_SPAN_DAYS).toBe(112);
+    // 1 September to 1 October: 30 days.
+    expect(effortsSpanDays(effortsOf(records))).toBe(30);
+    expect(effortsSpanDays([])).toBe(0);
   });
 
   it("with fewer than three distances there is nothing to fit", () => {

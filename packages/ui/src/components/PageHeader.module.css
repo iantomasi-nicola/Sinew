@@ -11,12 +11,14 @@
   }
   .row {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--space-3);
   }
   .text {
     flex: 1 1 auto;
     min-inline-size: 0;
+    max-inline-size: 100%;
   }
   .title {
     margin: 0;

@@ -21,11 +21,27 @@ describe("values per 100 g from a real record", () => {
   it("reads kcal (not the kJ entry), macros, sugars, saturated; salt is sodium 36 mg x 2.5 / 1000 = 0.09 g; fibre absent stays absent", () => {
     expect(found[0]?.per100).toEqual({ kcal: 61, protein: 10.3, carbs: 3.64, fat: 0.37, sugars: 3.27, saturated: 0.108, salt: 0.09 });
     expect(found[0]?.per100).not.toHaveProperty("fibre");
-    expect(found[0]?.derived).toEqual(["salt-from-sodium"]);
+    // Fibre is not in this record, so the carbohydrate stays «by difference» and it is said.
+    expect(found[0]?.derived).toEqual(["carbs-may-include-fibre", "salt-from-sodium"]);
   });
 
   it("reads fibre when the record has it; sodium 37 mg gives 0.0925 g of salt, kept as 0.093 (three decimals)", () => {
-    expect(found[1]?.per100).toEqual({ kcal: 54, protein: 9.53, carbs: 3.43, fat: 0.24, fibre: 0.2, saturated: 0.145, salt: 0.093 });
+    // 3.43 g by difference - 0.2 g of fibre = 3.23 g available.
+    expect(found[1]?.per100).toEqual({ kcal: 54, protein: 9.53, carbs: 3.23, fat: 0.24, fibre: 0.2, saturated: 0.145, salt: 0.093 });
+  });
+});
+
+describe("carbohydrate", () => {
+  const n = (number: string, value: number) => ({ nutrientNumber: number, unitName: "G", value });
+  it("is the available one of European labels: «by difference» (205) minus fibre (291)", () => {
+    expect(per100FromNutrients([n("205", 60.3), n("291", 24.9)])).toEqual({ per100: { carbs: 35.4, fibre: 24.9 }, derived: ["carbs-net-of-fibre"] });
+  });
+  it("with no fibre in the record it stays as it is, and says it may include fibre", () => {
+    expect(per100FromNutrients([n("205", 60.3)])).toEqual({ per100: { carbs: 60.3 }, derived: ["carbs-may-include-fibre"] });
+  });
+  it("with fibre 0 nothing is subtracted and nothing is said; rounding never makes it negative", () => {
+    expect(per100FromNutrients([n("205", 5), n("291", 0)])).toEqual({ per100: { carbs: 5, fibre: 0 }, derived: [] });
+    expect(per100FromNutrients([n("205", 42.12), n("291", 42.8)]).per100.carbs).toBe(0);
   });
 });
 
