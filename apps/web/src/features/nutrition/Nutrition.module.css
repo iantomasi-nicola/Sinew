@@ -43,6 +43,13 @@
     font-weight: var(--font-weight-medium);
     text-align: center;
   }
+  /* The action of a proposal: the whole width under the thumb, its own width on a wide screen. */
+  @media (min-width: 40rem) {
+    .apply {
+      justify-self: end;
+      align-self: flex-end;
+    }
+  }
   .sources {
     display: grid;
     gap: var(--space-2);

@@ -1,6 +1,6 @@
 import { addDays, isMicroKey, MICRO_KEYS, microReport, type MicroIntake, type MicroVerdict } from "@sinew/domain";
 import type { MicroReferenceValue } from "@sinew/science";
-import { Callout, Card, Chevron, EmptyState, ErrorState, Facts, List, ListItem, Metric, MetricGrid, PageHeader, Section, SegmentedControl, Sheet, Skeleton, Split } from "@sinew/ui";
+import { Callout, Card, Disclosure, Chevron, EmptyState, ErrorState, Facts, List, ListItem, Metric, MetricGrid, PageHeader, Section, SegmentedControl, Sheet, Skeleton, Split } from "@sinew/ui";
 import { useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { BackLink } from "../../../components/BackLink";
@@ -65,7 +65,7 @@ function Screen({ runtime, data }: { readonly runtime: AppRuntime; readonly data
       />
     );
   };
-  const note = (verdict: MicroVerdict): string | null => (verdict === "below" ? t("micro.belowNote") : verdict === "unknown" ? t("micro.unknownNote") : null);
+  const note = (verdict: MicroVerdict): string | null => (verdict === "below" ? t("micro.belowNote") : null);
 
   const aside = (
     <Card>
@@ -114,6 +114,15 @@ function Screen({ runtime, data }: { readonly runtime: AppRuntime; readonly data
               VERDICTS.map((verdict) => {
                 const rows = groups.get(verdict) ?? [];
                 const why = note(verdict);
+                // Most nutrients of a new diary have no data: a long column of «n.d.» stays closed, behind its count.
+                if (verdict === "unknown" && rows.length > 0) {
+                  return (
+                    <Disclosure key={verdict} title={t("micro.group.unknown")} meta={String(rows.length)}>
+                      <p className={styles["note"]}>{t("micro.unknownNote")}</p>
+                      <List label={t("micro.group.unknown")}>{rows.map(row)}</List>
+                    </Disclosure>
+                  );
+                }
                 return (
                   rows.length > 0 && (
                     <Section key={verdict} title={t(`micro.group.${verdict}`)} {...(why === null ? {} : { description: why })}>

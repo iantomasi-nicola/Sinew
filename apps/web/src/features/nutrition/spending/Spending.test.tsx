@@ -45,6 +45,8 @@ describe("Spending", () => {
     expect(body()).toContain("1,20 €");
     expect(body()).not.toContain("1,55 €");
     expect(body()).toContain("almeno: 1 acquisto senza prezzo");
+    // One side is a lower bound: a difference would be a made-up number.
+    expect(body()).toContain("Differenzan.d.");
     await user.click(screen.getByText("Acquisti senza prezzo"));
     expect(screen.getByText("Uova di prova")).toBeTruthy();
   });

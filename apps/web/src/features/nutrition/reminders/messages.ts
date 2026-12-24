@@ -42,7 +42,7 @@ const en: Readonly<Record<ReminderKey, string>> = {
   "rem.supplements": "Supplements",
   "rem.supplementsNote": "One notification for everything you take at the same time.",
   "rem.checkin": "Check-in",
-  "rem.checkinNote": "If today's weight is still missing and you did not skip the day.",
+  "rem.checkinNote": "Only if today's weight is missing and not skipped.",
   "rem.checkinTime": "Time of the reminder",
   "rem.timeInvalid": "Type a time, for example 08:00.",
   "rem.permission": "The browser asks for permission when you turn on the first one.",

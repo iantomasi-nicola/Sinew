@@ -1,5 +1,5 @@
 import type { NutritionLimits, NutritionTargetKey } from "@sinew/data";
-import { dayTotals, isIsoDate, OPTIMIZE_PRIORITIES, optimizeFill, type IsoDate, type OptimizedFill, type OptimizePriority, type OptimizeResult } from "@sinew/domain";
+import { dayTotals, FILL_SHORT_TOLERANCE, isIsoDate, OPTIMIZE_PRIORITIES, optimizeFill, type IsoDate, type OptimizedFill, type OptimizePriority, type OptimizeResult } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, Card, DayStrip, EmptyState, ErrorState, Field, List, ListItem, PageHeader, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -206,7 +206,7 @@ function ProposalSection({ n, proposal, day, data, onApply }: ProposalProps) {
 
   return (
     <Section title={fill(t("opt.proposal"), { n: String(n) })} meta={price}>
-      <p className={shorts.length > 0 ? styles["note"] : undefined}>{shorts.length === 0 ? t("opt.reached") : fill(t("opt.short"), { list: shorts.join(", ") })}</p>
+      <p className={styles["note"]}>{shorts.length === 0 ? fill(t("opt.reached"), { pct: fmt.number(FILL_SHORT_TOLERANCE * 100, 0) }) : fill(t("opt.short"), { list: shorts.join(", ") })}</p>
       {proposal.withinBudget === false && <p className={styles["error"]}>{t("opt.overBudget")}</p>}
       <List label={fill(t("opt.proposal"), { n: String(n) })}>
         {proposal.entries.map((entry) => (
@@ -219,7 +219,7 @@ function ProposalSection({ n, proposal, day, data, onApply }: ProposalProps) {
           {fill(t("opt.missingPrice"), { names: missingPrice.map((id) => data.foods.get(id)?.name ?? id).join(", ") })} <Link to="/meals/prices">{t("opt.addPrices")}</Link>
         </p>
       )}
-      <Button variant="tonal" aria-label={fill(t("opt.applyLabel"), { n: String(n) })} onClick={onApply}>
+      <Button className={styles["apply"] ?? ""} variant="tonal" aria-label={fill(t("opt.applyLabel"), { n: String(n) })} onClick={onApply}>
         {t("opt.apply")}
       </Button>
     </Section>

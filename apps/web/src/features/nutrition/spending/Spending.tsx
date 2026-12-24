@@ -121,7 +121,7 @@ function Screen({ runtime, kitchen, data, budget, unreadableBudget }: ScreenProp
           {label}
         </span>
         <IconButton label={t("spend.next")} disabled={period.to >= kitchen.today} onClick={() => go({ day: addDays(period.to, 1) })}>
-          <Chevron />
+          <Icon name="forward" />
         </IconButton>
       </div>
       <Metric size="display" label={t("spend.spent")} value={view.spent === null ? null : format.money(view.spent)} {...(spentNote === undefined ? {} : { note: spentNote })} />
@@ -171,7 +171,7 @@ function Screen({ runtime, kitchen, data, budget, unreadableBudget }: ScreenProp
                   { label: t("spend.planned"), value: amountOf(plan.planned) },
                   {
                     label: t("spend.difference"),
-                    value: plan.difference === null ? t("spend.planUnknown") : plan.difference.direction === "even" ? t("spend.even") : fill(t(plan.difference.direction === "over" ? "spend.more" : "spend.less"), { amount: format.money(plan.difference.amount) }),
+                    value: plan.partial || plan.difference === null ? t("spend.planUnknown") : plan.difference.direction === "even" ? t("spend.even") : fill(t(plan.difference.direction === "over" ? "spend.more" : "spend.less"), { amount: format.money(plan.difference.amount) }),
                   },
                 ]}
               />

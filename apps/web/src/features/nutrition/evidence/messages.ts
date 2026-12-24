@@ -1,7 +1,7 @@
 import type { Catalog } from "../../../i18n/catalog";
 
 const it = {
-  "ev.title": "Integratori: cosa dicono gli studi",
+  "ev.title": "Integratori e prove",
   "ev.lead": "I cinque con buone prove di un effetto diretto sulla prestazione, secondo il consensus del CIO. Non è un invito a prenderli.",
   "ev.back": "Integratori",
   "ev.weight": "Peso (kg)",
@@ -12,7 +12,7 @@ const it = {
   "ev.perDose": "a dose",
   "ev.perDay": "al giorno",
   "ev.before": "{minutes} minuti prima",
-  "ev.weeks": "l'effetto viene da settimane di uso",
+  "ev.weeks": "Effetto dopo settimane di uso",
   "ev.caffeine": "Caffeina",
   "ev.caffeine.body": "Aiuta resistenza e sforzi ripetuti. Anche 100 mg vicino al sonno possono disturbarlo.",
   "ev.caffeine.safe": "Oltre {single} mg in una volta o {daily} mg al giorno si superano i livelli che EFSA considera senza rischi per adulti sani (200 mg al giorno in gravidanza).",
@@ -30,7 +30,7 @@ const it = {
 } as const;
 export type EvidenceKey = keyof typeof it;
 const en: Readonly<Record<EvidenceKey, string>> = {
-  "ev.title": "Supplements: what studies say",
+  "ev.title": "Supplements, the evidence",
   "ev.lead": "The five with good evidence of a direct effect on performance, in the IOC consensus. It is not an invitation to take them.",
   "ev.back": "Supplements",
   "ev.weight": "Weight (kg)",
@@ -41,7 +41,7 @@ const en: Readonly<Record<EvidenceKey, string>> = {
   "ev.perDose": "a dose",
   "ev.perDay": "a day",
   "ev.before": "{minutes} minutes before",
-  "ev.weeks": "the effect comes from weeks of use",
+  "ev.weeks": "Works after weeks of use",
   "ev.caffeine": "Caffeine",
   "ev.caffeine.body": "Helps endurance and repeated efforts. Even 100 mg close to bedtime can disturb sleep.",
   "ev.caffeine.safe": "Above {single} mg at once or {daily} mg a day you pass the levels EFSA considers without concern for healthy adults (200 mg a day in pregnancy).",

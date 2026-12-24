@@ -17,7 +17,7 @@ export type OptimizePriority = (typeof OPTIMIZE_PRIORITIES)[number];
 export const OPTIMIZE_SEEDS = 8;
 /** Attempts that leave out, one after the other, the food that weighs most on the cost. */
 export const OPTIMIZE_CHEAPER_ROUNDS = 6;
-/** How much farther from the limits (mean relative shortfall, see `distance`) a cheaper proposal may be. An engineering choice, stated on screen. */
+/** How much farther from the limits (mean relative shortfall, see `distance`) than the closest a proposal may be; farther ones are dropped. An engineering choice, stated on screen. */
 export const OPTIMIZE_SLACK = 0.05;
 
 export type OptimizeInput = Readonly<{
@@ -26,7 +26,7 @@ export type OptimizeInput = Readonly<{
   prices: ReadonlyMap<string, Price>;
   currency: Currency;
   priority: OptimizePriority;
-  /** The most the new meals should cost; a proposal over it comes after every one within it. */
+  /** The most the new meals should cost; among those close enough, one over it comes after every one within it. */
   budget?: Money;
 }>;
 
@@ -44,7 +44,7 @@ export type OptimizedFill = Readonly<{
 }>;
 
 export type OptimizeResult = Readonly<{
-  /** The distinct proposals, best first. Empty when nothing can be added. */
+  /** The distinct proposals about as close to the limits as the closest, best first. Empty when nothing can be added. */
   proposals: readonly OptimizedFill[];
   tried: number;
 }>;
@@ -129,13 +129,14 @@ export function optimizeFill(input: OptimizeInput): Result<OptimizeResult, Optim
   if (found.size === 0) return ok(Object.freeze({ proposals: Object.freeze([]), tried }));
 
   const rank = (): OptimizedFill[] => {
-    const all = [...found.values()];
-    const closest = all.reduce((least, p) => (p.distance < least ? p.distance : least), Number.POSITIVE_INFINITY);
-    const near = (p: OptimizedFill): number => (p.distance <= closest + OPTIMIZE_SLACK ? 0 : 1);
+    const every = [...found.values()];
+    const closest = every.reduce((least, p) => (p.distance < least ? p.distance : least), Number.POSITIVE_INFINITY);
+    // Far from the limits but cheap is not a day of food (oil alone costs little): it is not proposed at all.
+    const all = every.filter((p) => p.distance <= closest + OPTIMIZE_SLACK);
     const over = (p: OptimizedFill): number => (p.withinBudget === false ? 1 : 0);
     return all.sort((a, b) =>
       over(a) - over(b) ||
-      (input.priority === "cost" ? near(a) - near(b) || byCost(a, b) || a.distance - b.distance : a.distance - b.distance || byCost(a, b)) ||
+      (input.priority === "cost" ? byCost(a, b) || a.distance - b.distance : a.distance - b.distance || byCost(a, b)) ||
       (signature(a.entries) < signature(b.entries) ? -1 : 1));
   };
 

@@ -57,11 +57,17 @@ describe("optimizeFill", () => {
     const r = must(optimizeFill(input({ priority: "cost" })));
     const closest = least(r.proposals.map((p) => p.distance));
     const [best] = r.proposals;
-    const near = r.proposals.filter((p) => p.distance <= (closest ?? 0) + OPTIMIZE_SLACK);
-    expect(best?.cost?.money.minor).toBe(least(near.map((p) => p.cost?.money.minor ?? Infinity)));
+    expect(r.proposals.every((p) => p.distance <= (closest ?? 0) + OPTIMIZE_SLACK)).toBe(true);
+    expect(best?.cost?.money.minor).toBe(least(r.proposals.map((p) => p.cost?.money.minor ?? Infinity)));
     expect(best?.entries.some((e) => e.ref.kind === "food" && e.ref.foodId === "salmon")).toBe(false);
     expect(r.tried).toBeGreaterThan(OPTIMIZE_SEEDS);
     expect(r.tried).toBeLessThanOrEqual(OPTIMIZE_SEEDS + OPTIMIZE_CHEAPER_ROUNDS);
+  });
+  it("a tiny budget never brings a cheap plate that is far from the limits", () => {
+    const tight = must(optimizeFill(input({ priority: "cost", budget: eur(30) })));
+    const free = must(optimizeFill(input()));
+    expect(tight.proposals[0]?.distance).toBeLessThanOrEqual((free.proposals[0]?.distance ?? 0) + OPTIMIZE_SLACK);
+    expect(tight.proposals.every((p) => p.withinBudget === false)).toBe(true);
   });
   it("a proposal within the budget comes before one over it, and a missing price is said, never free", () => {
     const all = must(optimizeFill(input())).proposals.map((p) => p.cost?.money.minor ?? 0);

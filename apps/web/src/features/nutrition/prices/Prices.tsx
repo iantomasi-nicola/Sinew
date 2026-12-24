@@ -90,7 +90,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                     key={food.id}
                     title={<Link to={`?sheet=${food.id}`}>{food.name}</Link>}
                     description={describe(price)}
-                    {...(price === undefined ? {} : { value: format.money(price.money), valueNote: fill("/ {quantity}", { quantity: price.per.amount === 1 ? format.unit(price.per.unit, 1) : format.quantity(price.per) }) })}
+                    {...(price === undefined ? {} : { value: fill("{money} / {quantity}", { money: format.money(price.money), quantity: price.per.amount === 1 ? format.unit(price.per.unit, 1) : format.quantity(price.per) }) })}
                   />
                 );
               })}

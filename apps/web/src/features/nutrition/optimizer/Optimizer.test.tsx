@@ -39,7 +39,7 @@ describe("Meal optimiser", () => {
   it("proposes without writing, adds only the chosen one, and Undo empties it again", async () => {
     await limits();
     const router = await open("/meals/optimize", test);
-    await user.click(await screen.findByRole("radio", { name: "Il costo" }));
+    await user.click(await screen.findByRole("radio", { name: "Più economico" }));
     await user.click(screen.getByRole("button", { name: "Cerca proposte" }));
     await screen.findByText(/tentativi/);
     expect(router.state.location.search).toBe("?by=cost");
