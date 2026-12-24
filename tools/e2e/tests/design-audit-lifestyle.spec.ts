@@ -24,7 +24,7 @@ function richBackup(): Buffer {
   const tags = [["corsa", "recupero"], ["sonno"], ["recupero"], ["corsa"], ["spalla", "recupero"]];
   return kitchenBackup({
     extra: [
-      ...notes.map((text, i) => record("journal_entries", uuid(i), { id: uuid(i), day: dayAt(-i), time: `${String(7 + i * 2).padStart(2, "0")}:30`, text, tags: tags[i] })),
+      ...notes.map((text, i) => record("journal_entries", uuid(i), { id: uuid(i), day: dayAt(-i), time: `${String(7 + i * 2).padStart(2, "0")}:30`, text, tags: tags[i] ?? [] })),
       ...Array.from({ length: 10 }, (_, i) =>
         record("soreness_days", uuid(20 + i), { id: uuid(20 + i), day: dayAt(-i), groups: i % 3 === 2 ? {} : { quadriceps: 1 + (i % 3), calves: i % 2 === 0 ? 1 : 2, ...(i === 1 ? { shoulders: 3 } : {}) } }),
       ),
