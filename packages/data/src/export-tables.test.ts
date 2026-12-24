@@ -74,6 +74,8 @@ const fixture = (): StoredRecord[] => [
   live("supplement_intakes", 56, { id: uuid(56), supplementId: uuid(55), day: "2026-10-01", slot: "08:00", takenAt: "08:05" }),
   live("journal_entries", 59, { id: uuid(59), day: "2026-10-02", time: "21:15", text: "Gambe pesanti", tags: ["corsa"] }),
   live("soreness_days", 60, { id: uuid(60), day: "2026-10-02", groups: { quadriceps: 2 } }),
+  live("gear_items", 65, { id: uuid(65), name: "Pegasus 41", kind: "shoes", sports: ["running"], startMeters: 120000, limitMeters: 700000 }),
+  live("gear_uses", 66, { id: uuid(66), activityId: uuid(67), gearId: uuid(65) }),
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
   live("spending_settings", 60, { every: "week", amount: { minor: 8050, currency: "EUR" } }),
   live("food_micros", 61, { foodId: FOOD_A, per100: { vitaminD: { value: 1.3, source: "reference" }, calcium: { value: 0, source: "label" } } }),

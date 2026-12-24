@@ -127,3 +127,9 @@ export { dueReminders, isReminderOn, NO_REMINDERS, repeatingReminders } from "./
 export type { DueReminder, ReminderInput, ReminderSettings, RepeatingReminder } from "./reminders";
 export { OPTIMIZE_CHEAPER_ROUNDS, OPTIMIZE_PRIORITIES, OPTIMIZE_SEEDS, OPTIMIZE_SLACK, optimizeFill } from "./optimizer";
 export type { OptimizedFill, OptimizeError, OptimizeInput, OptimizePriority, OptimizeResult } from "./optimizer";
+export { createGear, createGearUse, gearUsage, GEAR_KINDS, MAX_GEAR_NAME, MAX_GEAR_NOTE, MAX_GEAR_SPORTS, suggestUses } from "./gear";
+export type { Gear, GearError, GearInput, GearKind, GearUsage, GearUse, LimitProgress, ProposedUse } from "./gear";
+export { rainClass, RAIN_DRY_BELOW_MM_H, RAIN_LIGHT_MAX_MM_H, RAIN_MODERATE_MAX_MM_H, roundCoordinate, sessionWeather, validLatitude, validLongitude } from "./weather";
+export type { ForecastHour, RainClass, Range, SessionWeather } from "./weather";
+export { cleanHeartRate, downsample, seriesStats, splits } from "./streams";
+export type { Series, SeriesStats, Split } from "./streams";

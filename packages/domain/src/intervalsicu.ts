@@ -567,6 +567,7 @@ function icuActivity(a: IcuActivity, options: IcuImportOptions): Converted<IcuAc
     ...(a.total_elevation_gain === undefined ? {} : { elevationGainMeters: a.total_elevation_gain }),
     ...(a.average_heartrate === undefined ? {} : { avgHeartRate: a.average_heartrate }),
     ...(a.calories === undefined ? {} : { energyKcal: a.calories }),
+    externalId: a.id,
   };
   // The factory is the only judge of a valid activity; an invalid optional field is dropped and reported, not fixed.
   for (let attempt = 0; attempt <= DROPPABLE.size; attempt += 1) {

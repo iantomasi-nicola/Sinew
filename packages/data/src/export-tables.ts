@@ -29,6 +29,7 @@ import { profileFromData } from "./profile-records";
 import { personalRecordFromData } from "./record-records";
 import { supplementFromData, supplementIntakeFromData } from "./supplement-records";
 import type { StoredRecord } from "./record";
+import { gearFromData, gearUseFromData } from "./gear-records";
 import { journalEntryFromData, sorenessDayFromData } from "./lifestyle-records";
 import { SORENESS_GROUPS } from "@sinew/domain";
 import { weekTemplateFromData } from "./template-records";
@@ -544,11 +545,12 @@ const SPECS: readonly CollectionSpec[] = [
           { key: "elevationGainMeters", unit: "m" },
           { key: "avgHeartRate", unit: "bpm" },
           { key: "energyKcal", unit: "kcal" },
+          { key: "external" },
         ],
       },
     ],
     activityFromData,
-    () => null,
+    (a) => `${a.day} ${a.sport}`,
     (a, id) => ({
       activities: [
         {
@@ -564,6 +566,7 @@ const SPECS: readonly CollectionSpec[] = [
             elevationGainMeters: num(a.elevationGainMeters),
             avgHeartRate: num(a.avgHeartRate),
             energyKcal: num(a.energyKcal),
+            external: text(a.externalId),
           },
         },
       ],
@@ -825,6 +828,24 @@ const SPECS: readonly CollectionSpec[] = [
     () => null,
     (e, id) => ({
       journal_entries: [{ sort: dayRow(e.day, [e.time ?? "", ...sortText(e.text)], id), cells: { id: text(id), day: text(e.day), time: text(e.time), text: text(e.text), tags: text(e.tags.length === 0 ? null : e.tags.join(" ")) } }],
+    }),
+  ),
+  spec(
+    "gear_items",
+    [{ name: "gear_items", columns: [{ key: "id", id: true }, { key: "name" }, { key: "kind" }, { key: "sports" }, { key: "startMeters" }, { key: "startSeconds" }, { key: "since" }, { key: "retiredOn" }, { key: "limitMeters" }, { key: "limitSeconds" }, { key: "note" }] }],
+    gearFromData,
+    (g) => g.name,
+    (g, id) => ({
+      gear_items: [{ sort: [...sortText(g.name), id], cells: { id: text(id), name: text(g.name), kind: text(g.kind), sports: text(g.sports.length === 0 ? null : g.sports.join(" ")), startMeters: num(g.startMeters), startSeconds: num(g.startSeconds), since: text(g.since), retiredOn: text(g.retiredOn), limitMeters: num(g.limitMeters), limitSeconds: num(g.limitSeconds), note: text(g.note) } }],
+    }),
+  ),
+  spec(
+    "gear_uses",
+    [{ name: "gear_uses", columns: [{ key: "id", id: true }, { key: "gearId", id: true }, { key: "gear" }, { key: "activityId", id: true }, { key: "activity" }] }],
+    gearUseFromData,
+    () => null,
+    (u, id, labels) => ({
+      gear_uses: [{ sort: [...sortText(nameOf(labels, "gear_items", u.gearId)?.value), nameOf(labels, "activities", u.activityId)?.value ?? "", id], cells: { id: text(id), gearId: text(u.gearId), gear: nameOf(labels, "gear_items", u.gearId), activityId: text(u.activityId), activity: nameOf(labels, "activities", u.activityId) } }],
     }),
   ),
   spec(
