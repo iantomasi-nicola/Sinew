@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { FakeCloud } from "../../../apps/web/src/test-support/fake-cloud";
 import { backupWith, note, type NoteRecord } from "./support/backup-file";
 import { ACCOUNT, installFakeSupabase } from "./support/fake-supabase";

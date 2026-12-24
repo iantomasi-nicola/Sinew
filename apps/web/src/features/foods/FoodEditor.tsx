@@ -130,17 +130,17 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
 
   async function save(): Promise<void> {
     if (busy) return;
+    setBusy(true);
     const ctx = runtime.data.ctx;
     const foodId = id ?? ctx.newId();
-    const plan = planPhoto(photoEdit, kept.photo, foodId, ctx.now());
+    const plan = await planPhoto(photoEdit, kept.photo, ctx.now());
     const food = buildFood(form, foodId, { nutriScore: kept.nutriScore, photo: plan.photo });
     const price = buildPrice(form, localIsoDate(ctx.now()), existingPrice);
     const found: FormProblem[] = [...(food.ok ? [] : food.error), ...(price.ok ? [] : price.error)];
     if (invalidQuantities.size > 0) found.push({ field: "form", code: "quantity" });
     setProblems(found);
-    if (!food.ok || !price.ok || found.length > 0) return;
+    if (!food.ok || !price.ok || found.length > 0) return setBusy(false);
 
-    setBusy(true);
     setFailure(null);
     const failWith = (reason: string): void => {
       setFailure(reason);

@@ -5,6 +5,13 @@
     line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
   }
+  .place {
+    margin: 0;
+    text-align: center;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
   .error {
     margin: 0;
     font-size: var(--font-size-caption);

@@ -21,7 +21,8 @@ import { FOODS_MESSAGES } from "./messages";
 import { FoodNutriBadge } from "./photo/FoodNutriBadge";
 import { FoodThumb } from "./photo/FoodThumb";
 import { PHOTO_MESSAGES } from "./photo/messages";
-import { PhotoScope, usePhotoStatus } from "./photo/PhotoScope";
+import { PhotoCloudNotice } from "./photo/PhotoCloudNotice";
+import { PhotoScope } from "./photo/PhotoScope";
 
 export function FoodsPage() {
   const t = useCatalog(FOODS_MESSAGES);
@@ -79,7 +80,6 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
   const t = useCatalog(FOODS_MESSAGES);
   const shown = useMemo(() => orderFoods(loaded, query, sort, locale), [loaded, query, sort, locale]);
   const photos = useCatalog(PHOTO_MESSAGES);
-  const status = usePhotoStatus();
   const hasOffPhoto = shown.some((food) => food.photo?.source === "open-food-facts");
   const warning = loaded.unreadable.length > 0 && (
     <>
@@ -119,16 +119,7 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
   return (
     <>
       {warning}
-      {status.pending > 0 && status.signedIn && (
-        <p className={styles["notice"]} role="status">
-          <span className={styles["noticeText"]}>{photos("photo.pending").replace("{n}", String(status.pending))}</span>
-        </p>
-      )}
-      {status.rejected.length > 0 && (
-        <p className={`${styles["notice"]} ${styles["warning"]}`} role="status">
-          <span className={styles["noticeText"]}>{photos("photo.rejected")}</span>
-        </p>
-      )}
+      <PhotoCloudNotice />
       <ListBar
         search={{ label: t("foods.search"), name: "q", value: query, onChange: onQuery }}
         status={t(`foods.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}

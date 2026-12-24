@@ -2,6 +2,7 @@ import { err, ok, type Result } from "@sinew/domain";
 import type { SupabaseRpcClient } from "@sinew/sync";
 import { z } from "zod";
 import type { AuthFailure } from "../data/types";
+import type { FunctionsClient } from "./functions";
 import type { StorageClient } from "./storage";
 
 /** Where the build says the cloud is. Both values are public by design (project URL and publishable key). */
@@ -28,6 +29,8 @@ export interface AuthSession {
   readonly client: SupabaseRpcClient;
   /** The same account's file storage (product photos, ADR 0009). Absent in fakes that do not need it. */
   readonly storage?: StorageClient;
+  /** The same account's Edge Functions (reading a recipe page on the server). Absent in fakes that do not need it. */
+  readonly functions?: FunctionsClient;
 }
 
 /** Account operations, so the service never sees supabase-js and tests use a fake. */
@@ -111,19 +114,19 @@ export function createSupabaseGateway(config: SupabaseConfig, deps: Deps = {}): 
       const { sdk, client: c } = await open();
       // An expired token is renewed first, and offline that retries for a long time: after a short wait carry on with what is saved.
       const waited = await Promise.race([c.auth.getSession(), new Promise<"late">((resolve) => setTimeout(() => resolve("late"), restoreTimeoutMs))]);
-      if (waited === "late") return { ...saved, client: c, storage: c.storage };
+      if (waited === "late") return { ...saved, client: c, storage: c.storage, functions: c.functions };
       const { data, error } = waited;
-      if (data.session !== null) return { userId: data.session.user.id, email: data.session.user.email ?? saved.email, client: c, storage: c.storage };
+      if (data.session !== null) return { userId: data.session.user.id, email: data.session.user.email ?? saved.email, client: c, storage: c.storage, functions: c.functions };
       // Offline with an expired token: the renewal cannot happen yet, but the session is still there. Stay signed in
       // (the sync reports «offline») instead of showing a signed-out device that is in fact linked.
-      if (error !== null && sdk.isAuthRetryableFetchError(error)) return { ...saved, client: c, storage: c.storage };
+      if (error !== null && sdk.isAuthRetryableFetchError(error)) return { ...saved, client: c, storage: c.storage, functions: c.functions };
       return null;
     },
 
     async signIn(email, password) {
       const { sdk, client: c } = await open();
       const { data, error } = await c.auth.signInWithPassword({ email, password });
-      if (error === null && data.session !== null) return ok({ userId: data.user.id, email: data.user.email ?? email, client: c, storage: c.storage });
+      if (error === null && data.session !== null) return ok({ userId: data.user.id, email: data.user.email ?? email, client: c, storage: c.storage, functions: c.functions });
       if (error === null) return err({ code: "unknown", message: "no session returned" });
       if (sdk.isAuthRetryableFetchError(error)) return err({ code: "network", message: error.message });
       if (error.code === "invalid_credentials" || (error.status === 400 && /invalid login credentials/i.test(error.message))) return err({ code: "invalid-credentials", message: error.message });

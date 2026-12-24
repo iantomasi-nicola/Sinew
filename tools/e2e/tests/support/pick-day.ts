@@ -7,5 +7,5 @@ export async function pickDay(within: Locator, day: string): Promise<void> {
     const shown = (await within.locator('input[type="radio"]').first().getAttribute("value")) ?? day;
     await within.getByRole("button", { name: day < shown ? "Settimana precedente" : "Settimana successiva" }).click();
   }
-  await radio.check({ force: true });
+  await radio.check();
 }

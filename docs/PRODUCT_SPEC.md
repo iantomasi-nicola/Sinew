@@ -79,7 +79,7 @@ Senza sync pronta o dopo un guasto, l'Alpha funziona in **modalità locale dichi
 | Rimossi | Batteria energetica, stima del sonno, scontrino da foto, contaflessioni |
 | Semplificati | Journal, Level, Season/periodizzazione |
 | Mantenuti | Workout story/PDF recap/Share profile, foto di progresso, cheat meal con stima AI |
-| Differiti | Endurance Cup / Fire Set / Race circuits → V2.0 (modulo gara) |
+| Scartati | Endurance Cup / Fire Set / Race circuits / ranking per stagione / consiglio di categoria: scartati dall'utente il 24/12/2026 (non più previsti, nemmeno in V2.0) |
 | Da non perdere | AI che compila i campi vuoti dei food; piano pasti settimanale; food; ricette; lista spesa; magazzino; record dei massimali; zone di corsa; planner allenamenti (spostare/cambiare); comprensione e modifica degli script intervals; report; progressi del fisico; abitudini; costo degli alimenti; goal |
 | Workout Live | Restano EMOM, AMRAP, circuiti, intervalli di corsa; il resto è semplificato |
 | Uso quotidiano | Le 3 azioni più frequenti: pianificare i pasti, check-in e conteggio kcal, report sull'andamento della dieta. Principio: **aprire l'app meno** |

@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { kitchenBackup } from "./support/kitchen-backup";
 import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
@@ -171,6 +171,8 @@ test.describe("touch", () => {
 
 test("week: a meal dragged onto another swaps them and a day dragged with Shift swaps with another, each saying so on the target, with undo", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "dragging is a pointer gesture of the desktop layout");
+  // The days are rows: with the full ones above it, the empty day can lie below the fold, where a drag gets no events. A tall window keeps all seven in view on every weekday.
+  await page.setViewportSize({ width: 1440, height: 2400 });
   await importBackup(page, kitchenBackup());
   await page.goto("/meals?view=week");
   const today = page.locator("article[data-today]");
@@ -193,15 +195,30 @@ test("week: a meal dragged onto another swaps them and a day dragged with Shift 
   await expect(cell("Colazione")).toContainText("Uova di prova");
 
   // A day dragged onto an empty day moves it; with Shift held the target says «Scambia con …» (swap).
-  const empty = page.locator("article[data-empty]").first();
-  const dayFrom = (await today.locator("header").first().boundingBox())!;
+  // The empty day NEXT to today: the days are rows, and a far one (Monday when today is Thursday) lies outside the viewport, where a drag gets no events.
+  const nearest = await page.evaluate(() => {
+    const days = Array.from(document.querySelectorAll("article[aria-label]"));
+    const at = days.findIndex((d) => d.hasAttribute("data-today"));
+    const empties = days.map((d, i) => ({ label: d.getAttribute("aria-label") ?? "", i, empty: d.hasAttribute("data-empty") })).filter((d) => d.empty);
+    empties.sort((a, b) => Math.abs(a.i - at) - Math.abs(b.i - at));
+    return empties[0]?.label ?? null;
+  });
+  expect(nearest).not.toBeNull();
+  const empty = page.getByRole("article", { name: nearest! });
+  // Both ends of the drag in view at once, whatever the weekday.
+  await empty.scrollIntoViewIfNeeded();
+  await today.scrollIntoViewIfNeeded();
+  // The day is grabbed by its name («LUN 28», a link to the day): the natural handle, and one that used to drag the link instead of the day.
+  const handle = (await today.getByRole("heading", { level: 2 }).first().boundingBox())!;
   const dayTo = (await empty.boundingBox())!;
-  await page.mouse.move(dayFrom.x + 30, dayFrom.y + 10);
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
-  await page.mouse.move(dayTo.x + dayTo.width / 2, dayTo.y + 40, { steps: 12 });
+  await page.mouse.move(dayTo.x + dayTo.width / 2, dayTo.y + 8, { steps: 12 });
+  // The browser fires «dragover» (what makes the target say what it would do) on a move INSIDE an element it has already entered; whether the last step of the path above ends in a new element or not depends on the distance, that is on the weekday. A small move on the target, like a hand that does not stop, makes it the same every day.
+  await page.mouse.move(dayTo.x + dayTo.width / 2 + 5, dayTo.y + 9, { steps: 3 });
   await expect(empty).toHaveAttribute("data-drop-label", /^Sposta su /);
   await page.keyboard.down("Shift");
-  await page.mouse.move(dayTo.x + dayTo.width / 2 + 3, dayTo.y + 42, { steps: 2 });
+  await page.mouse.move(dayTo.x + dayTo.width / 2 + 3, dayTo.y + 10, { steps: 2 });
   await expect(empty).toHaveAttribute("data-drop-label", /^Scambia con /);
   await shot(page, "plan-quick-drag-day");
   await page.mouse.up();

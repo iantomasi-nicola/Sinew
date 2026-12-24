@@ -22,7 +22,7 @@ const SEARCH_PAGE_SIZE = 8;
 const DEFAULT_TIMEOUT_MS = 12_000;
 const MAX_ANSWER_BYTES = 8 * MEGABYTE;
 const KJ_PER_KCAL = 4.184;
-/** Table salt is 39.34 % sodium by weight: salt (g) = sodium (g) × 2.5 (rounded as nutrition labels do, EU 1169/2011 annex I). */
+/** Table salt is 39.34 % sodium by weight: salt (g) = sodium (g) × 2.5 (the formula of EU 1169/2011 annex I). */
 const SALT_PER_SODIUM = 2.5;
 
 /** `offline`: the device says it has no connection. `network`: it says it has one, yet the request did not arrive (an extension, a filter, a firewall, the network). */
@@ -36,7 +36,7 @@ export interface ReferenceError {
 }
 
 /** What was worked out rather than read: shown to the person so nothing looks more direct than it is. */
-export type DerivedNote = "kcal-from-kj" | "kcal-atwater" | "salt-from-sodium";
+export type DerivedNote = "kcal-from-kj" | "kcal-atwater" | "salt-from-sodium" | "carbs-net-of-fibre" | "carbs-may-include-fibre";
 
 /** One record of the database, with the values per 100 g that could be read. A value the record does not have is absent (unknown, never 0). */
 export interface ReferenceCandidate {
@@ -83,8 +83,9 @@ function readings(raw: unknown): readonly Reading[] {
 
 /**
  * The values per 100 g from the nutrients of one record. Energy is taken in kcal (number 208; only if absent the
- * Atwater energies 958/957 in kcal, then kJ divided by 4.184), never a kJ value read as kcal. Carbohydrate is «by
- * difference» (205), fibre is 291, sugars 269 (269.3 in Foundation), saturated fat 606, salt from sodium (307, mg).
+ * Atwater energies 958/957 in kcal, then kJ divided by 4.184), never a kJ value read as kcal. The record's
+ * carbohydrate is «by difference» (205) and INCLUDES fibre (291), while Sinew, like European labels, counts it without: fibre is
+ * taken away, or the doubt is declared when the record has no fibre. Sugars 269 (269.3 in Foundation), saturated fat 606, salt from sodium (307, mg).
  */
 export function per100FromNutrients(raw: unknown): { readonly per100: Partial<Record<NutrientKey, number>>; readonly derived: readonly DerivedNote[] } {
   const list = readings(raw);
@@ -108,6 +109,13 @@ export function per100FromNutrients(raw: unknown): { readonly per100: Partial<Re
   for (const [key, numbers] of grams) {
     const value = find(numbers, "G");
     if (value !== null) per100[key] = round3(value);
+  }
+  if (per100.carbs !== undefined) {
+    if (per100.fibre === undefined) derived.push("carbs-may-include-fibre");
+    else if (per100.fibre > 0) {
+      per100.carbs = round3(Math.max(0, per100.carbs - per100.fibre));
+      derived.push("carbs-net-of-fibre");
+    }
   }
   const kcal = find(["208"], "KCAL");
   const atwater = find(["958", "957"], "KCAL");

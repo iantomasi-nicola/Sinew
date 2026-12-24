@@ -1,8 +1,8 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "./support/test";
 import { readFileSync } from "node:fs";
 import { axeViolations } from "./support/axe";
 import { FAKE_FRONT_JPEG } from "./support/fake-camera";
-import { ACCOUNT, installFakeSupabase } from "./support/fake-supabase";
+import { ACCOUNT, installFakeSupabase, signInAndLink } from "./support/fake-supabase";
 import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
 
 /*
@@ -44,14 +44,6 @@ async function checkLayout(page: Page, where: string): Promise<void> {
   expect(await axeViolations(page), `${where}: axe`).toEqual([]);
   expect(await smallTargets(page), `${where}: small targets`).toEqual([]);
   expect(await noSidewaysScroll(page), `${where}: sideways scroll`).toBe(true);
-}
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto("/account");
-  await page.getByLabel("E-mail").fill(ACCOUNT.email);
-  await page.getByLabel("Password").fill(ACCOUNT.password);
-  await page.getByRole("button", { name: "Accedi", exact: true }).click();
-  await expect(page.getByText(ACCOUNT.email).first()).toBeVisible();
 }
 
 async function newFoodWithPhoto(page: Page, name: string): Promise<void> {
@@ -119,14 +111,14 @@ test("the row keeps its size whether the picture has arrived, failed or never ex
 test("a photo taken by the signed-in athlete becomes a thumbnail under 256 KB in the private bucket, and comes back from the cloud on another device", async ({ page, context }) => {
   const errors = watchErrors(page);
   const fake = await installFakeSupabase(context);
-  await signIn(page);
+  await signInAndLink(page);
   await newFoodWithPhoto(page, "Yogurt finto");
 
   const row = rowOf(page, "Yogurt finto");
   await expect.poll(() => row.locator("img[src]").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   await expect.poll(() => [...fake.objects.keys()].filter((k) => k.startsWith(BUCKET_PREFIX)).length).toBe(1);
   const [name, object] = [...fake.objects.entries()][0] ?? ["", undefined];
-  expect(name).toMatch(/^food-photos\/[0-9a-f-]+\/[0-9a-f-]+\.(webp|jpg)$/);
+  expect(name).toMatch(/^food-photos\/[0-9a-f-]+\/foods\/[0-9a-f]{64}\.(webp|jpg)$/);
   expect(["image/webp", "image/jpeg"]).toContain(object?.contentType);
   expect(object?.bytes.length).toBeGreaterThan(500);
   expect(object?.bytes.length).toBeLessThanOrEqual(PHOTO_LIMIT);
@@ -154,7 +146,7 @@ test("a photo taken by the signed-in athlete becomes a thumbnail under 256 KB in
 
 test("a photo chosen while offline waits, is announced, and is sent when the connection returns", async ({ page, context }) => {
   const fake = await installFakeSupabase(context);
-  await signIn(page);
+  await signInAndLink(page);
   fake.offline = true;
   await newFoodWithPhoto(page, "Ricotta finta");
   await expect(page.getByText(/1 foto in attesa di essere inviate al cloud/)).toBeVisible();
@@ -180,7 +172,7 @@ test("without an account the photo still works after a reload and offline, and n
 
 test("removing the photo and deleting the food clear the thumbnail from the cloud only after the grace period, so an undo keeps it", async ({ page, context }) => {
   const fake = await installFakeSupabase(context);
-  await signIn(page);
+  await signInAndLink(page);
   await newFoodWithPhoto(page, "Burro finto");
   await expect.poll(() => fake.objects.size).toBe(1);
   await page.getByRole("link", { name: /Burro finto/ }).click();

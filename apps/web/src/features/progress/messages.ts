@@ -203,7 +203,7 @@ const it = {
   "energy.adopt": "Usa come limite di kcal",
   "energy.adoptUpdate": "Aggiorna il limite di kcal",
   "energy.adopted": "Limite di kcal salvato: ora lo vedono anche il Piano pasti e Progress.",
-  "energy.adoptFailed": "Non sono riuscito a salvare: {reason}.",
+  "energy.adoptFailed": "Non sono riuscito a salvare. Riprova: il valore precedente è rimasto.",
 
   "energy.how": "Come è calcolato",
   "energy.howLead": "Ogni valore viene da una formula del registro scientifico. Qui trovi equazione, fonte e limiti.",
@@ -474,7 +474,7 @@ const en: Record<keyof typeof it, string> = {
   "energy.adopt": "Use as kcal limit",
   "energy.adoptUpdate": "Update the kcal limit",
   "energy.adopted": "kcal limit saved: the Meal Plan and Progress now see it too.",
-  "energy.adoptFailed": "Could not save: {reason}.",
+  "energy.adoptFailed": "Could not save. Try again: the previous value stayed.",
 
   "energy.how": "How it is calculated",
   "energy.howLead": "Every value comes from a formula of the scientific registry. Here are the equation, the source and the limits.",
