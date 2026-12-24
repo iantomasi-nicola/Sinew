@@ -307,16 +307,18 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
       return running;
     }
     running = (async () => {
-      do {
-        again = false;
-        await run();
-      } while (again);
-    })()
-      // Only the device's own storage can fail here; every job is still queued and the next call starts over.
-      .catch(() => undefined)
-      .finally(() => {
+      try {
+        do {
+          again = false;
+          await run();
+        } while (again);
+      } catch {
+        // Only the device's own storage can fail here; every job is still queued and the next call starts over.
+      } finally {
+        // In the same step as the last look at `again`: a call can never fall between the two and be forgotten.
         running = null;
-      });
+      }
+    })();
     return running;
   }
 
