@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
 import { ids, SCRIPT, trainingBackup, weekDay } from "./support/training-backup";
@@ -109,7 +109,7 @@ test("the week shows the planned workouts on their days, a day is copied, moved 
 
   // Copy Monday onto Tuesday with the day sheet.
   await page.goto(`/training?sheet=day&date=${weekDay(0)}`);
-  await page.getByRole("radiogroup", { name: "Con quale giorno" }).locator("input:not(:disabled)").first().click({ force: true });
+  await page.getByRole("radiogroup", { name: "Con quale giorno" }).locator("input:not(:disabled)").first().click();
   await shot(page, "training-day-sheet");
   await checks(page);
   await page.getByRole("button", { name: /^Copia a / }).click();
@@ -126,7 +126,7 @@ test("the week shows the planned workouts on their days, a day is copied, moved 
 
   // Swap Wednesday and Thursday.
   await page.goto(`/training?sheet=day&date=${weekDay(2)}`);
-  await page.getByRole("radio", { name: "Scambia" }).check({ force: true });
+  await page.getByRole("radio", { name: "Scambia" }).check();
   await page.getByRole("radiogroup", { name: "Con quale giorno" }).getByRole("radio", { name: /^gio / }).click();
   await page.getByRole("button", { name: /^Scambia con gio / }).click();
   await expect(page.getByText(/^Scambiati /)).toBeVisible();

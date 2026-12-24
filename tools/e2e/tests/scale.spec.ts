@@ -1,5 +1,5 @@
 import { openKey } from "./support/scale-key";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { advertise, fakeBluetooth, FRAME_250, FRAME_WEIGHT, KEY, MAC } from "./support/fake-bluetooth";
 import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";

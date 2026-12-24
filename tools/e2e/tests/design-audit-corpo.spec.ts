@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { dayAt, kitchenBackup, record } from "./support/kitchen-backup";
 import { layoutProblems, rhythmProblems, unevenRows, type LayoutOptions } from "./support/layout-checks";

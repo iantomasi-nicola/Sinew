@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { BACKUP_FORMAT, BACKUP_VERSION, canonicalJson, type Json } from "@sinew/data";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
 
@@ -55,7 +55,7 @@ const phaseTitle = (page: Page) => page.getByRole("heading", { level: 2 });
 const metricOf = (page: Page, label: string) => page.locator("dt", { hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::dd[1]");
 
 async function chooseScript(page: Page, script: string): Promise<void> {
-  await page.getByRole("radio", { name: "Script", exact: true }).check({ force: true });
+  await page.getByRole("radio", { name: "Script", exact: true }).check();
   await page.getByLabel("Script dell'allenamento").fill(script);
 }
 

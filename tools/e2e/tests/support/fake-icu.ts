@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { dayAt } from "./clock";
 
 /*
   intervals.icu for the browser tests: every request to intervals.icu is answered here from SYNTHETIC data and remembered, so
@@ -9,11 +10,7 @@ export const ATHLETE = "i424242";
 export const KEY = "testkey-0000-synthetic";
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization,accept,content-type", "access-control-allow-methods": "GET" };
 
-export function day(offset: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
+export const day = dayAt;
 
 const ANSWERS: Record<string, unknown> = {
   events: [

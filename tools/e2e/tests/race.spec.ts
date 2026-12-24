@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import type { Json } from "@sinew/data";
 import { axeViolations } from "./support/axe";
 import { backupWith } from "./support/backup-file";

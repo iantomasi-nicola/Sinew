@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { FAKE_CAMERA_ARGS, FAKE_FRONT_JPEG } from "./support/fake-camera";
 import { addKey, installFakeAi, KEY } from "./support/fake-capture";

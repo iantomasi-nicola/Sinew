@@ -1,6 +1,6 @@
 import { openKey } from "./support/scale-key";
 import { pickDay } from "./support/pick-day";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import type { Json } from "@sinew/data";
 import { axeViolations } from "./support/axe";
 import { advertise, fakeBluetooth, FRAME_250, FRAME_WEIGHT, KEY, MAC } from "./support/fake-bluetooth";
@@ -109,7 +109,7 @@ test("design audit screenshots of the screens of the week", async ({ page }) => 
   await page.goto("/meals?view=day");
   const meals = page.getByRole("main");
   await meals.getByRole("link", { name: "Ho mangiato altro" }).first().click();
-  await page.getByRole("radio", { name: "Kcal libere" }).check({ force: true });
+  await page.getByRole("radio", { name: "Kcal libere" }).check();
   await page.getByRole("textbox", { name: "Kcal" }).fill("640");
   await page.getByRole("textbox", { name: "Che cos'era (facoltativo)" }).fill("pizza");
   await look(page, "meals-other-sheet");
@@ -136,7 +136,7 @@ test("design audit screenshots of the screens of the week", async ({ page }) => 
     await page.goto("/progress/photos?sheet=add");
     const dialog = page.getByRole("dialog", { name: "Nuova foto" });
     if (view === "Fronte" && day === dayAt(-40)) await look(page, "photos-add-sheet");
-    await dialog.getByRole("radio", { name: view }).check({ force: true });
+    await dialog.getByRole("radio", { name: view }).check();
     await pickDay(dialog, day);
     await dialog.getByTestId("photo-gallery").setInputFiles({ name: "p.png", mimeType: "image/png", buffer: await picture(page, colour) });
     await expect(page.getByRole("dialog")).toHaveCount(0);

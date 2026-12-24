@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { backupWith } from "./support/backup-file";
 import { dayAt, record } from "./support/kitchen-backup";
@@ -113,7 +113,7 @@ test("supplements: a day that is over is ticked as «late»; the stock counts do
   await page.goto("/checkin/supplements");
   await expect(page.getByRole("region", { name: /^00:00/ })).toBeVisible();
   const yesterday = dayAt(-1);
-  await page.locator(`input[type="radio"][value="${yesterday}"]`).check({ force: true });
+  await page.locator(`input[type="radio"][value="${yesterday}"]`).check();
   await expect(page.getByRole("region", { name: /^00:00/ }).getByText("Non preso")).toHaveCount(2);
   await page.getByRole("button", { name: /^Segna preso: Vitamina D, 00:00$/ }).click();
   await expect(page.getByText("Preso, ora non nota")).toBeVisible();

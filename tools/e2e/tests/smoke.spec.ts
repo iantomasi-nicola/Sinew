@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 
 /** Collects page errors so every test can assert the app stayed clean. */
 function watchErrors(page: Page): string[] {

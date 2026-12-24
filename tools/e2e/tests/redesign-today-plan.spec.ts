@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { EXTRA } from "./support/fill-limits-data";
 import { layoutProblems, squeezedRows } from "./support/layout-checks";

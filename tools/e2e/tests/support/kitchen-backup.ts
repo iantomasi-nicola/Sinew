@@ -1,5 +1,6 @@
 import type { Json } from "@sinew/data";
 import { backupWith } from "./backup-file";
+import { dayAt, nowMs } from "./clock";
 
 /*
   A synthetic week for the Pantry and Shopping tests, written as plain JSON on purpose: it does not call the domain, so the
@@ -17,12 +18,7 @@ export const ids = {
   milk: "00000000-0000-4000-8000-000000000004",
 } as const;
 
-/** The calendar day `offset` days from today in this machine's time zone, as the app reads it. */
-export function dayAt(offset: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + offset);
-  return `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
+export { dayAt };
 
 const uuid = (n: number): string => `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 
@@ -33,7 +29,7 @@ function food(id: string, name: string, basis: "g" | "ml", aisle: string, sizes:
 let sequence = 0;
 export function record(collection: string, id: string, data: Json): Json {
   sequence += 1;
-  const wall = Date.now() - 120_000 + sequence;
+  const wall = nowMs() - 120_000 + sequence;
   return { collection, id, data, hlc: `${String(wall).padStart(15, "0")}:000000:e2e`, deleted: false };
 }
 

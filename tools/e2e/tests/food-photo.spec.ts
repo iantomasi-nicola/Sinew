@@ -1,4 +1,4 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "./support/test";
 import { readFileSync } from "node:fs";
 import { axeViolations } from "./support/axe";
 import { FAKE_FRONT_JPEG } from "./support/fake-camera";
