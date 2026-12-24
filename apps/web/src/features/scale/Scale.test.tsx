@@ -67,6 +67,22 @@ describe("/settings/scale: the key", () => {
 });
 
 describe("/settings/scale: listening", () => {
+  it("«Dove trovo la chiave?» is closed by default and gives the safe steps and warnings, with no link and no credential field", async () => {
+    const test = await createTestRuntime();
+    const { container } = await openScale(test, createFakePort());
+    const toggle = await screen.findByText(/Dove trovo la chiave/);
+    const details = toggle.closest("details");
+    expect(details?.open).toBe(false);
+    await userEvent.click(toggle);
+    expect(details?.open).toBe(true);
+    expect(await screen.findByText(/non ti chiede mai l'account Xiaomi/)).toBeTruthy();
+    expect(screen.getByText(/BLE KEY/)).toBeTruthy();
+    expect(screen.getByText(/Mai estrattori online/)).toBeTruthy();
+    expect(screen.queryByText(/non è ancora verificato/)).toBeNull();
+    expect(container.querySelectorAll("a[href*='http']").length).toBe(0);
+    expect(screen.queryByLabelText(/password|e-mail/i)).toBeNull();
+  });
+
   it("a browser without Web Bluetooth gets a plain message and no button", async () => {
     const test = await createTestRuntime();
     await saveSyntheticSecrets(test);
