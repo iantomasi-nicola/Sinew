@@ -34,9 +34,6 @@
   .workout {
     color: var(--color-tertiary);
   }
-  .race {
-    color: var(--color-on-surface);
-  }
   .skip,
   .check {
     color: var(--color-on-surface-variant);

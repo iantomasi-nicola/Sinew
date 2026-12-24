@@ -6,11 +6,10 @@ const it = {
   "tabs.plan": "Settimana",
   "tabs.log": "Registro",
   "tabs.records": "Massimali",
-  "tabs.race": "Gara",
 
   // The week
   "title": "Programma",
-  "lead": "Settimana, registro, massimali e gara",
+  "lead": "Settimana, registro e massimali",
   "new": "Nuovo allenamento",
   "week": "Settimana",
   "prev": "Settimana precedente",
@@ -405,10 +404,9 @@ const en: Record<Key, string> = {
   "tabs.plan": "Week",
   "tabs.log": "Log",
   "tabs.records": "Records",
-  "tabs.race": "Race",
 
   "title": "Program",
-  "lead": "Week, log, records and race",
+  "lead": "Week, log and records",
   "new": "New workout",
   "week": "Week",
   "prev": "Previous week",

@@ -1,10 +1,10 @@
-import { addDays, isIsoDate, pairWorkouts, type DoneWorkout, type IsoDate, type MealLogEntry, type PlanItem, type PlannedWorkout, type RaceGoal } from "@sinew/domain";
+import { addDays, isIsoDate, pairWorkouts, type DoneWorkout, type IsoDate, type MealLogEntry, type PlanItem, type PlannedWorkout } from "@sinew/domain";
 import { mondayOf } from "../mealplan/mealplan";
 import type { Entry } from "../training/log";
 
 /*
   The pure half of «Calendario». Nothing is stored and nothing is written: every mark is derived again from the records the other screens own
-  (the plan, the meal log, the training plan, the training log, the races, the declared «I record nothing» days). Counts are of things, never
+  (the plan, the meal log, the training plan, the training log, the declared «I record nothing» days). Counts are of things, never
   of calories: a day with nothing planned is «none», never a day of zero.
 */
 
@@ -25,7 +25,6 @@ export interface DayMarks {
     readonly extra: readonly Entry[];
     readonly state: WorkoutState;
   };
-  readonly races: readonly RaceGoal[];
   /** The person declared «today I record nothing» (a statement, not a gap). */
   readonly skipped: boolean;
   /** A weigh-in or a wellness record exists for the day (the check-in was done). */
@@ -38,7 +37,6 @@ export interface CalendarInput {
   readonly workouts: readonly PlannedWorkout[];
   /** What was done: finished live sessions and activities of any source, already merged by the training log. */
   readonly done: readonly Entry[];
-  readonly races: readonly RaceGoal[];
   readonly skipped: ReadonlySet<IsoDate>;
   /** Days with a weigh-in or a wellness record. */
   readonly checkedIn: ReadonlySet<IsoDate>;
@@ -94,7 +92,6 @@ export function buildMarks(days: readonly IsoDate[], input: CalendarInput, today
   const log = group(input.log, (e) => e.day);
   const workouts = group(input.workouts, (w) => w.day);
   const done = group(input.done, (e) => e.day);
-  const races = group(input.races, (r) => r.day);
   const out = new Map<IsoDate, DayMarks>();
   for (const day of days) {
     const items = plan.get(day) ?? [];
@@ -116,7 +113,6 @@ export function buildMarks(days: readonly IsoDate[], input: CalendarInput, today
         extra: paired.extra.map((d) => d.entry),
         state: workoutState(planned.length, covered, paired.extra.length, day, today),
       },
-      races: races.get(day) ?? [],
       skipped: input.skipped.has(day),
       checkedIn: input.checkedIn.has(day),
     });

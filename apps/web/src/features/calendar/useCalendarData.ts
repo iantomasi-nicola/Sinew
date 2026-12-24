@@ -1,4 +1,4 @@
-import { activityFromData, plannedWorkoutFromData, raceGoalFromData, workoutSessionFromData } from "@sinew/data";
+import { activityFromData, plannedWorkoutFromData, workoutSessionFromData } from "@sinew/data";
 import { useMemo } from "react";
 import type { AppRuntime } from "../../data/types";
 import { useCollection, type CollectionState } from "../../data/useCollection";
@@ -24,20 +24,18 @@ export function useCalendarData(runtime: AppRuntime): CalendarState {
   const workouts = useCollection(runtime, "planned_workouts");
   const activities = useCollection(runtime, "activities");
   const sessions = useCollection(runtime, "workout_sessions");
-  const races = useCollection(runtime, "race_goals");
   const skips = useCollection(runtime, CHECKIN_SKIPS);
   const weighIns = useCollection(runtime, WEIGH_INS);
   const wellness = useCollection(runtime, WELLNESS);
 
   return useMemo<CalendarState>(() => {
-    const all: readonly CollectionState[] = [workouts, activities, sessions, races, skips, weighIns, wellness];
+    const all: readonly CollectionState[] = [workouts, activities, sessions, skips, weighIns, wellness];
     for (const state of all) if (state.status === "failed") return { status: "failed", message: state.message };
     if (meals.status === "failed") return { status: "failed", message: meals.message };
-    if (meals.status !== "ready" || workouts.status !== "ready" || activities.status !== "ready" || sessions.status !== "ready" || races.status !== "ready" || skips.status !== "ready" || weighIns.status !== "ready" || wellness.status !== "ready") return { status: "loading" };
+    if (meals.status !== "ready" || workouts.status !== "ready" || activities.status !== "ready" || sessions.status !== "ready" || skips.status !== "ready" || weighIns.status !== "ready" || wellness.status !== "ready") return { status: "loading" };
     const w = readRows("planned_workouts", workouts.records, plannedWorkoutFromData);
     const a = readRows("activities", activities.records, activityFromData);
     const s = readRows("workout_sessions", sessions.records, workoutSessionFromData);
-    const r = readRows("race_goals", races.records, raceGoalFromData);
     const k = readSkips(skips.records);
     // The check-in is done on a day with a weight or a wellness record; where they come from does not matter.
     const checkedIn = new Set([...readWeighIns(weighIns.records).rows.map((row) => row.weighIn.day), ...readWellness(wellness.records).byDay.keys()]);
@@ -48,11 +46,10 @@ export function useCalendarData(runtime: AppRuntime): CalendarState {
         log: meals.data.log,
         workouts: w.items,
         done: buildLog(s.items, a.items).entries,
-        races: r.items,
         skipped: new Set(k.skips.keys()),
         checkedIn,
       },
-      unreadable: [...meals.unreadable, ...w.unreadable, ...a.unreadable, ...s.unreadable, ...r.unreadable],
+      unreadable: [...meals.unreadable, ...w.unreadable, ...a.unreadable, ...s.unreadable],
     };
-  }, [meals, workouts, activities, sessions, races, skips, weighIns, wellness]);
+  }, [meals, workouts, activities, sessions, skips, weighIns, wellness]);
 }

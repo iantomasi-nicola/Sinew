@@ -1,4 +1,4 @@
-import type { RouteObject } from "react-router";
+import { Navigate, type RouteObject } from "react-router";
 import { foodsRoutes } from "./features/foods/routes";
 import { icuRoutes } from "./features/icu/routes";
 import { scaleRoutes } from "./features/scale/routes";
@@ -42,7 +42,8 @@ export const routes: RouteObject[] = [
       ...foodsRoutes,
       ...[...icuRoutes, ...scaleRoutes].map((route) => ({ ...route, handle: READING })),
       ...workoutRoutes,
-      { path: "/training/race", lazy: async () => ({ Component: (await import("./features/race/Race")).Race }) },
+      // The race module was removed (24/12/2026): an old link or bookmark lands on the training week.
+      { path: "/training/race", element: <Navigate to="/training" replace /> },
       ...trainingRoutes,
       { path: "/calendar", lazy: async () => ({ Component: (await import("./features/calendar/Calendar")).Calendar }) },
       { path: "*", handle: READING, lazy: async () => ({ Component: (await import("./routes/NotFound")).NotFound }) },

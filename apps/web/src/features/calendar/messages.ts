@@ -3,7 +3,7 @@ import type { Catalog } from "../../i18n/catalog";
 /** Texts of the calendar. They load with the screen (lazy route), not with the app. */
 const it = {
   "title": "Calendario",
-  "lead": "Pasti, allenamenti, gare e check-in di ogni giorno in un colpo d'occhio.",
+  "lead": "Pasti, allenamenti e check-in di ogni giorno in un colpo d'occhio.",
   "view": "Vista del calendario",
   "view.month": "Mese",
   "view.week": "Settimana",
@@ -21,12 +21,10 @@ const it = {
   "legend.detail": "Cosa significano i riempimenti",
   "legend.short.meals": "Pasti",
   "legend.short.workout": "Allenamento",
-  "legend.short.race": "Gara",
   "legend.short.checkin": "Check-in fatto",
   "legend.short.skip": "Check-in saltato",
   "legend.meals": "Cerchio: pasti. Vuoto = pianificati, mezzo = alcuni mangiati, pieno = tutti mangiati, con puntino = solo fuori piano.",
   "legend.workout": "Quadrato: allenamento. Vuoto = pianificato, mezzo = alcuni fatti, pieno = tutti fatti, barrato = saltato, con quadratino = fatto fuori programma.",
-  "legend.race": "Triangolo: gara.",
   "legend.skip": "Trattino: check-in saltato (dichiarato «oggi non registro nulla»).",
 
   "d.nothing": "niente in programma",
@@ -39,7 +37,6 @@ const it = {
   "d.workout.done": "allenamento fatto",
   "d.workout.missed": "allenamento saltato",
   "d.workout.extra": "allenamento fatto fuori programma",
-  "d.race": "gara {name}",
   "d.skipped": "check-in saltato",
 
   "sheet.close": "Chiudi",
@@ -48,7 +45,6 @@ const it = {
   "sheet.future": "Giorno in programma",
   "sheet.meals": "Pasti",
   "sheet.workouts": "Allenamento",
-  "sheet.races": "Gara",
   "sheet.checkin": "Check-in",
   "sheet.nothing": "Niente in programma questo giorno.",
   "sheet.openPlan": "Apri il piano del giorno",
@@ -59,14 +55,13 @@ const it = {
   "sheet.skipped": "Hai dichiarato «oggi non registro nulla»: non è un buco da recuperare.",
   "sheet.doneSession": "Sessione in Sinew",
   "sheet.at": "alle {time}",
-  "sheet.raceLine": "{distance} km",
   "sheet.eatenLine": "{eaten} di {planned} pianificati mangiati",
   "sheet.extraLine": "{n} fuori piano",
   "sheet.plannedLine": "{n} pianificati",
   "sheet.loggedLine": "{n} registrati fuori piano",
   "sheet.workoutLine.done": "Fatto",
   "empty": "Niente in calendario",
-  "emptyBody": "Quando pianifichi pasti o allenamenti, o aggiungi una gara, compaiono qui.",
+  "emptyBody": "Quando pianifichi pasti o allenamenti, compaiono qui.",
   "legend.checkin": "Spunta: check-in fatto (una pesata o il benessere del giorno).",
 
   "d.workout.partial": "allenamenti fatti in parte",
@@ -117,20 +112,18 @@ const it = {
   "ics.title": "Esporta in un file .ics",
   "ics.lead": "Un file per il calendario del telefono o del computer, creato qui sul dispositivo: dentro ci sono solo titoli, giorni e orari di ciò che è pianificato da oggi in poi. Niente peso, niente calorie, niente salute.",
   "ics.workouts": "Allenamenti pianificati",
-  "ics.races": "Gare",
   "ics.meals": "Pasti pianificati (uno per giorno)",
   "ics.download": "Scarica il file",
   "ics.nothing": "Da oggi in poi non c'è niente da esportare con queste scelte.",
   "ics.done": "File creato: {n} eventi.",
   "ics.event.meals": "Pasti pianificati ({n})",
-  "ics.event.race": "Gara: {name}",
 } as const;
 
 export type CalendarKey = keyof typeof it;
 
 const en: Readonly<Record<CalendarKey, string>> = {
   "title": "Calendar",
-  "lead": "Meals, workouts, races and check-ins of every day at a glance.",
+  "lead": "Meals, workouts and check-ins of every day at a glance.",
   "view": "Calendar view",
   "view.month": "Month",
   "view.week": "Week",
@@ -148,12 +141,10 @@ const en: Readonly<Record<CalendarKey, string>> = {
   "legend.detail": "What the fills mean",
   "legend.short.meals": "Meals",
   "legend.short.workout": "Workout",
-  "legend.short.race": "Race",
   "legend.short.checkin": "Check-in done",
   "legend.short.skip": "Check-in skipped",
   "legend.meals": "Circle: meals. Empty = planned, half = some eaten, full = all eaten, with a dot = only off-plan.",
   "legend.workout": "Square: workout. Empty = planned, half = some done, full = all done, crossed = missed, with a small square = done off-programme.",
-  "legend.race": "Triangle: race.",
   "legend.skip": "Dash: check-in skipped (declared «I record nothing today»).",
 
   "d.nothing": "nothing planned",
@@ -166,7 +157,6 @@ const en: Readonly<Record<CalendarKey, string>> = {
   "d.workout.done": "workout done",
   "d.workout.missed": "workout missed",
   "d.workout.extra": "workout done off-programme",
-  "d.race": "race {name}",
   "d.skipped": "check-in skipped",
 
   "sheet.close": "Close",
@@ -175,7 +165,6 @@ const en: Readonly<Record<CalendarKey, string>> = {
   "sheet.future": "Upcoming day",
   "sheet.meals": "Meals",
   "sheet.workouts": "Workout",
-  "sheet.races": "Race",
   "sheet.checkin": "Check-in",
   "sheet.nothing": "Nothing planned this day.",
   "sheet.openPlan": "Open the day's plan",
@@ -186,14 +175,13 @@ const en: Readonly<Record<CalendarKey, string>> = {
   "sheet.skipped": "You declared «I record nothing today»: it is not a gap to catch up on.",
   "sheet.doneSession": "Session in Sinew",
   "sheet.at": "at {time}",
-  "sheet.raceLine": "{distance} km",
   "sheet.eatenLine": "{eaten} of {planned} planned eaten",
   "sheet.extraLine": "{n} off-plan",
   "sheet.plannedLine": "{n} planned",
   "sheet.loggedLine": "{n} logged off-plan",
   "sheet.workoutLine.done": "Done",
   "empty": "Nothing on the calendar",
-  "emptyBody": "When you plan meals or workouts, or add a race, they show up here.",
+  "emptyBody": "When you plan meals or workouts, they show up here.",
   "legend.checkin": "Tick: check-in done (a weigh-in or the day's wellness).",
 
   "d.workout.partial": "workouts partly done",
@@ -244,13 +232,11 @@ const en: Readonly<Record<CalendarKey, string>> = {
   "ics.title": "Export to an .ics file",
   "ics.lead": "A file for your phone or computer calendar, made here on this device: it holds only titles, days and times of what is planned from today on. No weight, no calories, no health data.",
   "ics.workouts": "Planned workouts",
-  "ics.races": "Races",
   "ics.meals": "Planned meals (one per day)",
   "ics.download": "Download the file",
   "ics.nothing": "From today on there is nothing to export with these choices.",
   "ics.done": "File created: {n} events.",
   "ics.event.meals": "Planned meals ({n})",
-  "ics.event.race": "Race: {name}",
 };
 
 export const CALENDAR_MESSAGES: Catalog<CalendarKey> = { it, en };

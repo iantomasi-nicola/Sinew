@@ -63,34 +63,6 @@ export function exactOls(xs: readonly number[], ys: readonly number[]) {
   return { slope, intercept: my.sub(slope.mul(mx)), sxx, ssr: syy.sub(slope.mul(sxy)) };
 }
 
-const DIGITS = 60n;
-const SCALE = 10n ** DIGITS;
-
-/** ratio^exponent to ~50 digits through exp(k ln r), both as fixed-point series (no floating point). */
-export function exactPower(ratio: Fraction, exponent: Fraction): number {
-  const fixed = (f: Fraction): bigint => (f.n * SCALE) / f.d;
-  const mul = (a: bigint, b: bigint): bigint => (a * b) / SCALE;
-  // ln r = 2 * atanh((r - 1) / (r + 1)) = 2 * sum x^(2i+1) / (2i+1)
-  const x = fixed(ratio.sub(Fraction.of(1)).div(ratio.add(Fraction.of(1))));
-  const x2 = mul(x, x);
-  let term = x;
-  let ln = 0n;
-  for (let i = 0n; term !== 0n; i++) {
-    ln += term / (2n * i + 1n);
-    term = mul(term, x2);
-  }
-  ln *= 2n;
-  const y = mul(ln, fixed(exponent));
-  // exp y = sum y^i / i!
-  let sum = SCALE;
-  let t = SCALE;
-  for (let i = 1n; t !== 0n; i++) {
-    t = mul(t, y) / i;
-    sum += t;
-  }
-  return Number((sum * 10n ** 30n) / SCALE) / 1e30;
-}
-
 /** Relative difference, with an absolute fallback when the expected value is 0. */
 export function relativeError(actual: number, expected: number): number {
   return expected === 0 ? Math.abs(actual) : Math.abs(actual - expected) / Math.abs(expected);

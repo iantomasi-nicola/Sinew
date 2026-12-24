@@ -13,11 +13,11 @@ import styles from "./Calendar.module.css";
 import { DaySummary } from "./DaySummary";
 import { ExportIcs } from "./ExportIcs";
 import { useCalendarFormat, type CalendarFormat } from "./format";
-import { CheckGlyph, MealGlyph, RaceGlyph, SkipGlyph, WorkoutGlyph } from "./Glyphs";
+import { CheckGlyph, MealGlyph, SkipGlyph, WorkoutGlyph } from "./Glyphs";
 import { ShiftSheet, type ShiftDone } from "./ShiftSheet";
 import { useCalendarData } from "./useCalendarData";
 
-/** `/calendar` — one calendar for meals, workouts, races and check-ins. Month or week; a day opens its summary (a sheet, or a side panel on a desktop). */
+/** `/calendar` — one calendar for meals, workouts and check-ins. Month or week; a day opens its summary (a sheet, or a side panel on a desktop). */
 export function Calendar() {
   return <WithRuntime>{(runtime) => <CalendarScreen runtime={runtime} />}</WithRuntime>;
 }
@@ -73,7 +73,7 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const shiftHref = (day: IsoDate): string => `/calendar${toSearch({ view: place.view, date: place.date, day, shift: true }, today)}`;
   const problems: Problem[] = state.unreadable.map((row) => ({ kind: "unreadable", row }));
   const label = place.view === "month" ? format.month(place.date) : tf("range", { from: format.dayShort(days[0] ?? place.date), to: format.dayShort(days[6] ?? place.date) });
-  const hasAnything = state.input.plan.length + state.input.log.length + state.input.workouts.length + state.input.done.length + state.input.races.length + state.input.skipped.size > 0;
+  const hasAnything = state.input.plan.length + state.input.log.length + state.input.workouts.length + state.input.done.length + state.input.skipped.size > 0;
 
   const main = (
     <>
@@ -123,10 +123,6 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
           {t("legend.short.workout")}
         </li>
         <li>
-          <RaceGlyph />
-          {t("legend.short.race")}
-        </li>
-        <li>
           <CheckGlyph />
           {t("legend.short.checkin")}
         </li>
@@ -139,7 +135,6 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <ul className={styles["legendLong"]}>
           <li>{t("legend.meals")}</li>
           <li>{t("legend.workout")}</li>
-          <li>{t("legend.race")}</li>
           <li>{t("legend.checkin")}</li>
           <li>{t("legend.skip")}</li>
         </ul>
@@ -206,7 +201,7 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
   );
 }
 
-const emptyMarks = (day: IsoDate): DayMarks => ({ day, meals: { planned: 0, eaten: 0, extra: 0, state: "none" }, workouts: { planned: [], done: [], pairs: [], extra: [], state: "none" }, races: [], skipped: false, checkedIn: false });
+const emptyMarks = (day: IsoDate): DayMarks => ({ day, meals: { planned: 0, eaten: 0, extra: 0, state: "none" }, workouts: { planned: [], done: [], pairs: [], extra: [], state: "none" }, skipped: false, checkedIn: false });
 
 function dayKind(day: IsoDate, today: IsoDate, format: CalendarFormat): string {
   return day === today ? format.t("sheet.today") : day < today ? format.t("sheet.past") : format.t("sheet.future");
@@ -233,14 +228,13 @@ interface GridProps {
   readonly open: (day: IsoDate) => string;
 }
 
-/** The marks of a day as shapes: meals, workout, race, skipped check-in. */
+/** The marks of a day as shapes: meals, workout, skipped check-in. */
 function Marks({ marks }: { readonly marks: DayMarks }) {
-  if (marks.meals.state === "none" && marks.workouts.state === "none" && marks.races.length === 0 && !marks.skipped) return null;
+  if (marks.meals.state === "none" && marks.workouts.state === "none" && !marks.skipped) return null;
   return (
     <span className={styles["marks"]} aria-hidden="true">
       {marks.meals.state !== "none" && <MealGlyph state={marks.meals.state} />}
       {marks.workouts.state !== "none" && <WorkoutGlyph state={marks.workouts.state} />}
-      {marks.races.length > 0 && <RaceGlyph />}
       {marks.skipped && <SkipGlyph />}
       {marks.checkedIn && <CheckGlyph />}
     </span>

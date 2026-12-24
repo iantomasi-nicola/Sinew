@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { useTrainingFormat } from "../training/format";
 import { checkinDue, type DayMarks } from "./calendar";
 import type { CalendarFormat } from "./format";
-import { AddGlyph, CheckGlyph, MealGlyph, RaceGlyph, SkipGlyph, WorkoutGlyph } from "./Glyphs";
+import { AddGlyph, CheckGlyph, MealGlyph, SkipGlyph, WorkoutGlyph } from "./Glyphs";
 import styles from "./Calendar.module.css";
 
 /** Where each gesture of a day leads: the screens that own the data. The calendar never edits anything itself. */
@@ -12,7 +12,6 @@ const links = {
   meals: (day: IsoDate): string => `/meals?date=${day}`,
   training: (day: IsoDate): string => `/training?date=${day}`,
   workout: (day: IsoDate, id: string): string => `/training?date=${day}&sheet=workout&id=${id}`,
-  race: (id: string): string => `/training/race?race=${id}`,
   entry: (kind: "session" | "activity", id: string): string => `/training/log/${kind}/${id}`,
   checkin: "/checkin",
   /** The check-in form opened on that day. */
@@ -25,7 +24,7 @@ export function DaySummary({ marks, format, today, shiftHref }: { readonly marks
   const training = useTrainingFormat();
   const { day, meals, workouts } = marks;
   const due = checkinDue(marks, today);
-  const empty = meals.state === "none" && workouts.state === "none" && marks.races.length === 0 && !marks.skipped && !marks.checkedIn && !due;
+  const empty = meals.state === "none" && workouts.state === "none" && !marks.skipped && !marks.checkedIn && !due;
   const canShift = workouts.planned.length > 0 || meals.planned > 0;
 
   const mealLine = ((): string => {
@@ -68,22 +67,6 @@ export function DaySummary({ marks, format, today, shiftHref }: { readonly marks
                 leading={<WorkoutGlyph state="done" />}
                 title={<Link to={links.entry(e.kind, e.id)}>{e.kind === "session" ? (e.title ?? t("sheet.doneSession")) : training.sport(e.sport)}</Link>}
                 description={`${t(workouts.extra.includes(e) ? "sheet.workoutLine.extra" : "sheet.workoutLine.done")} · ${training.duration(e.seconds)}`}
-                action={<Chevron />}
-              />
-            ))}
-          </List>
-        </Section>
-      )}
-
-      {marks.races.length > 0 && (
-        <Section title={t("sheet.races")}>
-          <List>
-            {marks.races.map((race) => (
-              <ListItem
-                key={race.id}
-                leading={<RaceGlyph />}
-                title={<Link to={links.race(race.id)}>{race.name}</Link>}
-                description={tf("sheet.raceLine", { distance: training.fmt.number(race.distanceMeters / 1000, 2) })}
                 action={<Chevron />}
               />
             ))}

@@ -10,18 +10,18 @@ import styles from "./Calendar.module.css";
 const stampOf = (ms: number): string => new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
 /**
- * «Esporta in un file .ics»: the planned workouts, races and meals from today on, as a file made here and saved by the browser. Nothing is
+ * «Esporta in un file .ics»: the planned workouts and meals from today on, as a file made here and saved by the browser. Nothing is
  * sent anywhere, so it works offline; the file holds titles and days, never a measurement (see `ics.ts`).
  */
 export function ExportIcs({ input, today, now, format }: { readonly input: CalendarInput; readonly today: IsoDate; readonly now: () => number; readonly format: CalendarFormat }) {
   const { t, tf } = format;
-  const [include, setInclude] = useState({ workouts: true, races: true, meals: false });
+  const [include, setInclude] = useState({ workouts: true, meals: false });
   const [message, setMessage] = useState<string | null>(null);
 
   const download = (): void => {
     const ics = buildIcs(
-      { workouts: input.workouts, races: input.races, plan: input.plan },
-      { from: today, include, stamp: stampOf(now()), mealsTitle: (n) => tf("ics.event.meals", { n: String(n) }), raceTitle: (name) => tf("ics.event.race", { name }) },
+      { workouts: input.workouts, plan: input.plan },
+      { from: today, include, stamp: stampOf(now()), mealsTitle: (n) => tf("ics.event.meals", { n: String(n) }) },
     );
     if (ics.events === 0) {
       setMessage(t("ics.nothing"));
@@ -44,9 +44,6 @@ export function ExportIcs({ input, today, now, format }: { readonly input: Calen
         <p className={styles["nothing"]}>{t("ics.lead")}</p>
         <Switch checked={include.workouts} onChange={(workouts) => setInclude({ ...include, workouts })}>
           {t("ics.workouts")}
-        </Switch>
-        <Switch checked={include.races} onChange={(races) => setInclude({ ...include, races })}>
-          {t("ics.races")}
         </Switch>
         <Switch checked={include.meals} onChange={(meals) => setInclude({ ...include, meals })}>
           {t("ics.meals")}

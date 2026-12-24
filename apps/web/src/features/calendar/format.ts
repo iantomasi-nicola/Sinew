@@ -45,7 +45,6 @@ export function useCalendarFormat(): CalendarFormat {
       if (meals.state === "partial" || meals.state === "done") parts.push(tf("d.meals.eaten", { eaten: String(meals.eaten), planned: String(meals.planned) }));
       if (meals.state === "logged") parts.push(tf(meals.extra === 1 ? "d.meals.logged.one" : "d.meals.logged.other", { n: String(meals.extra) }));
       if (workouts.state !== "none") parts.push(t(`d.workout.${workouts.state}`));
-      for (const race of marks.races) parts.push(tf("d.race", { name: race.name }));
       if (marks.skipped) parts.push(t("d.skipped"));
       if (marks.checkedIn) parts.push(t("d.checkedIn"));
       return parts.length === 0 ? t("d.nothing") : parts.join(", ");

@@ -2,7 +2,7 @@ import type { MealState, WorkoutState } from "./calendar";
 import styles from "./Calendar.module.css";
 
 /*
-  The marks of a day, drawn by SHAPE first and by colour second: a circle is meals, a square is a workout, a triangle is a race, a dash is a
+  The marks of a day, drawn by SHAPE first and by colour second: a circle is meals, a square is a workout, a dash is a
   skipped check-in, a tick is a check-in done; fill says how far it went. They are decoration for the eye (the words for a screen reader live on the cell), so every
   drawing is hidden from assistive technology.
 */
@@ -36,14 +36,6 @@ export function WorkoutGlyph({ state }: { readonly state: Exclude<WorkoutState, 
       {state === "partial" && <path d="M1.75 1.75h4.25v8.5H1.75Z" fill="currentColor" stroke="none" />}
       {state === "missed" && <path d="M2.5 9.5 9.5 2.5" stroke="currentColor" fill="none" />}
       {state === "extra" && <rect x="4" y="4" width="4" height="4" rx="0.75" fill="currentColor" stroke="none" />}
-    </Svg>
-  );
-}
-
-export function RaceGlyph() {
-  return (
-    <Svg className={styles["race"] ?? ""}>
-      <path d="M6 1.25 11 10.5H1Z" fill="currentColor" stroke="currentColor" />
     </Svg>
   );
 }
