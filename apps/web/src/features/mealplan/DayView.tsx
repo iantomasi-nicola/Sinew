@@ -1,6 +1,7 @@
 import { NUTRITION_TARGET_KEYS } from "@sinew/data";
 import { Button, Callout, Card, List, ListItem, Metric, QuietRow, Section, Split } from "@sinew/ui";
 import { Link } from "react-router";
+import { SwipeBack } from "../../components/SwipeBack";
 import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
@@ -149,12 +150,7 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
     <ListItem
       muted={line.problem !== null}
       onSwipeAway={() => void controls.removeLine(line)}
-      swipeLabel={
-        <>
-          <Icon name="trash" />
-          <span>{t("quick.swipe")}</span>
-        </>
-      }
+      swipeLabel={<SwipeBack icon="trash" label={t("quick.swipe")} />}
       title={
         <Link to={controls.href({ sheet: "item", item: line.item.id })} data-plan-stop data-plan-item={line.item.id} aria-keyshortcuts="Delete">
           {format.entryName(line.name, line.ref)}
