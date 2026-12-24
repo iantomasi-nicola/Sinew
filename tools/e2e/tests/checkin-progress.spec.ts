@@ -1,9 +1,7 @@
-import { createRequire } from "node:module";
+import { loadAxe } from "./support/axe";
 import { smallTargets } from "./support/page-checks";
 import { pickDay } from "./support/pick-day";
 import { expect, test, type Page } from "@playwright/test";
-
-const require = createRequire(import.meta.url);
 
 /** Page errors and console errors, so every test can assert the app stayed clean. */
 function watchErrors(page: Page): string[] {
@@ -55,7 +53,7 @@ async function noSidewaysScroll(page: Page): Promise<void> {
 
 /** axe-core in the real page, colour contrast included. */
 async function expectNoViolations(page: Page): Promise<void> {
-  await page.addScriptTag({ path: require.resolve("axe-core") });
+  await loadAxe(page);
   const violations = await page.evaluate(async () => {
     const axe = (globalThis as unknown as { axe: { run: () => Promise<{ violations: { id: string; help: string; nodes: { target: unknown[] }[] }[] }> } }).axe;
     const result = await axe.run();

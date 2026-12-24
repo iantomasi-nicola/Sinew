@@ -7,6 +7,9 @@ create role service_role nologin noinherit bypassrls;
 
 create schema auth;
 
+-- Only the key the migrations refer to; the real table belongs to Supabase Auth.
+create table auth.users (id uuid primary key);
+
 -- Same contract as Supabase's auth.uid(): the JWT subject set by PostgREST.
 create function auth.uid() returns uuid
 language sql stable

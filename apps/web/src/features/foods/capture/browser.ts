@@ -1,4 +1,5 @@
 import { err, ok, type Result } from "@sinew/domain";
+import { MAX_PHOTO_FILE_BYTES } from "../../../net/file-limits";
 import { createFrameDecoder, type FrameDecoder, type NativeDetectorConstructor } from "./decode";
 import type { CameraProblem, CameraSession, CaptureEnv, PhotoProblem } from "./env";
 import { createIdbPendingStore } from "./pending";
@@ -111,6 +112,7 @@ export function createBrowserEnv(): CaptureEnv {
   const getDecoder = (): Promise<FrameDecoder> => (decoder ??= createFrameDecoder({ native: (globalThis as { BarcodeDetector?: NativeDetectorConstructor }).BarcodeDetector }));
 
   async function preparePhoto(file: Blob): Promise<Result<PreparedImage, PhotoProblem>> {
+    if (file.size > MAX_PHOTO_FILE_BYTES) return err("unreadable");
     try {
       const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
       const size = fitWithin(bitmap.width, bitmap.height);

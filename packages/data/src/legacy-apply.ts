@@ -86,6 +86,8 @@ async function decide(ctx: DataContext, r: LegacyRecord): Promise<Decision> {
   if (!current.deleted && canonicalJson(current.data) === canonicalJson(r.data)) return "unchanged";
   const mark = await ctx.store.get({ collection: LEGACY_MARKS_COLLECTION, id: markId(r.collection, r.id) });
   const parsed = mark === undefined || mark.deleted ? undefined : LegacyMarkSchema.safeParse(mark.data);
+  // Deleted, and no live mark says an import wrote it: it was taken back by an undo of the import (ids are derived from the legacy path, so Sinew never made it itself).
+  if (current.deleted && parsed === undefined) return "create";
   const lastImported = parsed?.success === true ? parsed.data.fingerprint : null;
   // The old row is as it was last imported: whatever Sinew did to the record since is the newer intent.
   if (lastImported === fingerprintOf(r.data)) return "kept";

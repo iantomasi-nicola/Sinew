@@ -26,6 +26,21 @@ describe("recipeFromHtml", () => {
     expect(recipeFromHtml(`<body>${"Zucchero &amp; farina &#232; buono. ".repeat(5)}</body>`)?.text).toContain("Zucchero & farina è buono.");
     expect(recipeFromHtml("<html><body>ciao</body></html>")).toBeNull();
   });
+
+  it("reads tags in any case, keeps line breaks and does not lose its place after letters that change length", () => {
+    const found = recipeFromHtml(`<TITLE>x</TITLE><P>İİİ ${"parola ".repeat(20)}</P><SCRIPT>alert(1)</SCRIPT><p>fine</p>`);
+    expect(found?.text.endsWith("\nfine")).toBe(true);
+    expect(found?.text).not.toContain("alert");
+  });
+
+  it("answers quickly also on a page made to make it think: tags that never open or close, spaces, entities", () => {
+    // Each of these took from tens of seconds to minutes with patterns that look ahead for the closing tag.
+    for (const unit of ["<script ", "<script>", "<style>", "<svg><script type=application/ld+json>", "<", "<!--", " \t", "\n ", "&#", "&a", "<script type="]) {
+      const started = performance.now();
+      recipeFromHtml(unit.repeat(Math.ceil(2_000_000 / unit.length)));
+      expect(performance.now() - started, unit).toBeLessThan(5_000);
+    }
+  });
 });
 
 describe("fetchRecipePage", () => {
