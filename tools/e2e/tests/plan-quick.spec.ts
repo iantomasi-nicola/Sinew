@@ -214,6 +214,8 @@ test("week: a meal dragged onto another swaps them and a day dragged with Shift 
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
   await page.mouse.move(dayTo.x + dayTo.width / 2, dayTo.y + 8, { steps: 12 });
+  // The browser fires «dragover» (what makes the target say what it would do) on a move INSIDE an element it has already entered; whether the last step of the path above ends in a new element or not depends on the distance, that is on the weekday. A small move on the target, like a hand that does not stop, makes it the same every day.
+  await page.mouse.move(dayTo.x + dayTo.width / 2 + 5, dayTo.y + 9, { steps: 3 });
   await expect(empty).toHaveAttribute("data-drop-label", /^Sposta su /);
   await page.keyboard.down("Shift");
   await page.mouse.move(dayTo.x + dayTo.width / 2 + 3, dayTo.y + 10, { steps: 2 });
