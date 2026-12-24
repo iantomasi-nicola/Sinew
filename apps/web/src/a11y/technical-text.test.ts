@@ -23,6 +23,7 @@ function files(dir: string, test: (name: string) => boolean): string[] {
 /** `file:key` pairs whose placeholder holds reviewed or user-made text, each with the reason. */
 const ALLOWED = new Set([
   "features/import/messages.ts:report.failedBody", // the import report is an expert screen that names the collection and the cause
+  "features/import/messages.ts:report.undoFailed", // same expert screen
   "features/workout/messages.ts:pick.issue", // a line of the script the person typed
   "features/workout/messages.ts:pick.startFailed", // reviewed domain reasons of the workout player
   "features/foods/aifill/messages.ts:ask.nomatch.reason", // the model's own explanation

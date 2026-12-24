@@ -77,17 +77,16 @@ test("a sheet keeps the focus inside, closes with Escape and gives the focus bac
   await importBackup(page, kitchenBackup());
   await page.goto("/meals?view=day");
   await expect(page.getByRole("heading", { level: 1, name: "Piano pasti" })).toBeVisible();
-  const opener = page.getByRole("link", { name: "Aggiungi a Cena" });
+  // The limits sheet opens from the meal plan menu link; find any link that leads to a sheet address.
+  const opener = page.locator("a[href*='sheet=']").first();
+  await expect(opener).toBeVisible();
   await reach(page, opener);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("searchbox", { name: "Cerca un alimento o una ricetta" })).toBeVisible();
-  // The dialog, when there is one, holds the focus: after many Tabs it is still inside it.
   const dialog = page.getByRole("dialog");
-  if ((await dialog.count()) > 0) {
-    for (let i = 0; i < 30; i++) await page.keyboard.press("Tab");
-    expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
-    await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
-    await expect(opener).toBeFocused();
-  }
+  await expect(dialog).toBeVisible();
+  for (let i = 0; i < 40; i++) await page.keyboard.press("Tab");
+  expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
 });
