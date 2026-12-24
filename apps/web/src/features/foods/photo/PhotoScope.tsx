@@ -25,7 +25,8 @@ async function download(url: string): Promise<Blob | null> {
   return response.ok ? response.blob() : null;
 }
 
-function browserService(runtime: AppRuntime): PhotoService {
+/** The device's photo service for a runtime (one per runtime): the screens' scope and the «free space» action share it. */
+export function browserService(runtime: AppRuntime): PhotoService {
   let service = services.get(runtime);
   if (service === undefined) {
     service = createPhotoService({ local: sharedPhotoLocal(), session: () => runtime.sync.storageSession(), now: () => Date.now(), download, objectUrl: (blob) => URL.createObjectURL(blob) });
