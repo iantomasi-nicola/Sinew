@@ -150,6 +150,27 @@ describe("Import: confirm and result", () => {
     expect((await test.store.listQuarantine()).length).toBe(3);
   });
 
+  it("can be taken back after the result, with a second tap: the device returns to what it held, and the same file can be imported again", async () => {
+    const test = await createTestRuntime();
+    await toPreview(test);
+    await userEvent.click(screen.getByRole("link", { name: "Continua" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importa 12 record" }));
+    await screen.findByText("Importazione completata");
+    expect((await test.store.list("foods")).length).toBe(2);
+    await userEvent.click(screen.getByRole("button", { name: "Annulla l'importazione" }));
+    // Nothing happens at the first tap: it asks.
+    expect((await test.store.list("foods")).length).toBe(2);
+    await userEvent.click(screen.getByRole("button", { name: "No, tieni i dati" }));
+    await userEvent.click(screen.getByRole("button", { name: "Annulla l'importazione" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sì, annulla" }));
+    expect(await screen.findByText(/Importazione annullata: 12 record tolti/)).toBeTruthy();
+    expect(await test.store.list("foods")).toEqual([]);
+    expect(await test.store.listQuarantine()).toEqual([]);
+    cleanup();
+    await toPreview(test);
+    await waitFor(() => expect(fact("Nuovi")).toBe("12"));
+  });
+
   it("importing the same file a second time changes nothing", async () => {
     const test = await createTestRuntime();
     const run = async () => {

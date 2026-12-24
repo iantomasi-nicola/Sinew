@@ -111,6 +111,14 @@ const it = {
   "report.openFoods": "Apri gli alimenti",
   "report.openQuarantine": "Rivedi la quarantena e i conflitti",
   "report.restart": "Importa un altro file",
+  "report.undo": "Annulla l'importazione",
+  "report.undoTitle": "Tornare a prima dell'importazione?",
+  "report.undoBody": "Sinew toglie ciò che questa importazione ha scritto e rimette com'erano i dati che ha cambiato, quarantena compresa. Ciò che hai aggiunto tu dopo non viene toccato. Puoi poi importare di nuovo lo stesso file.",
+  "report.undoConfirm": "Sì, annulla",
+  "report.undoKeep": "No, tieni i dati",
+  "report.undoRunning": "Annullamento in corso…",
+  "report.undoDone": "Importazione annullata: {removed} record tolti, {restored} rimessi com'erano, {quarantine} voci di quarantena sistemate.",
+  "report.undoFailed": "L'annullamento non è finito ({reason}). Riprova: ripartire è sicuro.",
 
   "flow.lost": "Per sicurezza il file non viene ricordato: scegli di nuovo il file.",
 
@@ -419,6 +427,14 @@ const en: Record<keyof typeof it, string> = {
   "report.openFoods": "Open foods",
   "report.openQuarantine": "Review the quarantine and conflicts",
   "report.restart": "Import another file",
+  "report.undo": "Undo the import",
+  "report.undoTitle": "Go back to before the import?",
+  "report.undoBody": "Sinew removes what this import wrote and puts back what it changed, quarantine included. What you added yourself afterwards is not touched. You can then import the same file again.",
+  "report.undoConfirm": "Yes, undo",
+  "report.undoKeep": "No, keep the data",
+  "report.undoRunning": "Undoing…",
+  "report.undoDone": "Import undone: {removed} records removed, {restored} put back as they were, {quarantine} quarantine entries adjusted.",
+  "report.undoFailed": "The undo did not finish ({reason}). Try again: starting over is safe.",
 
   "flow.lost": "For safety the file is not remembered: choose the file again.",
 
