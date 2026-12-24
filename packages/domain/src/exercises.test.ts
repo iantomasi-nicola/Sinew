@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { parseScript } from "./script";
 import { createCustomExercise } from "./customexercise";
 import { exerciseBests, exerciseKey, exerciseLibrary, exerciseSessions, exerciseSets, strengthStats } from "./exercises";
 import type { LiveResult, SetOutcome, WorkoutSession } from "./liveworkout";
-import { DEFAULT_PROGRESSION, nextLoad, suggestProgression, type ProgressionRule } from "./progression";
+import { DEFAULT_PROGRESSION, isLimitSet, nextLoad, nextTimeFor, suggestProgression, workoutExercises, type ProgressionRule } from "./progression";
 
 const DAY = 24 * 3600 * 1000;
 const T0 = 1_796_119_200_000;
@@ -96,6 +97,28 @@ describe("progression (SCI-TR-05)", () => {
   it("holds back after a limit set (RIR 0) and when one step is too large", () => {
     expect(suggestProgression(last([{ reps: 10, loadKg: 100 }, { reps: 10, loadKg: 100, rir: 0 }]), rule)).toMatchObject({ kind: "repeat", reason: "limit-set" });
     expect(suggestProgression(last([{ reps: 10, loadKg: 8 }]), rule)).toMatchObject({ kind: "repeat", reason: "step-too-large" });
+  });
+  it("RPE 10 is the same limit as RIR 0 (Zourdos 2016: RPE = 10 − RIR); a lower RPE or none says nothing, and a recorded RIR wins over the RPE", () => {
+    const top = (extra: LiveResult) => suggestProgression(last([{ reps: 10, loadKg: 100 }, { reps: 10, loadKg: 100, ...extra }]), rule);
+    expect(top({ rpe: 10 })).toMatchObject({ kind: "repeat", reason: "limit-set" });
+    expect(top({ rpe: 9 })).toMatchObject({ kind: "increase-load", toKg: 102 });
+    expect(top({ rpe: 10, rir: 2 })).toMatchObject({ kind: "increase-load" });
+    expect(top({ rir: 0, rpe: 7 })).toMatchObject({ kind: "repeat", reason: "limit-set" });
+    expect(isLimitSet(undefined)).toBe(false);
+  });
+  it("nextTimeFor: one entry per exercise in the order of the workout, from the last session; never done is null (not 0)", () => {
+    const sets = exerciseSets([session("a", T0, [["Squat", { reps: 10, loadKg: 100 }], ["Pull-up", { reps: 5 }]])]);
+    const next = nextTimeFor([{ name: "Squat", plannedKg: 90 }, { name: "squat" }, { name: "Dips" }, { name: "Pull-up" }], sets, rule);
+    expect(next.map((n) => [n.key, n.plannedKg, n.lastAtMs, n.suggestion.kind])).toEqual([
+      ["squat", 90, T0, "increase-load"],
+      ["dips", undefined, null, "no-data"],
+      ["pull up", undefined, T0, "add-reps"],
+    ]);
+  });
+  it("workoutExercises: the strength exercises inside repeats and circuits, with the kg of the script only when it gives kg", () => {
+    const parsed = parseScript('3x8 Pull-up +10kg rir 2\n2x (3x5 Squat 70%1RM, 2x10 Push-up bw)\n10m Z1');
+    if (!parsed.ok) throw new Error("fixture");
+    expect(workoutExercises(parsed.value)).toEqual([{ name: "Pull-up", plannedKg: 10 }, { name: "Squat" }, { name: "Push-up" }]);
   });
   it("bodyweight: keeps adding reps beyond the range", () => {
     expect(suggestProgression(last([{ reps: 10 }]), rule)).toEqual({ kind: "add-reps", loadKg: null, reps: 11 });

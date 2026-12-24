@@ -1,4 +1,5 @@
-import type { ExerciseSession } from "./exercises";
+import type { Step, Workout } from "./script";
+import { exerciseKey, exerciseSessions, type ExerciseSession, type ExerciseSet } from "./exercises";
 
 /**
  * Load progression for one exercise (SCI-TR-05 in `docs/SCIENTIFIC_METHODS.md`): double progression with an effort check.
@@ -7,8 +8,9 @@ import type { ExerciseSession } from "./exercises";
  * move and the aim is one more repetition. When EVERY done set of the last session reached the top of the range, the load goes up
  * by 2-10 % (ACSM 2009: «2-10% increase in load when the individual can perform the current workload for one to two repetitions
  * over the desired number»), never less than one step of the person's plates (default 2 kg: SNW-112), and the reps start again from
- * the bottom of the range. The effort recorded in the last session (RIR, Zourdos 2016) can only HOLD a rise back: a last set with
- * no repetition left (RIR 0) is a limit set, not a sign that more load is due. The rule never lowers a load by itself.
+ * the bottom of the range. The effort recorded in the last session (RIR or RPE, Zourdos 2016) can only HOLD a rise back: a last set
+ * with no repetition left (RIR 0, or RPE 10 on the same scale where RPE = 10 − RIR) is a limit set, not a sign that more load is
+ * due. The rule never lowers a load by itself.
  * Pure: the output is a suggestion; the person decides.
  */
 
@@ -53,6 +55,16 @@ export function nextLoad(loadKg: number, stepKg: number): number | null {
   return Number((loadKg + increase).toFixed(3));
 }
 
+/**
+ * A set taken to the limit: no repetition in reserve. A recorded RIR wins; without it an RPE of 10 says the same thing on the
+ * repetitions-in-reserve scale of Zourdos 2016 (RPE 10 = 0 RIR). A lower RPE, or no effort at all, says nothing (null is not 0).
+ */
+export function isLimitSet(set: Pick<ExerciseSet, "rir" | "rpe"> | undefined): boolean {
+  if (set === undefined) return false;
+  if (set.rir !== undefined) return set.rir === 0;
+  return set.rpe !== undefined && set.rpe >= 10;
+}
+
 /** What to do next time, from the last session of the exercise. */
 export function suggestProgression(last: ExerciseSession | undefined, rule: ProgressionRule): Suggestion {
   if (last === undefined) return { kind: "no-data" };
@@ -64,9 +76,52 @@ export function suggestProgression(last: ExerciseSession | undefined, rule: Prog
   if (weakest < rule.repMax) return { kind: "add-reps", loadKg, reps: maxOf(rule.repMin, weakest + 1) };
   // Every set reached the top of the range.
   const final = sets[sets.length - 1];
-  if (final?.rir === 0) return { kind: "repeat", loadKg, reps: rule.repMax, reason: "limit-set" };
+  if (isLimitSet(final)) return { kind: "repeat", loadKg, reps: rule.repMax, reason: "limit-set" };
   if (loadKg === null || loadKg <= 0) return { kind: "add-reps", loadKg, reps: rule.repMax + 1 };
   const to = nextLoad(loadKg, rule.stepKg);
   if (to === null) return { kind: "repeat", loadKg, reps: rule.repMax, reason: "step-too-large" };
   return { kind: "increase-load", fromKg: loadKg, toKg: to, reps: rule.repMin };
+}
+
+/** What the pre-start page and the plan say about one exercise of a workout: the last session's result and the suggestion for the next. */
+export type ExerciseNext = Readonly<{
+  key: string;
+  name: string;
+  /** The load the script prescribes now, in kg, when it gives one (a percentage or body weight is not a number of kg). */
+  plannedKg?: number;
+  /** When the exercise was last done; `null` when it never was (not 0). */
+  lastAtMs: number | null;
+  suggestion: Suggestion;
+}>;
+
+/**
+ * The suggestion for each exercise of a workout (SNW-103/112), from the history: the SAME rule as the exercise page, one entry per
+ * exercise (two spellings of one name are one), in the order of the workout. Nothing is written: it is advice shown next to the plan.
+ */
+export function nextTimeFor(exercises: readonly Readonly<{ name: string; plannedKg?: number }>[], sets: readonly ExerciseSet[], rule: ProgressionRule): readonly ExerciseNext[] {
+  const seen = new Set<string>();
+  const out: ExerciseNext[] = [];
+  for (const e of exercises) {
+    const key = exerciseKey(e.name);
+    if (key === "" || seen.has(key)) continue;
+    seen.add(key);
+    const last = exerciseSessions(sets, key)[0];
+    out.push({ key, name: e.name, ...(e.plannedKg === undefined ? {} : { plannedKg: e.plannedKg }), lastAtMs: last?.atMs ?? null, suggestion: suggestProgression(last, rule) });
+  }
+  return out;
+}
+
+/** The named strength exercises of a workout, in script order, with the load in kg the script prescribes (a percentage or body weight has no kg). */
+export function workoutExercises(workout: Workout): readonly Readonly<{ name: string; plannedKg?: number }>[] {
+  const out: { name: string; plannedKg?: number }[] = [];
+  const walk = (steps: readonly Step[]): void => {
+    for (const step of steps) {
+      if (step.kind === "strength") {
+        const kg = step.load !== undefined && "kg" in step.load ? step.load.kg : undefined;
+        out.push({ name: step.exercise, ...(kg === undefined ? {} : { plannedKg: kg }) });
+      } else if (step.kind === "repeat" || step.kind === "emom" || step.kind === "amrap" || step.kind === "circuit") walk(step.steps);
+    }
+  };
+  walk(workout.steps);
+  return out;
 }

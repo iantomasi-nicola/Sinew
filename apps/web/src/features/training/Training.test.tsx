@@ -197,6 +197,30 @@ describe("Training — the script editor", () => {
     expect(localStorage.getItem("sinew.training.draft.new")).toBeNull();
   });
 
+  it("«La prossima volta» in the plan editor: the progression of the exercises of the script, from the history, with the rule of the exercise page (RPE 10 holds it back)", async () => {
+    const test = await createTestRuntime();
+    // One set of 10 at 100 kg at RPE 10 (no RIR recorded) is a limit set, so the rule repeats instead of raising.
+    const parsed = parseScript("2x10 Squat 100kg");
+    if (!parsed.ok) throw new Error("script");
+    let state = start(parsed.value, NOON - 1000, { sessionId: uuid(90) });
+    if (!state.ok) throw new Error("start");
+    let current = state.value;
+    for (const [dt, event] of [[0, { type: "begin" }], [30, { type: "completeSet", reps: 10, loadKg: 100, rpe: 10 }], [60, { type: "finish" }]] as const) {
+      const next = apply(current, event, NOON - 1000 + dt * 1000);
+      if (!next.ok) throw new Error(JSON.stringify(next.error));
+      current = next.value;
+    }
+    const saved = toSavedSession(current);
+    if (!saved.ok) throw new Error("save");
+    await put(test, "workout_sessions", saved.value.id, workoutSessionToData(saved.value));
+    await open(`/training/new?day=${TUE}`, test);
+    await type("3x8 Squat 100kg\n3x8 Dips bw");
+    const section = (await screen.findByRole("heading", { name: "La prossima volta" })).closest("section") as HTMLElement;
+    expect(within(section).getByText("Previsto 100 kg")).toBeTruthy();
+    expect(within(section).getByText(/Ripeti la seduta, 10 ripetizioni · 100 kg/)).toBeTruthy();
+    expect(within(section).queryByText("Dips")).toBeNull();
+  });
+
   it("shows a script error with its line and column, the line, and a button that goes there; it will not save", async () => {
     const test = await createTestRuntime();
     await open("/training/new", test);

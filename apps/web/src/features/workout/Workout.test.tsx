@@ -1,5 +1,5 @@
-import { workoutSessionFromData } from "@sinew/data";
-import { parseScript, type IsoDate } from "@sinew/domain";
+import { workoutSessionFromData, workoutSessionToData } from "@sinew/data";
+import { apply as liveApply, parseScript, start as liveStart, toSavedSession, type IsoDate } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -431,6 +431,29 @@ describe("Workout live: found again after a reload", () => {
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     expect(await screen.findByText("Rimanente")).toBeTruthy();
     expect(loadSession()?.state.status).toBe("running");
+  });
+
+  it("the pre-start page says what to do next time for each exercise of the script, from the last session (SCI-TR-05), next to the planned load; nothing for an exercise never done", async () => {
+    const test = await createTestRuntime();
+    const parsed = parseScript("2x10 Pull-up +40kg");
+    if (!parsed.ok) throw new Error("script");
+    const made = liveStart(parsed.value, at(0), { sessionId: "00000000-0000-4000-8000-0000000000a1" });
+    if (!made.ok) throw new Error("start");
+    let state = made.value;
+    for (const [dt, event] of [[0, { type: "begin" }], [30, { type: "completeSet", reps: 10, loadKg: 40 }], [60, { type: "finish" }]] as const) {
+      const next = liveApply(state, event, at(dt));
+      if (!next.ok) throw new Error(`apply ${JSON.stringify(next.error)}`);
+      state = next.value;
+    }
+    const saved = toSavedSession(state);
+    if (!saved.ok) throw new Error("save");
+    await test.runtime.data.store.write([{ collection: "workout_sessions", id: saved.value.id, data: workoutSessionToData(saved.value), hlc: test.runtime.data.ctx.clock.tick(), deleted: false }]);
+    await openRoute("/workout", test);
+    await chooseScript("3x8 Pull-up +40kg rir 2\n3x8 Dips bw");
+    const section = (await screen.findByRole("heading", { name: "La prossima volta" })).closest("section") as HTMLElement;
+    expect(within(section).getByText("Previsto 40 kg")).toBeTruthy();
+    expect(within(section).getByText(/Sali da 40 a 42 kg/)).toBeTruthy();
+    expect(within(section).queryByText("Dips")).toBeNull();
   });
 
   it("shows an empty state, with the way to choose a workout, when there is nothing to follow", async () => {

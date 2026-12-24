@@ -115,8 +115,8 @@ export { CUSTOM_EXERCISE_MAX_NAME, CUSTOM_EXERCISE_MAX_NOTE, createCustomExercis
 export type { CustomExercise, CustomExerciseError, CustomExerciseInput, ExerciseEquipment } from "./customexercise";
 export { exerciseBests, exerciseKey, exerciseLibrary, exerciseSessions, exerciseSets, STATS_WEEKS, strengthStats } from "./exercises";
 export type { ExerciseBests, ExerciseSession, ExerciseSet, ExerciseTotal, LibraryEntry, StatsWeeks, StrengthStats } from "./exercises";
-export { DEFAULT_PROGRESSION, INCREASE_MAX, INCREASE_MIN, isValidRule, nextLoad, suggestProgression } from "./progression";
-export type { ProgressionRule, Suggestion } from "./progression";
+export { DEFAULT_PROGRESSION, INCREASE_MAX, INCREASE_MIN, isLimitSet, isValidRule, nextLoad, nextTimeFor, suggestProgression, workoutExercises } from "./progression";
+export type { ExerciseNext, ProgressionRule, Suggestion } from "./progression";
 export { JOURNAL_MAX_TAG_LENGTH, JOURNAL_MAX_TAGS, JOURNAL_MAX_TEXT, createJournalEntry, journalCoverage, normalizeTag, searchJournal, sortJournal, tagCounts } from "./journal";
 export type { JournalEntry, JournalEntryInput, JournalError, JournalFilter } from "./journal";
 export { SORENESS_GROUPS, SORENESS_LEVELS, createSorenessDay, isSorenessGroup, isSorenessLevel, soreGroups, sorenessHistory, sorenessSummary } from "./soreness";

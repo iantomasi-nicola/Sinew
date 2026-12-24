@@ -13,6 +13,7 @@ import shared from "./Training.module.css";
 import type { TrainingKey } from "./messages";
 import { deleteCustomExercise, saveCustomExercise } from "./customExercises";
 import { ExerciseForm } from "./ExerciseForm";
+import { describeSuggestion } from "./suggestion";
 import { useCustomExercises, useLog } from "./useTraining";
 
 /** `/training/exercises` — every exercise ever done, and `/training/exercises/:key` — its history, bests and what to do next time. */
@@ -216,30 +217,9 @@ function Detail({ sets, custom, exerciseKey, format }: { readonly sets: readonly
 }
 
 function SuggestionText({ suggestion, format }: { readonly suggestion: Suggestion; readonly format: TrainingFormat }) {
-  const { t, tf, fmt } = format;
-  const kg = (value: number | null): string => (value === null ? "" : ` · ${fmt.number(value, 1)} kg`);
-  let title: string;
-  let body: string;
-  switch (suggestion.kind) {
-    case "no-data":
-      title = t("ex.s.none");
-      body = t("ex.s.noneBody");
-      break;
-    case "increase-load":
-      title = tf("ex.s.increase", { from: fmt.number(suggestion.fromKg, 1), to: fmt.number(suggestion.toKg, 1) });
-      body = tf("ex.s.increaseBody", { reps: String(suggestion.reps) });
-      break;
-    case "add-reps":
-      title = tf("ex.s.reps", { reps: String(suggestion.reps) }) + kg(suggestion.loadKg);
-      body = t("ex.s.repsBody");
-      break;
-    case "repeat":
-      title = tf("ex.s.repeat", { reps: String(suggestion.reps) }) + kg(suggestion.loadKg);
-      body = t(suggestion.reason === "limit-set" ? "ex.s.limitBody" : "ex.s.stepBody");
-      break;
-  }
+  const { title, body } = describeSuggestion(suggestion, format);
   return (
-    <List label={t("ex.next")}>
+    <List label={format.t("ex.next")}>
       <ListItem title={title} description={body} />
     </List>
   );
