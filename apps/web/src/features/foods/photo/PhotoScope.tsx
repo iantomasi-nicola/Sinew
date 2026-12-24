@@ -20,15 +20,16 @@ export function sharedPhotoLocal(): PhotoLocal {
 
 const services = new WeakMap<AppRuntime, PhotoService>();
 
-async function download(url: string): Promise<Blob | null> {
-  const response = await fetch(url);
+/** The signed address opens a private picture: neither the address nor the picture may stay in the browser's HTTP cache (the photo database keeps the picture). */
+export async function downloadPhoto(url: string): Promise<Blob | null> {
+  const response = await fetch(url, { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
   return response.ok ? response.blob() : null;
 }
 
 function browserService(runtime: AppRuntime): PhotoService {
   let service = services.get(runtime);
   if (service === undefined) {
-    service = createPhotoService({ local: sharedPhotoLocal(), session: () => runtime.sync.storageSession(), now: () => Date.now(), download, objectUrl: (blob) => URL.createObjectURL(blob) });
+    service = createPhotoService({ local: sharedPhotoLocal(), session: () => runtime.sync.storageSession(), now: () => Date.now(), download: downloadPhoto, objectUrl: (blob) => URL.createObjectURL(blob) });
     services.set(runtime, service);
   }
   return service;

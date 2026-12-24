@@ -9,10 +9,11 @@ Qui **non** c'è niente che si colleghi ai progetti Supabase reali: le migrazion
 |---|---|
 | `migrations/20261027120000_records.sql` | tabelle `records` e `record_history`, sequenza `records_server_seq`, RLS, permessi, funzioni `push_records`, `pull_records`, `purge_record_history` |
 | `migrations/20261104120000_food_photos_storage.sql` | bucket privato `food-photos` (256 KB, WebP/JPEG) e quattro politiche RLS su `storage.objects` per `authenticated` (ADR 0009) |
+| `migrations/20261224100000_records_hardening.sql` | cancellazione a cascata con l'account, limite di 4 MiB per record e nomi di collection stretti in `push_records`, retention dello storico applicata a ogni push |
 | `tests/run.sh` | avvia un Postgres 16 temporaneo, applica stub e migrazioni, esegue i test, spegne e cancella |
 | `tests/support/supabase_stub.sql` | **solo test**: schema `storage` minimo (`buckets`, `objects` con RLS attiva, `foldername`), ruoli `anon`/`authenticated`/`service_role`, `auth.uid()` finto (legge `request.jwt.claim.sub`), permessi predefiniti larghi come su Supabase |
 | `tests/support/helpers.sql` | **solo test**: asserzioni in SQL semplice (`RAISE EXCEPTION`); pgTAP non è installato |
-| `tests/10_push.sql` … `40_retention.sql`, `50_storage.sql` | test, ognuno in un database copiato dal modello pulito |
+| `tests/10_push.sql` … `40_retention.sql`, `50_storage.sql`, `60_hardening.sql` | test, ognuno in un database copiato dal modello pulito |
 | `tests/concurrency/` | due sessioni psql in parallelo che fanno push per lo stesso utente, una terza che fa pull per cursore nel frattempo |
 
 ## Come lanciare i test
@@ -27,10 +28,10 @@ Il database di prova usa una collation ICU che **ignora la punteggiatura** (`en-
 
 ### `push_records(batch jsonb) → jsonb`
 - Ingresso: array JSON di **al massimo 500** righe `{"collection", "id", "hlc", "deleted", "data"}`.
-  - `collection`: stringa di 1–64 caratteri;
+  - `collection`: `^[a-z][a-z0-9_]{0,63}$`, la stessa regola del client;
   - `id`: UUID;
   - `hlc`: `wall(15):counter(6):node`, con `wall` in millisecondi epoch e `node` in `[0-9a-z-]{1,64}` (come `encodeHlc`);
-  - `deleted`: booleano; `data` obbligatorio e non nullo se `deleted` è falso, nullo se è vero.
+  - `deleted`: booleano; `data` obbligatorio e non nullo se `deleted` è falso, nullo se è vero; al massimo 4 MiB come testo (il client si ferma a 1 MiB di caratteri, quindi non ci arriva mai).
   - Ogni altra chiave (anche `user_id`) è **ignorata**: il proprietario è sempre `auth.uid()`.
 - Un batch malformato fallisce **per intero** con SQLSTATE `22023` e non scrive nulla. Senza utente: `42501`.
 - Uscita: `{"results": [...], "serverTime": <ms epoch>}`, un risultato per riga e nello stesso ordine: `{"collection", "id", "hlc", "status"}` con `status` = `applied` | `duplicate` | `superseded` | `rejected-future`. `superseded` porta anche `winner` = `{"collection", "id", "hlc", "deleted", "data"}`.
@@ -88,8 +89,9 @@ Nota sui test: UPDATE e DELETE con `WHERE` richiedono anche la visibilità della
 
 ## Limiti noti (da portare nel backlog)
 - **Pulizia dei tombstone** e regola di «resync completo» per cursori più vecchi dell'orizzonte: non implementate (i tombstone restano per sempre).
-- **Retention dello storico:** la funzione c'è, ma la pianificazione (es. `pg_cron` ogni giorno) non è nella migrazione; va decisa quando si configura il progetto.
-- **Dimensione di `data`:** nessun limite per riga oltre a quello del corpo della richiesta di PostgREST.
+- **Retention dello storico:** ogni push cancella lo storico scaduto (30 giorni) di chi scrive; chi smette di usare l'app conserva il proprio finché non cancella l'account o qualcuno lancia `purge_record_history` (SNW-2002).
+- **Quota per utente:** c'è un limite per record e per batch, non uno sul totale di righe o di foto di un account (SNW-2001).
+- **Foto di un account cancellato:** gli oggetti Storage non seguono la cascata: vanno rimossi dall'API Storage (SNW-2002).
 - **Stub di Supabase:** `auth.uid()`, ruoli e privilegi predefiniti sono imitati; il comportamento su un progetto vero (proprietario `postgres` non superutente, PostgREST, Realtime) va confermato quando la CI applicherà le migrazioni al progetto dev.
 - **Chiave del lock:** `hashtextextended('sinew.records:' || uid)`; una collisione tra due utenti li serializzerebbe soltanto (nessun effetto sulla correttezza).
 - **Scritture amministrative:** anche `service_role` non può scrivere `records` direttamente; correzioni di dati e migrazioni passano da `push_records` (ADR 0002).

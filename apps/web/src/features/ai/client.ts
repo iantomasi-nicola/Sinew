@@ -1,5 +1,6 @@
 import { aiHttpError, type AiProviderError } from "@sinew/data";
 import { err, ok, type Result } from "@sinew/domain";
+import { MEGABYTE, readTextUpTo } from "../../net/read-text";
 import { AI_PROVIDER_INFO, AI_PROVIDERS, type AiProviderId, type AiService } from "./services";
 
 /*
@@ -62,6 +63,8 @@ export interface FetchAiDeps {
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_QUICK_TIMEOUT_MS = 20_000;
 const DEFAULT_CHECK_TIMEOUT_MS = 15_000;
+/** An answer is a few kilobytes of JSON. */
+const MAX_ANSWER_BYTES = 4 * MEGABYTE;
 const MAX_OUTPUT_TOKENS = 4096;
 const QUICK_MAX_OUTPUT_TOKENS = 2048;
 
@@ -95,11 +98,11 @@ async function send(deps: FetchAiDeps, url: string, init: RequestInit & { readon
   const stop = (): void => controller.abort();
   outer?.addEventListener("abort", stop, { once: true });
   try {
-    const response = await deps.fetch(url, { ...init, signal: controller.signal, headers: { ...init.headers, "x-goog-api-key": key } });
-    const text = await response.text();
+    const response = await deps.fetch(url, { ...init, cache: "no-store", credentials: "omit", signal: controller.signal, headers: { ...init.headers, "x-goog-api-key": key } });
+    const text = await readTextUpTo(response, MAX_ANSWER_BYTES);
     let body: unknown = null;
     try {
-      body = JSON.parse(text);
+      body = text === null ? null : JSON.parse(text);
     } catch {
       body = null;
     }

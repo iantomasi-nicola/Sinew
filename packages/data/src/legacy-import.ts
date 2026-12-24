@@ -98,6 +98,7 @@ export interface LegacyImportPlan {
 }
 
 export type { LegacyFileError } from "./legacy-read";
+import { withoutSecretValues } from "./secret-names";
 
 /** The plan of an import. Pure: same input and options, same plan, and nothing is written. */
 export function planLegacyImport(rawBackup: unknown, options: LegacyImportOptions = {}): Result<LegacyImportPlan, LegacyFileError> {
@@ -119,7 +120,7 @@ export function planLegacyImport(rawBackup: unknown, options: LegacyImportOption
     { body: part("body"), logm: part("logm"), train: part("train"), settings: part("settings"), shop: part("shop"), photos: part("photos") },
     { unknownWeightSource: options.unknownWeightSource ?? "quarantine", ...(options.targets === undefined ? {} : { targets: options.targets }), ...(options.targetTolerancePercent === undefined ? {} : { targetTolerancePercent: options.targetTolerancePercent }) },
   );
-  for (const [key, value] of s.unknown) b.quarantined(pathKey(key, 80), "a part this importer does not know", value);
+  for (const [key, value] of s.unknown) b.quarantined(pathKey(key, 80), "a part this importer does not know", withoutSecretValues(value));
 
   const records = [...b.records].sort((x, y) => (x.collection === y.collection ? (x.id < y.id ? -1 : 1) : x.collection < y.collection ? -1 : 1));
   const counts = Object.fromEntries(LEGACY_TARGET_COLLECTIONS.map((c) => [c, b.count(c)])) as Record<LegacyTargetCollection, number>;

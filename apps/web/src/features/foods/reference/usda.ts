@@ -1,5 +1,6 @@
 import type { NutrientKey, ReferenceDataType } from "@sinew/domain";
 import { err, ok, REFERENCE_DATA_TYPES, type Result } from "@sinew/domain";
+import { MEGABYTE, readTextUpTo } from "../../../net/read-text";
 
 /*
   USDA FoodData Central, read from the browser. `ReferenceClient` is the port the screens depend on: tests hand them a
@@ -19,6 +20,7 @@ export const FDC_KEY_PAGE = "https://fdc.nal.usda.gov/api-key.html";
 
 const SEARCH_PAGE_SIZE = 8;
 const DEFAULT_TIMEOUT_MS = 12_000;
+const MAX_ANSWER_BYTES = 8 * MEGABYTE;
 const KJ_PER_KCAL = 4.184;
 /** Table salt is 39.34 % sodium by weight: salt (g) = sodium (g) × 2.5 (rounded as nutrition labels do, EU 1169/2011 annex I). */
 const SALT_PER_SODIUM = 2.5;
@@ -182,13 +184,14 @@ export function createFdcClient(deps: FdcDeps): ReferenceClient {
       }, timeoutMs);
       const stop = (): void => controller.abort();
       outer?.addEventListener("abort", stop, { once: true });
-      // The documented form of the request: the key is a parameter of the address (it goes to this one host over TLS and is never logged).
+      // The documented form of the request: the key is a parameter of the address (it goes to this one host over TLS and is never
+      // logged). The address is therefore a secret: `no-store` keeps it out of the browser's cache on disk.
       const url = `${FDC_HOST}/fdc/v1/foods/search?api_key=${encodeURIComponent(key)}&query=${encodeURIComponent(query)}&dataType=Foundation,SR%20Legacy&pageSize=${SEARCH_PAGE_SIZE}`;
       let response: Response;
-      let text: string;
+      let text: string | null;
       try {
-        response = await deps.fetch(url, { method: "GET", signal: controller.signal });
-        text = await response.text();
+        response = await deps.fetch(url, { method: "GET", cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", signal: controller.signal });
+        text = await readTextUpTo(response, MAX_ANSWER_BYTES);
       } catch (cause) {
         if (stopped()) return fail("aborted");
         if (timedOut) return fail("timeout");
@@ -204,6 +207,7 @@ export function createFdcClient(deps: FdcDeps): ReferenceClient {
       if (response.status >= 500) return fail("server");
       if (response.status < 200 || response.status >= 300) return fail("invalid");
       // Reading what came back is never a network matter: a bad answer is «invalid».
+      if (text === null) return fail("invalid");
       let body: unknown;
       try {
         body = JSON.parse(text);

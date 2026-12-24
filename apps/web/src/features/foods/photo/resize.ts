@@ -1,4 +1,5 @@
 import { err, MAX_PHOTO_BYTES, ok, type Result } from "@sinew/domain";
+import { MAX_PHOTO_FILE_BYTES } from "../../../net/file-limits";
 
 /*
   A photo the person took becomes a thumbnail on the device: at most 256 KB (the domain's limit, which the bucket also
@@ -39,6 +40,7 @@ function toBlob(canvas: HTMLCanvasElement, type: ThumbnailType, quality: number)
 
 /** The browser side: decode (honouring the camera's rotation), scale, encode. */
 export async function thumbnailFromFile(file: Blob): Promise<Result<Blob, ThumbnailProblem>> {
+  if (file.size > MAX_PHOTO_FILE_BYTES) return err("unreadable");
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
