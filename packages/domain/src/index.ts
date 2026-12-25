@@ -141,3 +141,5 @@ export { rainClass, RAIN_DRY_BELOW_MM_H, RAIN_LIGHT_MAX_MM_H, RAIN_MODERATE_MAX_
 export type { ForecastHour, RainClass, Range, SessionWeather } from "./weather";
 export { cleanHeartRate, downsample, seriesStats, splits } from "./streams";
 export type { Series, SeriesStats, Split } from "./streams";
+export { SIMILAR_MAX, SIMILAR_TOLERANCE, similarSessions } from "./similar";
+export type { SimilarBasis, SimilarResult, SimilarSession } from "./similar";
