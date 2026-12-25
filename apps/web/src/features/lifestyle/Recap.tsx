@@ -82,7 +82,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const mean = (m: number | null): string => (m === null ? "–" : formatNumber(m, locale, 1, 1));
   const days = (e: Extreme): string => {
     const first = formatShortDay(e.days[0] as IsoDate, locale);
-    return e.days.length === 1 ? first : e.days.length === 2 ? fill(t("rc.daysMore.one"), { first }) : fill(t("rc.daysMore"), { first, count: e.days.length - 1 });
+    return e.days.length === 1 ? first : e.days.length === 2 ? fill(t("rc.daysMore.one"), { first }) : fill(t("rc.daysMore.other"), { first, count: e.days.length - 1 });
   };
   const period = view === "month" ? nameOf(month) : String(year);
   const atEnd = view === "month" ? month >= thisMonth : year >= Number(today.slice(0, 4));
@@ -198,7 +198,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                   ) : (
                     <ul className={styles["facts"]}>
                       {soreGroups.map((g) => (
-                        <li key={g}>{fill(t(sore.soreDays[g] === 1 ? "rc.soreness.group.one" : "rc.soreness.group"), { group: groupName(g), count: sore.soreDays[g] })}</li>
+                        <li key={g}>{fill(t(sore.soreDays[g] === 1 ? "rc.soreness.group.one" : "rc.soreness.group.other"), { group: groupName(g), count: sore.soreDays[g] })}</li>
                       ))}
                     </ul>
                   )}
