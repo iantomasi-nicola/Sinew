@@ -57,6 +57,8 @@ export { DEFAULT_HISTORY_LIMIT, batch, canRedo, canUndo, createHistory, currentS
 export type { Edit, History, HistoryError, HistoryStep } from "./history";
 export { MAX_TEMPLATE_NAME, applyTemplate, createWeekTemplate, weekToTemplate } from "./weektemplate";
 export type { ApplyOptions, ApplyResult, TemplateEntry, TemplateError, WeekTemplate, WeekTemplateInput } from "./weektemplate";
+export { DISH_MAX_GRAMS, DISH_MAX_ITEMS, DISH_MAX_NAME, createDishEstimate, dishFreeIntake, dishTotals, dishWithGrams, dishWithout } from "./dishphoto";
+export type { DishConfidence, DishError, DishEstimate, DishItem, DishTotals } from "./dishphoto";
 export { MAX_RECURRING_NAME, MAX_RECURRING_REFS, MAX_SKIPS, SKIP_KEEP_DAYS, createRecurringMeal, itemsFromProposal, proposeRecurring, pruneSkips, recurringFromMeal, recurringFromTemplate, recurringIdsNeeded, skipDay } from "./recurring";
 export type { RecurringError, RecurringInput, RecurringMeal, RecurringProposal } from "./recurring";
 export { AUTOPLAN_DEFAULTS, autoPlan } from "./autoplan";
