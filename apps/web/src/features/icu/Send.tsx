@@ -84,7 +84,7 @@ function SendBody({ runtime }: { readonly runtime: AppRuntime }) {
   };
   const resultOf = (id: string): SendResult | undefined => results?.find((r) => r.id === id);
   const statusText = (r: SendResult): string =>
-    r.status === "sent" ? c("sd.done.sent") : r.status === "aligned" ? c("sd.done.aligned") : r.status === "not-recorded" ? c("sd.done.notRecorded") : fill(c("sd.done.failed"), { reason: c(`sd.error.${r.error ?? "http"}` as ConnectedKey) });
+    r.status === "sent" ? c("sd.done.sent") : r.status === "aligned" ? c("sd.done.aligned") : r.status === "not-recorded" ? c("sd.done.notRecorded") : fill(c("sd.done.failed"), { why: c(`sd.error.${r.error ?? "http"}` as ConnectedKey) });
 
   if (view.items.length === 0 && results === null) return <EmptyState title={c("sd.empty")}>{c("sd.emptyBody")}</EmptyState>;
   const sentCount = results?.filter((r) => r.status === "sent" || r.status === "aligned").length ?? 0;
