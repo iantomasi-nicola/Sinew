@@ -14,7 +14,7 @@
   /* Equal columns across the whole width; a narrow row wraps to a second line of equal columns, never to ragged chips. */
   .fill {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(4.75rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
     gap: var(--space-1);
     justify-self: stretch;
     inline-size: auto;
@@ -33,10 +33,11 @@
     padding: var(--space-1) var(--space-2);
     justify-content: center;
   }
-  /* Long words wrap inside their column instead of running into the next one. */
+  /* Words wrap between words, never inside one: the columns are as wide as the longest word, and when four of them do not fit a phone the row makes a second line. */
   .fill .segment {
     min-inline-size: 0;
-    padding: var(--space-1) var(--space-2);
+    overflow-wrap: normal;
+    padding: var(--space-1) var(--space-1);
     white-space: normal;
     text-align: center;
     line-height: var(--leading-snug);

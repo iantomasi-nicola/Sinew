@@ -34,6 +34,18 @@ function measure(page: Page): Promise<Facts> {
       range.selectNodeContents(el);
       return range.getBoundingClientRect();
     };
+    /** The lines a text node is drawn on: a word without a space on two lines was broken in its middle. */
+    const lineCount = (el: Element): number => {
+      let most = 0;
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        if (!/\S/.test(node.textContent ?? "") || /\s/.test((node.textContent ?? "").trim())) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        most = Math.max(most, new Set(Array.from(range.getClientRects()).filter((r) => r.width > 0).map((r) => Math.round(r.top))).size);
+      }
+      return most;
+    };
     const overlap = (a: DOMRect, b: DOMRect): boolean => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const top = document.querySelector("header");
@@ -71,6 +83,9 @@ function measure(page: Page): Promise<Facts> {
       const box = s.getBoundingClientRect();
       const text = textBox(s);
       if (text.width > 0 && (text.left < box.left - 1 || text.right > box.right + 1)) segmentProblems.push(`«${(s.textContent ?? "").trim()}» sticks out of its segment`);
+      // A one-word label drawn on two lines was broken in the middle of the word.
+      const label = (s.textContent ?? "").trim();
+      if (lineCount(s) > 1) segmentProblems.push(`«${label}» is broken in the middle of the word`);
     }
     for (let i = 0; i < segments.length; i++) {
       for (let j = i + 1; j < segments.length; j++) {
@@ -83,7 +98,7 @@ function measure(page: Page): Promise<Facts> {
   });
 }
 
-for (const [width, zoom] of [[320, "200%"], [390, "200%"], [320, ""]] as const) {
+for (const [width, zoom] of [[320, "200%"], [390, "200%"], [320, ""], [390, ""]] as const) {
   test(`shell at ${String(width)} px${zoom === "" ? "" : ` and ${zoom} text`}: one-row top bar, navigation labels apart, segments whole`, async ({ page }, info) => {
     test.skip(info.project.name !== "phone", "the width is set here; one project is enough");
     test.setTimeout(900_000);
