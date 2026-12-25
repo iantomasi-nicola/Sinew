@@ -18,7 +18,7 @@ export const REMINDER_TICK_MS = 30_000;
 function noteOf(reminder: DueReminder, day: string): Note {
   const t = REMINDER_MESSAGES[document.documentElement.lang === "en" ? "en" : "it"];
   const tag = `${reminder.kind}-${day}-${reminder.clock}`;
-  if (reminder.kind === "measures") return { title: t["rem.note.measures"], body: t["rem.note.measuresBody"], tag, path: "/checkin" };
+  if (reminder.kind === "measures") return { title: t["rem.note.measures"], body: t["rem.note.measuresBody"], tag, path: "/progress/measures" };
   if (reminder.kind === "health") return { title: t["rem.note.health"], body: t["rem.note.healthBody"], tag, path: "/progress/health" };
   if (reminder.kind === "photos") return { title: t["rem.note.photos"], body: t["rem.note.photosBody"], tag, path: "/progress/photos" };
   if (reminder.kind === "runTest") return { title: t["rem.note.runTest"], body: t["rem.note.runTestBody"], tag, path: "/training" };

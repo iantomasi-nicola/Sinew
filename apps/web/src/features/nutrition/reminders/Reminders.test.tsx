@@ -145,7 +145,7 @@ describe("the runner: periodic reminders and the one before a session (SNW-2514)
 
   it("measures: rings while nothing is recorded, then stops for the interval after a body measurement or a weigh-in with body fat", async () => {
     await ring({ ...NO_REMINDERS, measures: every(14) });
-    expect(shown.map((n) => [n.title, n.path])).toEqual([["Ora di misurarti", "/checkin"]]);
+    expect(shown.map((n) => [n.title, n.path])).toEqual([["Ora di misurarti", "/progress/measures"]]);
     // A plain weight is not a measurement of the body: still due.
     await put(test, "weigh_ins", uuid(510), { id: uuid(510), day: "2026-10-30", weightKg: 70, source: "manual" });
     shown = [];
