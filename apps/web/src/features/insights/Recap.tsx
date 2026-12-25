@@ -8,7 +8,7 @@ import type { AppRuntime } from "../../data/types";
 import { formatShortDay, todayIso } from "../checkin/format";
 import { BodyFigures, FeelingsFigures, FoodFigures, RestFigures, SorenessSection, SportList, TrainingFigures, windowText } from "./Areas";
 import { useInsightsFeed } from "./feed";
-import { formatDayWithYear, useInsightsFormat } from "./format";
+import { againstYear, formatDayWithYear, useInsightsFormat } from "./format";
 import insights from "./Insights.module.css";
 import styles from "./Recap.module.css";
 import { hasData, type AreaProps } from "./parts";
@@ -32,12 +32,13 @@ export function Recap() {
 }
 
 function Screen({ runtime }: { readonly runtime: AppRuntime }) {
-  const f = useInsightsFormat();
-  const { t, tf } = f;
+  const base = useInsightsFormat();
   const [params] = useSearchParams();
   const today = todayIso(runtime.data.ctx.now());
   const { choice } = parsePeriod(periodParams(params), addDays(today, -1));
   const { days, to } = choice;
+  const f = againstYear(base, days);
+  const { t, tf } = f;
   const feed = useInsightsFeed(runtime, to, days);
   // The words of the running header on paper (`@page` in the stylesheet cannot read the screen's language): set on the page while this one is open.
   const printTitle = t("in.recap.title");

@@ -146,17 +146,38 @@ describe("periods longer than half a year", () => {
     expect(overlap(182)).toBe(false);
     expect(overlap(183)).toBe(true);
   });
-  it("gives no year earlier, in numbers or on the chart, for a 200-day period, and still compares with the period before", () => {
-    const values = [v("2026-12-01", 70), v("2026-12-02", 71), v("2026-12-03", 72), v("2026-05-20", 74), v("2026-05-21", 75), v("2026-05-22", 76), v("2025-12-02", 90), v("2025-12-03", 91), v("2025-12-05", 92)];
-    const c = compareMeasure("weight", values, to, 200);
+  it("compares a 196-day period only with the same dates 364 days earlier, never with the 196 days right before, and shows no second year line", () => {
+    // Independent route: every day of both windows listed by hand. Now: 70 + (i mod 3) over the 196 days ending 6 Dec 2026 (mean 70 + 195/196);
+    // the same dates a year earlier: 80 every day. The days between the two windows hold 999 and must not be touched.
+    const values: DayValue[] = [];
+    for (let i = 0; i < 196; i += 1) values.push(v(addDays(to, -i), 70 + (i % 3)), v(addDays(to, -364 - i), 80));
+    for (let i = 196; i < 364; i += 1) values.push(v(addDays(to, -i), 999));
+    const c = compareMeasure("weight", values, to, 196);
+    expect(c.current.mean).toBeCloseTo(70 + 195 / 196, 10);
+    expect(c.previous).toMatchObject({ mean: 80, recordedDays: 196, days: 196 });
+    expect(c.comparable).toBe(true);
+    expect(c.difference).toBeCloseTo(70 + 195 / 196 - 80, 10);
     expect(c.lastYear).toMatchObject({ recordedDays: 0, mean: null, comparable: false, difference: null });
-    expect(chartPoints("weight", values, to, 200).lastYear).toEqual([]);
-    expect(chartPoints("weight", values, to, 200).previous.length).toBe(28);
+    const chart = chartPoints("weight", values, to, 196);
+    expect(chart.lastYear).toEqual([]);
+    expect(chart.previous).toHaveLength(28);
+    expect(chart.previous.map((x) => x.x)).toEqual(chart.current.map((x) => x.x));
+    expect(chart.previous.every((x) => x.y === 80)).toBe(true);
   });
-  it("gives no year earlier for training and says the log does not reach back where it starts later", () => {
-    const entries = [run("a", "2026-12-02", 60), run("b", "2025-12-03", 30)];
-    expect(trainingInsight(entries, to, 200)?.lastYear).toBeNull();
-    expect(trainingInsight(entries, to, 200)?.previous).toBeNull();
+  it("gives no number, and no difference, when the diary does not reach back 364 days", () => {
+    const only = [v("2026-12-01", 70), v("2026-12-02", 71), v("2026-12-03", 72)];
+    expect(compareMeasure("weight", only, to, 200).previous).toMatchObject({ mean: null, recordedDays: 0 });
+    expect(compareMeasure("weight", only, to, 200).difference).toBeNull();
+  });
+  it("uses the window 364 days earlier for the training of a 200-day period, once the log reaches back to its start", () => {
+    // Window a year earlier: 200 days ending 7 Dec 2025, so from 22 May 2025. The session of 31 Mar 2026 lies between the two windows and counts nowhere.
+    const entries = [run("old", "2025-05-01", 10), run("y", "2025-12-03", 30), run("mid", "2026-03-31", 45), run("n", "2026-12-02", 60)];
+    const t = trainingInsight(entries, to, 200);
+    expect(t?.lastYear).toBeNull();
+    expect(t?.previous).toEqual({ sessions: 1, seconds: 30 * 60, meters: null });
+    expect(t?.current).toEqual({ sessions: 1, seconds: 60 * 60, meters: null });
+    // A log that starts after that window says «not covered», it does not guess.
+    expect(trainingInsight(entries.slice(1), to, 200)?.previous).toBeNull();
   });
   it("reads where the diary of a measure starts", () => {
     expect(firstRecordedDay([v("2026-12-03", null), v("2026-12-01", 70), v("2026-11-20", 71)])).toBe("2026-11-20");

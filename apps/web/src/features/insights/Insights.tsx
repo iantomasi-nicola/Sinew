@@ -10,7 +10,7 @@ import { useMealFormat } from "../mealplan/format";
 import { MEALPLAN_CORE } from "../mealplan/messages-core";
 import { BodyArea, FeelingsArea, FoodArea, RestArea, TimeRow, TrainingArea, windowText } from "./Areas";
 import { useInsightsFeed } from "./feed";
-import { useInsightsFormat, type InsightsFormat } from "./format";
+import { againstYear, useInsightsFormat, type InsightsFormat } from "./format";
 import styles from "./Insights.module.css";
 import { PERIODS, sorenessInsight, type Measure } from "./model";
 import { MAX_CUSTOM_DAYS, parsePeriod, periodParams, periodQuery, rangeProblem, rememberPeriod, shortcutRange, SHORTCUTS, type PeriodChoice } from "./period";
@@ -37,14 +37,15 @@ export function Insights() {
 }
 
 function Screen({ runtime }: { readonly runtime: AppRuntime }) {
-  const f = useInsightsFormat();
-  const { t, tf } = f;
+  const base = useInsightsFormat();
   const [params, setParams] = useSearchParams();
   const area = AREAS.find((a) => a === params.get("area")) ?? null;
   const today = todayIso(runtime.data.ctx.now());
   const yesterday = addDays(today, -1);
   const { choice, rejected } = parsePeriod(periodParams(params), yesterday);
   const { days, to } = choice;
+  const f = againstYear(base, days);
+  const { t, tf } = f;
 
   const feed = useInsightsFeed(runtime, to, days);
 

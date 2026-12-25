@@ -347,8 +347,8 @@ export function windowText({ f, to, days }: AreaProps): string {
   const day = (d: IsoDate): string => whole(formatShortDay(d, f.locale));
   // A year earlier is written with its year: «11 nov – 25 dic» would read as later than the period it is compared with.
   const withYear = (d: IsoDate): string => whole(formatDayWithYear(d, f.locale));
-  // From six months on, the dates carry their year: «27 dic – 24 dic» would not say which December.
-  if (!yearEarlierFits(days)) return f.tf("in.window.long", { from: withYear(addDays(to, -(days - 1))), to: withYear(to), pfrom: withYear(addDays(to, -(2 * days - 1))), pto: withYear(addDays(to, -days)) });
+  // From 183 days the only comparison is the same dates a year earlier, and the dates carry their year: «27 dic – 24 dic» would not say which December.
+  if (!yearEarlierFits(days)) return f.tf("in.window.year", { from: withYear(addDays(to, -(days - 1))), to: withYear(to), yfrom: withYear(addDays(to, -(days - 1 + YEAR_SHIFT))), yto: withYear(addDays(to, -YEAR_SHIFT)) });
   return f.tf("in.window", {
     from: day(addDays(to, -(days - 1))),
     to: day(to),

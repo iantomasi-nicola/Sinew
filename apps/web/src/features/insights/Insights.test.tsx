@@ -135,8 +135,8 @@ describe("Insights", () => {
     // 3 Nov 2025 – 1 Nov 2026 is 364 days, the longest. One day more is explained and the period stays.
     await open("/progress/insights?from=2025-11-03&to=2026-11-01", test);
     await screen.findByRole("radiogroup", { name: "Dal" });
-    expect(screen.getByText(/^3 nov 2025 – 1 nov 2026, a confronto con 4 nov 2024 – 2 nov 2025\. Oltre 182 giorni/)).toBeTruthy();
-    expect(screen.queryByText(/Un anno prima/)).toBeNull();
+    expect(screen.getByText(/^3 nov 2025 – 1 nov 2026, a confronto con le stesse date di un anno prima, 4 nov 2024 – 2 nov 2025\./)).toBeTruthy();
+    expect(screen.queryByText(/^Un anno prima \d/)).toBeNull();
     await userEvent.click(screen.getAllByRole("button", { name: "Settimana precedente" })[0] as HTMLElement);
     await userEvent.click(within(screen.getByRole("radiogroup", { name: "Dal" })).getByRole("radio", { name: /2 nov/ }));
     expect(screen.getByRole("alert").textContent).toContain("Al massimo 364 giorni (52 settimane)");
@@ -191,8 +191,8 @@ describe("Insights", () => {
     expect(((await screen.findByRole("radio", { name: "Date" })) as HTMLInputElement).checked).toBe(true);
     expect(chosenDay("Dal")).toContain("1 ott");
     await userEvent.click(screen.getByRole("button", { name: "Quest’anno" }));
-    // Longer than 182 days: the year earlier would repeat the period before, so only that one is shown, and the dates carry their year.
-    expect(await screen.findByText(/^1 gen 2026 – 1 nov 2026, a confronto con .* 2025\. Oltre 182 giorni/)).toBeTruthy();
+    // Longer than 182 days: the only comparison is the same dates a year earlier, said in words, and the dates carry their year.
+    expect(await screen.findByText(/^1 gen 2026 – 1 nov 2026, a confronto con le stesse date di un anno prima, .* 2025\./)).toBeTruthy();
     expect(localStorage.getItem("sinew.insights.period")).toBe("from=2026-01-01&to=2026-11-01");
   });
 

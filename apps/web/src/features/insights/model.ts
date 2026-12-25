@@ -1,6 +1,5 @@
 import {
   addDays,
-  compareDays,
   enoughRecorded,
   exerciseSets,
   intakeSeries,
@@ -46,6 +45,12 @@ export const YEAR_SHIFT = 364;
  */
 export const YEAR_EARLIER_MAX_DAYS = 182;
 export const yearEarlierFits = (days: number): boolean => days <= YEAR_EARLIER_MAX_DAYS;
+/**
+ * How far back the one comparison of a period reaches, in days. Up to 182 days it is the period right before (`days`), with «a year earlier» beside it.
+ * From 183 days the two would overlap, so the same dates 52 weeks earlier (`YEAR_SHIFT`) are the only comparison: same weekdays, same season,
+ * and no day counted twice. Every «before» window of the screens reads this one number.
+ */
+export const compareShift = (days: number): number => (yearEarlierFits(days) ? days : YEAR_SHIFT);
 
 /** The first day with a recorded figure, or `null`: how far back the diary reaches for this measure. */
 export function firstRecordedDay(values: readonly DayValue[]): IsoDate | null {
@@ -126,10 +131,9 @@ export interface Comparison extends PeriodComparison {
 }
 
 export function compareMeasure(measure: Measure, values: readonly DayValue[], to: IsoDate, days: number): Comparison {
-  const plain = compareDays(values, to, days);
   const current = measureMean(measure, values, to, days);
-  const previous = measureMean(measure, values, addDays(to, -days), days);
-  const comparable = enoughRecorded(plain.current.recordedDays, days) && enoughRecorded(plain.previous.recordedDays, days);
+  const previous = measureMean(measure, values, addDays(to, -compareShift(days)), days);
+  const comparable = enoughRecorded(current.recordedDays, days) && enoughRecorded(previous.recordedDays, days);
   const year: PeriodMean = yearEarlierFits(days) ? measureMean(measure, values, addDays(to, -YEAR_SHIFT), days) : { mean: null, recordedDays: 0, days };
   const yearComparable = enoughRecorded(year.recordedDays, days) && enoughRecorded(current.recordedDays, days);
   const lastYear = { ...year, comparable: yearComparable, difference: yearComparable && current.mean !== null && year.mean !== null ? current.mean - year.mean : null };
@@ -160,7 +164,7 @@ export function chartPoints(measure: Measure, values: readonly DayValue[], to: I
       const day = addDays(end, -step * (count - 1 - i));
       return { x: addDays(day, shift), y: mode === "day" ? (byDay.get(day) ?? null) : weekMean(day) };
     });
-  return { current: line(to, 0), previous: line(addDays(to, -days), days), lastYear: yearEarlierFits(days) ? line(addDays(to, -YEAR_SHIFT), YEAR_SHIFT) : [] };
+  return { current: line(to, 0), previous: line(addDays(to, -compareShift(days)), compareShift(days)), lastYear: yearEarlierFits(days) ? line(addDays(to, -YEAR_SHIFT), YEAR_SHIFT) : [] };
 }
 
 /** SCI-WE-01 for the period and the one before: `null` when no night was recorded. */
@@ -169,7 +173,7 @@ export function shortNightsIn(sleep: readonly DayValue[], to: IsoDate, days: num
     const made = shortNights(recordedValues(sleep, end, days), { enabled: WELLNESS_SWITCHES["SCI-WE-01"] });
     return made.status === "ok" ? made.value : null;
   };
-  return { current: count(to), previous: count(addDays(to, -days)) };
+  return { current: count(to), previous: count(addDays(to, -compareShift(days))) };
 }
 
 export interface WeekdayMean {
@@ -204,7 +208,7 @@ export function observedNeeds(data: BodyData, to: IsoDate, days: number): { read
     return { kcal: o.tdee.value, provenance: o.tdee.provenance, sigma: o.tdee.uncertainty?.kind === "sigma" ? o.tdee.uncertainty.sigma : null, windowDays: o.counts.windowDays };
   };
   const current = at(to);
-  return { current, previous: current === null || current.windowDays > days ? null : at(addDays(to, -days)) };
+  return { current, previous: current === null || current.windowDays > compareShift(days) ? null : at(addDays(to, -compareShift(days))) };
 }
 
 export interface TrainingTotals {
@@ -260,7 +264,7 @@ export function trainingInsight(entries: readonly Entry[], to: IsoDate, days: nu
   for (const e of entries) if (e.day <= to && (first === null || e.day < first)) first = e.day;
   if (first === null) return null;
   const start = first;
-  const before = addDays(to, -days);
+  const before = addDays(to, -compareShift(days));
   const from = addDays(before, -(days - 1));
   const covered = start <= from;
   const inside = entries.filter((e) => e.day >= from && e.day <= to);
@@ -293,11 +297,11 @@ export interface StrengthInsight {
 export function strengthInsight(data: BodyData, days: number, endMs: number): StrengthInsight | null {
   const sets = exerciseSets(data.sessions);
   const current = strengthStats(sets, days / 7, endMs);
-  const previous = strengthStats(sets, days / 7, endMs - days * DAY_MS);
+  const previous = strengthStats(sets, days / 7, endMs - compareShift(days) * DAY_MS);
   if (current.sets === 0 && previous.sets === 0) return null;
   // `exerciseSets` lists the oldest session first.
   const firstMs = sets[0]?.atMs ?? endMs;
-  return { current, previous: firstMs <= endMs - (2 * days - 1) * DAY_MS ? previous : null };
+  return { current, previous: firstMs <= endMs - (compareShift(days) + days - 1) * DAY_MS ? previous : null };
 }
 
 export interface SoreRow {
@@ -315,7 +319,7 @@ export interface SorenessInsight {
 
 export function sorenessInsight(days: readonly SorenessDay[], to: IsoDate, period: number): SorenessInsight | null {
   const now = sorenessSummary(days, to, period);
-  const before = sorenessSummary(days, addDays(to, -period), period);
+  const before = sorenessSummary(days, addDays(to, -compareShift(period)), period);
   if (now.recordedDays === 0) return null;
   const rows = SORENESS_GROUPS.map((group) => ({ group, current: now.soreDays[group], previous: before.soreDays[group] }))
     .filter((r) => r.current > 0 || r.previous > 0)
