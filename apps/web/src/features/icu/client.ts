@@ -3,12 +3,15 @@ import { MEGABYTE, readTextUpTo } from "../../net/read-text";
 import type { IcuCredentials } from "./credentials";
 
 /*
-  intervals.icu from the browser, READ ONLY. `IcuClient` is the port the sync depends on: tests hand it a fake and never
-  touch the network. `createFetchIcuClient` is the real one: it only ever sends GET (there is no code path that writes to
-  intervals.icu), puts the key in the Authorization header (never in an address), and turns every failure into one of the
-  readable kinds of `IcuFetchError`. The text a server returns for an error is never read or shown, and nothing is logged.
-  Field names and endpoints are those of the old app (`icu-direct.js`); they were not checked against the official
-  documentation in this session (see docs/claims/r9-icu-read.md).
+  intervals.icu from the browser. `IcuClient` is the port the screens depend on: tests hand it a fake and never touch the
+  network. `createFetchIcuClient` is the real one. The READS (`read`, `check`, `streams`, `event`) only ever send GET. There is
+  exactly ONE way to write, `sendEvent` (create or update a planned workout), and it is only called from the «Send to
+  intervals.icu» screen after the person has seen what will be sent and tapped the confirm button. The key goes in the
+  Authorization header (never in an address), every failure becomes one of the readable kinds of `IcuFetchError`, the text a
+  server returns for an error is never read or shown, and nothing is logged.
+  Endpoints and field names were checked against the public OpenAPI description (intervals.icu/api/v1/docs, 24/12/2026):
+  GET /athlete/{id}/{events,activities,wellness}, GET /activity/{id}/streams{ext}, GET|PUT /athlete/{id}/events/{eventId},
+  POST /athlete/{id}/events. They were NOT exercised against the live service (see docs/SECURITY.md).
 */
 
 export const ICU_API = "https://intervals.icu/api/v1";
@@ -21,11 +24,25 @@ export type IcuRange = Readonly<{ oldest: IsoDate; newest: IsoDate }>;
 /** The three answers exactly as they arrived: the data layer's Zod schemas are the door they pass next. */
 export type IcuRead = Readonly<{ events: unknown; activities: unknown; wellness: unknown }>;
 
+/** A planned workout to create on intervals.icu, or one to update with ONLY the fields that changed (bodies are built by the domain). */
+export type IcuSend =
+  | Readonly<{ kind: "create"; body: Readonly<Record<string, unknown>> }>
+  | Readonly<{ kind: "update"; eventId: string; body: Readonly<Record<string, unknown>> }>;
+
+/** The streams a session screen asks for; `latlng` (the route) is deliberately not among them. */
+export const STREAM_TYPES = ["time", "distance", "heartrate", "velocity_smooth", "altitude", "cadence", "watts"] as const;
+
 export interface IcuClient {
   /** The planned workouts of `events`, the activities and the wellness days of `past`. All or nothing: one failure fails the read. */
   read(credentials: IcuCredentials, ranges: Readonly<{ events: IcuRange; past: IcuRange }>, signal?: AbortSignal): Promise<Result<IcuRead, IcuFetchError>>;
   /** Asks for one day of wellness, only to learn whether the id and the key are accepted. */
   check(credentials: IcuCredentials, day: IsoDate, signal?: AbortSignal): Promise<Result<void, IcuFetchError>>;
+  /** The second-by-second streams of one activity (read only), exactly as they arrived. */
+  streams(credentials: IcuCredentials, activityId: string, signal?: AbortSignal): Promise<Result<unknown, IcuFetchError>>;
+  /** One planned event as it is on intervals.icu now (read only): the base the domain diffs a local edit against. */
+  event(credentials: IcuCredentials, eventId: string, signal?: AbortSignal): Promise<Result<unknown, IcuFetchError>>;
+  /** THE write: used only after an explicit confirmation. Answers with the event as intervals.icu stored it. */
+  sendEvent(credentials: IcuCredentials, send: IcuSend, signal?: AbortSignal): Promise<Result<unknown, IcuFetchError>>;
 }
 
 export interface FetchIcuDeps {
@@ -49,10 +66,15 @@ function statusKind(status: number): IcuFetchErrorKind {
 export function createFetchIcuClient(deps: FetchIcuDeps): IcuClient {
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
-  async function get(credentials: IcuCredentials, path: string, query: Readonly<Record<string, string>>, outer: AbortSignal | undefined): Promise<Result<unknown, IcuFetchError>> {
+  async function request(
+    credentials: IcuCredentials,
+    target: Readonly<{ method: "GET" | "POST" | "PUT"; path: string; query?: Readonly<Record<string, string>>; body?: unknown }>,
+    outer: AbortSignal | undefined,
+  ): Promise<Result<unknown, IcuFetchError>> {
     const wasStopped = (): boolean => outer?.aborted === true;
     if (wasStopped()) return fail("aborted");
-    const url = `${ICU_API}/athlete/${encodeURIComponent(credentials.athleteId)}/${path}?${new URLSearchParams(query).toString()}`;
+    const search = new URLSearchParams(target.query ?? {}).toString();
+    const url = `${ICU_API}/${target.path}${search === "" ? "" : `?${search}`}`;
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -63,11 +85,16 @@ export function createFetchIcuClient(deps: FetchIcuDeps): IcuClient {
     outer?.addEventListener("abort", stop, { once: true });
     try {
       const response = await deps.fetch(url, {
-        method: "GET",
+        method: target.method,
         cache: "no-store",
         credentials: "omit",
         signal: controller.signal,
-        headers: { Accept: "application/json", Authorization: `Basic ${btoa(`API_KEY:${credentials.apiKey}`)}` },
+        headers: {
+          Accept: "application/json",
+          Authorization: `Basic ${btoa(`API_KEY:${credentials.apiKey}`)}`,
+          ...(target.body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        ...(target.body === undefined ? {} : { body: JSON.stringify(target.body) }),
       });
       if (!response.ok) return fail(statusKind(response.status));
       const text = await readTextUpTo(response, MAX_ANSWER_BYTES);
@@ -86,6 +113,10 @@ export function createFetchIcuClient(deps: FetchIcuDeps): IcuClient {
     }
   }
 
+  const athletePath = (credentials: IcuCredentials, rest: string): string => `athlete/${encodeURIComponent(credentials.athleteId)}/${rest}`;
+  const get = (credentials: IcuCredentials, rest: string, query: Readonly<Record<string, string>>, outer: AbortSignal | undefined) =>
+    request(credentials, { method: "GET", path: athletePath(credentials, rest), query }, outer);
+
   return {
     async read(credentials, ranges, signal) {
       const [events, activities, wellness] = await Promise.all([
@@ -101,6 +132,17 @@ export function createFetchIcuClient(deps: FetchIcuDeps): IcuClient {
     async check(credentials, day, signal) {
       const answer = await get(credentials, "wellness", { oldest: day, newest: day }, signal);
       return answer.ok ? ok(undefined) : answer;
+    },
+    async streams(credentials, activityId, signal) {
+      return request(credentials, { method: "GET", path: `activity/${encodeURIComponent(activityId)}/streams.json`, query: { types: STREAM_TYPES.join(",") } }, signal);
+    },
+    async event(credentials, eventId, signal) {
+      return request(credentials, { method: "GET", path: athletePath(credentials, `events/${encodeURIComponent(eventId)}`) }, signal);
+    },
+    async sendEvent(credentials, send, signal) {
+      return send.kind === "create"
+        ? request(credentials, { method: "POST", path: athletePath(credentials, "events"), body: send.body }, signal)
+        : request(credentials, { method: "PUT", path: athletePath(credentials, `events/${encodeURIComponent(send.eventId)}`), body: send.body }, signal);
     },
   };
 }

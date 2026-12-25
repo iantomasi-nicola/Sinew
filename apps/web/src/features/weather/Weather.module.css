@@ -1,0 +1,49 @@
+@layer components {
+  .stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .note {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
+  .problem {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-error);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .results {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .search {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: var(--layout-content);
+  }
+}
+@layer components {
+  .pick {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    min-block-size: var(--touch-target);
+    cursor: pointer;
+  }
+}
