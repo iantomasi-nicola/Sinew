@@ -12,6 +12,13 @@
     font-size: var(--font-size-caption);
     color: var(--color-error);
   }
+  /* The day a group of proposed meals belongs to, when a proposal spans several. */
+  .dayHead {
+    margin: 0;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface);
+  }
   .warn {
     color: var(--color-error);
   }

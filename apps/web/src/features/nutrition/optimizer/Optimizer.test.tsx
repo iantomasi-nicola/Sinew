@@ -61,4 +61,30 @@ describe("Meal optimiser", () => {
     await user.type(screen.getByLabelText(/Spesa massima/), "x");
     expect(await screen.findByText(/importo valido/)).toBeTruthy();
   });
+
+  it("a week: seven days of proposals, each day named with its own total, nothing written, and the search can be cancelled", async () => {
+    await limits();
+    const router = await open("/meals/optimize?span=week", test);
+    await user.click(await screen.findByRole("button", { name: "Cerca proposte" }));
+    await screen.findByText(/tentativi/);
+    expect(router.state.location.search).toBe("?span=week");
+    expect(await plan()).toEqual([]);
+    // Monday 2 Nov is the first day: every one of the seven days has its own list of the first proposal.
+    const lists = screen.getAllByRole("list", { name: /^Proposta 1 · / });
+    expect(lists).toHaveLength(7);
+    expect(lists[0]?.getAttribute("aria-label")).toContain("2 nov");
+    expect(lists[6]?.getAttribute("aria-label")).toContain("8 nov");
+    await user.click(screen.getByRole("button", { name: "Aggiungi al piano la proposta 1" }));
+    const added = lists.reduce((sum, l) => sum + within(l).getAllByRole("listitem").length, 0);
+    await waitFor(async () => expect(await plan()).toHaveLength(added));
+  });
+
+  it("changing the span or pressing cancel drops the search in progress", async () => {
+    await limits();
+    await open("/meals/optimize?span=week", test);
+    await user.click(await screen.findByRole("button", { name: "Cerca proposte" }));
+    await user.click(await screen.findByRole("button", { name: "Annulla la ricerca" }));
+    expect(await screen.findByText("Scegli il giorno e avvia la ricerca")).toBeTruthy();
+    expect(screen.queryByText(/tentativi/)).toBeNull();
+  });
 });

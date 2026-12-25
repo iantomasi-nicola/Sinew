@@ -1,7 +1,7 @@
 import type { NutritionLimits, NutritionTargetKey } from "@sinew/data";
-import { dayTotals, FILL_SHORT_TOLERANCE, isIsoDate, OPTIMIZE_PRIORITIES, optimizeFill, type IsoDate, type OptimizedFill, type OptimizePriority, type OptimizeResult } from "@sinew/domain";
+import { addDays, dayTotals, FILL_SHORT_TOLERANCE, isIsoDate, OPTIMIZE_PRIORITIES, type IsoDate, type OptimizedFill, type OptimizePriority, type OptimizeResult } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, Card, DayStrip, EmptyState, ErrorState, Field, List, ListItem, PageHeader, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { BackLink } from "../../../components/BackLink";
 import { WithRuntime } from "../../../data/Ready";
@@ -19,9 +19,13 @@ import { parseEuro } from "../../shopping/money-input";
 import { NoticeBar, useNotice } from "../Notice";
 import styles from "../Nutrition.module.css";
 import { OPTIMIZER_MESSAGES } from "./messages";
+import { runOptimize, type OptimizeRun, type RunError } from "./run";
 
 /** How many proposals are shown: enough to choose, not a catalogue. */
 const SHOWN = 3;
+/** The span of «week»: seven days from the chosen one. A longer search is not offered. */
+const WEEK_DAYS = 7;
+type Span = "day" | "week";
 
 /** `/meals/optimize`: ways to fill the empty meals of a day within the limits, compared by closeness and cost. Nothing is written until one is added. */
 export function Optimizer() {
@@ -44,7 +48,10 @@ interface ScreenProps {
   readonly shares: Readonly<Record<string, number>>;
 }
 
-type Search = { readonly state: "idle" | "searching" | "failed" } | { readonly state: "done"; readonly day: IsoDate; readonly result: OptimizeResult };
+type Search =
+  | { readonly state: "idle" | "searching" }
+  | { readonly state: "failed"; readonly reason: RunError }
+  | { readonly state: "done"; readonly days: readonly IsoDate[]; readonly result: OptimizeResult };
 
 const isPriority = (value: string | null): value is OptimizePriority => (OPTIMIZE_PRIORITIES as readonly (string | null)[]).includes(value);
 
@@ -62,9 +69,20 @@ function Screen({ runtime, data, limits, shares }: ScreenProps) {
   const day = isIsoDate(askedDay) && askedDay >= today ? askedDay : today;
   const askedPriority = params.get("by");
   const priority = isPriority(askedPriority) ? askedPriority : "limits";
+  const span: Span = params.get("span") === "week" ? "week" : "day";
+  const days = Array.from({ length: span === "week" ? WEEK_DAYS : 1 }, (_, i) => addDays(day, i));
   const most = parseEuro(budget);
   // What is on screen must answer the question that is on screen: any change starts again.
-  useEffect(() => setSearch({ state: "idle" }), [day, priority, budget, data, limits]);
+  const running = useRef<OptimizeRun | null>(null);
+  const stop = (): void => {
+    running.current?.cancel();
+    running.current = null;
+  };
+  useEffect(() => {
+    stop();
+    setSearch({ state: "idle" });
+    return stop;
+  }, [day, span, priority, budget, data, limits]);
   const put = (key: string, value: string): void => {
     const next = new URLSearchParams(params);
     if (value === "") next.delete(key);
@@ -74,14 +92,21 @@ function Screen({ runtime, data, limits, shares }: ScreenProps) {
 
   const run = (): void => {
     if (limits === null || most === "invalid") return;
+    const input = limitsFillInput(days, data, limits, today, () => ctx.newId(), shares);
+    if (input === null) return;
+    stop();
     setSearch({ state: "searching" });
-    // Lets the button show that it is working before the search takes the thread.
-    setTimeout(() => {
-      const input = limitsFillInput([day], data, limits, today, () => ctx.newId(), shares);
-      if (input === null) return setSearch({ state: "idle" });
-      const found = optimizeFill({ fill: input, prices: data.prices, currency: CURRENCY, priority, ...(most === null ? {} : { budget: most }) });
-      setSearch(found.ok ? { state: "done", day, result: found.value } : { state: "failed" });
-    }, 30);
+    const started = runOptimize({ fill: input, prices: data.prices, currency: CURRENCY, priority, ...(most === null ? {} : { budget: most }) });
+    running.current = started;
+    void started.result.then((found) => {
+      if (running.current !== started) return;
+      running.current = null;
+      setSearch(found.ok ? { state: "done", days, result: found.value } : { state: "failed", reason: found.error });
+    });
+  };
+  const cancel = (): void => {
+    stop();
+    setSearch({ state: "idle" });
   };
 
   const apply = async (proposal: OptimizedFill): Promise<void> => {
@@ -123,7 +148,17 @@ function Screen({ runtime, data, limits, shares }: ScreenProps) {
           run();
         }}
       >
-        <DayStrip format={format.dayStrip} label={t("opt.day")} anchor={day} value={day} min={today} onChange={(next) => put("day", next)} />
+        <SegmentedControl
+          layout="fill"
+          label={t("opt.span")}
+          value={span}
+          options={[
+            { value: "day", label: t("opt.spanDay") },
+            { value: "week", label: t("opt.spanWeek") },
+          ]}
+          onChange={(value) => put("span", value === "day" ? "" : value)}
+        />
+        <DayStrip format={format.dayStrip} label={t(span === "week" ? "opt.firstDay" : "opt.day")} anchor={day} value={day} min={today} onChange={(next) => put("day", next)} />
         <div className={styles["stack"]}>
           <SegmentedControl
             layout="fill"
@@ -157,6 +192,7 @@ function Screen({ runtime, data, limits, shares }: ScreenProps) {
               {t(search.state === "searching" ? "opt.searching" : "opt.search")}
             </Button>
           }
+          {...(search.state === "searching" ? { secondary: <Button variant="text" onClick={cancel}>{t("opt.cancel")}</Button> } : {})}
         />
       </form>
     </Card>
@@ -167,7 +203,7 @@ function Screen({ runtime, data, limits, shares }: ScreenProps) {
       {header}
       <Split asideStart aside={aside}>
         {(search.state === "idle" || search.state === "searching") && <EmptyState title={t("opt.ready")}>{t("opt.readyBody")}</EmptyState>}
-        {search.state === "failed" && <ErrorState title={t("opt.none")}>{t("opt.searchFailed")}</ErrorState>}
+        {search.state === "failed" && <ErrorState title={t("opt.none")}>{t(search.reason === "timeout" ? "opt.timeout" : "opt.searchFailed")}</ErrorState>}
         {search.state === "done" && search.result.proposals.length === 0 && <EmptyState title={t("opt.none")}>{t("opt.noneBody")}</EmptyState>}
         {search.state === "done" && search.result.proposals.length > 0 && (
           <>
@@ -175,7 +211,7 @@ function Screen({ runtime, data, limits, shares }: ScreenProps) {
               {fill(t("opt.tried"), { count: String(search.result.tried) })}
             </p>
             {search.result.proposals.slice(0, SHOWN).map((proposal, index) => (
-              <ProposalSection key={index} n={index + 1} proposal={proposal} day={search.day} data={data} onApply={() => void apply(proposal)} />
+              <ProposalSection key={index} n={index + 1} proposal={proposal} days={search.days} data={data} onApply={() => void apply(proposal)} />
             ))}
           </>
         )}
@@ -188,12 +224,12 @@ function Screen({ runtime, data, limits, shares }: ScreenProps) {
 interface ProposalProps {
   readonly n: number;
   readonly proposal: OptimizedFill;
-  readonly day: IsoDate;
+  readonly days: readonly IsoDate[];
   readonly data: Data;
   readonly onApply: () => void;
 }
 
-function ProposalSection({ n, proposal, day, data, onApply }: ProposalProps) {
+function ProposalSection({ n, proposal, days, data, onApply }: ProposalProps) {
   const t = useCatalog(OPTIMIZER_MESSAGES);
   const format = useMealFormat();
   const { fmt } = format;
@@ -201,19 +237,30 @@ function ProposalSection({ n, proposal, day, data, onApply }: ProposalProps) {
   const money = cost === null ? t("opt.unknownCost") : `${cost.estimated ? "~" : ""}${fmt.money(cost.money)}`;
   const price = cost !== null && missingPrice.length > 0 ? fill(t("opt.atLeast"), { value: money }) : money;
   const shorts = proposal.fill.days.flatMap((d) => d.short).map((s) => fill(t("opt.shortItem"), { nutrient: format.t(`fill.n.${s.nutrient as NutritionTargetKey}`), total: fmt.number(s.total, 0), goal: fmt.number(s.goal, 0), unit: format.unit(s.nutrient as NutritionTargetKey) }));
-  const totals = dayTotals([...data.plan, ...proposal.entries], day, data.foods, data.recipes);
+  const many = days.length > 1;
   const name = (ref: OptimizedFill["entries"][number]["ref"]): string => (ref.kind === "food" ? data.foods.get(ref.foodId)?.name : ref.kind === "recipe" ? data.recipes.get(ref.recipeId)?.name : undefined) ?? format.t("mp.unknownFood");
 
   return (
     <Section title={fill(t("opt.proposal"), { n: String(n) })} meta={price}>
       <p className={styles["note"]}>{shorts.length === 0 ? fill(t("opt.reached"), { pct: fmt.number(FILL_SHORT_TOLERANCE * 100, 0) }) : fill(t("opt.short"), { list: shorts.join(", ") })}</p>
       {proposal.withinBudget === false && <p className={styles["error"]}>{t("opt.overBudget")}</p>}
-      <List label={fill(t("opt.proposal"), { n: String(n) })}>
-        {proposal.entries.map((entry) => (
-          <ListItem key={entry.id} title={name(entry.ref)} description={format.slot(entry.slot)} value={format.quantity(entry.ref)} />
-        ))}
-      </List>
-      {totals.ok && <p className={styles["note"]}>{fill(t("opt.dayTotal"), { kcal: fmt.number(totals.value.nutrients.kcal.total, 0), protein: fmt.number(totals.value.nutrients.protein.total, 0) })}</p>}
+      {days.map((day) => {
+        const entries = proposal.entries.filter((e) => e.day === day);
+        if (entries.length === 0) return null;
+        const totals = dayTotals([...data.plan, ...proposal.entries], day, data.foods, data.recipes);
+        const label = fill(t("opt.proposal"), { n: String(n) });
+        return (
+          <div key={day} className={styles["stack"]}>
+            {many && <h3 className={styles["dayHead"]}>{fmt.day(day)}</h3>}
+            <List label={many ? `${label} · ${fmt.day(day)}` : label}>
+              {entries.map((entry) => (
+                <ListItem key={entry.id} title={name(entry.ref)} description={format.slot(entry.slot)} value={format.quantity(entry.ref)} />
+              ))}
+            </List>
+            {totals.ok && <p className={styles["note"]}>{fill(t("opt.dayTotal"), { kcal: fmt.number(totals.value.nutrients.kcal.total, 0), protein: fmt.number(totals.value.nutrients.protein.total, 0) })}</p>}
+          </div>
+        );
+      })}
       {missingPrice.length > 0 && (
         <p className={styles["note"]}>
           {fill(t("opt.missingPrice"), { names: missingPrice.map((id) => data.foods.get(id)?.name ?? id).join(", ") })} <Link to="/meals/prices">{t("opt.addPrices")}</Link>
