@@ -1,5 +1,5 @@
 import { putRecord } from "@sinew/data";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n/LocaleProvider";
@@ -62,9 +62,16 @@ async function linked(options: { cloud?: FakeCloud } = {}): Promise<TestRuntime>
 }
 
 describe("the indicator in the shell", () => {
-  it("is a link to the account screen that names its state, so assistive technology reads both", async () => {
+  it("says nothing while the data simply lives on this device: no account, nothing to report", async () => {
     show(await createTestRuntime());
-    const link = await screen.findByRole("link", { name: /Non collegato/ });
+    // First «checking», then nothing at all: the person has no account, so there is nothing to tell.
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(screen.queryByRole("link", { name: /Non collegato/ })).toBeNull();
+  });
+
+  it("is a link to the account screen that names its state, so assistive technology reads both", async () => {
+    show(await createTestRuntime({ signedIn: true }));
+    const link = await screen.findByRole("link", { name: /Da collegare/ });
     expect(link.getAttribute("href")).toBe("/account");
     expect(link.textContent).toContain("Apri Account e sincronizzazione");
     expect(link.closest('[role="status"]')).not.toBeNull();
@@ -102,7 +109,7 @@ describe("the indicator in the shell", () => {
   });
 
   it("speaks English when the language is English", async () => {
-    const test = await createTestRuntime();
+    const test = await createTestRuntime({ signedIn: true });
     render(
       <LocaleProvider initial="en">
         <MemoryRouter>
@@ -112,6 +119,6 @@ describe("the indicator in the shell", () => {
         </MemoryRouter>
       </LocaleProvider>,
     );
-    expect(await screen.findByRole("link", { name: /Not linked/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /To be linked/ })).toBeTruthy();
   });
 });

@@ -62,7 +62,7 @@ describe("Training — exercises", () => {
     await put(test, "workout_sessions", s.id, workoutSessionToData(s));
     await open("/training/log?weeks=12", test);
     const group = await screen.findByRole("radiogroup", { name: "Periodo in settimane" });
-    await waitFor(() => expect((within(group).getByRole("radio", { name: "12" }) as HTMLInputElement).checked).toBe(true));
+    await waitFor(() => expect((within(group).getByRole("radio", { name: "12 sett." }) as HTMLInputElement).checked).toBe(true));
     expect(screen.getByText("1000")).toBeTruthy();
   });
 });

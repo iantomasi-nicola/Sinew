@@ -169,7 +169,7 @@ export function AppShell({ screens }: { readonly screens: RouteObject[] }) {
           <Main reading={reading}>
             <ScreenBoundary visit={key}>
               <RetryProvider value={retry}>
-                <Outlet key={`${key}/${String(tries)}`} />
+                <Outlet key={tries} />
               </RetryProvider>
             </ScreenBoundary>
           </Main>

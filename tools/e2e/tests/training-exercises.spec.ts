@@ -57,9 +57,9 @@ test("strength totals by period, the exercise library, and an exercise with its 
   await page.goto("/training/log");
   const period = page.getByRole("radiogroup", { name: "Periodo in settimane" });
   await expect(period).toBeVisible();
-  await period.getByRole("radio", { name: "4", exact: true }).click({ force: true });
+  await period.getByRole("radio", { name: "4 sett.", exact: true }).click({ force: true });
   await expect(page.getByText("5700").first()).toBeVisible();
-  await period.getByRole("radio", { name: "1", exact: true }).click({ force: true });
+  await period.getByRole("radio", { name: "1 sett.", exact: true }).click({ force: true });
   await expect(page.getByText("2000").first()).toBeVisible(); // only the session of yesterday: 20 reps x 100 kg
   await shot(page, "training-strength-stats");
   expect(await noSidewaysScroll(page)).toBe(true);
