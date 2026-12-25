@@ -2,9 +2,15 @@ import type { Catalog } from "../../../i18n/catalog";
 
 const it = {
   "opt.title": "Ottimizza i pasti",
-  "opt.lead": "Riempie i pasti vuoti di un giorno restando nei tuoi limiti, e confronta i costi. Il piano cambia solo se aggiungi una proposta.",
+  "opt.lead": "Riempie i pasti vuoti di un giorno o di una settimana restando nei tuoi limiti, e confronta i costi. Il piano cambia solo se aggiungi una proposta.",
   "opt.back": "Piano pasti",
   "opt.day": "Giorno",
+  "opt.span": "Quanti giorni",
+  "opt.spanDay": "Un giorno",
+  "opt.spanWeek": "Una settimana",
+  "opt.firstDay": "Primo giorno",
+  "opt.cancel": "Annulla la ricerca",
+  "opt.timeout": "La ricerca ha superato il tempo massimo (un minuto) e non ha dato nulla: prova con un solo giorno o con meno alimenti.",
   "opt.priority": "Cosa conta di più",
   "opt.limits": "Vicino ai limiti",
   "opt.cost": "Più economico",
@@ -44,9 +50,15 @@ const it = {
 export type OptimizerKey = keyof typeof it;
 const en: Readonly<Record<OptimizerKey, string>> = {
   "opt.title": "Optimise meals",
-  "opt.lead": "Fills the empty meals of a day within your limits, and compares the costs. The plan changes only if you add a proposal.",
+  "opt.lead": "Fills the empty meals of a day or a week within your limits, and compares the costs. The plan changes only if you add a proposal.",
   "opt.back": "Meal plan",
   "opt.day": "Day",
+  "opt.span": "How many days",
+  "opt.spanDay": "One day",
+  "opt.spanWeek": "A week",
+  "opt.firstDay": "First day",
+  "opt.cancel": "Cancel the search",
+  "opt.timeout": "The search went over the time limit (one minute) and found nothing: try a single day or fewer foods.",
   "opt.priority": "What matters most",
   "opt.limits": "Closest to limits",
   "opt.cost": "Cheapest",

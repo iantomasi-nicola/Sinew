@@ -215,6 +215,41 @@ export function spendBy(
   });
 }
 
+/** One purchase of an extra (not a food) as the spending needs it: when, what was paid, and where the amount came from. */
+export type ExtraSpend = Readonly<{
+  extraId: string;
+  day: IsoDate;
+  paid?: Money;
+  /** `typed`: the person wrote what they paid. `expected`: the amount is the extra's declared expected price, an estimate. */
+  paidSource?: "typed" | "expected";
+}>;
+
+/**
+ * The report of foods plus what was paid for extras in the same period. Paid extras add to the total; an extra without an amount counts as
+ * unpriced (never as 0). Also how many extra purchases fell in the period and how many of the paid ones used an expected price, so the
+ * screen can say that part of the total is an estimate. Two currencies are an error.
+ */
+export function addExtraSpend(report: SpendReport, extras: readonly ExtraSpend[]): Result<Readonly<{ report: SpendReport; purchases: number; expected: number }>, SpendError> {
+  let total = report.total;
+  let unpriced = report.unpriced.count;
+  let purchases = 0;
+  let expected = 0;
+  for (const buy of extras) {
+    if (!isIsoDate(buy.day)) return err("invalid-date");
+    if (buy.day < report.period.from || buy.day > report.period.to) continue;
+    purchases += 1;
+    if (buy.paid === undefined) {
+      unpriced += 1;
+      continue;
+    }
+    if (buy.paidSource === "expected") expected += 1;
+    const added: Result<Money, MoneyError> = total === null ? ok(buy.paid) : addMoney(total, buy.paid);
+    if (!added.ok) return added;
+    total = added.value;
+  }
+  return ok({ report: { ...report, total, unpriced: { count: unpriced, foodIds: report.unpriced.foodIds } }, purchases, expected });
+}
+
 // ---------------------------------------------------------------------------------------------
 // Plan against what was spent
 // ---------------------------------------------------------------------------------------------

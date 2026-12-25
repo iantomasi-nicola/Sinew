@@ -92,8 +92,37 @@ describe("Vitamins and minerals", () => {
     await waitFor(async () => expect(JSON.stringify(await test.runtime.data.store.list("food_micros"))).not.toContain("iron"));
   });
 
-  it("USDA is offered for a food in grams, and refused for one in ml with the reason", async () => {
+  /*
+    Worked by hand: record «Milk, whole» has calcium 113 mg per 100 g and a portion of 244 g per cup (236.5882 ml):
+    density 244 / 236.5882365 = 1.0313 g/ml  ->  calcium per 100 ml = 113 x 1.031 = 116.5 mg (rounded to three decimals: 116.537).
+  */
+  const usdaStub = (portions: readonly object[]) => async (input: RequestInfo | URL): Promise<Response> => {
+    const url = String(input);
+    if (url.includes("/foods/search")) {
+      return new Response(JSON.stringify({ foods: [{ fdcId: 171265, description: "Milk, whole", dataType: "SR Legacy", foodNutrients: [{ nutrientNumber: "208", unitName: "KCAL", value: 61 }, { nutrientNumber: "301", unitName: "MG", value: 113 }] }] }));
+    }
+    return new Response(JSON.stringify({ foodPortions: portions }));
+  };
+
+  it("a food in ml: USDA values per 100 g are converted with the density of the same record", async () => {
+    vi.stubGlobal("fetch", usdaStub([{ amount: 1, modifier: "cup", gramWeight: 244 }, { amount: 1, modifier: "fl oz", gramWeight: 30.5 }]));
     await open(`/meals/micros/${ID.milk}`, test);
-    expect(await screen.findByText(/senza la densità non si possono convertire/)).toBeTruthy();
+    await user.type(await screen.findByLabelText(/Cerca nelle tabelle USDA/), "milk whole");
+    await user.click(screen.getByRole("button", { name: "Cerca" }));
+    await user.click(await screen.findByRole("button", { name: "Usa i valori di Milk, whole" }));
+    await screen.findByText(/convertiti per 100 ml con densità 1,031 g\/ml/);
+    // The value the person typed from the label (120) stays; only empty fields are filled.
+    expect(screen.getByLabelText<HTMLInputElement>("Calcio (mg)").value).toBe("120");
+  });
+
+  it("a food in ml: without a reliable density nothing is filled and the reason is said", async () => {
+    vi.stubGlobal("fetch", usdaStub([{ amount: 1, modifier: "slice", gramWeight: 30 }]));
+    await open(`/meals/micros/${ID.milk}`, test);
+    await user.type(await screen.findByLabelText(/Cerca nelle tabelle USDA/), "milk");
+    await user.click(screen.getByRole("button", { name: "Cerca" }));
+    await user.click(await screen.findByRole("button", { name: "Usa i valori di Milk, whole" }));
+    await screen.findByText(/non dà una densità affidabile/);
+    expect(screen.getByLabelText<HTMLInputElement>("Calcio (mg)").value).toBe("120");
+    expect(screen.getByLabelText<HTMLInputElement>("Ferro (mg)").value).toBe("");
   });
 });

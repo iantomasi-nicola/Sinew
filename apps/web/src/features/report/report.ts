@@ -1,7 +1,7 @@
 import type { ExtraPurchase, NutritionLimits } from "@sinew/data";
 import {
   addDays,
-  addMoney,
+  addExtraSpend,
   daysBetween,
   dietReport,
   dismissedKeys,
@@ -246,21 +246,10 @@ function bodyOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed: num
 function spendingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate): Spending {
   const stock = spendBy(input.movements, input.foods, { from: monday, to: sunday }, "week");
   if (!stock.ok) return { status: "error" };
-  let total: Money | null = stock.value.total;
-  let purchases = stock.value.groups.reduce((sum, g) => sum + g.purchases, 0) + stock.value.unpriced.count;
-  let unpriced = stock.value.unpriced.count;
-  for (const buy of input.extraPurchases) {
-    if (!inRange(buy.day, monday, sunday)) continue;
-    purchases += 1;
-    if (buy.paid === undefined) {
-      unpriced += 1;
-      continue;
-    }
-    const added = total === null ? { ok: true as const, value: buy.paid } : addMoney(total, buy.paid);
-    if (!added.ok) return { status: "error" };
-    total = added.value;
-  }
-  return { status: "ready", purchases, total, unpriced };
+  const joined = addExtraSpend(stock.value, input.extraPurchases);
+  if (!joined.ok) return { status: "error" };
+  const { report, purchases } = joined.value;
+  return { status: "ready", purchases: report.groups.reduce((sum, g) => sum + g.purchases, 0) + stock.value.unpriced.count + purchases, total: report.total, unpriced: report.unpriced.count };
 }
 
 function habitsOf(input: ReportInput, monday: IsoDate, today: IsoDate): Habits {

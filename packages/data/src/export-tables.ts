@@ -714,13 +714,13 @@ const SPECS: readonly CollectionSpec[] = [
   ),
   spec(
     "extra_purchases",
-    [{ name: "extra_purchases", columns: [{ key: "id", id: true }, { key: "extraId", id: true }, { key: "extra" }, { key: "day" }, { key: "paid" }, { key: "currency" }] }],
+    [{ name: "extra_purchases", columns: [{ key: "id", id: true }, { key: "extraId", id: true }, { key: "extra" }, { key: "day" }, { key: "paid" }, { key: "currency" }, { key: "paidSource" }] }],
     extraPurchaseFromData,
     () => null,
     (p, id, labels) => {
       const [paid, currency] = moneyCells(p.paid);
       return {
-        extra_purchases: [{ sort: [...sortText(nameOf(labels, "shopping_extras", p.extraId)?.value), id], cells: { id: text(id), extraId: text(p.extraId), extra: nameOf(labels, "shopping_extras", p.extraId), day: text(p.day), paid, currency } }],
+        extra_purchases: [{ sort: [...sortText(nameOf(labels, "shopping_extras", p.extraId)?.value), id], cells: { id: text(id), extraId: text(p.extraId), extra: nameOf(labels, "shopping_extras", p.extraId), day: text(p.day), paid, currency, paidSource: text(p.paidSource) } }],
       };
     },
   ),

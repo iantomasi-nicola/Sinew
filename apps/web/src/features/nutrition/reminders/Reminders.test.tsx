@@ -1,5 +1,5 @@
 import { supplementToData } from "@sinew/data";
-import { createSupplement } from "@sinew/domain";
+import { createSupplement, NO_REMINDERS } from "@sinew/domain";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -12,7 +12,7 @@ import { createTestRuntime, type TestRuntime } from "../../../test-support/runti
 import { reminderIcs } from "./ics";
 import { NotifierProvider } from "./NotifierContext";
 import type { Note, Notifier, Permission } from "./notify";
-import { lookOnce, startReminders } from "./runner";
+import { lookOnce, startReminders, takeDosesAt } from "./runner";
 import { readSettings, writeLast, writeSettings } from "./settings";
 
 /* Monday 2/11/2026. Creatine and vitamin D both at 12:00: one notification with both. */
@@ -64,15 +64,15 @@ describe("the runner", () => {
   it("rings once for everything due at the same time, and not again at the next look", async () => {
     await supplement(501, "Creatina");
     await supplement(502, "Vitamina D");
-    writeSettings({ supplements: true, checkin: null });
+    writeSettings({ ...NO_REMINDERS, supplements: true, checkin: null });
     writeLast({ day: today, minutes: 719 });
     const notifier = fake("granted");
     await lookOnce(test.runtime, notifier, { day: today, minutes: 720 });
     await lookOnce(test.runtime, notifier, { day: today, minutes: 721 });
-    expect(shown).toEqual([{ title: "Integratori delle 12:00", body: "Creatina, Vitamina D", tag: "supplements-2026-11-02-12:00", path: "/checkin/supplements" }]);
+    expect(shown).toEqual([{ title: "Integratori delle 12:00", body: "Creatina, Vitamina D", tag: "supplements-2026-11-02-12:00", path: "/checkin/supplements", taken: { day: "2026-11-02", clock: "12:00", label: "Preso" } }]);
   });
   it("the check-in reminder is silent once today's weight is there; without permission nothing is shown", async () => {
-    writeSettings({ supplements: false, checkin: "12:00" });
+    writeSettings({ ...NO_REMINDERS, supplements: false, checkin: "12:00" });
     writeLast({ day: today, minutes: 719 });
     await lookOnce(test.runtime, fake("denied"), { day: today, minutes: 720 });
     expect(shown).toEqual([]);
@@ -85,18 +85,102 @@ describe("the runner", () => {
   });
   it("starts and stops with the settings, and unreadable settings mean no reminders", async () => {
     localStorage.setItem("sinew.reminders", '{"supplements":"yes"}');
-    expect(readSettings()).toEqual({ supplements: false, checkin: null });
+    expect(readSettings()).toEqual(NO_REMINDERS);
     const set = vi.spyOn(globalThis, "setInterval");
     const clear = vi.spyOn(globalThis, "clearInterval");
     const stop = startReminders(test.runtime, fake("granted"));
     expect(set).not.toHaveBeenCalled();
-    writeSettings({ supplements: true, checkin: null });
+    writeSettings({ ...NO_REMINDERS, supplements: true, checkin: null });
     expect(set).toHaveBeenCalledTimes(1);
-    writeSettings({ supplements: false, checkin: null });
+    writeSettings({ ...NO_REMINDERS, supplements: false, checkin: null });
     expect(clear).toHaveBeenCalledTimes(1);
     stop();
     set.mockRestore();
     clear.mockRestore();
+  });
+});
+
+describe("the runner: periodic reminders and the one before a session (SNW-2514)", () => {
+  const every = (everyDays: number, clock = "12:00", since = "2026-11-01") => ({ everyDays, clock, since: since as never });
+  const ring = async (settings: Parameters<typeof writeSettings>[0], minutes = 720): Promise<void> => {
+    writeSettings(settings);
+    writeLast({ day: today, minutes: minutes - 1 });
+    await lookOnce(test.runtime, fake("granted"), { day: today, minutes });
+  };
+
+  it("measures: rings while nothing is recorded, then stops for the interval after a body measurement or a weigh-in with body fat", async () => {
+    await ring({ ...NO_REMINDERS, measures: every(14) });
+    expect(shown.map((n) => [n.title, n.path])).toEqual([["Ora di misurarti", "/checkin"]]);
+    // A plain weight is not a measurement of the body: still due.
+    await put(test, "weigh_ins", uuid(510), { id: uuid(510), day: "2026-10-30", weightKg: 70, source: "manual" });
+    shown = [];
+    await ring({ ...NO_REMINDERS, measures: every(14) });
+    expect(shown).toHaveLength(1);
+    // With a body-fat reading on 25/10: 25/10 + 14 days = 8/11, so nothing rings on the 2nd.
+    await put(test, "weigh_ins", uuid(511), { id: uuid(511), day: "2026-10-25", weightKg: 70, bodyFatPercent: 15, source: "manual" });
+    shown = [];
+    await ring({ ...NO_REMINDERS, measures: every(14) });
+    expect(shown).toEqual([]);
+  });
+
+  it("photos stop for the interval after a progress photo; the running test follows the day the person marked", async () => {
+    await put(test, "progress_photos", uuid(520), { id: uuid(520), day: "2026-10-20", view: "front", path: `progress/${"a".repeat(64)}.webp`, bytes: 1000, updatedAt: 1 });
+    await ring({ ...NO_REMINDERS, photos: every(30), runTest: every(56), lastTest: "2026-10-01" as never });
+    // Photo 20/10 + 30 = 19/11: quiet. Test 1/10 + 56 = 26/11: quiet.
+    expect(shown).toEqual([]);
+    await ring({ ...NO_REMINDERS, photos: every(7), runTest: every(28), lastTest: "2026-10-01" as never });
+    expect(shown.map((n) => n.title)).toEqual(["Foto di progresso", "Test di corsa"]);
+  });
+
+  it("before a session: rings the chosen time ahead, only for a hard or long one when asked, with its start time", async () => {
+    const plan = (n: number, title: string, script: string, startTime: string) => put(test, "planned_workouts", uuid(n), { id: uuid(n), day: today, startTime, title, sport: "run", script, source: "local", sync: "local-only" });
+    await plan(530, "Corsa facile", "30m Z2", "14:00");
+    await plan(531, "Ripetute", "10m Z2 / 5x (3m 95% pace, 2m Z1)", "14:00");
+    // 14:00 minus 2 h = 12:00 (minute 720).
+    await ring({ ...NO_REMINDERS, preWorkout: { leadMinutes: 120, which: "hard-or-long" } });
+    expect(shown.map((n) => [n.title, n.body])).toEqual([["Allenamento alle 14:00", "Ripetute"]]);
+    shown = [];
+    await ring({ ...NO_REMINDERS, preWorkout: { leadMinutes: 120, which: "all" } });
+    expect(shown.map((n) => n.body).sort()).toEqual(["Corsa facile", "Ripetute"]);
+  });
+
+  it("older settings kept on the device, without the new fields, still read and turn nothing new on", () => {
+    localStorage.setItem("sinew.reminders", '{"supplements":true,"checkin":"08:00"}');
+    expect(readSettings()).toEqual({ ...NO_REMINDERS, supplements: true, checkin: "08:00" });
+  });
+});
+
+describe("«Taken» on the notification (SNW-2512)", () => {
+  const intakes = async () => (await test.runtime.data.store.list("supplement_intakes")).filter((r) => !r.deleted).map((r) => (r.data as { supplementId: string; slot: string; day: string }));
+  it("ticks the doses of that time that have no tick yet, once, and nothing for a time without doses", async () => {
+    await supplement(501, "Creatina");
+    await supplement(502, "Vitamina D");
+    expect(await takeDosesAt(test.runtime, "2026-11-02", "12:00", { day: today, minutes: 720 })).toBe(2);
+    expect((await intakes()).map((i) => i.supplementId).sort()).toEqual([uuid(501), uuid(502)]);
+    // Tapping again (or on two devices) finds nothing left to tick.
+    expect(await takeDosesAt(test.runtime, "2026-11-02", "12:00", { day: today, minutes: 721 })).toBe(0);
+    expect(await intakes()).toHaveLength(2);
+    expect(await takeDosesAt(test.runtime, "2026-11-02", "18:00", { day: today, minutes: 721 })).toBe(0);
+  });
+  it("refuses what is not a real day and time, and a day older than yesterday", async () => {
+    await supplement(501, "Creatina");
+    expect(await takeDosesAt(test.runtime, "2026-13-40", "12:00", { day: today, minutes: 720 })).toBe(0);
+    expect(await takeDosesAt(test.runtime, "2026-11-02", "noon", { day: today, minutes: 720 })).toBe(0);
+    expect(await takeDosesAt(test.runtime, { day: 1 }, 12, { day: today, minutes: 720 })).toBe(0);
+    expect(await takeDosesAt(test.runtime, "2026-10-30", "12:00", { day: today, minutes: 720 })).toBe(0);
+    expect(await intakes()).toEqual([]);
+  });
+  it("the page that rang it does the writing when the service worker passes the tap on", async () => {
+    await supplement(501, "Creatina");
+    const listeners = new Set<(event: MessageEvent<unknown>) => void>();
+    const fakeWorker = { addEventListener: (_: string, l: (e: MessageEvent<unknown>) => void) => listeners.add(l), removeEventListener: (_: string, l: (e: MessageEvent<unknown>) => void) => listeners.delete(l) };
+    Object.defineProperty(navigator, "serviceWorker", { value: fakeWorker, configurable: true });
+    const stop = startReminders(test.runtime, fake("granted"));
+    for (const l of listeners) l({ data: { type: "sinew:take-doses", day: "2026-11-02", clock: "12:00" } } as MessageEvent<unknown>);
+    await waitFor(async () => expect(await intakes()).toHaveLength(1));
+    stop();
+    expect(listeners.size).toBe(0);
+    Reflect.deleteProperty(navigator, "serviceWorker");
   });
 });
 
@@ -106,7 +190,7 @@ describe("the screen", () => {
     await screenWith(notifier);
     expect(notifier.asked).toBe(0);
     await user.click(await screen.findByRole("switch", { name: "Check-in" }));
-    await waitFor(() => expect(readSettings()).toEqual({ supplements: false, checkin: "08:00" }));
+    await waitFor(() => expect(readSettings()).toEqual({ ...NO_REMINDERS, checkin: "08:00" }));
     expect(notifier.asked).toBe(1);
     await user.click(await screen.findByRole("button", { name: "Prova una notifica" }));
     expect(await screen.findByText("Notifica inviata")).toBeTruthy();
@@ -126,10 +210,49 @@ describe("the screen", () => {
     await screenWith(fake("granted"));
     await user.click(await screen.findByRole("button", { name: "Scarica il file .ics" }));
     expect(await screen.findByText(/Accendi almeno un promemoria/)).toBeTruthy();
-    act(() => void writeSettings({ supplements: true, checkin: null }));
+    act(() => void writeSettings({ ...NO_REMINDERS, supplements: true, checkin: null }));
     await user.click(screen.getByRole("button", { name: "Scarica il file .ics" }));
     await screen.findByText("File creato. Eventi che si ripetono: 1.");
     expect(await (file as unknown as Blob).text()).toContain("SUMMARY:Creatina");
+  });
+});
+
+describe("the screen: periodic reminders", () => {
+  it("turns on measures with a default interval and time, changes them, and marks the running test", async () => {
+    await screenWith(fake("granted"));
+    await user.click(await screen.findByRole("switch", { name: "Misure del corpo" }));
+    await waitFor(() => expect(readSettings().measures).toEqual({ everyDays: 14, clock: "09:00", since: today }));
+    await user.click(screen.getByRole("radio", { name: "30 giorni" }));
+    await waitFor(() => expect(readSettings().measures?.everyDays).toBe(30));
+    await user.click(screen.getByRole("switch", { name: "Test di corsa" }));
+    expect(await screen.findByText("Nessun test segnato.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Test fatto oggi" }));
+    await waitFor(() => expect(readSettings().lastTest).toBe(today));
+    expect(await screen.findByText("Segnato: test fatto oggi.")).toBeTruthy();
+  });
+  it("the before-a-session choice: off by default, then 2 h and hard-or-long, editable", async () => {
+    await screenWith(fake("granted"));
+    expect(screen.queryByRole("radiogroup", { name: "Anticipo" })).toBeNull();
+    await user.click(await screen.findByRole("switch", { name: "Prima di un allenamento" }));
+    await waitFor(() => expect(readSettings().preWorkout).toEqual({ leadMinutes: 120, which: "hard-or-long" }));
+    await user.click(screen.getByRole("radio", { name: "1,5 h" }));
+    await user.click(screen.getByRole("radio", { name: "Tutte" }));
+    await waitFor(() => expect(readSettings().preWorkout).toEqual({ leadMinutes: 90, which: "all" }));
+  });
+  it("a calendar file with a cadence repeats every N days", async () => {
+    let file: Blob | null = null;
+    URL.createObjectURL = (blob) => {
+      file = blob as Blob;
+      return "blob:x";
+    };
+    URL.revokeObjectURL = () => undefined;
+    await screenWith(fake("granted"));
+    act(() => void writeSettings({ ...NO_REMINDERS, photos: { everyDays: 30, clock: "09:00", since: today } }));
+    await user.click(screen.getByRole("button", { name: "Scarica il file .ics" }));
+    await screen.findByText("File creato. Eventi che si ripetono: 1.");
+    const text = await (file as unknown as Blob).text();
+    expect(text).toContain("RRULE:FREQ=DAILY;INTERVAL=30");
+    expect(text).toContain("SUMMARY:Foto di progresso");
   });
 });
 

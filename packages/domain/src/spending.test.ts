@@ -9,7 +9,7 @@ import { createQuantity, type Quantity, type Unit } from "./quantity";
 import type { Recipe } from "./recipe";
 import type { Result } from "./result";
 import { dueExtras, type ExtraItem } from "./shopping";
-import { MAX_MEDIAN_WINDOW, observedPrices, planCostVsSpend, priceViews, recurringExtras, spendBy, type FoodPriceHistory, type SpendGroupBy } from "./spending";
+import { MAX_MEDIAN_WINDOW, observedPrices, addExtraSpend, planCostVsSpend, priceViews, recurringExtras, spendBy, type FoodPriceHistory, type SpendGroupBy } from "./spending";
 
 function value<T, E>(r: Result<T, E>): T {
   if (!r.ok) throw new Error(`unexpected error: ${String(r.error)}`);
@@ -260,6 +260,41 @@ describe("spendBy", () => {
 });
 
 // ---------------------------------------------------------------------------------------------
+describe("addExtraSpend: what was paid for extras joins the total (SNW-2516)", () => {
+  /*
+    Week 2-8 Nov 2026. Foods: rice 4.00 EUR on the 3rd (a priced purchase) and one purchase without price.
+    Extras: a 2.50 EUR extra on the 4th (typed), a 1.20 EUR one on the 5th (from the expected price), one on the 6th with no amount,
+    and one on the 10th (outside the week).
+    total = 4.00 + 2.50 + 1.20 = 7.70 EUR; unpriced = 1 (food) + 1 (extra) = 2; extras counted in the week: 3 (2 paid, 1 unpriced);
+    paid at the expected price: 1.
+  */
+  const week = { from: day("2026-11-02"), to: day("2026-11-08") };
+  const base = value(spendBy([], new Map(), week, "food"));
+  const withFood = { ...base, total: eur(400), unpriced: { count: 1, foodIds: ["rice"] } };
+  const buys = [
+    { extraId: "a", day: day("2026-11-04"), paid: eur(250), paidSource: "typed" as const },
+    { extraId: "b", day: day("2026-11-05"), paid: eur(120), paidSource: "expected" as const },
+    { extraId: "c", day: day("2026-11-06") },
+    { extraId: "a", day: day("2026-11-10"), paid: eur(999), paidSource: "typed" as const },
+  ];
+  it("adds the paid ones, counts the unpriced ones apart and says how many came from an expected price", () => {
+    const merged = value(addExtraSpend(withFood, buys));
+    expect(merged.report.total).toEqual(eur(770));
+    expect(merged.report.unpriced).toEqual({ count: 2, foodIds: ["rice"] });
+    expect(merged.report.groups).toEqual(withFood.groups);
+    expect(merged.purchases).toBe(3);
+    expect(merged.expected).toBe(1);
+  });
+  it("with only unpriced extras the total stays unknown (null), never 0; with none the report is unchanged", () => {
+    const empty = { ...base, total: null };
+    expect(value(addExtraSpend(empty, [{ extraId: "c", day: day("2026-11-06") }])).report.total).toBeNull();
+    expect(value(addExtraSpend(withFood, [])).report).toEqual(withFood);
+  });
+  it("two currencies are an error, never mixed", () => {
+    expect(addExtraSpend(withFood, [{ extraId: "a", day: day("2026-11-04"), paid: usd(100) }])).toEqual({ ok: false, error: "currency-mismatch" });
+  });
+});
+
 describe("planCostVsSpend", () => {
   const monday = day("2026-10-26");
   const sunday = day("2026-11-01");

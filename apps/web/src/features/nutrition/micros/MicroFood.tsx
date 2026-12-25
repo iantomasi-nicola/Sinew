@@ -80,7 +80,7 @@ function Editor({ runtime, food, held }: { readonly runtime: AppRuntime; readonl
   const invalid = (draft: Draft): boolean => draft.text.trim() !== "" && ((n) => n === null || n < 0)(parseDecimal(draft.text));
 
   /** Readings of a source into the fields: what the person typed from the label stays. */
-  const take = (values: Readonly<Partial<Record<MicroKey, number>>>, source: MicroSource): void => {
+  const take = (values: Readonly<Partial<Record<MicroKey, number>>>, source: MicroSource, density: number | null = null): void => {
     const next = { ...drafts };
     let count = 0;
     for (const key of MICRO_KEYS) {
@@ -91,7 +91,23 @@ function Editor({ runtime, food, held }: { readonly runtime: AppRuntime; readonl
       count += 1;
     }
     setDrafts(next);
-    setNotice({ text: fill(t("micro.edit.filled"), { count: String(count) }) });
+    setNotice({ text: density === null ? fill(t("micro.edit.filled"), { count: String(count) }) : fill(t("micro.edit.filledDensity"), { count: String(count), density: plain(density) }) });
+  };
+
+  /** A food measured in ml: the record's values per 100 g become values per 100 ml with the density of that same record, or nothing at all. */
+  const useRecord = async (c: ReferenceCandidate): Promise<void> => {
+    if (food.basis === "g") {
+      take(c.micros, "reference");
+      return setFound(null);
+    }
+    setBusy("usda");
+    const answer = await usda.density(c.id);
+    setBusy(null);
+    if (!answer.ok) return setNotice({ text: ref(referenceErrorKey(answer.error)), error: true });
+    if (answer.value === null) return setNotice({ text: t("micro.edit.noDensity"), error: true });
+    const per100ml = Object.fromEntries(Object.entries(c.micros).map(([key, value]) => [key, Math.round(value * (answer.value ?? 0) * 1000) / 1000]));
+    take(per100ml, "reference", answer.value);
+    setFound(null);
   };
 
   const readOff = async (barcode: string): Promise<void> => {
@@ -157,31 +173,27 @@ function Editor({ runtime, food, held }: { readonly runtime: AppRuntime; readonl
               {t("micro.edit.off")}
             </Button>
           )}
-          {food.basis === "ml" ? (
-            <p className={styles["note"]}>{t("micro.edit.usdaVolume")}</p>
-          ) : (
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void searchUsda();
-              }}
-            >
-              <Field
-                label={`${t("micro.edit.usda")}: ${t("micro.edit.usdaLabel").toLowerCase()}`}
-                name="usda"
-                autoComplete="off"
-                lang="en"
-                hint={t("micro.edit.usdaHint")}
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                action={
-                  <Button type="submit" variant="tonal" busy={busy === "usda"}>
-                    {t("micro.edit.usdaSearch")}
-                  </Button>
-                }
-              />
-            </form>
-          )}
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void searchUsda();
+            }}
+          >
+            <Field
+              label={`${t("micro.edit.usda")}: ${t("micro.edit.usdaLabel").toLowerCase()}`}
+              name="usda"
+              autoComplete="off"
+              lang="en"
+              hint={food.basis === "ml" ? t("micro.edit.usdaVolume") : t("micro.edit.usdaHint")}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              action={
+                <Button type="submit" variant="tonal" busy={busy === "usda"}>
+                  {t("micro.edit.usdaSearch")}
+                </Button>
+              }
+            />
+          </form>
           {found !== null && found.length === 0 && <p className={styles["note"]}>{t("micro.edit.usdaNone")}</p>}
           {found !== null && found.length > 0 && (
             <List label={t("micro.edit.usda")}>
@@ -194,10 +206,8 @@ function Editor({ runtime, food, held }: { readonly runtime: AppRuntime; readonl
                     <Button
                       variant="tonal"
                       aria-label={fill(t("micro.edit.useLabel"), { name: c.name })}
-                      onClick={() => {
-                        take(c.micros, "reference");
-                        setFound(null);
-                      }}
+                      busy={busy === "usda"}
+                      onClick={() => void useRecord(c)}
                     >
                       {t("micro.edit.use")}
                     </Button>

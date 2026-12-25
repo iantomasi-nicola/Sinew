@@ -63,8 +63,8 @@ export { FILL_OTHER_SHARE, FILL_RECIPE_PORTION, FILL_ROLE_PORTIONS, FILL_ROUNDIN
 export type { FillCandidate, FillCandidateOptions, FillCandidates, FillDay, FillLimitsError, FillLimitsInput, FillLimitsResult, FillRef, FillShare, FillShort, FillSkipReason, FillWhy } from "./fillplan";
 export { activeMovements } from "./ledger";
 export type { PlainMovement } from "./ledger";
-export { MAX_MEDIAN_WINDOW, MAX_SPEND_PERIOD_DAYS, SPEND_GROUPS, observedPrices, planCostVsSpend, priceViews, recurringExtras, spendBy } from "./spending";
-export type { FoodPriceHistory, ObservedPrice, PlanVsSpend, PriceViews, RecurringExtra, SpendError, SpendGroup, SpendGroupBy, SpendPeriod, SpendReport } from "./spending";
+export { addExtraSpend, MAX_MEDIAN_WINDOW, MAX_SPEND_PERIOD_DAYS, SPEND_GROUPS, observedPrices, planCostVsSpend, priceViews, recurringExtras, spendBy } from "./spending";
+export type { ExtraSpend, FoodPriceHistory, ObservedPrice, PlanVsSpend, PriceViews, RecurringExtra, SpendError, SpendGroup, SpendGroupBy, SpendPeriod, SpendReport } from "./spending";
 export { BODY_SITES, MAX_CIRCUMFERENCE_CM, MAX_MEASUREMENT_NOTE, createBodyMeasurement, isBodySite, measurementAverage, measurementChange, measurementChangeBetween, measurementSeries } from "./bodymeasure";
 export type { BodyMeasureError, BodyMeasurement, BodyMeasurementInput, BodySite, MeasurementChange, MeasurementPoint } from "./bodymeasure";
 export { PROFILE_FIELDS, RECAP_SECTIONS, profileShareModel, profileShareText, workoutRecapModel, workoutRecapText } from "./workoutrecap";
@@ -123,7 +123,7 @@ export { BUDGET_PERIODS, budgetPeriodOf, budgetState, createSpendBudget, isBudge
 export type { BudgetError, BudgetPeriod, BudgetState, SpendBudget } from "./budget";
 export { createFoodMicros, isMicroKey, mergeMicros, MICRO_KEYS, MICRO_MIN_COVERAGE, MICRO_SOURCES, MICRO_UNITS, microReport, microVerdict } from "./micros";
 export type { FoodMicros, MicroContribution, MicroIntake, MicroKey, MicroReference, MicroReport, MicrosError, MicroSource, MicroUnit, MicroValue, MicroVerdict } from "./micros";
-export { dueReminders, isReminderOn, NO_REMINDERS, repeatingReminders } from "./reminders";
-export type { DueReminder, ReminderInput, ReminderSettings, RepeatingReminder } from "./reminders";
+export { CADENCE_CHOICES, CADENCE_KINDS, cadenceAnchor, dueReminders, isHardOrLong, isReminderOn, LONG_SESSION_SECONDS, NEVER_DONE, NO_REMINDERS, PRE_WORKOUT_LEADS, repeatingReminders } from "./reminders";
+export type { Cadence, CadenceKind, DueReminder, LastDone, PreWorkout, ReminderInput, ReminderSettings, RepeatingReminder } from "./reminders";
 export { OPTIMIZE_CHEAPER_ROUNDS, OPTIMIZE_PRIORITIES, OPTIMIZE_SEEDS, OPTIMIZE_SLACK, optimizeFill } from "./optimizer";
 export type { OptimizedFill, OptimizeError, OptimizeInput, OptimizePriority, OptimizeResult } from "./optimizer";

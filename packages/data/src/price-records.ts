@@ -90,18 +90,23 @@ export function shoppingExtraFromData(data: unknown): Result<ExtraItem, string> 
 
 // ---------------------------------------------------------------- extra purchases
 
-/** The last purchase of one extra: ONE record per extra (its id is derived from the extra's), so two devices ticking the same extra write the same record. */
-export type ExtraPurchase = Readonly<{ id: string; extraId: string; day: IsoDate; paid?: Money }>;
+/**
+ * One purchase of an extra. Older versions kept ONE record per extra (the last purchase); now there is one per extra and day (its id is derived
+ * from both), so two devices ticking the same extra the same day write the same record and every day paid stays in the history.
+ * `paidSource` says where `paid` came from: `typed` (the person's own amount) or `expected` (the extra's declared expected price, an estimate).
+ */
+export type ExtraPurchase = Readonly<{ id: string; extraId: string; day: IsoDate; paid?: Money; paidSource?: "typed" | "expected" }>;
 
 export const ExtraPurchaseDataSchema = z.object({
   id: IdSchema,
   extraId: IdSchema,
   day: z.string(),
   paid: MoneyDataSchema.optional(),
+  paidSource: z.enum(["typed", "expected"]).optional(),
 });
 
 export function extraPurchaseToData(p: ExtraPurchase): Json {
-  return { id: p.id, extraId: p.extraId, day: p.day, ...(p.paid === undefined ? {} : { paid: moneyTo(p.paid) }) };
+  return { id: p.id, extraId: p.extraId, day: p.day, ...(p.paid === undefined ? {} : { paid: moneyTo(p.paid) }), ...(p.paid === undefined || p.paidSource === undefined ? {} : { paidSource: p.paidSource }) };
 }
 
 export function extraPurchaseFromData(data: unknown): Result<ExtraPurchase, string> {
@@ -115,7 +120,7 @@ export function extraPurchaseFromData(data: unknown): Result<ExtraPurchase, stri
     if (!money.ok) return money;
     paid = money.value;
   }
-  return ok({ id: raw.id, extraId: raw.extraId, day: raw.day, ...(paid === undefined ? {} : { paid }) });
+  return ok({ id: raw.id, extraId: raw.extraId, day: raw.day, ...(paid === undefined ? {} : { paid }), ...(paid === undefined || raw.paidSource === undefined ? {} : { paidSource: raw.paidSource }) });
 }
 
 // ---------------------------------------------------------------- collection schemas

@@ -80,7 +80,7 @@ describe("extra_purchases bridge", () => {
   it("round trips the last purchase of an extra, with and without what was paid", () => {
     const paid = createMoney(450, "EUR");
     if (!paid.ok) throw new Error("money");
-    for (const input of [{ id: uuid(8), extraId: uuid(6), day: bought }, { id: uuid(8), extraId: uuid(6), day: bought, paid: paid.value }]) {
+    for (const input of [{ id: uuid(8), extraId: uuid(6), day: bought }, { id: uuid(8), extraId: uuid(6), day: bought, paid: paid.value }, { id: uuid(8), extraId: uuid(6), day: bought, paid: paid.value, paidSource: "typed" as const }, { id: uuid(8), extraId: uuid(6), day: bought, paid: paid.value, paidSource: "expected" as const }]) {
       expect(extraPurchaseFromData(JSON.parse(JSON.stringify(extraPurchaseToData(input))))).toEqual({ ok: true, value: input });
     }
     expect(Object.keys(extraPurchaseToData({ id: uuid(8), extraId: uuid(6), day: bought }) as object).sort()).toEqual(["day", "extraId", "id"]);
@@ -89,6 +89,7 @@ describe("extra_purchases bridge", () => {
   it.each([
     ["a day that does not exist", { id: uuid(8), extraId: uuid(6), day: "2026-02-30" }],
     ["a missing extra", { id: uuid(8), day: bought }],
+    ["an unknown source of the amount", { id: uuid(8), extraId: uuid(6), day: bought, paid: { minor: 100, currency: "EUR" }, paidSource: "guess" }],
     ["a fractional amount of cents paid", { id: uuid(8), extraId: uuid(6), day: bought, paid: { minor: 1.5, currency: "EUR" } }],
   ])("refuses %s with a one-line message", (_n, data) => {
     const r = extraPurchaseFromData(data);

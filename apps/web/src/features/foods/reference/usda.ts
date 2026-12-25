@@ -53,6 +53,8 @@ export interface ReferenceCandidate {
 export interface ReferenceClient {
   /** Records for a search text (English), most relevant first. */
   search(query: string, signal?: AbortSignal): Promise<Result<readonly ReferenceCandidate[], ReferenceError>>;
+  /** The density (g per ml) of one record, from the portions of that same record; `null` when the record does not give it reliably (SNW-2515). */
+  density(id: string, signal?: AbortSignal): Promise<Result<number | null, ReferenceError>>;
   /** Whether the shared DEMO_KEY would be used now. */
   usesDemoKey(): Promise<boolean>;
 }
@@ -197,6 +199,57 @@ export function candidatesFromSearch(body: unknown): readonly ReferenceCandidate
   return out;
 }
 
+// ---------------------------------------------------------------- density
+
+/**
+ * Millilitres of the volume units that FoodData Central uses in its portions. US customary, as USDA does: the cup is 236.5882365 ml
+ * (a whole-milk portion of 244 g gives 1.031 g/ml, the known 1.03; a 240 ml cup would give 1.017), the fluid ounce 29.5735295625 ml
+ * (1 gal = 3.785411784 l by definition, 128 fl oz), tablespoon = 1/2 fl oz, teaspoon = 1/6 fl oz.
+ */
+const FL_OZ_ML = 29.5735295625;
+const VOLUME_ML: Readonly<Record<string, number>> = {
+  cup: 8 * FL_OZ_ML,
+  "fl oz": FL_OZ_ML,
+  tbsp: FL_OZ_ML / 2,
+  tablespoon: FL_OZ_ML / 2,
+  tsp: FL_OZ_ML / 6,
+  teaspoon: FL_OZ_ML / 6,
+  ml: 1,
+  milliliter: 1,
+};
+/** Portions of one record may differ by rounding (a tablespoon is printed to the gram); more than this means two different things were measured. */
+const DENSITY_AGREEMENT = 0.05;
+/** Nothing edible is lighter than 0.2 or heavier than 3 g/ml: outside that the record is read wrongly. */
+const DENSITY_RANGE = [0.2, 3] as const;
+
+/**
+ * The density of a food in g/ml from the portions that its own FoodData Central record gives for a volume: gram weight ÷
+ * (amount × millilitres of the unit). Only portions that are exactly a cup, a fluid ounce, a tablespoon, a teaspoon or a millilitre count
+ * («cup, chopped» is bulk, not liquid volume). The portion with the biggest volume leads (it has the least rounding); if any other
+ * differs from it by more than 5 % the record is ambiguous and the density stays unknown (`null`), never guessed.
+ */
+export function densityFromPortions(food: unknown): number | null {
+  if (!isRecord(food) || !Array.isArray(food["foodPortions"])) return null;
+  const found: { readonly ml: number; readonly density: number }[] = [];
+  for (const item of food["foodPortions"]) {
+    if (!isRecord(item)) continue;
+    const amount = item["amount"];
+    const grams = item["gramWeight"];
+    if (typeof amount !== "number" || typeof grams !== "number" || !(amount > 0) || !(grams > 0)) continue;
+    const unit = isRecord(item["measureUnit"]) ? item["measureUnit"] : {};
+    const words = [item["modifier"], item["portionDescription"], unit["name"], unit["abbreviation"]];
+    const name = words.map((w) => (typeof w === "string" ? w.trim().toLowerCase() : "")).find((w) => VOLUME_ML[w] !== undefined);
+    if (name === undefined) continue;
+    const ml = amount * (VOLUME_ML[name] ?? 0);
+    found.push({ ml, density: grams / ml });
+  }
+  const lead = found.reduce<(typeof found)[number] | null>((best, f) => (best === null || f.ml > best.ml ? f : best), null);
+  if (lead === null) return null;
+  if (found.some((f) => Math.abs(f.density / lead.density - 1) > DENSITY_AGREEMENT)) return null;
+  if (lead.density < DENSITY_RANGE[0] || lead.density > DENSITY_RANGE[1]) return null;
+  return round3(lead.density);
+}
+
 // ---------------------------------------------------------------- the real client
 
 export interface FdcDeps {
@@ -217,11 +270,8 @@ async function keyOf(deps: FdcDeps): Promise<{ readonly key: string; readonly de
 export function createFdcClient(deps: FdcDeps): ReferenceClient {
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const isOnline = deps.isOnline ?? ((): boolean => typeof navigator === "undefined" || navigator.onLine !== false);
-  return {
-    async usesDemoKey() {
-      return (await keyOf(deps)).demo;
-    },
-    async search(query, outer) {
+  /** One GET to FoodData Central: the key goes in the address, every failure becomes one readable kind, the answer is parsed JSON. */
+  const get = async (address: (key: string) => string, outer: AbortSignal | undefined): Promise<Result<unknown, ReferenceError>> => {
       const { key, demo } = await keyOf(deps);
       const fail = (kind: ReferenceErrorKind): Result<never, ReferenceError> => err({ kind, demoKey: demo });
       const stopped = (): boolean => outer?.aborted === true;
@@ -236,7 +286,7 @@ export function createFdcClient(deps: FdcDeps): ReferenceClient {
       outer?.addEventListener("abort", stop, { once: true });
       // The documented form of the request: the key is a parameter of the address (it goes to this one host over TLS and is never
       // logged). The address is therefore a secret: `no-store` keeps it out of the browser's cache on disk.
-      const url = `${FDC_HOST}/fdc/v1/foods/search?api_key=${encodeURIComponent(key)}&query=${encodeURIComponent(query)}&dataType=Foundation,SR%20Legacy&pageSize=${SEARCH_PAGE_SIZE}`;
+      const url = address(key);
       let response: Response;
       let text: string | null;
       try {
@@ -264,7 +314,20 @@ export function createFdcClient(deps: FdcDeps): ReferenceClient {
       } catch {
         return fail("invalid");
       }
-      return ok(candidatesFromSearch(body));
+      return ok(body);
+  };
+  return {
+    async usesDemoKey() {
+      return (await keyOf(deps)).demo;
+    },
+    async search(query, outer) {
+      const answer = await get((key) => `${FDC_HOST}/fdc/v1/foods/search?api_key=${encodeURIComponent(key)}&query=${encodeURIComponent(query)}&dataType=Foundation,SR%20Legacy&pageSize=${SEARCH_PAGE_SIZE}`, outer);
+      return answer.ok ? ok(candidatesFromSearch(answer.value)) : answer;
+    },
+    async density(id, outer) {
+      if (!/^[1-9][0-9]{0,11}$/.test(id)) return err({ kind: "invalid", demoKey: (await keyOf(deps)).demo });
+      const answer = await get((key) => `${FDC_HOST}/fdc/v1/food/${id}?api_key=${encodeURIComponent(key)}`, outer);
+      return answer.ok ? ok(densityFromPortions(answer.value)) : answer;
     },
   };
 }

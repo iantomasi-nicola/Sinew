@@ -10,8 +10,20 @@ const SETTINGS = "sinew.reminders";
 const LAST = "sinew.reminders.last";
 const CHANGED = "sinew:reminders";
 
-const SettingsSchema = z.object({ supplements: z.boolean(), checkin: z.string().refine((c) => clockMinutes(c) !== null).nullable() });
-const LastSchema = z.object({ day: z.string().refine(isIsoDate), minutes: z.number().int().min(0).max(1439) });
+const ClockSchema = z.string().refine((c) => clockMinutes(c) !== null);
+const DaySchema = z.string().refine(isIsoDate);
+const CadenceSchema = z.object({ everyDays: z.number().int().min(1).max(365), clock: ClockSchema, since: DaySchema }).nullable().default(null);
+/** What older versions of this device kept has no periodic reminders: they default to off. */
+const SettingsSchema = z.object({
+  supplements: z.boolean(),
+  checkin: ClockSchema.nullable(),
+  measures: CadenceSchema,
+  photos: CadenceSchema,
+  runTest: CadenceSchema,
+  lastTest: DaySchema.nullable().default(null),
+  preWorkout: z.object({ leadMinutes: z.union([z.literal(60), z.literal(90), z.literal(120), z.literal(180)]), which: z.enum(["all", "hard-or-long"]) }).nullable().default(null),
+});
+const LastSchema = z.object({ day: DaySchema, minutes: z.number().int().min(0).max(1439) });
 
 /** Storage can be blocked (private mode, policy) or hold something else: then there are no reminders, never an error. */
 function read<T>(key: string, schema: z.ZodType<T>): T | null {
@@ -31,7 +43,7 @@ function write(key: string, value: unknown): boolean {
   }
 }
 
-export const readSettings = (): ReminderSettings => read(SETTINGS, SettingsSchema) ?? NO_REMINDERS;
+export const readSettings = (): ReminderSettings => (read(SETTINGS, SettingsSchema) as ReminderSettings | null) ?? NO_REMINDERS;
 
 /** `false` when this browser does not keep it. */
 export function writeSettings(settings: ReminderSettings): boolean {

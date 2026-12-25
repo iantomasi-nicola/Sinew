@@ -1,5 +1,5 @@
-import { DEFAULT_MEAL_TIMES, repeatingReminders, type ReminderSettings, type RepeatingReminder } from "@sinew/domain";
-import { Button, Callout, Card, ErrorState, PageHeader, Section, Skeleton, Switch, TimeField } from "@sinew/ui";
+import { CADENCE_CHOICES, CADENCE_KINDS, DEFAULT_MEAL_TIMES, PRE_WORKOUT_LEADS, repeatingReminders, type CadenceKind, type ReminderSettings, type RepeatingReminder } from "@sinew/domain";
+import { Button, Callout, Card, ErrorState, PageHeader, Section, SegmentedControl, Skeleton, Switch, TimeField } from "@sinew/ui";
 import { useState } from "react";
 import { Link } from "react-router";
 import { BackLink } from "../../../components/BackLink";
@@ -16,6 +16,9 @@ import { useNotifier } from "./NotifierContext";
 import { useReminderSettings, writeLast, writeSettings } from "./settings";
 
 const DEFAULT_CHECKIN = "08:00";
+const DEFAULT_CADENCE_TIME = "09:00";
+/** The interval the screen starts with: the middle choice. */
+const DEFAULT_EVERY: Readonly<Record<CadenceKind, number>> = { measures: 14, photos: 30, runTest: 56 };
 
 /** `/meals/reminders`: the reminders of this device, all off by default. */
 export function Reminders() {
@@ -64,9 +67,9 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const download = (): void => {
-    const list = repeatingReminders(settings, state.supplements, DEFAULT_MEAL_TIMES, now.day);
+    const list = repeatingReminders(settings, state.supplements, DEFAULT_MEAL_TIMES, now.day, { measures: null, photos: null, runTest: settings.lastTest });
     if (list.length === 0) return setNotice({ text: t("rem.calendarNone") });
-    const title = (r: RepeatingReminder): string => (r.kind === "checkin" ? t("rem.note.checkin") : names ? r.names.join(", ") : fill(t("rem.note.supplements"), { clock: r.clock }));
+    const title = (r: RepeatingReminder): string => (r.kind === "checkin" || r.kind === "measures" || r.kind === "photos" || r.kind === "runTest" ? t(`rem.note.${r.kind}`) : names ? r.names.join(", ") : fill(t("rem.note.supplements"), { clock: r.clock }));
     save(reminderIcs(list, { stamp: new Date(runtime.data.ctx.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), title }));
     setNotice({ text: fill(t("rem.calendarDone"), { count: String(list.length) }) });
   };
@@ -105,6 +108,79 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
               <Button variant="tonal" onClick={() => void tryOne()}>
                 {t("rem.test")}
               </Button>
+            )}
+          </div>
+        </Card>
+      </Section>
+      <Section title={t("rem.periodic")} description={t("rem.periodicNote")}>
+        <Card>
+          <div className={styles["stack"]}>
+            {CADENCE_KINDS.map((kind) => {
+              const cadence = settings[kind];
+              return (
+                <div key={kind} className={styles["stack"]}>
+                  <div>
+                    <Switch checked={cadence !== null} onChange={(on) => void change({ ...settings, [kind]: on ? { everyDays: DEFAULT_EVERY[kind], clock: DEFAULT_CADENCE_TIME, since: now.day } : null }, on)}>
+                      {t(`rem.${kind}`)}
+                    </Switch>
+                    <p className={styles["note"]}>{t(`rem.${kind}Note`)}</p>
+                  </div>
+                  {cadence !== null && (
+                    <>
+                      <SegmentedControl
+                        label={`${t(`rem.${kind}`)}: ${t("rem.every")}`}
+                        options={CADENCE_CHOICES[kind].map((n) => ({ value: String(n), label: fill(t("rem.everyDays"), { n: String(n) }) }))}
+                        value={String(cadence.everyDays)}
+                        onChange={(value) => void change({ ...settings, [kind]: { ...cadence, everyDays: Number(value) } }, false)}
+                      />
+                      <TimeField label={`${t(`rem.${kind}`)}: ${t("rem.at")}`} invalid={t("rem.timeInvalid")} value={cadence.clock} onChange={(clock) => clock !== "" && void change({ ...settings, [kind]: { ...cadence, clock } }, false)} />
+                    </>
+                  )}
+                  {kind === "runTest" && cadence !== null && (
+                    <div className={styles["stack"]}>
+                      <p className={styles["note"]}>{settings.lastTest === null ? t("rem.testNever") : fill(t("rem.testLast"), { day: format.day(settings.lastTest) })}</p>
+                      <Button
+                        variant="tonal"
+                        onClick={() => {
+                          if (writeSettings({ ...settings, lastTest: now.day })) setNotice({ text: t("rem.testMarked") });
+                          else setNotice({ text: t("rem.notKept"), error: true });
+                        }}
+                      >
+                        {t("rem.testDone")}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </Section>
+      <Section title={t("rem.pre")} description={t("rem.preNote")}>
+        <Card>
+          <div className={styles["stack"]}>
+            <Switch checked={settings.preWorkout !== null} onChange={(on) => void change({ ...settings, preWorkout: on ? { leadMinutes: 120, which: "hard-or-long" } : null }, on)}>
+              {t("rem.pre")}
+            </Switch>
+            {settings.preWorkout !== null && (
+              <>
+                <SegmentedControl
+                  label={t("rem.preLead")}
+                  options={PRE_WORKOUT_LEADS.map((m) => ({ value: String(m), label: fill(t("rem.preLeadOption"), { h: format.number(m / 60) }) }))}
+                  value={String(settings.preWorkout.leadMinutes)}
+                  onChange={(value) => void change({ ...settings, preWorkout: { ...settings.preWorkout, leadMinutes: PRE_WORKOUT_LEADS.find((m) => String(m) === value) ?? 120, which: settings.preWorkout?.which ?? "all" } }, false)}
+                />
+                <SegmentedControl
+                  label={t("rem.preWhich")}
+                  options={[
+                    { value: "hard-or-long", label: t("rem.preHard") },
+                    { value: "all", label: t("rem.preAll") },
+                  ]}
+                  value={settings.preWorkout.which}
+                  onChange={(value) => void change({ ...settings, preWorkout: { leadMinutes: settings.preWorkout?.leadMinutes ?? 120, which: value } }, false)}
+                />
+                <p className={styles["note"]}>{t("rem.preWhichNote")}</p>
+              </>
             )}
           </div>
         </Card>

@@ -104,19 +104,22 @@ export async function addExtra(ctx: DataContext, name: string, expectedPrice: Mo
 }
 
 /**
- * Ticking an extra does not delete it: it writes its single «last purchase» record (today), so a repeating extra comes back when its interval
- * has passed (dueExtras) and says when it was last bought. Ticking again the same day rewrites the same record.
+ * Ticking an extra does not delete it: it writes the purchase of that day, so a repeating extra comes back when its interval has passed
+ * (dueExtras), says when it was last bought, and what was paid stays in the history. The amount is the extra's expected price, marked as such
+ * (an estimate: the person can type what they really paid in the spending screen). Ticking again the same day rewrites the same record and
+ * keeps an amount that was already typed. `sameDay` is the record the extra already has for today, if any (an older version's included).
  */
-export async function buyExtra(ctx: DataContext, extra: ExtraItem, today: IsoDate): Promise<Result<ExtraPurchase, string>> {
-  const purchase: ExtraPurchase = { id: extraPurchaseIdFor(extra.id), extraId: extra.id, day: today };
+export async function buyExtra(ctx: DataContext, extra: ExtraItem, today: IsoDate, sameDay?: ExtraPurchase): Promise<Result<ExtraPurchase, string>> {
+  const paid = sameDay?.paid !== undefined ? { paid: sameDay.paid, ...(sameDay.paidSource === undefined ? {} : { paidSource: sameDay.paidSource }) } : extra.expectedPrice === undefined ? {} : { paid: extra.expectedPrice, paidSource: "expected" as const };
+  const purchase: ExtraPurchase = { id: sameDay?.id ?? extraPurchaseIdFor(extra.id, today), extraId: extra.id, day: today, ...paid };
   const written = await putRecord(ctx, { collection: "extra_purchases", id: purchase.id }, extraPurchaseToData(purchase));
   if (written.ok) return ok(purchase);
   return err(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
 }
 
-/** Takes back a tick: the previous last purchase comes back as it was, or, when there was none, the extra is to buy again. */
-export async function undoBuyExtra(ctx: DataContext, extra: ExtraItem, previous: ExtraPurchase | undefined): Promise<Result<true, string>> {
-  const id = extraPurchaseIdFor(extra.id);
+/** Takes back a tick: today's record goes back to what it was (`previous`, when ticked twice the same day) or is removed, so the extra is to buy again. */
+export async function undoBuyExtra(ctx: DataContext, extra: ExtraItem, previous: ExtraPurchase | undefined, today: IsoDate): Promise<Result<true, string>> {
+  const id = previous?.id ?? extraPurchaseIdFor(extra.id, today);
   if (previous !== undefined) {
     const restored = await putRecord(ctx, { collection: "extra_purchases", id }, extraPurchaseToData(previous));
     return restored.ok ? ok(true) : err(restored.error.code === "invalid-record" ? restored.error.reason : restored.error.code);

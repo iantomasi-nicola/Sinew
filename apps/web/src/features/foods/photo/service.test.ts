@@ -158,6 +158,27 @@ describe("photo service: showing a picture", () => {
   });
 });
 
+describe("photo service: one request per picture (SNW-2705)", () => {
+  it("does not ask the cloud twice when the screen fetches a picture while the background comparison is about to", async () => {
+    const other = { path: "twice.webp", updatedAt: 1 };
+    let screen: Promise<string | null> = Promise.resolve(null);
+    // The comparison has seen the picture missing and waits for the permission to fetch ahead; meanwhile the screen gets it.
+    const t: ReturnType<typeof testPhotos> = testPhotos({
+      references: async () => new Map([[other.path, other.updatedAt]]),
+      mayFetchAhead: async () => {
+        screen = t.service.resolve(other);
+        await screen;
+        return true;
+      },
+    });
+    t.storage.objects.set(`${PHOTO_UID}/${other.path}`, { blob: thumb(321), contentType: "image/webp" });
+    await t.service.sync();
+    await screen;
+    expect(t.storage.calls.filter((c) => c.startsWith("sign:"))).toEqual([`sign:${PHOTO_UID}/${other.path}`]);
+    expect(t.downloads).toHaveLength(1);
+  });
+});
+
 describe("photo service: free space", () => {
   it("removes only the local copies the cloud already holds", async () => {
     const t = testPhotos();
