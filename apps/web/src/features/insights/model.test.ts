@@ -1,0 +1,91 @@
+import type { DayValue, IsoDate, SorenessDay } from "@sinew/domain";
+import { describe, expect, it } from "vitest";
+import type { Entry } from "../training/log";
+import { chartPoints, compareMeasure, shortNightsIn, sorenessInsight, trainingInsight, weekdayMeans } from "./model";
+
+// Synthetic values; every expected number is worked out by hand. The period ends on Sunday 6 December 2026.
+const d = (s: string): IsoDate => s as IsoDate;
+const to = d("2026-12-06");
+const v = (day: string, value: number | null): DayValue => ({ day: d(day), value });
+const run = (id: string, day: string, minutes: number, meters?: number): Entry => ({ kind: "activity", id, day: d(day), minute: 0, sport: "running", source: "manual", seconds: minutes * 60, meters });
+const live = (id: string, day: string, minutes: number): Entry => ({ kind: "session", id, day: d(day), minute: 0, title: undefined, seconds: minutes * 60, setsDone: 0, setsTotal: 0 });
+
+describe("compareMeasure", () => {
+  it("gives a difference only when both weeks have three recorded days", () => {
+    const now = [v("2026-12-01", 70), v("2026-12-03", 71), v("2026-12-06", 72)];
+    const two = [v("2026-11-24", 73), v("2026-11-25", 75)];
+    expect(compareMeasure("weight", [...now, ...two], to, 7)).toMatchObject({ comparable: false, difference: null, current: { mean: 71, recordedDays: 3 }, previous: { mean: 74, recordedDays: 2 } });
+    expect(compareMeasure("weight", [...now, ...two, v("2026-11-29", 74)], to, 7)).toMatchObject({ comparable: true, difference: -3 });
+  });
+  it("uses the registered mean for rMSSD (40, 50, 80 → 54.288) and none with two mornings; another method keeps the plain mean", () => {
+    const three = [v("2026-12-01", 40), v("2026-12-03", 50), v("2026-12-06", 80)];
+    expect(compareMeasure("hrvRmssd", three, to, 7).current.mean).toBeCloseTo(54.2884, 4);
+    expect(compareMeasure("hrvRmssd", three.slice(0, 2), to, 7).current).toEqual({ mean: null, recordedDays: 2, days: 7 });
+    expect(compareMeasure("hrvUnspecified", three, to, 7).current.mean).toBeCloseTo(170 / 3, 10);
+  });
+});
+
+describe("chartPoints", () => {
+  it("lays the week before over this one and keeps a missing day missing", () => {
+    const p = chartPoints("weight", [v("2026-11-30", 70), v("2026-11-23", 69), v("2026-12-06", 71)], to, 7);
+    expect(p.current.map((x) => x.y)).toEqual([70, null, null, null, null, null, 71]);
+    expect(p.previous[0]).toEqual({ x: "2026-11-30", y: 69 });
+    expect(p.previous.map((x) => x.x)).toEqual(p.current.map((x) => x.x));
+  });
+  it("shows week means over twelve weeks, and none for a week with two days", () => {
+    const p = chartPoints("weight", [v("2026-12-01", 70), v("2026-12-02", 71), v("2026-12-03", 75), v("2026-11-24", 60), v("2026-11-25", 60)], to, 84);
+    expect(p.current).toHaveLength(12);
+    expect(p.current.at(-1)).toEqual({ x: "2026-12-06", y: 72 });
+    expect(p.current.at(-2)).toEqual({ x: "2026-11-29", y: null });
+    expect(p.current[0]?.x).toBe("2026-09-20");
+  });
+});
+
+describe("shortNightsIn", () => {
+  it("counts recorded nights only, period by period", () => {
+    const r = shortNightsIn([v("2026-12-06", 400), v("2026-12-05", 420), v("2026-12-04", null), v("2026-11-29", 300)], to, 7);
+    expect(r.current).toMatchObject({ short: 1, recorded: 2 });
+    expect(r.previous).toMatchObject({ short: 1, recorded: 1 });
+    expect(shortNightsIn([], to, 7).current).toBeNull();
+  });
+});
+
+describe("weekdayMeans", () => {
+  it("averages a weekday recorded at least twice in four weeks, and has none for a single week", () => {
+    const mondays = [v("2026-11-30", 2000), v("2026-11-23", 2400), v("2026-12-01", 9999)];
+    const means = weekdayMeans(mondays, to, 28);
+    expect(means?.[0]).toEqual({ weekday: 0, mean: 2200 });
+    expect(means?.[1]).toEqual({ weekday: 1, mean: null });
+    expect(weekdayMeans(mondays, to, 7)).toBeNull();
+  });
+});
+
+describe("trainingInsight", () => {
+  it("does not compare with a period the log does not cover", () => {
+    const r = trainingInsight([run("a", "2026-12-01", 30, 5000), run("b", "2026-11-26", 40)], to, 7);
+    expect(r?.current).toEqual({ sessions: 1, seconds: 1800, meters: 5000 });
+    expect(r?.previous).toBeNull();
+  });
+  it("adds up both periods and each sport once the log covers them; no distance is not 0 metres", () => {
+    const r = trainingInsight([run("a", "2026-12-01", 30, 5000), live("s", "2026-12-02", 45), run("b", "2026-11-26", 40), run("old", "2026-11-01", 60)], to, 7);
+    expect(r?.current).toEqual({ sessions: 2, seconds: 4500, meters: 5000 });
+    expect(r?.previous).toEqual({ sessions: 1, seconds: 2400, meters: null });
+    expect(r?.sports.map((s) => [s.sport, s.current.seconds, s.previous?.seconds])).toEqual([[null, 2700, 0], ["running", 1800, 2400]]);
+    expect(r?.buckets.map((b) => b.seconds)).toEqual([0, 1800, 2700, 0, 0, 0, 0]);
+  });
+  it("leaves the time before the first session unknown, not zero", () => {
+    const r = trainingInsight([run("a", "2026-12-03", 30)], to, 7);
+    expect(r?.buckets.map((b) => b.seconds)).toEqual([null, null, null, 1800, 0, 0, 0]);
+    expect(trainingInsight([], to, 7)).toBeNull();
+  });
+});
+
+describe("sorenessInsight", () => {
+  it("counts sore days over the days answered", () => {
+    const day = (s: string, groups: SorenessDay["groups"]): SorenessDay => ({ id: s, day: d(s), groups });
+    const r = sorenessInsight([day("2026-12-06", { calves: 1 }), day("2026-12-05", {}), day("2026-11-28", { glutes: 2, calves: 3 })], to, 7);
+    expect(r).toEqual({ recordedDays: 2, previousRecordedDays: 1, rows: [{ group: "calves", current: 1, previous: 1 }, { group: "glutes", current: 0, previous: 1 }] });
+    expect(sorenessInsight([], to, 7)).toBeNull();
+  });
+});
+

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "../../cx";
+import { Disclosure } from "../Disclosure";
 import { Skeleton } from "../Skeleton";
 import { VisuallyHidden } from "../VisuallyHidden";
 import { fmt, linePath, runsOf } from "./geometry";
@@ -90,40 +91,46 @@ export interface ChartTableProps {
   readonly caption: string;
   readonly headers: readonly string[];
   readonly rows: readonly (readonly string[])[];
+  /** Names a closed section that shows the table to everyone. Without it the table is there for screen readers only. */
+  readonly tableLabel?: string | undefined;
 }
 
-/** The same data as text, for screen readers; sighted users read the drawing. */
-export function ChartTable({ caption, headers, rows }: ChartTableProps) {
-  return (
-    <VisuallyHidden as="div">
-      <table>
-        <caption>{caption}</caption>
-        <thead>
-          <tr>
-            {headers.map((h, i) => (
-              <th key={i} scope="col">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, r) => (
-            <tr key={r}>
-              {row.map((cell, c) =>
-                c === 0 ? (
-                  <th key={c} scope="row">
-                    {cell}
-                  </th>
-                ) : (
-                  <td key={c}>{cell}</td>
-                ),
-              )}
-            </tr>
+/** The same data as text: always there for screen readers, and for everyone when the chart names its table. Never twice. */
+export function ChartTable({ caption, headers, rows, tableLabel }: ChartTableProps) {
+  const table = (
+    <table className={tableLabel === undefined ? undefined : styles["table"]}>
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          {headers.map((h, i) => (
+            <th key={i} scope="col">
+              {h}
+            </th>
           ))}
-        </tbody>
-      </table>
-    </VisuallyHidden>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, r) => (
+          <tr key={r}>
+            {row.map((cell, c) =>
+              c === 0 ? (
+                <th key={c} scope="row">
+                  {cell}
+                </th>
+              ) : (
+                <td key={c}>{cell}</td>
+              ),
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+  if (tableLabel === undefined) return <VisuallyHidden as="div">{table}</VisuallyHidden>;
+  return (
+    <Disclosure flush title={tableLabel}>
+      {table}
+    </Disclosure>
   );
 }
 
@@ -133,6 +140,8 @@ export interface ChartStateProps {
   readonly loadingLabel: string;
   /** Shown instead of the chart when there is nothing to draw. */
   readonly emptyLabel: string;
+  /** Shows the data table to everyone, in a closed section with this title («Data as a table»); without it only screen readers get it. */
+  readonly tableLabel?: string;
 }
 
 /** Loading and empty states shared by every chart; the drawing and its table go in `children`. */

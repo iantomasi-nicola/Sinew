@@ -3,6 +3,9 @@ import type { Catalog } from "../../i18n/catalog";
 /** Texts of Progress, Energy and the profile. They load with those screens (lazy routes), not with the app. */
 const it = {
   "progress.title": "Progressi",
+  "progress.insights": "Andamenti",
+  "progress.insightsOpen": "Confronta due periodi",
+  "progress.insightsBody": "Peso, cibo, allenamento, sonno e benessere, con i grafici.",
   "progress.photos": "Foto dei progressi",
   "progress.waiting": "Da completare",
   "progress.photosBody": "Le tue foto per mese e il confronto tra due date. Restano sul tuo dispositivo e nella tua cartella privata.",
@@ -274,6 +277,9 @@ const it = {
 
 const en: Record<keyof typeof it, string> = {
   "progress.title": "Progress",
+  "progress.insights": "Trends",
+  "progress.insightsOpen": "Compare two periods",
+  "progress.insightsBody": "Weight, food, training, sleep and wellbeing, with charts.",
   "progress.photos": "Progress photos",
   "progress.waiting": "To complete",
   "progress.photosBody": "Your photos by month and a comparison of two dates. They stay on your device and in your private folder.",

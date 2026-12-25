@@ -1,0 +1,298 @@
+import { addDays, type IsoDate, type SorenessDay } from "@sinew/domain";
+import { BarChart, Disclosure, List, ProvenanceBadge, Section } from "@sinew/ui";
+import type { ReactNode } from "react";
+import { useCatalog } from "../../i18n/catalog";
+import { dateTimeFormat } from "../../i18n/intl";
+import { formatShortDay } from "../checkin/format";
+import { LIFESTYLE_MESSAGES } from "../lifestyle/messages";
+import type { BodyData } from "../progress/data";
+import { useTrainingFormat } from "../training/format";
+import styles from "./Insights.module.css";
+import type { InsightsKey } from "./messages";
+import { observedNeeds, shortNightsIn, sorenessInsight, strengthInsight, weekdayMeans, type Measure, type TrainingInsight, type TrainingTotals } from "./model";
+import { ChartSection, FigureRow, hasData, MeasureRow, type AreaProps } from "./parts";
+import { SOURCES } from "./sources";
+
+export interface ScreenProps {
+  readonly area: AreaProps;
+  readonly chosen: string | null;
+  readonly onChoose: (measure: Measure) => void;
+}
+
+/** The figures beside the charts on a desktop, above them on smaller screens; how it is calculated closes the page. */
+function Layout({ figures, charts, how }: { readonly figures: ReactNode; readonly charts: ReactNode; readonly how: ReactNode }) {
+  return (
+    <>
+      <div className={styles["layout"]}>
+        <div className={styles["column"]}>{figures}</div>
+        <div className={styles["column"]}>{charts}</div>
+      </div>
+      {how}
+    </>
+  );
+}
+
+function How({ area, lines, sources = [] }: { readonly area: AreaProps; readonly lines: readonly InsightsKey[]; readonly sources?: readonly (typeof SOURCES)[number][] }) {
+  const { t } = area.f;
+  return (
+    <Disclosure title={t("in.how")}>
+      <div className={styles["how"]}>
+        {lines.map((key) => (
+          <p key={key}>{t(key)}</p>
+        ))}
+        {sources.length > 0 && (
+          <>
+            <p>{t("in.how.sources")}</p>
+            <ul>
+              {sources.map((s) => (
+                <li key={s.pmid}>
+                  <a href={`https://doi.org/${s.doi}`} target="_blank" rel="noreferrer">
+                    {s.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </Disclosure>
+  );
+}
+
+const present = (measures: readonly Measure[], area: AreaProps): readonly Measure[] => measures.filter((m) => hasData(m, area));
+
+export function BodyArea({ area, chosen, onChoose }: ScreenProps) {
+  const measures = present(["weight", "bodyFat"], area);
+  if (measures.length === 0) return null;
+  return (
+    <Layout
+      figures={
+        <Section title={area.f.t("in.averages")}>
+          <List label={area.f.t("in.averages")}>
+            {measures.map((m) => (
+              <MeasureRow key={m} measure={m} area={area} />
+            ))}
+          </List>
+        </Section>
+      }
+      charts={<ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />}
+      how={<How area={area} lines={["in.how.mean", "in.how.compare", "in.how.bodyFat"]} />}
+    />
+  );
+}
+
+export function FoodArea({ area, chosen, onChoose, data }: ScreenProps & { readonly data: BodyData }) {
+  const { f, values, to, days } = area;
+  const measures = present(["kcal", "protein", "carbs", "fat", "water"], area);
+  if (measures.length === 0) return null;
+  const need = observedNeeds(data, to, days);
+  const weekdays = weekdayMeans(values.kcal, to, days);
+  // 5 January 1970 was a Monday.
+  const weekday = (i: number): string => dateTimeFormat(f.locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(1970, 0, 5 + i)));
+  return (
+    <Layout
+      figures={
+        <Section title={f.t("in.averages")}>
+          <List label={f.t("in.averages")}>
+            {measures.map((m) => (
+              <MeasureRow key={m} measure={m} area={area} />
+            ))}
+            {need.current !== null && (
+              <FigureRow
+                title={
+                  <>
+                    {f.t("in.need")} <ProvenanceBadge provenance={need.current.provenance} label={f.t(`in.prov.${need.current.provenance}`)} />
+                  </>
+                }
+                lines={[
+                  f.tf("in.needNote", { days: need.current.windowDays, sigma: need.current.sigma === null ? "?" : f.number(need.current.sigma, 0) }),
+                  ...(need.previous === null ? [] : [f.tf("in.needBefore", { value: f.measure("kcal").text(need.previous.kcal) })]),
+                ]}
+                value={f.measure("kcal").text(need.current.kcal)}
+                change={need.previous === null ? undefined : f.measure("kcal").signed(need.current.kcal - need.previous.kcal)}
+              />
+            )}
+          </List>
+        </Section>
+      }
+      charts={
+        <>
+          <ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />
+          {weekdays !== null && weekdays.some((w) => w.mean !== null) && (
+            <Section title={f.t("in.weekday")} description={f.t("in.weekdayBody")}>
+              <BarChart
+                bars={weekdays.map((w) => ({ label: weekday(w.weekday), value: w.mean }))}
+                label={f.tf("in.weekdayChart", { period: f.t(`in.period.${days}`) })}
+                headers={{ category: f.t("in.weekdayHeader"), value: f.t("in.c.kcal") }}
+                missingLabel={f.t("in.few")}
+                loadingLabel={f.t("in.chart.loading")}
+                emptyLabel={f.t("in.chart.empty")}
+                tableLabel={f.t("in.chart.table")}
+                formatValue={(v) => f.number(v, 0)}
+              />
+            </Section>
+          )}
+        </>
+      }
+      how={<How area={area} lines={["in.how.mean", "in.how.compare", "in.how.food"]} />}
+    />
+  );
+}
+
+/** A total next to the one of the period before; the change only when the log covers that whole period. */
+function TotalRow({ area, title, note, now, before, covered, write, change }: { readonly area: AreaProps; readonly title: string; readonly note?: string; readonly now: number; /** `null`: not recorded in that period. */ readonly before: number | null; /** Whether the log covers the whole period before. */ readonly covered: boolean; readonly write: (v: number) => string; readonly change: (v: number) => string }) {
+  const { f } = area;
+  const line = !covered ? f.t("in.t.uncovered") : before === null ? f.t("in.beforeNone") : f.tf("in.t.before", { value: write(before) });
+  return <FigureRow title={title} lines={[...(note === undefined ? [] : [note]), line]} value={write(now)} change={!covered || before === null ? undefined : change(now - before)} />;
+}
+
+export function TimeRow({ area, title, now, before }: { readonly area: AreaProps; readonly title: string; readonly now: TrainingTotals; readonly before: TrainingTotals | null }) {
+  const { f } = area;
+  const sessions = (n: number): string => (n === 1 ? f.t("in.t.sessionsOne") : f.tf("in.t.sessionsMany", { n }));
+  return (
+    <FigureRow
+      title={title}
+      lines={[sessions(now.sessions), before === null ? f.t("in.t.uncovered") : f.tf("in.t.before", { value: `${f.time(before.seconds)}, ${sessions(before.sessions)}` })]}
+      value={f.time(now.seconds)}
+      change={before === null ? undefined : f.timeDifference(now.seconds - before.seconds)}
+    />
+  );
+}
+
+export function TrainingArea({ area, insight, data, endMs }: { readonly area: AreaProps; readonly insight: TrainingInsight | null; readonly data: BodyData; readonly endMs: number }) {
+  const { f, days } = area;
+  const { sport } = useTrainingFormat();
+  if (insight === null) return null;
+  const strength = strengthInsight(data, days, endMs);
+  const { current, previous } = insight;
+  const meters = (v: number): string => `${f.number(v / 1000, 1)} km`;
+  const count = (v: number): string => f.number(v, 0);
+  const kg = (v: number): string => f.tf("in.u.kg", { v: f.number(v, 0) });
+  const plain = (v: number): string => f.difference(v, 0, "in.u.plain");
+  const volume = strength?.current.volumeKg ?? null;
+  return (
+    <Layout
+      figures={
+          <Section title={f.t("in.t.totals")}>
+            <List label={f.t("in.t.totals")}>
+              <TotalRow area={area} title={f.t("in.t.time")} now={current.seconds} before={previous?.seconds ?? null} covered={previous !== null} write={f.time} change={f.timeDifference} />
+              <TotalRow area={area} title={f.t("in.t.sessions")} now={current.sessions} before={previous?.sessions ?? null} covered={previous !== null} write={count} change={plain} />
+              {current.meters !== null && (
+                <TotalRow area={area} title={f.t("in.t.distance")} now={current.meters} before={previous?.meters ?? null} covered={previous !== null} write={meters} change={(v) => (Math.abs(v) < 50 ? f.t("in.same") : `${v < 0 ? "−" : "+"}${meters(Math.abs(v))}`)} />
+              )}
+              {strength !== null && <TotalRow area={area} title={f.t("in.t.sets")} now={strength.current.sets} before={strength.previous?.sets ?? null} covered={strength.previous !== null} write={count} change={plain} />}
+              {volume !== null && <TotalRow area={area} title={f.t("in.t.volume")} note={f.t("in.t.volumeNote")} now={volume} before={strength?.previous?.volumeKg ?? null} covered={strength !== null && strength.previous !== null} write={kg} change={(v) => f.difference(v, 0, "in.u.kg")} />}
+            </List>
+          </Section>
+      }
+      charts={
+        <>
+          <Section title={f.t("in.t.time")}>
+            <BarChart
+              bars={insight.buckets.map((b) => ({ label: formatShortDay(b.day, f.locale), value: b.seconds === null ? null : Math.round(b.seconds / 60) }))}
+              label={f.tf(days === 7 ? "in.t.chartDay" : "in.t.chartWeek", { period: f.t(`in.period.${days}`) })}
+              headers={{ category: f.t(days === 7 ? "in.chart.day" : "in.chart.week"), value: f.t("in.t.minutes") }}
+              missingLabel={f.t("in.chart.missing")}
+              loadingLabel={f.t("in.chart.loading")}
+              emptyLabel={f.t("in.chart.empty")}
+              tableLabel={f.t("in.chart.table")}
+              formatValue={(v) => f.number(v, 0)}
+            />
+          </Section>
+          {insight.sports.length > 0 && (
+            <Section title={f.t("in.t.sport")}>
+              <List label={f.t("in.t.sport")}>
+                {insight.sports.map((row) => (
+                  <TimeRow key={row.sport ?? ""} area={area} title={row.sport === null ? f.t("in.t.live") : sport(row.sport)} now={row.current} before={row.previous} />
+                ))}
+              </List>
+            </Section>
+          )}
+        </>
+      }
+      how={<How area={area} lines={["in.how.training", "in.t.hidden"]} />}
+    />
+  );
+}
+
+export function RestArea({ area, chosen, onChoose }: ScreenProps) {
+  const { f, values, to, days } = area;
+  const measures = present(["sleep", "restingHeartRate", "hrvRmssd", "hrvSdnn", "hrvUnspecified"], area);
+  if (measures.length === 0) return null;
+  const nights = shortNightsIn(values.sleep, to, days);
+  return (
+    <Layout
+      figures={
+        <Section title={f.t("in.averages")}>
+          <List label={f.t("in.averages")}>
+            {measures.map((m) => (
+              <MeasureRow key={m} measure={m} area={area} />
+            ))}
+            {nights.current !== null && (
+              <FigureRow
+                title={f.t("in.s.short")}
+                lines={[f.t("in.s.shortNote"), nights.previous === null ? f.t("in.beforeNone") : f.tf("in.s.shortBefore", { n: nights.previous.short, total: nights.previous.recorded })]}
+                value={f.tf("in.s.of", { n: nights.current.short, total: nights.current.recorded })}
+              />
+            )}
+          </List>
+        </Section>
+      }
+      charts={<ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />}
+      how={<How area={area} lines={["in.how.mean", "in.how.compare", "in.how.sleep", "in.how.hrv"]} sources={SOURCES} />}
+    />
+  );
+}
+
+export function FeelingsArea({ area, chosen, onChoose, soreness }: ScreenProps & { readonly soreness: readonly SorenessDay[] }) {
+  const { f, to, days } = area;
+  const names = useCatalog(LIFESTYLE_MESSAGES);
+  const measures = present(["mood", "energy", "stress", "sleepQuality", "doms"], area);
+  const sore = sorenessInsight(soreness, to, days);
+  if (measures.length === 0 && sore === null) return null;
+  return (
+    <Layout
+      figures={
+        measures.length > 0 && (
+          <Section title={f.t("in.averages")}>
+            <List label={f.t("in.averages")}>
+              {measures.map((m) => (
+                <MeasureRow key={m} measure={m} area={area} />
+              ))}
+            </List>
+          </Section>
+        )
+      }
+      charts={
+        <>
+          <ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />
+          {sore !== null && (
+            <Section title={f.t("in.sore")} description={f.t("in.soreNote")}>
+              {sore.rows.length === 0 ? (
+                <p className={styles["note"]}>{f.tf("in.soreNone", { n: sore.recordedDays })}</p>
+              ) : (
+                <List label={f.t("in.sore")}>
+                  {sore.rows.map((r) => (
+                    <FigureRow
+                      key={r.group}
+                      title={names(`sr.group.${r.group}`)}
+                      lines={[sore.previousRecordedDays === 0 ? f.t("in.beforeNone") : f.tf("in.s.shortBefore", { n: r.previous, total: sore.previousRecordedDays })]}
+                      value={f.tf("in.s.of", { n: r.current, total: sore.recordedDays })}
+                    />
+                  ))}
+                </List>
+              )}
+            </Section>
+          )}
+        </>
+      }
+      how={<How area={area} lines={["in.how.mean", "in.how.compare", "in.how.feelings"]} />}
+    />
+  );
+}
+
+/** «26 nov – 23 dic, a confronto con …»: the two windows in words. */
+export function windowText({ f, to, days }: AreaProps): string {
+  const day = (d: IsoDate): string => formatShortDay(d, f.locale);
+  return f.tf("in.window", { from: day(addDays(to, -(days - 1))), to: day(to), pfrom: day(addDays(to, -(2 * days - 1))), pto: day(addDays(to, -days)) });
+}

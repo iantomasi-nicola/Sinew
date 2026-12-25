@@ -54,7 +54,7 @@ interface Prepared {
 const identity = (v: number) => String(v);
 const isoText = (iso: string) => iso;
 
-export function LineChart({ series, label, xHeader, missingLabel, formatX = isoText, formatY = identity, status, loadingLabel, emptyLabel }: LineChartProps) {
+export function LineChart({ series, label, xHeader, missingLabel, formatX = isoText, formatY = identity, status, loadingLabel, emptyLabel, tableLabel }: LineChartProps) {
   const prepared: Prepared[] = series.slice(0, MAX_SERIES).map((s) => {
     const byDay = new Map<number, { x: string; value: number | null }>();
     for (const p of s.points) {
@@ -124,7 +124,7 @@ export function LineChart({ series, label, xHeader, missingLabel, formatX = isoT
             ))}
           </ul>
         )}
-        <ChartTable caption={label} headers={[xHeader, ...prepared.map((s) => s.label)]} rows={rows} />
+        <ChartTable tableLabel={tableLabel} caption={label} headers={[xHeader, ...prepared.map((s) => s.label)]} rows={rows} />
       </figure>
     </ChartFrame>
   );

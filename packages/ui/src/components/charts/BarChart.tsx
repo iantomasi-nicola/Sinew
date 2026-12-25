@@ -31,7 +31,7 @@ const MAX_LABELS = 8;
 const ZERO_STUB = 1.5;
 const identity = (v: number) => String(v);
 
-export function BarChart({ bars, label, headers, missingLabel, formatValue = identity, status, loadingLabel, emptyLabel }: BarChartProps) {
+export function BarChart({ bars, label, headers, missingLabel, formatValue = identity, status, loadingLabel, emptyLabel, tableLabel }: BarChartProps) {
   const measured = bars.flatMap((b) => (b.value !== null && Number.isFinite(b.value) ? [b.value] : []));
   const empty = measured.length === 0;
   // Bars always start at zero, so the scale always contains it.
@@ -79,6 +79,7 @@ export function BarChart({ bars, label, headers, missingLabel, formatValue = ide
           })}
         </svg>
         <ChartTable
+          tableLabel={tableLabel}
           caption={label}
           headers={[headers.category, headers.value]}
           rows={bars.map((b) => [b.label, b.value === null || !Number.isFinite(b.value) ? missingLabel : formatValue(b.value)])}
