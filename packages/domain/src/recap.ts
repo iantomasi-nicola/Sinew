@@ -26,7 +26,7 @@ export function monthRange(month: Month): Readonly<{ from: IsoDate; to: IsoDate 
 
 export function shiftMonth(month: Month, by: number): Month {
   const index = Number(month.slice(0, 4)) * 12 + (Number(month.slice(5, 7)) - 1) + by;
-  const year = Math.floor(index / 12);
+  const year = (index - (index % 12)) / 12;
   return `${String(year).padStart(4, "0")}-${String((index % 12) + 1).padStart(2, "0")}` as Month;
 }
 
@@ -53,7 +53,7 @@ export function feelingRecap(entries: readonly DailyWellness[], field: RecapFiel
     const v = e[field]?.value;
     if (v !== undefined && e.day >= from && e.day <= to) byDay.set(e.day, v);
   }
-  const days = Math.max(0, daysBetween(from, to) + 1);
+  const days = daysBetween(from, to) + 1 > 0 ? daysBetween(from, to) + 1 : 0;
   const cells: { day: IsoDate; value: number | null }[] = [];
   for (let i = 0; i < days; i += 1) {
     const day = addDays(from, i);
@@ -67,8 +67,8 @@ export function feelingRecap(entries: readonly DailyWellness[], field: RecapFiel
     days,
     recordedDays: values.length,
     mean: values.length === 0 ? null : values.reduce((a, b) => a + b, 0) / values.length,
-    highest: values.length === 0 ? null : extreme(Math.max(...values)),
-    lowest: values.length === 0 ? null : extreme(Math.min(...values)),
+    highest: values.length === 0 ? null : extreme(values.reduce((a, b) => (b > a ? b : a))),
+    lowest: values.length === 0 ? null : extreme(values.reduce((a, b) => (b < a ? b : a))),
     cells,
   };
 }
@@ -100,5 +100,5 @@ export function journalRecap(entries: readonly JournalEntry[], from: IsoDate, to
   const counts = new Map<string, number>();
   for (const e of inRange) for (const t of e.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
   const tags = [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
-  return { from, to, days: Math.max(0, daysBetween(from, to) + 1), notes: inRange.length, daysWritten: new Set(inRange.map((e) => e.day)).size, tags: tags.slice(0, topTags) };
+  return { from, to, days: daysBetween(from, to) + 1 > 0 ? daysBetween(from, to) + 1 : 0, notes: inRange.length, daysWritten: new Set(inRange.map((e) => e.day)).size, tags: tags.slice(0, topTags) };
 }

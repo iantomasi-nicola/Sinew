@@ -186,6 +186,19 @@ test("the feeling selector and the journal actions are laid out on one line and 
   expect(gaps).toEqual([]);
 });
 
+test("the link under a reminder note starts where the note starts", async ({ page }) => {
+  await page.goto("/meals/reminders");
+  const link = page.getByRole("link", { name: "Vai agli integratori" });
+  await expect(link).toBeVisible();
+  const dx = await link.evaluate((a) => {
+    const range = document.createRange();
+    range.selectNodeContents(a);
+    const note = Array.from(document.querySelectorAll("p")).find((p) => p.textContent === "Non hai integratori attivi.");
+    return note === undefined ? Number.NaN : Math.abs(range.getBoundingClientRect().left - note.getBoundingClientRect().left);
+  });
+  expect(dx).toBeLessThan(1);
+});
+
 test("lifestyle screens, empty data", async ({ page }) => {
   test.setTimeout(300_000);
   await page.emulateMedia({ reducedMotion: "reduce" });

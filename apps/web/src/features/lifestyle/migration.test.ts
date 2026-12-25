@@ -29,14 +29,12 @@ async function snapshot(test: TestRuntime) {
   const wellness = (await rows("daily_wellness")).map((d) => {
     const w = dailyWellnessFromData(d);
     if (!w.ok) throw new Error(w.error);
-    const { id: _id, ...rest } = w.value;
-    return rest;
+    return Object.fromEntries(Object.entries(w.value).filter(([k]) => k !== "id")) as Omit<typeof w.value, "id">;
   });
   const soreness = (await rows("soreness_days")).map((d) => {
     const s = sorenessDayFromData(d);
     if (!s.ok) throw new Error(s.error);
-    const { id: _id, ...rest } = s.value;
-    return rest;
+    return Object.fromEntries(Object.entries(s.value).filter(([k]) => k !== "id")) as Omit<typeof s.value, "id">;
   });
   const byDay = (a: { day: string }, b: { day: string }) => a.day.localeCompare(b.day);
   return { wellness: wellness.sort(byDay), soreness: soreness.sort(byDay) };

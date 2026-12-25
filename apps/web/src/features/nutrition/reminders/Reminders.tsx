@@ -91,7 +91,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                 )}
               </p>
               {active.length === 0 && (
-                <Link to="/checkin/supplements" className={buttonClassName("text")}>
+                <Link to="/checkin/supplements" className={`${buttonClassName("text")} ${styles["flushAction"] ?? ""}`}>
                   {t("rem.addSupplements")}
                 </Link>
               )}
