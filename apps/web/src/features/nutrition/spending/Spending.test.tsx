@@ -57,7 +57,7 @@ describe("Spending", () => {
     await user.click(await screen.findByRole("button", { name: "Periodo precedente" }));
     await waitFor(() => expect(body()).toContain("5,50 €"));
     const list = () => within(screen.getByRole("list", { name: "Dove vanno i soldi" })).getAllByRole("listitem").map((li) => (li.textContent ?? "").replace(/\u00a0/g, " "));
-    expect(list()).toEqual([expect.stringMatching(/Dispensa.*2 acquisti.*3,10 €/), expect.stringMatching(/Latticini e uova.*1 acquisto.*2,40 €/)]);
+    expect(list()).toEqual([expect.stringMatching(/Scatolame e secco.*2 acquisti.*3,10 €/), expect.stringMatching(/Latticini e uova.*1 acquisto.*2,40 €/)]);
     await user.click(screen.getByRole("radio", { name: "Alimento" }));
     await waitFor(() => expect(list()).toHaveLength(3));
     expect(list()[0]).toContain("Uova di prova");

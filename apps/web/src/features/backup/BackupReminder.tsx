@@ -38,7 +38,7 @@ export function BackupReminder({ runtime, deps }: { readonly runtime: AppRuntime
       title={last}
       action={
         <>
-          <Button busy={busy} onClick={() => void save()}>
+          <Button variant="tonal" busy={busy} onClick={() => void save()}>
             {t("bk.do")}
           </Button>
           {backup.reason !== "before-update" && (

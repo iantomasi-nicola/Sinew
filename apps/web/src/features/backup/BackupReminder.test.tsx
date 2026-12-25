@@ -51,13 +51,13 @@ describe("the backup reminder on Today", () => {
     expect(screen.queryByRole("button", { name: "Esporta backup completo" })).toBeNull();
   });
 
-  it("is one block like the cards, with the export as the only strong action and «Non ora» quieter beside it", async () => {
+  it("is one block like the cards, with the export as the only strong action and the plain «Non ora» beside it", async () => {
     const runtime = await withData();
     show(runtime, { kv: memoryKeyValue(), updates: idle });
     const block = await screen.findByRole("complementary");
     const strong = within(block).getByRole("button", { name: "Esporta backup completo" });
     const quiet = within(block).getByRole("button", { name: "Non ora" });
-    expect(strong.className).toMatch(/filled/);
+    expect(strong.className).toMatch(/tonal/);
     expect(quiet.className).not.toMatch(/filled|tonal/);
   });
 
