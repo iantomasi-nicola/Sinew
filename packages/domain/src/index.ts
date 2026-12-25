@@ -143,5 +143,3 @@ export { cleanHeartRate, downsample, seriesStats, splits } from "./streams";
 export type { Series, SeriesStats, Split } from "./streams";
 export { SIMILAR_MAX, SIMILAR_TOLERANCE, similarSessions } from "./similar";
 export type { SimilarBasis, SimilarResult, SimilarSession } from "./similar";
-export { routePath, routeShape } from "./route";
-export type { GeoSeries, RouteShape } from "./route";

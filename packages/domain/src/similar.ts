@@ -1,4 +1,5 @@
 import type { Activity } from "./activities";
+import { daysBetween } from "./calendar";
 
 /**
  * Sessions comparable with a chosen one, by criteria shown on screen. Pure selection and arithmetic over what was recorded:
@@ -55,9 +56,12 @@ export function similarSessions(chosen: Activity, all: readonly Activity[], tole
     if (a.id === chosen.id) return true;
     if (!sameSport(a.sport, chosen.sport)) return false;
     const s = size(a);
-    return s !== undefined && s > 0 && Math.abs(s - reference) <= reference * tolerance;
+    return s !== undefined && s > 0 && (s >= reference ? s - reference : reference - s) <= reference * tolerance;
   });
-  const distanceInDays = (a: Activity): number => Math.abs(Date.parse(`${a.day}T00:00:00Z`) - Date.parse(`${chosen.day}T00:00:00Z`));
+  const distanceInDays = (a: Activity): number => {
+    const d = daysBetween(chosen.day, a.day);
+    return d < 0 ? -d : d;
+  };
   const nearest = [...matches].sort((x, y) => distanceInDays(x) - distanceInDays(y) || x.id.localeCompare(y.id)).slice(0, max);
   const sessions = nearest
     .sort((x, y) => x.day.localeCompare(y.day) || (x.startMinute ?? 0) - (y.startMinute ?? 0) || x.id.localeCompare(y.id))

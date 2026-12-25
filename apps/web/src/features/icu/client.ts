@@ -29,8 +29,8 @@ export type IcuSend =
   | Readonly<{ kind: "create"; body: Readonly<Record<string, unknown>> }>
   | Readonly<{ kind: "update"; eventId: string; body: Readonly<Record<string, unknown>> }>;
 
-/** The streams a session screen asks for; `latlng` (the route) is deliberately not among them. */
-export const STREAM_TYPES = ["time", "distance", "heartrate", "velocity_smooth", "altitude", "cadence", "watts"] as const;
+/** The streams a session screen asks for. `latlng` (the route) is only drawn on the device (no map service) and never stored. */
+export const STREAM_TYPES = ["time", "distance", "heartrate", "velocity_smooth", "altitude", "cadence", "watts", "latlng"] as const;
 
 export interface IcuClient {
   /** The planned workouts of `events`, the activities and the wellness days of `past`. All or nothing: one failure fails the read. */

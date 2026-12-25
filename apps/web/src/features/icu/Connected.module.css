@@ -72,3 +72,45 @@
     color: var(--color-on-surface-variant);
   }
 }
+@layer components {
+  .map {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container-low);
+  }
+  .mapSvg {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: 26rem;
+    margin-inline: auto;
+    block-size: auto;
+    aspect-ratio: 1;
+  }
+  .track {
+    fill: none;
+    stroke: var(--color-primary);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .startDot {
+    fill: var(--color-tertiary);
+  }
+  .endMark {
+    fill: var(--color-secondary);
+  }
+  .linkRow {
+    display: flex;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+}
