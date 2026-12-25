@@ -20,4 +20,12 @@ describe("shared Intl formatters", () => {
     expect(dateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(day)).toBe("Monday");
     expect(dateTimeFormat("it", { weekday: "long", timeZone: "UTC" }).format(day)).toBe("lunedì");
   });
+
+  it("English means British order everywhere (day before month), like the screens that already pass en-GB", () => {
+    const day = new Date("2026-12-25T12:00:00Z");
+    expect(dateTimeFormat("en", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(day)).toBe("Friday 25 December");
+    expect(dateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(day)).toBe("Friday 25 December");
+    expect(dateTimeFormat("it", { day: "numeric", month: "long", timeZone: "UTC" }).format(day)).toBe("25 dicembre");
+    expect(numberFormat("en", { style: "currency", currency: "EUR" }).format(4.5)).toBe("€4.50");
+  });
 });

@@ -6,9 +6,16 @@
 
 type Factory<T> = (locale: string, options?: object) => T;
 
+/**
+ * The app's two languages as the formatting locales the screens agree on. A bare «en» formats dates the American way
+ * (month before day) while the screens that name their locale use British order: one rule here keeps every screen alike.
+ */
+const FORMATTING: Readonly<Record<string, string>> = { en: "en-GB" };
+
 function cached<T>(build: Factory<T>): Factory<T> {
   const made = new Map<string, T>();
-  return (locale, options) => {
+  return (requested, options) => {
+    const locale = FORMATTING[requested] ?? requested;
     const key = `${locale}|${options === undefined ? "" : JSON.stringify(options)}`;
     let format = made.get(key);
     if (format === undefined) {
