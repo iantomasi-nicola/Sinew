@@ -4,7 +4,7 @@ import type { Provenance } from "@sinew/domain";
 export interface Method {
   readonly id:
     | "SCI-EN-01" | "SCI-EN-02" | "SCI-EN-03" | "SCI-EN-04" | "SCI-EN-05" | "SCI-EN-06" | "SCI-EN-07"
-    | "SCI-BC-01" | "SCI-BC-03" | "SCI-BC-04" | "SCI-BC-05" | "SCI-TR-02"
+    | "SCI-BC-01" | "SCI-BC-03" | "SCI-BC-04" | "SCI-BC-05" | "SCI-TR-02" | "SCI-TR-07"
     | "SCI-NU-04" | "SCI-NU-05" | "SCI-NU-06"
     | "SCI-WE-01" | "SCI-WE-02";
   readonly version: 1;

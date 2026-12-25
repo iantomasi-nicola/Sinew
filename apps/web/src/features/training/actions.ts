@@ -5,11 +5,14 @@ import {
   personalRecordToData,
   plannedWorkoutToData,
   putRecord,
+  putRecords,
   removeRecord,
+  sessionEffortToData,
   type DataContext,
   type StoredRecord,
 } from "@sinew/data";
-import { err, ok, type Activity, type Goal, type PersonalRecord, type PlannedWorkout, type Result } from "@sinew/domain";
+import { createSessionEffort, err, ok, type Activity, type Goal, type PersonalRecord, type PlannedWorkout, type Result, type SessionEffort } from "@sinew/domain";
+import { EFFORTS } from "./load";
 import type { Changes } from "./training";
 
 /*
@@ -45,8 +48,20 @@ export async function savePlanned(ctx: DataContext, workout: PlannedWorkout): Pr
   return written.ok ? ok(true) : err(reason(written.error));
 }
 
-export async function saveActivity(ctx: DataContext, activity: Activity): Promise<Result<true, string>> {
-  const written = await putRecord(ctx, { collection: "activities", id: activity.id }, activityToData(activity));
+/** The activity and, when the person said it, how hard it was: two records, one atomic write. */
+export async function saveActivity(ctx: DataContext, activity: Activity, rpe: number | null): Promise<Result<true, string>> {
+  const { id } = activity;
+  const written = await putRecords(ctx, [
+    { key: { collection: "activities", id }, data: activityToData(activity) },
+    ...(rpe === null ? [] : [{ key: { collection: EFFORTS, id }, data: sessionEffortToData({ id, rpe }) }]),
+  ]);
+  return written.ok ? ok(true) : err(reason(written.error));
+}
+
+export async function saveEffort(ctx: DataContext, effort: SessionEffort): Promise<Result<true, string>> {
+  const made = createSessionEffort(effort);
+  if (!made.ok) return err(made.error);
+  const written = await putRecord(ctx, { collection: EFFORTS, id: made.value.id }, sessionEffortToData(made.value));
   return written.ok ? ok(true) : err(reason(written.error));
 }
 
@@ -61,7 +76,7 @@ export async function saveGoal(ctx: DataContext, goal: Goal): Promise<Result<tru
 }
 
 /** Deleting is a tombstone, so «Annulla» is writing the same value back (`save…` with the value that was removed). */
-export async function removeFrom(ctx: DataContext, collection: "activities" | "personal_records" | "goals", id: string): Promise<Result<true, string>> {
+export async function removeFrom(ctx: DataContext, collection: "activities" | "personal_records" | "goals" | typeof EFFORTS, id: string): Promise<Result<true, string>> {
   const removed = await removeRecord(ctx, { collection, id });
   return removed.ok || removed.error.code === "not-found" ? ok(true) : err(removed.error.code);
 }
