@@ -28,7 +28,7 @@ const WEB = join(here, "../../../apps/web/src");
 /** Sample URLs for the routes that are not plain pages (parameters, or one entry that serves a whole group of screens). */
 const SAMPLES: Readonly<Record<string, readonly string[]>> = {
   "/pantry/:foodId": [`/pantry/${ids.pasta}`],
-  "/progress/:screen": ["/progress/photos", "/progress/journal", "/progress/wellbeing", "/progress/soreness", "/progress/insights", "/progress/no-such-screen"],
+  "/progress/:screen": ["/progress/photos", "/progress/journal", "/progress/wellbeing", "/progress/soreness", "/progress/insights", "/progress/health", "/progress/no-such-screen"],
   "/intervals/activities/:id": ["/intervals/activities/not-a-session"],
   "/gear/*": ["/gear", "/gear/new", "/gear/assign"],
   "/weather/*": ["/weather", "/weather/place"],

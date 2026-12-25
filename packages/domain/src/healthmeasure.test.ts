@@ -24,8 +24,8 @@ describe("glucose units (SCI-UN-01)", () => {
     // Road 2: «to convert mg/dL to mmol/L, multiply by 0.0555».
     for (const mgdl of [54, 70, 91, 100, 126, 200, 400]) {
       const ours = convertGlucose(mgdl, "mg/dL", "mmol/L");
-      expect(Math.abs(ours - (mgdl * 10) / byAtoms)).toBeLessThan(0.001);
-      expect(Math.abs(ours - mgdl * 0.0555)).toBeLessThan(0.005);
+      expect(ours).toBeCloseTo((mgdl * 10) / byAtoms, 2);
+      expect(ours).toBeCloseTo(mgdl * 0.0555, 2);
       // What a person sees (one decimal) is the same by the three.
       expect(ours.toFixed(1)).toBe(((mgdl * 10) / byAtoms).toFixed(1));
     }

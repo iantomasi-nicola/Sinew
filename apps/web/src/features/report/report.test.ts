@@ -1,4 +1,4 @@
-import { createActivity, createDailyWellness, createFood, createMealLogEntry, createMoney, createQuantity, createWeighIn, type Activity, type DailyWellness, type Food, type IsoDate, type MealLogEntry, type Money, type StockMovement, type WeighIn } from "@sinew/domain";
+import { createActivity, createDailyWellness, createFood, createHealthMeasure, createMealLogEntry, createMoney, createQuantity, createWeighIn, type Activity, type DailyWellness, type Food, type IsoDate, type MealLogEntry, type Money, type StockMovement, type WeighIn } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { buildWeekReport, isEmptyWeek, type ReportInput } from "./report";
 
@@ -42,6 +42,18 @@ const base: ReportInput = {
   extraPurchases: [],
   health: [],
 };
+
+describe("buildWeekReport: measured health", () => {
+  it("counts the measures of the week and shows the latest as typed; a week with none has no card", () => {
+    const pressure = (id: string, day: string, systolic: number, time?: string) => unwrap(createHealthMeasure({ id, day: day as IsoDate, kind: "pressure", systolic, diastolic: 78, ...(time === undefined ? {} : { time }) }));
+    const labs = unwrap(createHealthMeasure({ id: "l", day: D(4), kind: "labs", results: [{ name: "TSH", value: 1.8, unit: "mU/L" }, { name: "PCR", value: 0.5, bound: "below", unit: "mg/L" }] }));
+    const health = [pressure("a", "2026-11-03", 130, "21:00"), pressure("b", "2026-11-03", 118, "07:00"), pressure("c", "2026-11-01", 140), labs];
+    const r = buildWeekReport({ ...base, health });
+    expect(r.health).toMatchObject({ pressure: { count: 2, last: { systolic: 130 } }, glucose: null, labs: { count: 1, results: 2 } });
+    expect(isEmptyWeek(r)).toBe(false);
+    expect(buildWeekReport(base).health).toBeNull();
+  });
+});
 
 describe("buildWeekReport", () => {
   it("takes the Monday-to-Sunday week of any day and counts only the days that have started", () => {
