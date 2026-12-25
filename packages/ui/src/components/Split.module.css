@@ -30,4 +30,29 @@
       grid-area: main;
     }
   }
+
+  /* Tablet (600 to 1100 px): short cards two by two under the panel. Breakpoints match BREAKPOINTS in @sinew/tokens. */
+  @media (min-width: 37.5rem) and (max-width: 68.6875rem) {
+    .tiles .main {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+    /* An odd tile out takes the row: never a card with a hole beside it. */
+    .tiles .main > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+    .tablet {
+      grid-template-columns: minmax(0, 1fr) minmax(min(17rem, 44%), min(18rem, 44%));
+      grid-template-areas: "main aside";
+      gap: var(--space-5);
+    }
+    .tablet .aside {
+      grid-area: aside;
+      position: sticky;
+      inset-block-start: calc(var(--layout-topbar) + var(--space-2));
+    }
+    .tablet .main {
+      grid-area: main;
+    }
+  }
 }
