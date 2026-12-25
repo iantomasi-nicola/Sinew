@@ -114,6 +114,8 @@ async function visit(page: Page, url: string): Promise<void> {
   const shell = page.locator("#main:not([aria-busy])");
   if (!(await shell.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false))) await page.reload();
   await expect(shell, `${url} draws no shell`).toBeVisible({ timeout: 20_000 });
+  // A redirect (e.g. the removed race module) leaves the shell up while the target screen's code still loads: the title says the screen has arrived.
+  await expect(page.locator("h1").first(), `${url} draws no title`).toBeVisible({ timeout: 20_000 });
 }
 
 const PALETTES = ["forest", "minimal", "vivid"] as const;

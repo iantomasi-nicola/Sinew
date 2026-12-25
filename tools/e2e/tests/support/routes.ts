@@ -10,14 +10,16 @@ const WEB = join(here, "../../../../apps/web/src");
 /** Sample URLs for the routes that are not plain pages (parameters, or one entry that serves a whole group of screens). */
 const SAMPLES: Readonly<Record<string, readonly string[]>> = {
   "/pantry/:foodId": [`/pantry/${ids.pasta}`],
-  "/progress/:screen": ["/progress/photos", "/progress/journal", "/progress/wellbeing", "/progress/soreness", "/progress/insights", "/progress/no-such-screen"],
+  "/progress/:screen": ["/progress/photos", "/progress/journal", "/progress/wellbeing", "/progress/soreness", "/progress/insights", "/progress/insights?area=body&days=28", "/progress/health", "/progress/no-such-screen"],
   "/intervals/activities/:id": ["/intervals/activities/not-a-session"],
+  "/intervals/activities/:id/similar": ["/intervals/activities/not-a-session/similar"],
+  "/assistant/*": ["/assistant", "/assistant/not-an-answer"],
   "/gear/*": ["/gear", "/gear/new", "/gear/assign"],
   "/weather/*": ["/weather", "/weather/place"],
   "/import/*": ["/import"],
   "/meals/*": ["/meals/spending", "/meals/prices", "/meals/micros", `/meals/micros/${ids.eggs}`, "/meals/fueling", "/meals/supplements", "/meals/reminders", "/meals/optimize"],
   "/settings/*": ["/settings/import/quarantine", "/settings/gestures", "/settings/restore", "/settings/history", "/settings/history/sandbox/00000000-0000-4000-8000-000000000001"],
-  "/foods/*": ["/foods", "/foods/new", `/foods/${ids.eggs}`, "/foods/off", "/foods/photo"],
+  "/foods/*": ["/foods", "/foods/new", `/foods/${ids.eggs}`, "/foods/off", "/foods/photo", "/foods/dish"],
   "/recipes/*": ["/recipes", "/recipes/new", "/recipes/import"],
   "/training/*": ["/training", "/training/new", "/training/log", "/training/records"],
   "*": ["/no-such-page"],
