@@ -1,5 +1,5 @@
 import { CADENCE_CHOICES, CADENCE_KINDS, DEFAULT_MEAL_TIMES, PRE_WORKOUT_LEADS, repeatingReminders, type CadenceKind, type ReminderSettings, type RepeatingReminder } from "@sinew/domain";
-import { Button, Callout, Card, ErrorState, PageHeader, Section, SegmentedControl, Skeleton, Switch, TimeField } from "@sinew/ui";
+import { Button, buttonClassName, Callout, Card, ErrorState, PageHeader, Section, SegmentedControl, Skeleton, Switch, TimeField } from "@sinew/ui";
 import { useState } from "react";
 import { Link } from "react-router";
 import { BackLink } from "../../../components/BackLink";
@@ -19,6 +19,8 @@ const DEFAULT_CHECKIN = "08:00";
 const DEFAULT_CADENCE_TIME = "09:00";
 /** The interval the screen starts with: the middle choice. */
 const DEFAULT_EVERY: Readonly<Record<CadenceKind, number>> = { measures: 14, photos: 30, runTest: 56 };
+const DEFAULT_JOURNAL = "21:00";
+const DEFAULT_SORENESS = "08:30";
 
 /** `/meals/reminders`: the reminders of this device, all off by default. */
 export function Reminders() {
@@ -69,7 +71,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const download = (): void => {
     const list = repeatingReminders(settings, state.supplements, DEFAULT_MEAL_TIMES, now.day, { measures: null, photos: null, runTest: settings.lastTest });
     if (list.length === 0) return setNotice({ text: t("rem.calendarNone") });
-    const title = (r: RepeatingReminder): string => (r.kind === "checkin" || r.kind === "measures" || r.kind === "photos" || r.kind === "runTest" ? t(`rem.note.${r.kind}`) : names ? r.names.join(", ") : fill(t("rem.note.supplements"), { clock: r.clock }));
+    const title = (r: RepeatingReminder): string => (r.kind === "supplements" ? (names ? r.names.join(", ") : fill(t("rem.note.supplements"), { clock: r.clock })) : t(`rem.note.${r.kind}`));
     save(reminderIcs(list, { stamp: new Date(runtime.data.ctx.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), title }));
     setNotice({ text: fill(t("rem.calendarDone"), { count: String(list.length) }) });
   };
@@ -88,11 +90,14 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                 {active.length > 0 ? (
                   t("rem.supplementsNote")
                 ) : (
-                  <>
-                    {t("rem.noSupplements")} <Link to="/checkin/supplements">{t("rem.addSupplements")}</Link>
-                  </>
+                  t("rem.noSupplements")
                 )}
               </p>
+              {active.length === 0 && (
+                <Link to="/checkin/supplements" className={`${buttonClassName("text")} ${styles["flushAction"] ?? ""}`}>
+                  {t("rem.addSupplements")}
+                </Link>
+              )}
             </div>
             <div>
               <Switch checked={settings.checkin !== null} onChange={(on) => void change({ ...settings, checkin: on ? DEFAULT_CHECKIN : null }, on)}>
@@ -101,6 +106,20 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
               <p className={styles["note"]}>{t("rem.checkinNote")}</p>
             </div>
             {settings.checkin !== null && <TimeField label={t("rem.checkinTime")} invalid={t("rem.timeInvalid")} value={settings.checkin} onChange={(clock) => clock !== "" && void change({ ...settings, checkin: clock }, false)} />}
+            <div>
+              <Switch checked={settings.journal !== null} onChange={(on) => void change({ ...settings, journal: on ? DEFAULT_JOURNAL : null }, on)}>
+                {t("rem.journal")}
+              </Switch>
+              <p className={styles["note"]}>{t("rem.journalNote")}</p>
+            </div>
+            {settings.journal !== null && <TimeField label={t("rem.journalTime")} invalid={t("rem.timeInvalid")} value={settings.journal} onChange={(clock) => clock !== "" && void change({ ...settings, journal: clock }, false)} />}
+            <div>
+              <Switch checked={settings.soreness !== null} onChange={(on) => void change({ ...settings, soreness: on ? DEFAULT_SORENESS : null }, on)}>
+                {t("rem.soreness")}
+              </Switch>
+              <p className={styles["note"]}>{t("rem.sorenessNote")}</p>
+            </div>
+            {settings.soreness !== null && <TimeField label={t("rem.sorenessTime")} invalid={t("rem.timeInvalid")} value={settings.soreness} onChange={(clock) => clock !== "" && void change({ ...settings, soreness: clock }, false)} />}
             {permission === "default" && <p className={styles["note"]}>{t("rem.permission")}</p>}
             {permission === "denied" && <Callout flat>{t("rem.denied")}</Callout>}
             {permission === "unsupported" && <Callout flat>{t("rem.unsupported")}</Callout>}

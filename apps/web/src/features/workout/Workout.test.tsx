@@ -3,6 +3,7 @@ import { apply as liveApply, parseScript, start as liveStart, toSavedSession, ty
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { put, uuid } from "../../test-support/kitchen";
 import { createTestRuntime } from "../../test-support/runtime";
 import { startSession, step } from "./model";
 import { clearSession, loadSession, saveSeen, saveSession, SEEN_KEY, SESSION_KEY } from "./storage";
@@ -469,5 +470,31 @@ describe("Workout live: found again after a reload", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Session" })).toBeTruthy();
     await userEvent.click(await screen.findByRole("radio", { name: "Script" }));
     expect(await screen.findByLabelText("Workout script")).toBeTruthy();
+  });
+});
+
+describe("the soreness reminder on the choice screen (SNW-3411)", () => {
+  it("names yesterday's recorded groups with their level, never changes the workout, and links to the soreness screen", async () => {
+    const test = await createTestRuntime();
+    await put(test, "soreness_days", uuid(701), { id: uuid(701), day: "2026-11-02", groups: { quadriceps: 2, calves: 1 } });
+    await openRoute("/workout", test);
+    expect(await screen.findByText(/Dolori segnati ieri: Quadricipiti \(moderato\), Polpacci \(lieve\)\./)).toBeTruthy();
+    expect(screen.getByText(/Sinew non cambia l'allenamento/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Vedi i dolori" }).getAttribute("href")).toBe("/progress/soreness");
+  });
+  it("today's answer wins over yesterday's; «no soreness», an overall-only day or nothing at all shows no note", async () => {
+    const test = await createTestRuntime();
+    await put(test, "soreness_days", uuid(702), { id: uuid(702), day: "2026-11-02", groups: { glutes: 3 } });
+    await put(test, "soreness_days", uuid(703), { id: uuid(703), day: "2026-11-03", groups: { chest: 1 } });
+    await openRoute("/workout", test);
+    expect(await screen.findByText(/Dolori segnati oggi: Petto \(lieve\)\./)).toBeTruthy();
+    expect(screen.queryByText(/Glutei/)).toBeNull();
+    cleanup();
+    const none = await createTestRuntime();
+    await put(none, "soreness_days", uuid(704), { id: uuid(704), day: "2026-11-03", groups: {} });
+    await put(none, "soreness_days", uuid(705), { id: uuid(705), day: "2026-11-02", groups: {}, groupsKnown: false, overall: 7 });
+    await openRoute("/workout", none);
+    await screen.findByRole("radiogroup", { name: "Origine" }).catch(() => screen.findByRole("heading", { level: 1 }));
+    expect(screen.queryByText(/Dolori segnati/)).toBeNull();
   });
 });

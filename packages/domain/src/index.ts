@@ -119,7 +119,11 @@ export { DEFAULT_PROGRESSION, INCREASE_MAX, INCREASE_MIN, isLimitSet, isValidRul
 export type { ExerciseNext, ProgressionRule, Suggestion } from "./progression";
 export { JOURNAL_MAX_TAG_LENGTH, JOURNAL_MAX_TAGS, JOURNAL_MAX_TEXT, createJournalEntry, journalCoverage, normalizeTag, searchJournal, sortJournal, tagCounts } from "./journal";
 export type { JournalEntry, JournalEntryInput, JournalError, JournalFilter } from "./journal";
-export { SORENESS_GROUPS, SORENESS_LEVELS, createSorenessDay, isSorenessGroup, isSorenessLevel, soreGroups, sorenessHistory, sorenessSummary } from "./soreness";
+export { feelingRecap, isMonth, journalRecap, monthOf, monthRange, RECAP_FIELDS, shiftMonth, yearRecap } from "./recap";
+export type { Extreme, FeelingRecap, JournalRecap, Month, RecapField, YearRecap } from "./recap";
+export { OVERALL_SORENESS_MAX, SORENESS_GROUPS, SORENESS_LEVELS, createSorenessDay, hasGroupAnswer, isSorenessGroup, isSorenessLevel, soreGroups, sorenessHistory, sorenessSummary } from "./soreness";
+export { planDomsMove, planDomsRestore } from "./soreness-migration";
+export type { DomsMove, DomsPlan, DomsRestore } from "./soreness-migration";
 export type { SorenessCell, SorenessDay, SorenessDayInput, SorenessGroup, SorenessLevel, SorenessError } from "./soreness";
 export { COMPARE_MIN_DAYS_PER_WEEK, compareDays, comparePeriods, enoughRecorded, meanOfDays, periodMean, recordedValues } from "./wellness-trend";
 export type { DayValue, PeriodComparison, PeriodMean } from "./wellness-trend";

@@ -280,8 +280,8 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
   };
 
   const dayWellness = day === null ? undefined : wellness.get(day);
-  const wellFilled = (["sleepMinutes", "restingHeartRate", "hrv", "waterMl", "doms"] as const).filter((f) => form.values.wellness[f].trim() !== "").length;
-  const moreFilled = (["hrv", "waterMl", "doms"] as const).filter((f) => form.values.wellness[f].trim() !== "").length;
+  const wellFilled = (["sleepMinutes", "restingHeartRate", "hrv", "waterMl"] as const).filter((f) => form.values.wellness[f].trim() !== "").length;
+  const moreFilled = (["hrv", "waterMl"] as const).filter((f) => form.values.wellness[f].trim() !== "").length;
   /** Where a stored reading comes from, and what a device said when the person's own number differs. */
   const sourceHint = (field: TypedField): string | undefined => {
     const reading = dayWellness?.[field];
@@ -302,7 +302,7 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
     const next = stepWellness(field, form.values.wellness[field], direction, locale, lastValue(field));
     if (next !== null) editWellness(field, next);
   };
-  const wellnessField = (field: TypedField, label: "checkin.sleep" | "checkin.restingHr" | "checkin.hrv" | "checkin.water" | "checkin.doms", fixedHint?: string) => {
+  const wellnessField = (field: TypedField, label: "checkin.sleep" | "checkin.restingHr" | "checkin.hrv" | "checkin.water", fixedHint?: string) => {
     const hint = sourceHint(field) ?? fixedHint;
     return (
       <Field
@@ -432,10 +432,7 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
             <Disclosure flush title={t("checkin.wellnessMore")} meta={moreFilled > 0 ? String(moreFilled) : undefined} open={moreFilled > 0}>
               <div className={styles["form"]}>
                 {wellnessField("hrv", "checkin.hrv", t("checkin.hrvHint"))}
-                <div className={styles["pair"]}>
-                  {wellnessField("waterMl", "checkin.water")}
-                  {wellnessField("doms", "checkin.doms")}
-                </div>
+                {wellnessField("waterMl", "checkin.water")}
               </div>
             </Disclosure>
             {day !== null && steps.has(day) && <p className={styles["hint"]}>{fill(t("checkin.steps"), { steps: formatNumber(steps.get(day) ?? 0, locale, 0) })}</p>}

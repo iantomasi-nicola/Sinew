@@ -104,4 +104,9 @@
   .restBar {
     background: var(--color-surface-container-highest);
   }
+  .soreNote {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: start;
+  }
 }

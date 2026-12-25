@@ -1,5 +1,9 @@
 @layer components {
   /* A line of explanation: quiet, never a panel. */
+  /* A text-button link under a note: pulled back by the button's own side padding (space-3) so its label starts where the note starts. */
+  .flushAction {
+    margin-inline-start: calc(-1 * var(--space-3));
+  }
   .note {
     margin: 0;
     font-size: var(--font-size-caption);

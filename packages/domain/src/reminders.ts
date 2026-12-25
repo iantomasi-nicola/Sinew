@@ -25,6 +25,10 @@ export type ReminderSettings = Readonly<{
   supplements: boolean;
   /** `HH:MM` of the daily check-in reminder, `null` when it is off. */
   checkin: string | null;
+  /** `HH:MM` of the end-of-day reminder for the journal and «how you feel», `null` when it is off. */
+  journal: string | null;
+  /** `HH:MM` of the morning «muscle soreness?» reminder, `null` when it is off. */
+  soreness: string | null;
   measures: Cadence | null;
   photos: Cadence | null;
   runTest: Cadence | null;
@@ -34,9 +38,9 @@ export type ReminderSettings = Readonly<{
   preWorkout: PreWorkout | null;
 }>;
 
-export const NO_REMINDERS: ReminderSettings = Object.freeze({ supplements: false, checkin: null, measures: null, photos: null, runTest: null, lastTest: null, preWorkout: null });
+export const NO_REMINDERS: ReminderSettings = Object.freeze({ supplements: false, checkin: null, journal: null, soreness: null, measures: null, photos: null, runTest: null, lastTest: null, preWorkout: null });
 
-export const isReminderOn = (s: ReminderSettings): boolean => s.supplements || s.checkin !== null || s.measures !== null || s.photos !== null || s.runTest !== null || s.preWorkout !== null;
+export const isReminderOn = (s: ReminderSettings): boolean => s.supplements || s.checkin !== null || s.journal !== null || s.soreness !== null || s.measures !== null || s.photos !== null || s.runTest !== null || s.preWorkout !== null;
 
 /** The last day each cadence was done, from the records (`null`: never). */
 export type LastDone = Readonly<Record<CadenceKind, IsoDate | null>>;
@@ -51,7 +55,7 @@ export function cadenceAnchor(cadence: Cadence, last: IsoDate | null): IsoDate {
 
 export type DueReminder = Readonly<
   | { kind: "supplements"; clock: string; names: readonly string[] }
-  | { kind: "checkin"; clock: string }
+  | { kind: "checkin" | "journal" | "soreness"; clock: string }
   | { kind: "measures"; clock: string }
   | { kind: "photos"; clock: string }
   | { kind: "runTest"; clock: string }
@@ -90,6 +94,10 @@ export type ReminderInput = Readonly<{
   meals: MealTimes;
   /** The check-in of today was done, or declared skipped. */
   checkinDone: boolean;
+  /** Something was written today in the journal or in «how you feel»: the evening reminder has nothing to ask. */
+  journalDone: boolean;
+  /** The soreness question has a reason to be asked: a workout was done yesterday and today's soreness is not answered yet. */
+  sorenessAsk: boolean;
   lastDone: LastDone;
   /** The planned sessions; only those of the day looked at count. */
   workouts: readonly PlannedWorkout[];
@@ -113,6 +121,10 @@ export function dueReminders(input: ReminderInput, last: Moment, now: Moment): r
   }
   const at = settings.checkin === null ? null : clockMinutes(settings.checkin);
   if (settings.checkin !== null && at !== null && due(at) && !input.checkinDone) out.push(Object.freeze({ kind: "checkin", clock: settings.checkin }));
+  const journalAt = settings.journal === null ? null : clockMinutes(settings.journal);
+  if (settings.journal !== null && journalAt !== null && due(journalAt) && !input.journalDone) out.push(Object.freeze({ kind: "journal", clock: settings.journal }));
+  const sorenessAt = settings.soreness === null ? null : clockMinutes(settings.soreness);
+  if (settings.soreness !== null && sorenessAt !== null && due(sorenessAt) && input.sorenessAsk) out.push(Object.freeze({ kind: "soreness", clock: settings.soreness }));
   for (const kind of CADENCE_KINDS) {
     const cadence = settings[kind];
     const minutes = cadence === null ? null : clockMinutes(cadence.clock);
@@ -131,7 +143,7 @@ export function dueReminders(input: ReminderInput, last: Moment, now: Moment): r
 }
 
 /** The same reminders as repeats: `days` are weekdays (0 = Monday), empty for every day; `since` is the first day it rings, always one of its own weekdays. */
-export type RepeatingReminder = Readonly<{ kind: "supplements" | "checkin" | CadenceKind; clock: string; days: readonly number[]; since: IsoDate; names: readonly string[]; /** Every this many days instead of by weekday (the cadences). */ everyDays?: number }>;
+export type RepeatingReminder = Readonly<{ kind: "supplements" | "checkin" | "journal" | "soreness" | CadenceKind; clock: string; days: readonly number[]; since: IsoDate; names: readonly string[]; /** Every this many days instead of by weekday (the cadences). */ everyDays?: number }>;
 
 /** Supplements that share clock time, weekdays and first day make one repeat, so the calendar rings once. */
 export function repeatingReminders(settings: ReminderSettings, supplements: readonly Supplement[], meals: MealTimes, today: IsoDate, lastDone: LastDone = NEVER_DONE): readonly RepeatingReminder[] {
@@ -151,7 +163,10 @@ export function repeatingReminders(settings: ReminderSettings, supplements: read
     }
   }
   const out: RepeatingReminder[] = [...groups.values()].map((g) => Object.freeze({ kind: "supplements" as const, ...g, names: Object.freeze([...g.names].sort((a, b) => a.localeCompare(b))) }));
+  // Daily ones: the calendar cannot know what was already done, so these ring every day like the check-in.
   if (settings.checkin !== null) out.push(Object.freeze({ kind: "checkin", clock: settings.checkin, days: [], since: today, names: [] }));
+  if (settings.journal !== null) out.push(Object.freeze({ kind: "journal", clock: settings.journal, days: [], since: today, names: [] }));
+  if (settings.soreness !== null) out.push(Object.freeze({ kind: "soreness", clock: settings.soreness, days: [], since: today, names: [] }));
   for (const kind of CADENCE_KINDS) {
     const cadence = settings[kind];
     if (cadence === null) continue;
