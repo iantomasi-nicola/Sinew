@@ -347,3 +347,10 @@ Per la principale. Stesso gesto del Piano (`ListItem.onSwipeAway`: solo touch/pe
 - **Cronologia**: `packages/data/src/history.ts` (`withHistory` decora lo store, salva la versione sostituita da `write` e `applyRemote`; collezione locale `record_history`, una riga per dato, max 20 versioni, mai in outbox/backup; `restoreVersion` = scrittura normale validata dallo schema). Cablata in `apps/web/src/data/runtime.ts` (lo store si apre con `LOCAL_ONLY_COLLECTIONS`; **i test che passano uno store a `createTestRuntime` devono crearlo con `{ localOnly: LOCAL_ONLY_COLLECTIONS }`**). Helper puri `changedFields`/`recordLabel` in `packages/domain/src/recorddiff.ts`.
 - **UI**: `apps/web/src/features/history` (rotte `/settings/history`, `/settings/history/:collection/:id`), anteprima in `routes/Restore.tsx`. E2E: `tools/e2e/tests/history.spec.ts` (+ rotte in consistency/a11y).
 - **Da chiedere all'utente**: un progetto Supabase di prova per SNW-3907 (cronologia + sync su due dispositivi); conferma per integrare il ramo.
+
+## Carboidrati senza fibra e proteine in deficit (claim `v1x-nutrition-4`, ramo locale `ai/v1x/nutrition-4`, 25/12/2026)
+
+- **Open Food Facts (SNW-2901):** `offToFoodInput` legge anche `carbohydrates-total` e i paesi; la sottrazione è in `netCarbs` (`packages/domain/src/nutrition.ts`), usata anche dal lettore USDA. I nuovi campi di `OffProduct` sono facoltativi: le voci già in cache restano valide.
+- **USDA (SNW-2904):** rotta `/foods/usda` (`reference/RereadPage.tsx`, regole in `packages/domain/src/carbreread.ts`), aperta dalla riga in cima ad Alimenti. `ReferenceClient` ha un metodo nuovo, `carbs(ids)`: chi scrive un finto client deve averlo.
+- **Proteine (SNW-2903):** solo documentazione in SCI-NU-01, nessun numero attivato.
+- Aperti: SNW-6200 … SNW-6204. La risposta reale di `/fdc/v1/foods` per id non è stata osservata (SNW-6201).
