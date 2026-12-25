@@ -95,6 +95,10 @@ test("supplements: today's doses by time, one tap, take-all, undo, reload and of
   // It survives a reload and works offline.
   await page.reload();
   await expect(midnight.getByText(/^Preso alle \d\d:\d\d$/)).toHaveCount(2);
+  // The service worker registers once the first screen is shown: wait until it controls the page before going offline.
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
   await page.reload();
   await expect(midnight.getByText(/^Preso alle \d\d:\d\d$/)).toHaveCount(2);

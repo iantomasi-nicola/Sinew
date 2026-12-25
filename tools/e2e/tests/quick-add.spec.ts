@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 
 /*
-  The ways in to a new food, at 390, 820 and 1440 px: «Add a food» and the one-tap «Photo» on the list, and the strip at the
+  The ways in to a new food, at 390, 820 and 1440 px: «Add a food» and the one-tap «Scan a product» (the scanner) on the list, and the strip at the
   top of the editor (Photo or gallery, Fill in with AI). The typed code lives in the photo screen and the description in the
   AI sheet (see capture.spec and aifill.spec). Synthetic data only; no network is used.
 */
@@ -15,10 +15,10 @@ async function expectNoSidewaysScroll(page: Page): Promise<void> {
   expect(sideways).toBeLessThanOrEqual(0);
 }
 
-test("the list has only «Add a food» and a one-tap «Photo», 44 px high, no grid of buttons", async ({ page }, info) => {
+test("the list has only «Add a food» and a one-tap «Scan a product», 44 px high, no grid of buttons", async ({ page }, info) => {
   await page.goto("/foods");
   const add = page.getByRole("link", { name: "Aggiungi alimento" });
-  const photo = page.getByRole("link", { name: "Foto", exact: true });
+  const photo = page.getByRole("link", { name: "Scansiona un prodotto", exact: true });
   for (const target of [add, photo]) {
     await expect(target).toBeVisible();
     expect((await target.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
