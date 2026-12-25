@@ -82,6 +82,8 @@ export function everyCollectionRecords(): StoredRecord[] {
     live("soreness_days", uuid(64), { id: uuid(64), day: "2026-10-02", groups: { quadriceps: 2, calves: 1 } }),
     live("gear_items", uuid(65), { id: uuid(65), name: "Pegasus 41", kind: "shoes", sports: ["running"], startMeters: 120000, startSeconds: 0, limitMeters: 700000, since: "2026-01-10" }),
     live("gear_uses", uuid(66), { id: uuid(66), activityId: uuid(67), gearId: uuid(65) }),
+    live("recurring_meals", uuid(63), { id: uuid(63), name: "Work breakfast", slot: "breakfast", weekdays: [0, 2], refs: [{ kind: "recipe", recipeId: RECIPE, servings: 1 }], paused: false, skipped: ["2026-10-05"] }),
+    live("health_measurements", uuid(70), { id: uuid(70), day: "2026-10-02", kind: "labs", note: "a digiuno", attachment: "Referto sintetico", results: [{ name: "PCR", value: 0.5, bound: "below", unit: "mg/L", range: { high: 5 } }] }),
     live("checkin_skips", uuid(58), { day: "2026-10-04" }),
     live("scale_measurements", uuid(62), { id: uuid(62), day: "2026-10-01", minuteOfDay: 430, weightKg: 70.3, impedance50kHzOhm: 512.3, impedance250kHzOhm: 401.1, standard: true, provenance: "measured" }),
     live("body_composition_settings", "5e1f0000-0000-4000-8000-0000000000bc", { version: 2, estimateEnabled: true, references: [{ id: "5e1f0000-0000-4000-8000-0000000000b2", day: "2026-09-30", bodyFatPercent: 14.5, source: "dxa" }, { id: "5e1f0000-0000-4000-8000-0000000000b3", day: "2026-10-05", bodyFatPercent: 16.2, source: "xiaomi_app" }] }),

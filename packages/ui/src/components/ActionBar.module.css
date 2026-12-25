@@ -50,6 +50,9 @@
     .compact .main {
       flex: 0 0 auto;
     }
+    .fill .main > * {
+      flex: 1 1 0;
+    }
     .sticky {
       position: static;
       padding: 0;

@@ -1,0 +1,61 @@
+import type { IsoDate } from "@sinew/domain";
+import { describe, expect, it } from "vitest";
+import { MAX_CUSTOM_DAYS, parsePeriod, periodQuery, rangeProblem } from "./period";
+
+const d = (s: string): IsoDate => s as IsoDate;
+const yesterday = d("2026-12-24");
+const parse = (query: string) => parsePeriod(new URLSearchParams(query), yesterday);
+
+describe("parsePeriod", () => {
+  it("uses 28 days ending yesterday without an address, and the presets that exist", () => {
+    expect(parse("").choice).toEqual({ days: 28, to: "2026-12-24", from: "2026-11-27", preset: 28 });
+    expect(parse("days=7").choice).toMatchObject({ days: 7, from: "2026-12-18", preset: 7 });
+    expect(parse("days=84").choice.days).toBe(84);
+    expect(parse("days=10")).toMatchObject({ choice: { days: 28 }, rejected: false });
+  });
+  it("counts both ends of two dates chosen by hand, which win over ?days=", () => {
+    const { choice, rejected } = parse("days=7&from=2026-12-01&to=2026-12-14");
+    expect(choice).toEqual({ days: 14, from: "2026-12-01", to: "2026-12-14", preset: null });
+    expect(rejected).toBe(false);
+    expect(parse("from=2026-12-24&to=2026-12-24").choice.days).toBe(1);
+  });
+  it("falls back to the preset and says so for dates that cannot be a period", () => {
+    for (const bad of [
+      "from=2026-12-14",
+      "to=2026-12-14",
+      "from=2026-02-30&to=2026-03-10",
+      "from=ieri&to=oggi",
+      "from=2026-12-14&to=2026-12-01",
+      "from=2026-12-01&to=2026-12-25",
+      "from=1999-12-31&to=2000-01-10",
+      `from=2026-01-01&to=2026-12-24`,
+    ]) {
+      const { choice, rejected } = parse(`days=7&${bad}`);
+      expect(rejected, bad).toBe(true);
+      expect(choice.preset, bad).toBe(7);
+    }
+  });
+  it("accepts exactly the longest period and no more", () => {
+    expect(MAX_CUSTOM_DAYS).toBe(180);
+    expect(parse("from=2026-06-28&to=2026-12-24").rejected).toBe(false);
+    expect(parse("from=2026-06-28&to=2026-12-24").choice.days).toBe(180);
+    expect(parse("from=2026-06-27&to=2026-12-24").rejected).toBe(true);
+  });
+});
+
+describe("rangeProblem", () => {
+  it("names why two days are not a period", () => {
+    expect(rangeProblem("", "2026-12-01", yesterday)).toBe("date");
+    expect(rangeProblem("2026-12-05", "2026-12-01", yesterday)).toBe("order");
+    expect(rangeProblem("2026-12-01", "2026-12-25", yesterday)).toBe("future");
+    expect(rangeProblem("2026-01-01", "2026-12-24", yesterday)).toBe("long");
+    expect(rangeProblem("2026-12-01", "2026-12-05", yesterday)).toBeNull();
+  });
+});
+
+describe("periodQuery", () => {
+  it("writes the address a period came from, so moving between pages keeps it", () => {
+    expect(periodQuery(parse("days=84").choice)).toBe("days=84");
+    expect(periodQuery(parse("from=2026-12-01&to=2026-12-14").choice)).toBe("from=2026-12-01&to=2026-12-14");
+  });
+});

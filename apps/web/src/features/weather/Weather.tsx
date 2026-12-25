@@ -158,6 +158,8 @@ function Forecast({ runtime, place }: { readonly runtime: AppRuntime; readonly p
           headers={{ category: t("wx.chart.hour"), value: t("wx.chart.value") }}
           missingLabel="–"
           loadingLabel={t("wx.loading")}
+          tableLabel={t("wx.chart.table")}
+          hintLabel={t("wx.chart.hint")}
           emptyLabel={t("wx.noCover")}
           formatValue={(v) => number(v, 1)}
         />}

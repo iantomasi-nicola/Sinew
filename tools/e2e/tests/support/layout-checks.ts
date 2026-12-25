@@ -595,3 +595,81 @@ export async function liveTrayProblems(page: Page, primaryName: string): Promise
     return out;
   }, primaryName);
 }
+
+/*
+  Wide screens (tablet 820, desktop 1440): what a phone stretched over a big screen looks like, measured. SNW-4901.
+*/
+
+/** The most characters a paragraph may carry on one line: past it the eye loses the start of the next line. */
+export const MAX_LINE_CHARS = 100;
+/** The widest hole a row may leave between its text and its figure/action (px): past it the eye cannot pair name and value. */
+export const MAX_ROW_GAP = 420;
+/** The most one column may be taller than its neighbour in the same row before the page shows a hole (px). */
+export const MAX_COLUMN_HOLE = 260;
+
+/** Paragraphs that run more than MAX_LINE_CHARS characters on a line, named with the number. */
+export async function longLines(page: Page): Promise<string[]> {
+  return page.evaluate((max) => {
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("main p"))) {
+      const text = (el.textContent ?? "").trim();
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4;
+      const lines = Math.max(1, Math.round(r.height / lineHeight));
+      // A single line is as long as the text: only one that fills its box (or wraps) is a long measure.
+      const perLine = lines === 1 ? Math.min(text.length, (r.width / (parseFloat(style.fontSize) * 0.5))) : text.length / lines;
+      if (text.length > 60 && perLine > max) out.push(`${el.tagName.toLowerCase()} "${text.slice(0, 30)}…" ≈${Math.round(perLine)} characters per line`);
+    }
+    return out;
+  }, MAX_LINE_CHARS);
+}
+
+/** List rows whose text and figure/action are further apart than MAX_ROW_GAP px (a row stretched over a desktop). */
+export async function stretchedRows(page: Page): Promise<string[]> {
+  return page.evaluate((max) => {
+    const out: string[] = [];
+    for (const li of Array.from(document.querySelectorAll<HTMLElement>("main ul > li"))) {
+      const text = li.querySelector<HTMLElement>("[class*='text']");
+      const end = li.querySelector<HTMLElement>("[class*='end']");
+      if (text === null || end === null) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const textRight = Math.max(...Array.from(range.getClientRects()).map((r) => r.right));
+      const gap = end.getBoundingClientRect().left - textRight;
+      if (gap > max) out.push(`row "${(text.textContent ?? "").trim().slice(0, 30)}": ${Math.round(gap)} px between text and figure`);
+    }
+    return out;
+  }, MAX_ROW_GAP);
+}
+
+/** Side-by-side columns (a grid with children on the same top) whose heights differ by more than MAX_COLUMN_HOLE px. */
+export async function columnHoles(page: Page): Promise<string[]> {
+  return page.evaluate((max) => {
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("main *"))) {
+      const style = getComputedStyle(el);
+      if (style.display !== "grid" || style.gridTemplateColumns.split(" ").length < 2) continue;
+      // A Split is a panel beside its list: the panel is meant to be shorter (and sticky), not a hole.
+      if (el.className.toString().includes("split")) continue;
+      const kids = Array.from(el.children).filter((c) => c.getBoundingClientRect().height > 0);
+      const first = kids[0]?.getBoundingClientRect();
+      if (first === undefined) continue;
+      const row = kids.filter((c) => Math.abs(c.getBoundingClientRect().top - first.top) < 2);
+      if (row.length < 2) continue;
+      const heights = row.map((c) => c.getBoundingClientRect().height);
+      const diff = Math.max(...heights) - Math.min(...heights);
+      if (diff > max) out.push(`${el.className.toString().split(" ")[0] ?? el.tagName}: columns differ by ${Math.round(diff)} px`);
+    }
+    return out;
+  }, MAX_COLUMN_HOLE);
+}
+
+/** Space left unused at the end of the viewport-high page: the content ends far above the bottom of a tall screen (px of void). */
+export async function emptyTail(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const main = document.querySelector("main");
+    const last = main?.lastElementChild?.getBoundingClientRect();
+    return last === undefined ? 0 : Math.max(0, window.innerHeight - last.bottom);
+  });
+}

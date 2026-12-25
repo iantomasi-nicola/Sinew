@@ -466,6 +466,12 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 - **Provenance:** `derived` (dalle serie registrate).
 - **Vettore:** 100 kg, tutte le serie a 10 ripetizioni, passo 2 kg → 2 % = 2,0 kg → **102 kg**, ripetizioni 6. Con 60 kg e passo 2,5 kg → 2 % = 1,2 kg → un passo → **62,5 kg**. Con 10 kg e passo 2 kg un passo vale il 20 % → «ripeti».
 
+#### SCI-TR-06 — Periodizzazione e mesocicli (V1.8, letta 25/12/2026): **nessuna regola automatica entra**
+- **Fonti (PubMed, abstract letti, stato A):** Moesgaard 2022, meta-analisi di 35 studi a volume equiparato (PMID 35044672, [10.1007/s40279-021-01636-1](https://doi.org/10.1007/s40279-021-01636-1)): forza 1RM a favore del periodizzato (ES 0,31; IC 95% 0,04–0,57), ipertrofia senza differenza (ES 0,13; IC −0,10–0,36); ondulato meglio del lineare per la forza solo negli allenati (ES 0,61; IC 0,00–1,22, al limite). Williams 2017 (PMID 28497285, [10.1007/s40279-017-0734-y](https://doi.org/10.1007/s40279-017-0734-y)): ES 0,43 su 18 studi. Mølmen 2019, periodizzazione a blocchi nella resistenza (PMID 31802956, [10.2147/OAJSM.S180408](https://doi.org/10.2147/OAJSM.S180408)): effetti piccoli su VO₂max (SMD 0,40; IC 0,02–0,79) e Wmax (0,28; 0,01–0,54), **qualità metodologica bassa (PEDro medio 3,7/10)**. Casado 2022, fondisti d'élite (PMID 35418513, [10.1123/ijspp.2021-0435](https://doi.org/10.1123/ijspp.2021-0435)): descrive ciò che fanno gli atleti, non dimostra che sia meglio.
+- **Cosa si può dire:** per la forza, variare volume e intensità sembra aiutare un poco; per l'ipertrofia no; per la resistenza l'evidenza sui blocchi è debole. Nessuna fonte letta dà una durata ottimale dei mesocicli né una sequenza valida per un atleta ibrido.
+- **Decisione:** **respinti** generazione automatica di blocchi, durate, carichi per fase, «fase consigliata», punteggi di forma. **Ammissibile (non fatto in V1.8, backlog SNW-4104):** solo blocchi *descrittivi* con nome e date scelti dall'utente (nessun numero derivato, nessun consiglio), come nota di pianificazione.
+- **Limiti:** abstract soltanto; studi per lo più su non atleti o gruppi omogenei; nessun dato su atleti ibridi.
+
 ### Benessere (sonno e variabilità cardiaca), solo descrittivo
 
 > Due conteggi su ciò che è stato registrato. **Nessun punteggio**, nessuno stato di «recupero», nessuna diagnosi, nessun sonno stimato. Le fonti sono state cercate e lette (abstract) su PubMed il 24/12/2026.
@@ -519,7 +525,20 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 
 Nessun numero fisiologico dell'utente cambia con la V1.3. Temperatura percepita, vento e raffiche sono riportati come li fornisce Open-Meteo (CC BY 4.0).
 
+### Salute misurata (V1.7)
+**SCI-UN-01 — Glucosio, da mg/dL a mmol/L** (versione 1, attiva dal 25/12/2026)
+- **Equazione:** mmol/L = (mg/dL × 10) ÷ M, con M = **180,16 g/mol** (C6H12O6). Quindi 1 mmol/L = **18,016 mg/dL**; all'inverso si moltiplica. Codice: `convertGlucose` in `packages/domain/src/healthmeasure.ts`.
+- **Fonti:** massa molare da PubChem, CID 5793 (scheda letta). Seconda strada, il fattore 0,0555 stampato negli articoli clinici (secondo PubMed): PMID 38315466 · [10.1001/jamainternmed.2023.7862](https://doi.org/10.1001/jamainternmed.2023.7862), PMID 34772496 · [10.1016/j.mayocp.2021.06.025](https://doi.org/10.1016/j.mayocp.2021.06.025), PMID 21911559 · [10.4065/mcp.2011.0267](https://doi.org/10.4065/mcp.2011.0267). Raccomandazione IFCC di esprimere il glucosio nel plasma in mmol/L: PMID 16120945 · [10.1373/clinchem.2005.051979](https://doi.org/10.1373/clinchem.2005.051979), PMID 17163827 · [10.1515/CCLM.2006.275](https://doi.org/10.1515/CCLM.2006.275).
+- **Stato di verifica:** scheda PubChem letta; articoli **A** (solo abstract).
+- **Prova numerica per due strade:** la conversione con la massa molare coincide a due decimali di mmol/L con la massa ricavata dai pesi atomici e con il fattore 0,0555 (`healthmeasure.test.ts`).
+- **Dove si usa:** solo nel grafico della glicemia, quando ci sono misure scritte nell'altra unità; la schermata lo dichiara. Il dato salvato, gli elenchi e il confronto con l'intervallo restano nell'unità scritta. Interruttore: la scelta dell'unità sopra il grafico; se si usa sempre la stessa unità non converte nulla.
+- **Limiti:** è un cambio di unità, senza errore fisiologico proprio. **Non** converte tra sangue intero e plasma (fattore IFCC 1,11): un glucometro e un laboratorio possono non essere confrontabili. Non vale per altri esami: i loro risultati non si convertono mai.
+- **Valori accettati in scrittura** (massima 40–300 mmHg, minima 20–200, polso 20–250, glicemia 10–1100 mg/dL o 0,5–60 mmol/L): servono solo a fermare errori di battitura e unità scambiate, **non sono soglie cliniche** e non hanno una fonte.
+
+**Classi della pressione (ESC/ACC/AHA): non adottate.** Sarebbero soglie nostre su dati dell'utente e i testi primari non sono stati letti. Sinew confronta solo con l'intervallo scritto dall'utente. Per sbloccare: decisione dell'utente e lettura dei testi (SNW-4000).
+
 ## Rendiconto «prima/dopo»
+**25/12/2026 — V1.7 Salute misurata (SCI-UN-01):** numeri **nuovi** solo in `/progress/health` e nella scheda «Salute misurata» del Report: valori scritti dall'utente, media delle misure dello stesso giorno (solo nel grafico), conversione mg/dL ↔ mmol/L (solo nel grafico). **Non cambia** nessun numero esistente né alcun dato salvato.
 **25/12/2026 — V1.3 Connected Athlete:** nessuna formula attiva cambia; nessun numero esistente dell'utente cambia. Nuovi, descrittivi: parziali al chilometro (interpolazione lineare su distanza e tempo del flusso), meteo, usura delle attrezzature (somma di distanze/durate delle sessioni collegate rispetto al limite dichiarato dall'utente).
 **24/12/2026 — V1.4 Insights (SCI-WE-01, SCI-WE-02):** numeri **nuovi** solo nella schermata nuova `/progress/insights` (notti sotto 7 ore sulle notti registrate; media rMSSD con almeno 3 registrazioni ogni 7 giorni; medie e totali di periodo, che sono aritmetica su dati registrati). Le finestre finiscono **ieri** (solo giorni completi), quindi possono differire di poco dalle medie di Corpo, che comprendono oggi. **Non cambia** nessun numero esistente né alcun dato salvato.
 

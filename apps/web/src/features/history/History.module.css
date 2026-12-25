@@ -1,0 +1,33 @@
+@layer components {
+  .stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .lead {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
+  .name {
+    margin: 0;
+    font-size: var(--font-size-body);
+    overflow-wrap: anywhere;
+  }
+  .heading {
+    margin: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  /* The row's title is a link: it keeps the text colour and is underlined only when pointed at. */
+  .link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .link:hover {
+    text-decoration: underline;
+  }
+}

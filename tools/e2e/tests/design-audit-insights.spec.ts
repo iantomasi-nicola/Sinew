@@ -32,6 +32,8 @@ function richBackup(): Buffer {
   return kitchenBackup({
     extra: [
       ...days(180, (i) => (i % 5 === 3 ? [] : [record("weigh_ins", uuid(i), { id: uuid(i), day: dayAt(-i), weightKg: Math.round((71.2 + i * 0.015 + ((i * 7) % 5) / 10) * 10) / 10, ...(i % 2 === 0 ? { bodyFatPercent: Math.round((14.2 + i * 0.01 + (i % 3) / 5) * 10) / 10 } : {}), source: "scale" })])),
+      // A year ago: the same dates, 52 weeks back, so the chart draws a third line and the rows say what it was.
+      ...days(60, (i) => (i % 3 === 1 ? [] : [record("weigh_ins", uuid(900 + i), { id: uuid(900 + i), day: dayAt(-(364 + i)), weightKg: Math.round((73.4 + ((i * 7) % 5) / 10) * 10) / 10, source: "scale" })])),
       ...days(180, (i) => (i % 9 === 4 ? [] : [record("meal_log", uuid(1000 + i), { id: uuid(1000 + i), day: dayAt(-i), slot: "lunch", ref: { kind: "food", foodId: ids.pasta, quantity: { amount: 2300 + ((i * 131) % 600) + (i > 30 ? 120 : 0), unit: "g" } } })])),
       ...days(180, (i) => (i % 3 === 0 ? [record("activities", uuid(2000 + i), { id: uuid(2000 + i), source: "manual", sport: i % 6 === 0 ? "running" : "cycling", day: dayAt(-i), startMinute: 420, durationSeconds: 2400 + ((i * 97) % 40) * 60, distanceMeters: 7000 + ((i * 53) % 60) * 100 })] : [])),
       ...days(180, (i) => (i % 7 === 2 ? [session(i)] : [])),
@@ -124,6 +126,48 @@ test("trends, rich data", async ({ page }) => {
   await page.getByText("Come è calcolato").click();
   await expect(page.getByRole("table").first()).toBeVisible();
   await look(page, "rich", "rest-open");
+  expect(problems).toEqual([]);
+});
+
+test("period chosen by hand and the chart read by touch and keyboard", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await importBackup(page, richBackup());
+  const range = (n: number, m: number): string => `from=${dayAt(-n)}&to=${dayAt(-m)}`;
+  await visit(page, "hand", [
+    ["summary-10", `/progress/insights?${range(10, 1)}`],
+    ["body-45", `/progress/insights?area=body&${range(45, 1)}`],
+    ["training-90", `/progress/insights?area=training&${range(90, 1)}`],
+    ["food-20-old", `/progress/insights?area=food&${range(60, 41)}`],
+    ["rejected", `/progress/insights?from=${dayAt(-1)}&to=${dayAt(-9)}`],
+  ]);
+  // The two dates: a wrong pair is explained and the address keeps the last good one; a right one changes the address.
+  await page.goto(`/progress/insights?area=body&${range(45, 1)}`);
+  await page.getByLabel("Dal").fill(dayAt(0));
+  await expect(page.getByText("«Dal» deve venire prima di «Al».")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`from=${dayAt(-45)}`));
+  await page.getByLabel("Dal").fill(dayAt(-20));
+  await expect(page).toHaveURL(new RegExp(`from=${dayAt(-20)}`));
+  // Choosing «Date» from a preset keeps the dates of that preset.
+  await page.goto("/progress/insights?area=body&days=28");
+  await page.getByRole("radiogroup", { name: "Periodo" }).locator("label", { hasText: "Date" }).click();
+  await expect(page).toHaveURL(new RegExp(`from=${dayAt(-28)}&to=${dayAt(-1)}`));
+  // The chart: a tap, then the arrows.
+  const chart = page.getByRole("img", { name: /^Peso/ });
+  const readout = page.locator("figure p[aria-live='polite']").first();
+  await expect(readout).toContainText("Tocca il grafico");
+  await chart.scrollIntoViewIfNeeded();
+  const box = await chart.boundingBox();
+  if (box === null) throw new Error("no chart");
+  await chart.click({ position: { x: box.width * 0.5, y: box.height * 0.4 } });
+  await expect(readout).not.toContainText("Tocca il grafico");
+  const tapped = await readout.textContent();
+  await chart.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(readout).not.toHaveText(tapped ?? "");
+  await look(page, "hand", "chart-read");
+  await page.keyboard.press("Escape");
+  await expect(readout).toContainText("Tocca il grafico");
   expect(problems).toEqual([]);
 });
 

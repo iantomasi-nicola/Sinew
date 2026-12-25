@@ -11,6 +11,7 @@ Obiettivo: WCAG 2.2 AA nei flussi principali, italiano + inglese. Questo file di
 | Più contrasto | `@media (prefers-contrast: more)`: bordi e riempimenti rinforzati, vetro opaco | `packages/tokens/src/generate.ts` (test omonimo) |
 | Movimento ridotto | `prefers-reduced-motion` azzera le durate (token) e nessuna animazione infinita resta attiva | token + `tools/e2e/tests/a11y-audit.spec.ts` |
 | Ogni schermata (25 rotte × 390/820/1440) | un solo `h1`, un solo `main`, `lang` del documento corretto, titolo non vuoto, link «Vai al contenuto», axe senza violazioni, **anello di focus visibile su ogni controllo raggiunto con Tab** (anche sul `::after` delle righe), testo al **200 %** senza scorrimento laterale | `a11y-audit.spec.ts` |
+| **Tutte** le rotte (anche quelle con parametri, stesso elenco di `consistency.spec.ts`) a 390 px con testo al **200 %** (WCAG 1.4.4) e a 320 px con testo normale (reflow, WCAG 1.4.10): nessuno scorrimento laterale del documento, nessun testo nascosto da `overflow`, nessun controllo sovrapposto a un altro | `a11y-text-200.spec.ts` |
 | Lingua del documento | `html[lang]` segue la lingua scelta e resta dopo il ricaricamento | `a11y-audit.spec.ts` |
 | Tastiera | Da tastiera sola: check-in e peso, spunta della spesa con annulla, aggiunta di un pasto al piano; i fogli (`<dialog>` modale) tengono il focus dentro, chiudono con Esc e restituiscono il focus a chi li ha aperti | `a11y-keyboard.spec.ts` (+ `packages/ui/src/components/sheets.test.tsx`) |
 | Annunci | Snackbar: `role=status` (errori `role=alert`); verificato che l'esito del check-in sia in una regione live | `Snackbar.tsx`, `a11y-keyboard.spec.ts` |
@@ -20,6 +21,7 @@ Obiettivo: WCAG 2.2 AA nei flussi principali, italiano + inglese. Questo file di
 - Testo grezzo tecnico mostrato all'utente (codici come `stale`, `invalid-record`, messaggi di eccezione IndexedDB, messaggi inglesi di Open Food Facts nell'interfaccia italiana, titolo di errore della bilancia): ora frasi nella lingua scelta, che dicono cosa è rimasto com'era e cosa fare.
 - Testo al 200 %: barra in alto, intestazione di pagina, intestazioni di sezione e pulsanti con etichetta lunga andavano a capo spingendo la pagina di lato; ora vanno a capo (`flex-wrap`, colonna `minmax(0,1fr)`, pulsanti con etichetta che va a capo).
 - Nuovo `prefers-contrast: more`.
+- SNW-2802, testo al 200 % su tutte le rotte: l'azione di `PageHeader` e la navigazione del calendario vanno a capo; `DayStrip` (check-in, benessere) si ripiega su due righe invece di uscire dallo schermo; le griglie a due colonne di Foods, Metric, Oggi e Alimentazione diventano una colonna quando la colonna scende sotto una larghezza minima in `rem`; la barra in basso non sovrappone più le destinazioni (etichette che vanno a capo); ogni figlio diretto del contenuto può restringersi (`min-inline-size: 0`). L'elenco `KNOWN_WIDE_AT_200` è eliminato: nessuna rotta è più esentata.
 
 ## Verificato a mano
 Guardate le schermate a 390 px con testo al 200 % dopo le correzioni (barra in alto su due righe, titolo e azione su righe separate). Nessuna regressione a 100 %.
@@ -31,4 +33,4 @@ Guardate le schermate a 390 px con testo al 200 % dopo le correzioni (barra in a
 - Esperienza con switch/controllo vocale.
 
 ## Residui in backlog
-SNW-2800 (shortcut PWA solo in italiano), SNW-2801 (testi tecnici rivisti ma ancora grezzi: import, script allenamento, problemi dispensa), SNW-2802 (sei schermate scorrono ancora di lato al 200 % del testo), SNW-2803 (formati data/numero/unità: verifica per lingua nei test di schermata).
+SNW-2800 (shortcut PWA solo in italiano), SNW-2801 (testi tecnici rivisti ma ancora grezzi: import, script allenamento, problemi dispensa), SNW-3800 (320 px e testo al 200 % insieme: ~15 rotte scorrono ancora di lato; più severo di WCAG 1.4.4 e 1.4.10 singoli), SNW-2803 (formati data/numero/unità: verifica per lingua nei test di schermata).

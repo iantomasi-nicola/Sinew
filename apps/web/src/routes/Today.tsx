@@ -35,14 +35,15 @@ function Parts({ runtime }: { readonly runtime: AppRuntime }) {
   const today = useToday(runtime);
   return (
     <>
-      <BackupReminder runtime={runtime} />
-      <Split asideStart aside={<Meals runtime={runtime} today={today} />}>
+      <Split asideStart tiles aside={<Meals runtime={runtime} today={today} />}>
       <Workout runtime={runtime} today={today} />
       <Weight runtime={runtime} today={today} />
       <SupplementsRow runtime={runtime} quiet />
       <Shopping runtime={runtime} />
       <Activity runtime={runtime} today={today} />
       </Split>
+      {/* After the content, not before it: it is decided once the device has read its last change, and a line that arrives above the meals pushes them down. */}
+      <BackupReminder runtime={runtime} />
     </>
   );
 }

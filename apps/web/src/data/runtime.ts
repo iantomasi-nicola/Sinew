@@ -1,4 +1,4 @@
-import { ALL_DOMAIN_COLLECTION_SCHEMAS, createMemoryStore, openIndexedDbStore, StoreOpenError, storageManagerPort, type LocalStore, type StoragePort } from "@sinew/data";
+import { APP_COLLECTION_SCHEMAS, createMemoryStore, LOCAL_ONLY_COLLECTIONS, withHistory, openIndexedDbStore, StoreOpenError, storageManagerPort, type LocalStore, type StoragePort } from "@sinew/data";
 import { openSyncedData, type SyncPolicy } from "@sinew/sync";
 import { createSupabaseGateway, parseSupabaseConfig, type AuthGateway } from "../sync/auth";
 import { browserKeyValue, browserTiming, type KeyValue } from "../sync/browser";
@@ -37,12 +37,12 @@ export function deviceNode(kv: KeyValue): string {
 /** Wire the synced data and the sync service over a store and an account gateway. Everything the browser provides arrives in `deps`. */
 export async function createRuntime(deps: RuntimeDeps): Promise<AppRuntime> {
   const data = await openSyncedData({
-    store: guardStore(deps.store, deps.alert ?? storageAlert),
+    store: guardStore(withHistory(deps.store, () => Date.now()), deps.alert ?? storageAlert),
     node: deviceNode(deps.kv),
     now: () => Date.now(),
     newId: () => crypto.randomUUID(),
     randomBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),
-    schemas: ALL_DOMAIN_COLLECTION_SCHEMAS,
+    schemas: APP_COLLECTION_SCHEMAS,
   });
   const sync = createSyncService({ data, gateway: deps.gateway, timing: browserTiming, kv: deps.kv, ...(deps.writeDebounceMs === undefined ? {} : { writeDebounceMs: deps.writeDebounceMs }), ...(deps.policy === undefined ? {} : { policy: deps.policy }) });
   return { data, durable: deps.durable, storage: deps.storage, sync };
@@ -63,10 +63,10 @@ export interface BrowserHooks {
 async function openLocalStore(hooks: BrowserHooks): Promise<{ readonly store: LocalStore; readonly durable: boolean }> {
   try {
     if (typeof indexedDB === "undefined") throw new Error("IndexedDB is not available");
-    return { store: await openIndexedDbStore(DATABASE_NAME, undefined, { onClosed: () => hooks.reload() }), durable: true };
+    return { store: await openIndexedDbStore(DATABASE_NAME, { localOnly: LOCAL_ONLY_COLLECTIONS }, { onClosed: () => hooks.reload() }), durable: true };
   } catch (error) {
     if (error instanceof StoreOpenError) throw error;
-    return { store: createMemoryStore(), durable: false };
+    return { store: createMemoryStore({ localOnly: LOCAL_ONLY_COLLECTIONS }), durable: false };
   }
 }
 

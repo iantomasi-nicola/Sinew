@@ -130,6 +130,8 @@
   }
   .select {
     min-block-size: var(--touch-target);
+    inline-size: 100%;
+    min-inline-size: 0;
     padding: 0 var(--space-3);
   }
   .textarea {
@@ -243,7 +245,8 @@
   .values,
   .extrasGrid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Two columns while each keeps 8 rem; at 200% text (rem grows) the fields stack instead of spilling sideways. */
+    grid-template-columns: repeat(auto-fit, minmax(max(8rem, calc(50% - var(--space-3))), 1fr));
     align-items: start;
     gap: var(--space-3);
   }

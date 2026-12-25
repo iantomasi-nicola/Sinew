@@ -6,7 +6,7 @@ export interface SnackbarProps {
   readonly children: ReactNode;
   /** One text action, usually Undo. */
   readonly action?: ReactNode;
-  /** A failure: announced at once and marked with the error colour. */
+  /** A failure: announced at once and marked with a sign as well as the error colour (colour alone says nothing to everyone). */
   readonly error?: boolean;
 }
 
@@ -17,6 +17,11 @@ export interface SnackbarProps {
 export function Snackbar({ children, action, error = false }: SnackbarProps) {
   return (
     <div className={cx(styles["snackbar"], error && styles["error"])} role={error ? "alert" : "status"}>
+      {error && (
+        <span className={styles["mark"]} aria-hidden="true">
+          !
+        </span>
+      )}
       <span className={styles["text"]}>{children}</span>
       {action !== undefined && <span className={styles["action"]}>{action}</span>}
     </div>

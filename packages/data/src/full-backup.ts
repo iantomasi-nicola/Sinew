@@ -1,6 +1,6 @@
 import { err, isPhotoPath, MAX_PHOTO_BYTES, ok, type Result } from "@sinew/domain";
 import { z } from "zod";
-import { importBackup, parseBackup, restoreBackup, exportBackup, type BackupError, type ImportSummary, type RestoreSummary } from "./backup";
+import { importBackup, parseBackup, restoreBackup, exportBackup, type BackupError, type BackupOptions, type FileFailure, type ImportSummary, type RestoreSummary } from "./backup";
 import type { DataContext } from "./context";
 import { sha256Hex } from "./hash";
 import { quarantineEntry } from "./ingest";
@@ -111,11 +111,13 @@ export interface FullExport {
   /** Pictures the records point to but this device does not hold (or holds unreadable): the file does not have them. */
   readonly missing: number;
   readonly imageBytes: number;
+  /** Records in the file, as counted by reading the file back. */
+  readonly records: number;
 }
 
-/** The ordinary backup plus the pictures of the live records that this device holds. */
-export async function exportFullBackup(ctx: DataContext, store: ImageStorePort): Promise<FullExport> {
-  const archiveText = await exportBackup(ctx);
+/** The ordinary backup plus the pictures of the live records that this device holds, read back and checked before it is returned (throws if the file would not restore). */
+export async function exportFullBackup(ctx: DataContext, store: ImageStorePort, options?: BackupOptions): Promise<FullExport> {
+  const archiveText = await exportBackup(ctx, options);
   const archive = JSON.parse(archiveText) as { checksum: string; records: readonly { collection: string; data: unknown; deleted: boolean }[] };
   const entries: ImageEntry[] = [];
   let missing = 0;
@@ -138,7 +140,13 @@ export async function exportFullBackup(ctx: DataContext, store: ImageStorePort):
     images: entries,
     manifest: await manifestOf(archive.checksum, entries),
   });
-  return { text, images: entries.length, missing, imageBytes };
+  // The file just made is read back with the same reader that will read it on the day it is needed: a file that would not
+  // restore is never handed over as a backup.
+  const verified = await inspectFullBackup(text);
+  if (!verified.ok || verified.value.refused.length > 0 || verified.value.images.length !== entries.length || verified.value.records !== archive.records.length) {
+    throw new Error(`the backup file did not pass its own check${verified.ok ? "" : `: ${verified.error.reason}`}`);
+  }
+  return { text, images: entries.length, missing, imageBytes, records: verified.value.records };
 }
 
 // ------------------------------------------------------------------------------------------------------------- preview
@@ -200,17 +208,12 @@ async function checkImage(raw: unknown, index: number, seen: Set<string>): Promi
 }
 
 /**
- * Check a full backup without applying it. A file that cannot be trusted as a whole (not JSON, wrong format or version,
- * altered list of pictures, damaged archive) is refused and noted in the quarantine by its size only; a damaged
- * picture inside a sound file is refused alone and listed in `refused`.
+ * Check a full backup without applying it or writing anything: the one reader, used to look at a file the person chose
+ * and to check the file just made. A file that cannot be trusted as a whole (not JSON, wrong format or version, altered
+ * list of pictures, damaged archive) is an error; a damaged picture inside a sound file is refused alone and listed in `refused`.
  */
-export async function previewFullBackup(ctx: DataContext, text: string): Promise<Result<FullBackupPreview, BackupError>> {
-  const refuse = async (code: BackupError["code"], reason: string): Promise<Result<FullBackupPreview, BackupError>> => {
-    // The pictures are not kept: a hostile or damaged file is recorded by its size, the user still has the file itself.
-    const entry = quarantineEntry(ctx, "backup", code, reason, { kind: FULL_BACKUP_FORMAT, characters: text.length });
-    await ctx.store.quarantine([entry]);
-    return err({ code, reason, quarantineId: entry.id });
-  };
+export async function inspectFullBackup(text: string): Promise<Result<FullBackupPreview, FileFailure>> {
+  const refuse = (code: FileFailure["code"], reason: string): Result<FullBackupPreview, FileFailure> => err({ code, reason });
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -226,7 +229,7 @@ export async function previewFullBackup(ctx: DataContext, text: string): Promise
   if ((await manifestOf(archive.checksum, images)) !== manifest) return refuse("checksum-mismatch", "the list of pictures was altered or damaged after it was written");
   const archiveText = JSON.stringify(archive);
   const rows = await parseBackup(archiveText);
-  if (!rows.ok) return refuse(rows.error.code, rows.error.reason);
+  if (!rows.ok) return rows;
 
   const seen = new Set<string>();
   const valid: ImageBytes[] = [];
@@ -236,7 +239,19 @@ export async function previewFullBackup(ctx: DataContext, text: string): Promise
     if ("image" in checked) valid.push(checked.image);
     else refused.push(checked.refused);
   }
-  return ok({ exportedAt, archiveText, records: rows.value.length, images: valid, imageBytes: valid.reduce((sum, image) => sum + image.bytes.length, 0), refused });
+  return ok({ exportedAt, archiveText, records: rows.value.records.length, images: valid, imageBytes: valid.reduce((sum, image) => sum + image.bytes.length, 0), refused });
+}
+
+/**
+ * `inspectFullBackup`, and a file that cannot be trusted as a whole is noted in the quarantine by its size only (the
+ * pictures are not kept: the user still has the file itself).
+ */
+export async function previewFullBackup(ctx: DataContext, text: string): Promise<Result<FullBackupPreview, BackupError>> {
+  const checked = await inspectFullBackup(text);
+  if (checked.ok) return checked;
+  const entry = quarantineEntry(ctx, "backup", checked.error.code, checked.error.reason, { kind: FULL_BACKUP_FORMAT, characters: text.length });
+  await ctx.store.quarantine([entry]);
+  return err({ ...checked.error, quarantineId: entry.id });
 }
 
 // ------------------------------------------------------------------------------------------------------------- restore
@@ -258,12 +273,12 @@ export type FullRestoreSummary =
  * the pictures. A picture is written only when the device has none or an older one; a newer local one is never overwritten.
  * Refused pictures are noted in the quarantine by path and code.
  */
-export async function restoreFullBackup(ctx: DataContext, preview: FullBackupPreview, store: ImageStorePort, mode: "merge" | "replace"): Promise<Result<FullRestoreSummary, BackupError>> {
+export async function restoreFullBackup(ctx: DataContext, preview: FullBackupPreview, store: ImageStorePort, mode: "merge" | "replace", options?: BackupOptions): Promise<Result<FullRestoreSummary, BackupError>> {
   if (mode === "merge") {
-    const records = await importBackup(ctx, preview.archiveText);
+    const records = await importBackup(ctx, preview.archiveText, options);
     return records.ok ? ok({ mode, records: records.value, images: await applyImages(ctx, preview, store) }) : records;
   }
-  const records = await restoreBackup(ctx, preview.archiveText);
+  const records = await restoreBackup(ctx, preview.archiveText, options);
   return records.ok ? ok({ mode, records: records.value, images: await applyImages(ctx, preview, store) }) : records;
 }
 

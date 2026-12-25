@@ -1,9 +1,7 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
-import { ids, kitchenBackup } from "./support/kitchen-backup";
+import { kitchenBackup } from "./support/kitchen-backup";
+import { urls } from "./support/routes";
 import { importBackup, noSidewaysScroll, smallTargets } from "./support/page-checks";
 
 /*
@@ -17,63 +15,10 @@ import { importBackup, noSidewaysScroll, smallTargets } from "./support/page-che
     - sideways scroll, targets under 44 px and colour contrast (axe) in each of the three palettes.
 
   A route that disagrees with the others fails the test and is named with the numbers. When a new route is added to routes.tsx the
-  test asks for a sample URL for it (SAMPLES below), so no screen can escape the check.
+  test asks for a sample URL for it (SAMPLES in support/routes.ts), so no screen can escape the check.
 
     E2E_PORT=5450 pnpm --filter @sinew/e2e test consistency --trace off
 */
-
-const here = dirname(fileURLToPath(import.meta.url));
-const WEB = join(here, "../../../apps/web/src");
-
-/** Sample URLs for the routes that are not plain pages (parameters, or one entry that serves a whole group of screens). */
-const SAMPLES: Readonly<Record<string, readonly string[]>> = {
-  "/pantry/:foodId": [`/pantry/${ids.pasta}`],
-  "/progress/:screen": ["/progress/photos", "/progress/journal", "/progress/wellbeing", "/progress/soreness", "/progress/insights", "/progress/no-such-screen"],
-  "/intervals/activities/:id": ["/intervals/activities/not-a-session"],
-  "/gear/*": ["/gear", "/gear/new", "/gear/assign"],
-  "/weather/*": ["/weather", "/weather/place"],
-  "/import/*": ["/import"],
-  "/meals/*": ["/meals/spending", "/meals/prices", "/meals/micros", `/meals/micros/${ids.eggs}`, "/meals/fueling", "/meals/supplements", "/meals/reminders", "/meals/optimize"],
-  "/settings/*": ["/settings/import/quarantine", "/settings/gestures", "/settings/restore"],
-  "/foods/*": ["/foods", "/foods/new", `/foods/${ids.eggs}`, "/foods/off", "/foods/photo"],
-  "/recipes/*": ["/recipes", "/recipes/new", "/recipes/import"],
-  "/training/*": ["/training", "/training/new", "/training/log", "/training/records"],
-  "*": ["/no-such-page"],
-};
-
-/** The paths declared in routes.tsx and in the route tables of the features, as written there. */
-function declaredPaths(): string[] {
-  const files = [join(WEB, "routes.tsx")];
-  const features = join(WEB, "features");
-  for (const dir of readdirSync(features)) {
-    for (const name of ["routes.ts", "routes.tsx"]) {
-      try {
-        readFileSync(join(features, dir, name));
-        files.push(join(features, dir, name));
-      } catch {
-        // This feature has no route table of its own.
-      }
-    }
-  }
-  const found = new Set<string>();
-  for (const file of files) {
-    for (const match of readFileSync(file, "utf8").matchAll(/path:\s*"([^"]+)"/g)) found.add(match[1] ?? "");
-    // The foods table spells its two groups as an array of strings.
-    for (const match of readFileSync(file, "utf8").matchAll(/\["(\/[^\]]*)\]\.map/g)) for (const p of (match[1] ?? "").split(/",\s*"/)) found.add(p.replace(/"/g, ""));
-  }
-  return [...found].filter((p) => p !== "");
-}
-
-function urls(): string[] {
-  const out: string[] = [];
-  for (const path of declaredPaths()) {
-    const samples = SAMPLES[path];
-    if (samples !== undefined) out.push(...samples);
-    else if (path.includes(":") || path.includes("*")) throw new Error(`consistency.spec.ts: route «${path}» needs sample URLs in SAMPLES`);
-    else out.push(path);
-  }
-  return [...new Set(out)];
-}
 
 interface Measure {
   readonly url: string;

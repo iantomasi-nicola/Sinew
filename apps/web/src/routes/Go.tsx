@@ -48,6 +48,7 @@ export function Go() {
     const screens: Command[] = [
       ...SCREENS.map((s) => screen(s.to, t(s.label))),
       ...NUTRITION.map(([to, label]) => screen(to, th(label))),
+      screen("/assistant", th("more.assistantTitle")),
       screen("/energy/profile", tg("go.profile")),
       screen("/settings/gestures", tg("go.gestures")),
       screen("/settings/restore", tg("go.restore")),

@@ -9,12 +9,12 @@ import { clockMinutes, dosesOn, groupByClock, isDueOn, OVERDUE_AFTER_MINUTES, re
  * them brings the moment of the last look and of this one, and shows (or writes to a file) what comes back.
  */
 
-/** Something that has to be done again every so many days (body measures, progress photos, a running test). Rings at `clock` from `since` on, every day, until it is done. */
+/** Something that has to be done again every so many days (body measures, health measures, progress photos, a running test). Rings at `clock` from `since` on, every day, until it is done. */
 export type Cadence = Readonly<{ everyDays: number; clock: string; since: IsoDate }>;
-export const CADENCE_KINDS = ["measures", "photos", "runTest"] as const;
+export const CADENCE_KINDS = ["measures", "health", "photos", "runTest"] as const;
 export type CadenceKind = (typeof CADENCE_KINDS)[number];
 /** How long the person may want between two of them (days), by kind: the choices the screen offers. */
-export const CADENCE_CHOICES: Readonly<Record<CadenceKind, readonly number[]>> = Object.freeze({ measures: [7, 14, 30], photos: [14, 30, 60], runTest: [28, 42, 56, 84] });
+export const CADENCE_CHOICES: Readonly<Record<CadenceKind, readonly number[]>> = Object.freeze({ measures: [7, 14, 30], health: [7, 30, 90], photos: [14, 30, 60], runTest: [28, 42, 56, 84] });
 
 /** Minutes before the start of a planned session. */
 export const PRE_WORKOUT_LEADS = [60, 90, 120, 180] as const;
@@ -30,6 +30,8 @@ export type ReminderSettings = Readonly<{
   /** `HH:MM` of the morning «muscle soreness?» reminder, `null` when it is off. */
   soreness: string | null;
   measures: Cadence | null;
+  /** Blood pressure, glucose or blood tests: whatever the person follows. */
+  health: Cadence | null;
   photos: Cadence | null;
   runTest: Cadence | null;
   /** The day the running test was last done: it is the person's word, there is no record of it elsewhere. */
@@ -38,13 +40,13 @@ export type ReminderSettings = Readonly<{
   preWorkout: PreWorkout | null;
 }>;
 
-export const NO_REMINDERS: ReminderSettings = Object.freeze({ supplements: false, checkin: null, journal: null, soreness: null, measures: null, photos: null, runTest: null, lastTest: null, preWorkout: null });
+export const NO_REMINDERS: ReminderSettings = Object.freeze({ supplements: false, checkin: null, journal: null, soreness: null, measures: null, health: null, photos: null, runTest: null, lastTest: null, preWorkout: null });
 
-export const isReminderOn = (s: ReminderSettings): boolean => s.supplements || s.checkin !== null || s.journal !== null || s.soreness !== null || s.measures !== null || s.photos !== null || s.runTest !== null || s.preWorkout !== null;
+export const isReminderOn = (s: ReminderSettings): boolean => s.supplements || s.checkin !== null || s.journal !== null || s.soreness !== null || s.measures !== null || s.health !== null || s.photos !== null || s.runTest !== null || s.preWorkout !== null;
 
 /** The last day each cadence was done, from the records (`null`: never). */
 export type LastDone = Readonly<Record<CadenceKind, IsoDate | null>>;
-export const NEVER_DONE: LastDone = Object.freeze({ measures: null, photos: null, runTest: null });
+export const NEVER_DONE: LastDone = Object.freeze({ measures: null, health: null, photos: null, runTest: null });
 
 /** The first day it is due: `since`, or the day the interval after the last time ends, whichever is later. */
 export function cadenceAnchor(cadence: Cadence, last: IsoDate | null): IsoDate {
@@ -57,6 +59,7 @@ export type DueReminder = Readonly<
   | { kind: "supplements"; clock: string; names: readonly string[] }
   | { kind: "checkin" | "journal" | "soreness"; clock: string }
   | { kind: "measures"; clock: string }
+  | { kind: "health"; clock: string }
   | { kind: "photos"; clock: string }
   | { kind: "runTest"; clock: string }
   | { kind: "preWorkout"; clock: string; title: string; startTime: string }

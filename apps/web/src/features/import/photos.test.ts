@@ -1,4 +1,4 @@
-import { createMemoryStore, planLegacyImport, progressPhotoFromData, type LegacyPhotoSource } from "@sinew/data";
+import { LOCAL_ONLY_COLLECTIONS, createMemoryStore, planLegacyImport, progressPhotoFromData, type LegacyPhotoSource } from "@sinew/data";
 import { err, isIsoDate, ok, type IsoDate } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { testPhotos, thumb } from "../foods/photo/test-support";
@@ -34,7 +34,7 @@ describe("blobFromDataUrl", () => {
 
 describe("applyPhotos", () => {
   it("keeps a thumbnail on the device and a description record, and nothing else", async () => {
-    const test = await createTestRuntime({ store: createMemoryStore() });
+    const test = await createTestRuntime({ store: createMemoryStore({ localOnly: LOCAL_ONLY_COLLECTIONS }) });
     const photos = testPhotos();
     const out = await applyPhotos(test.runtime.data.ctx, [source(1), source(2, { view: "side" })], { service: photos.service, thumbnail: small });
     expect(out).toEqual({ created: 2, already: 0, deleted: 0, failed: [] });
@@ -53,7 +53,7 @@ describe("applyPhotos", () => {
   });
 
   it("is idempotent: a second run creates nothing, and a photo the person deleted stays deleted", async () => {
-    const test = await createTestRuntime({ store: createMemoryStore() });
+    const test = await createTestRuntime({ store: createMemoryStore({ localOnly: LOCAL_ONLY_COLLECTIONS }) });
     const photos = testPhotos();
     const list = [source(1), source(2)];
     await applyPhotos(test.runtime.data.ctx, list, { service: photos.service, thumbnail: small });
@@ -66,7 +66,7 @@ describe("applyPhotos", () => {
   });
 
   it("reports unreadable and too-big images, quarantines them without the image, and retries them next time", async () => {
-    const test = await createTestRuntime({ store: createMemoryStore() });
+    const test = await createTestRuntime({ store: createMemoryStore({ localOnly: LOCAL_ONLY_COLLECTIONS }) });
     const photos = testPhotos();
     const bad = source(3, { dataUrl: "data:image/png;base64,@@@" });
     const huge = source(4);
@@ -84,7 +84,7 @@ describe("applyPhotos", () => {
   });
 
   it("a dry run writes nothing and counts what would come; an abort stops between photos", async () => {
-    const test = await createTestRuntime({ store: createMemoryStore() });
+    const test = await createTestRuntime({ store: createMemoryStore({ localOnly: LOCAL_ONLY_COLLECTIONS }) });
     const photos = testPhotos();
     const dry = await applyPhotos(test.runtime.data.ctx, [source(1), source(2)], { service: photos.service, thumbnail: small, dryRun: true });
     expect(dry.created).toBe(2);
@@ -107,7 +107,7 @@ describe("applyPhotos", () => {
   it("a full plan: photos of a synthetic backup flow from the planner to the store", async () => {
     const planned = planLegacyImport({ app: "Engine", version: 3, exported: "2026-10-05T08:00:00Z", photos: { "2026-10-01_front": URL_OK, "2026-10-01_back": URL_OK } });
     if (!planned.ok) throw new Error("readable");
-    const test = await createTestRuntime({ store: createMemoryStore() });
+    const test = await createTestRuntime({ store: createMemoryStore({ localOnly: LOCAL_ONLY_COLLECTIONS }) });
     const out = await applyPhotos(test.runtime.data.ctx, planned.value.photos, { service: testPhotos().service, thumbnail: small });
     expect(out.created).toBe(2);
   });

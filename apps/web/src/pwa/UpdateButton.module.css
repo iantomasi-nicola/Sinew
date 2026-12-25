@@ -67,4 +67,9 @@
       transform: rotate(1turn);
     }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .spin {
+      animation: none;
+    }
+  }
 }

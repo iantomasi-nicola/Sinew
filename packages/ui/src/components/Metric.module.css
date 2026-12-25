@@ -69,12 +69,14 @@
   /* Tiles of one panel, separated by a sliver of the page like the rows of a list. */
   .grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Two tiles per row while each keeps 7 rem; at 200% text they stack, so a figure and its unit are never cut by the rounded panel. */
+    grid-template-columns: repeat(auto-fit, minmax(max(7rem, calc(50% - 0.0625rem)), 1fr));
     gap: 0.125rem;
     border-radius: var(--radius-l);
     overflow: hidden;
   }
   .grid > .metric {
+    min-inline-size: 0;
     padding: var(--space-3) var(--space-4);
     background: var(--color-surface-container-low);
   }

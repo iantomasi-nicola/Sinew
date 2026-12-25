@@ -1,13 +1,15 @@
-import { BACKUP_FORMAT, FULL_BACKUP_FORMAT, importBackup, previewFullBackup, restoreBackup, restoreFullBackup, undoRestore, type BackupError, type FullBackupPreview, type ImagesSummary, type ImportSummary, type RestoreSummary } from "@sinew/data";
-import { ActionBar, Button, Card, ErrorState, Facts, PageHeader } from "@sinew/ui";
+import { BACKUP_FORMAT, FULL_BACKUP_FORMAT, importBackup, inspectBackup, previewFullBackup, quarantineBackup, restoreBackup, restoreFullBackup, undoRestore, type BackupError, type BackupInspection, type FullBackupPreview, type ImagesSummary, type ImportSummary, type RestoreSummary } from "@sinew/data";
+import { ActionBar, Button, Card, Disclosure, ErrorState, Facts, List, ListItem, PageHeader } from "@sinew/ui";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { BackLink } from "../components/BackLink";
+import { useCollectionLabel } from "../features/history/collection-label";
 import { createImageStore } from "../features/foods/photo/backup-port";
 import { sharedPhotoLocal } from "../features/foods/photo/browser";
 import { PhotoScope, usePhotoService } from "../features/foods/photo/PhotoScope";
 import { readFileText } from "../net/file-limits";
 import { z } from "zod";
+import { RESTORE_OPTIONS } from "../data/assistant-backup";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { useCatalog } from "../i18n/catalog";
@@ -26,6 +28,8 @@ interface Chosen {
   readonly text: string;
   /** `null` when the file is not a Sinew backup at all. */
   readonly header: { readonly exportedAt: number; readonly records: number } | null;
+  /** What reading the file would do here, checked row by row without writing anything. */
+  readonly inspection: BackupInspection | null;
   /** Set for a full backup: the checked file with its pictures, not yet applied. */
   readonly full: FullBackupPreview | null;
 }
@@ -34,7 +38,7 @@ type Outcome =
   | { readonly kind: "merged"; readonly summary: ImportSummary; readonly images: ImagesSummary | null }
   | { readonly kind: "replaced"; readonly summary: RestoreSummary; readonly images: ImagesSummary | null }
   | { readonly kind: "undone" }
-  | { readonly kind: "failed"; readonly error: BackupError };
+  | { readonly kind: "failed"; readonly error: { readonly code: BackupError["code"] } };
 
 /** Cheap look at the first characters of a file: is it a full backup (which gets the thorough check) or not? */
 const isFullBackup = (text: string): boolean => text.slice(0, 200).includes(`"${FULL_BACKUP_FORMAT}"`);
@@ -82,10 +86,23 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
         // The thorough check runs now, before anything is offered: a refused file is noted in the quarantine and nothing else changes.
         const checked = await previewFullBackup(runtime.data.ctx, text);
         if (!checked.ok) setOutcome({ kind: "failed", error: checked.error });
-        else setChosen({ name: file.name, size: file.size, text, header: { exportedAt: checked.value.exportedAt, records: checked.value.records }, full: checked.value });
+        else {
+          // The embedded archive passed its checks a moment ago, so this only reads it again, against what is here.
+          const inspected = await inspectBackup(runtime.data.ctx, checked.value.archiveText);
+          if (inspected.ok) setChosen({ name: file.name, size: file.size, text, header: { exportedAt: checked.value.exportedAt, records: checked.value.records }, inspection: inspected.value, full: checked.value });
+          else setOutcome({ kind: "failed", error: inspected.error });
+        }
         return;
       }
-      setChosen({ name: file.name, size: file.size, text, header: readHeader(text), full: null });
+      const header = readHeader(text);
+      if (header === null) {
+        setChosen({ name: file.name, size: file.size, text, header: null, inspection: null, full: null });
+        return;
+      }
+      // Looked at before anything is offered: a file that cannot be trusted is refused here, with the reason, and nothing changes.
+      const inspected = await inspectBackup(runtime.data.ctx, text);
+      if (inspected.ok) setChosen({ name: file.name, size: file.size, text, header, inspection: inspected.value, full: null });
+      else setOutcome({ kind: "failed", error: await quarantineBackup(runtime.data.ctx, text, inspected.error) });
     } catch {
       setUnreadable(true);
     }
@@ -96,15 +113,15 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
     setConfirming(false);
     try {
       if (full !== null) {
-        const result = await restoreFullBackup(runtime.data.ctx, full, createImageStore(sharedPhotoLocal(), photos), mode);
+        const result = await restoreFullBackup(runtime.data.ctx, full, createImageStore(sharedPhotoLocal(), photos), mode, RESTORE_OPTIONS);
         if (!result.ok) setOutcome({ kind: "failed", error: result.error });
         else if (result.value.mode === "merge") setOutcome({ kind: "merged", summary: result.value.records, images: result.value.images });
         else setOutcome({ kind: "replaced", summary: result.value.records, images: result.value.images });
       } else if (mode === "merge") {
-        const result = await importBackup(runtime.data.ctx, text);
+        const result = await importBackup(runtime.data.ctx, text, RESTORE_OPTIONS);
         setOutcome(result.ok ? { kind: "merged", summary: result.value, images: null } : { kind: "failed", error: result.error });
       } else {
-        const result = await restoreBackup(runtime.data.ctx, text);
+        const result = await restoreBackup(runtime.data.ctx, text, RESTORE_OPTIONS);
         setOutcome(result.ok ? { kind: "replaced", summary: result.value, images: null } : { kind: "failed", error: result.error });
       }
       // What came in is waiting to be sent: do not wait for the next trigger.
@@ -162,6 +179,7 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
                   { label: t("restore.fileSize"), value: fileSize(chosen.size) },
                   { label: t("restore.fileDate"), value: dateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(chosen.header.exportedAt) },
                   { label: t("restore.fileRecords"), value: number.format(chosen.header.records) },
+                  ...(chosen.inspection === null ? [] : inspectionFacts(chosen.inspection, t, number)),
                   ...(chosen.full === null
                     ? []
                     : [
@@ -171,7 +189,7 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
                 ]}
               />
               {chosen.full !== null && <p className={page["lead"]}>{t("restore.fullNote")}</p>}
-              <p className={page["lead"]}>{t("restore.checkedLater")}</p>
+              {chosen.inspection !== null && <InspectionView inspection={chosen.inspection} />}
             </div>
           </Card>
           <Card>
@@ -223,6 +241,47 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
 
       {outcome !== null && <OutcomeCard outcome={outcome} working={working} onUndo={(id) => void undo(id)} />}
 
+    </>
+  );
+}
+
+/** The numbers of what the file would do here, as rows of the file's own facts (one list, one rhythm). */
+function inspectionFacts(inspection: BackupInspection, t: (key: DataKey) => string, number: Intl.NumberFormat): readonly { readonly label: string; readonly value: string }[] {
+  return [
+    { label: t("restore.inspectAdded"), value: number.format(inspection.added) },
+    { label: t("restore.inspectReplaced"), value: number.format(inspection.replaced) },
+    { label: t("restore.inspectKept"), value: number.format(inspection.kept) },
+    ...(inspection.invalid.count > 0 ? [{ label: t("restore.inspectInvalid"), value: number.format(inspection.invalid.count) }] : []),
+  ];
+}
+
+/** What the file would change here, explained and itemised: the note, then the collections and the refused rows, closed. */
+function InspectionView({ inspection }: { readonly inspection: BackupInspection }) {
+  const t = useCatalog(DATA_MESSAGES);
+  const { locale } = useLocale();
+  const collectionLabel = useCollectionLabel();
+  const number = numberFormat(locale);
+  const names = Object.keys(inspection.collections).sort();
+  return (
+    <>
+      <p className={page["lead"]}>{t("restore.inspectNote")}</p>
+      <Disclosure title={`${t("restore.inspectCollections")} (${names.length})`}>
+        <List>
+          {names.map((name) => {
+            const counts = inspection.collections[name];
+            return <ListItem key={name} title={collectionLabel(name)} value={number.format(counts?.live ?? 0)} valueNote={counts !== undefined && counts.deleted > 0 ? `${number.format(counts.deleted)} ${t("restore.inspectDeleted")}` : undefined} />;
+          })}
+        </List>
+      </Disclosure>
+      {inspection.invalid.count > 0 && (
+        <Disclosure title={`${t("restore.inspectInvalidTitle")} (${inspection.invalid.count})`}>
+          <List>
+            {inspection.invalid.samples.map((sample) => (
+              <ListItem key={sample} title={sample} />
+            ))}
+          </List>
+        </Disclosure>
+      )}
     </>
   );
 }

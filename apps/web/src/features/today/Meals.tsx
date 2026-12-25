@@ -17,7 +17,6 @@ import styles from "./Today.module.css";
 
 /** Today is always the day view of the plan. */
 const PLAN_HREF = "/meals?view=day";
-const LIMITS_HREF = "/meals?view=day&sheet=targets";
 const OTHER_HREF = "/meals?view=day&sheet=other";
 
 type Undo = { readonly entries: readonly MealLogEntry[]; readonly meal: string };
@@ -35,7 +34,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   if (state.status === "loading") {
     return (
       <Section title={t("td.meals")}>
-        <Skeleton height="14rem" />
+        <Skeleton height="20rem" />
       </Section>
     );
   }
@@ -131,15 +130,12 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
                   );
                 })}
               </dl>
-              {limitsSet ? (
+              {/* Without limits the invitation to set them lives once, on the plan (where they are used): Today does not repeat it. */}
+              {limitsSet && (
                 <div className={styles["block"]}>
                   <p className={styles["caption"]}>{t("td.vsLimits")}</p>
                   <Gaps model={day} format={format} compact open />
                 </div>
-              ) : (
-                <QuietRow>
-                  <Link to={LIMITS_HREF}>{t("td.setLimits")}</Link>
-                </QuietRow>
               )}
               <QuietRow>
                 <Link to={OTHER_HREF}>{format.t("other.open")}</Link>

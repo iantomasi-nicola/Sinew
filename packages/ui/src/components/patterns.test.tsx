@@ -188,7 +188,10 @@ describe("Snackbar", () => {
       </>,
     );
     expect(screen.getByRole("status").textContent).toContain("Comprato");
-    expect(screen.getByRole("alert").textContent).toBe("Non salvato");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("Non salvato");
+    // The failure carries a sign as well as the colour, and the sign is not read out.
+    expect(alert.querySelector('[aria-hidden="true"]')?.textContent).toBe("!");
   });
 });
 

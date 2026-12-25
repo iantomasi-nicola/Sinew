@@ -8,6 +8,7 @@ import { ItemSheet } from "./ItemSheet";
 import { KeysSheet } from "./KeysSheet";
 import { MealSheet } from "./MealSheet";
 import { OtherSheet } from "./OtherSheet";
+import { RecurringSheet } from "./RecurringSheet";
 import { SharesSheet } from "./SharesSheet";
 import { TargetsSheet } from "./TargetsSheet";
 import { TemplateSheet } from "./TemplateSheet";
@@ -41,6 +42,8 @@ export function OpenSheet({ controls, targetsRead }: { readonly controls: Contro
       return <KeysSheet controls={controls} />;
     case "meal":
       return <MealSheet controls={controls} />;
+    case "recurring":
+      return <RecurringSheet controls={controls} />;
     case null:
       return null;
   }

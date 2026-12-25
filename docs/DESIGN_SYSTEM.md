@@ -196,5 +196,23 @@ Una rotta nuova in `routes.tsx` senza URL di esempio (`SAMPLES`) fa fallire il t
 Misurate da `tools/e2e/tests/design-audit-insights.spec.ts` (comprese le scritte dei grafici: mai sovrapposte, mai fuori dal disegno).
 - **Una riga di confronto** = nome, giorni registrati sul totale, valore di prima; a destra il valore e sotto la differenza. La differenza si calcola **sui numeri come sono scritti** (71,6 contro 72,1 dice −0,5), sparisce sotto 3 giorni registrati su 7 («pochi giorni») e non ha un colore di giudizio.
 - **Due periodi, un solo asse**: linea piena con cerchio per adesso, tratteggio con quadrato per prima, sulle stesse date. A 28 giorni ogni punto è la media di 7 giorni, a 12 settimane la media della settimana: i giorni singoli sovrapposti non si leggono.
-- **Tabella per tutti**: `tableLabel` su `LineChart` e `BarChart` mostra la tabella in una `Disclosure` chiusa (senza, resta solo per i lettori di schermo; mai due volte).
+- **Tabella per tutti**: `tableLabel` (obbligatorio su `LineChart` e `BarChart`) mostra la tabella in una `Disclosure` chiusa; mai due volte. Vale in ogni schermata che ha un grafico.
+- **Un valore alla volta, mai solo con il mouse**: il disegno è focalizzabile; tocco, mouse sopra, frecce, Home/End scelgono un punto e Esc lo toglie. Il valore è scritto in una riga sotto il grafico (`aria-live`, testo di partenza = `hintLabel`), non in un tooltip; sul disegno restano un cursore tratteggiato e un cerchio per serie (o il contorno della barra).
+- **Periodo a mano**: due campi data sotto il selettore, errore accanto al campo e indirizzo invariato finché la coppia non è valida; fino a 180 giorni; la terza linea «un anno prima» (tratteggio punto-trattino con rombo) sulle stesse date.
 - **Etichette sotto le barre a passo costante** (`steppedIndices`), con l'ultima sempre presente.
+
+## Tablet e desktop: griglia e regole (25/12/2026, SNW-4900)
+**Perché**: a 820 e 1440 px alcune schermate erano il telefono allargato (righe da 1100 px con il nome a sinistra e la cifra all'estremo opposto, paragrafi da 140 caratteri, una colonna sola su un iPad). Misurato da `tools/e2e/tests/wide-layouts.spec.ts` (con `longLines`, `stretchedRows`, `columnHoles` in `support/layout-checks.ts`) su 13 rotte, nelle 3 palette per axe.
+
+| | Telefono < 600 | Tablet 600–1100 (iPad Air 4: 820) | Desktop ≥ 1100 (1440) |
+|---|---|---|---|
+| Navigazione | capsula in basso | rail compatta a sinistra + tab di destinazione in alto | sidebar con le pagine della destinazione |
+| Colonne | 1 | 1; **2** per schede corte (Oggi) e per lista + pannello (Spesa) | 2 (`Split`: principale + pannello sticky 20–24 rem) |
+| Larghezza contenuto | tutta | tutta fino a `--layout-wide` | `--layout-wide` (76 rem); schermate di moduli/liste a `--layout-content` (46 rem, `measure: "reading"`) |
+| Testo | – | un paragrafo non supera `--layout-measure` (72 ch, regola `p` in `base.css`) | idem |
+| Liste da sfogliare | righe a tutta larghezza | righe a tutta larghezza | **due colonne di righe da 80 rem** (`List wide`: Alimenti, Ricette, Dispensa) |
+| Pollice / mouse | bersagli 44 px, azione in basso | 44 px; la rail sta sul bordo (pollice) | 44 px; scorciatoie da tastiera, Ctrl K |
+
+**Pezzi `@sinew/ui` (additivi, solo CSS responsive)**: `Split tiles` (da 600 a 1100 px la colonna principale è a due tessere; una tessera dispari prende tutta la riga, mai una scheda con un buco accanto), `Split tablet` (pannello a destra già da 600 px, 17–18 rem: sotto, il selettore 3/7/14 giorni va a capo), `List wide`. Ogni schermata resta una rotta con il suo URL: nessun pannello affiancato nasconde una rotta.
+**Soglie misurate**: ≤ 100 caratteri per riga di paragrafo, ≤ 420 px tra testo e cifra di una riga, ≤ 260 px di differenza di altezza tra colonne affiancate (esclusi i `Split`, dove il pannello è più corto per scelta), bordo sinistro del primo blocco = bordo del titolo, niente scroll laterale, axe pulito.
+**Difetti noti non risolti (backlog)**: SNW-4905 Progressi a 1440: la scheda Obiettivi è molto più bassa del grafico accanto (buco di ~230 px; in `PENDING_HOLES` del test); SNW-4906 Allenati › Settimana a 820/1440: sette righe da una parola su tutta la larghezza (servono due colonne o una riga compatta); SNW-4907 master/detail Alimenti ↔ scheda alimento e Ricette ↔ ricetta su desktop (lista a sinistra, dettaglio a destra, ognuno la sua rotta) non fatto; SNW-4908 Piano › Settimana a 820 non misurato per le tessere dei pasti.

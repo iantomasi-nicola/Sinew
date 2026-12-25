@@ -41,6 +41,12 @@ const PAIRS: readonly (readonly [ColorRole, ColorRole, number])[] = [
   ["onSurfaceVariant", "surfaceContainerLow", 4.5],
   ["onSurfaceVariant", "surfaceContainerHighest", 4.5],
   ["primary", "surfaceContainerLow", 4.5],
+  // Every filled accent (primary, secondary, tertiary) carries its own text colour, and the accents read as text on the card surfaces (SNW-3708: vivid measured).
+  ["onSecondary", "secondary", 4.5],
+  ["onTertiary", "tertiary", 4.5],
+  ["secondary", "surfaceContainerLow", 4.5],
+  ["tertiary", "surfaceContainerLow", 4.5],
+  ["primary", "surfaceContainerHighest", 4.5],
 ];
 
 /** Mixes two colours in sRGB like `color-mix(in srgb, a p%, b)`. */

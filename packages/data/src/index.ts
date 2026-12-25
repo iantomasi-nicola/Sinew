@@ -1,5 +1,5 @@
-export { BACKUP_FORMAT, BACKUP_VERSION, exportBackup, importBackup, restoreBackup, undoRestore } from "./backup";
-export type { BackupError, ImportSummary, RestoreSummary, UndoError } from "./backup";
+export { BACKUP_FORMAT, BACKUP_VERSION, countCollections, exportBackup, importBackup, inspectBackup, quarantineBackup, restoreBackup, undoRestore } from "./backup";
+export type { BackupError, BackupInspection, CollectionCounts, ImportSummary, RestoreSummary, UndoError } from "./backup";
 export { checkRecord, MAX_FUTURE_STAMP_MS, putRecord, putRecords, removeRecord, seedClock } from "./context";
 export type { DataContext, WriteError } from "./context";
 export { compareHlc, formatHlc, HlcClock, hlcWall } from "./hlc";
@@ -139,10 +139,13 @@ export {
 } from "./price-records";
 export type { ExtraPurchase, FoodPrice } from "./price-records";
 export { parseAiPhotoFood } from "./ai-photo";
+export { DishAnswerSchema, parseAiDish } from "./ai-dish";
+export { RECURRING_COLLECTION_SCHEMAS, RecurringMealDataSchema, recurringMealFromData, recurringMealToData } from "./recurring-records";
 export { TEMPLATE_COLLECTION_SCHEMAS, WeekTemplateDataSchema, weekTemplateFromData, weekTemplateToData } from "./template-records";
 export { MEASURE_COLLECTION_SCHEMAS, BodyMeasurementDataSchema, bodyMeasurementFromData, bodyMeasurementToData } from "./measure-records";
 export { CUSTOM_EXERCISE_COLLECTION_SCHEMAS, CustomExerciseDataSchema, customExerciseFromData, customExerciseToData } from "./custom-exercise-records";
 export { GEAR_COLLECTION_SCHEMAS, GearDataSchema, GearUseDataSchema, gearFromData, gearToData, gearUseFromData, gearUseToData } from "./gear-records";
+export { HEALTH_COLLECTION_SCHEMAS, HealthMeasureDataSchema, healthMeasureFromData, healthMeasureToData } from "./health-records";
 export { JournalEntryDataSchema, LIFESTYLE_COLLECTION_SCHEMAS, SorenessDayDataSchema, journalEntryFromData, journalEntryToData, sorenessDayFromData, sorenessDayToData } from "./lifestyle-records";
 export { SUPPLEMENT_COLLECTION_SCHEMAS, SupplementDataSchema, SupplementIntakeDataSchema, supplementFromData, supplementIntakeFromData, supplementIntakeToData, supplementToData } from "./supplement-records";
 export { PROGRESS_PHOTO_COLLECTION_SCHEMAS, ProgressPhotoDataSchema, progressPhotoFromData, progressPhotoToData } from "./progress-photo-records";
@@ -156,10 +159,16 @@ export {
   recordDismissalToData,
 } from "./record-records";
 export { minutesOf, parseAiRecipe } from "./ai-recipe";
+export { ASSISTANT_COLLECTION, ASSISTANT_COLLECTION_SCHEMAS, ASSISTANT_QUESTION_KINDS, ASSISTANT_REFUSALS, ASSISTANT_SCREENS, assistantExchangeFromData, AssistantExchangeSchema, refusedResult } from "./assistant-records";
+export { parseAssistantAnswer } from "./assistant-answer";
+export type { AssistantAnswer, AssistantProposal } from "./assistant-answer";
+export type { AssistantExchange, AssistantQuestionKind, AssistantRefusal, AssistantScreen } from "./assistant-records";
 export { APP_COLLECTION_SCHEMAS, LOCAL_ONLY_COLLECTIONS } from "./local-collections";
-export { localOnlySet } from "./store";
+export { HISTORY_COLLECTION, HistoryDataSchema, listHistories, MAX_HISTORY_VERSIONS, readHistory, restoreVersion, withHistory } from "./history";
+export type { HistoryData, HistoryVersion, RecordHistory, RestoreVersionError } from "./history";
+export { COLLECTION_NAME_PATTERN, localOnlySet } from "./store";
 export type { BackupOptions } from "./backup";
-export { exportFullBackup, FULL_BACKUP_FORMAT, FULL_BACKUP_VERSION, imageRefs, MAX_FULL_BACKUP_IMAGES, previewFullBackup, restoreFullBackup, sniffImage } from "./full-backup";
+export { exportFullBackup, FULL_BACKUP_FORMAT, FULL_BACKUP_VERSION, imageRefs, inspectFullBackup, MAX_FULL_BACKUP_IMAGES, previewFullBackup, restoreFullBackup, sniffImage } from "./full-backup";
 export type { FullBackupPreview, FullExport, FullRestoreSummary, ImageBytes, ImageMime, ImageRefusal, ImagesSummary, ImageStorePort, RefusedImage } from "./full-backup";
 export { withoutMetadata } from "./image-metadata";
 export { sha256Hex } from "./hash";

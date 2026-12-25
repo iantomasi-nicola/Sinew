@@ -57,6 +57,10 @@ export { DEFAULT_HISTORY_LIMIT, batch, canRedo, canUndo, createHistory, currentS
 export type { Edit, History, HistoryError, HistoryStep } from "./history";
 export { MAX_TEMPLATE_NAME, applyTemplate, createWeekTemplate, weekToTemplate } from "./weektemplate";
 export type { ApplyOptions, ApplyResult, TemplateEntry, TemplateError, WeekTemplate, WeekTemplateInput } from "./weektemplate";
+export { DISH_MAX_GRAMS, DISH_MAX_ITEMS, DISH_MAX_NAME, createDishEstimate, dishFreeIntake, dishTotals, dishWithGrams, dishWithout } from "./dishphoto";
+export type { DishConfidence, DishError, DishEstimate, DishItem, DishTotals } from "./dishphoto";
+export { MAX_RECURRING_NAME, MAX_RECURRING_REFS, MAX_SKIPS, SKIP_KEEP_DAYS, createRecurringMeal, itemsFromProposal, proposeRecurring, pruneSkips, recurringFromMeal, recurringFromTemplate, recurringIdsNeeded, skipDay } from "./recurring";
+export type { RecurringError, RecurringInput, RecurringMeal, RecurringProposal } from "./recurring";
 export { AUTOPLAN_DEFAULTS, autoPlan } from "./autoplan";
 export type { AutoPlanCandidate, AutoPlanDayReport, AutoPlanError, AutoPlanFoodCandidate, AutoPlanInput, AutoPlanPart, AutoPlanPreferences, AutoPlanRecipeCandidate, AutoPlanReport, AutoPlanResult, AutoPlanSlot, AutoPlanSolverOptions, AutoPlanVariety, AutoPlanWeights, UnreachableReason } from "./autoplan";
 export { FILL_OTHER_SHARE, FILL_RECIPE_PORTION, FILL_ROLE_PORTIONS, FILL_ROUNDING_STEP, FILL_SERVINGS_STEP, FILL_SHORT_TOLERANCE, FILL_SLOT_SHARES, fillCandidates, fillDefaultShare, fillShares, fillTowardLimits } from "./fillplan";
@@ -141,3 +145,10 @@ export { rainClass, RAIN_DRY_BELOW_MM_H, RAIN_LIGHT_MAX_MM_H, RAIN_MODERATE_MAX_
 export type { ForecastHour, RainClass, Range, SessionWeather } from "./weather";
 export { cleanHeartRate, downsample, seriesStats, splits } from "./streams";
 export type { Series, SeriesStats, Split } from "./streams";
+export { SIMILAR_MAX, SIMILAR_TOLERANCE, similarSessions } from "./similar";
+export type { SimilarBasis, SimilarResult, SimilarSession } from "./similar";
+export { ASSISTANT_CATEGORIES, ASSISTANT_MAX_NOTES_CHARS, ASSISTANT_MAX_QUESTION, buildAssistantContext, estimateTokens, readAssistantText } from "./assistant";
+export type { AssistantCategory, AssistantContext, AssistantFact, AssistantNote, AssistantRequest, AssistantSegment, AssistantTextError, AssistantWords, ReferencedFact } from "./assistant";
+export { convertGlucose, createHealthMeasure, dailyMeans, GLUCOSE_MGDL_PER_MMOLL, GLUCOSE_MOLAR_MASS, GLUCOSE_MOMENTS, GLUCOSE_UNITS, HEALTH_KINDS, labKey, labSeries, MAX_HEALTH_ATTACHMENT, MAX_HEALTH_NOTE, MAX_LAB_NAME, MAX_LAB_RESULTS, MAX_LAB_UNIT, rangePlace, sortHealth } from "./healthmeasure";
+export type { GlucoseMeasure, GlucoseMoment, GlucoseUnit, HealthKind, HealthMeasure, HealthMeasureError, HealthMeasureInput, HealthPoint, LabPanel, LabResult, LabSeries, PressureMeasure, RangePlace, ReferenceRange } from "./healthmeasure";
+export { changedFields, recordLabel } from "./recorddiff";

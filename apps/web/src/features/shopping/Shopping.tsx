@@ -163,7 +163,7 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
           </Link>
         }
       />
-      <Split aside={summary}>
+      <Split tablet aside={summary}>
         {kitchen.plannedFoods === 0 && <EmptyState title={t("shop.emptyTitle")}>{fill(t("shop.emptyBody"), { days: String(days) })}</EmptyState>}
         {kitchen.plannedFoods > 0 && kitchen.list.rows.length === 0 && <p className={styles["note"]}>{t("shop.allCovered")}</p>}
 

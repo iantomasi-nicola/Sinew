@@ -9,7 +9,7 @@ import type { BodyData } from "../progress/data";
 import { useTrainingFormat } from "../training/format";
 import styles from "./Insights.module.css";
 import type { InsightsKey } from "./messages";
-import { observedNeeds, shortNightsIn, sorenessInsight, strengthInsight, weekdayMeans, type Measure, type TrainingInsight, type TrainingTotals } from "./model";
+import { chartMode, observedNeeds, YEAR_SHIFT, shortNightsIn, sorenessInsight, strengthInsight, weekdayMeans, type Measure, type TrainingInsight, type TrainingTotals } from "./model";
 import { ChartSection, FigureRow, hasData, MeasureRow, type AreaProps } from "./parts";
 import { SOURCES } from "./sources";
 
@@ -37,7 +37,7 @@ function How({ area, lines, sources = [] }: { readonly area: AreaProps; readonly
   return (
     <Disclosure title={t("in.how")}>
       <div className={styles["how"]}>
-        {lines.map((key) => (
+        {[...lines, "in.how.year" as const].map((key) => (
           <p key={key}>{t(key)}</p>
         ))}
         {sources.length > 0 && (
@@ -122,12 +122,13 @@ export function FoodArea({ area, chosen, onChoose, data }: ScreenProps & { reado
             <Section title={f.t("in.weekday")} description={f.t("in.weekdayBody")}>
               <BarChart
                 bars={weekdays.map((w) => ({ label: weekday(w.weekday), value: w.mean }))}
-                label={f.tf("in.weekdayChart", { period: f.t(`in.period.${days}`) })}
+                label={f.tf("in.weekdayChart", { period: area.name })}
                 headers={{ category: f.t("in.weekdayHeader"), value: f.t("in.c.kcal") }}
                 missingLabel={f.t("in.few")}
                 loadingLabel={f.t("in.chart.loading")}
                 emptyLabel={f.t("in.chart.empty")}
                 tableLabel={f.t("in.chart.table")}
+                hintLabel={f.t("in.chart.hint")}
                 formatValue={(v) => f.number(v, 0)}
               />
             </Section>
@@ -140,19 +141,20 @@ export function FoodArea({ area, chosen, onChoose, data }: ScreenProps & { reado
 }
 
 /** A total next to the one of the period before; the change only when the log covers that whole period. */
-function TotalRow({ area, title, note, now, before, covered, write, change }: { readonly area: AreaProps; readonly title: string; readonly note?: string; readonly now: number; /** `null`: not recorded in that period. */ readonly before: number | null; /** Whether the log covers the whole period before. */ readonly covered: boolean; readonly write: (v: number) => string; readonly change: (now: number, before: number) => string }) {
+function TotalRow({ area, title, note, now, before, year, covered, write, change }: { readonly area: AreaProps; readonly title: string; readonly note?: string; readonly now: number; /** `null`: not recorded in that period. */ readonly before: number | null; /** The same dates a year earlier; `undefined` when the log does not reach back that far (nothing is said). */ readonly year?: number | null | undefined; /** Whether the log covers the whole period before. */ readonly covered: boolean; readonly write: (v: number) => string; readonly change: (now: number, before: number) => string }) {
   const { f } = area;
   const line = !covered ? f.t("in.t.uncovered") : before === null ? f.t("in.beforeNone") : f.tf("in.t.before", { value: write(before) });
-  return <FigureRow title={title} lines={[...(note === undefined ? [] : [note]), line]} value={write(now)} change={!covered || before === null ? undefined : change(now, before)} />;
+  const yearLine = year === undefined ? [] : [year === null ? f.t("in.yearAgoNone") : f.tf("in.t.year", { value: write(year) })];
+  return <FigureRow title={title} lines={[...(note === undefined ? [] : [note]), line, ...yearLine]} value={write(now)} change={!covered || before === null ? undefined : change(now, before)} />;
 }
 
-export function TimeRow({ area, title, now, before }: { readonly area: AreaProps; readonly title: string; readonly now: TrainingTotals; readonly before: TrainingTotals | null }) {
+export function TimeRow({ area, title, now, before, year }: { readonly area: AreaProps; readonly title: string; readonly now: TrainingTotals; readonly before: TrainingTotals | null; readonly year?: TrainingTotals | null | undefined }) {
   const { f } = area;
   const sessions = (n: number): string => (n === 1 ? f.t("in.t.sessionsOne") : f.tf("in.t.sessionsMany", { n }));
   return (
     <FigureRow
       title={title}
-      lines={[sessions(now.sessions), before === null ? f.t("in.t.uncovered") : f.tf("in.t.before", { value: `${f.time(before.seconds)}, ${sessions(before.sessions)}` })]}
+      lines={[sessions(now.sessions), before === null ? f.t("in.t.uncovered") : f.tf("in.t.before", { value: `${f.time(before.seconds)}, ${sessions(before.sessions)}` }), ...(year == null ? [] : [f.tf("in.t.year", { value: `${f.time(year.seconds)}, ${sessions(year.sessions)}` })])]}
       value={f.time(now.seconds)}
       change={before === null ? undefined : f.timeChange(now.seconds, before.seconds)}
     />
@@ -164,21 +166,22 @@ export function TrainingArea({ area, insight, data, endMs }: { readonly area: Ar
   const { sport } = useTrainingFormat();
   if (insight === null) return null;
   const strength = strengthInsight(data, days, endMs);
-  const { current, previous } = insight;
+  const { current, previous, lastYear } = insight;
   const km = (v: number): string => f.tf("in.u.km", { v: formatNumber(v / 1000, f.locale, 1, 1) });
   const count = (v: number): string => f.number(v, 0);
   const kg = (v: number): string => f.tf("in.u.kg", { v: f.number(v, 0) });
   const plain = (a: number, b: number): string => f.change(a, b, 0, "in.u.plain");
   const volume = strength?.current.volumeKg ?? null;
+  const daily = chartMode(days) === "day";
   return (
     <Layout
       figures={
           <Section title={f.t("in.t.totals")}>
             <List label={f.t("in.t.totals")}>
-              <TotalRow area={area} title={f.t("in.t.time")} now={current.seconds} before={previous?.seconds ?? null} covered={previous !== null} write={f.time} change={f.timeChange} />
-              <TotalRow area={area} title={f.t("in.t.sessions")} now={current.sessions} before={previous?.sessions ?? null} covered={previous !== null} write={count} change={plain} />
+              <TotalRow area={area} title={f.t("in.t.time")} now={current.seconds} before={previous?.seconds ?? null} year={lastYear?.seconds} covered={previous !== null} write={f.time} change={f.timeChange} />
+              <TotalRow area={area} title={f.t("in.t.sessions")} now={current.sessions} before={previous?.sessions ?? null} year={lastYear?.sessions} covered={previous !== null} write={count} change={plain} />
               {current.meters !== null && (
-                <TotalRow area={area} title={f.t("in.t.distance")} now={current.meters} before={previous?.meters ?? null} covered={previous !== null} write={km} change={(a, b) => f.change(a / 1000, b / 1000, 1, "in.u.km")} />
+                <TotalRow area={area} title={f.t("in.t.distance")} now={current.meters} before={previous?.meters ?? null} year={lastYear === null ? undefined : lastYear.meters} covered={previous !== null} write={km} change={(a, b) => f.change(a / 1000, b / 1000, 1, "in.u.km")} />
               )}
               {strength !== null && <TotalRow area={area} title={f.t("in.t.sets")} now={strength.current.sets} before={strength.previous?.sets ?? null} covered={strength.previous !== null} write={count} change={plain} />}
               {volume !== null && <TotalRow area={area} title={f.t("in.t.volume")} note={f.t("in.t.volumeNote")} now={volume} before={strength?.previous?.volumeKg ?? null} covered={strength !== null && strength.previous !== null} write={kg} change={(a, b) => f.change(a, b, 0, "in.u.kg")} />}
@@ -190,12 +193,13 @@ export function TrainingArea({ area, insight, data, endMs }: { readonly area: Ar
           <Section title={f.t("in.t.time")}>
             <BarChart
               bars={insight.buckets.map((b) => ({ label: formatShortDay(b.day, f.locale), value: b.seconds === null ? null : Math.round(b.seconds / 60) }))}
-              label={f.tf(days === 7 ? "in.t.chartDay" : "in.t.chartWeek", { period: f.t(`in.period.${days}`) })}
-              headers={{ category: f.t(days === 7 ? "in.chart.day" : "in.chart.week"), value: f.t("in.t.minutes") }}
+              label={f.tf(daily ? "in.t.chartDay" : "in.t.chartWeek", { period: area.name })}
+              headers={{ category: f.t(daily ? "in.chart.day" : "in.chart.week"), value: f.t("in.t.minutes") }}
               missingLabel={f.t("in.chart.missing")}
               loadingLabel={f.t("in.chart.loading")}
               emptyLabel={f.t("in.chart.empty")}
               tableLabel={f.t("in.chart.table")}
+              hintLabel={f.t("in.chart.hint")}
               formatValue={(v) => f.number(v, 0)}
             />
           </Section>
@@ -294,5 +298,14 @@ export function FeelingsArea({ area, chosen, onChoose, soreness }: ScreenProps &
 /** «26 nov – 23 dic, a confronto con …»: the two windows in words. */
 export function windowText({ f, to, days }: AreaProps): string {
   const day = (d: IsoDate): string => formatShortDay(d, f.locale);
-  return f.tf("in.window", { from: day(addDays(to, -(days - 1))), to: day(to), pfrom: day(addDays(to, -(2 * days - 1))), pto: day(addDays(to, -days)) });
+  // A year earlier is written with its year: «11 nov – 25 dic» would read as later than the period it is compared with.
+  const withYear = (d: IsoDate): string => dateTimeFormat(f.locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+  return f.tf("in.window", {
+    from: day(addDays(to, -(days - 1))),
+    to: day(to),
+    pfrom: day(addDays(to, -(2 * days - 1))),
+    pto: day(addDays(to, -days)),
+    yfrom: withYear(addDays(to, -(days - 1 + YEAR_SHIFT))),
+    yto: withYear(addDays(to, -YEAR_SHIFT)),
+  });
 }

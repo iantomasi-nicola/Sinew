@@ -44,6 +44,7 @@ const screens: RouteObject[] = [
   // The race module was removed: its old address leads to the week of the training area.
   { path: "/training/race", element: <Navigate to="/training" replace /> },
   ...trainingRoutes,
+  { path: "/assistant/*", element: screen(async () => (await import("./features/assistant/Assistant")).Assistant) },
   { path: "/calendar", element: screen(async () => (await import("./features/calendar/Calendar")).Calendar) },
   { path: "*", handle: READING, element: screen(async () => (await import("./routes/NotFound")).NotFound) },
 ];
