@@ -167,7 +167,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                       >
                         {t("rem.testDone")}
                       </Button>
-                      <Link to={RUN_TESTS_PATH}>{t("rem.testLog")}</Link>
+                      <Link className={`${buttonClassName("text")} ${styles["flushAction"] ?? ""}`} to={RUN_TESTS_PATH}>{t("rem.testLog")}</Link>
                     </div>
                   )}
                 </div>

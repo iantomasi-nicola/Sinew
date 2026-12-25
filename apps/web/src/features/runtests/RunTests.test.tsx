@@ -37,7 +37,7 @@ describe("RunTests", () => {
     await user.click(screen.getByRole("button", { name: "Salva" }));
     await screen.findByText("Test salvato.");
     expect((await saved(test))[0]).toMatchObject({ kind: "5k", durationSeconds: 1290, distanceMeters: 5000 });
-    expect(within(screen.getByRole("list", { name: "Storico" })).getByText("21:30 · 5 km")).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Storico" })).getByText("21:30")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Annulla" }));
     await waitFor(async () => expect(await saved(test)).toEqual([]));
   });
@@ -45,11 +45,17 @@ describe("RunTests", () => {
     const test = await createTestRuntime();
     await put(test, "run_tests", uuid(1), { id: uuid(1), day: "2026-10-01", kind: "5k" });
     await put(test, "run_tests", uuid(2), { id: uuid(2), day: "2026-11-15", kind: "30min", distanceMeters: 7400 });
+    await put(test, "run_tests", uuid(3), { id: uuid(3), day: "2026-09-01", kind: "5k", durationSeconds: 1260, distanceMeters: 4800 });
+    await put(test, "run_tests", uuid(4), { id: uuid(4), day: "2026-08-01", kind: "5k", durationSeconds: 1300, distanceMeters: 5000 });
     await openRoute("/progress/runtests", test);
     const list = await screen.findByRole("list", { name: "Storico" });
     const items = within(list).getAllByRole("listitem");
-    expect(items).toHaveLength(2);
+    expect(items).toHaveLength(4);
     expect(items[0]?.textContent).toContain("7,4 km");
     expect(items[1]?.textContent).toContain("5 km");
+    // The kind already says 5 km, so the distance shows only when it is another one.
+    expect(items[2]?.textContent).toContain("21:00 · 4,8 km");
+    expect(items[3]?.textContent).toContain("21:40");
+    expect(items[3]?.textContent).not.toContain("· 5 km");
   });
 });

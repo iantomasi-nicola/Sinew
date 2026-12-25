@@ -27,6 +27,8 @@ function Data({ runtime }: { readonly runtime: AppRuntime }) {
   return <Screen runtime={runtime} tests={state.tests} unreadable={state.unreadable} />;
 }
 
+const NOMINAL_METERS: Readonly<Partial<Record<RunTestKind, number>>> = { "3k": 3000, "5k": 5000, "10k": 10_000 };
+
 interface Notice {
   readonly text: string;
   readonly error?: boolean;
@@ -78,8 +80,10 @@ function Screen({ runtime, tests, unreadable }: { readonly runtime: AppRuntime; 
     setNotice({ text: t(ok ? "rt.undone" : "rt.writeFailed"), ...(ok ? {} : { error: true }) });
   };
 
+  /** The kind already says «5 km»: the distance is repeated only when the person typed another one. */
   const outcome = (test: RunTest): string => {
-    const parts = [test.durationSeconds === undefined ? null : formatTestTime(test.durationSeconds), test.distanceMeters === undefined ? null : `${formatNumber(test.distanceMeters / 1000, locale, 3)} km`].filter((p) => p !== null);
+    const repeated = test.distanceMeters !== undefined && test.distanceMeters === NOMINAL_METERS[test.kind];
+    const parts = [test.durationSeconds === undefined ? null : formatTestTime(test.durationSeconds), test.distanceMeters === undefined || repeated ? null : `${formatNumber(test.distanceMeters / 1000, locale, 3)} km`].filter((p) => p !== null);
     return parts.length === 0 ? t("rt.noOutcome") : parts.join(" · ");
   };
 
@@ -91,7 +95,7 @@ function Screen({ runtime, tests, unreadable }: { readonly runtime: AppRuntime; 
           <DayStrip label={t("rt.day")} anchor={day} value={day} onChange={setDay} format={dayStrip} max={today} />
           <Card>
             <form className={styles["form"]} aria-label={t("rt.form")} onSubmit={(e) => void submit(e)} noValidate>
-              <SegmentedControl label={t("rt.kind")} options={RUN_TEST_KINDS.map((k) => ({ value: k, label: t(`rt.kind.${k}`) }))} value={kind} onChange={setKind} />
+              <SegmentedControl label={t("rt.kind")} options={RUN_TEST_KINDS.map((k) => ({ value: k, label: t(`rt.kind.${k}`) }))} value={kind} onChange={setKind} layout="row" />
               <div className={styles["fields"]}>
                 <Field label={t("rt.time")} inputMode="numeric" autoComplete="off" value={time} onChange={(e) => setTime(e.target.value)} {...(bad.time ? { error: t("rt.timeInvalid") } : {})} />
                 <Field label={t("rt.distance")} inputMode="decimal" autoComplete="off" value={distance} onChange={(e) => setDistance(e.target.value)} {...(bad.distance ? { error: t("rt.distanceInvalid") } : {})} />
