@@ -1,7 +1,8 @@
 import type { DayValue, IsoDate, SorenessDay } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import type { Entry } from "../training/log";
-import { chartMode, chartPoints, compareMeasure, shortNightsIn, sorenessInsight, trainingInsight, weekdayMeans } from "./model";
+import { addDays } from "@sinew/domain";
+import { chartMode, chartPoints, compareMeasure, firstRecordedDay, shortNightsIn, sorenessInsight, trainingInsight, weekdayMeans, YEAR_SHIFT, yearEarlierFits } from "./model";
 
 // Synthetic values; every expected number is worked out by hand. The period ends on Sunday 6 December 2026.
 const d = (s: string): IsoDate => s as IsoDate;
@@ -130,5 +131,35 @@ describe("a period of any length", () => {
     const entries = [run("a", "2026-12-02", 60), run("b", "2025-12-03", 30), run("c", "2025-12-05", 45), run("z", "2025-11-20", 10)];
     expect(trainingInsight(entries, to, 7)?.lastYear).toEqual({ sessions: 2, seconds: 75 * 60, meters: null });
     expect(trainingInsight([run("a", "2026-12-02", 60)], to, 7)?.lastYear).toBeNull();
+  });
+});
+
+describe("periods longer than half a year", () => {
+  // Independent route: the days of the window a year earlier and of the period before, listed one by one, and whether they share a day.
+  const window = (end: IsoDate, days: number): Set<string> => new Set(Array.from({ length: days }, (_, i) => addDays(end, -i)));
+  const overlap = (days: number): boolean => {
+    const year = window(addDays(to, -YEAR_SHIFT), days);
+    return [...window(addDays(to, -days), days)].some((x) => year.has(x));
+  };
+  it("shows the year earlier exactly while its days do not repeat the period before (182 days at most)", () => {
+    for (const days of [7, 84, 180, 182, 183, 200, 364]) expect(yearEarlierFits(days), String(days)).toBe(!overlap(days));
+    expect(overlap(182)).toBe(false);
+    expect(overlap(183)).toBe(true);
+  });
+  it("gives no year earlier, in numbers or on the chart, for a 200-day period, and still compares with the period before", () => {
+    const values = [v("2026-12-01", 70), v("2026-12-02", 71), v("2026-12-03", 72), v("2026-05-20", 74), v("2026-05-21", 75), v("2026-05-22", 76), v("2025-12-02", 90), v("2025-12-03", 91), v("2025-12-05", 92)];
+    const c = compareMeasure("weight", values, to, 200);
+    expect(c.lastYear).toMatchObject({ recordedDays: 0, mean: null, comparable: false, difference: null });
+    expect(chartPoints("weight", values, to, 200).lastYear).toEqual([]);
+    expect(chartPoints("weight", values, to, 200).previous.length).toBe(28);
+  });
+  it("gives no year earlier for training and says the log does not reach back where it starts later", () => {
+    const entries = [run("a", "2026-12-02", 60), run("b", "2025-12-03", 30)];
+    expect(trainingInsight(entries, to, 200)?.lastYear).toBeNull();
+    expect(trainingInsight(entries, to, 200)?.previous).toBeNull();
+  });
+  it("reads where the diary of a measure starts", () => {
+    expect(firstRecordedDay([v("2026-12-03", null), v("2026-12-01", 70), v("2026-11-20", 71)])).toBe("2026-11-20");
+    expect(firstRecordedDay([v("2026-12-03", null)])).toBeNull();
   });
 });

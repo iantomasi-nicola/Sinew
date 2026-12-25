@@ -141,13 +141,15 @@ test("period chosen by hand and the chart read by touch and keyboard", async ({ 
     ["food-20-old", `/progress/insights?area=food&${range(60, 41)}`],
     ["rejected", `/progress/insights?from=${dayAt(-1)}&to=${dayAt(-9)}`],
   ]);
-  // The two dates: a wrong pair is explained and the address keeps the last good one; a right one changes the address.
+  // The two days are on week strips in the app's language (no native date field): a day of another week is one arrow away, and the address follows.
   await page.goto(`/progress/insights?area=body&${range(45, 1)}`);
-  await page.getByLabel("Dal").fill(dayAt(0));
-  await expect(page.getByText("«Dal» deve venire prima di «Al».")).toBeVisible();
+  await expect(page.locator('input[type="date"]')).toHaveCount(0);
+  const end = page.getByRole("radiogroup", { name: "Al" });
+  await page.getByRole("button", { name: "Settimana precedente" }).nth(1).click();
+  await end.locator(`label:has(input[value="${dayAt(-8)}"])`).click();
+  await expect(page).toHaveURL(new RegExp(`to=${dayAt(-8)}`));
   await expect(page).toHaveURL(new RegExp(`from=${dayAt(-45)}`));
-  await page.getByLabel("Dal").fill(dayAt(-20));
-  await expect(page).toHaveURL(new RegExp(`from=${dayAt(-20)}`));
+  await look(page, "hand", "strips");
   // Choosing «Date» from a preset keeps the dates of that preset.
   await page.goto("/progress/insights?area=body&days=28");
   await page.getByRole("radiogroup", { name: "Periodo" }).locator("label", { hasText: "Date" }).click();
@@ -209,6 +211,13 @@ test("printable recap: on screen, on paper, rich and empty, in English", async (
   });
   expect(ink.text).toBeLessThan(ink.page);
   expect(await noSidewaysScroll(page)).toBe(true);
+  // A thin line between the rows (the tiles' gap is paper-white), no back link, and the running header's words are on the page.
+  const rows = page.getByRole("list", { name: "Energia e cibo" }).first().getByRole("listitem");
+  expect(await rows.nth(1).evaluate((n) => getComputedStyle(n).borderTopWidth)).not.toBe("0px");
+  await expect(page.getByRole("link", { name: "Andamenti" })).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--print-period"))).toMatch(/\d{4} – .*\d{4}/);
+  // On both common papers the sheet is cut into pages whose rows are not split (the PDF is made, not just emulated).
+  for (const format of ["A4", "Letter"] as const) expect((await page.pdf({ format, preferCSSPageSize: true })).byteLength).toBeGreaterThan(10_000);
   if (DIR !== undefined) await page.screenshot({ path: `${DIR}/${test.info().project.name}-print-recap.png`, fullPage: true });
   await page.emulateMedia({ media: "screen" });
   await page.evaluate(() => localStorage.setItem("sinew.locale", "en"));

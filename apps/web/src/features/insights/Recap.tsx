@@ -1,13 +1,14 @@
 import { addDays } from "@sinew/domain";
 import { Button, Callout, ErrorState, PageHeader, Skeleton } from "@sinew/ui";
+import { useEffect } from "react";
 import { useSearchParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
-import { formatDay, formatShortDay, todayIso } from "../checkin/format";
+import { formatShortDay, todayIso } from "../checkin/format";
 import { BodyFigures, FeelingsFigures, FoodFigures, RestFigures, SorenessSection, SportList, TrainingFigures, windowText } from "./Areas";
 import { useInsightsFeed } from "./feed";
-import { useInsightsFormat } from "./format";
+import { formatDayWithYear, useInsightsFormat } from "./format";
 import insights from "./Insights.module.css";
 import styles from "./Recap.module.css";
 import { hasData, type AreaProps } from "./parts";
@@ -38,6 +39,16 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const { choice } = parsePeriod(periodParams(params), addDays(today, -1));
   const { days, to } = choice;
   const feed = useInsightsFeed(runtime, to, days);
+  // The words of the running header on paper (`@page` in the stylesheet cannot read the screen's language): set on the page while this one is open.
+  const printTitle = t("in.recap.title");
+  const printPeriod = `${formatDayWithYear(choice.from, f.locale)} – ${formatDayWithYear(choice.to, f.locale)}`;
+  const printMade = tf("in.recap.madeShort", { date: formatDayWithYear(today, f.locale) });
+  useEffect(() => {
+    const root = document.documentElement.style;
+    const words = { "--print-title": printTitle, "--print-period": printPeriod, "--print-made": printMade };
+    for (const [name, text] of Object.entries(words)) root.setProperty(name, JSON.stringify(text));
+    return () => Object.keys(words).forEach((name) => root.removeProperty(name));
+  }, [printTitle, printPeriod, printMade]);
   const back = <BackLink to={`/progress/insights?${periodQuery(choice)}`}>{t("in.backInsights")}</BackLink>;
   const header = <PageHeader back={back} title={t("in.recap.title")} />;
 
@@ -73,7 +84,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
 
   return (
     <>
-      <PageHeader back={back} title={t("in.recap.title")} subtitle={`${formatDay(choice.from, f.locale)} – ${formatDay(choice.to, f.locale)}`} />
+      <PageHeader back={back} title={t("in.recap.title")} subtitle={printPeriod} />
       <div className={styles["sheet"]}>
         <div className={styles["noPrint"]}>
           <Button onClick={() => window.print()}>{t("in.recap.print")}</Button>
@@ -110,7 +121,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           <p>
             <strong>{t("in.recap.medical")}</strong>
           </p>
-          <p>{tf("in.recap.made", { date: formatDay(today, f.locale) })}</p>
+          <p>{tf("in.recap.made", { date: formatDayWithYear(today, f.locale) })}</p>
         </div>
       </div>
     </>

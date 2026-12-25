@@ -7,6 +7,7 @@ import { formatNumber, formatShortDay } from "../checkin/format";
 import { LIFESTYLE_MESSAGES } from "../lifestyle/messages";
 import type { BodyData } from "../progress/data";
 import { useTrainingFormat } from "../training/format";
+import { formatDayWithYear } from "./format";
 import styles from "./Insights.module.css";
 import type { InsightsKey } from "./messages";
 import { chartMode, observedNeeds, YEAR_SHIFT, yearEarlierFits, shortNightsIn, sorenessInsight, strengthInsight, weekdayMeans, type Measure, type TrainingInsight, type TrainingTotals } from "./model";
@@ -341,9 +342,11 @@ export function FeelingsArea({ area, chosen, onChoose, soreness }: ScreenProps &
 
 /** «26 nov – 23 dic, a confronto con …»: the two windows in words. */
 export function windowText({ f, to, days }: AreaProps): string {
-  const day = (d: IsoDate): string => formatShortDay(d, f.locale);
+  // A date is never broken over two lines («18» / «dic 2025»): its spaces do not wrap.
+  const whole = (text: string): string => text.replaceAll(" ", "\u00a0");
+  const day = (d: IsoDate): string => whole(formatShortDay(d, f.locale));
   // A year earlier is written with its year: «11 nov – 25 dic» would read as later than the period it is compared with.
-  const withYear = (d: IsoDate): string => dateTimeFormat(f.locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+  const withYear = (d: IsoDate): string => whole(formatDayWithYear(d, f.locale));
   // From six months on, the dates carry their year: «27 dic – 24 dic» would not say which December.
   if (!yearEarlierFits(days)) return f.tf("in.window.long", { from: withYear(addDays(to, -(days - 1))), to: withYear(to), pfrom: withYear(addDays(to, -(2 * days - 1))), pto: withYear(addDays(to, -days)) });
   return f.tf("in.window", {

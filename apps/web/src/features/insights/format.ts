@@ -1,4 +1,6 @@
+import type { IsoDate } from "@sinew/domain";
 import { useMemo } from "react";
+import { dateTimeFormat } from "../../i18n/intl";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatNumber, formatSigned } from "../checkin/format";
@@ -55,6 +57,9 @@ export interface InsightsFormat {
 
 /** The value the person reads, taken from the formatter that writes it: rounding it any other way disagrees on numbers like 71.6499… and 72.05. */
 const asWritten = (value: number, decimals: number): number => Number(formatNumber(value, "en-US", decimals).replaceAll(",", ""));
+
+/** «24 dic 2026»: a day with its year, for what is read away from the screen (a sheet on paper, a window a year earlier). */
+export const formatDayWithYear = (day: IsoDate, locale: string): string => dateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
 
 export function useInsightsFormat(): InsightsFormat {
   const t = useCatalog(INSIGHTS_MESSAGES);
