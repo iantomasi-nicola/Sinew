@@ -139,6 +139,8 @@ export {
 } from "./price-records";
 export type { ExtraPurchase, FoodPrice } from "./price-records";
 export { parseAiPhotoFood } from "./ai-photo";
+export { DishAnswerSchema, parseAiDish } from "./ai-dish";
+export { RECURRING_COLLECTION_SCHEMAS, RecurringMealDataSchema, recurringMealFromData, recurringMealToData } from "./recurring-records";
 export { TEMPLATE_COLLECTION_SCHEMAS, WeekTemplateDataSchema, weekTemplateFromData, weekTemplateToData } from "./template-records";
 export { MEASURE_COLLECTION_SCHEMAS, BodyMeasurementDataSchema, bodyMeasurementFromData, bodyMeasurementToData } from "./measure-records";
 export { CUSTOM_EXERCISE_COLLECTION_SCHEMAS, CustomExerciseDataSchema, customExerciseFromData, customExerciseToData } from "./custom-exercise-records";

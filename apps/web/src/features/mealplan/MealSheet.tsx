@@ -47,6 +47,7 @@ export function MealSheet({ controls }: { readonly controls: Controls }) {
           description={clip === null ? t("clip.none") : undefined}
         />
         <ListItem title={<Link to={controls.href({ sheet: "day", date: place.date, slot: place.slot })}>{t("meal.swap")}</Link>} />
+        <ListItem title={<Link to={controls.href({ sheet: "recurring", date: place.date, slot: place.slot })}>{t("rec.make")}</Link>} description={t("rec.makeHint")} />
         <ListItem
           title={
             <button

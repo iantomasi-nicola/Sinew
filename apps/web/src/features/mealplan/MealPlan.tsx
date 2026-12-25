@@ -1,4 +1,4 @@
-import { ok, type IsoDate, type MealLogEntry, type PlanItem, type PlanRef, type Result, type TemplateError, type WeekTemplate } from "@sinew/domain";
+import { itemsFromProposal, ok, skipDay, type IsoDate, type MealLogEntry, type PlanItem, type PlanRef, type RecurringMeal, type RecurringProposal, type Result, type TemplateError, type WeekTemplate } from "@sinew/domain";
 import { addDays } from "@sinew/domain";
 import { Button, buttonClassName, Chip, EmptyState, ErrorState, IconButton, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -11,12 +11,12 @@ import { Problems } from "../pantry/Problems";
 import type { Problem } from "../pantry/kitchen";
 import { useToday } from "../pantry/useKitchen";
 import { clipOf, dayClipOf, dayClipSize, pasteClip, pasteDayClip, type Clip, type DayClip, type MealPlace } from "./clipboard";
-import { commit, deleteTemplate, logOther, markEaten, saveTemplate, unmarkEaten, type OtherMeal } from "./actions";
+import { commit, deleteRecurring as removeRecurringRecord, deleteTemplate, logOther, saveRecurring as saveRecurringRecord, markEaten, saveTemplate, unmarkEaten, type OtherMeal } from "./actions";
 import type { Controls } from "./controls";
 import { DayView } from "./DayView";
 import { useMealFormat } from "./format";
 import { LimitsInvite } from "./LimitsInvite";
-import { buildDay, mondayOf, removeItem, type Action, type Line } from "./mealplan";
+import { addItems, buildDay, mondayOf, removeItem, type Action, type Line } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { perform as performStep, redoStep, undoStep, type PlanHistory, type Step } from "./planHistory";
 import { QuietLink } from "./QuietLink";
@@ -26,6 +26,7 @@ import { focusOf, neighbour, parseMeal, planKeyOf, stopFor, type PlanFocus, type
 import { eatenIds, sweepDay, sweepMeal, whyKept, type Sweep } from "./quick";
 import { isTyping, shortcutOf, type ShortcutId } from "./shortcuts";
 import { useMealPlan } from "./useMealPlan";
+import { useRecurring } from "./useRecurring";
 import { useTemplates } from "./useTemplates";
 import { parsePlace, toSearch, type Place } from "./url";
 
@@ -61,6 +62,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const navigate = useNavigate();
   const state = useMealPlan(runtime);
   const templates = useTemplates(runtime);
+  const recurring = useRecurring(runtime);
   const place = useMemo(() => parsePlace(params, today, wide), [params, today, wide]);
   const [history, setHistory] = useState<PlanHistory | null>(null);
   const [clip, setClip] = useState<Clip | null>(null);
@@ -278,6 +280,39 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     say(saved.ok ? fill(t("tpl.restored"), { name: template.name }) : fill(t("mp.failed"), { reason: saved.error }), !saved.ok);
   };
 
+  const saveRule = async (rule: RecurringMeal, done: string): Promise<boolean> => {
+    const saved = await saveRecurringRecord(ctx, rule);
+    say(saved.ok ? done : fill(t("mp.failed"), { reason: saved.error }), !saved.ok);
+    return saved.ok;
+  };
+
+  const deleteRule = async (rule: RecurringMeal): Promise<boolean> => {
+    const removed = await removeRecurringRecord(ctx, rule.id);
+    say(removed.ok ? fill(t("rec.deleted"), { name: rule.name }) : fill(t("mp.failed"), { reason: removed.error }), !removed.ok);
+    return removed.ok;
+  };
+
+  /** A confirmed proposal is a normal plan edit: one undoable step, the same checks as any addition. */
+  const acceptRecurring = async (proposals: readonly RecurringProposal[]): Promise<boolean> => {
+    const created: PlanItem[] = [];
+    for (const proposal of proposals) {
+      const items = itemsFromProposal(proposal, proposal.rule.refs.map(() => ctx.newId()));
+      if (!items.ok) {
+        say(fill(t("mp.failed"), { reason: items.error }), true);
+        return false;
+      }
+      created.push(...items.value);
+    }
+    const name = proposals.length === 1 ? (proposals[0]?.rule.name ?? "") : fill(t("rec.several"), { count: String(proposals.length) });
+    return perform({ kind: "add", name }, (items) => addItems(items, created), fill(t("add.done"), { name }));
+  };
+
+  const skipRecurring = async (proposal: RecurringProposal): Promise<void> => {
+    const skipped = skipDay(proposal.rule, proposal.day, today);
+    if (!skipped.ok) return say(fill(t("mp.failed"), { reason: skipped.error }), true);
+    await saveRule(skipped.value, fill(t("rec.skipped"), { name: proposal.rule.name, day: format.dayLabel(proposal.day) }));
+  };
+
   /** Takes one entry out of the plan with a gesture or a key: one undoable step, no question. What is eaten or locked stays and says so. */
   const removeLine = async (line: Line): Promise<boolean> => {
     const name = format.entryName(line.name, line.ref);
@@ -369,7 +404,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, eatAs, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
+  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, recurring, saveRecurring: saveRule, deleteRecurring: deleteRule, acceptRecurring, skipRecurring, eatAs, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;
@@ -400,7 +435,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const nextRedo = history?.future[0]?.label;
   const redoText = nextRedo !== undefined ? fill(t("mp.redoLabel"), { action: format.action(nextRedo) }) : t("mp.redo");
 
-  const problems: Problem[] = [...state.unreadable, ...templates.unreadable].map((row) => ({ kind: "unreadable", row }));
+  const problems: Problem[] = [...state.unreadable, ...templates.unreadable, ...recurring.unreadable].map((row) => ({ kind: "unreadable", row }));
 
   return (
     <>

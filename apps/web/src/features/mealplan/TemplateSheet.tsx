@@ -1,4 +1,4 @@
-import { addDays, err, ok, type IsoDate, type WeekTemplate } from "@sinew/domain";
+import { addDays, err, ok, recurringFromTemplate, recurringIdsNeeded, type IsoDate, type WeekTemplate } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, Callout, ConfirmAction, Facts, Field, List, ListItem, Section, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -47,6 +47,19 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
   const outcome = useMemo(() => planTemplate(template, data.plan, monday, eatenIds, mode, ids), [template, data.plan, monday, eatenIds, mode, ids]);
   const changes = outcome.ok ? changesByDay(outcome.value, monday) : [];
   const day = fmt.day(monday);
+
+  /** The meals of this week as recurring meals: they only propose, the plan is not touched. */
+  const makeRecurring = async (): Promise<void> => {
+    const rules = recurringFromTemplate(template, Array.from({ length: recurringIdsNeeded(template) }, () => ctx.newId()));
+    if (!rules.ok) {
+      controls.say(fill(t("mp.failed"), { reason: rules.error }), true);
+      return;
+    }
+    for (const rule of rules.value) {
+      if (!(await controls.saveRecurring(rule, fill(t("rec.madeFromTemplate"), { count: String(rules.value.length) })))) return;
+    }
+    void navigate(controls.href({ sheet: "recurring", template: null, slot: null, item: null, pick: null }), { replace: true });
+  };
 
   const apply = async (): Promise<void> => {
     const done = await controls.perform(
@@ -132,6 +145,14 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
             {outcome.value.skipped > 0 && <Callout>{fill(t("tpl.skipped"), { count: String(outcome.value.skipped) })}</Callout>}
           </div>
         )}
+      </Section>
+      <Section title={t("rec.title")}>
+        <div className={styles["stack"]}>
+          <p className={styles["muted"]}>{t("rec.fromTemplateHint")}</p>
+          <Button variant="tonal" onClick={() => void makeRecurring()}>
+            {t("rec.fromTemplate")}
+          </Button>
+        </div>
       </Section>
       <Section title={t("tpl.rename")}>
         <Field
