@@ -29,6 +29,18 @@
     flex: none;
     display: flex;
   }
+  .mark {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+    border-radius: var(--radius-full);
+    background: var(--color-error);
+    color: var(--color-on-error);
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+  }
   .error .text {
     color: var(--color-error);
   }
