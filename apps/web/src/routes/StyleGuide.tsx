@@ -469,8 +469,8 @@ export function StyleGuide() {
       <Disclosure title={t("style.states")}>
         <Card>
           <p className={styles["muted"]}>{t("style.loading")}</p>
-          <Skeleton width="60%" />
-          <Skeleton />
+          <Skeleton width="60%" height="1rem" />
+          <Skeleton height="1rem" />
         </Card>
         <Card level="container">
           <EmptyState title={t("style.emptyTitle")} action={<Button variant="tonal">{t("style.emptyAction")}</Button>}>
