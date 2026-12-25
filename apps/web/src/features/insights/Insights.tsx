@@ -1,19 +1,17 @@
 import { addDays, type IsoDate } from "@sinew/domain";
-import { buttonClassName, Callout, ErrorState, Field, GapList, List, PageHeader, Section, SegmentedControl, Skeleton, type GapListItem } from "@sinew/ui";
-import { useMemo, useState, type ReactNode } from "react";
+import { buttonClassName, Callout, Chip, ErrorState, Field, GapList, List, PageHeader, Section, SegmentedControl, Skeleton, type GapListItem } from "@sinew/ui";
+import { useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { formatShortDay, todayIso } from "../checkin/format";
-import { useSoreness, useWellnessDays } from "../lifestyle/data";
-import { useBodyData } from "../progress/data";
-import { buildLog } from "../training/log";
 import { BodyArea, FeelingsArea, FoodArea, RestArea, TimeRow, TrainingArea, windowText } from "./Areas";
+import { useInsightsFeed } from "./feed";
 import { useInsightsFormat, type InsightsFormat } from "./format";
 import styles from "./Insights.module.css";
-import { measureValues, PERIODS, sorenessInsight, trainingInsight, type Measure } from "./model";
-import { MAX_CUSTOM_DAYS, parsePeriod, periodQuery, rangeProblem, type PeriodChoice } from "./period";
+import { PERIODS, sorenessInsight, type Measure } from "./model";
+import { MAX_CUSTOM_DAYS, parsePeriod, periodParams, periodQuery, rangeProblem, rememberPeriod, shortcutRange, SHORTCUTS, type PeriodChoice } from "./period";
 import { hasData, MeasureRow, type AreaProps } from "./parts";
 
 const CUSTOM = "custom";
@@ -41,23 +39,21 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const { t, tf } = f;
   const [params, setParams] = useSearchParams();
   const area = AREAS.find((a) => a === params.get("area")) ?? null;
-  const body = useBodyData(runtime);
-  const wellness = useWellnessDays(runtime);
-  const soreness = useSoreness(runtime);
   const today = todayIso(runtime.data.ctx.now());
   const yesterday = addDays(today, -1);
-  const { choice, rejected } = parsePeriod(params, yesterday);
+  const { choice, rejected } = parsePeriod(periodParams(params), yesterday);
   const { days, to } = choice;
 
-  const data = body.status === "ready" ? body.data : null;
-  const feelings = wellness.status === "ready" ? wellness.days : null;
-  const values = useMemo(() => (data === null || feelings === null ? null : measureValues(data, feelings, to, days)), [data, feelings, to, days]);
-  const entries = useMemo(() => (data === null ? [] : buildLog(data.sessions, data.activities).entries), [data]);
-  const training = useMemo(() => trainingInsight(entries, to, days), [entries, to, days]);
+  const feed = useInsightsFeed(runtime, to, days);
 
   const set = (key: string, value: string): void => {
     const next = new URLSearchParams(params);
     next.set(key, value);
+    setParams(next, { replace: true });
+  };
+  /** The period the person chose goes in the address and is remembered on this device for the next visit. */
+  const apply = (next: URLSearchParams): void => {
+    rememberPeriod(parsePeriod(next, yesterday).choice);
     setParams(next, { replace: true });
   };
   /** A preset keeps `?days=`; dates chosen by hand take `?from=&to=` instead and the two never mix. */
@@ -70,33 +66,33 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
       next.set("from", choice.from);
       next.set("to", choice.to);
     } else next.set("days", value);
-    setParams(next, { replace: true });
+    apply(next);
   };
   const setPeriod = (from: string, end: string): void => {
     const next = new URLSearchParams(params);
     next.delete("days");
     next.set("from", from);
     next.set("to", end);
-    setParams(next, { replace: true });
+    apply(next);
   };
   const query = periodQuery(choice);
   const header = area === null ? <PageHeader back={<BackLink to="/progress">{t("in.back")}</BackLink>} title={t("in.title")} subtitle={t("in.lead")} /> : <PageHeader back={<BackLink to={`/progress/insights?${query}`}>{t("in.backInsights")}</BackLink>} title={t(`in.area.${area}`)} />;
 
-  if (body.status === "failed" || wellness.status === "failed" || soreness.status === "failed")
+  if (feed.status === "failed")
     return (
       <>
         {header}
         <ErrorState title={t("in.failed")}>{t("in.failedBody")}</ErrorState>
       </>
     );
-  if (data === null || feelings === null || soreness.status !== "ready" || wellness.status !== "ready")
+  if (feed.status === "loading")
     return (
       <>
         {header}
         <Skeleton height="12rem" />
       </>
     );
-  if (values === null)
+  if (feed.status === "diary")
     return (
       <>
         {header}
@@ -105,9 +101,8 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
     );
 
   const name = choice.preset === null ? `${formatShortDay(choice.from, f.locale)} – ${formatShortDay(choice.to, f.locale)}` : t(`in.period.${choice.preset}`);
+  const { data, values, training, soreness: sore, unreadable } = feed;
   const props: AreaProps = { f, values, to, days, name };
-  const sore = [...soreness.days.values()];
-  const unreadable = data.rejected + wellness.unreadable + soreness.unreadable;
   const screen = { area: props, chosen: params.get("measure"), onChoose: (m: Measure) => set("measure", m) };
   const gaps = gapsOf(props, training !== null, sorenessInsight(sore, to, days) !== null).filter((g) => area === null || g.area === area);
 
@@ -168,6 +163,11 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
       {unreadable > 0 && <p className={styles["note"]}>{tf("in.unreadable", { count: unreadable })}</p>}
       {content()}
       <GapList title={t("in.gaps")} items={gaps} />
+      {area === null && (
+        <Link to={`/progress/insights/recap?${query}`} className={buttonClassName("tonal")}>
+          {t("in.recap.open")}
+        </Link>
+      )}
     </>
   );
 }
@@ -208,9 +208,21 @@ function RangePicker({ choice, yesterday, f, onChange }: { readonly choice: Peri
     } else setDraft(next);
   };
   return (
-    <div className={styles["range"]}>
-      <Field label={f.t("in.from")} type="date" value={shown.from} max={yesterday} onChange={(e) => edit({ from: e.target.value, to: shown.to })} {...(problem === null ? {} : { error: f.tf(`in.range.${problem}`, { max: MAX_CUSTOM_DAYS }) })} />
-      <Field label={f.t("in.to")} type="date" value={shown.to} max={yesterday} onChange={(e) => edit({ from: shown.from, to: e.target.value })} />
-    </div>
+    <>
+      <div className={styles["chips"]} role="group" aria-label={f.t("in.shortcuts")}>
+        {SHORTCUTS.map((shortcut) => {
+          const range = shortcutRange(shortcut, yesterday);
+          return range === null ? null : (
+            <Chip key={shortcut} selected={range.from === choice.from && range.to === choice.to} onToggle={() => edit(range)}>
+              {f.t(`in.shortcut.${shortcut}`)}
+            </Chip>
+          );
+        })}
+      </div>
+      <div className={styles["range"]}>
+        <Field label={f.t("in.from")} type="date" value={shown.from} max={yesterday} onChange={(e) => edit({ from: e.target.value, to: shown.to })} {...(problem === null ? {} : { error: f.tf(`in.range.${problem}`, { max: MAX_CUSTOM_DAYS }) })} />
+        <Field label={f.t("in.to")} type="date" value={shown.to} max={yesterday} onChange={(e) => edit({ from: shown.from, to: e.target.value })} />
+      </div>
+    </>
   );
 }

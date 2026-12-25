@@ -9,6 +9,8 @@ import { Photos } from "./photos/Photos";
 
 /** The trends draw on every area of the app: a chunk of their own, so the other screens here do not download them. */
 const insights = screen(() => import("../insights/Insights").then((m) => m.Insights));
+/** The printable recap of a period (`/progress/insights/recap`) is a chunk of its own, opened only to print. */
+const recap = screen(() => import("../insights/Recap").then((m) => m.Recap));
 
 /** Tape measures are typed now and then: a chunk of their own, kept out of the first visit. */
 const measures = screen(() => import("./measures/Measures").then((m) => m.Measures));
@@ -21,7 +23,10 @@ const health = screen(() => import("../health/Health").then((m) => m.Health));
  * initial bundle carries a single path instead of four (the budget is 110 KB gzip). Every screen is still its own address; any other name is «not found».
  */
 export function SubScreen() {
-  switch (useParams()["screen"]) {
+  const params = useParams();
+  // The only address with a second part is the recap of the trends; any other one is «not found».
+  if (params["*"] !== undefined && params["*"] !== "" && !(params["screen"] === "insights" && params["*"] === "recap")) return <NotFound />;
+  switch (params["screen"]) {
     case "photos":
       return <Photos />;
     case "measures":
@@ -35,7 +40,7 @@ export function SubScreen() {
     case "health":
       return health;
     case "insights":
-      return insights;
+      return params["*"] === "recap" ? recap : insights;
     case "recap":
       return <Recap />;
     default:

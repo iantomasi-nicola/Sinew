@@ -180,6 +180,42 @@ test("trends, sparse and empty data", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test("printable recap: on screen, on paper, rich and empty, in English", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const recap = async (mode: string, query = ""): Promise<void> => {
+    await page.goto(`/progress/insights/recap${query}`);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /Stampa|Print/ })).toBeVisible();
+    await look(page, mode, "recap");
+  };
+  await recap("empty");
+  await importBackup(page, richBackup());
+  await recap("rich");
+  await recap("rich-7", "?days=7");
+  await recap("rich-hand", `?from=${dayAt(-45)}&to=${dayAt(-1)}`);
+  // On paper: no bars or navigation, no print button, dark ink on white, and nothing wider than the sheet.
+  await page.emulateMedia({ media: "print", reducedMotion: "reduce" });
+  // A4 at 96 dpi.
+  await page.setViewportSize({ width: 794, height: 1123 });
+  await page.goto("/progress/insights/recap?days=28");
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Stampa/ })).toBeHidden();
+  // Ink on paper: the text is darker than the page, whatever the palette.
+  const ink = await page.evaluate(() => {
+    const light = (css: string): number => css.match(/\d+/g)?.slice(0, 3).reduce((a, n) => a + Number(n), 0) ?? 0;
+    return { page: light(getComputedStyle(document.documentElement).backgroundColor), text: light(getComputedStyle(document.body).color) };
+  });
+  expect(ink.text).toBeLessThan(ink.page);
+  expect(await noSidewaysScroll(page)).toBe(true);
+  if (DIR !== undefined) await page.screenshot({ path: `${DIR}/${test.info().project.name}-print-recap.png`, fullPage: true });
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => localStorage.setItem("sinew.locale", "en"));
+  await recap("en");
+  expect(problems).toEqual([]);
+});
+
 test("trends in every palette and in English", async ({ page }) => {
   test.setTimeout(300_000);
   test.skip(test.info().project.name !== "phone", "the palette does not depend on the width");

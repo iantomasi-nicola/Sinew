@@ -1,0 +1,82 @@
+/*
+ * On paper the page is dark ink on white, whatever the palette: the dark roles would print as light text on nothing. The roles read by the
+ * lists, sections and badges become the browser's own paper colours, so nothing else needs a print rule.
+ */
+@layer base {
+  @media print {
+    :root {
+      /* Canvas and CanvasText follow the colour scheme: the app is dark, paper is not. */
+      color-scheme: light;
+      --color-surface: Canvas;
+      --color-surface-container-lowest: Canvas;
+      --color-surface-container-low: Canvas;
+      --color-surface-container: Canvas;
+      --color-surface-container-high: Canvas;
+      --color-surface-container-highest: Canvas;
+      --color-on-surface: CanvasText;
+      --color-on-surface-variant: CanvasText;
+      --color-outline: GrayText;
+      --color-outline-variant: GrayText;
+      --color-hairline: GrayText;
+      --color-ambient: transparent;
+      --color-glass-header: transparent;
+      --color-glass-bar: transparent;
+      --color-glass-sheet: Canvas;
+    }
+    html,
+    body {
+      background: Canvas;
+    }
+  }
+}
+
+@layer components {
+  /* Figures to read, not a dashboard: a reading width on a wide screen, the whole sheet on paper. */
+  .sheet {
+    display: grid;
+    gap: var(--space-5);
+    max-inline-size: var(--layout-content);
+    min-inline-size: 0;
+  }
+  .sheet > * {
+    min-inline-size: 0;
+  }
+  .noPrint {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: start;
+  }
+  .sheetNotes {
+    display: grid;
+    gap: var(--space-2);
+    max-inline-size: var(--layout-content);
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+    break-inside: avoid;
+  }
+  .sheetNotes p,
+  .sheetNotes ul {
+    margin: 0;
+  }
+  .sheetNotes ul {
+    padding-inline-start: var(--space-4);
+  }
+  .noteTitle {
+    margin: 0;
+    font-size: var(--font-size-title-s);
+    color: var(--color-on-surface);
+  }
+  @media print {
+    .noPrint {
+      display: none;
+    }
+    .sheet {
+      max-inline-size: none;
+    }
+    /* A group of figures is not split across two pages. */
+    .sheet > * {
+      break-inside: avoid;
+    }
+  }
+}
