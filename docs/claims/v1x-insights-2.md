@@ -3,6 +3,6 @@ owner: sub-agente ai/v1x/insights-2
 branch: ai/v1x/insights-2 (SOLO LOCALE, non pushato)
 paths: apps/web/src/features/insights, packages/ui/src/components/charts
 status: in-progress
-progress: 5%
+progress: 60%
 updated: 2026-12-25
 notes: partenza da b18007d

@@ -1,7 +1,7 @@
 import type { DayValue, IsoDate, SorenessDay } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import type { Entry } from "../training/log";
-import { chartPoints, compareMeasure, shortNightsIn, sorenessInsight, trainingInsight, weekdayMeans } from "./model";
+import { chartMode, chartPoints, compareMeasure, shortNightsIn, sorenessInsight, trainingInsight, weekdayMeans } from "./model";
 
 // Synthetic values; every expected number is worked out by hand. The period ends on Sunday 6 December 2026.
 const d = (s: string): IsoDate => s as IsoDate;
@@ -100,3 +100,35 @@ describe("sorenessInsight", () => {
   });
 });
 
+
+describe("a period of any length", () => {
+  it("draws up to 14 days day by day, up to 42 as 7-day means, and longer ones by week", () => {
+    expect([1, 7, 14, 15, 28, 42, 43, 84, 180].map(chartMode)).toEqual(["day", "day", "day", "rolling", "rolling", "rolling", "week", "week", "week"]);
+  });
+  it("lays 10 days over the 10 before, each day on its own date", () => {
+    const p = chartPoints("weight", [v("2026-12-06", 71), v("2026-11-17", 69)], to, 10);
+    expect(p.current).toHaveLength(10);
+    expect(p.current[0]?.x).toBe("2026-11-27");
+    expect(p.previous[0]).toEqual({ x: "2026-11-27", y: 69 });
+    expect(p.current.at(-1)).toEqual({ x: "2026-12-06", y: 71 });
+  });
+  it("ends the weeks of a 50-day period on its last day and drops the days left over at the start", () => {
+    const p = chartPoints("weight", [], to, 50);
+    expect(p.current).toHaveLength(7);
+    expect(p.current.at(-1)?.x).toBe("2026-12-06");
+    expect(p.current[0]?.x).toBe("2026-10-25");
+  });
+  it("compares with the same dates 52 weeks earlier, and says nothing where the diary does not reach", () => {
+    const now = [v("2026-12-01", 70), v("2026-12-03", 71), v("2026-12-06", 72)];
+    expect(compareMeasure("weight", now, to, 7).lastYear).toMatchObject({ recordedDays: 0, comparable: false, difference: null });
+    // 364 days before 6 Dec 2026 is 7 Dec 2025, so the week is 1–7 Dec 2025 (same weekdays).
+    const before = [v("2025-12-02", 74), v("2025-12-04", 75), v("2025-12-07", 76)];
+    expect(compareMeasure("weight", [...now, ...before], to, 7).lastYear).toMatchObject({ recordedDays: 3, comparable: true, difference: 71 - 75, mean: 75 });
+    expect(chartPoints("weight", before, to, 7).lastYear.map((x) => x.x)).toEqual(chartPoints("weight", before, to, 7).current.map((x) => x.x));
+  });
+  it("counts the training of the same dates a year earlier only when the log reaches back (its first entry is not later than the start of that window)", () => {
+    const entries = [run("a", "2026-12-02", 60), run("b", "2025-12-03", 30), run("c", "2025-12-05", 45), run("z", "2025-11-20", 10)];
+    expect(trainingInsight(entries, to, 7)?.lastYear).toEqual({ sessions: 2, seconds: 75 * 60, meters: null });
+    expect(trainingInsight([run("a", "2026-12-02", 60)], to, 7)?.lastYear).toBeNull();
+  });
+});
