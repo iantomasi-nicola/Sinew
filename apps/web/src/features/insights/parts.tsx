@@ -1,10 +1,10 @@
-import type { IsoDate } from "@sinew/domain";
+import { addDays, type IsoDate } from "@sinew/domain";
 import { Callout, LineChart, ListItem, Section, SegmentedControl } from "@sinew/ui";
 import type { ReactNode } from "react";
 import { formatShortDay } from "../checkin/format";
 import type { InsightsFormat } from "./format";
 import styles from "./Insights.module.css";
-import { chartMode, chartPoints, compareMeasure, type ChartMode, type Measure, type MeasureValues } from "./model";
+import { chartMode, chartPoints, compareMeasure, firstRecordedDay, type ChartMode, type Measure, type MeasureValues } from "./model";
 
 export interface AreaProps {
   readonly f: InsightsFormat;
@@ -45,7 +45,10 @@ export function MeasureRow({ measure, area }: { readonly measure: Measure; reado
   const note = measure in NOTES ? [f.t(NOTES[measure as keyof typeof NOTES])] : [];
   const before =
     c.previous.recordedDays === 0
-      ? f.t("in.beforeNone")
+      ? // Nothing recorded at or before the end of the period before: the diary does not reach back there, which is not the same as a gap.
+        (firstRecordedDay(values[measure]) ?? to) > addDays(to, -days)
+        ? f.t("in.beforeUncovered")
+        : f.t("in.beforeNone")
       : c.previous.mean === null
         ? f.tf("in.beforeFew", { n: c.previous.recordedDays, days })
         : f.tf("in.before", { value: write.text(c.previous.mean), n: c.previous.recordedDays, days });

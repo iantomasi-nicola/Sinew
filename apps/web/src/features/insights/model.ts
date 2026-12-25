@@ -40,6 +40,19 @@ export const PERIODS = [7, 28, 84] as const;
 export type Period = (typeof PERIODS)[number];
 /** The same dates a year earlier, in whole weeks (52 × 7) so the weekdays line up. */
 export const YEAR_SHIFT = 364;
+/**
+ * The longest period whose «a year earlier» window does not touch the period before it: from 183 days the two overlap (2 × 183 > 365), and the year earlier
+ * would show the same days twice under two names. Longer periods are compared with the one before only, and the screens say so.
+ */
+export const YEAR_EARLIER_MAX_DAYS = 182;
+export const yearEarlierFits = (days: number): boolean => days <= YEAR_EARLIER_MAX_DAYS;
+
+/** The first day with a recorded figure, or `null`: how far back the diary reaches for this measure. */
+export function firstRecordedDay(values: readonly DayValue[]): IsoDate | null {
+  let first: IsoDate | null = null;
+  for (const v of values) if (v.value !== null && (first === null || v.day < first)) first = v.day;
+  return first;
+}
 /** A period of up to 14 days is drawn day by day, up to 42 as the mean of the 7 days ending each day, longer ones as the mean of each week. */
 const DAILY_UP_TO = 14;
 const ROLLING_UP_TO = 42;
@@ -117,7 +130,7 @@ export function compareMeasure(measure: Measure, values: readonly DayValue[], to
   const current = measureMean(measure, values, to, days);
   const previous = measureMean(measure, values, addDays(to, -days), days);
   const comparable = enoughRecorded(plain.current.recordedDays, days) && enoughRecorded(plain.previous.recordedDays, days);
-  const year = measureMean(measure, values, addDays(to, -YEAR_SHIFT), days);
+  const year: PeriodMean = yearEarlierFits(days) ? measureMean(measure, values, addDays(to, -YEAR_SHIFT), days) : { mean: null, recordedDays: 0, days };
   const yearComparable = enoughRecorded(year.recordedDays, days) && enoughRecorded(current.recordedDays, days);
   const lastYear = { ...year, comparable: yearComparable, difference: yearComparable && current.mean !== null && year.mean !== null ? current.mean - year.mean : null };
   return { current, previous, comparable, lastYear, difference: comparable && current.mean !== null && previous.mean !== null ? current.mean - previous.mean : null };
@@ -147,7 +160,7 @@ export function chartPoints(measure: Measure, values: readonly DayValue[], to: I
       const day = addDays(end, -step * (count - 1 - i));
       return { x: addDays(day, shift), y: mode === "day" ? (byDay.get(day) ?? null) : weekMean(day) };
     });
-  return { current: line(to, 0), previous: line(addDays(to, -days), days), lastYear: line(addDays(to, -YEAR_SHIFT), YEAR_SHIFT) };
+  return { current: line(to, 0), previous: line(addDays(to, -days), days), lastYear: yearEarlierFits(days) ? line(addDays(to, -YEAR_SHIFT), YEAR_SHIFT) : [] };
 }
 
 /** SCI-WE-01 for the period and the one before: `null` when no night was recorded. */
@@ -264,7 +277,7 @@ export function trainingInsight(entries: readonly Entry[], to: IsoDate, days: nu
     return { day, seconds: addDays(day, -(step - 1)) < start && totals(entries, day, step).sessions === 0 ? null : totals(entries, day, step).seconds };
   });
   const yearEnd = addDays(to, -YEAR_SHIFT);
-  const lastYear = start <= addDays(yearEnd, -(days - 1)) ? totals(entries, yearEnd, days) : null;
+  const lastYear = yearEarlierFits(days) && start <= addDays(yearEnd, -(days - 1)) ? totals(entries, yearEnd, days) : null;
   return { current: totals(entries, to, days), previous: covered ? totals(entries, before, days) : null, lastYear, sports, buckets };
 }
 
