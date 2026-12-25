@@ -63,7 +63,7 @@ test.describe("reduced motion", () => {
       const found = await page.evaluate(() => {
         const out: string[] = [];
         const seconds = (v: string) => v.split(",").map((p) => (p.trim().endsWith("ms") ? parseFloat(p) / 1000 : parseFloat(p)));
-        for (const el of document.querySelectorAll("*")) {
+        for (const el of Array.from(document.querySelectorAll("*"))) {
           const s = getComputedStyle(el);
           const tag = `${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0] ?? ""}`;
           if (seconds(s.transitionDuration).some((d) => d > 0.001)) out.push(`${tag} transition ${s.transitionDuration}`);

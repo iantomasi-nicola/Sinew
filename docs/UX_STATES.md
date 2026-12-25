@@ -40,7 +40,8 @@ Inventario di come le schermate e i componenti condivisi mostrano **caricamento,
 3. **Errore del Snackbar solo a colore.** *Corretto*: segno «!».
 4. **`loading.failedBody` dice «ricarica la pagina»** senza un pulsante: il rimedio è testo, non azione (**SNW-4801**: `ErrorState` con azione «Riprova»; non fatto qui perché tocca ~40 file dei rami v1x/ux-flows).
 5. **Transizione di rotta**: nessuna dissolvenza; la shell tiene la schermata precedente durante il download (`startTransition`) e poi la sostituisce di colpo. Scelta voluta (nessun salto, nessuna animazione da misurare); una dissolvenza di sola opacità è in backlog (**SNW-4802**).
-6. **Due `@keyframes rise`** (Sheet, Snackbar) con spostamenti diversi ma entrambi da token di spazio e durata: coerenti, non unificati (scelta: lo sheet viaggia di più perché è più grande).
+6. **Oggi con dati: CLS 0,345** (misurato dal nuovo test): il promemoria backup arrivava sopra i pasti dopo la lettura dell'ultimo cambiamento, e il segnaposto dei pasti (14rem) era metà del contenuto. *Corretto*: promemoria dopo il contenuto, segnaposto 20rem; ora < 0,1 su 12 rotte × 3 larghezze.
+7. **Due `@keyframes rise`** (Sheet, Snackbar) con spostamenti diversi ma entrambi da token di spazio e durata: coerenti, non unificati (scelta: lo sheet viaggia di più perché è più grande).
 
 ## 4. Movimento
 
