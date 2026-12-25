@@ -76,6 +76,16 @@ describe("the week", () => {
     expect(weekSummary(log, MON)).toEqual({ sessions: 1, seconds: 3000, meters: null });
   });
 
+  it("SNW-5602: the guided session and the watch recording of the same moment count once, like the load does", () => {
+    const watch = activity({ id: "w1", source: "watch", sport: "strength", day: MON, startMinute: 720, durationSeconds: 60 });
+    expect(weekSummary(buildLog([session()], [watch]), MON)).toEqual({ sessions: 1, seconds: 60, meters: null });
+  });
+
+  it("SNW-5602: the distance of a recording that a guided session replaces is not lost", () => {
+    const run = activity({ id: "r1", source: "intervals", sport: "running", day: MON, startMinute: 720, durationSeconds: 60, distanceMeters: 400 });
+    expect(weekSummary(buildLog([session()], [run]), MON)).toEqual({ sessions: 1, seconds: 60, meters: 400 });
+  });
+
   it("an empty week is zero sessions and no distance", () => {
     expect(weekSummary(buildLog([], []), MON)).toEqual({ sessions: 0, seconds: 0, meters: null });
   });

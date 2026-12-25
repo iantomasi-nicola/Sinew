@@ -1,12 +1,11 @@
 import { sessionEffortFromData } from "@sinew/data";
-import { oneSourcePerSession, type Activity, type SessionEffort, type WorkoutSession } from "@sinew/domain";
+import { type Activity, type SessionEffort, type WorkoutSession } from "@sinew/domain";
 import type { LoadSession } from "@sinew/science";
 import { useMemo } from "react";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
-import { todayOf } from "../pantry/kitchen";
 import { readRows } from "../pantry/read";
-import { minuteOf, SOURCE_PRIORITY } from "./log";
+import { realRecordings } from "./log";
 import type { Loaded } from "./useTraining";
 
 /*
@@ -29,19 +28,13 @@ export const activityMinutes = (activity: Activity): number => activity.duration
  */
 export function loadSessions(sessions: readonly WorkoutSession[], activities: readonly Activity[], efforts: readonly SessionEffort[]): readonly LoadSession[] {
   const rpeOf = new Map(efforts.map((e) => [e.id, e.rpe]));
-  const any = "session";
-  const recordings: Activity[] = [
-    ...activities.map((a) => ({ ...a, sport: any })),
-    ...sessions.map((s): Activity => ({ id: s.id, source: "app", sport: any, day: todayOf(s.startedAtMs), startMinute: minuteOf(s.startedAtMs), durationSeconds: s.activeSeconds })),
-  ];
-  const merged = oneSourcePerSession(recordings, { sourcePriority: SOURCE_PRIORITY });
-  if (!merged.ok) return [];
+  const merged = realRecordings(sessions, activities);
   const copies = new Map<string, number>();
-  for (const { activity, replacedBy } of merged.value.duplicates) {
+  for (const { activity, replacedBy } of merged.duplicates) {
     const rpe = rpeOf.get(activity.id);
     if (rpe !== undefined && !copies.has(replacedBy.id)) copies.set(replacedBy.id, rpe);
   }
-  return merged.value.kept.map((a) => ({ day: a.day, minutes: activityMinutes(a), rpe: rpeOf.get(a.id) ?? copies.get(a.id) ?? null }));
+  return merged.kept.map((a) => ({ day: a.day, minutes: activityMinutes(a), rpe: rpeOf.get(a.id) ?? copies.get(a.id) ?? null }));
 }
 
 export type EffortsState = Loaded<{ readonly efforts: readonly SessionEffort[] }>;

@@ -83,6 +83,10 @@
   .grid > .wide {
     grid-column: 1 / -1;
   }
+  /* On the two columns of a phone the odd one out takes the row: no hole beside it, and no need to ask. */
+  .grid > .metric:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
   .facts {
     display: grid;
     gap: var(--space-2);
@@ -121,9 +125,17 @@
     color: var(--color-on-surface-variant);
   }
 
+  /* From a tablet up the tiles share the row up to four, and a short row (two or three tiles) stretches to the edge: no hole at its end. */
   @media (min-width: 37.5rem) {
     .grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .grid > .metric {
+      flex: 1 1 calc(25% - 0.125rem);
+    }
+    .grid > .wide {
+      flex-basis: 100%;
     }
   }
 

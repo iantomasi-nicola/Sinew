@@ -9,7 +9,7 @@ import { fill } from "../../pantry/format";
 import { readRows } from "../../pantry/read";
 import { takeDoses } from "../../supplements/actions";
 import { momentOf, SUPPLEMENT_INTAKES, SUPPLEMENTS } from "../../supplements/useSupplements";
-import { latestTestDay, RUN_TESTS } from "../../runtests/data";
+import { latestTestDay, RUN_TESTS, RUN_TESTS_PATH } from "../../runtests/data";
 import { migrateLastTest } from "./legacy-test";
 import { REMINDER_MESSAGES } from "./messages";
 import { browserNotifier, type Note, type Notifier } from "./notify";
@@ -23,7 +23,7 @@ function noteOf(reminder: DueReminder, day: string): Note {
   if (reminder.kind === "measures") return { title: t["rem.note.measures"], body: t["rem.note.measuresBody"], tag, path: "/progress/measures" };
   if (reminder.kind === "health") return { title: t["rem.note.health"], body: t["rem.note.healthBody"], tag, path: "/progress/health" };
   if (reminder.kind === "photos") return { title: t["rem.note.photos"], body: t["rem.note.photosBody"], tag, path: "/progress/photos" };
-  if (reminder.kind === "runTest") return { title: t["rem.note.runTest"], body: t["rem.note.runTestBody"], tag, path: "/training" };
+  if (reminder.kind === "runTest") return { title: t["rem.note.runTest"], body: t["rem.note.runTestBody"], tag, path: RUN_TESTS_PATH };
   if (reminder.kind === "journal") return { title: t["rem.note.journal"], body: t["rem.note.journalBody"], tag, path: "/progress/journal" };
   if (reminder.kind === "soreness") return { title: t["rem.note.soreness"], body: t["rem.note.sorenessBody"], tag, path: "/progress/soreness" };
   if (reminder.kind === "supplements") return { title: fill(t["rem.note.supplements"], { clock: reminder.clock }), body: reminder.names.join(", "), tag, path: "/checkin/supplements", taken: { day, clock: reminder.clock, label: t["rem.note.taken"] } };

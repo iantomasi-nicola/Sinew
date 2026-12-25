@@ -1,4 +1,4 @@
-import { oneSourcePerSession, weeklyVolume, type Activity, type ActivitySource, type DoneWorkout, type IsoDate, type WorkoutSession } from "@sinew/domain";
+import { oneSourcePerSession, type Activity, type ActivitySource, type DoneWorkout, type IsoDate, type WorkoutSession } from "@sinew/domain";
 import { todayOf } from "../pantry/kitchen";
 
 /*
@@ -37,8 +37,29 @@ export interface LogModel {
   readonly entries: readonly Entry[];
   /** Recordings of a session that another source already covers: hidden from the list, counted here. */
   readonly hidden: number;
-  /** Activities that stay in the list, for the weekly totals. */
+  /** Activities that stay in the list. */
   readonly kept: readonly Activity[];
+  /** One recording per REAL session (guided workout and watch of the same moment merged), for the totals of the week and for the load. */
+  readonly real: RealRecordings;
+}
+
+export interface RealRecordings {
+  readonly kept: readonly Activity[];
+  readonly duplicates: readonly { readonly activity: Activity; readonly replacedBy: Activity }[];
+}
+
+/**
+ * The ONE rule that decides what is a real session, shared by the week and the load: a person does one thing at a time, so two recordings
+ * that overlap are one session WHATEVER their sport or kind; the most trusted source counts (`SOURCE_PRIORITY`).
+ */
+export function realRecordings(sessions: readonly WorkoutSession[], activities: readonly Activity[]): RealRecordings {
+  const any = "session";
+  const recordings: Activity[] = [
+    ...activities.map((a) => ({ ...a, sport: any })),
+    ...sessions.map((s): Activity => ({ id: s.id, source: "app", sport: any, day: todayOf(s.startedAtMs), startMinute: minuteOf(s.startedAtMs), durationSeconds: s.activeSeconds })),
+  ];
+  const merged = oneSourcePerSession(recordings, { sourcePriority: SOURCE_PRIORITY });
+  return merged.ok ? merged.value : { kept: recordings, duplicates: [] };
 }
 
 /** Minutes from midnight, in the person's own time zone. */
@@ -67,7 +88,7 @@ export function buildLog(sessions: readonly WorkoutSession[], activities: readon
     ...kept.map((a): Entry => ({ kind: "activity", id: a.id, day: a.day, minute: a.startMinute ?? -1, sport: a.sport, source: a.source, seconds: a.durationSeconds, meters: a.distanceMeters })),
   ];
   entries.sort((a, b) => (a.day === b.day ? b.minute - a.minute || a.id.localeCompare(b.id) : a.day < b.day ? 1 : -1));
-  return { entries, hidden, kept };
+  return { entries, hidden, kept, real: realRecordings(sessions, activities) };
 }
 
 /** What the pairing with the plan needs to know about an entry of the log (`pairWorkouts`), with the entry itself. */
@@ -86,28 +107,26 @@ export interface WeekSummary {
   readonly meters: number | null;
 }
 
-/** The week starting `monday`: how many sessions, how long, how far. The seven days are Monday to Sunday, like the plan. */
+/** The week starting `monday`: how many real sessions, how long, how far. The seven days are Monday to Sunday, like the plan. */
 export function weekSummary(model: LogModel, monday: IsoDate): WeekSummary {
-  const volume = weeklyVolume(model.kept, monday);
+  const start = new Date(`${monday}T00:00:00Z`).getTime();
+  const inWeek = (day: IsoDate): boolean => {
+    const at = new Date(`${day}T00:00:00Z`).getTime();
+    return at >= start && at < start + 7 * 86_400_000;
+  };
   let count = 0;
   let seconds = 0;
   let meters = 0;
   let withDistance = 0;
-  if (volume.ok) {
-    for (const row of volume.value) {
-      count += row.sessions;
-      seconds += row.seconds;
-      meters += row.meters;
-      withDistance += row.sessionsWithDistance;
-    }
-  }
-  for (const entry of model.entries) {
-    if (entry.kind !== "session") continue;
-    const start = new Date(`${monday}T00:00:00Z`).getTime();
-    const day = new Date(`${entry.day}T00:00:00Z`).getTime();
-    if (day >= start && day < start + 7 * 86_400_000) {
-      count += 1;
-      seconds += entry.seconds;
+  for (const recording of model.real.kept) {
+    if (!inWeek(recording.day)) continue;
+    count += 1;
+    seconds += recording.durationSeconds;
+    // The distance of a copy that the winner replaced is not lost: the first recording of the session that has one gives it.
+    const distance = recording.distanceMeters ?? model.real.duplicates.find((d) => d.replacedBy.id === recording.id && d.activity.distanceMeters !== undefined)?.activity.distanceMeters;
+    if (distance !== undefined) {
+      meters += distance;
+      withDistance += 1;
     }
   }
   return { sessions: count, seconds, meters: withDistance > 0 ? meters : null };

@@ -126,6 +126,11 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
           <ListItem title={<Link to="/progress/measures">{t("progress.measuresOpen")}</Link>} description={t("progress.measuresBody")} action={<Chevron />} />
         </List>
       </Section>
+      <Section title={t("progress.runTests")}>
+        <List label={t("progress.runTests")}>
+          <ListItem title={<Link to="/progress/runtests">{t("progress.runTestsOpen")}</Link>} description={t("progress.runTestsBody")} action={<Chevron />} />
+        </List>
+      </Section>
       <Section title={t("progress.health")}>
         <List label={t("progress.health")}>
           <ListItem title={<Link to="/progress/health">{t("progress.healthOpen")}</Link>} description={t("progress.healthBody")} action={<Chevron />} />

@@ -72,7 +72,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <MetricGrid label={t("log.thisWeek")}>
           <Metric label={t("log.sessions")} value={String(week.sessions)} />
           <Metric label={t("log.time")} value={week.sessions === 0 ? null : format.duration(week.seconds)} />
-          <Metric label={t("log.distance")} value={week.meters === null ? null : format.distance(week.meters)} wide />
+          <Metric label={t("log.distance")} value={week.meters === null ? null : format.distance(week.meters)} />
         </MetricGrid>
       </Section>
       {loads !== null && <LoadSection sessions={loads} today={today} format={format} />}
@@ -211,7 +211,7 @@ function AddActivity({ runtime, today, format, from, onSaved }: AddProps & { rea
 
   return (
     <Sheet title={t("log.add")} closeLabel={t("close")} onClose={() => void navigate("/training/log")} actions={<ActionBar primary={<Button onClick={() => void save()}>{t("log.save")}</Button>} />}>
-      <div className={shared["form"]}>
+      <div className={shared["sheetForm"]}>
         <label className={shared["selectRow"]}>
           {t("f.sport")}
           <Select value={sport} onChange={(event) => setSport(event.target.value)}>

@@ -69,6 +69,11 @@
     gap: var(--space-3);
     max-inline-size: 36rem;
   }
+  /* The form inside a sheet: the sheet is already the width, so no cap (the page form above is capped to stay readable). */
+  .sheetForm {
+    display: grid;
+    gap: var(--space-3);
+  }
   .stack {
     display: grid;
     gap: var(--space-3);

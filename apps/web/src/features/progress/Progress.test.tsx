@@ -32,6 +32,12 @@ describe("Progress", () => {
     expect(screen.getByRole("button", { name: "Vai al Check-in" })).toBeTruthy();
   });
 
+  it("SNW-5100: opens the running tests from the page, next to the other logs", async () => {
+    await openRoute("/progress", await createTestRuntime());
+    const link = await screen.findByRole("link", { name: "Apri i test di corsa" });
+    expect(link.getAttribute("href")).toBe("/progress/runtests");
+  });
+
   it("with a single weigh-in explains why there is no line and invites a second one, instead of an empty chart", async () => {
     const test = await createTestRuntime();
     await seedWeighIn(test, today(), 72);

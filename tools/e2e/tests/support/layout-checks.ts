@@ -107,6 +107,42 @@ export async function unevenRows(page: Page): Promise<string[]> {
   });
 }
 
+/** The tiles of a `MetricGrid`: every row of tiles reaches the right edge of the panel (SNW-5605: no hole at the end of a short row). */
+export async function gridHoles(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const grid of Array.from(document.querySelectorAll<HTMLElement>('[role="group"]'))) {
+      const tiles = Array.from(grid.children).filter((c) => /_metric_/.test(c.className));
+      const box = grid.getBoundingClientRect();
+      if (tiles.length === 0 || box.width === 0 || grid.closest("dialog") !== null) continue;
+      const rows = new Map<number, number>();
+      for (const tile of tiles) {
+        const r = tile.getBoundingClientRect();
+        const key = Math.round(r.top);
+        rows.set(key, Math.max(rows.get(key) ?? 0, r.right));
+      }
+      for (const right of rows.values()) if (right < box.right - 2) out.push(`grid «${grid.getAttribute("aria-label") ?? ""}» has a hole ${String(Math.round(box.right - right))} px wide at the end of a row`);
+    }
+    return out;
+  });
+}
+
+/** The controls of an open sheet reach the right margin of its body, like the header and the footer do (SNW-5605: no strip left on desktop). */
+export async function sheetFieldGap(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const dialog of Array.from(document.querySelectorAll("dialog[open]"))) {
+      const body = dialog.querySelector<HTMLElement>('[class*="_body_"]');
+      if (body === null) continue;
+      const inner = body.getBoundingClientRect().right - parseFloat(getComputedStyle(body).paddingRight);
+      let right = 0;
+      for (const control of Array.from(body.querySelectorAll("input, select, textarea"))) right = Math.max(right, control.getBoundingClientRect().right);
+      if (right > 0 && right < inner - 2) out.push(`sheet fields stop ${String(Math.round(inner - right))} px before the right margin`);
+    }
+    return out;
+  });
+}
+
 /** Figures (a number with an optional unit) written more than once in the main column of one screen. */
 export async function repeatedFigures(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -449,6 +485,7 @@ export async function layoutProblems(page: Page, options: LayoutOptions = {}): P
     ...(await oddButtons(page)),
     ...(options.typeScale === false ? [] : (await offScaleText(page)).map((s) => `off-scale type ${s}`)),
     ...(await unevenRows(page)),
+    ...(await gridHoles(page)),
     ...(await repeatedFigures(page)).map((s) => `repeated figure ${s}`),
     ...(await cutOrWrapped(page)),
     ...(await headerProblems(page)),

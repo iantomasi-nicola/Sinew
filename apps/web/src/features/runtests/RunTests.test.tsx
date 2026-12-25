@@ -58,4 +58,39 @@ describe("RunTests", () => {
     expect(items[3]?.textContent).toContain("21:40");
     expect(items[3]?.textContent).not.toContain("· 5 km");
   });
+  it("SNW-5101: edits a saved test (kind, time, distance, note), keeps its id and day, and Undo puts the old one back", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    await put(test, "run_tests", uuid(7), { id: uuid(7), day: "2026-10-01", kind: "5k", durationSeconds: 1300, distanceMeters: 5000, note: "vento" });
+    await openRoute("/progress/runtests", test);
+    await user.click(await screen.findByRole("button", { name: /^Modifica/ }));
+    // The form is filled with what was saved, and says it is editing.
+    expect((screen.getByLabelText("Tempo (mm:ss)") as HTMLInputElement).value).toBe("21:40");
+    expect((screen.getByLabelText("Nota") as HTMLInputElement).value).toBe("vento");
+    await user.clear(screen.getByLabelText("Tempo (mm:ss)"));
+    await user.type(screen.getByLabelText("Tempo (mm:ss)"), "21:10");
+    await user.clear(screen.getByLabelText("Nota"));
+    await user.click(screen.getByRole("radio", { name: "10 km" }));
+    await user.click(screen.getByRole("button", { name: "Salva le modifiche" }));
+    await screen.findByText("Test modificato.");
+    const after = await saved(test);
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({ id: uuid(7), day: "2026-10-01", kind: "10k", durationSeconds: 1270, distanceMeters: 5000 });
+    expect(after[0]).not.toHaveProperty("note");
+    // Back to a new-test form after the edit.
+    expect(screen.getByRole("button", { name: "Salva" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect((await saved(test))[0]).toMatchObject({ kind: "5k", durationSeconds: 1300, note: "vento" }));
+  });
+  it("SNW-5101: leaving the edit without saving changes nothing", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    await put(test, "run_tests", uuid(8), { id: uuid(8), day: "2026-10-01", kind: "5k", durationSeconds: 1300 });
+    await openRoute("/progress/runtests", test);
+    await user.click(await screen.findByRole("button", { name: /^Modifica/ }));
+    await user.clear(screen.getByLabelText("Tempo (mm:ss)"));
+    await user.click(screen.getByRole("button", { name: "Esci dalla modifica" }));
+    expect((screen.getByLabelText("Tempo (mm:ss)") as HTMLInputElement).value).toBe("");
+    expect((await saved(test))[0]).toMatchObject({ durationSeconds: 1300 });
+  });
 });

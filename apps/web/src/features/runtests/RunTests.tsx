@@ -33,7 +33,7 @@ interface Notice {
   readonly text: string;
   readonly error?: boolean;
   /** What «Undo» puts back: the test just saved (to remove) or just deleted (to restore). */
-  readonly undo?: { readonly saved: RunTest } | { readonly deleted: RunTest };
+  readonly undo?: { readonly saved: RunTest } | { readonly deleted: RunTest } | { readonly edited: RunTest };
 }
 
 function Screen({ runtime, tests, unreadable }: { readonly runtime: AppRuntime; readonly tests: readonly RunTest[]; readonly unreadable: number }) {
@@ -48,6 +48,26 @@ function Screen({ runtime, tests, unreadable }: { readonly runtime: AppRuntime; 
   const [note, setNote] = useState("");
   const [bad, setBad] = useState<{ readonly time: boolean; readonly distance: boolean }>({ time: false, distance: false });
   const [notice, setNotice] = useState<Notice | null>(null);
+  /** The test being edited: the form then writes over it (same id) instead of adding a new one. */
+  const [editing, setEditing] = useState<RunTest | null>(null);
+
+  const clearForm = (): void => {
+    setEditing(null);
+    setTime("");
+    setDistance("");
+    setNote("");
+    setBad({ time: false, distance: false });
+  };
+
+  const edit = (test: RunTest): void => {
+    setEditing(test);
+    setDay(test.day);
+    setKind(test.kind);
+    setTime(test.durationSeconds === undefined ? "" : formatTestTime(test.durationSeconds));
+    setDistance(test.distanceMeters === undefined ? "" : String(test.distanceMeters / 1000));
+    setNote(test.note ?? "");
+    setBad({ time: false, distance: false });
+  };
 
   const submit = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
@@ -57,7 +77,7 @@ function Screen({ runtime, tests, unreadable }: { readonly runtime: AppRuntime; 
     setBad(next);
     if (next.time || next.distance) return;
     const done = await saveRunTest(runtime, {
-      id: runtime.data.ctx.newId(),
+      id: editing?.id ?? runtime.data.ctx.newId(),
       day,
       kind,
       ...(seconds === undefined || seconds === null ? {} : { durationSeconds: seconds }),
@@ -65,10 +85,9 @@ function Screen({ runtime, tests, unreadable }: { readonly runtime: AppRuntime; 
       ...(note.trim() === "" ? {} : { note }),
     });
     if (!done.ok) return setNotice({ text: t("rt.writeFailed"), error: true });
-    setTime("");
-    setDistance("");
-    setNote("");
-    setNotice({ text: t("rt.saved"), undo: { saved: done.value } });
+    const previous = editing;
+    clearForm();
+    setNotice(previous === null ? { text: t("rt.saved"), undo: { saved: done.value } } : { text: t("rt.edited"), undo: { edited: previous } });
   };
 
   const remove = async (test: RunTest): Promise<void> => setNotice((await deleteRunTest(runtime, test.id)) ? { text: t("rt.deleted"), undo: { deleted: test } } : { text: t("rt.writeFailed"), error: true });
@@ -76,7 +95,7 @@ function Screen({ runtime, tests, unreadable }: { readonly runtime: AppRuntime; 
   const undo = async (): Promise<void> => {
     const target = notice?.undo;
     if (target === undefined) return;
-    const ok = "saved" in target ? await deleteRunTest(runtime, target.saved.id) : (await saveRunTest(runtime, target.deleted)).ok;
+    const ok = "saved" in target ? await deleteRunTest(runtime, target.saved.id) : (await saveRunTest(runtime, "deleted" in target ? target.deleted : target.edited)).ok;
     setNotice({ text: t(ok ? "rt.undone" : "rt.writeFailed"), ...(ok ? {} : { error: true }) });
   };
 
@@ -94,7 +113,7 @@ function Screen({ runtime, tests, unreadable }: { readonly runtime: AppRuntime; 
         <div className={styles["column"]}>
           <DayStrip label={t("rt.day")} anchor={day} value={day} onChange={setDay} format={dayStrip} max={today} />
           <Card>
-            <form className={styles["form"]} aria-label={t("rt.form")} onSubmit={(e) => void submit(e)} noValidate>
+            <form className={styles["form"]} aria-label={editing === null ? t("rt.form") : t("rt.editing")} onSubmit={(e) => void submit(e)} noValidate>
               <SegmentedControl label={t("rt.kind")} options={RUN_TEST_KINDS.map((k) => ({ value: k, label: t(`rt.kind.${k}`) }))} value={kind} onChange={setKind} layout="row" />
               <div className={styles["fields"]}>
                 <Field label={t("rt.time")} inputMode="numeric" autoComplete="off" value={time} onChange={(e) => setTime(e.target.value)} {...(bad.time ? { error: t("rt.timeInvalid") } : {})} />
@@ -102,8 +121,13 @@ function Screen({ runtime, tests, unreadable }: { readonly runtime: AppRuntime; 
               </div>
               <Field label={t("rt.note")} autoComplete="off" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
               <div className={styles["actions"]}>
+                {editing !== null && (
+                  <Button variant="text" onClick={clearForm}>
+                    {t("rt.leaveEdit")}
+                  </Button>
+                )}
                 <Button type="submit" variant="filled">
-                  {t("rt.save")}
+                  {editing === null ? t("rt.save") : t("rt.saveEdit")}
                 </Button>
               </div>
             </form>
@@ -121,10 +145,15 @@ function Screen({ runtime, tests, unreadable }: { readonly runtime: AppRuntime; 
                     <li key={test.id} className={styles["row"]}>
                       <span className={styles["what"]}>{t(`rt.kind.${test.kind}`)}</span>
                       <span className={styles["value"]}>{outcome(test)}</span>
-                      <Button variant="text" onClick={() => void remove(test)} aria-label={`${t("rt.delete")}: ${t(`rt.kind.${test.kind}`)} ${formatShortDay(test.day, locale)}`}>
-                        {t("rt.delete")}
-                      </Button>
                       <p className={styles["detail"]}>{test.note === undefined ? formatShortDay(test.day, locale) : `${formatShortDay(test.day, locale)} · ${test.note}`}</p>
+                      <span className={styles["rowActions"]}>
+                        <Button variant="text" onClick={() => edit(test)} aria-label={`${t("rt.edit")}: ${t(`rt.kind.${test.kind}`)} ${formatShortDay(test.day, locale)}`}>
+                          {t("rt.edit")}
+                        </Button>
+                        <Button variant="text" onClick={() => void remove(test)} aria-label={`${t("rt.delete")}: ${t(`rt.kind.${test.kind}`)} ${formatShortDay(test.day, locale)}`}>
+                          {t("rt.delete")}
+                        </Button>
+                      </span>
                     </li>
                   ))}
                 </ul>

@@ -175,7 +175,7 @@ describe("the runner: periodic reminders and the one before a session (SNW-2514)
     // Photo 20/10 + 30 = 19/11: quiet. Test 1/10 + 56 = 26/11: quiet.
     expect(shown).toEqual([]);
     await ring({ ...NO_REMINDERS, photos: every(7), runTest: every(28) });
-    expect(shown.map((n) => n.title)).toEqual(["Foto di progresso", "Test di corsa"]);
+    expect(shown.map((n) => [n.title, n.path])).toEqual([["Foto di progresso", "/progress/photos"], ["Test di corsa", "/progress/runtests"]]);
   });
 
   it("before a session: rings the chosen time ahead, only for a hard or long one when asked, with its start time", async () => {

@@ -112,7 +112,7 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
 
   return (
     <Sheet title={t("g.add")} closeLabel={t("close")} onClose={() => void navigate("/training/records")} actions={<ActionBar primary={<Button onClick={() => void save()}>{t("g.save")}</Button>} />}>
-      <div className={shared["form"]}>
+      <div className={shared["sheetForm"]}>
         <label className={shared["selectRow"]}>
           {t("g.kind")}
           <Select value={kind} onChange={(event) => setKind(KINDS.find((k) => k === event.target.value) ?? "distance")}>
