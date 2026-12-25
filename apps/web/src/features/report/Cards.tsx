@@ -1,5 +1,5 @@
 import type { Food } from "@sinew/domain";
-import { buttonClassName, Callout, Card, Disclosure, Facts, Metric, ProvenanceBadge } from "@sinew/ui";
+import { Callout, Card, Disclosure, Facts, Metric, ProvenanceBadge, QuietRow } from "@sinew/ui";
 import { Link } from "react-router";
 import type { Fmt } from "./format";
 import type { Body, Habits, Health, Nutrition, Spending, Training, WeekReport, WellnessMean } from "./report";
@@ -169,9 +169,9 @@ export function HealthCard({ health, f }: { readonly health: Health; readonly f:
           ...(labs === null ? [] : [{ label: t("report.health.labs"), value: labs.results === 1 ? t("report.health.results.one") : tf("report.health.results.other", { count: labs.results }) }]),
         ]}
       />
-      <Link className={buttonClassName("text")} to="/progress/health">
-        {t("report.health.open")}
-      </Link>
+      <QuietRow>
+        <Link to="/progress/health">{t("report.health.open")}</Link>
+      </QuietRow>
     </Card>
   );
 }

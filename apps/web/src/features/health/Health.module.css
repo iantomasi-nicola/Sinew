@@ -55,6 +55,21 @@
     border: 0;
     min-inline-size: 0;
   }
+  /* A choice beside a field: the padding of its track is the distance from the label, so the option lines up with the box. */
+  .choice {
+    display: grid;
+    min-inline-size: 0;
+  }
+  /* A legend is outside the grid of its fieldset: its distance is its own margin. */
+  .range {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  .range .legend {
+    margin-block-end: var(--space-2);
+  }
   /* One test of a report: a tonal block, so its five fields read as one thing among many. */
   .test {
     display: grid;
@@ -63,7 +78,7 @@
     padding: var(--space-4);
     border: 0;
     border-radius: var(--radius-l);
-    background: var(--color-surface-container);
+    background: var(--color-surface-container-low);
     min-inline-size: 0;
   }
   .testHead {

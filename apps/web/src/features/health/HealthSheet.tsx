@@ -200,7 +200,7 @@ export function HealthSheet({ ctx, today, kind, editing, measures, onClose, onSa
           <>
             <div className={styles["pair"]}>
               <Field label={t("hf.value")} value={value} onChange={(e) => setValue(e.target.value)} {...numeric} {...error("value")} />
-              <div className={styles["group"]}>
+              <div className={styles["choice"]}>
                 <span className={styles["legend"]}>{t("hf.unit")}</span>
                 <SegmentedControl label={t("hf.unit")} layout="row" value={unit} options={GLUCOSE_UNITS.map((u) => ({ value: u, label: u }))} onChange={setUnit} />
               </div>
@@ -235,10 +235,10 @@ export function HealthSheet({ ctx, today, kind, editing, measures, onClose, onSa
                   </div>
                   <Field label={t("hf.test")} value={r.name} list={names} maxLength={MAX_LAB_NAME} autoComplete="off" onChange={(e) => rename(r, e.target.value)} {...error(`${r.key}-name`)} />
                   <div className={styles["pair"]}>
-                    <Field label={t("hf.result")} hint={t("hf.resultHint")} value={r.result} autoComplete="off" onChange={(e) => change(r.key, { result: e.target.value })} {...error(`${r.key}-result`)} />
+                    <Field label={t("hf.result")} value={r.result} autoComplete="off" onChange={(e) => change(r.key, { result: e.target.value })} {...error(`${r.key}-result`)} />
                     <Field label={t("hf.unit")} value={r.unit} maxLength={MAX_LAB_UNIT} autoCapitalize="none" autoComplete="off" onChange={(e) => change(r.key, { unit: e.target.value })} />
                   </div>
-                  <fieldset className={styles["group"]}>
+                  <fieldset className={styles["range"]}>
                     <legend className={styles["legend"]}>{t("hf.rangeTitle")}</legend>
                     <div className={styles["pair"]}>
                       <Field label={t("hf.low")} value={r.low} onChange={(e) => change(r.key, { low: e.target.value })} {...numeric} {...error(`${r.key}-low`)} />
@@ -249,7 +249,7 @@ export function HealthSheet({ ctx, today, kind, editing, measures, onClose, onSa
               ))}
             </div>
             <p className={styles["small"]}>
-              {t("hf.rangeHint")} {t("hf.reuseHint")}
+              {t("hf.resultHint")} {t("hf.rangeHint")} {t("hf.reuseHint")}
             </p>
             <div>
               <Button variant="tonal" disabled={rows.length >= MAX_LAB_RESULTS} onClick={() => setRows([...rows, blank(nextKey)])}>

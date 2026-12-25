@@ -1,5 +1,5 @@
 import { addDays, convertGlucose, dailyMeans, GLUCOSE_MGDL_PER_MMOLL, GLUCOSE_MOMENTS, GLUCOSE_UNITS, HEALTH_KINDS, labSeries, type GlucoseMeasure, type GlucoseUnit, type HealthKind, type HealthMeasure, type IsoDate, type LabPanel, type PressureMeasure } from "@sinew/domain";
-import { Button, buttonClassName, Callout, Card, Chevron, EmptyState, ErrorState, Facts, LineChart, List, ListItem, Metric, PageHeader, ProvenanceBadge, QuietRow, Section, SegmentedControl, Skeleton, Snackbar, type LineSeries } from "@sinew/ui";
+import { Button, buttonClassName, Callout, Card, Chevron, EmptyState, ErrorState, Facts, LineChart, List, ListItem, Metric, PageHeader, ProvenanceBadge, Section, SegmentedControl, Skeleton, Snackbar, type LineSeries } from "@sinew/ui";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
@@ -13,7 +13,7 @@ import styles from "./Health.module.css";
 
 const PERIODS = ["90", "365", "all"] as const;
 type Period = (typeof PERIODS)[number];
-const FIRST_ROWS = 20;
+const FIRST_ROWS = 10;
 
 const isKind = <K extends HealthKind>(kind: K) => (m: HealthMeasure): m is Extract<HealthMeasure, { readonly kind: K }> => m.kind === kind;
 
@@ -102,7 +102,10 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
       <SegmentedControl label={t("hm.view")} layout="row" value={view} options={HEALTH_KINDS.map((k) => ({ value: k, label: t(`hm.view.${k}`) }))} onChange={(k) => set("view", k)} />
       {state.unreadable > 0 && <p className={styles["small"]}>{f.tf("hm.unreadable", { count: state.unreadable })}</p>}
       {shown.length === 0 ? (
-        <EmptyState title={t(`hm.empty.${view}`)}>{t(`hm.empty.${view}Body`)}</EmptyState>
+        <div className={styles["column"]}>
+          <EmptyState title={t(`hm.empty.${view}`)}>{t(`hm.empty.${view}Body`)}</EmptyState>
+          <Notes f={f} />
+        </div>
       ) : view === "pressure" ? (
         <Pressure {...area} measures={measures.filter(isKind("pressure"))} periodChoice={periodChoice} />
       ) : view === "glucose" ? (
@@ -110,12 +113,6 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
       ) : (
         <Labs {...area} panels={measures.filter(isKind("labs"))} periodChoice={periodChoice} wanted={params.get("test")} />
       )}
-      <Callout>{t("hm.disclaimer")}</Callout>
-      <Card>
-        <QuietRow>
-          <Link to="/meals/reminders">{t("hm.reminder")}</Link>
-        </QuietRow>
-      </Card>
       {(editing !== undefined || params.get("sheet") === "add") && (
         <HealthSheet
           key={editing?.id ?? view}
@@ -149,6 +146,18 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           {notice.text}
         </Snackbar>
       )}
+    </>
+  );
+}
+
+/** What the numbers are not, and the door to the reminder: right under the latest measure, before the long list. */
+function Notes({ f }: { readonly f: HealthFormat }) {
+  return (
+    <>
+      <Callout>{f.t("hm.disclaimer")}</Callout>
+      <List label={f.t("hm.reminder")}>
+        <ListItem title={<Link to="/meals/reminders">{f.t("hm.reminder")}</Link>} action={<Chevron />} />
+      </List>
     </>
   );
 }
@@ -191,7 +200,7 @@ function Trend({ f, label, series, all, drawn, digits, periodChoice, children }:
   );
 }
 
-/** The measures of one kind, newest first: twenty at a time. */
+/** The measures of one kind, newest first: ten at a time. */
 function Rows<T extends HealthMeasure>({ f, title, items, row }: { readonly f: HealthFormat; readonly title: string; readonly items: readonly T[]; readonly row: (item: T) => ReactNode }) {
   const [count, setCount] = useState(FIRST_ROWS);
   return (
@@ -225,6 +234,7 @@ function Pressure({ f, from, href, measures, periodChoice }: AreaProps & { reado
   const figure = (m: PressureMeasure): string => `${f.typed(m.systolic)}/${f.typed(m.diastolic)}`;
   return (
     <div className={styles["layout"]}>
+      <div className={styles["column"]}>
       <Card>
         <Metric size="display" label={t("hm.last")} value={figure(last)} unit={t("hm.mmhg")} note={<Measured f={f}>{f.when(last)}</Measured>} />
         {last.pulse !== undefined && <Facts items={[{ label: t("hm.pulse"), value: f.tf("hm.bpm", { value: f.typed(last.pulse) }) }]} />}
@@ -232,6 +242,8 @@ function Pressure({ f, from, href, measures, periodChoice }: AreaProps & { reado
           {drawn.length > daysOf(drawn) && <p className={styles["small"]}>{t("hm.chart.mean")}</p>}
         </Trend>
       </Card>
+      <Notes f={f} />
+      </div>
       <Rows
         f={f}
         title={t("hm.list.pressure")}
@@ -264,6 +276,7 @@ function Glucose({ f, from, href, measures, periodChoice, wanted, onUnit }: Area
   const averaged = drawn.length > new Set(drawn.map((m) => `${m.day} ${m.moment}`)).size;
   return (
     <div className={styles["layout"]}>
+      <div className={styles["column"]}>
       <Card>
         <Metric size="display" label={t("hm.last")} value={f.typed(last.value)} unit={last.unit} note={<Measured f={f}>{`${f.when(last)} · ${t(`hm.moment.${last.moment}`)}`}</Measured>} />
         <p className={styles["small"]}>{f.place(last.value, last.range)}</p>
@@ -273,6 +286,8 @@ function Glucose({ f, from, href, measures, periodChoice, wanted, onUnit }: Area
           {drawn.some((m) => m.unit !== unit) && <p className={styles["small"]}>{f.tf("hm.converted", { factor: f.num(GLUCOSE_MGDL_PER_MMOLL, 3) })}</p>}
         </Trend>
       </Card>
+      <Notes f={f} />
+      </div>
       <Rows
         f={f}
         title={t("hm.list.glucose")}
@@ -308,6 +323,7 @@ function Labs({ f, from, href, panels, periodChoice, wanted }: AreaProps & { rea
   const largest = Math.max(...drawn.map((p) => Math.abs(p.result.value)));
   return (
     <div className={styles["layout"]}>
+      <div className={styles["column"]}>
       <Card>
         <Metric size="display" label={chosen.name} value={f.result({ ...last.result, unit: "" })} {...(last.result.unit === "" ? {} : { unit: last.result.unit })} note={<Measured f={f}>{f.day(last.day)}</Measured>} />
         <p className={styles["small"]}>{f.place(last.result.value, last.result.range, last.result.bound)}</p>
@@ -324,17 +340,34 @@ function Labs({ f, from, href, panels, periodChoice, wanted }: AreaProps & { rea
           {drawn.some((p) => p.result.bound !== undefined) && <p className={styles["small"]}>{t("hm.chart.bound")}</p>}
         </Trend>
       </Card>
+      <Notes f={f} />
+      </div>
       <div className={styles["column"]}>
-        <Section title={t("hm.tests")} meta={String(tests.length)} description={t("hm.testsNote")}>
+        {tests.length > 1 && <Section title={t("hm.tests")} meta={String(tests.length)} description={t("hm.testsNote")}>
           <List label={t("hm.tests")}>
             {tests.map((s) => {
               const p = s.points[s.points.length - 1];
               if (p === undefined) return null;
+              // The test in the chart is marked, and its number is not said twice.
+              if (s.key === chosen.key)
+                return (
+                  <ListItem
+                    key={s.key}
+                    title={
+                      <Link to={href({ test: s.key })} replace aria-current="true">
+                        {s.name}
+                      </Link>
+                    }
+                    description={f.day(p.day)}
+                    value={t("hm.inChart")}
+                    {...(s.unit === "" ? {} : { valueNote: s.unit })}
+                  />
+                );
               return (
                 <ListItem
                   key={s.key}
                   title={
-                    <Link to={href({ test: s.key })} replace {...(s.key === chosen.key ? { "aria-current": "true" as const } : {})}>
+                    <Link to={href({ test: s.key })} replace>
                       {s.name}
                     </Link>
                   }
@@ -345,7 +378,7 @@ function Labs({ f, from, href, panels, periodChoice, wanted }: AreaProps & { rea
               );
             })}
           </List>
-        </Section>
+        </Section>}
         <Rows
           f={f}
           title={t("hm.list.labs")}

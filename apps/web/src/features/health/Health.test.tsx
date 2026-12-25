@@ -134,7 +134,11 @@ describe("Health: blood tests", () => {
     await open("/progress/health?view=labs", test);
     const tests = within(await screen.findByRole("list", { name: "Esami seguiti" }));
     const row = (name: string): string => tests.getByRole("link", { name }).closest("li")?.textContent ?? "";
-    expect(row("Ferritina")).toContain("Fuori dall'intervallo che hai indicato: sopra (30–400)");
+    await userEvent.click(tests.getByRole("link", { name: "Ferritina" }));
+    await waitFor(() => expect(tests.getByRole("link", { name: "Ferritina" }).getAttribute("aria-current")).toBe("true"));
+    // The one in the chart: its comparison is by the chart, not said twice.
+    expect(row("Ferritina")).toBe("Ferritina1 nov 2026Nel graficong/mL");
+    expect(screen.getByText("Fuori dall'intervallo che hai indicato: sopra (30–400)")).toBeTruthy();
     expect(row("PCR")).toContain("Dentro l'intervallo che hai indicato (fino a 5)");
     expect(row("PCR")).toContain("< 0,5");
     expect(row("TSH")).toContain("Nessun intervallo indicato");
