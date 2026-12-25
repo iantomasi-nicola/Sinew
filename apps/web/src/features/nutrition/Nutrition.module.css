@@ -71,8 +71,12 @@
     line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
   }
+  .sources li {
+    display: grid;
+    justify-items: start;
+  }
+
   .sources a {
-    color: var(--color-primary);
     overflow-wrap: anywhere;
   }
 }

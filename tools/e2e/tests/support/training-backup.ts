@@ -18,7 +18,7 @@ export const SCRIPT = "10m Z1\n3x (3m Z4, 2m Z1)\n5m Z1\n";
 
 const uuid = (n: number): string => `00000000-0000-4000-8000-${n.toString(16).padStart(12, "0")}`;
 
-export const ids = { lungo: uuid(1), forza: uuid(2), session: uuid(10), manual: uuid(11), icu: uuid(12), calis: uuid(13) } as const;
+export const ids = { lungo: uuid(1), forza: uuid(2), session: uuid(10), manual: uuid(11), icu: uuid(12), calis: uuid(13), old: uuid(14) } as const;
 
 /** Days from today back to this week's Monday. */
 const sinceMonday = (): number => -weekdayIndex();
@@ -43,6 +43,7 @@ export function trainingBackup(options: { readonly withRecords?: boolean; readon
     record("planned_workouts", ids.lungo, { id: ids.lungo, day: weekDay(0), startTime: "10:00", title: "Lungo di prova", sport: "running", script: SCRIPT, durationSeconds: 1800, source: "local", sync: "local-only" }),
     record("planned_workouts", ids.forza, { id: ids.forza, day: weekDay(2), title: "Forza di prova", sport: "strength", script: "3x8 Pull-up rest 90s\n", source: "local", sync: "local-only" }),
     record("activities", ids.manual, { id: ids.manual, source: "manual", sport: "running", day: weekDay(0), startMinute: 600, durationSeconds: 3600, distanceMeters: 10000 }),
+    record("activities", ids.old, { id: ids.old, source: "manual", sport: "running", day: weekDay(-14), startMinute: 600, durationSeconds: 2400, distanceMeters: 7500 }),
     record("activities", ids.icu, { id: ids.icu, source: "intervals", sport: "running", day: weekDay(0), startMinute: 605, durationSeconds: 3000 }),
     record("workout_sessions", ids.session, {
       id: ids.session,

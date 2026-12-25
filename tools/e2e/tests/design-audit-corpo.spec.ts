@@ -29,6 +29,7 @@ function richBackup(): Buffer {
       record("meal_log", uuid(30), { id: uuid(30), day: today, slot: "breakfast", ref: { kind: "food", foodId: "00000000-0000-4000-8000-000000000003", quantity: { amount: 2, unit: "piece" } } }),
       record("daily_steps", uuid(40), { id: uuid(40), day: dayAt(-1), steps: 15000, source: "intervals", provenance: "measured", scope: "whole-day" }),
       record("activities", uuid(42), { id: uuid(42), source: "intervals", sport: "running", day: dayAt(-1), startMinute: 420, durationSeconds: 3000, distanceMeters: 10000, energyKcal: 700 }),
+      record("activities", uuid(43), { id: uuid(43), source: "intervals", sport: "running", day: dayAt(-15), startMinute: 420, durationSeconds: 2400, distanceMeters: 7500, energyKcal: 520 }),
       record("checkin_skips", uuid(47), { day: dayAt(-4) }),
     ],
   });

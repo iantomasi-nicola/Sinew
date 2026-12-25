@@ -29,6 +29,9 @@ const WEB = join(here, "../../../apps/web/src");
 const SAMPLES: Readonly<Record<string, readonly string[]>> = {
   "/pantry/:foodId": [`/pantry/${ids.pasta}`],
   "/progress/:screen": ["/progress/photos", "/progress/journal", "/progress/wellbeing", "/progress/soreness", "/progress/insights", "/progress/no-such-screen"],
+  "/intervals/activities/:id": ["/intervals/activities/not-a-session"],
+  "/gear/*": ["/gear", "/gear/new", "/gear/assign"],
+  "/weather/*": ["/weather", "/weather/place"],
   "/import/*": ["/import"],
   "/meals/*": ["/meals/spending", "/meals/prices", "/meals/micros", `/meals/micros/${ids.eggs}`, "/meals/fueling", "/meals/supplements", "/meals/reminders", "/meals/optimize"],
   "/settings/*": ["/settings/import/quarantine", "/settings/gestures", "/settings/restore"],

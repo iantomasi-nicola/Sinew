@@ -1,4 +1,4 @@
-import { Disclosure } from "@sinew/ui";
+import { buttonClassName, Disclosure } from "@sinew/ui";
 import styles from "./Nutrition.module.css";
 
 export interface Source {
@@ -13,8 +13,8 @@ export function Sources({ title, items }: { readonly title: string; readonly ite
       <ul className={styles["sources"]}>
         {items.map((s) => (
           <li key={s.doi}>
-            {s.text}{" "}
-            <a href={`https://doi.org/${s.doi}`} target="_blank" rel="noreferrer">
+            <span>{s.text}</span>
+            <a className={buttonClassName("text")} href={`https://doi.org/${s.doi}`} target="_blank" rel="noreferrer">
               {s.doi}
             </a>
           </li>

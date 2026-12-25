@@ -244,13 +244,13 @@ test("the log lists what was done once, shows the week, and the detail of an act
   await page.goto("/training/log");
   await expect(page.getByRole("heading", { level: 1, name: "Registro" })).toBeVisible();
   const list = page.getByRole("list", { name: "Registro" });
-  // One session and one activity: the intervals.icu copy of the same run is hidden and counted.
-  await expect(list.getByRole("link")).toHaveCount(2);
+  // One session and two activities (this week's run and an older one, so the week and the four weeks differ): the intervals.icu copy of the same run is hidden and counted.
+  await expect(list.getByRole("link")).toHaveCount(3);
   await expect(page.getByText(/1 registrazione della stessa seduta è nascosta/)).toBeVisible();
   await expect(page.getByText("1 h 30")).toBeVisible();
   await checks(page);
   await shot(page, "training-log");
-  await list.getByRole("link", { name: "Corsa" }).click();
+  await list.getByRole("link", { name: "Corsa" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Corsa" })).toBeVisible();
   // 3600 s over 10 km = 6:00 /km, derived.
   await expect(page.getByText("6:00")).toBeVisible();
