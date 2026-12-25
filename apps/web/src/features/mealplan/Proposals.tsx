@@ -1,10 +1,9 @@
 import { proposeRecurring } from "@sinew/domain";
-import { Button, Section, List, ListItem } from "@sinew/ui";
+import { Button, List, ListItem, QuietRow, Section } from "@sinew/ui";
 import { Link } from "react-router";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { nameOfRef } from "./mealplan";
-import styles from "./MealPlan.module.css";
 
 /**
  * What the recurring meals propose for the day on screen: each one a row with a one-tap «Aggiungi» and a «Non oggi». Nothing is
@@ -52,9 +51,9 @@ export function Proposals({ controls }: { readonly controls: Controls }) {
           />
         ))}
       </List>
-      <p className={styles["muted"]}>
+      <QuietRow>
         <Link to={controls.href({ sheet: "recurring", slot: null, item: null, pick: null })}>{t("rec.manage")}</Link>
-      </p>
+      </QuietRow>
     </Section>
   );
 }

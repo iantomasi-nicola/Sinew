@@ -82,7 +82,7 @@ describe("Recurring meals", () => {
     await seed(test);
     await withRule(test);
     await open("/meals?view=day", test);
-    await userEvent.click(await screen.findByRole("button", { name: "Non proporre Cena fissa in questo giorno" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Non oggi: Cena fissa" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: /Aggiungi al piano: Cena fissa/ })).toBeNull());
     const data = (await test.runtime.data.store.list("recurring_meals"))[0]?.data as { skipped: string[] };
     expect(data.skipped).toEqual(["2026-11-02"]);

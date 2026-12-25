@@ -45,7 +45,7 @@ export function DishPage() {
   const t = useCatalog(DISH_MESSAGES);
   const [params] = useSearchParams();
   const day = params.get("day");
-  const back = day !== null && isIsoDate(day) ? `/meals?date=${day}` : "/meals";
+  const back = day !== null && isIsoDate(day) ? `/meals?view=day&date=${day}` : "/meals?view=day";
   return (
     <>
       <PageHeader back={<BackLink to={back}>{t("back")}</BackLink>} title={t("title")} subtitle={t("lead")} />
@@ -141,7 +141,7 @@ function DishFlow({ runtime, back }: { readonly runtime: AppRuntime; readonly ba
     const logged = await logOther(runtime.data.ctx, { day, slot, meal: { kind: "free", free: free.value } }, new Map());
     setSaving(false);
     if (!logged.ok) return setNote({ text: t("saveFailed"), error: true });
-    void navigate(`/meals?date=${day}`, { state: { dish: { name: free.value.label ?? "", kcal: free.value.kcal } } });
+    void navigate(`/meals?view=day&date=${day}`);
   };
 
   const slotLabel = (value: string): string => (SLOTS.includes(value as Slot) ? t(`slot.${value as Slot}`) : value);
@@ -173,7 +173,7 @@ function DishFlow({ runtime, back }: { readonly runtime: AppRuntime; readonly ba
           sticky
           primary={<Button onClick={() => void estimate()}>{t("retry")}</Button>}
           secondary={
-            <Link className={buttonClassName("tonal")} to={`${back}${back.includes("?") ? "&" : "?"}sheet=other`}>
+            <Link className={buttonClassName("tonal")} to={`${back}&sheet=other`}>
               {t("manual")}
             </Link>
           }

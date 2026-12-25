@@ -57,7 +57,7 @@ test("recurring meals: proposed on the day, one tap to add, none written by them
   await expect(page.getByRole("button", { name: "Aggiungi al piano: Cena veloce" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Aggiungi al piano: Spuntino col latte" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Non proporre Spuntino col latte in questo giorno" }).click();
+  await page.getByRole("button", { name: "Non oggi: Spuntino col latte" }).click();
   await expect(page.getByRole("button", { name: "Aggiungi al piano: Spuntino col latte" })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

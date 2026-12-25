@@ -82,7 +82,7 @@ function Rule({ controls, rule }: { readonly controls: Controls; readonly rule: 
   const { format, data } = controls;
   const { t } = format;
   const monday = mondayOf(controls.place.date);
-  const days = rule.weekdays.map((d) => format.weekday(addDays(monday, d))).join(" ");
+  const days = rule.weekdays.length === 7 ? t("rec.everyDay") : rule.weekdays.map((d) => format.weekday(addDays(monday, d))).join(" ");
   const change = async (patch: Partial<Pick<RecurringMeal, "weekdays" | "paused">>, done: string): Promise<void> => {
     const next = createRecurringMeal({ ...rule, ...patch });
     if (!next.ok) {
