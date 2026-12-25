@@ -3,7 +3,7 @@ import { BarChart, Disclosure, List, ProvenanceBadge, Section } from "@sinew/ui"
 import type { ReactNode } from "react";
 import { useCatalog } from "../../i18n/catalog";
 import { dateTimeFormat } from "../../i18n/intl";
-import { formatShortDay } from "../checkin/format";
+import { formatNumber, formatShortDay } from "../checkin/format";
 import { LIFESTYLE_MESSAGES } from "../lifestyle/messages";
 import type { BodyData } from "../progress/data";
 import { useTrainingFormat } from "../training/format";
@@ -165,7 +165,7 @@ export function TrainingArea({ area, insight, data, endMs }: { readonly area: Ar
   if (insight === null) return null;
   const strength = strengthInsight(data, days, endMs);
   const { current, previous } = insight;
-  const km = (v: number): string => f.tf("in.u.km", { v: f.number(v / 1000, 1) });
+  const km = (v: number): string => f.tf("in.u.km", { v: formatNumber(v / 1000, f.locale, 1, 1) });
   const count = (v: number): string => f.number(v, 0);
   const kg = (v: number): string => f.tf("in.u.kg", { v: f.number(v, 0) });
   const plain = (a: number, b: number): string => f.change(a, b, 0, "in.u.plain");

@@ -33,8 +33,8 @@ describe("Insights", () => {
     const row = within(list).getByRole("listitem").textContent;
     expect(row).toContain("71,0 kg");
     expect(row).toContain("−3 kg");
-    expect(row).toContain("Media di 3 giorni su 7");
-    expect(row).toContain("Prima 74,0 kg, 3 giorni");
+    expect(row).toContain("Media, giorni registrati 3 su 7");
+    expect(row).toContain("Prima 74,0 kg, registrati 3 su 7");
     expect(screen.getByText(/^26 ott – 1 nov, a confronto con 19 ott – 25 ott/)).toBeTruthy();
   });
 
@@ -64,8 +64,8 @@ describe("Insights", () => {
 
   it("writes the change between the two figures as they read, so it adds up", async () => {
     const test = await createTestRuntime();
-    // 71.56 and 72.05 read 71,6 and 72,1 (exact change −0.49): the change on screen is −0,5.
-    for (const n of [1, 2, 3]) await weigh(test, n, 71.56);
+    // 71.6499… and 72.05 read 71,6 and 72,1 (exact change −0.4): the change on screen is −0,5.
+    for (const n of [1, 2, 3]) await weigh(test, n, 71.64999999999999);
     for (const n of [8, 9, 10]) await weigh(test, n, 72.05);
     await open("/progress/insights?days=7", test);
     const row = (await screen.findByRole("list", { name: "Peso e composizione" })).textContent;

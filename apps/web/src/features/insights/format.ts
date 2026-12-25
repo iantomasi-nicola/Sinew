@@ -53,8 +53,8 @@ export interface InsightsFormat {
   readonly measure: (measure: Measure) => MeasureFormat;
 }
 
-/** The value the person reads: rounded to its written decimals, the way `Intl` rounds (half away from zero; figures here are never negative). */
-const asWritten = (value: number, decimals: number): number => Math.round(value * 10 ** decimals + 1e-9) / 10 ** decimals;
+/** The value the person reads, taken from the formatter that writes it: rounding it any other way disagrees on numbers like 71.6499… and 72.05. */
+const asWritten = (value: number, decimals: number): number => Number(formatNumber(value, "en-US", decimals).replaceAll(",", ""));
 
 export function useInsightsFormat(): InsightsFormat {
   const t = useCatalog(INSIGHTS_MESSAGES);
