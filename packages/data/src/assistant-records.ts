@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ASSISTANT_COLLECTION } from "./local-names";
 import { ASSISTANT_CATEGORIES, PROVENANCE, type AssistantTextError, type Result } from "@sinew/domain";
 import { IdSchema, parseWith } from "./domain-records";
 import type { CollectionSchemas } from "./record";
@@ -7,7 +8,7 @@ import type { CollectionSchemas } from "./record";
  * The record of one exchange with the assistant: a question, the exact text that left the device, what came back (assistant-answer.ts reads it). The exchanges are a LOCAL-ONLY collection: never in the outbox, never sent to the cloud,
  * in a backup only when the person asks for it (`BackupOptions.includeLocal`).
  */
-export const ASSISTANT_COLLECTION = "assistant_exchanges";
+export { ASSISTANT_COLLECTION };
 
 /** The screens a proposal may point to. A closed list: a model can never send the person to an address of its own. */
 export const ASSISTANT_SCREENS = ["meals", "checkin", "journal", "wellbeing", "soreness", "recap", "insights", "training", "energy"] as const;

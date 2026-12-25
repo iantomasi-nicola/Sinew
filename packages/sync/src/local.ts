@@ -48,6 +48,8 @@ export interface SyncedDataDeps {
   readonly newId: () => string;
   readonly randomBytes: (length: number) => Uint8Array<ArrayBuffer>;
   readonly schemas?: CollectionSchemas;
+  /** With schemas that arrive on demand: resolves when they are usable (`LazySchemas.load`). */
+  readonly loadSchemas?: () => Promise<void>;
 }
 
 /**
@@ -65,6 +67,7 @@ export async function openSyncedData(deps: SyncedDataDeps): Promise<SyncedData> 
     now: () => clock.now(),
     randomBytes: deps.randomBytes,
     ...(deps.schemas === undefined ? {} : { schemas: deps.schemas }),
+    ...(deps.loadSchemas === undefined ? {} : { loadSchemas: deps.loadSchemas }),
   };
   return { ctx, store, clock };
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createQuantity, createWeekTemplate, type WeekTemplate } from "@sinew/domain";
 import { validateRecord } from "./record";
 import { TEMPLATE_COLLECTION_SCHEMAS, weekTemplateFromData, weekTemplateToData } from "./template-records";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { stamp, uuid } from "./test-support/fixtures";
 
 const grams = (n: number) => {

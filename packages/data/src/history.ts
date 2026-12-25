@@ -1,5 +1,6 @@
 import { err, ok, type Result } from "@sinew/domain";
 import { z } from "zod";
+import { HISTORY_COLLECTION } from "./local-names";
 import { putRecord, type DataContext, type WriteError } from "./context";
 import { HLC_PATTERN } from "./hlc";
 import { canonicalJson, type Json } from "./json";
@@ -15,7 +16,7 @@ import { COLLECTION_NAME_PATTERN, type LocalStore } from "./store";
   It is best effort: if saving a version fails, the write that caused it stays done and nobody is told it failed.
 */
 
-export const HISTORY_COLLECTION = "record_history";
+export { HISTORY_COLLECTION };
 export const MAX_HISTORY_VERSIONS = 20;
 
 /** Fixed forever: it makes the id of a history record a function of the record it belongs to. */

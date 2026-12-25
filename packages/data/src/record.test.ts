@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_RECORD_DATA_DEPTH, MAX_RECORD_DATA_LENGTH, validateRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 
 const input = (data: unknown) => ({ collection: "weights", id: "00000000-0000-4000-8000-000000000001", data, hlc: "000000000000001:000000:aaaa", deleted: false });
 

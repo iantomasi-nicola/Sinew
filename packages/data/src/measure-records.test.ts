@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BODY_SITES, createBodyMeasurement, isIsoDate, type BodyMeasurement, type BodySite } from "@sinew/domain";
 import { bodyMeasurementFromData, bodyMeasurementToData, MEASURE_COLLECTION_SCHEMAS } from "./measure-records";
 import { validateRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { stamp, uuid } from "./test-support/fixtures";
 
 const measurement = (patch: Partial<Parameters<typeof createBodyMeasurement>[0]> = {}): BodyMeasurement => {

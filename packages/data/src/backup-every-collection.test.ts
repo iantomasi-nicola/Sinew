@@ -3,7 +3,7 @@ import { exportBackup, importBackup, restoreBackup } from "./backup";
 import { EXPORT_COLLECTIONS, EXPORT_EXCLUDED_COLLECTIONS, exportTables } from "./export-tables";
 import { createMemoryStore } from "./memory-store";
 import { compareKeys, validateRecord, type StoredRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { EVERY_COLLECTION_NAMES, everyCollectionRecords, RETIRED_COLLECTION_NAMES } from "./test-support/every-collection";
 import { makeContext } from "./test-support/fixtures";
 

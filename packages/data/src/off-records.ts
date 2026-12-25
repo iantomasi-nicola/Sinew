@@ -1,3 +1,4 @@
+import { OFF_CACHE_COLLECTION } from "./local-names";
 import { z } from "zod";
 import { err, normalizeBarcode, normalizeName, ok, type BarcodeError, type OffNutrients, type OffProduct, type Result } from "@sinew/domain";
 import type { Json } from "./json";
@@ -274,7 +275,7 @@ export function readOffSearchResponse(res: OffHttpResponse, options: OffParseOpt
 
 // ---------------------------------------------------------------- local cache
 
-export const OFF_CACHE_COLLECTION = "off_cache";
+export { OFF_CACHE_COLLECTION };
 
 /** How long an answer is trusted. A product changes rarely; "not found" may change when someone adds it; a search is cheap to repeat. */
 export const OFF_TTL_MS = { product: 7 * 86_400_000, notFound: 86_400_000, search: 10 * 60_000 } as const;

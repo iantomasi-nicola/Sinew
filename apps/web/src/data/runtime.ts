@@ -1,4 +1,4 @@
-import { APP_COLLECTION_SCHEMAS, createMemoryStore, LOCAL_ONLY_COLLECTIONS, withHistory, openIndexedDbStore, StoreOpenError, storageManagerPort, type LocalStore, type StoragePort } from "@sinew/data";
+import { createLazySchemas, createMemoryStore, LOCAL_ONLY_COLLECTIONS, withHistory, openIndexedDbStore, StoreOpenError, storageManagerPort, type LocalStore, type StoragePort } from "@sinew/data";
 import { openSyncedData, type SyncPolicy } from "@sinew/sync";
 import { createSupabaseGateway, parseSupabaseConfig, type AuthGateway } from "../sync/auth";
 import { browserKeyValue, browserTiming, type KeyValue } from "../sync/browser";
@@ -36,13 +36,16 @@ export function deviceNode(kv: KeyValue): string {
 
 /** Wire the synced data and the sync service over a store and an account gateway. Everything the browser provides arrives in `deps`. */
 export async function createRuntime(deps: RuntimeDeps): Promise<AppRuntime> {
+  // The record schemas are a chunk of their own: not in the first download, fetched before the first write, pull or import (the data layer awaits `loadSchemas`).
+  const lazy = createLazySchemas(async () => (await import("@sinew/data/app-schemas")).APP_COLLECTION_SCHEMAS);
   const data = await openSyncedData({
     store: guardStore(withHistory(deps.store, () => Date.now()), deps.alert ?? storageAlert),
     node: deviceNode(deps.kv),
     now: () => Date.now(),
     newId: () => crypto.randomUUID(),
     randomBytes: (length) => crypto.getRandomValues(new Uint8Array(length)),
-    schemas: APP_COLLECTION_SCHEMAS,
+    schemas: lazy.schemas,
+    loadSchemas: lazy.load,
   });
   const sync = createSyncService({ data, gateway: deps.gateway, timing: browserTiming, kv: deps.kv, ...(deps.writeDebounceMs === undefined ? {} : { writeDebounceMs: deps.writeDebounceMs }), ...(deps.policy === undefined ? {} : { policy: deps.policy }) });
   return { data, durable: deps.durable, storage: deps.storage, sync };

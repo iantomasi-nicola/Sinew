@@ -5,7 +5,8 @@ import { ASSISTANT_COLLECTION, assistantExchangeFromData, refusedResult, type As
 import { exportBackup, restoreBackup } from "./backup";
 import { putRecord } from "./context";
 import { exportFullBackup, previewFullBackup, restoreFullBackup } from "./full-backup";
-import { APP_COLLECTION_SCHEMAS, LOCAL_ONLY_COLLECTIONS } from "./local-collections";
+import { APP_COLLECTION_SCHEMAS } from "./app-schemas";
+import { LOCAL_ONLY_COLLECTIONS } from "./local-collections";
 import { createMemoryStore } from "./memory-store";
 import { makeContext } from "./test-support/fixtures";
 

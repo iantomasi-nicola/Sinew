@@ -1,4 +1,4 @@
-import { checkRecord, type DataContext, FILL_PREFERENCES_COLLECTION, FILL_PREFERENCES_ID, fillPreferencesToData, type FillPreferences, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, recurringMealToData, removeRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord, weekTemplateToData } from "@sinew/data";
+import { checkRecord, ensureSchemas, type DataContext, FILL_PREFERENCES_COLLECTION, FILL_PREFERENCES_ID, fillPreferencesToData, type FillPreferences, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, recurringMealToData, removeRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord, weekTemplateToData } from "@sinew/data";
 import { consumptionFromLog, createMealLogEntry, createWeekTemplate, err, ok, reversalMovement, type FreeIntakeInput, type MealLogEntry, type PlanItem, type PlanRef, type IsoDate, type Recipe, type RecurringMeal, type Result, type StockMovement, type WeekTemplate } from "@sinew/domain";
 import { consumptionIdFor, reversalIdFor } from "../pantry/actions";
 import type { Changes } from "./mealplan";
@@ -10,6 +10,7 @@ import type { Changes } from "./mealplan";
 */
 
 export async function commit(ctx: DataContext, changes: Changes): Promise<Result<true, string>> {
+  await ensureSchemas(ctx);
   const records: StoredRecord[] = [];
   for (const item of changes.put) {
     const checked = checkRecord(ctx, { collection: "plan_items", id: item.id, data: planItemToData(item), hlc: ctx.clock.tick(), deleted: false });
@@ -43,6 +44,7 @@ async function writeAll(ctx: DataContext, records: readonly StoredRecord[]): Pro
 async function writeEntry(ctx: DataContext, entry: MealLogEntry, recipes: ReadonlyMap<string, Recipe>): Promise<Result<MealLogEntry, string>> {
   const consumptions = consumptionsOf(entry, recipes);
   if (!consumptions.ok) return err(consumptions.error);
+  await ensureSchemas(ctx);
   const records: StoredRecord[] = [];
   const log = checkRecord(ctx, { collection: "meal_log", id: entry.id, data: mealLogToData(entry), hlc: ctx.clock.tick(), deleted: false });
   if (!log.ok) return err(`meal_log/${entry.id}: ${log.error}`);
@@ -93,6 +95,7 @@ export async function logOther(ctx: DataContext, input: { readonly day: IsoDate;
  * a movement that points at it (the ledger is never edited). Putting them back is `markEaten` again, which is a new entry.
  */
 export async function unmarkEaten(ctx: DataContext, entries: readonly MealLogEntry[], recipes: ReadonlyMap<string, Recipe>, today: IsoDate): Promise<Result<true, string>> {
+  await ensureSchemas(ctx);
   const records: StoredRecord[] = [];
   for (const entry of entries) {
     const current = await ctx.store.get({ collection: "meal_log", id: entry.id });

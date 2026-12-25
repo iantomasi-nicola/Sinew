@@ -11,7 +11,7 @@ import { createMemoryStore } from "./memory-store";
 import type { LocalStore } from "./store";
 import { legacyBackup } from "./test-support/legacy-fixture";
 import { makeContext, NOW, type TestContext } from "./test-support/fixtures";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { ATHLETE_PROFILE_ID, PROFILE_COLLECTION } from "./profile-records";
 
 const plan = (raw: unknown = legacyBackup(), options: LegacyImportOptions = {}): LegacyImportPlan => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { progressPhotoFromData, progressPhotoToData } from "./progress-photo-records";
 import { validateRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { stamp } from "./test-support/fixtures";
 
 const ID = "0f0f0f0f-0f0f-4f0f-8f0f-0f0f0f0f0f0f";

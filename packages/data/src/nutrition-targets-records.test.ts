@@ -11,7 +11,7 @@ import {
   nutritionTargetsToData,
 } from "./nutrition-targets-records";
 import { validateRecord, type StoredRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { stamp, uuid } from "./test-support/fixtures";
 
 // Synthetic data only.

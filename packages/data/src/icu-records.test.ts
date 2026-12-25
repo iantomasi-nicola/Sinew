@@ -5,7 +5,8 @@ import { icuRecordId, icuToRecords, type IcuRecords, type IcuRecordsOptions } fr
 import { createMemoryStore } from "./memory-store";
 import { putRecord } from "./context";
 import { makeContext, uuid as uuidOf } from "./test-support/fixtures";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS, plannedWorkoutFromData, weighInFromData } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
+import { plannedWorkoutFromData, weighInFromData } from "./training-records";
 import { dailyWellnessFromData } from "./wellness-records";
 
 // Synthetic payloads only: invented ids, names and numbers, shaped like the intervals.icu API.

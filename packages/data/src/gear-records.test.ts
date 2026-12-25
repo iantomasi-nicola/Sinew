@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { gearFromData, gearToData, gearUseFromData } from "./gear-records";
 
 const uuid = (n: number): string => `5e1f0000-0000-4000-8000-${String(n).padStart(12, "0")}`;

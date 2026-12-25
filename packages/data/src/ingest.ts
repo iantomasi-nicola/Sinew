@@ -1,4 +1,4 @@
-import { checkRecord, type DataContext } from "./context";
+import { checkRecord, ensureSchemas, type DataContext } from "./context";
 import { compareHlc } from "./hlc";
 import { toJson } from "./json";
 import { err, ok, type Result } from "@sinew/domain";
@@ -32,6 +32,7 @@ export type IngestError = { readonly code: "invalid-cursor" };
  */
 export async function ingestRemote(ctx: DataContext, rows: readonly unknown[], cursor?: number): Promise<Result<IngestSummary, IngestError>> {
   if (cursor !== undefined && !(Number.isSafeInteger(cursor) && cursor >= 0)) return err({ code: "invalid-cursor" });
+  await ensureSchemas(ctx);
   const valid: StoredRecord[] = [];
   const refused: QuarantineEntry[] = [];
   rows.forEach((row, index) => {
@@ -67,6 +68,7 @@ export async function recoverQuarantined(ctx: DataContext, id: string, corrected
   const entry = (await ctx.store.listQuarantine()).find((e) => e.id === id);
   if (entry === undefined) return err({ code: "not-found" });
   if (entry.code !== "invalid-record") return err({ code: "not-recoverable", reason: `${entry.code}: re-import the corrected file` });
+  await ensureSchemas(ctx);
   const checked = checkRecord(ctx, corrected === undefined ? entry.payload : corrected);
   if (!checked.ok) return err({ code: "invalid-record", reason: checked.error });
   if (entry.source === "remote" && ctx.store.localOnly.has(checked.value.collection)) {

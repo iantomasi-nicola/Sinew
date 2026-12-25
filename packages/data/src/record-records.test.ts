@@ -9,7 +9,7 @@ import {
   recordDismissalToData,
 } from "./record-records";
 import { validateRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { stamp, uuid } from "./test-support/fixtures";
 
 const UNIT: Readonly<Record<RecordKind, RecordUnit>> = { "max-reps": "reps", "max-load": "kg", "best-time": "s", "longest-hold": "s", "max-distance": "m" };

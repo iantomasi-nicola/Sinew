@@ -1,4 +1,4 @@
-import { checkRecord, movementToData, nameUuid, putRecord, type DataContext, type Json, type StoredRecord } from "@sinew/data";
+import { checkRecord, ensureSchemas, movementToData, nameUuid, putRecord, type DataContext, type Json, type StoredRecord } from "@sinew/data";
 import {
   convertQuantity,
   conversionFor,
@@ -45,6 +45,7 @@ export interface Item {
 
 /** Several records in one atomic write, through the same gate as a single one (schema check, clock stamp). */
 export async function putRecords(ctx: DataContext, items: readonly Item[]): Promise<Result<true, string>> {
+  await ensureSchemas(ctx);
   const records: StoredRecord[] = [];
   for (const item of items) {
     const checked = checkRecord(ctx, { collection: item.collection, id: item.id, data: item.data, hlc: ctx.clock.tick(), deleted: false });

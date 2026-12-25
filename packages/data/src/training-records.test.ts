@@ -20,19 +20,8 @@ import { createMemoryStore } from "./memory-store";
 import { validateRecord } from "./record";
 import { ALL_COLLECTION_NAMES } from "./test-support/collections";
 import { makeContext, stamp, uuid } from "./test-support/fixtures";
-import {
-  ALL_DOMAIN_COLLECTION_SCHEMAS,
-  goalFromData,
-  goalToData,
-  MAX_SCRIPT_LENGTH,
-  mealLogFromData,
-  mealLogToData,
-  plannedWorkoutFromData,
-  plannedWorkoutToData,
-  TRAINING_COLLECTION_SCHEMAS,
-  weighInFromData,
-  weighInToData,
-} from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
+import { goalFromData, goalToData, MAX_SCRIPT_LENGTH, mealLogFromData, mealLogToData, plannedWorkoutFromData, plannedWorkoutToData, TRAINING_COLLECTION_SCHEMAS, weighInFromData, weighInToData } from "./training-records";
 
 const RUNS = { numRuns: 250 };
 const DAY0 = Date.UTC(2020, 0, 1);

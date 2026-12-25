@@ -43,6 +43,14 @@ describe("the first visit (apps/web/scripts/budget.mjs counts its size; this say
     expect(whole).toEqual([]);
   });
 
+  it("never imports the record schemas statically: they arrive on demand (createLazySchemas), not in the first download", () => {
+    const offenders = closure.filter((file) => /@sinew\/data\/app-schemas|app-schemas/.test(readFileSync(join(SRC, file), "utf8")) && !file.startsWith("data/runtime.ts"));
+    expect(offenders).toEqual([]);
+    const runtime = readFileSync(join(SRC, "data/runtime.ts"), "utf8");
+    expect(runtime).not.toMatch(/^import[^;]*app-schemas/m);
+    expect(runtime).toMatch(/await import\("@sinew\/data\/app-schemas"\)/);
+  });
+
   it("does not load the update button, which starts the service worker (its download of the whole app competes with the first content)", () => {
     expect(closure).not.toContain("pwa/UpdateControl.tsx");
   });
