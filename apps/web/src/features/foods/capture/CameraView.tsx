@@ -3,7 +3,7 @@ import { Button, Card } from "@sinew/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCatalog } from "../../../i18n/catalog";
 import styles from "./Capture.module.css";
-import { judgeScan, SCAN_INTERVAL_MS } from "./decode";
+import { judgeScan, SCAN_INTERVAL_MS, type FrameDecoder } from "./decode";
 import { useCaptureEnv, type CameraProblem } from "./env";
 import { CAPTURE_MESSAGES } from "./messages";
 import type { PhotoKind } from "./photo";
@@ -75,7 +75,19 @@ export function CameraView({ mode, onCode, onShot, onUsable, ignoreCode, aim, ch
       }
       const camera = opened.value;
       stop = () => camera.stop();
-      const decoder = await env.decoder();
+      let decoder: FrameDecoder;
+      try {
+        decoder = await env.decoder();
+      } catch {
+        // The decoder is a chunk of its own: without network (or after an update) it cannot be downloaded. Without it the camera would only show a picture.
+        camera.stop();
+        stop = null;
+        if (alive) {
+          setPhase({ kind: "problem", problem: "failed" });
+          onUsableRef.current(false);
+        }
+        return;
+      }
       if (!alive) return;
       if (video.current !== null) camera.attach(video.current);
       session.current = { snapshot: () => camera.snapshot(), setTorch: (on) => camera.setTorch(on) };

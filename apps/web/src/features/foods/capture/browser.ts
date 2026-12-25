@@ -109,7 +109,10 @@ const toJpeg = (canvas: HTMLCanvasElement, quality: number): Promise<Blob | null
 
 export function createBrowserEnv(): CaptureEnv {
   let decoder: Promise<FrameDecoder> | null = null;
-  const getDecoder = (): Promise<FrameDecoder> => (decoder ??= createFrameDecoder({ native: (globalThis as { BarcodeDetector?: NativeDetectorConstructor }).BarcodeDetector }));
+  const getDecoder = (): Promise<FrameDecoder> => (decoder ??= createFrameDecoder({ native: (globalThis as { BarcodeDetector?: NativeDetectorConstructor }).BarcodeDetector }).catch((cause: unknown) => {
+      decoder = null; // a failed download is not remembered: «Try again» asks the network again
+      throw cause;
+    }));
 
   async function preparePhoto(file: Blob): Promise<Result<PreparedImage, PhotoProblem>> {
     if (file.size > MAX_PHOTO_FILE_BYTES) return err("unreadable");

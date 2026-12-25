@@ -212,6 +212,20 @@ describe("when the camera cannot be used", () => {
     await screen.findAllByText("Nessuna fotocamera trovata");
     expect(screen.queryByRole("button", { name: "Riprova" })).toBeNull();
   });
+
+  it("says the camera cannot be opened, shuts it and offers a new try when the decoder's chunk cannot be downloaded", async () => {
+    const env = fakeEnv();
+    let downloads = 0;
+    const working = env.decoder;
+    env.decoder = () => (++downloads === 1 ? Promise.reject(new TypeError("Failed to fetch dynamically imported module")) : working());
+    const user = userEvent.setup();
+    await openScan([blank], { env });
+    const again = await screen.findByRole("button", { name: "Riprova" });
+    expect(screen.getByText("Non riesco ad aprire la fotocamera")).toBeTruthy();
+    expect(env.camera.stopped).toBe(env.camera.opened);
+    await user.click(again);
+    await cameraLive();
+  });
 });
 
 describe("the old address", () => {
