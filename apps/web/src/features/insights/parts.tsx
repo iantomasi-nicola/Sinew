@@ -50,10 +50,13 @@ export function MeasureRow({ measure, area }: { readonly measure: Measure; reado
       title={f.t(`in.m.${measure}`)}
       lines={[...note, f.tf("in.days", { n: c.current.recordedDays, days }), before]}
       value={c.current.mean === null ? "–" : write.text(c.current.mean)}
-      change={c.difference !== null ? write.signed(c.difference) : f.t("in.few")}
+      change={c.comparable && c.current.mean !== null && c.previous.mean !== null ? write.change(c.current.mean, c.previous.mean) : f.t("in.few")}
     />
   );
 }
+
+const CHART_LABEL = { 7: "in.chartOf", 28: "in.chartRolling", 84: "in.chartWeekly" } as const satisfies Record<Period, string>;
+const CHART_HEADER = { 7: "in.chart.day", 28: "in.chart.rolling", 84: "in.chart.week" } as const satisfies Record<Period, string>;
 
 /** The chart of one measure: this period over the one before, on the same dates, with its table in a closed section. */
 function PeriodChart({ measure, area }: { readonly measure: Measure; readonly area: AreaProps }) {
@@ -65,8 +68,8 @@ function PeriodChart({ measure, area }: { readonly measure: Measure; readonly ar
   const previous = points.previous.some((p) => p.y !== null) ? [{ id: "previous", label: f.t("in.chart.previous"), connectGaps: true, points: plotted(points.previous) }] : [];
   return (
     <LineChart
-      label={f.tf(days === 84 ? "in.chartWeekly" : "in.chartOf", { measure: f.t(`in.m.${measure}`), unit: write.unitName, period: f.t(`in.period.${days}`) })}
-      xHeader={f.t(days === 84 ? "in.chart.week" : "in.chart.day")}
+      label={f.tf(CHART_LABEL[days], { measure: f.t(`in.m.${measure}`), unit: write.unitName, period: f.t(`in.period.${days}`) })}
+      xHeader={f.t(CHART_HEADER[days])}
       missingLabel={f.t("in.chart.missing")}
       emptyLabel={f.t("in.chart.empty")}
       loadingLabel={f.t("in.chart.loading")}
@@ -85,7 +88,7 @@ export function ChartSection({ measures, chosen, onChoose, area }: { readonly me
   if (first === undefined) return null;
   const measure = measures.find((m) => m === chosen) ?? first;
   return (
-    <Section title={measures.length > 1 ? f.t("in.chart") : f.t(`in.m.${measure}`)}>
+    <Section title={measures.length > 1 ? f.t("in.chart") : f.t(`in.m.${measure}`)} {...(area.days === 7 ? {} : { description: f.t(area.days === 28 ? "in.chart.rollingBody" : "in.chart.weekBody") })}>
       {measures.length > 1 && <SegmentedControl label={f.t("in.chart")} value={measure} options={measures.map((m) => ({ value: m, label: f.t(`in.m.${m}`) }))} onChange={onChoose} />}
       <PeriodChart measure={measure} area={area} />
     </Section>

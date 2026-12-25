@@ -109,7 +109,7 @@ export function FoodArea({ area, chosen, onChoose, data }: ScreenProps & { reado
                   ...(need.previous === null ? [] : [f.tf("in.needBefore", { value: f.measure("kcal").text(need.previous.kcal) })]),
                 ]}
                 value={f.measure("kcal").text(need.current.kcal)}
-                change={need.previous === null ? undefined : f.measure("kcal").signed(need.current.kcal - need.previous.kcal)}
+                change={need.previous === null ? undefined : f.measure("kcal").change(need.current.kcal, need.previous.kcal)}
               />
             )}
           </List>
@@ -140,10 +140,10 @@ export function FoodArea({ area, chosen, onChoose, data }: ScreenProps & { reado
 }
 
 /** A total next to the one of the period before; the change only when the log covers that whole period. */
-function TotalRow({ area, title, note, now, before, covered, write, change }: { readonly area: AreaProps; readonly title: string; readonly note?: string; readonly now: number; /** `null`: not recorded in that period. */ readonly before: number | null; /** Whether the log covers the whole period before. */ readonly covered: boolean; readonly write: (v: number) => string; readonly change: (v: number) => string }) {
+function TotalRow({ area, title, note, now, before, covered, write, change }: { readonly area: AreaProps; readonly title: string; readonly note?: string; readonly now: number; /** `null`: not recorded in that period. */ readonly before: number | null; /** Whether the log covers the whole period before. */ readonly covered: boolean; readonly write: (v: number) => string; readonly change: (now: number, before: number) => string }) {
   const { f } = area;
   const line = !covered ? f.t("in.t.uncovered") : before === null ? f.t("in.beforeNone") : f.tf("in.t.before", { value: write(before) });
-  return <FigureRow title={title} lines={[...(note === undefined ? [] : [note]), line]} value={write(now)} change={!covered || before === null ? undefined : change(now - before)} />;
+  return <FigureRow title={title} lines={[...(note === undefined ? [] : [note]), line]} value={write(now)} change={!covered || before === null ? undefined : change(now, before)} />;
 }
 
 export function TimeRow({ area, title, now, before }: { readonly area: AreaProps; readonly title: string; readonly now: TrainingTotals; readonly before: TrainingTotals | null }) {
@@ -154,7 +154,7 @@ export function TimeRow({ area, title, now, before }: { readonly area: AreaProps
       title={title}
       lines={[sessions(now.sessions), before === null ? f.t("in.t.uncovered") : f.tf("in.t.before", { value: `${f.time(before.seconds)}, ${sessions(before.sessions)}` })]}
       value={f.time(now.seconds)}
-      change={before === null ? undefined : f.timeDifference(now.seconds - before.seconds)}
+      change={before === null ? undefined : f.timeChange(now.seconds, before.seconds)}
     />
   );
 }
@@ -165,23 +165,23 @@ export function TrainingArea({ area, insight, data, endMs }: { readonly area: Ar
   if (insight === null) return null;
   const strength = strengthInsight(data, days, endMs);
   const { current, previous } = insight;
-  const meters = (v: number): string => `${f.number(v / 1000, 1)} km`;
+  const km = (v: number): string => f.tf("in.u.km", { v: f.number(v / 1000, 1) });
   const count = (v: number): string => f.number(v, 0);
   const kg = (v: number): string => f.tf("in.u.kg", { v: f.number(v, 0) });
-  const plain = (v: number): string => f.difference(v, 0, "in.u.plain");
+  const plain = (a: number, b: number): string => f.change(a, b, 0, "in.u.plain");
   const volume = strength?.current.volumeKg ?? null;
   return (
     <Layout
       figures={
           <Section title={f.t("in.t.totals")}>
             <List label={f.t("in.t.totals")}>
-              <TotalRow area={area} title={f.t("in.t.time")} now={current.seconds} before={previous?.seconds ?? null} covered={previous !== null} write={f.time} change={f.timeDifference} />
+              <TotalRow area={area} title={f.t("in.t.time")} now={current.seconds} before={previous?.seconds ?? null} covered={previous !== null} write={f.time} change={f.timeChange} />
               <TotalRow area={area} title={f.t("in.t.sessions")} now={current.sessions} before={previous?.sessions ?? null} covered={previous !== null} write={count} change={plain} />
               {current.meters !== null && (
-                <TotalRow area={area} title={f.t("in.t.distance")} now={current.meters} before={previous?.meters ?? null} covered={previous !== null} write={meters} change={(v) => (Math.abs(v) < 50 ? f.t("in.same") : `${v < 0 ? "−" : "+"}${meters(Math.abs(v))}`)} />
+                <TotalRow area={area} title={f.t("in.t.distance")} now={current.meters} before={previous?.meters ?? null} covered={previous !== null} write={km} change={(a, b) => f.change(a / 1000, b / 1000, 1, "in.u.km")} />
               )}
               {strength !== null && <TotalRow area={area} title={f.t("in.t.sets")} now={strength.current.sets} before={strength.previous?.sets ?? null} covered={strength.previous !== null} write={count} change={plain} />}
-              {volume !== null && <TotalRow area={area} title={f.t("in.t.volume")} note={f.t("in.t.volumeNote")} now={volume} before={strength?.previous?.volumeKg ?? null} covered={strength !== null && strength.previous !== null} write={kg} change={(v) => f.difference(v, 0, "in.u.kg")} />}
+              {volume !== null && <TotalRow area={area} title={f.t("in.t.volume")} note={f.t("in.t.volumeNote")} now={volume} before={strength?.previous?.volumeKg ?? null} covered={strength !== null && strength.previous !== null} write={kg} change={(a, b) => f.change(a, b, 0, "in.u.kg")} />}
             </List>
           </Section>
       }

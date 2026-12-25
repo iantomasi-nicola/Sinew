@@ -1,4 +1,4 @@
-import { fmt, niceScale, spreadIndices } from "./geometry";
+import { fmt, niceScale, steppedIndices } from "./geometry";
 import { ChartFrame, ChartTable, type ChartStateProps } from "./parts";
 import styles from "./Chart.module.css";
 
@@ -42,7 +42,7 @@ export function BarChart({ bars, label, headers, missingLabel, formatValue = ide
   const py = (v: number) => TOP + (1 - (v - scale.min) / (scale.max - scale.min)) * (H - TOP - BOTTOM);
   const zeroY = py(0);
   const centre = (i: number) => LEFT + band * (i + 0.5);
-  const labelled = new Set(spreadIndices(bars.length, bars.length <= MAX_LABELS ? bars.length : MAX_LABELS));
+  const labelled = new Set(steppedIndices(bars.length, MAX_LABELS));
 
   return (
     <ChartFrame status={status} empty={empty} loadingLabel={loadingLabel} emptyLabel={emptyLabel} skeleton={{ height: "12rem" }}>

@@ -1,5 +1,5 @@
 import { addDays, type IsoDate } from "@sinew/domain";
-import { ErrorState, GapList, List, PageHeader, Section, SegmentedControl, Skeleton, type GapListItem } from "@sinew/ui";
+import { buttonClassName, ErrorState, GapList, List, PageHeader, Section, SegmentedControl, Skeleton, type GapListItem } from "@sinew/ui";
 import { useMemo, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
@@ -108,7 +108,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                   key={a}
                   title={name}
                   action={
-                    <Link to={`/progress/insights?area=${a}&days=${days}`} aria-label={tf("in.detailsOf", { area: name })}>
+                    <Link to={`/progress/insights?area=${a}&days=${days}`} className={buttonClassName("text")} aria-label={tf("in.detailsOf", { area: name })}>
                       {t("in.details")}
                     </Link>
                   }

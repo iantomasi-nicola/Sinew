@@ -62,6 +62,18 @@ describe("Insights", () => {
     expect(within(table).getByRole("row", { name: /^26 ott/ }).textContent).toContain("non registrato");
   });
 
+  it("writes the change between the two figures as they read, so it adds up", async () => {
+    const test = await createTestRuntime();
+    // 71.56 and 72.05 read 71,6 and 72,1 (exact change −0.49): the change on screen is −0,5.
+    for (const n of [1, 2, 3]) await weigh(test, n, 71.56);
+    for (const n of [8, 9, 10]) await weigh(test, n, 72.05);
+    await open("/progress/insights?days=7", test);
+    const row = (await screen.findByRole("list", { name: "Peso e composizione" })).textContent;
+    expect(row).toContain("71,6 kg");
+    expect(row).toContain("Prima 72,1 kg");
+    expect(row).toContain("−0,5 kg");
+  });
+
   it("keeps period and measure in the address", async () => {
     const test = await createTestRuntime();
     for (const n of [1, 2, 3]) await put(test, "daily_wellness", uuid(700 + n), { id: uuid(700 + n), day: dayBefore(n), mood: { value: n, source: "user" }, stress: { value: 5, source: "user" } });

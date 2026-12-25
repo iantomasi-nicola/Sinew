@@ -118,24 +118,22 @@ export interface ChartPoint {
 }
 
 /**
- * The points of one chart: this period and the one before it, laid over the same dates so day 1 sits on day 1. Days up to four weeks;
- * over twelve weeks the mean of each week (dated by its last day), and only of weeks with enough recorded days.
+ * The points of one chart: this period and the one before it, laid over the same dates so day 1 sits on day 1. A week shows its days. Four
+ * weeks show, day by day, the mean of the seven days ending there, and twelve weeks the mean of each week: single days would hide the direction.
+ * A mean needs enough recorded days, otherwise the point is missing.
  */
 export function chartPoints(measure: Measure, values: readonly DayValue[], to: IsoDate, days: Period): { readonly current: readonly ChartPoint[]; readonly previous: readonly ChartPoint[] } {
-  const line = (end: IsoDate, shift: number): ChartPoint[] => {
-    if (days === LONGEST) {
-      return Array.from({ length: days / 7 }, (_, i) => {
-        const last = addDays(end, -(days - 7 * (i + 1)));
-        const week = measureMean(measure, values, last, 7);
-        return { x: addDays(last, shift), y: enoughRecorded(week.recordedDays, 7) ? week.mean : null };
-      });
-    }
-    const byDay = new Map(values.map((v) => [v.day, v.value]));
-    return Array.from({ length: days }, (_, i) => {
-      const day = addDays(end, -(days - 1 - i));
-      return { x: addDays(day, shift), y: byDay.get(day) ?? null };
-    });
+  const byDay = new Map(values.map((v) => [v.day, v.value]));
+  const weekMean = (last: IsoDate): number | null => {
+    const week = measureMean(measure, values, last, 7);
+    return enoughRecorded(week.recordedDays, 7) ? week.mean : null;
   };
+  const step = days === LONGEST ? 7 : 1;
+  const line = (end: IsoDate, shift: number): ChartPoint[] =>
+    Array.from({ length: days / step }, (_, i) => {
+      const day = addDays(end, -(days - step * (i + 1)));
+      return { x: addDays(day, shift), y: days === 7 ? (byDay.get(day) ?? null) : weekMean(day) };
+    });
   return { current: line(to, 0), previous: line(addDays(to, -days), days) };
 }
 

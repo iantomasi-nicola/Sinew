@@ -32,6 +32,12 @@ describe("chartPoints", () => {
     expect(p.previous[0]).toEqual({ x: "2026-11-30", y: 69 });
     expect(p.previous.map((x) => x.x)).toEqual(p.current.map((x) => x.x));
   });
+  it("shows the mean of the seven days ending each day over four weeks", () => {
+    // 1, 3 and 5 December: 70, 71, 75 → 72 on the 5th and the 6th; on the 4th only two days are recorded.
+    const p = chartPoints("weight", [v("2026-12-01", 70), v("2026-12-03", 71), v("2026-12-05", 75)], to, 28);
+    expect(p.current).toHaveLength(28);
+    expect(p.current.slice(-3).map((x) => x.y)).toEqual([null, 72, 72]);
+  });
   it("shows week means over twelve weeks, and none for a week with two days", () => {
     const p = chartPoints("weight", [v("2026-12-01", 70), v("2026-12-02", 71), v("2026-12-03", 75), v("2026-11-24", 60), v("2026-11-25", 60)], to, 84);
     expect(p.current).toHaveLength(12);
