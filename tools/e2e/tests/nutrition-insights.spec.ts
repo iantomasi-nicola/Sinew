@@ -34,6 +34,8 @@ function backup(): Buffer {
       record("meal_log", uuid(320), { id: uuid(320), day: dayAt(-1), slot: "breakfast", ref: { kind: "food", foodId: ids.milk, quantity: { amount: 500, unit: "ml" } }, provenance: "logged" }),
       record("food_micros", uuid(330), { foodId: ids.milk, per100: { calcium: { value: 120, source: "label" }, vitaminD: { value: 0.05, source: "reference" } } }),
       record("profile", "5e1f0000-0000-4000-8000-000000000001", { sex: "male", birthDate: "1990-05-05", heightCm: 178 }),
+      record("shopping_extras", uuid(350), { id: uuid(350), name: "Sacchetti", expectedPrice: { minor: 250, currency: "EUR" } }),
+      record("extra_purchases", uuid(351), { id: uuid(351), extraId: uuid(350), day: dayAt(0), paid: { minor: 250, currency: "EUR" }, paidSource: "expected" }),
       record("supplements", uuid(340), { id: uuid(340), name: "Creatina", dose: "5 g", times: ["23:58"], days: [], withFood: false, active: true, since: dayAt(-30) }),
     ],
   });
@@ -70,23 +72,32 @@ test("spending and prices: what was paid, a budget that survives offline, observ
   await page.getByRole("link", { name: "Spese, budget e prezzi" }).click();
   await expect(page).toHaveURL(/\/meals\/spending$/);
   await expect(heading(page, "Spese")).toBeVisible();
-  await expect(page.getByText("2,40 €").first()).toBeVisible();
-  await expect(page.getByText("almeno: 1 acquisto senza prezzo")).toBeVisible();
+  // 2,40 of pasta + 2,50 of an extra at its expected price; the milk has no price.
+  await expect(page.getByText("4,90 €").first()).toBeVisible();
+  await expect(page.getByText("almeno: 1 acquisto senza prezzo · include 1 extra al prezzo previsto")).toBeVisible();
+  await page.locator("summary", { hasText: "Extra comprati" }).click();
+  await expect(page.getByRole("link", { name: "Sacchetti" })).toBeVisible();
   await measure(page, "spending");
+  await page.getByRole("link", { name: "Sacchetti" }).click();
+  await page.getByRole("dialog").getByLabel("Pagato per Sacchetti").fill("2,10");
+  await measure(page, "spending-extra-sheet");
+  await page.getByRole("dialog").getByRole("button", { name: "Salva" }).click();
+  await expect(page.getByText("4,50 €").first()).toBeVisible();
+  await expect(page.getByText("almeno: 1 acquisto senza prezzo", { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: "Imposta un budget" }).click();
   const sheet = page.getByRole("dialog");
   await sheet.getByLabel("Importo in euro").fill("60");
   await measure(page, "spending-budget");
   await sheet.getByRole("button", { name: "Salva" }).click();
-  await expect(page.getByText(/57,60.€ su 60,00.€/)).toBeVisible();
+  await expect(page.getByText(/55,50.€ su 60,00.€/)).toBeVisible();
   // Offline needs the service worker in charge of the page.
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByText(/57,60.€ su 60,00.€/)).toBeVisible();
+  await expect(page.getByText(/55,50.€ su 60,00.€/)).toBeVisible();
   await context.setOffline(false);
   await measure(page, "spending-with-budget");
 
@@ -142,6 +153,12 @@ test("reminders: off until turned on, the choice is kept, the calendar file carr
   await page.reload();
   await expect(supplements).toBeChecked();
   await measure(page, "reminders");
+  await page.getByRole("switch", { name: "Misure del corpo" }).click();
+  await page.getByRole("switch", { name: "Test di corsa" }).click();
+  await page.getByRole("switch", { name: "Prima di un allenamento" }).click();
+  await expect(page.getByRole("radiogroup", { name: "Anticipo" })).toBeVisible();
+  await page.getByRole("button", { name: "Test fatto oggi" }).click();
+  await measure(page, "reminders-periodic");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Scarica il file .ics" }).click();
   expect((await download).suggestedFilename()).toMatch(/\.ics$/);
@@ -166,6 +183,47 @@ test("optimiser: proposals within the limits, nothing written until one is added
   await page.getByRole("button", { name: "Annulla", exact: true }).click();
   await expect(page.getByText("Piano ripristinato")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("optimiser: a week is searched in a worker, every day has its meals and its total, and cancelling leaves nothing", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, backup());
+  await page.goto(`/meals/optimize?span=week&day=${dayAt(1)}`);
+  await expect(heading(page, "Ottimizza i pasti")).toBeVisible();
+  await page.getByRole("button", { name: "Cerca proposte" }).click();
+  await expect(page.getByRole("heading", { name: "Proposta 1" })).toBeVisible({ timeout: 70_000 });
+  expect(await page.getByRole("list", { name: /^Proposta 1 · / }).count()).toBeGreaterThan(1);
+  await measure(page, "optimize-week");
+  for (const text of await page.getByText(/^Totale del giorno/).allTextContents()) expect(Number((/([\d.]+) kcal/.exec(text)?.[1] ?? "NaN").replace(".", ""))).toBeLessThanOrEqual(2200);
+  await page.getByRole("button", { name: "Cerca proposte" }).click();
+  await page.getByRole("button", { name: "Annulla la ricerca" }).click();
+  await expect(page.getByText("Scegli il giorno e avvia la ricerca")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a food in ml: USDA values per 100 g are converted with the density of the record, and the screen says so", async ({ page, context }) => {
+  const errors = watchErrors(page);
+  const asked: string[] = [];
+  await context.route("https://api.nal.usda.gov/**", (route) => {
+    const url = route.request().url();
+    asked.push(url);
+    const json = url.includes("/foods/search")
+      ? { foods: [{ fdcId: 171265, description: "Milk, whole", dataType: "SR Legacy", foodNutrients: [{ nutrientNumber: "208", unitName: "KCAL", value: 61 }, { nutrientNumber: "303", unitName: "MG", value: 0.03 }, { nutrientNumber: "301", unitName: "MG", value: 113 }] }] }
+      : { foodPortions: [{ amount: 1, modifier: "cup", gramWeight: 244 }, { amount: 1, modifier: "fl oz", gramWeight: 30.5 }] };
+    return route.fulfill({ json, headers: { "access-control-allow-origin": "*" } });
+  });
+  await importBackup(page, backup());
+  await page.goto(`/meals/micros/${ids.milk}`);
+  await page.getByLabel(/Cerca nelle tabelle USDA/).fill("milk whole");
+  await page.getByRole("button", { name: "Cerca", exact: true }).click();
+  await page.getByRole("button", { name: "Usa i valori di Milk, whole" }).click();
+  await expect(page.getByText(/convertiti per 100 ml con densità 1,031 g\/ml/)).toBeVisible();
+  // The calcium typed from the label (120) stays; iron 0.03 mg per 100 g x 1.0313 = 0.031 per 100 ml.
+  await expect(page.getByLabel(/^Calcio/)).toHaveValue("120");
+  await expect(page.getByLabel(/^Ferro/)).toHaveValue("0,031");
+  await measure(page, "micros-food-ml-usda");
+  expect(asked.some((u) => u.includes("/fdc/v1/food/171265?"))).toBe(true);
+  expect(errors.filter((e) => !ignorable(e))).toEqual([]);
 });
 
 test("nutrition screens in every palette and in English", async ({ page }) => {

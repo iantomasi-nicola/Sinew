@@ -99,7 +99,7 @@ const en: Readonly<Record<ReminderKey, string>> = {
   "rem.periodic": "Recurring reminders",
   "rem.periodicNote": "They ring at the chosen time, every day from the due date, until you do it. They are in the calendar file too.",
   "rem.measures": "Body measures",
-  "rem.measuresNote": "Stops when you record a measurement or a weight with body fat.",
+  "rem.measuresNote": "Stops once you record a body measurement or a weigh-in with body fat.",
   "rem.photos": "Progress photos",
   "rem.photosNote": "Stops when you add a photo in Body.",
   "rem.runTest": "Running test",
