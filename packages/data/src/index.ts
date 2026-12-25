@@ -157,6 +157,8 @@ export {
 } from "./record-records";
 export { minutesOf, parseAiRecipe } from "./ai-recipe";
 export { APP_COLLECTION_SCHEMAS, LOCAL_ONLY_COLLECTIONS } from "./local-collections";
+export { HISTORY_COLLECTION, HistoryDataSchema, listHistories, MAX_HISTORY_VERSIONS, readHistory, restoreVersion, withHistory } from "./history";
+export type { HistoryData, HistoryVersion, RecordHistory, RestoreVersionError } from "./history";
 export { localOnlySet } from "./store";
 export type { BackupOptions } from "./backup";
 export { exportFullBackup, FULL_BACKUP_FORMAT, FULL_BACKUP_VERSION, imageRefs, MAX_FULL_BACKUP_IMAGES, previewFullBackup, restoreFullBackup, sniffImage } from "./full-backup";

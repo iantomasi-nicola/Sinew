@@ -1,4 +1,4 @@
-import { createMemoryStore, type LocalStore, type StoragePort } from "@sinew/data";
+import { LOCAL_ONLY_COLLECTIONS, createMemoryStore, type LocalStore, type StoragePort } from "@sinew/data";
 import { err, ok, type Result } from "@sinew/domain";
 import type { AuthFailure, AppRuntime } from "../data/types";
 import { createRuntime } from "../data/runtime";
@@ -85,7 +85,7 @@ export async function createTestRuntime(
 ): Promise<TestRuntime> {
   const cloud = options.cloud ?? new FakeCloud();
   const gateway = options.configured === false ? null : new FakeGateway(cloud, options.signedIn ?? false, options.storage, options.functions);
-  const store = options.store ?? createMemoryStore();
+  const store = options.store ?? createMemoryStore({ localOnly: LOCAL_ONLY_COLLECTIONS });
   const kv = options.kv ?? memoryKeyValue();
   const runtime = await createRuntime({ store, durable: options.durable ?? true, gateway, kv, storage: persistentPort, ...(options.alert === undefined ? {} : { alert: options.alert }), writeDebounceMs: 10, policy: { baseDelayMs: 1, maxDelayMs: 2 } });
   return { runtime, cloud, gateway, store, kv };

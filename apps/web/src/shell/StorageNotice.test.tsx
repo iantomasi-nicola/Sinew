@@ -1,4 +1,4 @@
-import { createMemoryStore, formatHlc, StorageFullError, type StoredRecord } from "@sinew/data";
+import { LOCAL_ONLY_COLLECTIONS, createMemoryStore, formatHlc, StorageFullError, type StoredRecord } from "@sinew/data";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +15,7 @@ const record = (n: number): StoredRecord => ({ collection: "sandbox", id: `00000
 
 /** A store that refuses every write for lack of space while `full` is true, like a browser whose quota is used up. */
 function quotaStore() {
-  const inner = createMemoryStore();
+  const inner = createMemoryStore({ localOnly: LOCAL_ONLY_COLLECTIONS });
   const state = { full: false };
   const refuse = (): never => {
     throw new StorageFullError(new Error("QuotaExceededError"));

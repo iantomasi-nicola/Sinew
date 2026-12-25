@@ -267,7 +267,8 @@ describe("collection list and inspection (V1.6)", () => {
   });
 
   it("a file from before the list existed is still read", async () => {
-    const { collections: _omitted, ...old } = JSON.parse(await exportBackup(await populated())) as Record<string, unknown>;
+    const old = JSON.parse(await exportBackup(await populated())) as Record<string, unknown>;
+    delete old["collections"];
     const target = makeContext(createMemoryStore());
     const inspected = await inspectBackup(target, JSON.stringify(old));
     expect(inspected.ok && inspected.value.valid).toBe(3);
