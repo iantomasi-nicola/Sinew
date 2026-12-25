@@ -10,6 +10,7 @@ import { CHECKIN_MESSAGES } from "../checkin/messages";
 import { WEIGH_INS } from "../checkin/records";
 import { CHECKIN_SKIPS, readSkips, skipToData } from "../checkin/skips";
 import { QUICK_MESSAGES } from "./quick-messages";
+import styles from "./Today.module.css";
 
 interface Saved {
   readonly id: string;
@@ -22,7 +23,7 @@ interface Saved {
  * the same limits, and nothing is filled in for the person (the latest weight is on the line above: repeated in the field it could be
  * saved by mistake as today's). Everything else of the day (fat, note, sleep) stays in the Check-in. It is a chunk of its own.
  */
-export function QuickWeight({ runtime, today, open, onSaved }: { readonly runtime: AppRuntime; readonly today: IsoDate; readonly open: boolean; readonly onSaved: () => void }) {
+export function QuickWeight({ runtime, today, open, onSave }: { readonly runtime: AppRuntime; readonly today: IsoDate; readonly open: boolean; readonly onSave: () => void }) {
   const t = useCatalog(CHECKIN_MESSAGES);
   const q = useCatalog(QUICK_MESSAGES);
   const [text, setText] = useState("");
@@ -39,6 +40,8 @@ export function QuickWeight({ runtime, today, open, onSaved }: { readonly runtim
     if (weightKg === null) return setError(fill(t("checkin.errWeight"), range));
     if (weightKg < WEIGHT_MIN_KG || weightKg > WEIGHT_MAX_KG) return setError(fill(t("checkin.errWeightRange"), range));
     setBusy(true);
+    // Said before writing: once the weight is there the field closes, and only the message and its «Annulla» stay.
+    onSave();
     const id = ctx.newId();
     const made = createWeighIn({ id, day: today, weightKg, source: "manual" });
     const written = made.ok ? await putRecord(ctx, { collection: WEIGH_INS, id }, weighInToData(made.value)) : null;
@@ -54,7 +57,6 @@ export function QuickWeight({ runtime, today, open, onSaved }: { readonly runtim
     setSaved({ id, skip });
     setText("");
     setNotice("saved");
-    onSaved();
   };
 
   const undo = async (last: Saved): Promise<void> => {
@@ -68,6 +70,7 @@ export function QuickWeight({ runtime, today, open, onSaved }: { readonly runtim
     <>
       {open && (
         <form
+          className={styles["quickField"]}
           onSubmit={(event) => {
             event.preventDefault();
             void save();

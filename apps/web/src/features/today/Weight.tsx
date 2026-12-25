@@ -92,7 +92,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
         )}
         {(!summary.recordedToday || typed) && (
           <Suspense fallback={<Skeleton height="4.25rem" />}>
-            <QuickWeight runtime={runtime} today={today} open={!summary.recordedToday} onSaved={() => setTyped(true)} />
+            <QuickWeight runtime={runtime} today={today} open={!summary.recordedToday} onSave={() => setTyped(true)} />
           </Suspense>
         )}
       </Card>

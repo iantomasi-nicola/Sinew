@@ -239,20 +239,24 @@ test("in the shop the message never covers «Finisci la spesa», and the way bac
   expect(apart, "the message and the main action do not overlap").toBe(true);
   const back = await page.locator("main").getByRole("link", { name: "Lista della spesa" }).locator("svg").boundingBox();
   const title = await page.getByRole("heading", { level: 1 }).boundingBox();
-  expect(Math.abs((back?.x ?? 0) - (title?.x ?? 99)), "back link and title share the left edge").toBeLessThanOrEqual(6);
+  expect(Math.abs((back?.x ?? 0) - (title?.x ?? 99)), "the chevron (drawn inside its box) starts at the title's left edge").toBeLessThanOrEqual(8);
 });
 
 test("the photo screen opened from the foods goes back to the foods, and nothing covers the field of the code", async ({ page }) => {
+  // No camera: with one, the scanner reads the code and leaves this screen by itself.
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
+  });
   await page.goto("/foods");
   await page.getByRole("link", { name: "Foto", exact: true }).click();
   await expect(page.getByRole("button", { name: "Cerca il codice" })).toHaveCount(0);
   const field = page.getByLabel("Scrivi il codice");
-  await field.scrollIntoViewIfNeeded();
+  await field.evaluate((el) => el.scrollIntoView({ block: "center" }));
   const onTop = await field.evaluate((el) => {
     const r = el.getBoundingClientRect();
     return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
   });
   expect(onTop, "the field is not covered").toBe(true);
-  await page.locator("main").getByRole("link", { name: "Alimenti", exact: true }).click();
+  await page.locator("main header").getByRole("link", { name: "Alimenti", exact: true }).click();
   await expect(page).toHaveURL("/foods");
 });

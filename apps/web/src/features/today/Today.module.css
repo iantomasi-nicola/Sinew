@@ -54,6 +54,10 @@
     align-items: center;
     gap: var(--space-1) var(--space-2);
   }
+  /* A weight is four characters: on a wide screen its field does not run across the panel. */
+  .quickField {
+    max-inline-size: 22rem;
+  }
   .actions {
     display: flex;
     flex-wrap: wrap;

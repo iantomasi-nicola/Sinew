@@ -159,10 +159,10 @@ function ProductPreview({ runtime, product, stale, code, foodsState }: { readonl
         </p>
       )}
       <section className={styles["section"]} aria-labelledby="preview-name">
-        <h2 id="preview-name" className={styles["sectionTitle"]}>
+        <h2 id="preview-name" className={styles["productName"]}>
           {input.name}
-          {input.brand !== null && input.brand !== undefined && <span className={styles["lead"]}> · {input.brand}</span>}
         </h2>
+        {input.brand !== null && input.brand !== undefined && <p className={styles["lead"]}>{input.brand}</p>}
         <p className={styles["lead"]}>
           {t("form.barcode")}: {code} · {t(`basis.${input.basis}`)}
         </p>

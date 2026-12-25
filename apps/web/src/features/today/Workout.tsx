@@ -48,7 +48,13 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
   return (
     <Section title={t("td.workout")} action={planner}>
       {workouts.length === 0 ? (
-        <EmptyState title={t("td.noWorkout")} action={<Link className={buttonClassName("tonal")} to={PLANNER_HREF}>{t("td.openPlanner")}</Link>}>
+        <EmptyState title={t("td.noWorkout")} action={
+            <div className={styles["actions"]}>
+              <Link className={buttonClassName("tonal")} to={PLANNER_HREF}>{t("td.openPlanner")}</Link>
+              <Link className={buttonClassName("tonal")} to={LOG_HREF}>{t("td.logWorkout")}</Link>
+            </div>
+          }
+        >
           {t("td.noWorkoutBody")}
         </EmptyState>
       ) : (
@@ -73,15 +79,16 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
                     </Link>
                   )
                 }
-              />
+              >
+                {workout === open ? (
+                  <QuietRow>
+                    <Link to={`${LOG_HREF}&planned=${workout.id}`}>{t("td.logWorkout")}</Link>
+                  </QuietRow>
+                ) : undefined}
+              </ListItem>
             );
           })}
         </List>
-      )}
-      {(workouts.length === 0 || open !== undefined) && (
-        <QuietRow>
-          <Link to={open === undefined ? LOG_HREF : `${LOG_HREF}&planned=${open.id}`}>{t("td.logWorkout")}</Link>
-        </QuietRow>
       )}
       {state.unreadable.length > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(state.unreadable.length) })}</p>}
     </Section>
