@@ -9,6 +9,11 @@
     line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
   }
+  .name {
+    margin: 0;
+    font-size: var(--font-size-body);
+    overflow-wrap: anywhere;
+  }
   .heading {
     margin: 0;
     font-size: var(--font-size-eyebrow);

@@ -1,6 +1,6 @@
 import { changedFields, recordLabel } from "@sinew/domain";
 import { COLLECTION_NAME_PATTERN, hlcWall, listHistories, MAX_HISTORY_VERSIONS, readHistory, restoreVersion, type HistoryData, type RecordHistory } from "@sinew/data";
-import { Button, Card, EmptyState, List, ListItem, PageHeader, Skeleton } from "@sinew/ui";
+import { Button, buttonClassName, Card, EmptyState, List, ListItem, PageHeader, Skeleton } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { z } from "zod";
@@ -72,8 +72,8 @@ function ListBody({ runtime }: { readonly runtime: AppRuntime }) {
       <List>
         {rows.map(({ history, label, deleted }) => {
           const count = history.versions.length;
-          const when = dateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(history.versions[0]?.savedAt ?? 0);
-          const facts = [collectionLabel(history.collection), count === 1 ? t("hist.version1") : fill(t("hist.versions"), { n: count }), `${t("hist.lastChange")} ${when}`, ...(deleted ? [t("hist.deleted")] : [])];
+          const when = dateTimeFormat(locale, { dateStyle: "medium" }).format(history.versions[0]?.savedAt ?? 0);
+          const facts = [collectionLabel(history.collection), count === 1 ? t("hist.version1") : fill(t("hist.versions"), { n: count }), ...(deleted ? [t("hist.deleted")] : [])];
           return (
             <ListItem
               key={`${history.collection}/${history.recordId}`}
@@ -83,6 +83,7 @@ function ListBody({ runtime }: { readonly runtime: AppRuntime }) {
                 </Link>
               }
               description={facts.join(" · ")}
+              value={when}
             />
           );
         })}
@@ -108,7 +109,11 @@ export function HistoryDetail() {
 function Missing() {
   const t = useCatalog(HISTORY_MESSAGES);
   return (
-    <EmptyState title={t("hist.notFoundTitle")} action={<Link to="/settings/history">{t("hist.openList")}</Link>}>
+    <EmptyState title={t("hist.notFoundTitle")} action={
+        <Link className={buttonClassName("tonal")} to="/settings/history">
+          {t("hist.openList")}
+        </Link>
+      }>
       {t("hist.notFoundBody")}
     </EmptyState>
   );
@@ -147,14 +152,14 @@ function DetailBody({ runtime, collection, id }: { readonly runtime: AppRuntime;
   if (history === null) return <Missing />;
   const current = history.current;
   const live = current !== undefined && !current.deleted;
-  const format = dateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+  const format = dateTimeFormat(locale, { dateStyle: "medium", timeStyle: "medium" });
   const label = recordLabel(live ? current.data : history.versions[0]?.data);
   return (
     <div className={styles["stack"]}>
       <Card>
         <div className={styles["stack"]}>
           <h2 className={styles["heading"]}>{collectionLabel(collection)}</h2>
-          <p>{label ?? fill(t("hist.unnamed"), { id: id.slice(0, 8) })}</p>
+          <p className={styles["name"]}>{label ?? fill(t("hist.unnamed"), { id: id.slice(0, 8) })}</p>
           <p className={styles["lead"]}>{live ? t("hist.currentLive") : t("hist.currentDeleted")}</p>
         </div>
       </Card>
@@ -174,9 +179,11 @@ function DetailBody({ runtime, collection, id }: { readonly runtime: AppRuntime;
               title={fill(t("hist.versionOf"), { date: format.format(hlcWall(version.hlc)) })}
               description={description}
               action={
-                <Button variant="tonal" busy={busy === version.hlc} onClick={() => void restore(version.hlc)}>
-                  {t("hist.restore")}
-                </Button>
+                live && fields.length === 0 ? undefined : (
+                  <Button variant="tonal" busy={busy === version.hlc} onClick={() => void restore(version.hlc)}>
+                    {t("hist.restore")}
+                  </Button>
+                )
               }
             />
           );

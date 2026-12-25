@@ -318,3 +318,9 @@ Per la principale. Stesso gesto del Piano (`ListItem.onSwipeAway`: solo touch/pe
 - **Scienza:** `packages/science/src/wellness.ts` (SCI-WE-01, SCI-WE-02), interruttori in `WELLNESS_SWITCHES`. Score, Level, batteria, recupero, ACWR, REDs: respinti nel registro.
 - **Regole:** le finestre finiscono ieri; allenamento confrontato solo se il registro copre tutto il periodo prima; `null` non è mai 0.
 - **Non fatto:** SNW-3501…3504.
+
+## V1.6 Dati e fiducia (25/12/2026, ramo `ai/v1x/data-trust`, locale, claim `v1-6-data-trust`)
+- **Backup**: `packages/data/src/backup.ts` (`countCollections`, `inspectBackup`, `quarantineBackup`; il file ha `collections` con conteggi, verificato in lettura; i file vecchi senza elenco si leggono) e `full-backup.ts` (`inspectFullBackup` = lettore unico senza scritture; `exportFullBackup` rilegge il file prima di consegnarlo e lancia se non passa).
+- **Cronologia**: `packages/data/src/history.ts` (`withHistory` decora lo store, salva la versione sostituita da `write` e `applyRemote`; collezione locale `record_history`, una riga per dato, max 20 versioni, mai in outbox/backup; `restoreVersion` = scrittura normale validata dallo schema). Cablata in `apps/web/src/data/runtime.ts` (lo store si apre con `LOCAL_ONLY_COLLECTIONS`; **i test che passano uno store a `createTestRuntime` devono crearlo con `{ localOnly: LOCAL_ONLY_COLLECTIONS }`**). Helper puri `changedFields`/`recordLabel` in `packages/domain/src/recorddiff.ts`.
+- **UI**: `apps/web/src/features/history` (rotte `/settings/history`, `/settings/history/:collection/:id`), anteprima in `routes/Restore.tsx`. E2E: `tools/e2e/tests/history.spec.ts` (+ rotte in consistency/a11y).
+- **Da chiedere all'utente**: un progetto Supabase di prova per SNW-3907 (cronologia + sync su due dispositivi); conferma per integrare il ramo.

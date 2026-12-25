@@ -178,6 +178,7 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
                   { label: t("restore.fileSize"), value: fileSize(chosen.size) },
                   { label: t("restore.fileDate"), value: dateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(chosen.header.exportedAt) },
                   { label: t("restore.fileRecords"), value: number.format(chosen.header.records) },
+                  ...(chosen.inspection === null ? [] : inspectionFacts(chosen.inspection, t, number)),
                   ...(chosen.full === null
                     ? []
                     : [
@@ -243,7 +244,17 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
   );
 }
 
-/** What the file would change here, counted before anything is written: the facts first, then the collections and the refused rows, closed. */
+/** The numbers of what the file would do here, as rows of the file's own facts (one list, one rhythm). */
+function inspectionFacts(inspection: BackupInspection, t: (key: DataKey) => string, number: Intl.NumberFormat): readonly { readonly label: string; readonly value: string }[] {
+  return [
+    { label: t("restore.inspectAdded"), value: number.format(inspection.added) },
+    { label: t("restore.inspectReplaced"), value: number.format(inspection.replaced) },
+    { label: t("restore.inspectKept"), value: number.format(inspection.kept) },
+    ...(inspection.invalid.count > 0 ? [{ label: t("restore.inspectInvalid"), value: number.format(inspection.invalid.count) }] : []),
+  ];
+}
+
+/** What the file would change here, explained and itemised: the note, then the collections and the refused rows, closed. */
 function InspectionView({ inspection }: { readonly inspection: BackupInspection }) {
   const t = useCatalog(DATA_MESSAGES);
   const { locale } = useLocale();
@@ -252,14 +263,6 @@ function InspectionView({ inspection }: { readonly inspection: BackupInspection 
   const names = Object.keys(inspection.collections).sort();
   return (
     <>
-      <Facts
-        items={[
-          { label: t("restore.inspectAdded"), value: number.format(inspection.added) },
-          { label: t("restore.inspectReplaced"), value: number.format(inspection.replaced) },
-          { label: t("restore.inspectKept"), value: number.format(inspection.kept) },
-          ...(inspection.invalid.count > 0 ? [{ label: t("restore.inspectInvalid"), value: number.format(inspection.invalid.count) }] : []),
-        ]}
-      />
       <p className={page["lead"]}>{t("restore.inspectNote")}</p>
       <Disclosure title={`${t("restore.inspectCollections")} (${names.length})`}>
         <List>
