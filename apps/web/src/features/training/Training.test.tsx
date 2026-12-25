@@ -392,6 +392,85 @@ describe("Training — the log", () => {
   });
 });
 
+describe("Training — effort and load of the week (SCI-TR-07)", () => {
+  const run = (n: number, dayOf: typeof MON, seconds: number) => ({ id: uuid(n), source: "manual", sport: "running", day: dayOf, durationSeconds: seconds }) as const;
+  const seed = async (test: Test, rows: readonly (readonly [n: number, dayOf: typeof MON, seconds: number, rpe: number | null])[]): Promise<void> => {
+    for (const [n, dayOf, seconds, rpe] of rows) {
+      await put(test, "activities", uuid(n), activityToData(run(n, dayOf, seconds)));
+      if (rpe !== null) await put(test, "session_efforts", uuid(n), { id: uuid(n), rpe });
+    }
+  };
+  const block = async (): Promise<HTMLElement> => (await screen.findByRole("heading", { name: "Carico della settimana" })).closest("section") as HTMLElement;
+
+  it("says the effort in the detail (saved at once) and shows the load; «Non indicato» takes it back", async () => {
+    const test = await createTestRuntime();
+    await seed(test, [[71, MON, 87 * 60, null]]);
+    await open(`/training/log/activity/${uuid(71)}`, test);
+    const select = await screen.findByRole("combobox", { name: "Sforzo della seduta (RPE)" });
+    expect((select as HTMLSelectElement).value).toBe("");
+    expect(screen.queryByText("Carico della seduta")).toBeNull();
+    await userEvent.selectOptions(select, "4 · Abbastanza duro");
+    // 4 x 87 min = 348, the worked example of the source.
+    expect(await screen.findByText(/^348 UA/)).toBeTruthy();
+    expect(screen.getByText("sforzo 4 × 87 min")).toBeTruthy();
+    expect((await test.runtime.data.store.list("session_efforts"))[0]?.data).toEqual({ id: uuid(71), rpe: 4 });
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Sforzo della seduta (RPE)" }), "Non indicato");
+    await waitFor(() => expect(screen.queryByText("Carico della seduta")).toBeNull());
+    expect(await test.runtime.data.store.list("session_efforts")).toHaveLength(0);
+  });
+
+  it("logs the effort with the session, and «Annulla» removes both", async () => {
+    const test = await createTestRuntime();
+    await open("/training/log?sheet=add", test);
+    await userEvent.type(await screen.findByRole("textbox", { name: "Durata (minuti)" }), "45");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Sforzo della seduta (RPE)" }), "7 · Molto duro");
+    await userEvent.click(screen.getByRole("button", { name: "Registra" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("session_efforts")).toHaveLength(1));
+    const [activity] = await test.runtime.data.store.list("activities");
+    expect((await test.runtime.data.store.list("session_efforts"))[0]?.data).toEqual({ id: activity?.id, rpe: 7 });
+    expect(within(await block()).getAllByText(/^315/).length).toBeGreaterThan(0); // 7 x 45
+    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("session_efforts")).toHaveLength(0));
+    expect(await test.runtime.data.store.list("activities")).toHaveLength(0);
+  });
+
+  it("the week next to the four before: partial weeks are said and stay out of the mean", async () => {
+    const test = await createTestRuntime();
+    await seed(test, [
+      [71, MON, 3600, 5], [72, MON, 1800, null], // this week: 300, one session without effort
+      [73, day("2026-10-26"), 3600, 6], // 360
+      [74, day("2026-10-19"), 3600, 8], [75, day("2026-10-20"), 3600, null], // 480 and partial
+      [76, day("2026-10-07"), 6000, 6], // 600
+    ]);
+    await open("/training/log", test);
+    const section = await block();
+    expect(within(section).getAllByText("300").length).toBeGreaterThan(0);
+    // (360 + 600) / 2 = 480 over the two complete weeks.
+    const before = within(section).getByText("Media prima").closest("dl") as HTMLElement;
+    expect(within(before).getByText(/^480/)).toBeTruthy();
+    expect(within(before).getByText("settimane complete: 2 su 4")).toBeTruthy();
+    expect(within(section).getByText("Sedute con lo sforzo indicato: 1 su 2. Il carico conta solo queste.")).toBeTruthy();
+    expect(within(section).getByText(/^Settimane parziali.*19 ott\. Non entrano nella media\.$/)).toBeTruthy();
+    const table = within(section).getByRole("table", { hidden: true });
+    expect(within(table).getAllByRole("row", { hidden: true }).slice(1).map((r) => r.textContent)).toEqual(["5 ott600", "12 ottnessun dato", "19 ott480", "26 ott360", "2 nov300"]);
+    // It describes: no ratio, no percentage, nothing about risk outside the explanation.
+    expect(section.textContent).not.toMatch(/%/);
+  });
+
+  it("with sessions but no effort it says how to start, without a number; with no session at all there is no section", async () => {
+    const test = await createTestRuntime();
+    await seed(test, [[71, MON, 3600, null]]);
+    await open("/training/log", test);
+    const section = await block();
+    expect(section.textContent).toContain("Apri una seduta e indica quanto è stata dura");
+    expect(section.textContent).not.toMatch(/UA/);
+    cleanup();
+    await open("/training/log", await createTestRuntime());
+    expect(await screen.findByText("Nessuna seduta registrata")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Carico della settimana" })).toBeNull();
+  });
+});
+
 describe("Training — records, zones and goals", () => {
   async function seedRecords(test: Test): Promise<void> {
     const rows: [string, "best-time" | "max-reps", string, number][] = [

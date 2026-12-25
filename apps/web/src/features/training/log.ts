@@ -41,7 +41,8 @@ export interface LogModel {
   readonly kept: readonly Activity[];
 }
 
-const minuteOf = (ms: number): number => {
+/** Minutes from midnight, in the person's own time zone. */
+export const minuteOf = (ms: number): number => {
   const date = new Date(ms);
   return date.getHours() * 60 + date.getMinutes();
 };

@@ -5,6 +5,7 @@ import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
+import { EffortSection } from "./Effort";
 import { useTrainingFormat, type TrainingFormat } from "./format";
 import shared from "./Training.module.css";
 import { recapFor } from "./recap";
@@ -52,12 +53,12 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
           </Link>
         }
       />
-      {!recap.ok ? <ErrorState title={format.t("log.recapFailed")}>{format.t("log.recapFailedBody")}</ErrorState> : <Body recap={recap.value} session={session} activity={activity} format={format} />}
+      {!recap.ok ? <ErrorState title={format.t("log.recapFailed")}>{format.t("log.recapFailedBody")}</ErrorState> : <Body recap={recap.value} session={session} activity={activity} format={format} runtime={runtime} />}
     </>
   );
 }
 
-function Body({ recap, session, activity, format }: { readonly recap: WorkoutRecapModel; readonly session: WorkoutSession | undefined; readonly activity: Activity | undefined; readonly format: TrainingFormat }) {
+function Body({ recap, session, activity, format, runtime }: { readonly recap: WorkoutRecapModel; readonly runtime: AppRuntime; readonly session: WorkoutSession | undefined; readonly activity: Activity | undefined; readonly format: TrainingFormat }) {
   const { t, tf } = format;
   const badge = (provenance: "measured" | "derived" | "estimated") => <ProvenanceBadge provenance={provenance} label={t(`p.${provenance}`)} />;
   return (
@@ -80,6 +81,7 @@ function Body({ recap, session, activity, format }: { readonly recap: WorkoutRec
           ...(recap.volume === undefined || recap.volume.uncountedSets === 0 ? [] : [{ label: t("log.uncounted"), value: String(recap.volume.uncountedSets) }]),
         ]}
       />
+      <EffortSection runtime={runtime} session={session} activity={activity} format={format} />
       {recap.records !== undefined && (
         <Section title={t("log.records")}>
           <List label={t("log.records")}>

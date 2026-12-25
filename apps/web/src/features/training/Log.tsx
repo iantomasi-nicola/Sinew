@@ -13,7 +13,10 @@ import { useToday } from "../pantry/useKitchen";
 import { workoutSeconds } from "../today/today";
 import { removeFrom, saveActivity } from "./actions";
 import { parseNumber } from "./editor";
+import { EffortSelect } from "./Effort";
 import { useTrainingFormat, type TrainingFormat } from "./format";
+import { LoadSection } from "./LoadSection";
+import { EFFORTS, loadSessions, useEfforts } from "./load";
 import { buildLog, weekSummary, type Entry } from "./log";
 import { TrainingStats } from "./Stats";
 import shared from "./Training.module.css";
@@ -36,17 +39,22 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const { t, fmt } = format;
   const today = useToday(runtime);
   const state = useLog(runtime);
+  const effort = useEfforts(runtime);
   const [params] = useSearchParams();
   const [shown, setShown] = useState(PAGE);
   const [notice, setNotice] = useState<Notice | null>(null);
   const model = useMemo(() => (state.status === "ready" ? buildLog(state.sessions, state.activities) : null), [state]);
+  const loads = useMemo(() => (state.status === "ready" && effort.status === "ready" ? loadSessions(state.sessions, state.activities, effort.efforts) : null), [state, effort]);
 
-  if (state.status === "loading" || model === null) return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "loading" || effort.status === "loading" || model === null) return <Skeleton />;
+  if (state.status === "failed" || effort.status === "failed") {
+    const message = state.status === "failed" ? state.message : effort.status === "failed" ? effort.message : "";
+    return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message })}</ErrorState>;
+  }
 
   const week = weekSummary(model, mondayOf(today));
   const adding = params.get("sheet") === "add";
-  const problems: Problem[] = state.unreadable.map((row) => ({ kind: "unreadable", row }));
+  const problems: Problem[] = [...state.unreadable, ...effort.unreadable].map((row) => ({ kind: "unreadable", row }));
 
   return (
     <>
@@ -67,6 +75,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
           <Metric label={t("log.distance")} value={week.meters === null ? null : format.distance(week.meters)} wide />
         </MetricGrid>
       </Section>
+      {loads !== null && <LoadSection sessions={loads} today={today} format={format} />}
       <TrainingStats sessions={state.sessions} activities={model.kept} nowMs={Date.now()} today={today} format={format} />
       <ConnectedDoors />
       {model.entries.length === 0 ? (
@@ -173,6 +182,7 @@ function AddActivity({ runtime, today, format, from, onSaved }: AddProps & { rea
   const [minutes, setMinutes] = useState(() => plannedMinutes(from));
   const [km, setKm] = useState("");
   const [heartRate, setHeartRate] = useState("");
+  const [rpe, setRpe] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const save = async (): Promise<void> => {
@@ -192,11 +202,11 @@ function AddActivity({ runtime, today, format, from, onSaved }: AddProps & { rea
       ...(bpm === undefined ? {} : { avgHeartRate: bpm }),
     });
     if (!made.ok) return setError(made.error === "invalid-heart-rate" ? t("log.badHeartRate") : t("log.badAll"));
-    const written = await saveActivity(ctx, made.value);
+    const written = await saveActivity(ctx, made.value, rpe);
     if (!written.ok) return setError(fill(t("failed"), { reason: written.error }));
     const activity = made.value;
     void navigate("/training/log", { replace: true });
-    onSaved(fill(t("log.saved"), { sport: format.sport(sport), day: format.dayLabel(activity.day) }), () => void removeFrom(ctx, "activities", activity.id));
+    onSaved(fill(t("log.saved"), { sport: format.sport(sport), day: format.dayLabel(activity.day) }), () => void Promise.all([removeFrom(ctx, "activities", activity.id), removeFrom(ctx, EFFORTS, activity.id)]));
   };
 
   return (
@@ -218,6 +228,7 @@ function AddActivity({ runtime, today, format, from, onSaved }: AddProps & { rea
           <Field label={t("log.km")} value={km} inputMode="decimal" hint={t("log.optional")} onChange={(event) => setKm(event.target.value)} />
           <Field label={t("log.heartRate")} value={heartRate} inputMode="numeric" hint={t("log.optional")} onChange={(event) => setHeartRate(event.target.value)} />
         </div>
+        <EffortSelect value={rpe} onChange={setRpe} format={format} />
         {error !== null && (
           <p className={shared["error"]} role="alert">
             {error}
