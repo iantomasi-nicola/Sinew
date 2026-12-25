@@ -6,6 +6,9 @@ import { useCatalog } from "../../i18n/catalog";
 import { useFormat } from "../icu/format";
 import { ICU_CORE } from "../icu/messages-core";
 import { fill } from "../pantry/format";
+import { removeFrom, saveEffort } from "../training/actions";
+import { EffortScale } from "../training/EffortScale";
+import { EFFORTS, useEfforts } from "../training/load";
 import { buildLog, doneOf } from "../training/log";
 import { useLog, usePlanned } from "../training/useTraining";
 import { TODAY_MESSAGES } from "./messages";
@@ -15,6 +18,22 @@ import styles from "./Today.module.css";
 
 const PLANNER_HREF = "/training";
 const LOG_HREF = "/training/log?sheet=add";
+
+/** How hard a session done today was, one tap (SNW-5601): the same record the log's detail writes. While the efforts cannot be read nothing is offered. */
+function DoneEffort({ runtime, id, label, caption }: { readonly runtime: AppRuntime; readonly id: string; readonly label: string; readonly caption: string }) {
+  const efforts = useEfforts(runtime);
+  if (efforts.status !== "ready") return null;
+  const rpe = efforts.efforts.find((effort) => effort.id === id)?.rpe ?? null;
+  const choose = (next: number | null): void => void (next === null ? removeFrom(runtime.data.ctx, EFFORTS, id) : saveEffort(runtime.data.ctx, { id, rpe: next }));
+  return (
+    <div className={styles["effortAsk"]}>
+      <p className={styles["note"]} aria-hidden="true">
+        {caption}
+      </p>
+      <EffortScale value={rpe} onChoose={choose} label={label} />
+    </div>
+  );
+}
 
 /**
  * The workouts planned for today, each with one button that opens the live screen on it. One already done says so and opens its record;
@@ -86,6 +105,7 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
                   )
                 }
               >
+                {entry !== undefined ? <DoneEffort runtime={runtime} id={entry.id} label={fill(t("td.effortAria"), { title: workout.title })} caption={t("td.effort")} /> : undefined}
                 {workout === open ? (
                   <QuietRow>
                     <Link to={`${LOG_HREF}&planned=${workout.id}`}>{t("td.logWorkout")}</Link>

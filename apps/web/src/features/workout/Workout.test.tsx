@@ -237,6 +237,47 @@ describe("Workout live: a strength session from start to the log", () => {
     await waitFor(async () => expect((await test.runtime.data.store.list("session_efforts")).filter((r) => !r.deleted)).toEqual([]));
   });
 
+  async function savedWorkout(test: Awaited<ReturnType<typeof createTestRuntime>>): Promise<void> {
+    await openRoute("/workout", test);
+    await chooseScript("1x5 Squat");
+    await userEvent.click(await screen.findByRole("button", { name: "Avvia" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Inizia" }));
+    vi.setSystemTime(at(30));
+    await userEvent.click(await screen.findByRole("button", { name: "Fatto" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Salva" }));
+    await screen.findByText("Allenamento salvato");
+  }
+
+  it("SNW-5601: the 30-minute reminder is off by default and stays off when the browser has no notifications", async () => {
+    localStorage.clear();
+    const test = await createTestRuntime();
+    await savedWorkout(test);
+    const remind = screen.getByRole("switch", { name: "Ricordamelo dopo 30 minuti" });
+    expect(remind.getAttribute("aria-checked")).toBe("false");
+    await userEvent.click(remind);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/non permette le notifiche/);
+    expect(remind.getAttribute("aria-checked")).toBe("false");
+    expect(localStorage.getItem("sinew.effortReminder")).toBeNull();
+    expect(localStorage.getItem("sinew.effortReminder.pending")).toBeNull();
+  });
+
+  it("SNW-5601: with the permission granted the reminder is kept for 30 minutes from the save, and answering the effort cancels it", async () => {
+    localStorage.clear();
+    vi.stubGlobal("Notification", { permission: "granted", requestPermission: async () => "granted" });
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator) as Navigator, { serviceWorker: {} }));
+    try {
+      const test = await createTestRuntime();
+      await savedWorkout(test);
+      await userEvent.click(screen.getByRole("switch", { name: "Ricordamelo dopo 30 minuti" }));
+      await waitFor(() => expect(JSON.parse(localStorage.getItem("sinew.effortReminder.pending") ?? "null")).toMatchObject({ dueAtMs: at(30) + 30 * 60_000 }));
+      await userEvent.click(screen.getByRole("button", { name: "6" }));
+      await waitFor(() => expect(localStorage.getItem("sinew.effortReminder.pending")).toBeNull());
+    } finally {
+      vi.unstubAllGlobals();
+      localStorage.clear();
+    }
+  });
+
   it("takes the last action back, and the discard needs an explicit yes and can be undone too", async () => {
     const test = await createTestRuntime();
     await openRoute("/workout", test);

@@ -13,5 +13,6 @@ export function startBackground(runtime: AppRuntime): void {
     void import("../features/icu/autosync").then((icu) => icu.startIcuAutoSync(runtime));
     void import("../features/foods/photo/autosync").then((photos) => photos.startPhotoSync(runtime));
     void import("../features/nutrition/reminders/runner").then((reminders) => reminders.startReminders(runtime));
+    void import("../features/workout/effort-reminder").then((effort) => effort.startEffortReminder(runtime));
   }, AFTER_FIRST_SCREEN_MS);
 }

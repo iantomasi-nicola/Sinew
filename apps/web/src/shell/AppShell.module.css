@@ -1,4 +1,34 @@
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 @layer components {
+  @keyframes fadeEdges {
+    0% {
+      --fade-start: 0px;
+      --fade-end: var(--space-6);
+    }
+    4% {
+      --fade-start: var(--space-6);
+      --fade-end: var(--space-6);
+    }
+    96% {
+      --fade-start: var(--space-6);
+      --fade-end: var(--space-6);
+    }
+    100% {
+      --fade-start: var(--space-6);
+      --fade-end: 0px;
+    }
+  }
+
   /*
    * Phone: glass top bar, content, and a floating glass capsule with the five destinations at the bottom.
    * Tablet: a glass rail on the left (icon and label). Desktop: a glass sidebar with the pages of the open destination.
@@ -278,6 +308,18 @@
         scrollbar-width: none;
         scroll-snap-type: x proximity;
         scroll-padding-inline: var(--space-1);
+      }
+      /*
+       * A hint that there is more to scroll (SNW-5901): the end edge fades while something is hidden past it, the start edge once the capsule has
+       * moved. The scroll timeline exists only while the list really overflows, so with all five visible nothing fades. Where the browser has no
+       * scroll-driven animations the capsule scrolls without the hint.
+       */
+      @supports (animation-timeline: scroll()) {
+        .list {
+          animation: fadeEdges linear both;
+          animation-timeline: scroll(self inline);
+          mask-image: linear-gradient(to right, transparent, black var(--fade-start), black calc(100% - var(--fade-end)), transparent);
+        }
       }
       .entry {
         flex: 1 0 auto;

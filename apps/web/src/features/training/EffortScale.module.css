@@ -1,0 +1,13 @@
+@layer components {
+  /* Ten levels in two rows of five: each one a full touch target, the scale reads left to right then down. */
+  .scale {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--space-2);
+    max-inline-size: 28rem;
+  }
+  .scale > button {
+    inline-size: 100%;
+    justify-content: center;
+  }
+}

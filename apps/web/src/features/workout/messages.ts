@@ -193,6 +193,9 @@ const it = {
   "eff.optional": "Facoltativo",
   "eff.hint": "1 molto facile · 10 massimale. Conta tutta la seduta, non l'ultima serie.",
   "eff.failed": "Non sono riuscito a salvare lo sforzo. Riprova dal dettaglio nel registro.",
+  "eff.remind": "Ricordamelo dopo 30 minuti",
+  "eff.remindNote": "Una notifica su questo dispositivo, solo se non rispondi prima. Suona se Sinew è aperta, anche in un'altra scheda.",
+  "eff.remindBlocked": "Il browser non permette le notifiche di Sinew: il promemoria resta spento.",
 } as const;
 
 export type WorkoutKey = keyof typeof it;
@@ -381,6 +384,9 @@ const en: Record<WorkoutKey, string> = {
   "eff.optional": "Optional",
   "eff.hint": "1 very easy · 10 maximal. The whole session, not the last set.",
   "eff.failed": "Could not save the effort. Try again from the detail in the log.",
+  "eff.remind": "Remind me in 30 minutes",
+  "eff.remindNote": "A notification on this device, only if you have not answered by then. It rings while Sinew is open, also in another tab.",
+  "eff.remindBlocked": "The browser does not allow notifications from Sinew: the reminder stays off.",
 };
 
 export const WORKOUT_MESSAGES: Catalog<WorkoutKey> = { it, en };

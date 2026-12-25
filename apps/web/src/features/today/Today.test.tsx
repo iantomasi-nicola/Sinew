@@ -205,6 +205,29 @@ describe("Today", () => {
     expect(within(workout).queryByRole("link", { name: "Registra una seduta già fatta" })).toBeNull();
   });
 
+  it("asks the effort of a workout done today with one tap, saves it as the log's detail does, and takes it back with a second tap", async () => {
+    const test = await createTestRuntime();
+    await withWeek(test);
+    await put(test, "activities", uuid(130), activityToData({ id: uuid(130), source: "manual", sport: "running", day: MON, durationSeconds: 2100 }));
+    await open("/", test);
+    const workout = await sectionOf("Allenamento");
+    const scale = await within(workout).findByRole("group", { name: "Quanto è stato duro: Lungo di prova" });
+    await userEvent.click(within(scale).getByRole("button", { name: "7" }));
+    await waitFor(async () => expect((await test.runtime.data.store.list("session_efforts")).map((r) => [r.id, (r.data as { rpe?: number } | null)?.rpe])).toEqual([[uuid(130), 7]]));
+    expect(within(scale).getByRole("button", { name: "7" }).getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(within(scale).getByRole("button", { name: "7" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("session_efforts")).toHaveLength(0));
+  });
+
+  it("offers no effort on a workout that is not done yet", async () => {
+    const test = await createTestRuntime();
+    await withWeek(test);
+    await open("/", test);
+    const workout = await sectionOf("Allenamento");
+    await within(workout).findByText("Lungo di prova");
+    expect(within(workout).queryByRole("group")).toBeNull();
+  });
+
   it("says what to do when nothing is there yet, without a zero or a blank page", async () => {
     const test = await createTestRuntime();
     await open("/", test);

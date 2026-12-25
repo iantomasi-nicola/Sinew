@@ -38,6 +38,11 @@
   .mealsBody {
     min-block-size: 14rem;
   }
+  /* The one-tap effort of a session done today: its question over the scale. */
+  .effortAsk {
+    display: grid;
+    gap: var(--space-2);
+  }
   /* A line of explanation under a figure or a list: quiet, never a panel. */
   .note {
     margin: 0;
