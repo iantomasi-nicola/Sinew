@@ -6,6 +6,7 @@
     margin: 0;
     /* Wide enough to fill a card on a tablet and the chart column of a desktop; the height follows the width. */
     max-inline-size: 48rem;
+    container-type: inline-size;
   }
   .compact {
     max-inline-size: 12rem;
@@ -64,6 +65,28 @@
     font-family: var(--font-sans);
     font-size: var(--font-size-eyebrow);
     font-variant-numeric: tabular-nums;
+  }
+  /*
+    The labels are drawn in user units of a 360-wide viewBox, so they grow with the chart: 11 units are 9 px on a phone but 23 px on a
+    48 rem chart. Wider than 24 rem they shrink in steps, which keeps them between about 12 and 14 px at every width (SNW-5302).
+  */
+  @container (inline-size > 24rem) {
+    .tick,
+    .missing {
+      font-size: calc(var(--font-size-eyebrow) * 0.85);
+    }
+  }
+  @container (inline-size > 32rem) {
+    .tick,
+    .missing {
+      font-size: calc(var(--font-size-eyebrow) * 0.7);
+    }
+  }
+  @container (inline-size > 40rem) {
+    .tick,
+    .missing {
+      font-size: calc(var(--font-size-eyebrow) * 0.6);
+    }
   }
   .line {
     fill: none;

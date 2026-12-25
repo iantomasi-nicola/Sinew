@@ -36,6 +36,18 @@
       display: none;
     }
   }
+  /* In «More» the control is a row of its own: never hidden by the bar's width, and its words are always drawn (SNW-5900). */
+  .button.page {
+    display: inline-flex;
+  }
+  .page .label {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
   .ready,
   .ready:hover {
     background: var(--color-primary);

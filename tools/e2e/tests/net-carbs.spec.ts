@@ -39,7 +39,7 @@ test("a US label from Open Food Facts gives the carbohydrates without the fibre,
   await shot(page, "netcarbs-off");
   await checkScreen(page, "OFF preview");
   await page.getByRole("button", { name: "Salva", exact: true }).click();
-  await expect(page.getByText(/368 kcal · P 13 · C 63 · G 6/)).toBeVisible();
+  await expect(page.getByText(/368\u00a0kcal · P\u00a013 · C\u00a063 · G\u00a06/)).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -106,7 +106,7 @@ test("foods saved from USDA with the fibre inside: checked with one tap, written
 
   await page.getByRole("button", { name: "Aggiorna", exact: true }).click();
   await expect(page.getByText("Carboidrati aggiornati in 2 alimenti")).toBeVisible();
-  await expect(page.getByText(/352 kcal · P 24,6 · C 52,7 · G 1,1/)).toBeVisible();
+  await expect(page.getByText(/352\u00a0kcal · P\u00a024,6 · C\u00a052,7 · G\u00a01,1/)).toBeVisible();
   await expect(proposal).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Controlla i carboidrati/ })).toHaveCount(0);
   await shot(page, "netcarbs-done");
@@ -115,7 +115,7 @@ test("foods saved from USDA with the fibre inside: checked with one tap, written
   // The way back survives a reload, and brings the proposal back with the numbers.
   await page.reload();
   await page.getByRole("button", { name: "Annulla" }).click();
-  await expect(page.getByText(/352 kcal · P 24,6 · C 63,4 · G 1,1/)).toBeVisible();
+  await expect(page.getByText(/352\u00a0kcal · P\u00a024,6 · C\u00a063,4 · G\u00a01,1/)).toBeVisible();
   await expect(proposal).toBeVisible();
   expect(usda.asked).toHaveLength(1);
   expect(errors).toEqual([]);

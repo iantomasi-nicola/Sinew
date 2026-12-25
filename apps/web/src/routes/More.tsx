@@ -1,5 +1,6 @@
 import { Chevron, List, ListItem, PageHeader, Section } from "@sinew/ui";
 import { Link } from "react-router";
+import { optional } from "../shell/screen";
 import { useCatalog, type Catalog } from "../i18n/catalog";
 import { useT } from "../i18n/LocaleProvider";
 import type { MessageKey } from "../i18n/messages";
@@ -48,6 +49,9 @@ const GROUPS: readonly { readonly title: HomeKey; readonly rows: readonly Row[] 
   },
 ];
 
+/** The same update control as the top bar, here for when large text hides the bar's one (SNW-5900). */
+const UpdateControl = optional(() => import("../pwa/UpdateControl").then((m) => ({ default: m.UpdatePageControl })));
+
 const isKey = <K extends string>(catalog: Catalog<K>, key: string): key is K => key in catalog.it;
 
 /** `/more` — the index of the «More» destination: every screen that is not a daily one, one tap away. */
@@ -73,6 +77,11 @@ export function More() {
           </List>
         </Section>
       ))}
+      <Section title={t("more.groupApp")}>
+        <List label={t("more.groupApp")}>
+          <ListItem leading={<Icon name="refresh" />} title={t("more.updatesTitle")} description={t("more.updates")} action={<UpdateControl />} />
+        </List>
+      </Section>
     </>
   );
 }
