@@ -12,7 +12,7 @@ import { createTestRuntime, type TestRuntime } from "../../../test-support/runti
 import { reminderIcs } from "./ics";
 import { NotifierProvider } from "./NotifierContext";
 import type { Note, Notifier, Permission } from "./notify";
-import { lookOnce, startReminders } from "./runner";
+import { lookOnce, startReminders, takeDosesAt } from "./runner";
 import { readSettings, writeLast, writeSettings } from "./settings";
 
 /* Monday 2/11/2026. Creatine and vitamin D both at 12:00: one notification with both. */
@@ -69,7 +69,7 @@ describe("the runner", () => {
     const notifier = fake("granted");
     await lookOnce(test.runtime, notifier, { day: today, minutes: 720 });
     await lookOnce(test.runtime, notifier, { day: today, minutes: 721 });
-    expect(shown).toEqual([{ title: "Integratori delle 12:00", body: "Creatina, Vitamina D", tag: "supplements-2026-11-02-12:00", path: "/checkin/supplements" }]);
+    expect(shown).toEqual([{ title: "Integratori delle 12:00", body: "Creatina, Vitamina D", tag: "supplements-2026-11-02-12:00", path: "/checkin/supplements", taken: { day: "2026-11-02", clock: "12:00", label: "Preso" } }]);
   });
   it("the check-in reminder is silent once today's weight is there; without permission nothing is shown", async () => {
     writeSettings({ ...NO_REMINDERS, supplements: false, checkin: "12:00" });
@@ -147,6 +147,40 @@ describe("the runner: periodic reminders and the one before a session (SNW-2514)
   it("older settings kept on the device, without the new fields, still read and turn nothing new on", () => {
     localStorage.setItem("sinew.reminders", '{"supplements":true,"checkin":"08:00"}');
     expect(readSettings()).toEqual({ ...NO_REMINDERS, supplements: true, checkin: "08:00" });
+  });
+});
+
+describe("«Taken» on the notification (SNW-2512)", () => {
+  const intakes = async () => (await test.runtime.data.store.list("supplement_intakes")).filter((r) => !r.deleted).map((r) => (r.data as { supplementId: string; slot: string; day: string }));
+  it("ticks the doses of that time that have no tick yet, once, and nothing for a time without doses", async () => {
+    await supplement(501, "Creatina");
+    await supplement(502, "Vitamina D");
+    expect(await takeDosesAt(test.runtime, "2026-11-02", "12:00", { day: today, minutes: 720 })).toBe(2);
+    expect((await intakes()).map((i) => i.supplementId).sort()).toEqual([uuid(501), uuid(502)]);
+    // Tapping again (or on two devices) finds nothing left to tick.
+    expect(await takeDosesAt(test.runtime, "2026-11-02", "12:00", { day: today, minutes: 721 })).toBe(0);
+    expect(await intakes()).toHaveLength(2);
+    expect(await takeDosesAt(test.runtime, "2026-11-02", "18:00", { day: today, minutes: 721 })).toBe(0);
+  });
+  it("refuses what is not a real day and time, and a day older than yesterday", async () => {
+    await supplement(501, "Creatina");
+    expect(await takeDosesAt(test.runtime, "2026-13-40", "12:00", { day: today, minutes: 720 })).toBe(0);
+    expect(await takeDosesAt(test.runtime, "2026-11-02", "noon", { day: today, minutes: 720 })).toBe(0);
+    expect(await takeDosesAt(test.runtime, { day: 1 }, 12, { day: today, minutes: 720 })).toBe(0);
+    expect(await takeDosesAt(test.runtime, "2026-10-30", "12:00", { day: today, minutes: 720 })).toBe(0);
+    expect(await intakes()).toEqual([]);
+  });
+  it("the page that rang it does the writing when the service worker passes the tap on", async () => {
+    await supplement(501, "Creatina");
+    const listeners = new Set<(event: MessageEvent<unknown>) => void>();
+    const fakeWorker = { addEventListener: (_: string, l: (e: MessageEvent<unknown>) => void) => listeners.add(l), removeEventListener: (_: string, l: (e: MessageEvent<unknown>) => void) => listeners.delete(l) };
+    Object.defineProperty(navigator, "serviceWorker", { value: fakeWorker, configurable: true });
+    const stop = startReminders(test.runtime, fake("granted"));
+    for (const l of listeners) l({ data: { type: "sinew:take-doses", day: "2026-11-02", clock: "12:00" } } as MessageEvent<unknown>);
+    await waitFor(async () => expect(await intakes()).toHaveLength(1));
+    stop();
+    expect(listeners.size).toBe(0);
+    Reflect.deleteProperty(navigator, "serviceWorker");
   });
 });
 

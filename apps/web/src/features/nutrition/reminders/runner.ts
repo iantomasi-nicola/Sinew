@@ -1,10 +1,11 @@
 import { bodyMeasurementFromData, plannedWorkoutFromData, progressPhotoFromData, supplementFromData, supplementIntakeFromData } from "@sinew/data";
-import { DEFAULT_MEAL_TIMES, dueReminders, isReminderOn, type DueReminder, type IsoDate, type LastDone, type Moment, type PlannedWorkout } from "@sinew/domain";
+import { clockMinutes, DEFAULT_MEAL_TIMES, dosesOn, dueReminders, isIsoDate, isReminderOn, type DueReminder, type IsoDate, type LastDone, type Moment, type PlannedWorkout } from "@sinew/domain";
 import type { AppRuntime } from "../../../data/types";
 import { readWeighIns, WEIGH_INS } from "../../checkin/records";
 import { CHECKIN_SKIPS, readSkips } from "../../checkin/skips";
 import { fill } from "../../pantry/format";
 import { readRows } from "../../pantry/read";
+import { takeDoses } from "../../supplements/actions";
 import { momentOf, SUPPLEMENT_INTAKES, SUPPLEMENTS } from "../../supplements/useSupplements";
 import { REMINDER_MESSAGES } from "./messages";
 import { browserNotifier, type Note, type Notifier } from "./notify";
@@ -19,7 +20,7 @@ function noteOf(reminder: DueReminder, day: string): Note {
   if (reminder.kind === "measures") return { title: t["rem.note.measures"], body: t["rem.note.measuresBody"], tag, path: "/checkin" };
   if (reminder.kind === "photos") return { title: t["rem.note.photos"], body: t["rem.note.photosBody"], tag, path: "/progress/photos" };
   if (reminder.kind === "runTest") return { title: t["rem.note.runTest"], body: t["rem.note.runTestBody"], tag, path: "/training" };
-  if (reminder.kind === "supplements") return { title: fill(t["rem.note.supplements"], { clock: reminder.clock }), body: reminder.names.join(", "), tag, path: "/checkin/supplements" };
+  if (reminder.kind === "supplements") return { title: fill(t["rem.note.supplements"], { clock: reminder.clock }), body: reminder.names.join(", "), tag, path: "/checkin/supplements", taken: { day, clock: reminder.clock, label: t["rem.note.taken"] } };
   return { title: fill(t["rem.note.preWorkout"], { time: reminder.startTime }), body: reminder.title, tag, path: "/training" };
 }
 
@@ -68,6 +69,21 @@ export async function lookOnce(runtime: AppRuntime, notifier: Notifier, now: Mom
   for (const reminder of due) await notifier.show(noteOf(reminder, now.day));
 }
 
+/**
+ * «Taken» on a notification: ticks the doses that were due at `clock` on `day` and still have no tick, the same ones the notification named. Only today
+ * or yesterday counts (a notification left for days must not tick the past), and only a real day and time. Resolves with how many were ticked.
+ */
+export async function takeDosesAt(runtime: AppRuntime, day: unknown, clock: unknown, now: Moment): Promise<number> {
+  if (typeof day !== "string" || !isIsoDate(day) || typeof clock !== "string" || clockMinutes(clock) === null) return 0;
+  if (day !== now.day && momentOf(runtime.data.ctx.now() - 86_400_000).day !== day) return 0;
+  const { store } = runtime.data;
+  const [supplements, intakes] = await Promise.all([store.list(SUPPLEMENTS), store.list(SUPPLEMENT_INTAKES)]);
+  const doses = dosesOn(day, readRows(SUPPLEMENTS, supplements, supplementFromData).items, readRows(SUPPLEMENT_INTAKES, intakes, supplementIntakeFromData).items, DEFAULT_MEAL_TIMES, now).filter((d) => d.clock === clock && d.intake === null);
+  if (doses.length === 0) return 0;
+  const written = await takeDoses(runtime.data.ctx, doses.map((d) => ({ supplementId: d.supplement.id, slot: d.slot })), day, now);
+  return written.ok ? doses.length : 0;
+}
+
 /** Rings the reminders while the app is open. With none turned on there is no timer at all. Returns the function that stops it. */
 export function startReminders(runtime: AppRuntime, notifier: Notifier = browserNotifier): () => void {
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -83,11 +99,18 @@ export function startReminders(runtime: AppRuntime, notifier: Notifier = browser
     }
   };
   const stopSettings = onSettingsChange(follow);
+  // The service worker passes on a tap on «Taken» to the open page, which does the writing through the normal data layer.
+  const onMessage = (event: MessageEvent<unknown>): void => {
+    const message = event.data as { type?: unknown; day?: unknown; clock?: unknown } | null;
+    if (message?.type === "sinew:take-doses") void takeDosesAt(runtime, message.day, message.clock, momentOf(runtime.data.ctx.now())).catch(() => undefined);
+  };
+  navigator.serviceWorker?.addEventListener("message", onMessage);
   document.addEventListener("visibilitychange", look);
   follow();
   return () => {
     clearInterval(timer);
     stopSettings();
+    navigator.serviceWorker?.removeEventListener("message", onMessage);
     document.removeEventListener("visibilitychange", look);
   };
 }
