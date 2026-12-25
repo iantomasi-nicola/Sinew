@@ -114,9 +114,16 @@ function Forecast({ runtime, place }: { readonly runtime: AppRuntime; readonly p
   const describe = (w: SessionWeather | null, windowed: boolean): string => {
     if (w === null) return t("wx.noCover");
     const parts: string[] = [];
-    if (w.temperatureC !== null) parts.push(fillText(t("wx.session.temp"), { min: number(w.temperatureC.min), max: number(w.temperatureC.max) }));
-    if (w.rain !== null) parts.push(t(`wx.rain.${w.rain}` as WeatherKey));
-    if (w.rainTotalMm !== null && w.rain !== "dry") parts.push(w.rainProbabilityMax === null ? fillText(t("wx.session.rainNoProb"), { mm: number(w.rainTotalMm, 1) }) : fillText(t("wx.session.rain"), { prob: number(w.rainProbabilityMax), mm: number(w.rainTotalMm, 1) }));
+    if (w.temperatureC !== null) {
+      const lo = number(w.temperatureC.min);
+      const hi = number(w.temperatureC.max);
+      parts.push(lo === hi ? fillText(t("wx.session.tempOne"), { value: lo }) : fillText(t("wx.session.temp"), { min: lo, max: hi }));
+    }
+    if (w.rain !== null) {
+      const label = t(`wx.rain.${w.rain}` as WeatherKey);
+      if (w.rain === "dry" || w.rainTotalMm === null) parts.push(label);
+      else parts.push(w.rainProbabilityMax === null ? fillText(t("wx.session.rainNoProb"), { class: label, mm: number(w.rainTotalMm, 1) }) : fillText(t("wx.session.rain"), { class: label, prob: number(w.rainProbabilityMax), mm: number(w.rainTotalMm, 1) }));
+    }
     if (w.windMaxKmh !== null) parts.push(fillText(t("wx.session.wind"), { kmh: number(w.windMaxKmh) }));
     return parts.join(" · ") + (windowed ? "" : "");
   };
@@ -145,7 +152,7 @@ function Forecast({ runtime, place }: { readonly runtime: AppRuntime; readonly p
         <Metric label={t("wx.wind")} value={whole?.windMaxKmh == null ? null : number(whole.windMaxKmh)} unit={t("wx.unit.kmh")} note={whole?.gustMaxKmh == null ? undefined : `${t("wx.gust")} ${number(whole.gustMaxKmh)}`} />
       </MetricGrid>
       <Section title={t("wx.chart.title")}>
-        <BarChart
+        {peak === 0 ? <p className={styles["note"]}>{t("wx.chart.dry")}</p> : <BarChart
           bars={hoursOfDay.map((h) => ({ label: h.time.slice(11, 13), value: h.rainMm }))}
           label={fillText(t("wx.chart.label"), { day: dayText(day, true), max: number(peak, 1) })}
           headers={{ category: t("wx.chart.hour"), value: t("wx.chart.value") }}
@@ -153,7 +160,7 @@ function Forecast({ runtime, place }: { readonly runtime: AppRuntime; readonly p
           loadingLabel={t("wx.loading")}
           emptyLabel={t("wx.noCover")}
           formatValue={(v) => number(v, 1)}
-        />
+        />}
       </Section>
       <Section title={t("wx.sessions")}>
         {rows.length === 0 ? (

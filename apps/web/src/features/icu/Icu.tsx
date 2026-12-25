@@ -100,7 +100,7 @@ function Connected({ runtime, data }: { readonly runtime: AppRuntime; readonly d
             {line.text}
           </p>
           {!syncing && state.lastError === null && changed !== null && <p className={styles["note"]}>{changed === 0 ? t("icu.updatedNone") : fill(t("icu.updated"), { count: format.number(changed, 0) })}</p>}
-          <ActionBar primary={<Button busy={syncing} onClick={() => void syncNow()}>{syncing ? t("icu.syncing") : t("icu.syncNow")}</Button>} />
+          <ActionBar compact primary={<Button busy={syncing} onClick={() => void syncNow()}>{syncing ? t("icu.syncing") : t("icu.syncNow")}</Button>} />
           <p className={styles["note"]}>{t("icu.auto")}</p>
         </div>
       </Card>

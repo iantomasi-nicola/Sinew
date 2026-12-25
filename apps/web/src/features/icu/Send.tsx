@@ -79,9 +79,8 @@ function SendBody({ runtime }: { readonly runtime: AppRuntime }) {
     if (item.kind === "problem") return c(`sd.problem.${item.problem}` as ConnectedKey);
     if (item.kind === "aligned") return c("sd.unchangedBody");
     const body = item.update.body as Readonly<Record<string, unknown>>;
-    const when = typeof body["start_date_local"] === "string" ? body["start_date_local"].replace("T", " ").slice(0, 16) : null;
     const fields = FIELDS.filter((f) => f in body).map((f) => c(`sd.field.${f}`));
-    return [item.update.kind === "create" ? c("sd.create") : fill(c("sd.changes"), { fields: fields.join(", ") }), ...(when === null ? [] : [when])].join(" · ");
+    return item.update.kind === "create" ? c("sd.create") : fill(c("sd.changes"), { fields: fields.join(", ") });
   };
   const resultOf = (id: string): SendResult | undefined => results?.find((r) => r.id === id);
   const statusText = (r: SendResult): string =>
@@ -94,7 +93,7 @@ function SendBody({ runtime }: { readonly runtime: AppRuntime }) {
       <List label={c("sd.title")}>
         {view.items.map((item) => {
           const r = resultOf(item.planned.id);
-          return <ListItem key={item.planned.id} title={item.planned.title} description={r === undefined ? `${format.day(item.planned.day)} · ${describe(item)}` : statusText(r)} {...(item.kind === "problem" ? { valueNote: c("sd.problem.title") } : {})} />;
+          return <ListItem key={item.planned.id} title={item.planned.title} description={r === undefined ? `${format.day(item.planned.day)}${item.planned.startTime === undefined ? "" : ` ${item.planned.startTime}`} · ${describe(item)}` : statusText(r)} {...(item.kind === "problem" ? { valueNote: c("sd.problem.title") } : {})} />;
         })}
       </List>
       {view.deletions > 0 && <Callout>{fill(c("sd.deletions"), { count: String(view.deletions) })}</Callout>}
