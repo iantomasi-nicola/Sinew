@@ -27,6 +27,21 @@
     --tone: var(--color-error);
     color: var(--color-on-surface);
   }
+  /* In a narrow bar the pill is its dot: the words stay for assistive technology (and as the tooltip). */
+  @container (inline-size < 20rem) {
+    .pill {
+      justify-content: center;
+      min-inline-size: var(--touch-target);
+      padding: 0;
+    }
+    .pillText {
+      position: absolute;
+      inline-size: 0.0625rem;
+      block-size: 0.0625rem;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
   /* The dot only repeats what the words say; it is never the only signal. */
   .dot {
     flex: none;

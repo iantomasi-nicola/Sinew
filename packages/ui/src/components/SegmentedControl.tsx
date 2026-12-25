@@ -15,7 +15,7 @@ export interface SegmentedControlProps<T extends string> {
   readonly options: readonly Segment<T>[];
   readonly value: T | null;
   readonly onChange: (value: T) => void;
-  /** `fill`: the segments share the full width in equal columns (a sheet: four meals, three modes), instead of being as wide as their words. `row`: the same, but always ONE row (short labels such as a number of weeks): it never wraps. */
+  /** `fill`: the segments share the full width in equal columns (a sheet: four meals, three modes), instead of being as wide as their words. `row`: the same for short labels (a number of weeks): one row of equal columns, wrapping to a second line only when the words no longer fit. */
   readonly layout?: "fit" | "fill" | "row";
 }
 

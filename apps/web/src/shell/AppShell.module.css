@@ -16,10 +16,11 @@
     z-index: var(--z-sticky);
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: var(--space-2);
     min-block-size: var(--layout-topbar);
     padding: env(safe-area-inset-top) var(--space-2) 0 var(--space-4);
+    /* One row, whatever the text size: what does not fit gives way below (container queries, so the text size counts, not only the screen). */
+    container-type: inline-size;
     background: var(--color-glass-header);
     -webkit-backdrop-filter: var(--glass-filter);
     backdrop-filter: var(--glass-filter);
@@ -39,10 +40,9 @@
   .navBrand {
     display: none;
   }
-  /* At large text sizes the tools drop under the brand instead of pushing the page sideways. */
   .tools {
     display: flex;
-    flex-wrap: wrap;
+    min-inline-size: 0;
     justify-content: flex-end;
     align-items: center;
     gap: var(--space-1);
@@ -75,6 +75,31 @@
   .search[aria-current="page"] {
     background: var(--color-accent-fill);
     color: var(--color-primary);
+  }
+  /*
+   * Narrow bar (a 320 px screen, or large text): the bar stays ONE row. The brand loses its word, the sync pill its words (the dot keeps
+   * the name for assistive technology), the update button steps aside; then the brand goes too. Search and More stay: they are the way in.
+   */
+  @container (inline-size < 20rem) {
+    .brandWord {
+      position: absolute;
+      inline-size: 0.0625rem;
+      block-size: 0.0625rem;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .tools {
+      gap: 0;
+    }
+  }
+  @container (inline-size < 14rem) {
+    .brand {
+      display: none;
+    }
+    .top {
+      padding-inline: var(--space-2);
+    }
   }
   .kbd {
     display: none;
@@ -239,6 +264,37 @@
    * only things on screen are the session and its one button; the way out is the screen's own «End». Tablets and desktops keep them.
    */
   @media (max-width: 599px) {
+    .nav {
+      container-type: inline-size;
+    }
+    /*
+     * Five names do not fit a fifth of the capsule when the text is large: instead of cutting or stacking letters the destinations keep
+     * their whole name and the capsule scrolls sideways on its own (the open one is brought into view by the shell).
+     */
+    @container (inline-size < 17rem) {
+      .list {
+        display: flex;
+        overflow-x: auto;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+        scroll-padding-inline: var(--space-1);
+      }
+      .entry {
+        flex: 1 0 auto;
+        scroll-snap-align: start;
+      }
+      .destination {
+        padding-inline: var(--space-1);
+        min-inline-size: var(--touch-target);
+      }
+      .indicator {
+        inline-size: var(--space-10);
+      }
+      .label {
+        overflow-wrap: normal;
+        white-space: nowrap;
+      }
+    }
     .shell[data-focus="true"] {
       --layout-bottom-inset: env(safe-area-inset-bottom);
     }
