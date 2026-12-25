@@ -2,7 +2,8 @@
   .callout {
     display: grid;
     gap: var(--space-1);
-    padding: var(--space-3);
+    /* The padding of a card and of a list row: the text of a note starts where the text above and below it starts (it used to be 4 px less). */
+    padding: var(--space-4);
     border-radius: var(--radius-m);
     background: var(--color-surface-container-high);
   }
