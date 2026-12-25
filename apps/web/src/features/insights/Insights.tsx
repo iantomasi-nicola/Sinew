@@ -207,7 +207,7 @@ function RangePicker({ choice, yesterday, f, onChange }: { readonly choice: Peri
   const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const [draft, setDraft] = useState<{ readonly from: IsoDate; readonly to: IsoDate } | null>(null);
   const shown = draft ?? choice;
-  const jump = { previousYear: f.t("in.jump.previousYear"), previousMonth: f.t("in.jump.previousMonth"), nextMonth: f.t("in.jump.nextMonth"), nextYear: f.t("in.jump.nextYear") };
+  const jump = { previousYear: f.t("in.jump.previousYear"), previousMonth: f.t("in.jump.previousMonth"), nextMonth: f.t("in.jump.nextMonth"), nextYear: f.t("in.jump.nextYear"), previousYearShort: f.t("in.jump.year"), previousMonthShort: f.t("in.jump.month"), nextMonthShort: f.t("in.jump.month"), nextYearShort: f.t("in.jump.year") };
   const problem = draft === null ? null : rangeProblem(draft.from, draft.to, yesterday);
   const edit = (next: { readonly from: IsoDate; readonly to: IsoDate }): void => {
     if (rangeProblem(next.from, next.to, yesterday) === null) {

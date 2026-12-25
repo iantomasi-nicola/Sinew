@@ -20,12 +20,27 @@ export interface DayStripFormat {
   readonly here: string;
 }
 
-/** Names of the four longer jumps (visible words, also read aloud): a month or a year at a time, for a day far from today. */
+/**
+ * The four longer jumps, a month or a year at a time, for a day far from today. The full names are read aloud («Mese prima»); the short words are
+ * what is drawn beside the arrow («Mese») and must be part of the full name.
+ */
 export interface DayStripJump {
   readonly previousYear: string;
   readonly previousMonth: string;
   readonly nextMonth: string;
   readonly nextYear: string;
+  readonly previousYearShort: string;
+  readonly previousMonthShort: string;
+  readonly nextMonthShort: string;
+  readonly nextYearShort: string;
+}
+
+function Chevron({ back = false }: { readonly back?: boolean }) {
+  return (
+    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d={back ? "M12 5l-5 5 5 5" : "M8 5l5 5-5 5"} />
+    </svg>
+  );
 }
 
 export interface DayStripProps {
@@ -89,17 +104,21 @@ export function DayStrip({ label, anchor, value, onChange, format, origin, max, 
       </div>
       {jump !== undefined && (
         <div className={styles["jumps"]}>
-          <Button variant="text" onClick={() => onJump(-12)}>
-            {jump.previousYear}
+          <Button variant="tonal" className={styles["jump"]} aria-label={jump.previousYear} onClick={() => onJump(-12)}>
+            <Chevron back />
+            {jump.previousYearShort}
           </Button>
-          <Button variant="text" onClick={() => onJump(-1)}>
-            {jump.previousMonth}
+          <Button variant="tonal" className={styles["jump"]} aria-label={jump.previousMonth} onClick={() => onJump(-1)}>
+            <Chevron back />
+            {jump.previousMonthShort}
           </Button>
-          <Button variant="text" onClick={() => onJump(1)}>
-            {jump.nextMonth}
+          <Button variant="tonal" className={styles["jump"]} aria-label={jump.nextMonth} onClick={() => onJump(1)}>
+            {jump.nextMonthShort}
+            <Chevron />
           </Button>
-          <Button variant="text" onClick={() => onJump(12)}>
-            {jump.nextYear}
+          <Button variant="tonal" className={styles["jump"]} aria-label={jump.nextYear} onClick={() => onJump(12)}>
+            {jump.nextYearShort}
+            <Chevron />
           </Button>
         </div>
       )}

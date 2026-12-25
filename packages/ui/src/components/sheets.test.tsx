@@ -102,7 +102,7 @@ describe("DayStrip", () => {
   });
 
   it("jumps by month and by year when asked, keeps whole weeks, and names every jump", async () => {
-    const jump = { previousYear: "Anno prima", previousMonth: "Mese prima", nextMonth: "Mese dopo", nextYear: "Anno dopo" };
+    const jump = { previousYear: "Anno prima", previousMonth: "Mese prima", nextMonth: "Mese dopo", nextYear: "Anno dopo", previousYearShort: "Anno", previousMonthShort: "Mese", nextMonthShort: "Mese", nextYearShort: "Anno" };
     const dated: DayStripFormat = { ...FORMAT, range: (from, to) => `${from} / ${to}` };
     render(<DayStrip label="Giorno" format={dated} jump={jump} anchor={"2026-11-04" as IsoDate} value={"2026-11-04" as IsoDate} onChange={() => undefined} />);
     expect(screen.getByText("2026-11-02 / 2026-11-08")).toBeTruthy();

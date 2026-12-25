@@ -29,10 +29,15 @@
     font-variant-numeric: tabular-nums;
     color: var(--color-on-surface);
   }
-  /* Four jumps share the row; each is a full-height button, and at large text they wrap rather than shrink. */
+  /* Four jumps share one row, equal columns; at large text they wrap onto a second row rather than shrink below their words. */
   .jumps {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr));
+    gap: var(--space-1);
+  }
+  /* The jumps are narrower than a button usually is: an arrow and one word, so four fit one row at 100% and fold into two rows at 200% text. */
+  .jumps .jump {
+    padding-inline: var(--space-1);
     gap: var(--space-1);
   }
   /* Seven equal columns while they fit; at 200% text a column is as wide as its words (rem), so the week wraps to a second row instead of spilling sideways. */
