@@ -1,7 +1,7 @@
 import { cleanHeartRate, downsample, seriesStats, splits, type Activity, type Series } from "@sinew/domain";
-import { Button, EmptyState, ErrorState, List, ListItem, Metric, MetricGrid, PageHeader, Section, Skeleton } from "@sinew/ui";
+import { Button, buttonClassName, EmptyState, ErrorState, List, ListItem, Metric, MetricGrid, PageHeader, Section, Skeleton } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
@@ -11,6 +11,8 @@ import { fill, useFormat, type Format } from "./format";
 import { useIcuClient } from "./IcuClientContext";
 import styles from "./Connected.module.css";
 import type { IcuKey } from "./messages";
+import { paceText } from "./pace";
+import { RouteMap } from "./RouteMap";
 import { parseStreams, type ParsedStreams } from "./streams";
 import { StreamChart } from "./StreamChart";
 import { WithIcuData } from "./WithIcuData";
@@ -18,13 +20,6 @@ import { WithIcuData } from "./WithIcuData";
 const CHART_POINTS = 240;
 /** Below this speed the session is stopped: no pace is drawn (presentation only; nothing is derived from it). */
 const STOPPED_BELOW_MPS = 0.5;
-
-const pad = (n: number): string => String(n).padStart(2, "0");
-/** `5:21` from seconds per kilometre. */
-export function paceText(secondsPerKm: number): string {
-  const total = Math.round(secondsPerKm);
-  return `${Math.floor(total / 60)}:${pad(total % 60)}`;
-}
 
 const onFoot = (sport: string): boolean => /run|walk|hik/.test(sport.toLowerCase());
 
@@ -90,6 +85,11 @@ function Detail({ runtime, activity }: { readonly runtime: AppRuntime; readonly 
   return (
     <div className={styles["stack"]}>
       <p className={styles["note"]}>{title}</p>
+      <div className={styles["linkRow"]}>
+        <Link className={buttonClassName("tonal")} to={`/intervals/activities/${activity.id}/similar`}>
+          {c("ad.similar.open")}
+        </Link>
+      </div>
       {externalId === undefined ? (
         <EmptyState title={c("ad.noRef")}>{c("ad.noRefBody")}</EmptyState>
       ) : load.state === "loading" ? (
@@ -144,6 +144,7 @@ function Streams({ activity, streams, format }: { readonly activity: Activity; r
 
   return (
     <>
+      {streams.latitude !== undefined && streams.longitude !== undefined && <RouteMap latitude={streams.latitude} longitude={streams.longitude} />}
       <MetricGrid>
         <Metric label={c("ad.duration")} value={format.duration(totalTime)} />
         <Metric label={c("ad.distance")} value={totalDistance === null ? null : format.distance(totalDistance)} />

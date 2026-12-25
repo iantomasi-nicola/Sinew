@@ -194,6 +194,8 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                 headers={{ category: t("wb.chart.day"), value: t("wb.chart.value") }}
                 missingLabel={t("wb.chart.missing")}
                 loadingLabel={t("wb.chart.loading")}
+                tableLabel={t("wb.chart.table")}
+                hintLabel={t("wb.chart.hint")}
                 emptyLabel={t("wb.chart.empty")}
               />
             </>

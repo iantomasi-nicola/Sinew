@@ -121,6 +121,11 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
         </List>
       </Section>
       <LifestyleLinks />
+      <Section title={t("progress.health")}>
+        <List label={t("progress.health")}>
+          <ListItem title={<Link to="/progress/health">{t("progress.healthOpen")}</Link>} description={t("progress.healthBody")} action={<Chevron />} />
+        </List>
+      </Section>
       <Section title={t("progress.photos")}>
         <List label={t("progress.photos")}>
           <ListItem title={<Link to="/progress/photos">{t("progress.photosOpen")}</Link>} description={t("progress.photosBody")} action={<Chevron />} />
@@ -200,6 +205,8 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
           missingLabel={t("progress.chart.missing")}
           emptyLabel={t("progress.chart.empty")}
           loadingLabel={t("progress.chart.loading")}
+          tableLabel={t("progress.chart.table")}
+          hintLabel={t("progress.chart.hint")}
           formatX={(iso) => formatShortDay(iso as IsoDate, locale)}
           formatY={(v) => formatNumber(v, locale, 1)}
           series={[
@@ -214,6 +221,8 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
           missingLabel={t("progress.chart.missing")}
           emptyLabel={t("progress.chart.empty")}
           loadingLabel={t("progress.chart.loading")}
+          tableLabel={t("progress.chart.table")}
+          hintLabel={t("progress.chart.hint")}
           formatValue={(v) => formatSigned(v, locale, 2)}
           bars={trend.weeks.map((w) => ({ label: formatShortDay(w.end, locale), value: w.changeKg }))}
         />
@@ -274,6 +283,8 @@ function NutritionCard({ report, target, days, locale }: { readonly report: Diet
         missingLabel={t("progress.chart.missing")}
         emptyLabel={t("progress.chart.empty")}
         loadingLabel={t("progress.chart.loading")}
+        tableLabel={t("progress.chart.table")}
+        hintLabel={t("progress.chart.hint")}
         formatValue={(v) => formatNumber(v, locale, 0)}
         bars={report.days.map((d) => ({ label: formatShortDay(d.day, locale), value: d.totals === null ? null : d.totals.nutrients.kcal.total }))}
       />

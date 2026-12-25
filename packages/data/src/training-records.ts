@@ -22,6 +22,7 @@ import { ACTIVITY_COLLECTION_SCHEMAS } from "./activity-records";
 import { MEASURE_COLLECTION_SCHEMAS } from "./measure-records";
 import { PRICE_COLLECTION_SCHEMAS } from "./price-records";
 import { RECORD_COLLECTION_SCHEMAS } from "./record-records";
+import { RECURRING_COLLECTION_SCHEMAS } from "./recurring-records";
 import { TEMPLATE_COLLECTION_SCHEMAS } from "./template-records";
 import { WELLNESS_COLLECTION_SCHEMAS } from "./wellness-records";
 import { FILL_PREFERENCES_COLLECTION_SCHEMAS } from "./fill-preferences-records";
@@ -29,6 +30,7 @@ import { NUTRITION_TARGETS_COLLECTION_SCHEMAS } from "./nutrition-targets-record
 import { PROGRESS_PHOTO_COLLECTION_SCHEMAS } from "./progress-photo-records";
 import { SUPPLEMENT_COLLECTION_SCHEMAS } from "./supplement-records";
 import { GEAR_COLLECTION_SCHEMAS } from "./gear-records";
+import { HEALTH_COLLECTION_SCHEMAS } from "./health-records";
 import { LIFESTYLE_COLLECTION_SCHEMAS } from "./lifestyle-records";
 import { CUSTOM_EXERCISE_COLLECTION_SCHEMAS } from "./custom-exercise-records";
 import { PROFILE_COLLECTION_SCHEMAS } from "./profile-records";
@@ -385,6 +387,7 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...ACTIVITY_COLLECTION_SCHEMAS,
   ...PRICE_COLLECTION_SCHEMAS,
   ...TEMPLATE_COLLECTION_SCHEMAS,
+  ...RECURRING_COLLECTION_SCHEMAS,
   ...MEASURE_COLLECTION_SCHEMAS,
   ...RECORD_COLLECTION_SCHEMAS,
   ...WELLNESS_COLLECTION_SCHEMAS,
@@ -396,6 +399,7 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...LIFESTYLE_COLLECTION_SCHEMAS,
   ...CUSTOM_EXERCISE_COLLECTION_SCHEMAS,
   ...GEAR_COLLECTION_SCHEMAS,
+  ...HEALTH_COLLECTION_SCHEMAS,
   ...SCALE_COLLECTION_SCHEMAS,
   ...SPENDING_SETTINGS_COLLECTION_SCHEMAS,
   ...FOOD_MICROS_COLLECTION_SCHEMAS,

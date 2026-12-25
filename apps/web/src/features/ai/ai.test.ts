@@ -44,6 +44,18 @@ function fakeFetch(script: readonly (readonly [number, unknown] | "network" | "h
 const clientOver = (fetch: typeof globalThis.fetch, secrets: Record<string, string> = SECRETS, timeoutMs?: number) =>
   createFetchAiClient({ fetch, readSecrets: async () => secrets, ...(timeoutMs === undefined ? {} : { timeoutMs }) });
 
+describe("the count of the tokens", () => {
+  it("is passed on when the service gives a plausible one, and absent otherwise", async () => {
+    const countOf = async (usage: unknown) => {
+      const done = await clientOver(fakeFetch([[200, { ...answerOf("{}"), usageMetadata: usage }]]).fetch).complete({ provider: "gemini", model: "m" }, REQUEST);
+      return done.ok ? done.value.tokens : "failed";
+    };
+    expect(await countOf({ promptTokenCount: 900, totalTokenCount: 1234 })).toBe(1234);
+    expect(await countOf({ totalTokenCount: "many" })).toBeUndefined();
+    expect(await countOf(undefined)).toBeUndefined();
+  });
+});
+
 describe("keys", () => {
   it("accepts a key without spaces and of a plausible length, trims it, and refuses the rest", () => {
     expect(cleanKey(`  ${KEY}\n`)).toBe(KEY);

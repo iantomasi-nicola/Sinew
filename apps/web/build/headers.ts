@@ -34,11 +34,24 @@ export function headersFor(file: string, path: string): ReadonlyMap<string, stri
   return found;
 }
 
+/** The hosts the page may talk to (`connect-src`), as the header lists them: the page narrows this list itself (src/security/ai-host.ts). */
+export function connectSources(file: string): readonly string[] {
+  const policy = headersFor(file, "/").get("Content-Security-Policy") ?? "";
+  const directive = policy.split(";").map((part) => part.trim().split(/\s+/)).find(([name]) => name === "connect-src");
+  if (directive === undefined) throw new Error("_headers has no connect-src");
+  return directive.slice(1);
+}
+
 export function securityHeaders(): Plugin {
   let output = "";
   let supabaseUrl: string | undefined;
   return {
     name: "sinew-security-headers",
+    config(config, { mode }) {
+      const root = config.root ?? process.cwd();
+      const template = readFileSync(join(root, "public", "_headers"), "utf8");
+      return { define: { __SINEW_CONNECT__: JSON.stringify(connectSources(renderHeaders(template, loadEnv(mode, root, "VITE_")["VITE_SUPABASE_URL"]))) } };
+    },
     configResolved(config) {
       output = join(config.root, config.build.outDir, "_headers");
       supabaseUrl = loadEnv(config.mode, config.root, "VITE_")["VITE_SUPABASE_URL"];

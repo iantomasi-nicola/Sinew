@@ -1,7 +1,7 @@
 import { addDays, feelingRecap, isMonth, journalRecap, monthOf, monthRange, RECAP_FIELDS, shiftMonth, sorenessSummary, SORENESS_GROUPS, weekdayIndex, yearRecap, type Extreme, type FeelingRecap, type IsoDate, type Month, type RecapField, type SorenessGroup } from "@sinew/domain";
-import { Button, Card, ErrorState, PageHeader, SegmentedControl, Skeleton, VisuallyHidden } from "@sinew/ui";
+import { Button, Card, ErrorState, PageHeader, QuietRow, SegmentedControl, Skeleton, VisuallyHidden } from "@sinew/ui";
 import { useMemo } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -206,6 +206,13 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
               )}
             </div>
           </Card>
+          {view === "month" && (
+            <Card>
+              <QuietRow>
+                <Link to={`/assistant?ask=month&m=${month}`}>{t("rc.ask")}</Link>
+              </QuietRow>
+            </Card>
+          )}
         </div>
       </div>
     </>

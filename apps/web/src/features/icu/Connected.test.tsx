@@ -54,7 +54,7 @@ describe("intervals.icu client: the new calls", () => {
       ["GET", "/api/v1/activity/i1001/streams.json"],
       ["GET", `/api/v1/athlete/${FAKE_ATHLETE}/events/9001`],
     ]);
-    expect(fake.calls[0]?.url.searchParams.get("types")).toBe("time,distance,heartrate,velocity_smooth,altitude,cadence,watts");
+    expect(fake.calls[0]?.url.searchParams.get("types")).toBe("time,distance,heartrate,velocity_smooth,altitude,cadence,watts,latlng");
     for (const c of fake.calls) {
       expect(c.init?.body).toBeUndefined();
       expect(c.url.href).not.toContain(FAKE_KEY);
@@ -85,9 +85,10 @@ describe("streams parsing", () => {
       { type: "heartrate", data: [120, null, 130] },
       { type: "velocity_smooth", data: ["x"] },
       { type: "latlng", data: [1, 2] },
+      { type: "latlng", data: [45, 45.5], data2: [9, 9.5] },
       { nope: true },
     ]);
-    expect(got).toEqual({ ok: true, value: { time: [0, 1, 2], heartrate: [120, null, 130] } });
+    expect(got).toEqual({ ok: true, value: { time: [0, 1, 2], heartrate: [120, null, 130], latitude: [45, 45.5], longitude: [9, 9.5] } });
     expect(parseStreams({ a: 1 }).ok).toBe(false);
   });
 });

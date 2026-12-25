@@ -7,6 +7,7 @@ export const icuRoutes: RouteObject[] = [
   { path: "/intervals/connect", element: screen(async () => (await import("./Connect")).Connect) },
   { path: "/intervals/activities", element: screen(async () => (await import("./Activities")).Activities) },
   { path: "/intervals/activities/:id", element: screen(async () => (await import("./ActivityDetail")).ActivityDetail) },
+  { path: "/intervals/activities/:id/similar", element: screen(async () => (await import("./SimilarSessions")).SimilarSessions) },
   { path: "/intervals/send", element: screen(async () => (await import("./Send")).Send) },
   { path: "/intervals/planned", element: screen(async () => (await import("./Planned")).Planned) },
   { path: "/intervals/wellness", element: screen(async () => (await import("./Wellness")).Wellness) },

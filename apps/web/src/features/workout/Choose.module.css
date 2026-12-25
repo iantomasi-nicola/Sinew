@@ -109,4 +109,8 @@
     gap: var(--space-1);
     justify-items: start;
   }
+  /* The text button has 12 px of its own around its word, the note 16 px: 4 px more, so the word starts where the note's text starts. */
+  .soreNote > a {
+    margin-inline-start: var(--space-1);
+  }
 }

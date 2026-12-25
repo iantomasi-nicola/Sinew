@@ -6,6 +6,8 @@ export interface Page {
   readonly label: MessageKey;
   /** Further paths that are shown under this tab without being under its own path (`/training/exercises` belongs to the log). */
   readonly also?: readonly string[];
+  /** The page is only its own path: the screens under it (`/meals/spending`) are not this page, so no tab is lit for them. */
+  readonly exact?: boolean;
 }
 
 export interface Destination {
@@ -35,7 +37,7 @@ export const DESTINATIONS: readonly Destination[] = [
     label: "nav.food",
     icon: "food",
     pages: [
-      { to: "/meals", label: "nav.meals" },
+      { to: "/meals", label: "nav.meals", exact: true },
       { to: "/foods", label: "nav.foods" },
       { to: "/recipes", label: "nav.recipes" },
       { to: "/pantry", label: "nav.pantry" },
@@ -98,7 +100,7 @@ export const MORE: Destination = {
     { to: "/style", label: "nav.styleGuide" },
   ],
   tabs: false,
-  also: ["/more", "/go", "/import", "/intervals"],
+  also: ["/more", "/go", "/import", "/intervals", "/assistant"],
 };
 
 /** The page of a destination that `pathname` is on: the most specific one (`/training/log` is «Log», not «Week»). */
@@ -107,7 +109,8 @@ export function currentPage(pathname: string, pages: readonly Page[]): Page | nu
   let length = -1;
   for (const page of pages) {
     for (const base of [page.to, ...(page.also ?? [])]) {
-      if (isUnder(pathname, base) && base.length > length) {
+      const inside = page.exact === true && base === page.to ? pathname === base : isUnder(pathname, base);
+      if (inside && base.length > length) {
         best = page;
         length = base.length;
       }

@@ -40,6 +40,8 @@ export interface AiCompletion {
   readonly text: string;
   /** The model that answered, as the provider names it. */
   readonly model: string;
+  /** Tokens the provider counted for this request, in and out (thinking included); absent when it did not say. */
+  readonly tokens?: number;
 }
 
 export interface AiClient {
@@ -133,7 +135,9 @@ function geminiText(body: unknown, requested: string): AiCompletion {
   const parts = isRecord(first) && isRecord(first["content"]) && Array.isArray(first["content"]["parts"]) ? first["content"]["parts"] : [];
   const text = parts.map((p) => (isRecord(p) && typeof p["text"] === "string" ? p["text"] : "")).join("");
   const version = body["modelVersion"];
-  return { text, model: typeof version === "string" && version.trim() !== "" ? version.trim() : requested };
+  const usage = body["usageMetadata"];
+  const tokens = isRecord(usage) ? usage["totalTokenCount"] : undefined;
+  return { text, model: typeof version === "string" && version.trim() !== "" ? version.trim() : requested, ...(typeof tokens === "number" && Number.isSafeInteger(tokens) && tokens >= 0 ? { tokens } : {}) };
 }
 
 export function createFetchAiClient(deps: FetchAiDeps): AiClient {

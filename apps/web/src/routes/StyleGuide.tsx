@@ -165,6 +165,7 @@ function ChartsDemo() {
   const nf1 = fixedDigits(locale, 1);
   const date = dateFormat(locale);
   const text = { loadingLabel: t("style.loading"), emptyLabel: t("style.chEmpty") };
+  const inspectable = { ...text, tableLabel: t("style.chTable"), hintLabel: t("style.chHint") };
   const missing = t("style.chMissing");
   const percent = numberFormat(locale, { style: "percent" });
   const rings = [
@@ -191,7 +192,7 @@ function ChartsDemo() {
       <Sub title={t("style.chLine")}>
         <Card>
           <LineChart
-            {...text}
+            {...inspectable}
             label={t("style.chLineLabel")}
             xHeader={t("style.chDate")}
             missingLabel={missing}
@@ -207,7 +208,7 @@ function ChartsDemo() {
       <Sub title={t("style.chBar")}>
         <Card>
           <BarChart
-            {...text}
+            {...inspectable}
             label={t("style.chBarLabel")}
             headers={{ category: t("style.chDate"), value: "kcal" }}
             missingLabel={missing}
@@ -247,10 +248,10 @@ function ChartsDemo() {
       </Sub>
       <Sub title={t("style.states")}>
         <Card>
-          <LineChart {...text} status="loading" label={t("style.chLineLabel")} xHeader={t("style.chDate")} missingLabel={missing} series={[]} />
+          <LineChart {...inspectable} status="loading" label={t("style.chLineLabel")} xHeader={t("style.chDate")} missingLabel={missing} series={[]} />
         </Card>
         <Card>
-          <BarChart {...text} label={t("style.chBarLabel")} headers={{ category: t("style.chDate"), value: "kcal" }} missingLabel={missing} bars={[]} />
+          <BarChart {...inspectable} label={t("style.chBarLabel")} headers={{ category: t("style.chDate"), value: "kcal" }} missingLabel={missing} bars={[]} />
         </Card>
       </Sub>
     </>
@@ -469,8 +470,8 @@ export function StyleGuide() {
       <Disclosure title={t("style.states")}>
         <Card>
           <p className={styles["muted"]}>{t("style.loading")}</p>
-          <Skeleton width="60%" />
-          <Skeleton />
+          <Skeleton width="60%" height="1rem" />
+          <Skeleton height="1rem" />
         </Card>
         <Card level="container">
           <EmptyState title={t("style.emptyTitle")} action={<Button variant="tonal">{t("style.emptyAction")}</Button>}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmt, isoDayNumber, linePath, niceScale, runsOf, spreadIndices, steppedIndices } from "./geometry";
+import { fmt, isoDayNumber, linePath, nearestIndex, niceScale, runsOf, spreadIndices, steppedIndices, stepIndex } from "./geometry";
 
 describe("niceScale", () => {
   it("rounds the limits outwards to a 1, 2 or 5 step", () => {
@@ -86,5 +86,31 @@ describe("helpers", () => {
     expect(steppedIndices(7, 8)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(steppedIndices(30, 8)).toEqual([1, 5, 9, 13, 17, 21, 25, 29]);
     expect(steppedIndices(0, 8)).toEqual([]);
+  });
+});
+
+describe("nearestIndex", () => {
+  it("picks the closest position, the earlier one on a tie, and nothing without positions", () => {
+    expect(nearestIndex([10, 20, 30], 26)).toBe(2);
+    expect(nearestIndex([10, 20, 30], 14)).toBe(0);
+    expect(nearestIndex([10, 20], 15)).toBe(0);
+    expect(nearestIndex([], 5)).toBeNull();
+  });
+});
+
+describe("stepIndex", () => {
+  it("starts from the latest value, stays inside the list and clears with Escape", () => {
+    expect(stepIndex(null, 5, "ArrowLeft")).toBe(4);
+    expect(stepIndex(null, 5, "ArrowRight")).toBe(4);
+    expect(stepIndex(2, 5, "ArrowRight")).toBe(3);
+    expect(stepIndex(4, 5, "ArrowRight")).toBe(4);
+    expect(stepIndex(0, 5, "ArrowLeft")).toBe(0);
+    expect(stepIndex(3, 5, "Home")).toBe(0);
+    expect(stepIndex(1, 5, "End")).toBe(4);
+    expect(stepIndex(1, 5, "Escape")).toBeNull();
+  });
+  it("ignores other keys and empty charts", () => {
+    expect(stepIndex(1, 5, "a")).toBeUndefined();
+    expect(stepIndex(null, 0, "ArrowLeft")).toBeUndefined();
   });
 });

@@ -54,6 +54,10 @@
     color: var(--color-on-surface);
     text-underline-offset: 0.2em;
   }
+  /* A paragraph never runs wider than a comfortable line (about 72 characters): on a tablet or a desktop the card is wider than the text. */
+  p {
+    max-inline-size: var(--layout-measure);
+  }
   :focus-visible {
     outline: 0.125rem solid var(--color-primary);
     outline-offset: 0.125rem;

@@ -7,12 +7,14 @@ export interface ListProps {
   readonly children: ReactNode;
   /** Names the list when the screen has more than one and no visible heading names it. */
   readonly label?: string;
+  /** On a wide desktop (80 rem) the rows run in two columns instead of one 70 rem line: for browsing lists with short rows. */
+  readonly wide?: boolean;
 }
 
 /** A group of rows on one tonal panel: rows are told apart by a sliver of the page between them, never by lines. */
-export function List({ children, label }: ListProps) {
+export function List({ children, label, wide = false }: ListProps) {
   return (
-    <ul className={styles["list"]} aria-label={label}>
+    <ul className={cx(styles["list"], wide && styles["wide"])} aria-label={label}>
       {children}
     </ul>
   );

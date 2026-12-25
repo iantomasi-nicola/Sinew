@@ -1,7 +1,7 @@
 import { type IsoDate } from "@sinew/domain";
 import { ActionBar, Button, Disclosure, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
 import { useCallback, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { FreeFields, useFreeForm } from "./FreeForm";
@@ -69,6 +69,9 @@ export function OtherSheet({ controls }: { readonly controls: Controls }) {
       }
     >
       <p className={styles["muted"]}>{t("other.hint")}</p>
+      <p className={styles["muted"]}>
+        <Link to={`/foods/dish?day=${day}&slot=${encodeURIComponent(slot)}`}>{t("other.dishPhoto")}</Link>
+      </p>
       <div className={styles["stack"]}>
         <SegmentedControl
           layout="fill"
