@@ -88,10 +88,15 @@ describe("trainingInsight", () => {
 
 describe("sorenessInsight", () => {
   it("counts sore days over the days answered", () => {
-    const day = (s: string, groups: SorenessDay["groups"]): SorenessDay => ({ id: s, day: d(s), groups });
+    const day = (s: string, groups: SorenessDay["groups"]): SorenessDay => ({ id: s, day: d(s), groups, groupsKnown: true });
     const r = sorenessInsight([day("2026-12-06", { calves: 1 }), day("2026-12-05", {}), day("2026-11-28", { glutes: 2, calves: 3 })], to, 7);
     expect(r).toEqual({ recordedDays: 2, previousRecordedDays: 1, rows: [{ group: "calves", current: 1, previous: 1 }, { group: "glutes", current: 0, previous: 1 }] });
     expect(sorenessInsight([], to, 7)).toBeNull();
+  });
+
+  it("does not count a day that only has an old overall reading as an answered day", () => {
+    const old: SorenessDay = { id: "x", day: d("2026-12-06"), groups: {}, groupsKnown: false, overall: 6 };
+    expect(sorenessInsight([old], to, 7)).toBeNull();
   });
 });
 
