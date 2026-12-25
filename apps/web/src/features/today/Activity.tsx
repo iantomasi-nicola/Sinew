@@ -6,6 +6,7 @@ import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useIcuData, type IcuData } from "../icu/data";
 import { useFormat } from "../icu/format";
+import { ICU_CORE } from "../icu/messages-core";
 import { useCredentials } from "../icu/useIcu";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
@@ -48,7 +49,7 @@ function Connected({ runtime, today }: { readonly runtime: AppRuntime; readonly 
 
 function Rows({ data, today }: { readonly data: IcuData; readonly today: IsoDate }) {
   const t = useCatalog(TODAY_MESSAGES);
-  const format = useFormat();
+  const format = useFormat(ICU_CORE);
   const shown = useMemo(() => icuToday(data.activities, data.steps, today), [data, today]);
   const when = (day: IsoDate): string => (day === today ? t("td.today") : format.day(day));
   const { activity, steps } = shown;

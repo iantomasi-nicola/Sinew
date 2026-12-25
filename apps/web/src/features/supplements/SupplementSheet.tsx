@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useCatalog } from "../../i18n/catalog";
 import { fill } from "../checkin/format";
 import { useMealFormat } from "../mealplan/format";
+import { MEALPLAN_CORE } from "../mealplan/messages-core";
 import { removeSupplement, saveSupplement } from "./actions";
 import { buildSupplement, EMPTY_VALUES, toggled, valuesFor, type FormValues } from "./form";
 import { SUPPLEMENT_MESSAGES, type SupplementKey } from "./messages";
@@ -36,7 +37,7 @@ interface Props {
  */
 export function SupplementSheet({ ctx, supplement, today, onClose, onDone }: Props) {
   const t = useCatalog(SUPPLEMENT_MESSAGES);
-  const { dayStrip } = useMealFormat();
+  const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const [values, setValues] = useState<FormValues>(() => (supplement === null ? { ...EMPTY_VALUES, since: today } : valuesFor(supplement)));
   const [clock, setClock] = useState("");
   const [error, setError] = useState<string | null>(null);

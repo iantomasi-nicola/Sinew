@@ -2,6 +2,7 @@ import type { FreeIntakeInput } from "@sinew/domain";
 import { Chip, Disclosure, Field, Section, SegmentedControl } from "@sinew/ui";
 import { useState } from "react";
 import type { MealFormat } from "./format";
+import type { MealPlanKey } from "./messages";
 import styles from "./MealPlan.module.css";
 
 type Source = "estimated" | "declared";
@@ -59,7 +60,7 @@ export function useFreeForm(): FreeForm {
 }
 
 /** The fields of a free-energy entry. Macros are tucked away: leaving them empty is the usual case. */
-export function FreeFields({ form, format, presets = false }: { readonly form: FreeForm; readonly format: MealFormat; readonly presets?: boolean }) {
+export function FreeFields({ form, format, presets = false }: { readonly form: FreeForm; readonly format: MealFormat<MealPlanKey>; readonly presets?: boolean }) {
   const { t, fmt } = format;
   return (
     <>

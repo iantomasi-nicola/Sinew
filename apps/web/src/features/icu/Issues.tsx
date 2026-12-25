@@ -9,7 +9,7 @@ import { useIcuStatus } from "./useIcu";
 /** `/intervals/issues` — what the last read dropped, set aside or left as it was, one line each. */
 export function Issues() {
   const t = useCatalog(ICU_MESSAGES);
-  const format = useFormat();
+  const format = useFormat(ICU_MESSAGES);
   const { state } = useIcuStatus();
   const summary = state.summary;
   const kind = (value: string): string => {

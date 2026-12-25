@@ -12,7 +12,7 @@ const clock = (minute: number): string => `${String(Math.floor(minute / 60)).pad
 /** `/intervals/activities` — the sessions already done, newest first. */
 export function Activities() {
   const t = useCatalog(ICU_MESSAGES);
-  const format = useFormat();
+  const format = useFormat(ICU_MESSAGES);
   return (
     <>
       <PageHeader back={<BackLink to="/intervals">{t("icu.back")}</BackLink>} title={t("activities.title")} subtitle={t("activities.lead")} />

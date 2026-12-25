@@ -1,0 +1,50 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { START } from "../build/chunks";
+
+const SRC = resolve(import.meta.dirname);
+
+/** The modules the first visit loads statically (what `build/chunks.ts` calls `START`, and what `main.tsx` shows first). Lazy `import()` is not followed. */
+function startClosure(): readonly string[] {
+  const resolveModule = (from: string, spec: string): string | null => {
+    const base = resolve(dirname(from), spec);
+    return [`${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")].find((file) => existsSync(file)) ?? null;
+  };
+  const seen = new Set<string>();
+  const pending = [...START.map((path) => join(SRC, path)), join(SRC, "main.tsx")];
+  for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const match of readFileSync(file, "utf8").matchAll(/^(?:import|export)\s+(?!type\b)[^"';]*?from\s+"(\.[^"]+)"|^import\s+"(\.[^"]+)"/gm)) {
+      const spec = match[1] ?? match[2] ?? "";
+      if (spec.endsWith(".css")) continue;
+      const next = resolveModule(file, spec);
+      if (next !== null) pending.push(next);
+    }
+  }
+  return [...seen].map((file) => relative(SRC, file));
+}
+
+/** The features Today itself shows; any other feature in the first visit is a screen that arrived by accident (SNW-5000). */
+const FEATURES_AT_START = ["backup", "checkin", "icu", "mealplan", "pantry", "progress", "supplements", "today", "training"];
+
+describe("the first visit (apps/web/scripts/budget.mjs counts its size; this says what is in it)", () => {
+  // `features/<name>/routes.ts` only names a screen's URL: the shell needs it to build the navigation, the screen itself stays lazy.
+  const closure = startClosure().filter((file) => !/^features\/[^/]+\/routes\.ts$/.test(file));
+
+  it("carries only the features Today shows", () => {
+    const features = new Set(closure.flatMap((file) => /^features\/([^/]+)\//.exec(file)?.[1] ?? []));
+    expect([...features].filter((name) => !FEATURES_AT_START.includes(name))).toEqual([]);
+  });
+
+  it("reads the short catalogs (`*-core`), never a feature's whole catalog: those load with their screens", () => {
+    const whole = closure.filter((file) => /(^|\/)(data-)?messages\.ts$/.test(file) && file !== "i18n/messages.ts" && !/^features\/today\//.test(file));
+    expect(whole).toEqual([]);
+  });
+
+  it("does not load the backup export (it reads the photo store) before someone asks for a backup", () => {
+    expect(closure).not.toContain("data/backup-actions.ts");
+    expect(closure.filter((file) => file.startsWith("features/foods/"))).toEqual([]);
+  });
+});

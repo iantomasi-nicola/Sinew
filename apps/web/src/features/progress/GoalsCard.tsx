@@ -6,6 +6,7 @@ import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import type { WeighInRow } from "../checkin/records";
 import { useMealFormat } from "../mealplan/format";
+import { MEALPLAN_CORE } from "../mealplan/messages-core";
 import { fill, formatNumber, formatShortDay, parseDecimal } from "../checkin/format";
 import { BODY_GOAL_KINDS, goalValues, isBodyGoal, newGoal, type BodyGoalKind, type NewGoalError } from "./indicators";
 import { PROGRESS_MESSAGES } from "./messages";
@@ -36,7 +37,7 @@ export function GoalsCard({
   const [kind, setKind] = useState<BodyGoalKind>("weight");
   const [target, setTarget] = useState("");
   const [deadline, setDeadline] = useState<IsoDate | null>(null);
-  const { dayStrip } = useMealFormat();
+  const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const [error, setError] = useState<NewGoalError | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);

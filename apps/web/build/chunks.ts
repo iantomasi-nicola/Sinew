@@ -18,7 +18,7 @@ function staticClosure(graph: Graph, roots: readonly string[], skip: ReadonlySet
 }
 
 /** What the first visit opens: the Today screen, the local archive, and the parts of the shell that arrive right after its first paint. */
-const START = ["routes/Today.tsx", "data/runtime.ts", "shell/SyncIndicator.tsx", "shell/StorageNotice.tsx", "pwa/UpdateControl.tsx"];
+export const START = ["routes/Today.tsx", "data/runtime.ts", "shell/SyncIndicator.tsx", "shell/StorageNotice.tsx", "pwa/UpdateControl.tsx"];
 
 /**
  * The files of the first visit:

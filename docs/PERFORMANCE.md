@@ -81,7 +81,7 @@ Il comando della CI (`pnpm --filter @sinew/pwa-audit lighthouse`, mediana di 5) 
 Cosa pesava davvero, e cosa è cambiato:
 - **Il «data router» di react-router** (loader, action, fetcher, idratazione: funzioni mai usate) era circa un sesto del budget. Ora il router è quello dichiarativo (`BrowserRouter` + `useRoutes`); le schermate sono elementi caricati a richiesta (`shell/screen.tsx`) dentro un solo confine d'errore. Una schermata il cui download è fallito viene richiesta di nuovo alla visita successiva. Il messaggio d'errore si scarica dopo il caricamento, non più prima di Oggi.
 - **Le richieste, più dei byte**: i circa 50 file piccoli di Oggi, sei alla volta su HTTP/1.1 con 150 ms di latenza, costavano oltre un secondo di LCP. `build/chunks.ts` li raccoglie in `main` (shell), `data-core`, `ui` e `start` (Oggi, archivio, parti tardive della shell). Gli insiemi si calcolano dal grafo dei moduli, non da un elenco scritto a mano. In staging (HTTP/2 o 3) il guadagno sarà minore: non misurato.
-- **Il budget controlla anche la prima visita**: al massimo 10 script e 260 KB gzip (`scripts/budget.mjs`); sulla build di prima fallisce.
+- **Il budget controlla anche la prima visita**: al massimo 10 script e 240 KB gzip (260 fino a SNW-5000) (`scripts/budget.mjs`); sulla build di prima fallisce.
 - **La prima schermata arriva come transizione** (`AppShell`): dopo un fallback di `Suspense` React trattiene il contenuto fino a 300 ms.
 
 Attenzione per chi tocca i gruppi: i file della prima visita si scaricano in parallelo e l'ordine di esecuzione non è garantito, quindi la regola «niente eval» di zod (`security/zod-policy.ts`) sta nello script di avvio di `index.html`, prima di tutto (con un test). L'aiutante di Vite per `import()` deve stare con lo script di avvio (gruppo `boot`). Se finisce in `main`, l'HTML precarica tutta la shell prima del primo disegno.
@@ -91,3 +91,13 @@ Resta:
 - Il codice JSON Schema di zod è ancora nel percorso di avvio (SNW-2702).
 - La prima chiamata a `Intl` non è stata toccata (SNW-2703).
 - I testi di Piano, dati e intervals.icu si caricano interi e in due lingue per poche frasi di Oggi: circa 25 KB gzip nei sorgenti (SNW-2704). **Valutato il 25/12/2026 e non fatto**: Oggi usa 36 chiavi di Piano e 36 di intervals.icu; il caricamento per lingua toglierebbe al massimo ~9 KB gzip su 245 (seconda lingua di Piano ~6,4 KB + intervals.icu ~2,8 KB) ma aggiunge una richiesta sul percorso critico e Suspense in `useCatalog`; la separazione per funzione (~15 KB) tocca centinaia di chiamate di `format.t`. Il guadagno non giustifica il rischio ora: resta in backlog legato alla riscrittura di `mealplan/format.ts`.
+
+## Prima visita 258,1 → 230,6 KB gzip (SNW-5000)
+
+Misurato con `scripts/budget.mjs` (6 script): ogni funzione nuova rischiava di superare il limite di 260 KB.
+
+- **Cataloghi i18n in due parti.** `features/{mealplan,icu,supplements}/messages-core.ts` e `i18n/data-messages-core.ts` contengono solo i testi che Oggi e la shell usano (`MEALPLAN_CORE`, `ICU_CORE`, `SUPPLEMENT_CORE`, `DATA_CORE`); `messages.ts` li riprende con uno spread e aggiunge il resto, quindi ogni testo ha una sola fonte. Le schermate lazy continuano a usare il catalogo intero. `useMealFormat(catalogo)` e `useFormat(catalogo)` (icu) prendono il catalogo da leggere: Oggi passa quello corto. Un testo nuovo va in `messages.ts`; va in `*-core` solo se serve a Oggi o alla shell (il tipo lo impone: una chiave mancante non compila).
+- **Export del backup al tocco**: `BackupReminder` carica `data/backup-actions` (e con esso l'archivio delle foto) con `import()` quando si preme «Esporta», non all'avvio.
+- **Guardia**: `apps/web/src/startup.test.ts` segue gli import statici da `START` e `main.tsx` e fallisce se entrano funzioni non previste, un catalogo intero o l'export del backup. Il limite di `budget.mjs` scende a 240 KB.
+- Il service worker precachea comunque tutti i chunk (offline invariato).
+- Non fatto (SNW-5001): `data-core` (85 KB) porta tutti gli schemi di dominio perché `runtime.ts` carica `APP_COLLECTION_SCHEMAS`; lo store li usa in modo sincrono, quindi un registro a richiesta chiede validazione asincrona. `zod/mini` non basta da solo: `toJSONSchema` sta in zod classic.

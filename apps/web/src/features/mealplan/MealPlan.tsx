@@ -15,6 +15,7 @@ import { commit, deleteRecurring as removeRecurringRecord, deleteTemplate, logOt
 import type { Controls } from "./controls";
 import { DayView } from "./DayView";
 import { useMealFormat } from "./format";
+import { MEALPLAN_MESSAGES } from "./messages";
 import { LimitsInvite } from "./LimitsInvite";
 import { addItems, buildDay, mondayOf, removeItem, type Action, type Line } from "./mealplan";
 import styles from "./MealPlan.module.css";
@@ -54,7 +55,7 @@ function useWide(): boolean {
 type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean; readonly takeBack?: MealLogEntry; readonly relog?: MealLogEntry; readonly restore?: WeekTemplate };
 
 function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
-  const format = useMealFormat();
+  const format = useMealFormat(MEALPLAN_MESSAGES);
   const { t, fmt } = format;
   const today = useToday(runtime);
   const wide = useWide();

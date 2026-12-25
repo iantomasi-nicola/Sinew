@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { fill } from "../checkin/format";
-import { SUPPLEMENT_MESSAGES } from "./messages";
+import { SUPPLEMENT_CORE } from "./messages-core";
 import { useMoment, useSupplements } from "./useSupplements";
 
 export const SUPPLEMENTS_HREF = "/checkin/supplements";
@@ -15,7 +15,7 @@ export const SUPPLEMENTS_HREF = "/checkin/supplements";
  * and in Today nothing at all when no supplement is due (`quiet`); the Check-in keeps a plain link so the screen can always be found.
  */
 export function SupplementsRow({ runtime, quiet = false }: { readonly runtime: AppRuntime; readonly quiet?: boolean }) {
-  const t = useCatalog(SUPPLEMENT_MESSAGES);
+  const t = useCatalog(SUPPLEMENT_CORE);
   const state = useSupplements(runtime);
   const now = useMoment(runtime);
   if (state.status !== "ready") return null;

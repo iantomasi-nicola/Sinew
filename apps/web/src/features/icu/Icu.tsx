@@ -68,7 +68,7 @@ function IcuHome({ runtime }: { readonly runtime: AppRuntime }) {
 }
 
 /** The sentence that says how the last read went: an error in the error colour, otherwise when it happened. */
-function statusLine(format: Format, state: IcuState, syncing: boolean): { readonly text: string; readonly problem: boolean } {
+function statusLine(format: Format<IcuKey>, state: IcuState, syncing: boolean): { readonly text: string; readonly problem: boolean } {
   if (syncing) return { text: format.t("icu.syncing"), problem: false };
   if (state.lastError !== null) return { text: format.t(`icu.error.${state.lastError}`), problem: state.lastError !== "offline" };
   if (state.lastOkAt === null) return { text: format.t("icu.never"), problem: false };
@@ -76,7 +76,7 @@ function statusLine(format: Format, state: IcuState, syncing: boolean): { readon
 }
 
 function Connected({ runtime, data }: { readonly runtime: AppRuntime; readonly data: IcuData }) {
-  const format = useFormat();
+  const format = useFormat(ICU_MESSAGES);
   const { t } = format;
   const c = useCatalog(CONNECTED_MESSAGES);
   const queued = data.planned.filter((w) => w.sync === "needs-send").length;

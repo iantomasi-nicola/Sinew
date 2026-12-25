@@ -8,6 +8,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { markEaten, unmarkEaten } from "../mealplan/actions";
 import { Gaps } from "../mealplan/Deltas";
 import { useMealFormat } from "../mealplan/format";
+import { MEALPLAN_CORE } from "../mealplan/messages-core";
 import { buildDay } from "../mealplan/mealplan";
 import { useMealPlan } from "../mealplan/useMealPlan";
 import { fill } from "../pantry/format";
@@ -25,7 +26,7 @@ type Notice = { readonly text: string; readonly error?: boolean; readonly undo?:
 /** What was eaten against what is planned and the limits, the next meal, and the one tap that marks it eaten (with undo). */
 export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readonly today: IsoDate }) {
   const t = useCatalog(TODAY_MESSAGES);
-  const format = useMealFormat();
+  const format = useMealFormat(MEALPLAN_CORE);
   const state = useMealPlan(runtime);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);

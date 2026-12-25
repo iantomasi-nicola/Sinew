@@ -10,6 +10,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { Icon } from "../../icons/Icon";
 import { useMealFormat } from "../mealplan/format";
+import { MEALPLAN_CORE } from "../mealplan/messages-core";
 import { SupplementsRow } from "../supplements/Row";
 import { LifestyleRow } from "../lifestyle/Links";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
@@ -95,7 +96,7 @@ interface FormProps {
 function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay }: FormProps) {
   const t = useCatalog(CHECKIN_MESSAGES);
   const { locale } = useLocale();
-  const { dayStrip } = useMealFormat();
+  const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const formRef = useRef<HTMLFormElement>(null);
   const [today] = useState<IsoDate>(() => todayIso(runtime.data.ctx.now()));
   const [restored, setRestored] = useState(false);

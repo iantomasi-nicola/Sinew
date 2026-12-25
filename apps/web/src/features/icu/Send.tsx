@@ -10,6 +10,7 @@ import { fill, useFormat } from "./format";
 import { useIcuClient } from "./IcuClientContext";
 import styles from "./Connected.module.css";
 import { performSend, prepareSend, type SendItem, type SendPlanView, type SendResult } from "./send";
+import { ICU_MESSAGES } from "./messages";
 
 const FIELDS = ["start_date_local", "name", "type", "description", "moving_time"] as const;
 
@@ -32,7 +33,7 @@ export function Send() {
 function SendBody({ runtime }: { readonly runtime: AppRuntime }) {
   const c = useCatalog(CONNECTED_MESSAGES);
   const client = useIcuClient();
-  const format = useFormat();
+  const format = useFormat(ICU_MESSAGES);
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [results, setResults] = useState<readonly SendResult[] | null>(null);
   const [sending, setSending] = useState(false);

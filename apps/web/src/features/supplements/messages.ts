@@ -1,8 +1,9 @@
 import type { Catalog } from "../../i18n/catalog";
+import { SUPPLEMENT_CORE_EN, SUPPLEMENT_CORE_IT } from "./messages-core";
 
 /** Texts of the Supplements screen and its sheet. They load with the screen (a lazy route), not with the app. */
 const it = {
-  "sup.title": "Integratori",
+  ...SUPPLEMENT_CORE_IT,
   "sup.lead": "Cosa prendi, a che ora, e quanta scorta ti resta.",
   "sup.more": "Altro sugli integratori",
   "sup.reminders": "Promemoria",
@@ -114,16 +115,12 @@ const it = {
   "sup.error.invalid-since": "Il giorno di inizio non è valido.",
   "sup.error.generic": "Questo integratore non è valido.",
 
-  "sup.row.pending": "Integratori: {count} da prendere",
-  "sup.row.pending.one": "Integratori: 1 da prendere",
-  "sup.row.done": "Integratori: tutti presi oggi",
-  "sup.row.none": "Aggiungi i tuoi integratori",
 } as const;
 
 export type SupplementKey = keyof typeof it;
 
 const en: Record<SupplementKey, string> = {
-  "sup.title": "Supplements",
+  ...SUPPLEMENT_CORE_EN,
   "sup.lead": "What you take, when, and how much stock is left.",
   "sup.more": "More on supplements",
   "sup.reminders": "Reminders",
@@ -235,10 +232,6 @@ const en: Record<SupplementKey, string> = {
   "sup.error.invalid-since": "The start day is not valid.",
   "sup.error.generic": "This supplement is not valid.",
 
-  "sup.row.pending": "Supplements: {count} to take",
-  "sup.row.pending.one": "Supplements: 1 to take",
-  "sup.row.done": "Supplements: all taken today",
-  "sup.row.none": "Add your supplements",
 };
 
 export const SUPPLEMENT_MESSAGES: Catalog<SupplementKey> = { it, en };

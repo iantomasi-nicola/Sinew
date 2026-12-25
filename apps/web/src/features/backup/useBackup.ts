@@ -4,7 +4,7 @@ import type { AppRuntime } from "../../data/types";
 import { updateStore as realUpdateStore } from "../../pwa/browser";
 import type { UpdateStore } from "../../pwa/update-store";
 import { browserKeyValue, type KeyValue } from "../../sync/browser";
-import type { DataKey } from "../../i18n/data-messages";
+import type { DataCoreKey } from "../../i18n/data-messages-core";
 
 export interface BackupView {
   readonly state: BackupState;
@@ -49,8 +49,8 @@ export function useBackup(runtime: AppRuntime, deps: BackupDeps = {}): BackupVie
 }
 
 /** The line that says how old the last backup is. */
-export function lastBackupKey(days: number | null): DataKey {
+export function lastBackupKey(days: number | null): DataCoreKey {
   return days === null ? "bk.lastNever" : days === 0 ? "bk.last0" : days === 1 ? "bk.last1" : "bk.lastN";
 }
 
-export const REASON_KEY: Readonly<Record<BackupReminderReason, DataKey>> = { never: "bk.askNever", stale: "bk.askStale", "before-update": "bk.askUpdate" };
+export const REASON_KEY: Readonly<Record<BackupReminderReason, DataCoreKey>> = { never: "bk.askNever", stale: "bk.askStale", "before-update": "bk.askUpdate" };

@@ -10,6 +10,7 @@ import { useCatalog } from "../../../i18n/catalog";
 import { commit } from "../../mealplan/actions";
 import { limitsFillInput } from "../../mealplan/fill";
 import { useMealFormat } from "../../mealplan/format";
+import { MEALPLAN_MESSAGES } from "../../mealplan/messages";
 import type { Data } from "../../mealplan/mealplan";
 import { useMealPlan } from "../../mealplan/useMealPlan";
 import { fill } from "../../pantry/format";
@@ -33,7 +34,7 @@ export function Optimizer() {
 }
 
 function Loader({ runtime }: { readonly runtime: AppRuntime }) {
-  const { fmt } = useMealFormat();
+  const { fmt } = useMealFormat(MEALPLAN_MESSAGES);
   const state = useMealPlan(runtime);
   if (state.status === "failed") return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
@@ -57,7 +58,7 @@ const isPriority = (value: string | null): value is OptimizePriority => (OPTIMIZ
 
 function Screen({ runtime, data, limits, shares }: ScreenProps) {
   const t = useCatalog(OPTIMIZER_MESSAGES);
-  const format = useMealFormat();
+  const format = useMealFormat(MEALPLAN_MESSAGES);
   const today = useToday(runtime);
   const [params, setParams] = useSearchParams();
   const [budget, setBudget] = useState(params.get("max") ?? "");
@@ -231,7 +232,7 @@ interface ProposalProps {
 
 function ProposalSection({ n, proposal, days, data, onApply }: ProposalProps) {
   const t = useCatalog(OPTIMIZER_MESSAGES);
-  const format = useMealFormat();
+  const format = useMealFormat(MEALPLAN_MESSAGES);
   const { fmt } = format;
   const { cost, missingPrice } = proposal;
   const money = cost === null ? t("opt.unknownCost") : `${cost.estimated ? "~" : ""}${fmt.money(cost.money)}`;
