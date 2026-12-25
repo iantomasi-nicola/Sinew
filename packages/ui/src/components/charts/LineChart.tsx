@@ -1,5 +1,7 @@
+import { cx } from "../../cx";
 import { fmt, isoDayNumber, niceScale, spreadIndices } from "./geometry";
-import { ChartFrame, ChartTable, LegendItem, MAX_SERIES, SERIES_STYLES, SeriesRuns, seriesClass, type ChartStateProps } from "./parts";
+import { ChartFrame, ChartTable, LegendItem, MAX_SERIES, Marker, Readout, SERIES_STYLES, SeriesRuns, seriesClass, type ChartStateProps } from "./parts";
+import { useInspect } from "./useInspect";
 import styles from "./Chart.module.css";
 
 export interface LinePoint {
@@ -21,6 +23,10 @@ export interface LineSeries {
 }
 
 export interface LineChartProps extends ChartStateProps {
+  /** Every chart shows its data table to everyone, in a closed section with this title («Data as a table»). */
+  readonly tableLabel: string;
+  /** Said under the chart until a value is chosen, and read to screen readers: how to read one («Tap the chart or use the arrow keys»). */
+  readonly hintLabel: string;
   /** Up to four series; further ones are ignored. */
   readonly series: readonly LineSeries[];
   /** Summary read by screen readers, for example "Weight, last 30 days: from 72.4 to 71.8 kg". */
@@ -54,7 +60,7 @@ interface Prepared {
 const identity = (v: number) => String(v);
 const isoText = (iso: string) => iso;
 
-export function LineChart({ series, label, xHeader, missingLabel, formatX = isoText, formatY = identity, status, loadingLabel, emptyLabel, tableLabel }: LineChartProps) {
+export function LineChart({ series, label, xHeader, missingLabel, formatX = isoText, formatY = identity, hintLabel, status, loadingLabel, emptyLabel, tableLabel }: LineChartProps) {
   const prepared: Prepared[] = series.slice(0, MAX_SERIES).map((s) => {
     const byDay = new Map<number, { x: string; value: number | null }>();
     for (const p of s.points) {
@@ -77,6 +83,19 @@ export function LineChart({ series, label, xHeader, missingLabel, formatX = isoT
   const tickDays = spreadIndices(days.length, X_TICKS).map((i) => days[i] ?? 0);
   const textOf = (day: number) => prepared.map((s) => s.byDay.get(day)?.x).find((x) => x !== undefined) ?? "";
 
+  const inspect = useInspect(days.map(px), W);
+  const picked = inspect.index === null ? null : (days[inspect.index] ?? null);
+  const readout =
+    picked === null
+      ? null
+      : `${formatX(textOf(picked))} · ${prepared
+          .map((s) => {
+            const v = s.byDay.get(picked)?.value;
+            const text = v === undefined || v === null ? missingLabel : formatY(v);
+            return prepared.length > 1 ? `${s.label}: ${text}` : text;
+          })
+          .join(" · ")}`;
+
   const rows = days.map((day) => [formatX(textOf(day)), ...prepared.map((s) => {
     const v = s.byDay.get(day)?.value;
     return v === undefined || v === null ? missingLabel : formatY(v);
@@ -85,7 +104,7 @@ export function LineChart({ series, label, xHeader, missingLabel, formatX = isoT
   return (
     <ChartFrame status={status} empty={empty} loadingLabel={loadingLabel} emptyLabel={emptyLabel} skeleton={{ height: "12rem" }}>
       <figure className={styles["figure"]}>
-        <svg className={styles["svg"]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+        <svg className={cx(styles["svg"], styles["inspectable"])} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} {...inspect.svgProps}>
           {scale.ticks.map((t) => (
             <g key={t}>
               <line className={t === scale.min ? styles["baseline"] : styles["grid"]} x1={LEFT} x2={W - RIGHT} y1={fmt(py(t))} y2={fmt(py(t))} />
@@ -116,7 +135,23 @@ export function LineChart({ series, label, xHeader, missingLabel, formatX = isoT
               </g>
             );
           })}
+          {picked !== null && (
+            <g className={styles["picked"]}>
+              <line className={styles["cursor"]} x1={fmt(px(picked))} x2={fmt(px(picked))} y1={TOP} y2={H - BOTTOM} />
+              {prepared.map((s, index) => {
+                const v = s.byDay.get(picked)?.value;
+                const style = SERIES_STYLES[index];
+                return v === undefined || v === null || style === undefined ? null : (
+                  <g key={s.id} className={seriesClass(index)}>
+                    <circle className={styles["halo"]} cx={fmt(px(picked))} cy={fmt(py(v))} r={7} />
+                    <Marker shape={style.shape} x={px(picked)} y={py(v)} />
+                  </g>
+                );
+              })}
+            </g>
+          )}
         </svg>
+        <Readout id={inspect.readoutId} text={readout} hint={hintLabel} />
         {prepared.length > 1 && (
           <ul className={styles["legend"]} aria-hidden="true">
             {prepared.map((s, i) => (

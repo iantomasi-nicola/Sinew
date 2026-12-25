@@ -196,6 +196,8 @@ function Screen({ runtime, kitchen, data, budget, unreadableBudget }: ScreenProp
                 label={fill(t("spend.trendLabel"), { count: String(TREND) })}
                 emptyLabel={t("spend.trendEmpty")}
                 loadingLabel={t("spend.loading")}
+                tableLabel={t("spend.trend.table")}
+                hintLabel={t("spend.trend.hint")}
                 headers={{ category: t("spend.period"), value: t("spend.spent") }}
                 missingLabel="?"
                 formatValue={(v) => `${format.number(v, 0)} €`}

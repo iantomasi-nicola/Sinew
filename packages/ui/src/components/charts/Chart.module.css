@@ -15,6 +15,38 @@
     block-size: auto;
     overflow: visible;
   }
+  .inspectable {
+    touch-action: pan-y;
+    cursor: crosshair;
+  }
+  .inspectable:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: 0.25rem;
+  }
+  .cursor {
+    stroke: var(--color-on-surface-variant);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+  .halo {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+  }
+  .barPicked {
+    stroke: var(--color-on-surface);
+    stroke-width: 1.5;
+  }
+  .readout {
+    margin: 0;
+    min-block-size: 1.5em;
+    font-size: var(--font-size-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface);
+  }
+  .readoutHint {
+    color: var(--color-on-surface-variant);
+  }
   .grid {
     stroke: var(--color-outline-variant);
     stroke-width: 0.5;

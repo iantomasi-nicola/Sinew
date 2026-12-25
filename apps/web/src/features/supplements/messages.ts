@@ -59,6 +59,8 @@ const it = {
   "sup.chart.label": "Aderenza per giorno, ultimi 7 giorni",
   "sup.chart.empty": "Nessun dato",
   "sup.chart.loading": "Carico il grafico",
+  "sup.chart.table": "Dati in tabella",
+  "sup.chart.hint": "Tocca il grafico o usa le frecce per leggere un valore",
   "sup.adherenceNone": "Servono dosi previste per misurarla",
 
   "sup.yours": "I tuoi integratori",
@@ -178,6 +180,8 @@ const en: Record<SupplementKey, string> = {
   "sup.chart.label": "Adherence per day, last 7 days",
   "sup.chart.empty": "No data",
   "sup.chart.loading": "Loading the chart",
+  "sup.chart.table": "Data as a table",
+  "sup.chart.hint": "Tap the chart or use the arrow keys to read a value",
   "sup.adherenceNone": "Needs doses that were due",
 
   "sup.yours": "Your supplements",

@@ -134,6 +134,15 @@ export function ChartTable({ caption, headers, rows, tableLabel }: ChartTablePro
   );
 }
 
+/** The line under a chart that says the value being read, or how to read one. Announced politely when it changes. */
+export function Readout({ id, text, hint }: { readonly id: string; readonly text: string | null; readonly hint: string }) {
+  return (
+    <p id={id} className={cx(styles["readout"], text === null && styles["readoutHint"])} aria-live="polite">
+      {text ?? hint}
+    </p>
+  );
+}
+
 export interface ChartStateProps {
   readonly status?: "ready" | "loading" | undefined;
   /** Spoken while loading. */

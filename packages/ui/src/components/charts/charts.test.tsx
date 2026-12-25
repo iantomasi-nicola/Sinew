@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { violations } from "../../test-support/axe";
 import { BarChart, type BarChartProps } from "./BarChart";
@@ -8,6 +8,7 @@ import { Sparkline, type SparklineProps } from "./Sparkline";
 import { ZoneBar, type ZoneBarProps } from "./ZoneBar";
 
 const TEXT = { loadingLabel: "Caricamento", emptyLabel: "Nessun dato" };
+const INSPECT = { tableLabel: "Dati in tabella", hintLabel: "Tocca o usa le frecce" };
 const MISSING = "n/d";
 
 /** The drawing of a chart, as the one image that assistive technology announces. */
@@ -27,6 +28,7 @@ const lineProps = (over: Partial<LineChartProps> = {}): LineChartProps => ({
   missingLabel: MISSING,
   series: [{ id: "w", label: "Peso", points: [{ x: "2026-10-20", y: 72.4 }, { x: "2026-10-21", y: 72.1 }, { x: "2026-10-22", y: null }, { x: "2026-10-23", y: 71.9 }, { x: "2026-10-24", y: 71.8 }] }],
   ...TEXT,
+  ...INSPECT,
   ...over,
 });
 
@@ -50,7 +52,7 @@ describe("LineChart", () => {
     const [only] = base.series;
     if (only === undefined) throw new Error("fixture has no series");
     const { container } = render(<LineChart {...base} series={[{ ...only, connectGaps: true }]} />);
-    expect(container.querySelectorAll("path")).toHaveLength(1);
+    expect(image(container).querySelectorAll("path")).toHaveLength(1);
     const ys = [...(container.querySelector("path")?.getAttribute("d") ?? "").matchAll(/[ML][\d.-]+ ([\d.-]+)/g)].map((m) => Number(m[1]));
     expect(ys).toHaveLength(4);
     expect(Math.max(...ys)).toBeLessThan(172);
@@ -60,8 +62,8 @@ describe("LineChart", () => {
 
   it("breaks the line at a missing value instead of dropping to zero", () => {
     const { container } = render(<LineChart {...lineProps()} />);
-    expect(container.querySelectorAll("path")).toHaveLength(2);
-    const ys = [...container.querySelectorAll("path")].flatMap((p) => [...(p.getAttribute("d") ?? "").matchAll(/[ML][\d.-]+ ([\d.-]+)/g)].map((m) => Number(m[1])));
+    expect(image(container).querySelectorAll("path")).toHaveLength(2);
+    const ys = [...image(container).querySelectorAll("path")].flatMap((p) => [...(p.getAttribute("d") ?? "").matchAll(/[ML][\d.-]+ ([\d.-]+)/g)].map((m) => Number(m[1])));
     // 4 measured points were drawn, and none sits on the 0 line at the bottom of the plot.
     expect(ys).toHaveLength(4);
     expect(Math.max(...ys)).toBeLessThan(172);
@@ -69,14 +71,14 @@ describe("LineChart", () => {
 
   it("draws a single point as a marker, with no line", () => {
     const { container } = render(<LineChart {...lineProps({ series: [{ id: "w", label: "Peso", points: [{ x: "2026-10-20", y: 72.4 }] }] })} />);
-    expect(container.querySelectorAll("path")).toHaveLength(0);
+    expect(image(container).querySelectorAll("path")).toHaveLength(0);
     expect(container.querySelectorAll("circle")).toHaveLength(1);
   });
 
   it("marks an isolated point between two gaps", () => {
     const points = [{ x: "2026-10-20", y: 1 }, { x: "2026-10-21", y: null }, { x: "2026-10-22", y: 2 }, { x: "2026-10-23", y: null }, { x: "2026-10-24", y: 3 }, { x: "2026-10-25", y: 4 }];
     const { container } = render(<LineChart {...lineProps({ series: [{ id: "w", label: "Peso", points }] })} />);
-    expect(container.querySelectorAll("path")).toHaveLength(1);
+    expect(image(container).querySelectorAll("path")).toHaveLength(1);
   });
 
   it("tells several series apart by dash and marker, not only by colour", () => {
@@ -129,8 +131,9 @@ describe("LineChart", () => {
   });
 
   it("renders identically every time", () => {
-    const a = render(<LineChart {...lineProps()} />).container.innerHTML;
-    const b = render(<LineChart {...lineProps()} />).container.innerHTML;
+    const stable = (html: string): string => html.replaceAll(/_r_\w+_/g, "id");
+    const a = stable(render(<LineChart {...lineProps()} />).container.innerHTML);
+    const b = stable(render(<LineChart {...lineProps()} />).container.innerHTML);
     expect(a).toBe(b);
   });
 });
@@ -141,6 +144,7 @@ const barProps = (over: Partial<BarChartProps> = {}): BarChartProps => ({
   missingLabel: MISSING,
   bars: [{ label: "Lun", value: 2400 }, { label: "Mar", value: null }, { label: "Mer", value: 0 }, { label: "Gio", value: 2800 }],
   ...TEXT,
+  ...INSPECT,
   ...over,
 });
 
@@ -193,6 +197,7 @@ const sparkProps = (over: Partial<SparklineProps> = {}): SparklineProps => ({
   missingLabel: MISSING,
   points: [{ label: "L", value: 52 }, { label: "M", value: 53 }, { label: "M", value: null }, { label: "G", value: 51 }, { label: "V", value: 52 }],
   ...TEXT,
+  ...INSPECT,
   ...over,
 });
 
@@ -287,6 +292,7 @@ const zoneProps = (over: Partial<ZoneBarProps> = {}): ZoneBarProps => ({
     { id: "z5", label: "Z5", value: 1200, valueText: "20 min" },
   ],
   ...TEXT,
+  ...INSPECT,
   ...over,
 });
 
@@ -361,5 +367,70 @@ describe("accessibility (axe)", () => {
       </main>,
     );
     expect(await violations(container)).toEqual([]);
+  });
+});
+
+describe("reading one value (touch, mouse, keyboard)", () => {
+  const readout = (container: HTMLElement): string => container.querySelector("p[aria-live='polite']")?.textContent ?? "";
+
+  it("says how to read a value until one is chosen, and describes the drawing with that line", () => {
+    const { container } = render(<LineChart {...lineProps()} />);
+    expect(readout(container)).toBe("Tocca o usa le frecce");
+    const svg = image(container);
+    expect(svg.getAttribute("tabindex")).toBe("0");
+    expect(svg.getAttribute("aria-describedby")).toBe(container.querySelector("p[aria-live='polite']")?.id);
+  });
+
+  it("reads a line chart with the arrows from the latest value, says «missing» for a gap and clears with Escape", () => {
+    const { container } = render(<LineChart {...lineProps({ formatX: (iso) => `g${iso.slice(8)}` })} />);
+    const svg = image(container);
+    fireEvent.keyDown(svg, { key: "ArrowLeft" });
+    expect(readout(container)).toBe("g24 · 71.8");
+    fireEvent.keyDown(svg, { key: "ArrowLeft" });
+    fireEvent.keyDown(svg, { key: "ArrowLeft" });
+    expect(readout(container)).toBe(`g22 · ${MISSING}`);
+    fireEvent.keyDown(svg, { key: "Home" });
+    expect(readout(container)).toBe("g20 · 72.4");
+    fireEvent.keyDown(svg, { key: "Escape" });
+    expect(readout(container)).toBe("Tocca o usa le frecce");
+  });
+
+  it("names each series when there are several", () => {
+    const two = [
+      { id: "a", label: "Ora", points: [{ x: "2026-10-20", y: 1 }, { x: "2026-10-21", y: 2 }] },
+      { id: "b", label: "Prima", points: [{ x: "2026-10-20", y: 5 }, { x: "2026-10-21", y: null }] },
+    ];
+    const { container } = render(<LineChart {...lineProps({ series: two })} />);
+    fireEvent.keyDown(image(container), { key: "End" });
+    expect(readout(container)).toBe(`2026-10-21 · Ora: 2 · Prima: ${MISSING}`);
+  });
+
+  it("reads the point under a tap, from its place on the drawing", () => {
+    const { container } = render(<LineChart {...lineProps()} />);
+    const svg = image(container);
+    svg.getBoundingClientRect = () => ({ left: 0, width: 360, top: 0, height: 200, right: 360, bottom: 200, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent.pointerDown(svg, { clientX: 340, pointerType: "touch" });
+    expect(readout(container)).toBe("2026-10-24 · 71.8");
+    fireEvent.pointerMove(svg, { clientX: 50, pointerType: "touch", buttons: 0 });
+    expect(readout(container)).toBe("2026-10-24 · 71.8");
+    fireEvent.pointerMove(svg, { clientX: 50, pointerType: "mouse" });
+    expect(readout(container)).toBe("2026-10-20 · 72.4");
+  });
+
+  it("reads a bar chart, a missing bar and a real zero apart", () => {
+    const { container } = render(<BarChart {...barProps()} />);
+    const svg = image(container);
+    fireEvent.keyDown(svg, { key: "Home" });
+    expect(readout(container)).toBe("Lun · kcal: 2400");
+    fireEvent.keyDown(svg, { key: "ArrowRight" });
+    expect(readout(container)).toBe(`Mar · kcal: ${MISSING}`);
+    fireEvent.keyDown(svg, { key: "ArrowRight" });
+    expect(readout(container)).toBe("Mer · kcal: 0");
+  });
+
+  it("keeps the table in a closed section for everyone", async () => {
+    const { container } = render(<BarChart {...barProps()} />);
+    expect(container.querySelector("details summary")?.textContent).toContain("Dati in tabella");
+    expect((await violations(container)).length).toBe(0);
   });
 });

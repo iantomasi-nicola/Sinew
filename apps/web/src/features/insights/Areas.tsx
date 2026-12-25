@@ -128,6 +128,7 @@ export function FoodArea({ area, chosen, onChoose, data }: ScreenProps & { reado
                 loadingLabel={f.t("in.chart.loading")}
                 emptyLabel={f.t("in.chart.empty")}
                 tableLabel={f.t("in.chart.table")}
+                hintLabel={f.t("in.chart.hint")}
                 formatValue={(v) => f.number(v, 0)}
               />
             </Section>
@@ -196,6 +197,7 @@ export function TrainingArea({ area, insight, data, endMs }: { readonly area: Ar
               loadingLabel={f.t("in.chart.loading")}
               emptyLabel={f.t("in.chart.empty")}
               tableLabel={f.t("in.chart.table")}
+              hintLabel={f.t("in.chart.hint")}
               formatValue={(v) => f.number(v, 0)}
             />
           </Section>

@@ -100,3 +100,38 @@ export function spreadIndices(length: number, max: number): number[] {
   for (let i = 0; i < max; i += 1) picked.add(Math.round((i * (length - 1)) / (max - 1)));
   return [...picked];
 }
+
+/** The index of the position nearest to `x` (positions in the same units), or `null` without positions. Ties go to the earlier one. */
+export function nearestIndex(positions: readonly number[], x: number): number | null {
+  let best: number | null = null;
+  let gap = Infinity;
+  positions.forEach((p, i) => {
+    const d = Math.abs(p - x);
+    if (d < gap) {
+      gap = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/** The next selected index for a key, or `undefined` when the key means nothing here. `null` clears the selection. Arrows start from the latest value. */
+export function stepIndex(current: number | null, count: number, key: string): number | null | undefined {
+  if (count === 0) return undefined;
+  switch (key) {
+    case "ArrowRight":
+    case "ArrowUp":
+      return current === null ? count - 1 : Math.min(count - 1, current + 1);
+    case "ArrowLeft":
+    case "ArrowDown":
+      return current === null ? count - 1 : Math.max(0, current - 1);
+    case "Home":
+      return 0;
+    case "End":
+      return count - 1;
+    case "Escape":
+      return null;
+    default:
+      return undefined;
+  }
+}

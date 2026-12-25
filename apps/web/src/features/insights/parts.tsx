@@ -77,6 +77,7 @@ function PeriodChart({ measure, area }: { readonly measure: Measure; readonly ar
         emptyLabel={f.t("in.chart.empty")}
         loadingLabel={f.t("in.chart.loading")}
         tableLabel={f.t("in.chart.table")}
+        hintLabel={f.t("in.chart.hint")}
         formatX={(iso) => formatShortDay(iso as IsoDate, f.locale)}
         formatY={write.tick}
         series={[{ id: "current", label: f.t("in.chart.now"), connectGaps: true, points: plotted(points.current) }, ...previous]}

@@ -202,6 +202,8 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
             label={t("sup.chart.label")}
             emptyLabel={t("sup.chart.empty")}
             loadingLabel={t("sup.chart.loading")}
+            tableLabel={t("sup.chart.table")}
+            hintLabel={t("sup.chart.hint")}
             headers={{ category: t("sup.day"), value: t("sup.adherence") }}
             missingLabel="?"
             formatValue={(v) => `${formatNumber(v, locale, 0)} %`}
