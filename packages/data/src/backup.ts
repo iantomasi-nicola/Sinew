@@ -161,13 +161,16 @@ function classifyRows(ctx: DataContext, rows: readonly unknown[]): Classified {
   return { winners: [...winners.values()].sort(compareKeys), refused };
 }
 
+/** A file that cannot be trusted as a whole is kept in the quarantine with its raw text, so it can be seen and recovered. */
+export async function quarantineBackup(ctx: DataContext, text: string, failure: FileFailure): Promise<BackupError> {
+  const entry = quarantineEntry(ctx, "backup", failure.code, failure.reason, text);
+  await ctx.store.quarantine([entry]);
+  return { ...failure, quarantineId: entry.id };
+}
+
 async function readBackup(ctx: DataContext, text: string, options?: BackupOptions): Promise<Result<ReadBackup, BackupError>> {
   const rows = await parseBackup(text);
-  if (!rows.ok) {
-    const entry = quarantineEntry(ctx, "backup", rows.error.code, rows.error.reason, text);
-    await ctx.store.quarantine([entry]);
-    return err({ ...rows.error, quarantineId: entry.id });
-  }
+  if (!rows.ok) return err(await quarantineBackup(ctx, text, rows.error));
   const { winners, refused } = classifyRows(ctx, rows.value.records);
   if (refused.length > 0) await ctx.store.quarantine(refused.map((r) => quarantineEntry(ctx, "backup", "invalid-record", `records[${r.index}]: ${r.reason}`, r.row)));
   const wanted = new Set(wantedLocal(ctx, options));
