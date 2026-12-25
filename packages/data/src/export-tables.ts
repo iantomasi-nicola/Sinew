@@ -30,6 +30,7 @@ import { personalRecordFromData } from "./record-records";
 import { supplementFromData, supplementIntakeFromData } from "./supplement-records";
 import type { StoredRecord } from "./record";
 import { gearFromData, gearUseFromData } from "./gear-records";
+import { healthMeasureFromData } from "./health-records";
 import { journalEntryFromData, sorenessDayFromData } from "./lifestyle-records";
 import { customExerciseFromData } from "./custom-exercise-records";
 import { SORENESS_GROUPS } from "@sinew/domain";
@@ -772,6 +773,28 @@ const SPECS: readonly CollectionSpec[] = [
     (m, id) => ({
       body_measurements: [{ sort: dayRow(m.day, [m.site], id), cells: { id: text(id), day: text(m.day), site: text(m.site), valueCm: num(m.value), note: text(m.note) } }],
     }),
+  ),
+  spec(
+    "health_measurements",
+    [
+      { name: "blood_pressure", columns: [{ key: "id", id: true }, { key: "day" }, { key: "time" }, { key: "systolic", unit: "mmHg" }, { key: "diastolic", unit: "mmHg" }, { key: "pulse", unit: "bpm" }, { key: "note" }, { key: "attachment" }] },
+      { name: "blood_glucose", columns: [{ key: "id", id: true }, { key: "day" }, { key: "time" }, { key: "moment" }, { key: "value" }, { key: "unit" }, { key: "rangeLow" }, { key: "rangeHigh" }, { key: "note" }, { key: "attachment" }] },
+      { name: "lab_results", columns: [{ key: "id", id: true }, { key: "day" }, { key: "time" }, { key: "test" }, { key: "bound" }, { key: "value" }, { key: "unit" }, { key: "rangeLow" }, { key: "rangeHigh" }, { key: "note" }, { key: "attachment" }] },
+    ],
+    healthMeasureFromData,
+    () => null,
+    (m, id) => {
+      const common = { id: text(id), day: text(m.day), time: text(m.time), note: text(m.note), attachment: text(m.attachment) };
+      const at = m.time ?? "";
+      if (m.kind === "pressure") return { blood_pressure: [{ sort: dayRow(m.day, [at], id), cells: { ...common, systolic: num(m.systolic), diastolic: num(m.diastolic), pulse: num(m.pulse) } }] };
+      if (m.kind === "glucose") return { blood_glucose: [{ sort: dayRow(m.day, [at], id), cells: { ...common, moment: text(m.moment), value: num(m.value), unit: text(m.unit), rangeLow: num(m.range?.low), rangeHigh: num(m.range?.high) } }] };
+      return {
+        lab_results: m.results.map((r) => ({
+          sort: dayRow(m.day, [at, ...sortText(r.name), r.unit], id),
+          cells: { ...common, test: text(r.name), bound: text(r.bound), value: num(r.value), unit: text(r.unit === "" ? null : r.unit), rangeLow: num(r.range?.low), rangeHigh: num(r.range?.high) },
+        })),
+      };
+    },
   ),
   spec(
     "progress_photos",

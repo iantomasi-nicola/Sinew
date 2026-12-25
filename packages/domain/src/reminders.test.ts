@@ -121,9 +121,14 @@ describe("cadence reminders (measures, photos, running test)", () => {
     expect(dueReminders(input({ settings: s, lastDone: { ...NEVER_DONE, measures: day("2026-10-19") } }), at(479), at(480))).toEqual([{ kind: "measures", clock: "08:00" }]);
     expect(dueReminders(input({ settings: s, lastDone: { ...NEVER_DONE, measures: MON } }), at(479), at(480))).toEqual([]);
   });
-  it("the three kinds are independent", () => {
+  it("health measures ring on their own interval, not on the body measures", () => {
+    const s = settingsWith({ health: cadence(7, "08:00", day("2026-10-01")) });
+    expect(dueReminders(input({ settings: s, lastDone: { ...NEVER_DONE, measures: MON, health: day("2026-10-26") } }), at(479), at(480))).toEqual([{ kind: "health", clock: "08:00" }]);
+    expect(dueReminders(input({ settings: s, lastDone: { ...NEVER_DONE, health: day("2026-10-27") } }), at(479), at(480))).toEqual([]);
+  });
+  it("the kinds are independent", () => {
     const s = settingsWith({ measures: cadence(7, "08:00", MON), photos: cadence(30, "08:00", MON), runTest: cadence(56, "08:00", MON) });
-    expect(dueReminders(input({ settings: s, lastDone: { measures: null, photos: day("2026-10-20"), runTest: null } }), at(479), at(480)).map((r) => r.kind)).toEqual(["measures", "runTest"]);
+    expect(dueReminders(input({ settings: s, lastDone: { ...NEVER_DONE, photos: day("2026-10-20") } }), at(479), at(480)).map((r) => r.kind)).toEqual(["measures", "runTest"]);
   });
   it("is part of the calendar file as an every-N-days repeat starting on the first day it is due, never in the past", () => {
     const s = settingsWith({ photos: cadence(30, "09:00", day("2026-10-01")), runTest: cadence(56, "07:00", MON) });

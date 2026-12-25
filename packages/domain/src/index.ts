@@ -149,3 +149,5 @@ export { SIMILAR_MAX, SIMILAR_TOLERANCE, similarSessions } from "./similar";
 export type { SimilarBasis, SimilarResult, SimilarSession } from "./similar";
 export { ASSISTANT_CATEGORIES, ASSISTANT_MAX_NOTES_CHARS, ASSISTANT_MAX_QUESTION, buildAssistantContext, estimateTokens, readAssistantText } from "./assistant";
 export type { AssistantCategory, AssistantContext, AssistantFact, AssistantNote, AssistantRequest, AssistantSegment, AssistantTextError, AssistantWords, ReferencedFact } from "./assistant";
+export { convertGlucose, createHealthMeasure, dailyMeans, GLUCOSE_MGDL_PER_MMOLL, GLUCOSE_MOLAR_MASS, GLUCOSE_MOMENTS, GLUCOSE_UNITS, HEALTH_KINDS, labKey, labSeries, MAX_HEALTH_ATTACHMENT, MAX_HEALTH_NOTE, MAX_LAB_NAME, MAX_LAB_RESULTS, MAX_LAB_UNIT, rangePlace, sortHealth } from "./healthmeasure";
+export type { GlucoseMeasure, GlucoseMoment, GlucoseUnit, HealthKind, HealthMeasure, HealthMeasureError, HealthMeasureInput, HealthPoint, LabPanel, LabResult, LabSeries, PressureMeasure, RangePlace, ReferenceRange } from "./healthmeasure";

@@ -1,0 +1,124 @@
+@layer components {
+  .heading {
+    margin: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .small {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
+  .error {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-error);
+  }
+  .column {
+    display: grid;
+    gap: var(--space-5);
+    align-content: start;
+    min-inline-size: 0;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+  @media (min-width: 68.75rem) {
+    .layout {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-6);
+    }
+  }
+  .form,
+  .rows {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    align-items: start;
+  }
+  .group {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  /* A choice beside a field: the padding of its track is the distance from the label, so the option lines up with the box. */
+  .choice {
+    display: grid;
+    min-inline-size: 0;
+  }
+  /* A legend is outside the grid of its fieldset: its distance is its own margin. */
+  .range {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  .range .legend {
+    margin-block-end: var(--space-2);
+  }
+  /* One test of a report: a tonal block, so its five fields read as one thing among many. */
+  .test {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-4);
+    border: 0;
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container-low);
+    min-inline-size: 0;
+  }
+  .testHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: var(--touch-target);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+  }
+  .legend {
+    padding: 0;
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface-variant);
+  }
+  .label {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface-variant);
+  }
+  .textarea {
+    inline-size: 100%;
+    min-block-size: 7rem;
+    padding: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+    font-size: var(--font-size-input);
+    line-height: var(--leading-body);
+    resize: vertical;
+    outline: 0.0625rem solid var(--color-hairline);
+    outline-offset: -0.0625rem;
+  }
+  .textarea:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
+  }
+}

@@ -525,7 +525,20 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 
 Nessun numero fisiologico dell'utente cambia con la V1.3. Temperatura percepita, vento e raffiche sono riportati come li fornisce Open-Meteo (CC BY 4.0).
 
+### Salute misurata (V1.7)
+**SCI-UN-01 — Glucosio, da mg/dL a mmol/L** (versione 1, attiva dal 25/12/2026)
+- **Equazione:** mmol/L = (mg/dL × 10) ÷ M, con M = **180,16 g/mol** (C6H12O6). Quindi 1 mmol/L = **18,016 mg/dL**; all'inverso si moltiplica. Codice: `convertGlucose` in `packages/domain/src/healthmeasure.ts`.
+- **Fonti:** massa molare da PubChem, CID 5793 (scheda letta). Seconda strada, il fattore 0,0555 stampato negli articoli clinici (secondo PubMed): PMID 38315466 · [10.1001/jamainternmed.2023.7862](https://doi.org/10.1001/jamainternmed.2023.7862), PMID 34772496 · [10.1016/j.mayocp.2021.06.025](https://doi.org/10.1016/j.mayocp.2021.06.025), PMID 21911559 · [10.4065/mcp.2011.0267](https://doi.org/10.4065/mcp.2011.0267). Raccomandazione IFCC di esprimere il glucosio nel plasma in mmol/L: PMID 16120945 · [10.1373/clinchem.2005.051979](https://doi.org/10.1373/clinchem.2005.051979), PMID 17163827 · [10.1515/CCLM.2006.275](https://doi.org/10.1515/CCLM.2006.275).
+- **Stato di verifica:** scheda PubChem letta; articoli **A** (solo abstract).
+- **Prova numerica per due strade:** la conversione con la massa molare coincide a due decimali di mmol/L con la massa ricavata dai pesi atomici e con il fattore 0,0555 (`healthmeasure.test.ts`).
+- **Dove si usa:** solo nel grafico della glicemia, quando ci sono misure scritte nell'altra unità; la schermata lo dichiara. Il dato salvato, gli elenchi e il confronto con l'intervallo restano nell'unità scritta. Interruttore: la scelta dell'unità sopra il grafico; se si usa sempre la stessa unità non converte nulla.
+- **Limiti:** è un cambio di unità, senza errore fisiologico proprio. **Non** converte tra sangue intero e plasma (fattore IFCC 1,11): un glucometro e un laboratorio possono non essere confrontabili. Non vale per altri esami: i loro risultati non si convertono mai.
+- **Valori accettati in scrittura** (massima 40–300 mmHg, minima 20–200, polso 20–250, glicemia 10–1100 mg/dL o 0,5–60 mmol/L): servono solo a fermare errori di battitura e unità scambiate, **non sono soglie cliniche** e non hanno una fonte.
+
+**Classi della pressione (ESC/ACC/AHA): non adottate.** Sarebbero soglie nostre su dati dell'utente e i testi primari non sono stati letti. Sinew confronta solo con l'intervallo scritto dall'utente. Per sbloccare: decisione dell'utente e lettura dei testi (SNW-4000).
+
 ## Rendiconto «prima/dopo»
+**25/12/2026 — V1.7 Salute misurata (SCI-UN-01):** numeri **nuovi** solo in `/progress/health` e nella scheda «Salute misurata» del Report: valori scritti dall'utente, media delle misure dello stesso giorno (solo nel grafico), conversione mg/dL ↔ mmol/L (solo nel grafico). **Non cambia** nessun numero esistente né alcun dato salvato.
 **25/12/2026 — V1.3 Connected Athlete:** nessuna formula attiva cambia; nessun numero esistente dell'utente cambia. Nuovi, descrittivi: parziali al chilometro (interpolazione lineare su distanza e tempo del flusso), meteo, usura delle attrezzature (somma di distanze/durate delle sessioni collegate rispetto al limite dichiarato dall'utente).
 **24/12/2026 — V1.4 Insights (SCI-WE-01, SCI-WE-02):** numeri **nuovi** solo nella schermata nuova `/progress/insights` (notti sotto 7 ore sulle notti registrate; media rMSSD con almeno 3 registrazioni ogni 7 giorni; medie e totali di periodo, che sono aritmetica su dati registrati). Le finestre finiscono **ieri** (solo giorni completi), quindi possono differire di poco dalle medie di Corpo, che comprendono oggi. **Non cambia** nessun numero esistente né alcun dato salvato.
 

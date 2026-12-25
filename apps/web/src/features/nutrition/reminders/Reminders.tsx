@@ -18,7 +18,7 @@ import { useReminderSettings, writeLast, writeSettings } from "./settings";
 const DEFAULT_CHECKIN = "08:00";
 const DEFAULT_CADENCE_TIME = "09:00";
 /** The interval the screen starts with: the middle choice. */
-const DEFAULT_EVERY: Readonly<Record<CadenceKind, number>> = { measures: 14, photos: 30, runTest: 56 };
+const DEFAULT_EVERY: Readonly<Record<CadenceKind, number>> = { measures: 14, health: 30, photos: 30, runTest: 56 };
 const DEFAULT_JOURNAL = "21:00";
 const DEFAULT_SORENESS = "08:30";
 
@@ -69,7 +69,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const download = (): void => {
-    const list = repeatingReminders(settings, state.supplements, DEFAULT_MEAL_TIMES, now.day, { measures: null, photos: null, runTest: settings.lastTest });
+    const list = repeatingReminders(settings, state.supplements, DEFAULT_MEAL_TIMES, now.day, { measures: null, health: null, photos: null, runTest: settings.lastTest });
     if (list.length === 0) return setNotice({ text: t("rem.calendarNone") });
     const title = (r: RepeatingReminder): string => (r.kind === "supplements" ? (names ? r.names.join(", ") : fill(t("rem.note.supplements"), { clock: r.clock })) : t(`rem.note.${r.kind}`));
     save(reminderIcs(list, { stamp: new Date(runtime.data.ctx.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), title }));

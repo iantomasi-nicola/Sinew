@@ -158,6 +158,16 @@ describe("the runner: periodic reminders and the one before a session (SNW-2514)
     expect(shown).toEqual([]);
   });
 
+  it("health: rings until any pressure, glucose or blood test is recorded, and opens the health screen without saying what it is about", async () => {
+    await ring({ ...NO_REMINDERS, health: every(7) });
+    expect(shown.map((n) => [n.title, n.path])).toEqual([["Promemoria di misura", "/progress/health"]]);
+    // Recorded on 27/10: 27/10 + 7 days = 3/11, so nothing rings on the 2nd.
+    await put(test, "health_measurements", uuid(515), { id: uuid(515), day: "2026-10-27", kind: "pressure", systolic: 121, diastolic: 78 });
+    shown = [];
+    await ring({ ...NO_REMINDERS, health: every(7) });
+    expect(shown).toEqual([]);
+  });
+
   it("photos stop for the interval after a progress photo; the running test follows the day the person marked", async () => {
     await put(test, "progress_photos", uuid(520), { id: uuid(520), day: "2026-10-20", view: "front", path: `progress/${"a".repeat(64)}.webp`, bytes: 1000, updatedAt: 1 });
     await ring({ ...NO_REMINDERS, photos: every(30), runTest: every(56), lastTest: "2026-10-01" as never });
