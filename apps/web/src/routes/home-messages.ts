@@ -12,6 +12,8 @@ export type HomeKey =
   | "more.intervals"
   | "more.lifestyle"
   | "more.lifestyleTitle"
+  | "more.assistantTitle"
+  | "more.assistant"
   | "more.style"
   | "more.search"
   | "more.groupData"
@@ -43,6 +45,8 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
     "more.intervals": "Attività, allenamenti pianificati e wellness da intervals.icu; si scrive solo con la tua conferma",
     "more.lifestyleTitle": "Diario e benessere",
     "more.lifestyle": "Note, come stai e dolori muscolari",
+    "more.assistantTitle": "Assistente",
+    "more.assistant": "Domande sui tuoi dati con la tua chiave AI",
     "more.style": "Componenti e colori dell'interfaccia",
     "more.search": "Vai a una schermata o a un'azione (Ctrl K)",
     "more.groupData": "Dispositivo e dati",
@@ -73,6 +77,8 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
     "more.intervals": "Activities, planned workouts and wellness from intervals.icu; written to only with your confirmation",
     "more.lifestyleTitle": "Journal and wellbeing",
     "more.lifestyle": "Notes, how you feel and muscle soreness",
+    "more.assistantTitle": "Assistant",
+    "more.assistant": "Questions about your data with your own AI key",
     "more.style": "Interface components and colours",
     "more.search": "Go to a screen or an action (Ctrl K)",
     "more.groupData": "Device and data",

@@ -325,3 +325,13 @@ Per la principale. Stesso gesto del Piano (`ListItem.onSwipeAway`: solo touch/pe
 - **Regole:** le finestre finiscono ieri; allenamento confrontato solo se il registro copre tutto il periodo prima; `null` non è mai 0.
 - **Non fatto:** SNW-3501 (carico sRPE, dopo SNW-1091).
 - **Andamenti 2 (claim `v1x-insights-2`, ramo locale `ai/v1x/insights-2`, 25/12/2026):** SNW-3502 `?from=&to=` (Zod in `period.ts`: date vere, in ordine, fino a ieri, ≤180 giorni, dal 2000; altrimenti si torna ai 28 giorni con un avviso, mai pagina bianca) con il confronto col periodo prima e con le stesse date 52 settimane prima (`YEAR_SHIFT`, solo dove il diario arriva); selettore «Date» con due campi. SNW-3503 `packages/ui/.../charts/useInspect.ts`: tocco, mouse, frecce/Home/End/Esc, riga `aria-live` sotto il disegno. SNW-3504 `tableLabel` e `hintLabel` obbligatori su `LineChart`/`BarChart`, passati in tutte le schermate. Dominio: `strengthStats` accetta qualsiasi numero di settimane (nessuna formula nuova). Aperti: SNW-4400…4404.
+- **Non fatto:** SNW-3501…3504.
+
+## V2.0 Assistente (claim `v2-0-assistant`, ramo locale `ai/v2/assistant`, 25/12/2026)
+- **Rotte:** `/assistant` (`?ask=week|month|screen|free`, `m`, `days`, `screen`; anteprima a `#review`) e `/assistant/:id`. Porte: Altro, Cerca, Riepilogo › mese.
+- **Codice:** dominio `assistant.ts` (contesto esatto, stima dei token, controllo dei numeri); dati `assistant-records.ts` (scambio, collezione solo locale `assistant_exchanges`) e `assistant-answer.ts` (lettura della risposta, separata perché serve solo a questa schermata); UI `features/assistant/`. I numeri riusano `features/insights/model.ts` e `format.ts`.
+- **Regole:** il modello non scrive mai cifre, cita `{{N1}}` e il numero lo mette l'app; una cifra sua fa mettere da parte la risposta. Un consenso = una richiesta. Le note del Diario si spuntano ogni volta.
+- **Runtime:** ora usa `LOCAL_ONLY_COLLECTIONS` e `APP_COLLECTION_SCHEMAS`. Backup: `data/assistant-backup.ts` (spento di default); il ripristino rilegge sempre gli scambi se il file li contiene.
+- **Host AI:** `security/ai-host.ts` (vedi `docs/SECURITY.md`). Salvare la prima chiave ricarica la pagina.
+- **Build:** in `build/chunks.ts` `data-core` raccoglie i moduli usati da almeno 4 schermate (prima 3): con 3 l'Assistente portava la prima visita a 258,9 KB, ora 252,3.
+- **Non fatto:** SNW-4301…4308; nessuna prova con una chiave reale.

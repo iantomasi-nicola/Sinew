@@ -1,6 +1,6 @@
 import { err, isPhotoPath, MAX_PHOTO_BYTES, ok, type Result } from "@sinew/domain";
 import { z } from "zod";
-import { importBackup, parseBackup, restoreBackup, exportBackup, type BackupError, type ImportSummary, type RestoreSummary } from "./backup";
+import { importBackup, parseBackup, restoreBackup, exportBackup, type BackupError, type BackupOptions, type ImportSummary, type RestoreSummary } from "./backup";
 import type { DataContext } from "./context";
 import { sha256Hex } from "./hash";
 import { quarantineEntry } from "./ingest";
@@ -113,9 +113,9 @@ export interface FullExport {
   readonly imageBytes: number;
 }
 
-/** The ordinary backup plus the pictures of the live records that this device holds. */
-export async function exportFullBackup(ctx: DataContext, store: ImageStorePort): Promise<FullExport> {
-  const archiveText = await exportBackup(ctx);
+/** The ordinary backup plus the pictures of the live records that this device holds. `options` are those of the ordinary backup. */
+export async function exportFullBackup(ctx: DataContext, store: ImageStorePort, options?: BackupOptions): Promise<FullExport> {
+  const archiveText = await exportBackup(ctx, options);
   const archive = JSON.parse(archiveText) as { checksum: string; records: readonly { collection: string; data: unknown; deleted: boolean }[] };
   const entries: ImageEntry[] = [];
   let missing = 0;
@@ -258,12 +258,12 @@ export type FullRestoreSummary =
  * the pictures. A picture is written only when the device has none or an older one; a newer local one is never overwritten.
  * Refused pictures are noted in the quarantine by path and code.
  */
-export async function restoreFullBackup(ctx: DataContext, preview: FullBackupPreview, store: ImageStorePort, mode: "merge" | "replace"): Promise<Result<FullRestoreSummary, BackupError>> {
+export async function restoreFullBackup(ctx: DataContext, preview: FullBackupPreview, store: ImageStorePort, mode: "merge" | "replace", options?: BackupOptions): Promise<Result<FullRestoreSummary, BackupError>> {
   if (mode === "merge") {
-    const records = await importBackup(ctx, preview.archiveText);
+    const records = await importBackup(ctx, preview.archiveText, options);
     return records.ok ? ok({ mode, records: records.value, images: await applyImages(ctx, preview, store) }) : records;
   }
-  const records = await restoreBackup(ctx, preview.archiveText);
+  const records = await restoreBackup(ctx, preview.archiveText, options);
   return records.ok ? ok({ mode, records: records.value, images: await applyImages(ctx, preview, store) }) : records;
 }
 

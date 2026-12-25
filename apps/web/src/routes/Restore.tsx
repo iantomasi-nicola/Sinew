@@ -8,6 +8,7 @@ import { sharedPhotoLocal } from "../features/foods/photo/browser";
 import { PhotoScope, usePhotoService } from "../features/foods/photo/PhotoScope";
 import { readFileText } from "../net/file-limits";
 import { z } from "zod";
+import { RESTORE_OPTIONS } from "../data/assistant-backup";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { useCatalog } from "../i18n/catalog";
@@ -96,15 +97,15 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
     setConfirming(false);
     try {
       if (full !== null) {
-        const result = await restoreFullBackup(runtime.data.ctx, full, createImageStore(sharedPhotoLocal(), photos), mode);
+        const result = await restoreFullBackup(runtime.data.ctx, full, createImageStore(sharedPhotoLocal(), photos), mode, RESTORE_OPTIONS);
         if (!result.ok) setOutcome({ kind: "failed", error: result.error });
         else if (result.value.mode === "merge") setOutcome({ kind: "merged", summary: result.value.records, images: result.value.images });
         else setOutcome({ kind: "replaced", summary: result.value.records, images: result.value.images });
       } else if (mode === "merge") {
-        const result = await importBackup(runtime.data.ctx, text);
+        const result = await importBackup(runtime.data.ctx, text, RESTORE_OPTIONS);
         setOutcome(result.ok ? { kind: "merged", summary: result.value, images: null } : { kind: "failed", error: result.error });
       } else {
-        const result = await restoreBackup(runtime.data.ctx, text);
+        const result = await restoreBackup(runtime.data.ctx, text, RESTORE_OPTIONS);
         setOutcome(result.ok ? { kind: "replaced", summary: result.value, images: null } : { kind: "failed", error: result.error });
       }
       // What came in is waiting to be sent: do not wait for the next trigger.

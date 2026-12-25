@@ -98,7 +98,7 @@ export const MORE: Destination = {
     { to: "/style", label: "nav.styleGuide" },
   ],
   tabs: false,
-  also: ["/more", "/go", "/import", "/intervals"],
+  also: ["/more", "/go", "/import", "/intervals", "/assistant"],
 };
 
 /** The page of a destination that `pathname` is on: the most specific one (`/training/log` is «Log», not «Week»). */

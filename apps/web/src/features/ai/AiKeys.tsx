@@ -6,6 +6,7 @@ import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import styles from "./Ai.module.css";
 import { useAiClient } from "./AiClientContext";
+import { aiHostsClosed, guardAiHosts } from "../../security/ai-host";
 import { REFERENCE_MESSAGES } from "../foods/reference/messages";
 import { useReferenceClient } from "../foods/reference/ReferenceClientContext";
 import { FDC_KEY_PAGE, FDC_SECRET, referenceErrorKey } from "../foods/reference/usda";
@@ -14,6 +15,15 @@ import { AI_PROVIDER_INFO, cleanKey, maskKey } from "./services";
 
 /** Where the keys can be managed: the id of the section in Settings, so the Photo button can link straight to it. */
 export const AI_KEYS_PATH = "/settings#ai-keys";
+
+/** Says «saved» after the page has started again to open the host of the service (see security/ai-host.ts). */
+const RESTARTED = "sinew.ai-keys.saved";
+
+function restartWithKeysOpen(id: string): void {
+  sessionStorage.setItem(RESTARTED, id);
+  window.history.replaceState(window.history.state, "", AI_KEYS_PATH);
+  window.location.reload();
+}
 
 /** Settings › AI keys: enter, see (masked), test and delete the key of each service. The key never leaves the device. */
 export function AiKeys() {
@@ -66,6 +76,7 @@ function GeminiKey({ runtime }: { readonly runtime: AppRuntime }) {
       getKey={t("keys.getKey")}
       fieldLabel={t("keys.field")}
       saveLabel={t("keys.save")}
+      needsHost
       test={async () => {
         const result = await client.check("gemini");
         return result.ok ? null : t(aiErrorKey(result.error));
@@ -109,11 +120,13 @@ interface KeyBlockProps {
   readonly getKey: string;
   readonly fieldLabel: string;
   readonly saveLabel: string;
+  /** The host of this service is closed while there is no key (security/ai-host.ts). */
+  readonly needsHost?: boolean;
   /** Tries the saved key; `null` when it works, otherwise the one line to show. */
   readonly test: () => Promise<string | null>;
 }
 
-function KeyBlock({ runtime, id, secret, title, hint, keyPage, getKey, fieldLabel, saveLabel, test: tryKey }: KeyBlockProps) {
+function KeyBlock({ runtime, id, secret, title, hint, keyPage, getKey, fieldLabel, saveLabel, needsHost = false, test: tryKey }: KeyBlockProps) {
   const t = useCatalog(AI_MESSAGES);
   const [saved, setSaved] = useState<string | null>(null);
   const [unreadable, setUnreadable] = useState(false);
@@ -140,6 +153,12 @@ function KeyBlock({ runtime, id, secret, title, hint, keyPage, getKey, fieldLabe
     void load();
   }, [load]);
 
+  useEffect(() => {
+    if (sessionStorage.getItem(RESTARTED) !== id) return;
+    sessionStorage.removeItem(RESTARTED);
+    setNotice(t("keys.saved"));
+  }, [id, t]);
+
   async function save(): Promise<void> {
     const key = cleanKey(typed);
     setNotice(null);
@@ -152,6 +171,10 @@ function KeyBlock({ runtime, id, secret, title, hint, keyPage, getKey, fieldLabe
       await runtime.data.store.setSecret(secret, key);
     } catch {
       setProblem(t("keys.saveFailed"));
+      return;
+    }
+    if (needsHost && aiHostsClosed(document)) {
+      restartWithKeysOpen(id);
       return;
     }
     setProblem(null);
@@ -169,6 +192,7 @@ function KeyBlock({ runtime, id, secret, title, hint, keyPage, getKey, fieldLabe
       setProblem(t("keys.saveFailed"));
       return;
     }
+    if (needsHost) await guardAiHosts(runtime);
     setProblem(null);
     setNotice(t("keys.deleted"));
     await load();
