@@ -15,8 +15,8 @@ export interface SegmentedControlProps<T extends string> {
   readonly options: readonly Segment<T>[];
   readonly value: T | null;
   readonly onChange: (value: T) => void;
-  /** `fill`: the segments share the full width in equal columns (a sheet: four meals, three modes), instead of being as wide as their words. */
-  readonly layout?: "fit" | "fill";
+  /** `fill`: the segments share the full width in equal columns (a sheet: four meals, three modes), instead of being as wide as their words. `row`: the same, but always ONE row (short labels such as a number of weeks): it never wraps. */
+  readonly layout?: "fit" | "fill" | "row";
 }
 
 /**
@@ -26,7 +26,7 @@ export interface SegmentedControlProps<T extends string> {
 export function SegmentedControl<T extends string>({ label, options, value, onChange, layout = "fit" }: SegmentedControlProps<T>) {
   const name = useId();
   return (
-    <div className={cx(styles["track"], layout === "fill" && styles["fill"])} role="radiogroup" aria-label={label}>
+    <div className={cx(styles["track"], layout === "fill" && styles["fill"], layout === "row" && styles["row"])} role="radiogroup" aria-label={label}>
       {options.map((option) => (
         <label key={option.value} className={styles["segment"]}>
           <input className={styles["radio"]} type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />

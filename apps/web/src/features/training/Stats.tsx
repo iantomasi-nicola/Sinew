@@ -43,7 +43,7 @@ export function TrainingStats({ sessions, activities, nowMs, today, format }: St
   return (
     <>
       <Section title={t("stats.heading")} action={<Link className={buttonClassName("text")} to="/training/exercises">{t("ex.all")}</Link>}>
-        <SegmentedControl label={t("stats.period")} options={STATS_WEEKS.map((w) => ({ value: String(w), label: tf("stats.weeks", { count: String(w) }) }))} value={String(weeks)} onChange={choose} layout="fill" />
+        <SegmentedControl label={t("stats.period")} options={STATS_WEEKS.map((w) => ({ value: String(w), label: tf("stats.weeks", { count: String(w) }) }))} value={String(weeks)} onChange={choose} layout="row" />
       </Section>
       {hasEndurance && <EnduranceBlock activities={activities} weeks={weeks} today={today} period={period} format={format} />}
       {sets.length > 0 && <StrengthBlock sessions={sessions} weeks={weeks} nowMs={nowMs} period={period} format={format} />}
@@ -56,15 +56,19 @@ function EnduranceBlock({ activities, weeks, today, period, format }: { readonly
   const stats = useMemo(() => enduranceStats(activities, weeks, today), [activities, weeks, today]);
   const { total } = stats;
   const missing = total.sessions - total.sessionsWithDistance;
+  // One pace for the whole period only when every sport that has a distance is walked or run: a bike and a run have no common min/km.
+  const withDistance = stats.sports.filter((s) => s.meters !== null);
+  const footPace = withDistance.length > 0 && withDistance.every((s) => isFoot(s.sport)) ? total.paceSecondsPerKm : null;
   return (
     <Section title={t("stats.endurance")} meta={period}>
       <MetricGrid label={t("stats.endurance")}>
         <Metric label={t("log.sessions")} value={String(total.sessions)} />
         <Metric label={t("log.time")} value={total.sessions === 0 ? null : format.duration(total.seconds)} />
         <Metric label={t("log.distance")} value={total.meters === null ? null : format.distance(total.meters)} />
+        <Metric label={t("log.pace")} value={footPace === null ? null : format.pace(footPace)} note={footPace === null ? undefined : <ProvenanceBadge provenance="derived" label={t("p.derived")} />} />
       </MetricGrid>
       {total.sessions > 0 && missing > 0 && total.sessionsWithDistance > 0 && <p className={shared["note"]}>{tf("stats.distanceOf", { with: String(total.sessionsWithDistance), all: String(total.sessions) })}</p>}
-      {stats.sports.length > 0 && (
+      {stats.sports.length > 1 && (
         <List label={t("stats.bySport")}>
           {stats.sports.map((s) => (
             <ListItem

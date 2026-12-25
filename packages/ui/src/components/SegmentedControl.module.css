@@ -19,6 +19,20 @@
     justify-self: stretch;
     inline-size: auto;
   }
+  /* One row of equal columns, however narrow: for short labels (a number of weeks). */
+  .row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    justify-self: stretch;
+    inline-size: auto;
+  }
+  .row .segment {
+    min-inline-size: 0;
+    padding: var(--space-1) var(--space-2);
+    justify-content: center;
+  }
   /* Long words wrap inside their column instead of running into the next one. */
   .fill .segment {
     min-inline-size: 0;

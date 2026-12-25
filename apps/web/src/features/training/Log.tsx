@@ -62,7 +62,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <MetricGrid label={t("log.thisWeek")}>
           <Metric label={t("log.sessions")} value={String(week.sessions)} />
           <Metric label={t("log.time")} value={week.sessions === 0 ? null : format.duration(week.seconds)} />
-          <Metric label={t("log.distance")} value={week.meters === null ? null : format.distance(week.meters)} />
+          <Metric label={t("log.distance")} value={week.meters === null ? null : format.distance(week.meters)} wide />
         </MetricGrid>
       </Section>
       <TrainingStats sessions={state.sessions} activities={model.kept} nowMs={Date.now()} today={today} format={format} />
@@ -135,7 +135,7 @@ function EntryRow({ entry, format }: { readonly entry: Entry; readonly format: T
       }
       description={[format.dateTime(entry.day, entry.minute < 0 ? undefined : entry.minute), t(`log.source.${entry.source}`)].join(" · ")}
       value={format.duration(entry.seconds)}
-      valueNote={entry.meters === undefined ? undefined : format.distance(entry.meters)}
+      valueNote={entry.meters === undefined ? t("log.noDistance") : format.distance(entry.meters)}
     />
   );
 }

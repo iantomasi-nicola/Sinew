@@ -287,7 +287,7 @@ function Preview({ text, workout, title, built, bars, duration }: PreviewProps) 
           ]}
         />
       </Section>
-      <Disclosure title={t("pick.phases")} meta={built.length}>
+      <Disclosure title={t("pick.phases")}>
         <List label={t("pick.phases")}>
           {built.slice(0, 200).map((phase) => (
             <ListItem key={phase.index} title={phaseName(phase, words)} description={phasePosition(phase, words) === phaseName(phase, words) ? undefined : phasePosition(phase, words)} value={phaseDetail(phase, words) ?? undefined} />

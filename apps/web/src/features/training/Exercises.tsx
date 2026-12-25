@@ -118,7 +118,6 @@ function Library({ runtime, sets, custom, format }: { readonly runtime: AppRunti
                 title={<Link to={`/training/exercises/${encodeURIComponent(e.key)}`}>{e.name}</Link>}
                 description={e.sessions === 0 ? t("ex.never") : tf(e.sessions === 1 ? "ex.counts.one" : "ex.counts.other", { sessions: String(e.sessions), sets: String(e.sets) })}
                 value={e.lastAtMs === null ? undefined : fmt.day(todayOf(e.lastAtMs))}
-                {...(e.custom === undefined ? {} : { valueNote: <Link className={buttonClassName("text")} to={openForm(e.custom.id)} aria-label={`${e.name}: ${t("ex.edit")}`}>{t("ex.edit")}</Link> })}
               />
             ))}
           </List>

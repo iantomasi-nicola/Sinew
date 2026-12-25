@@ -82,7 +82,7 @@ test("strength totals by period, the exercise library, and an exercise with its 
   expect(await smallTargets(page)).toEqual([]);
 
   // The rule is in the URL: a smaller range changes the answer.
-  await page.getByRole("textbox", { name: "Ripetizioni massime" }).fill("12");
+  await page.getByRole("textbox", { name: "Rip. massime" }).fill("12");
   await expect(page).toHaveURL(/max=12/);
   await expect(page.getByText(/Stesso carico, punta a 11 ripetizioni/)).toBeVisible();
 
