@@ -42,7 +42,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const model = useMemo(() => (state.status === "ready" ? buildLog(state.sessions, state.activities) : null), [state]);
 
   if (state.status === "loading" || model === null) return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
 
   const week = weekSummary(model, mondayOf(today));
   const adding = params.get("sheet") === "add";

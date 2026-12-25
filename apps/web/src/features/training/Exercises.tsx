@@ -32,7 +32,7 @@ function Screen({ runtime, exerciseKey }: { readonly runtime: AppRuntime; readon
   if (state.status === "loading" || customState.status === "loading") return <Skeleton />;
   if (state.status === "failed" || customState.status === "failed") {
     const message = state.status === "failed" ? state.message : customState.status === "failed" ? customState.message : "";
-    return <ErrorState title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message })}</ErrorState>;
+    return <ErrorState retry title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message })}</ErrorState>;
   }
   const custom = customState.items;
   return exerciseKey === null ? <Library runtime={runtime} sets={sets} custom={custom} format={format} /> : <Detail sets={sets} custom={custom} exerciseKey={exerciseKey} format={format} />;

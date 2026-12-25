@@ -33,7 +33,7 @@ function Loader({ runtime }: { readonly runtime: AppRuntime }) {
   const settings = useCollection(runtime, SPENDING_SETTINGS_COLLECTION);
   const budget = useMemo(() => (settings.status === "ready" ? findSpendBudget(settings.records) : null), [settings]);
   const failed = state.status === "failed" ? state.message : settings.status === "failed" ? settings.message : null;
-  if (failed !== null) return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: failed })}</ErrorState>;
+  if (failed !== null) return <ErrorState retry title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: failed })}</ErrorState>;
   if (state.status !== "ready" || budget === null) return <Skeleton height="12rem" />;
   return <Screen runtime={runtime} kitchen={state.kitchen} data={state.data} budget={budget.ok ? budget.value : null} unreadableBudget={!budget.ok} />;
 }
@@ -78,7 +78,7 @@ function Screen({ runtime, kitchen, data, budget, unreadableBudget }: ScreenProp
     return (
       <>
         {header}
-        <ErrorState title={t("spend.failed")}>{t("spend.failedBody")}</ErrorState>
+        <ErrorState retry title={t("spend.failed")}>{t("spend.failedBody")}</ErrorState>
       </>
     );
   }

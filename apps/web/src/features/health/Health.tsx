@@ -71,7 +71,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
     return (
       <>
         {header}
-        {state.status === "failed" ? <ErrorState title={t("hm.failed")}>{t("hm.failedBody")}</ErrorState> : <Skeleton height="12rem" />}
+        {state.status === "failed" ? <ErrorState retry title={t("hm.failed")}>{t("hm.failedBody")}</ErrorState> : <Skeleton height="12rem" />}
       </>
     );
 

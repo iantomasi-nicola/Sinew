@@ -38,7 +38,7 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   if (state.status === "loading") return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
 
   const { kitchen, data } = state;
   const ctx = runtime.data.ctx;

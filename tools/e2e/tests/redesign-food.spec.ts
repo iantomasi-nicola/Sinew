@@ -83,7 +83,7 @@ test("Oggi › Peso: the mean is a labelled fact, not a dense line of figures", 
 test("Foods: the two actions of the header have a gap between them and sit on one line", async ({ page }) => {
   await importBackup(page, todayBackup());
   await page.goto("/foods");
-  const camera = await page.getByRole("link", { name: "Foto", exact: true }).boundingBox();
+  const camera = await page.getByRole("link", { name: "Scansiona un prodotto", exact: true }).boundingBox();
   const add = await page.getByRole("link", { name: "Aggiungi alimento" }).boundingBox();
   expect(camera, "photo action drawn").not.toBeNull();
   expect(add, "add action drawn").not.toBeNull();

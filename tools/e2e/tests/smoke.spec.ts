@@ -127,7 +127,7 @@ test("serves the manifest and the security headers expected by the PWA install",
   const shortcuts = manifest.shortcuts as { name: string; short_name: string; url: string }[];
   expect(shortcuts.map((s) => [s.short_name, s.url])).toEqual([
     ["Check-in", "/checkin"],
-    ["Foto", "/foods/photo"],
+    ["Scansiona", "/foods/photo"],
     ["Piano pasti", "/meals"],
     ["Spesa", "/shopping"],
   ]);

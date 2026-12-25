@@ -2,13 +2,16 @@ import { foodToData, putRecord } from "@sinew/data";
 import { NUTRIENT_KEYS, findDuplicates, normalizeBarcode, offToFoodInput, type NutrientKey, type OffImport, type OffProduct } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, NutriScoreBadge, PageHeader, Skeleton, VisuallyHidden } from "@sinew/ui";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { BackLink } from "../../../components/BackLink";
 import { WithRuntime } from "../../../data/Ready";
 import type { AppRuntime } from "../../../data/types";
 import { useCollection } from "../../../data/useCollection";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
+import { PHOTO_PATH, readScanned } from "../capture/nav";
+import { CAPTURE_MESSAGES } from "../capture/messages";
+import { readBack, withPick } from "../lib/back";
 import { DuplicateList } from "../components/DuplicateList";
 import styles from "../Foods.module.css";
 import { buildFood, formFromFoodInput, keptFromOrigin, type FoodDraft } from "../lib/food-form";
@@ -27,10 +30,13 @@ import { ERROR_KEY, OffAttribution } from "./OffSearchPage";
  */
 export function OffPreviewPage({ code }: { readonly code: string }) {
   const t = useCatalog(FOODS_MESSAGES);
+  const scan = useCatalog(CAPTURE_MESSAGES);
+  const scanned = readScanned(useLocation().state);
   const normal = normalizeBarcode(code);
   return (
     <>
-      <PageHeader back={<BackLink to="/foods/off">{t("off.title")}</BackLink>} title={t("preview.title")} />
+      {/* A scan comes back to the scanner it left (with the editor it started from); a search result, to the search. */}
+      <PageHeader back={scanned === null ? <BackLink to="/foods/off">{t("off.title")}</BackLink> : <BackLink to={PHOTO_PATH} state={{ entry: scanned }}>{scan("photo.title")}</BackLink>} title={t("preview.title")} />
       {normal.ok ? (
         <WithRuntime>{(runtime) => <Preview runtime={runtime} code={normal.value} />}</WithRuntime>
       ) : (
@@ -89,6 +95,9 @@ function ProductPreview({ runtime, product, stale, code, foodsState }: { readonl
   const photos = useCatalog(PHOTO_MESSAGES);
   const { locale } = useLocale();
   const navigate = useNavigate();
+  const scanned = readScanned(useLocation().state);
+  /** The shopping list's «Replace with…» sent the scan: after the save the list opens with this food chosen. */
+  const back = scanned === null ? null : readBack(scanned.from.split("?")[1] ?? "");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const mapped = offToFoodInput(product, "off-preview");
@@ -130,7 +139,7 @@ function ProductPreview({ runtime, product, stale, code, foodsState }: { readonl
   }
 
   /** The form, already filled in: to correct a value, add the price or a photo before saving. */
-  const review = (draft: FoodDraft): void => void navigate(`/foods/new?off=${code}`, { state: { draft } });
+  const review = (draft: FoodDraft): void => void navigate(`/foods/new?off=${code}${back === null ? "" : `&back=${encodeURIComponent(back)}`}`, { state: { draft } });
 
   /** Saves the product as it is shown here: the same food the form would save untouched. One the form would refuse opens there, where the field to fix is marked. */
   async function save(imp: OffImport): Promise<void> {
@@ -148,7 +157,8 @@ function ProductPreview({ runtime, product, stale, code, foodsState }: { readonl
       setBusy(false);
       return;
     }
-    void navigate("/foods", { state: { kind: "saved", name: food.value.name } });
+    if (back !== null) void navigate(withPick(back, id), { replace: true });
+    else void navigate("/foods", { state: { kind: "saved", name: food.value.name } });
   }
 
   return (

@@ -54,7 +54,7 @@ function PhotosData({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(PHOTOS_MESSAGES);
   const state = useCollection(runtime, PROGRESS_PHOTOS);
   const read = useMemo(() => (state.status === "ready" ? readPhotos(state.records) : null), [state]);
-  if (state.status === "failed") return <ErrorState title={t("photos.failed")}>{t("photos.failedBody")}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={t("photos.failed")}>{t("photos.failedBody")}</ErrorState>;
   if (read === null) return <Skeleton height="12rem" />;
   return <PhotosView runtime={runtime} photos={read.photos} rejected={read.rejected} />;
 }

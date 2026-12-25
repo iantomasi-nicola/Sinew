@@ -31,7 +31,7 @@ export function Profile() {
 function ProfileData({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(PROGRESS_MESSAGES);
   const state = useCollection(runtime, PROFILE_COLLECTION);
-  if (state.status === "failed") return <ErrorState title={t("progress.failed")}>{t("progress.failedBody")}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={t("progress.failed")}>{t("progress.failedBody")}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
   const read = readProfile(state.records);
   const saved: ProfileValues =

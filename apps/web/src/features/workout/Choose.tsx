@@ -131,7 +131,7 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
         planned.status === "loading" ? (
           <Skeleton height="8rem" />
         ) : planned.status === "failed" ? (
-          <ErrorState title={t("pick.failed")}>{t("pick.failedBody")}</ErrorState>
+          <ErrorState retry title={t("pick.failed")}>{t("pick.failedBody")}</ErrorState>
         ) : read === null || read.workouts.length === 0 ? (
           <EmptyState title={t("pick.planned.empty")}>{t("pick.planned.emptyBody")}</EmptyState>
         ) : (

@@ -69,7 +69,7 @@ describe("shell states", () => {
     let attempts = 0;
     function Reads() {
       attempts += 1;
-      return attempts === 1 ? <ErrorState title="Cannot read">Body</ErrorState> : <h1>Read</h1>;
+      return attempts === 1 ? <ErrorState retry title="Cannot read">Body</ErrorState> : <h1>Read</h1>;
     }
     const screens: RouteObject[] = [{ path: "/reads", element: <Reads /> }];
     open([{ element: <AppShell screens={screens} />, children: screens }], "/reads");

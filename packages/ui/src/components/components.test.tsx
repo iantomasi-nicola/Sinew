@@ -183,14 +183,20 @@ describe("states", () => {
     expect(screen.queryByRole("button")).toBeNull();
     rerender(
       <RetryProvider value={{ label: "Retry", onRetry }}>
-        <ErrorState title="Cannot read">Data.</ErrorState>
+        <ErrorState title="Refused">Not a read.</ErrorState>
+      </RetryProvider>,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(
+      <RetryProvider value={{ label: "Retry", onRetry }}>
+        <ErrorState retry title="Cannot read">Data.</ErrorState>
       </RetryProvider>,
     );
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     rerender(
       <RetryProvider value={{ label: "Retry", onRetry }}>
-        <ErrorState title="Cannot read" action={<Button>Own</Button>} />
+        <ErrorState retry title="Cannot read" action={<Button>Own</Button>} />
       </RetryProvider>,
     );
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();

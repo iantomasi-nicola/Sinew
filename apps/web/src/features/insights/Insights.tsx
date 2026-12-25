@@ -86,7 +86,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
     return (
       <>
         {header}
-        <ErrorState title={t("in.failed")}>{t("in.failedBody")}</ErrorState>
+        <ErrorState retry title={t("in.failed")}>{t("in.failedBody")}</ErrorState>
       </>
     );
   if (data === null || feelings === null || soreness.status !== "ready" || wellness.status !== "ready")

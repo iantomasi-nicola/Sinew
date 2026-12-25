@@ -42,7 +42,7 @@ export function Report() {
 function ReportLoader({ runtime, sharing }: { readonly runtime: AppRuntime; readonly sharing: boolean }) {
   const t = useCatalog(REPORT_MESSAGES);
   const state = useReportData(runtime);
-  if (state.status === "failed") return <ErrorState title={t("report.failed")}>{t("report.failedBody")}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={t("report.failed")}>{t("report.failedBody")}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
   return <ReportView today={todayIso(runtime.data.ctx.now())} data={state.data} sharing={sharing} />;
 }

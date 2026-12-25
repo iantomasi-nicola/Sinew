@@ -36,7 +36,7 @@ export function Optimizer() {
 function Loader({ runtime }: { readonly runtime: AppRuntime }) {
   const { fmt } = useMealFormat(MEALPLAN_MESSAGES);
   const state = useMealPlan(runtime);
-  if (state.status === "failed") return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
   const shares = state.fillPreferences.status === "ok" ? state.fillPreferences.preferences.shares : {};
   return <Screen runtime={runtime} data={state.data} limits={state.targets.status === "ok" ? state.targets.targets : null} shares={shares} />;

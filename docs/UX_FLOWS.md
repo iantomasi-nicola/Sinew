@@ -19,7 +19,7 @@ Il conteggio non è a mano: `tools/e2e/tests/ux-flows.spec.ts` percorre ogni flu
 | 6 | Ripassare la settimana | 2 | 2 | 2 | 2 | Corpo · Report |
 | 7a | Correggere il peso di ieri | 4 | 4 | 4 | 4 | Corpo · la riga · il peso giusto · Correggi |
 | 7b | Correggere un pasto segnato per sbaglio | 2 | 2 | 2 | 2 | Cibo · la spunta |
-| 8 | Alimento da codice a barre | 5 | 4 | 4 | 4 | Cibo · Alimenti · Foto · Salva |
+| 8 | Alimento da codice a barre | 5 | 4 | 4 | 4 | Cibo · Alimenti · Scansiona un prodotto · Salva |
 
 ## Le scelte
 

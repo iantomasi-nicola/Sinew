@@ -75,7 +75,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
     else failed(back.error);
   };
 
-  if (state.status === "failed") return <ErrorState title={t("sup.failed")}>{fill(t("sup.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={t("sup.failed")}>{fill(t("sup.failedBody"), { message: state.message })}</ErrorState>;
   if (ready === null) return <Skeleton height="12rem" />;
 
   const empty = ready.supplements.length === 0;

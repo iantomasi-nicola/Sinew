@@ -10,6 +10,11 @@ export interface StateMessageProps {
   readonly action?: ReactNode;
 }
 
+export interface ErrorStateProps extends StateMessageProps {
+  /** A failed read that reading again can fix: shows «Retry» when a RetryProvider is around (the shell). Not for a refusal, a validation or an AI answer. */
+  readonly retry?: boolean;
+}
+
 /** Nothing to show yet: a quiet panel that says why and what to do. */
 export function EmptyState({ title, children, action }: StateMessageProps) {
   return (
@@ -31,10 +36,10 @@ const RetryContext = createContext<Retry | null>(null);
 /** Where a failed read can be tried again (the shell remounts the screen): every ErrorState inside gets the button without being told. */
 export const RetryProvider = RetryContext.Provider;
 
-/** Something failed: announced right away, with a way forward (its own `action`, `null` for none, else «Retry» from the surrounding RetryProvider). The mark and the title carry the error colour, not the panel. */
-export function ErrorState({ title, children, action }: StateMessageProps) {
+/** Something failed: announced right away, with a way forward (its own `action`, else «Retry» from the surrounding RetryProvider when `retry` says reading again can help). The mark and the title carry the error colour, not the panel. */
+export function ErrorState({ title, children, action, retry: canRetry = false }: ErrorStateProps) {
   const retry = useContext(RetryContext);
-  const next = action !== undefined ? action : retry === null ? null : <Button variant="tonal" onClick={retry.onRetry}>{retry.label}</Button>;
+  const next = action !== undefined ? action : !canRetry || retry === null ? null : <Button variant="tonal" onClick={retry.onRetry}>{retry.label}</Button>;
   return (
     <div className={cx(styles["state"], styles["error"])} role="alert">
       <h2 className={styles["title"]}>

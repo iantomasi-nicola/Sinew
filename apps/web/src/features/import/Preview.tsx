@@ -234,7 +234,7 @@ function HereFacts({ check }: { readonly check: Check }) {
   const t = useCatalog(IMPORT_MESSAGES);
   const { locale } = useLocale();
   if (check.status === "loading") return <Skeleton />;
-  if (check.status === "failed") return <ErrorState title={t("preview.checkFailed")} action={null}>{t("preview.checkFailedBody")}</ErrorState>;
+  if (check.status === "failed") return <ErrorState title={t("preview.checkFailed")}>{t("preview.checkFailedBody")}</ErrorState>;
   const number = numberFormat(locale);
   const s = check.summary;
   const items: readonly (readonly [ImportKey, number])[] = [

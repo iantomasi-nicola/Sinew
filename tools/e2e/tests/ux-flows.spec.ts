@@ -216,7 +216,7 @@ test("8 a food from its bar code", async ({ page, context }) => {
   const walk = new Walk(page, "8 alimento da codice a barre");
   await walk.tap(nav(page, "Cibo"), "Cibo");
   await walk.tap(page.getByRole("link", { name: "Alimenti", exact: true }), "Alimenti");
-  await walk.tap(page.getByRole("link", { name: "Foto", exact: true }), "Foto");
+  await walk.tap(page.getByRole("link", { name: "Scansiona un prodotto", exact: true }), "Scansiona");
   await walk.tap(page.getByRole("button", { name: "Salva", exact: true }), "Salva");
   await expect(page).toHaveURL("/foods");
   await expect(page.getByRole("link", { name: "Pasta di semola finta" })).toBeVisible();
@@ -250,7 +250,7 @@ test("the photo screen opened from the foods goes back to the foods, and nothing
     navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
   });
   await page.goto("/foods");
-  await page.getByRole("link", { name: "Foto", exact: true }).click();
+  await page.getByRole("link", { name: "Scansiona un prodotto", exact: true }).click();
   await expect(page.getByRole("button", { name: "Cerca il codice" })).toHaveCount(0);
   const field = page.getByLabel("Scrivi il codice");
   await field.evaluate((el) => el.scrollIntoView({ block: "center" }));

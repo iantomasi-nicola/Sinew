@@ -61,7 +61,7 @@ const it = {
 
   "foods.title": "Alimenti",
   "foods.add": "Aggiungi alimento",
-  "foods.photo": "Foto",
+  "foods.photo": "Scansiona un prodotto",
   "foods.new": "Nuovo alimento",
   "foods.searchOff": "Cerca su Open Food Facts",
   "foods.search": "Cerca per nome, marca o codice a barre",
@@ -354,7 +354,7 @@ const en: Record<keyof typeof it, string> = {
 
   "foods.title": "Foods",
   "foods.add": "Add a food",
-  "foods.photo": "Photo",
+  "foods.photo": "Scan a product",
   "foods.new": "New food",
   "foods.searchOff": "Search Open Food Facts",
   "foods.search": "Search by name, brand or barcode",

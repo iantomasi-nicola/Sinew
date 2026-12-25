@@ -36,7 +36,7 @@ export function Progress() {
 function ProgressData({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(PROGRESS_MESSAGES);
   const state = useBodyData(runtime);
-  if (state.status === "failed") return <ErrorState title={t("progress.failed")}>{t("progress.failedBody")}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={t("progress.failed")}>{t("progress.failedBody")}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
   return <ProgressView runtime={runtime} today={todayIso(runtime.data.ctx.now())} data={state.data} />;
 }

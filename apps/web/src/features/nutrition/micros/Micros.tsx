@@ -25,7 +25,7 @@ export function Micros() {
 function Loader({ runtime }: { readonly runtime: AppRuntime }) {
   const format = useFormat();
   const state = useMicroData(runtime);
-  if (state.status === "failed") return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
   return <Screen runtime={runtime} data={state.data} />;
 }
@@ -41,7 +41,7 @@ function Screen({ runtime, data }: { readonly runtime: AppRuntime; readonly data
   const days = params.get("days") === "30" ? 30 : 7;
   const report = useMemo(() => microReport(data.meals, data.foods, data.recipes, data.micros, addDays(today, 1 - days), today), [data, today, days]);
   const references = useMemo(() => referencesFor(data.profile, today), [data, today]);
-  if (!report.ok) return <ErrorState title={format.t("loading.failed")}>{report.error}</ErrorState>;
+  if (!report.ok) return <ErrorState retry title={format.t("loading.failed")}>{report.error}</ErrorState>;
 
   const { intakes, loggedDays, incomplete } = report.value;
   const unreadable = report.value.unreadable + data.unreadableMeals;

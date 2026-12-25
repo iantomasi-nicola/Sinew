@@ -50,7 +50,7 @@ function Loader({ runtime }: { readonly runtime: AppRuntime }) {
             .slice(0, PLANNED),
     [planned, today],
   );
-  if (last === "failed" || planned.status === "failed") return <ErrorState title={t("fuel.failed")}>{t("fuel.failedBody")}</ErrorState>;
+  if (last === "failed" || planned.status === "failed") return <ErrorState retry title={t("fuel.failed")}>{t("fuel.failedBody")}</ErrorState>;
   if (last === undefined || planned.status === "loading") return <Skeleton height="12rem" />;
   return <Screen last={last} planned={next} />;
 }

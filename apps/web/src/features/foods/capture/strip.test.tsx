@@ -13,7 +13,7 @@ describe("the Foods list", () => {
   it("has only «Add a food» and «Photo», no grid of buttons", async () => {
     await openAt("/foods", await createTestRuntime());
     expect((await screen.findByRole("link", { name: "Aggiungi alimento" })).getAttribute("href")).toBe("/foods/new");
-    expect(screen.getByRole("link", { name: "Foto" }).getAttribute("href")).toBe("/foods/photo");
+    expect(screen.getByRole("link", { name: "Scansiona un prodotto" }).getAttribute("href")).toBe("/foods/photo");
     for (const gone of ["Scansiona codice", "Foto con AI", "Manuale"]) expect(screen.queryByRole("link", { name: gone })).toBeNull();
     expect(screen.queryByRole("button", { name: "Scrivi il codice" })).toBeNull();
   });

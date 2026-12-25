@@ -113,7 +113,7 @@ function Form({ runtime }: { readonly runtime: AppRuntime }) {
     );
   }, [facts, period, periodText, journal, question, kind, draft.categories, includeNotes, guided, locale, t]);
 
-  if (body.status === "failed" || wellness.status === "failed" || soreness.status === "failed" || journal.status === "failed" || context === null) return <ErrorState title={t("as.failed")}>{t("as.failedBody")}</ErrorState>;
+  if (body.status === "failed" || wellness.status === "failed" || soreness.status === "failed" || journal.status === "failed" || context === null) return <ErrorState retry title={t("as.failed")}>{t("as.failedBody")}</ErrorState>;
   if (!ready) return <Skeleton height="20rem" />;
 
   const noQuestion = question === "";
@@ -216,7 +216,7 @@ function History({ runtime, onRemove }: { readonly runtime: AppRuntime; readonly
   const exchanges = useExchanges(runtime);
   const [inBackups, setInBackups] = useState(assistantInBackups);
   if (exchanges.status === "loading") return <Skeleton height="8rem" />;
-  if (exchanges.status === "failed") return <ErrorState title={t("as.failed")}>{t("as.failedBody")}</ErrorState>;
+  if (exchanges.status === "failed") return <ErrorState retry title={t("as.failed")}>{t("as.failedBody")}</ErrorState>;
   const { items, unreadable } = exchanges;
   if (items.length === 0 && unreadable === 0) {
     return (

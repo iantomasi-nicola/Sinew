@@ -36,7 +36,7 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
   if (state.status === "failed") {
     return (
       <Section title={t("td.workout")}>
-        <ErrorState title={t("td.failed")}>{fill(t("td.failedBody"), { message: state.message })}</ErrorState>
+        <ErrorState retry title={t("td.failed")}>{fill(t("td.failedBody"), { message: state.message })}</ErrorState>
       </Section>
     );
   }

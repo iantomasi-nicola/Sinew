@@ -34,8 +34,8 @@ export function Lookup({ code, entry, next, noKey, onAi, onPhotos, onAgain }: Lo
   const found = state.status === "ready";
 
   useEffect(() => {
-    if (found) void navigate(`/foods/off/${code}`, { replace: true });
-  }, [found, code, navigate]);
+    if (found) void navigate(`/foods/off/${code}`, { replace: true, state: { scanned: entry } });
+  }, [found, code, entry, navigate]);
 
   if (state.status === "failed") {
     const missing = state.error.kind === "not-found";

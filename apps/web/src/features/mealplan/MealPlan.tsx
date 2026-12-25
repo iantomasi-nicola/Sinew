@@ -213,7 +213,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   }, []);
 
   if (state.status === "loading") return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
 
   const { data } = state;
   const targets = state.targets.status === "ok" ? state.targets.targets : {};

@@ -38,7 +38,7 @@ function ShoppingScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const [params] = useSearchParams();
   const state = useKitchen(runtime, horizonFrom(params.get("days")));
   if (state.status === "loading") return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   return <ShoppingView runtime={runtime} kitchen={state.kitchen} data={state.data} />;
 }
 

@@ -32,7 +32,7 @@ function EditorLoader({ runtime, id }: { readonly runtime: AppRuntime; readonly 
   const today = useToday(runtime);
   const [params] = useSearchParams();
   if (state.status === "loading") return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   const workout = id === null ? null : (state.plan.find((w) => w.id === id) ?? null);
   if (id !== null && workout === null) {
     return (

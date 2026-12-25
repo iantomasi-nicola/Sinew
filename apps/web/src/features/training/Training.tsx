@@ -104,7 +104,7 @@ function TrainingScreen({ runtime }: { readonly runtime: AppRuntime }) {
   }, [undo, redo]);
 
   if (state.status === "loading") return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
 
   // An error is said inside an open sheet: the sheet is modal, so a snackbar would sit behind it.
   const sheetError = place.sheet !== null && notice?.error === true ? notice.text : null;

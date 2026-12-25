@@ -75,7 +75,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const notes = useMemo(() => (journal.status === "ready" ? journalRecap(journal.entries, range.from, to) : null), [journal, range.from, to]);
   const sore = useMemo(() => (soreness.status === "ready" ? sorenessSummary([...soreness.days.values()], to, recap.days) : null), [soreness, to, recap.days]);
 
-  if (wellness.status === "failed" || journal.status === "failed" || soreness.status === "failed") return <ErrorState title={t("rc.failed")}>{t("rc.failedBody")}</ErrorState>;
+  if (wellness.status === "failed" || journal.status === "failed" || soreness.status === "failed") return <ErrorState retry title={t("rc.failed")}>{t("rc.failedBody")}</ErrorState>;
   if (wellness.status === "loading" || journal.status === "loading" || soreness.status === "loading") return <Skeleton height="12rem" />;
 
   const fieldName = (f: RecapField): string => t(`rc.field.${f}` as RecapKey);

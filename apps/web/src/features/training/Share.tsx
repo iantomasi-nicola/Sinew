@@ -58,7 +58,7 @@ function Page({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly ki
   }, [content]);
 
   if (state.status === "loading") return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   const back = (
     <Link className={buttonClassName("text")} to={here}>
       {t("story.back")}

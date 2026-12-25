@@ -28,7 +28,7 @@ export function Shopping({ runtime }: { readonly runtime: AppRuntime }) {
   if (state.status === "failed") {
     return (
       <Section title={t("td.shopping")}>
-        <ErrorState title={t("td.failed")}>{fill(t("td.failedBody"), { message: state.message })}</ErrorState>
+        <ErrorState retry title={t("td.failed")}>{fill(t("td.failedBody"), { message: state.message })}</ErrorState>
       </Section>
     );
   }

@@ -27,7 +27,7 @@ export function Evidence() {
 function Loader({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(EVIDENCE_MESSAGES);
   const last = useLastWeight(runtime);
-  if (last === "failed") return <ErrorState title={t("ev.failed")}>{t("ev.failedBody")}</ErrorState>;
+  if (last === "failed") return <ErrorState retry title={t("ev.failed")}>{t("ev.failedBody")}</ErrorState>;
   return last === undefined ? <Skeleton height="12rem" /> : <Screen last={last} />;
 }
 
