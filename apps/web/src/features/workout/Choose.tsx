@@ -2,6 +2,7 @@ import { parseScript, previewBars, start, workoutDuration, type Phase, type Plan
 import { ActionBar, Button, buttonClassName, Card, Disclosure, EmptyState, Facts, List, ListItem, PageHeader, SegmentedControl, Section, Skeleton, Split } from "@sinew/ui";
 import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { SupportDetail } from "../../components/SupportDetail";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
@@ -78,7 +79,7 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
   const [picked, setPicked] = useState<Source | null>(wanted === null ? null : "planned");
   const [selectedId, setSelectedId] = useState<string | null>(wanted);
   const [rest, setRest] = useState<RestChoice>("90");
-  const [startError, setStartError] = useState<string | null>(null);
+  const [startError, setStartError] = useState<{ readonly text: string; readonly detail: string } | null>(null);
 
   const todays = read?.workouts.filter((w) => w.day === today && w.script.trim() !== "") ?? [];
   const source: Source = picked ?? (todays.length > 0 ? "planned" : "script");
@@ -103,7 +104,7 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
     const id = runtime.data.ctx.newId();
     const made = startSession({ ...workout, title: title ?? t("pick.titleFallback") }, Date.now(), { sessionId: id, ...(defaultRest > 0 ? { defaultRestSeconds: defaultRest } : {}) });
     if (!made.ok) {
-      setStartError(fill(t("pick.startFailed"), { reason: made.error.code }));
+      setStartError({ text: t("pick.startFailed"), detail: made.error.code });
       return;
     }
     saveSession(made.value);
@@ -176,9 +177,12 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
         </Section>
       )}
       {startError !== null && (
-        <p className={styles["error"]} role="alert">
-          {startError}
-        </p>
+        <>
+          <p className={styles["error"]} role="alert">
+            {startError.text}
+          </p>
+          <SupportDetail detail={startError.detail} />
+        </>
       )}
       {sourceText.trim() === "" && startError === null && <p className={styles["hint"]}>{t("pick.needChoice")}</p>}
       <ActionBar

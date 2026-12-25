@@ -15,7 +15,7 @@ import { Explanation } from "./Explanation";
 import { Issues } from "./Issues";
 import { useTrainingFormat, type TrainingFormat } from "./format";
 import { ReferencesForm } from "./ReferencesForm";
-import { Steps } from "./Steps";
+import { Steps, type StepProblem } from "./Steps";
 import { changesBetween, isKnownSport, isStrengthSport, newWorkout, SPORTS, updateWorkout, type EditorValues } from "./training";
 import { usePlanned } from "./useTraining";
 import { NextTime } from "./NextTime";
@@ -116,9 +116,9 @@ function EditorForm({ runtime, workout, plan, initial, format }: FormProps) {
     el.setSelectionRange(offset, Math.min(offset + 1, values.script.length));
   };
 
-  const apply = (op: StepOp): string | null => {
+  const apply = (op: StepOp): StepProblem | null => {
     const result = applyOp(values.script, op);
-    if (!result.ok) return result.error.kind === "script" ? t("e.fixFirst") : fill(t("e.editRefused"), { detail: result.error.error.detail });
+    if (!result.ok) return result.error.kind === "script" ? { text: t("e.fixFirst") } : { text: t("e.editRefused"), detail: result.error.error.detail };
     setUndoStack((stack) => [...stack, values.script].slice(-50));
     set("script", result.value);
     if (op.kind === "move") setSelected(movedPath(op.path, [...op.path.slice(0, -1), (op.path[op.path.length - 1] ?? 0) + (op.direction === "up" ? -1 : 2)]));

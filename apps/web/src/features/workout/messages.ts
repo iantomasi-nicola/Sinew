@@ -35,7 +35,7 @@ const it = {
   "pick.phases": "Tutte le fasi",
   "pick.start": "Avvia",
   "pick.needChoice": "Scegli un allenamento pianificato o scrivi uno script per avviare.",
-  "pick.startFailed": "Non riesco ad avviare questo allenamento ({reason}).",
+  "pick.startFailed": "Non riesco ad avviare questo allenamento. Controlla lo script e riprova.",
   "pick.titleFallback": "Allenamento",
   // live
   "live.title": "Allenamento in corso",
@@ -224,7 +224,7 @@ const en: Record<WorkoutKey, string> = {
   "pick.phases": "All steps",
   "pick.start": "Start",
   "pick.needChoice": "Pick a planned workout or write a script to start.",
-  "pick.startFailed": "I cannot start this workout ({reason}).",
+  "pick.startFailed": "I cannot start this workout. Check the script and try again.",
   "pick.titleFallback": "Workout",
   "live.title": "Workout in progress",
   "live.empty": "No workout in progress",

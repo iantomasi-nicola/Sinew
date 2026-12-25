@@ -3,6 +3,7 @@ import { ActionBar, Badge, Button, Callout, Field, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { fill } from "../pantry/format";
+import { SupportDetail } from "../../components/SupportDetail";
 import { saveTargets } from "./actions";
 import type { Controls } from "./controls";
 import { MIN_COVERAGE, TOLERANCE } from "./mealplan";
@@ -61,7 +62,8 @@ export function TargetsSheet({ controls, read }: { readonly controls: Controls; 
     >
       {read.status === "invalid" && (
         <Callout>
-          <span role="alert">{fill(t("tg.unreadable"), { reason: read.reason })}</span>
+          <span role="alert">{t("tg.unreadable")}</span>
+          <SupportDetail detail={read.reason} />
         </Callout>
       )}
       {/* One header for the two columns; each row is a region named by its nutrient, its fields named «Minimum» and «Maximum» for assistive technology. */}
