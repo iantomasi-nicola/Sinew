@@ -145,7 +145,7 @@ describe("the runner: periodic reminders and the one before a session (SNW-2514)
 
   it("measures: rings while nothing is recorded, then stops for the interval after a body measurement or a weigh-in with body fat", async () => {
     await ring({ ...NO_REMINDERS, measures: every(14) });
-    expect(shown.map((n) => [n.title, n.path])).toEqual([["Ora di misurarti", "/checkin"]]);
+    expect(shown.map((n) => [n.title, n.path])).toEqual([["Ora di misurarti", "/progress/measures"]]);
     // A plain weight is not a measurement of the body: still due.
     await put(test, "weigh_ins", uuid(510), { id: uuid(510), day: "2026-10-30", weightKg: 70, source: "manual" });
     shown = [];
@@ -168,12 +168,13 @@ describe("the runner: periodic reminders and the one before a session (SNW-2514)
     expect(shown).toEqual([]);
   });
 
-  it("photos stop for the interval after a progress photo; the running test follows the day the person marked", async () => {
+  it("photos stop for the interval after a progress photo; the running test follows the latest test in the register", async () => {
+    await put(test, "run_tests", uuid(521), { id: uuid(521), day: "2026-10-01", kind: "5k" });
     await put(test, "progress_photos", uuid(520), { id: uuid(520), day: "2026-10-20", view: "front", path: `progress/${"a".repeat(64)}.webp`, bytes: 1000, updatedAt: 1 });
-    await ring({ ...NO_REMINDERS, photos: every(30), runTest: every(56), lastTest: "2026-10-01" as never });
+    await ring({ ...NO_REMINDERS, photos: every(30), runTest: every(56) });
     // Photo 20/10 + 30 = 19/11: quiet. Test 1/10 + 56 = 26/11: quiet.
     expect(shown).toEqual([]);
-    await ring({ ...NO_REMINDERS, photos: every(7), runTest: every(28), lastTest: "2026-10-01" as never });
+    await ring({ ...NO_REMINDERS, photos: every(7), runTest: every(28) });
     expect(shown.map((n) => n.title)).toEqual(["Foto di progresso", "Test di corsa"]);
   });
 
@@ -282,7 +283,7 @@ describe("the screen: periodic reminders", () => {
     await user.click(screen.getByRole("switch", { name: "Test di corsa" }));
     expect(await screen.findByText("Nessun test segnato.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Test fatto oggi" }));
-    await waitFor(() => expect(readSettings().lastTest).toBe(today));
+    await waitFor(async () => expect((await test.runtime.data.store.list("run_tests")).map((r) => (r.data as { day: string }).day)).toEqual([today]));
     expect(await screen.findByText("Segnato: test fatto oggi.")).toBeTruthy();
   });
   it("the before-a-session choice: off by default, then 2 h and hard-or-long, editable", async () => {

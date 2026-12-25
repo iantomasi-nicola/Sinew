@@ -75,6 +75,7 @@ const fixture = (): StoredRecord[] => [
   live("supplement_intakes", 56, { id: uuid(56), supplementId: uuid(55), day: "2026-10-01", slot: "08:00", takenAt: "08:05" }),
   live("custom_exercises", 62, { id: uuid(62), name: "Ring row", equipment: "rings", muscles: ["back", "arms"], note: "feet forward" }),
   live("journal_entries", 59, { id: uuid(59), day: "2026-10-02", time: "21:15", text: "Gambe pesanti", tags: ["corsa"] }),
+  live("run_tests", 68, { id: uuid(68), day: "2026-10-04", kind: "5k", durationSeconds: 1290 }),
   live("soreness_days", 60, { id: uuid(60), day: "2026-10-02", groups: { quadriceps: 2 } }),
   live("health_measurements", 70, { id: uuid(70), day: "2026-10-02", kind: "pressure", systolic: 121, diastolic: 78 }),
   live("health_measurements", 71, { id: uuid(71), day: "2026-10-02", kind: "glucose", value: 91, unit: "mg/dL", moment: "fasting" }),

@@ -1,4 +1,4 @@
-import { clockMinutes, isIsoDate, NO_REMINDERS, type Moment, type ReminderSettings } from "@sinew/domain";
+import { clockMinutes, isIsoDate, NO_REMINDERS, type IsoDate, type Moment, type ReminderSettings } from "@sinew/domain";
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 
@@ -24,7 +24,6 @@ const SettingsSchema = z.object({
   health: CadenceSchema,
   photos: CadenceSchema,
   runTest: CadenceSchema,
-  lastTest: DaySchema.nullable().default(null),
   preWorkout: z.object({ leadMinutes: z.union([z.literal(60), z.literal(90), z.literal(120), z.literal(180)]), which: z.enum(["all", "hard-or-long"]) }).nullable().default(null),
 });
 const LastSchema = z.object({ day: DaySchema, minutes: z.number().int().min(0).max(1439) });
@@ -48,6 +47,25 @@ function write(key: string, value: unknown): boolean {
 }
 
 export const readSettings = (): ReminderSettings => (read(SETTINGS, SettingsSchema) as ReminderSettings | null) ?? NO_REMINDERS;
+
+/**
+ * The day of «test done», as old versions of this device kept it inside the settings (the register of running tests replaced it, SNW-4601).
+ * Read only to move it into the register; never part of the settings any more.
+ */
+const LegacySchema = z.object({ lastTest: DaySchema });
+export const readLegacyLastTest = (): IsoDate | null => (read(SETTINGS, LegacySchema)?.lastTest as IsoDate | undefined) ?? null;
+
+/** Drops the old key and leaves every other setting as it was. `false` when the browser does not keep it. */
+export function clearLegacyLastTest(): boolean {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(SETTINGS) ?? "null");
+    if (typeof stored !== "object" || stored === null) return true;
+    const rest = Object.fromEntries(Object.entries(stored).filter(([key]) => key !== "lastTest"));
+    return write(SETTINGS, rest);
+  } catch {
+    return false;
+  }
+}
 
 /** `false` when this browser does not keep it. */
 export function writeSettings(settings: ReminderSettings): boolean {

@@ -7,6 +7,7 @@ import { WithRuntime } from "../../../data/Ready";
 import type { AppRuntime } from "../../../data/types";
 import { useCatalog } from "../../../i18n/catalog";
 import { fill, useFormat } from "../../pantry/format";
+import { latestTestDay, RUN_TESTS_PATH, saveRunTest, useRunTests } from "../../runtests/data";
 import { useMoment, useSupplements } from "../../supplements/useSupplements";
 import { NoticeBar, useNotice } from "../Notice";
 import styles from "../Nutrition.module.css";
@@ -45,6 +46,8 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const settings = useReminderSettings();
   const now = useMoment(runtime);
   const state = useSupplements(runtime);
+  const tests = useRunTests(runtime);
+  const lastTest = tests.status === "ready" ? latestTestDay(tests.tests) : null;
   const [permission, setPermission] = useState(() => notifier.permission());
   const [names, setNames] = useState(true);
   const [notice, setNotice] = useNotice();
@@ -69,7 +72,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const download = (): void => {
-    const list = repeatingReminders(settings, state.supplements, DEFAULT_MEAL_TIMES, now.day, { measures: null, health: null, photos: null, runTest: settings.lastTest });
+    const list = repeatingReminders(settings, state.supplements, DEFAULT_MEAL_TIMES, now.day, { measures: null, health: null, photos: null, runTest: lastTest });
     if (list.length === 0) return setNotice({ text: t("rem.calendarNone") });
     const title = (r: RepeatingReminder): string => (r.kind === "supplements" ? (names ? r.names.join(", ") : fill(t("rem.note.supplements"), { clock: r.clock })) : t(`rem.note.${r.kind}`));
     save(reminderIcs(list, { stamp: new Date(runtime.data.ctx.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), title }));
@@ -157,16 +160,14 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                   )}
                   {kind === "runTest" && cadence !== null && (
                     <div className={styles["stack"]}>
-                      <p className={styles["note"]}>{settings.lastTest === null ? t("rem.testNever") : fill(t("rem.testLast"), { day: format.day(settings.lastTest) })}</p>
+                      <p className={styles["note"]}>{lastTest === null ? t("rem.testNever") : fill(t("rem.testLast"), { day: format.day(lastTest) })}</p>
                       <Button
                         variant="tonal"
-                        onClick={() => {
-                          if (writeSettings({ ...settings, lastTest: now.day })) setNotice({ text: t("rem.testMarked") });
-                          else setNotice({ text: t("rem.notKept"), error: true });
-                        }}
+                        onClick={() => void saveRunTest(runtime, { id: runtime.data.ctx.newId(), day: now.day, kind: "other" }).then((saved) => setNotice(saved.ok ? { text: t("rem.testMarked") } : { text: t("rem.notKept"), error: true }))}
                       >
                         {t("rem.testDone")}
                       </Button>
+                      <Link className={`${buttonClassName("text")} ${styles["flushAction"] ?? ""}`} to={RUN_TESTS_PATH}>{t("rem.testLog")}</Link>
                     </div>
                   )}
                 </div>
