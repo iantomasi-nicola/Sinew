@@ -8,7 +8,7 @@ const PORT = Number(process.env["E2E_PORT"] ?? 4190);
  * MATRIX_ENGINES picks the engines (default "chromium"; CI sets "chromium,firefox,webkit" after `playwright install`):
  * Firefox and WebKit need system libraries that not every machine has, so they are opt-in, never silently skipped.
  * Profiles: phone 390, Pixel 9a (412 x 915, 2.625x), iPad Air 4 (820 x 1180) in portrait and landscape, desktop 1440.
- * Firefox has no mobile emulation: it runs only the desktop profile.
+ * Firefox has no mobile emulation: it runs the three widths (390, 820, 1440) as plain viewports.
  */
 const engines = (process.env["MATRIX_ENGINES"] ?? "chromium").split(",").map((e) => e.trim());
 
@@ -26,6 +26,9 @@ const firefox = devices["Desktop Firefox"];
 export default defineConfig({
   testDir: "./matrix",
   fullyParallel: true,
+  // Firefox and WebKit load the app slower than Chromium, and a busy machine slower still: 30 s was a false-failure source.
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   retries: 0,
   reporter: process.env["CI"] ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: { baseURL: `http://localhost:${PORT}`, locale: "it-IT", serviceWorkers: "allow" },
@@ -47,7 +50,14 @@ export default defineConfig({
           { name: "webkit-desktop-1440", use: { ...webkit, ...desktop } },
         ]
       : []),
-    ...(engines.includes("firefox") ? [{ name: "firefox-desktop-1440", use: { ...firefox, ...desktop } }] : []),
+    ...(engines.includes("firefox")
+      ? [
+          // No isMobile / hasTouch in Firefox: the narrow viewports check layout only, not touch behaviour.
+          { name: "firefox-phone-390", use: { ...firefox, viewport: phone.viewport } },
+          { name: "firefox-ipad-820", use: { ...firefox, viewport: ipad.viewport } },
+          { name: "firefox-desktop-1440", use: { ...firefox, ...desktop } },
+        ]
+      : []),
   ],
   webServer: {
     command: `pnpm --filter @sinew/web exec vite preview --port ${PORT} --strictPort`,
