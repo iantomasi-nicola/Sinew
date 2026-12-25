@@ -1,11 +1,12 @@
 import { addDays, isIsoDate, monthOf, monthRange, shiftMonth, toDayNumber, type IsoDate } from "@sinew/domain";
 import { z } from "zod";
-import { PERIODS, type Period } from "./model";
+import { PERIODS, YEAR_SHIFT, type Period } from "./model";
 
-/** The longest period chosen by hand: with the one before and the same dates a year earlier it still reads in one pass. */
-export const MAX_CUSTOM_DAYS = 180;
-/** The same dates a year earlier, in whole weeks so the weekdays line up (52 × 7). */
-export const YEAR_SHIFT = 364;
+/**
+ * The longest period chosen by hand: 52 whole weeks, as long as the year shift, so «this year so far» fits until the 30th of December
+ * (and the 31st of a year that is not a leap year). The period before it then needs the diary back to 728 days; where it does not reach, that is said.
+ */
+export const MAX_CUSTOM_DAYS = YEAR_SHIFT;
 /** The earliest day taken from an address: nothing in a diary is older, and it keeps a typo from asking for centuries. */
 const EARLIEST: IsoDate = "2000-01-01" as IsoDate;
 
@@ -66,7 +67,7 @@ export type Shortcut = (typeof SHORTCUTS)[number];
 
 /**
  * The two dates of a shortcut, or `null` when they cannot be a period today: the 1st of a month has no «this month so far» (today is not over),
- * and «this year so far» is longer than `MAX_CUSTOM_DAYS` from the end of June, so it is not offered rather than quietly cut.
+ * and «this year so far» is longer than `MAX_CUSTOM_DAYS` only on the last day of a leap year, when it is not offered rather than quietly cut.
  */
 export function shortcutRange(shortcut: Shortcut, yesterday: IsoDate): { readonly from: IsoDate; readonly to: IsoDate } | null {
   const today = addDays(yesterday, 1);

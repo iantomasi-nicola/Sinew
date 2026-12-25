@@ -113,16 +113,18 @@ Percorso critico: R0 → R1 → R4. R5 può correre in parallelo a R2–R4 (owne
 | 12 | Giudizio visivo soggettivo | Style guide presentato all'utente su staging *prima* delle schermate di dominio; design review a ogni PR UI |
 | 13 | Dipendenza da Open Food Facts/Prices (disponibilità, ODbL) | Cache, attribuzione, degradazione elegante |
 
-## Avanzamento per versione (stima della principale, aggiornata il 18/11/2026)
-Regola: `CLAUDE.md` «Percentuale di completamento per versione». Pesi del totale: V0 10% · V0.5 25% · Beta 40% · Stable 25%. Ogni riga conta «fatto» solo con codice + test eseguiti + UI verificata; il collaudo dell'utente è a parte.
+## Avanzamento per versione (stima della principale, aggiornata il 25/12/2026 alle 12:30 UTC)
+Regola: `CLAUDE.md` «Percentuale di completamento per versione». Pesi del totale: V0 10% · V0.5 25% · Beta 40% · Stable 25%. Due colonne: **consegnato** = codice fatto, test eseguiti e unito (CI e staging a parte); **verificato dal vivo** = in più provato su servizi e dispositivi reali. Il collaudo dell'utente (`docs/ACCEPTANCE.md`) è un passaggio a parte.
 
-| Versione | % | Cosa c'è / cosa manca |
-|---|---|---|
-| **V0 Foundation** (peso 10) | **95%** | Monorepo, CI, token e 3 palette, design in vetro, shell adattiva, PWA con aggiornamento, sync (server su Supabase dev + client), account, backup/ripristino, audit Lighthouse: fatti. Mancano: collaudo reale della sync con un utente su dev, protezione di `main` (serve una PR) |
-| **V0.5 Alpha** (peso 25) | **95%** | Con interfaccia: Foods, Recipes, Open Food Facts, Scansiona/Foto/AI (da provare con chiave reale), Dispensa, Spesa, **Meal Plan**, Check-in, Progress, Energia + profilo, **intervals.icu in lettura**, **importazione dal backup Engine**. Mancano: riconciliare le schermate notturne col nuovo design e 20 e2e rossi (in corso), e2e della catena completa, confronti Engine→Sinew, collaudo su dispositivi reali e prova di 7 giorni |
-| **V1 Beta** (peso 40) | **92%** (V1.3 non conteggiata: ramo locale non ancora integrato) | Fatti (12–18/11, in parte su staging da collaudare): integratori (schermata, scorte, aderenza), Workout Live rifatto, calendario con azioni (sposta/copia, check-in, `.ics`), energia fattoriale con tabella MET, composizione corporea dalla S400 con riferimenti multipli (DXA/plicometria/Xiaomi) senza battito, piano pasti con azioni veloci (swipe, tasti, svuota, scambio col trascinamento), foto e Nutri-Score da Open Food Facts. Già elencati al 13/11: sicurezza dei dati (database più nuovo del codice, backup completo con foto), azioni dal foglio del giorno del calendario, abbinamento allenamenti, `.ics`, tabella MET del Compendium 2024 (35 codici verificati), integratori e foto di Engine importati (formato letto dal sorgente, tolleranza obiettivo), audit UX di tutta l'app con guardiano di coerenza e di ritmo verticale. In corso: prima passata del redesign con la skill frontend-design (Oggi, Piano, Spesa, Check-in, Allenati, Energia). Mancano: redesign del resto, prova su dispositivi reali (bilancia S400, fotocamera, gesti del piano), swipe nella settimana e altre gestures (SNW-1453..1463), collaudo di 7 giorni, CI più veloce (SNW-1113). Motivo del salto 82→92: schermate e funzioni della lista integratori, Workout Live, calendario, energia, bilancia e piano pasti sono su staging; restano collaudo e rifiniture |
-| **V1 Stable** (peso 25) | **24%** | Audit Lighthouse e budget in CI; mancano hardening, matrice dispositivi, revisione di sicurezza, rifiniture, logo e icone definitivi, approvazione |
-| **Totale pesato** | **76%** | 0,10·95 + 0,25·95 + 0,40·92 + 0,25·24 = 76,05 (dal 72% del 13/11: Beta +10 e Stable +2 pesati; il totale di 73 indicato nella richiesta non corrisponde ai pesi e ai valori per versione, quindi si scrive 76). Il collaudo dell'utente resta a parte |
+| Versione | Consegnato | Verificato dal vivo | Cosa manca (solo ciò che non è codice o è backlog dichiarato) |
+|---|---|---|---|
+| **V0 Foundation** (peso 10) | **97%** | **95%** | Collaudo reale della sync su Supabase dev (progetto in pausa); protezione di `main` (serve una PR) |
+| **V0.5 Alpha** (peso 25) | **98%** | **90%** | Open Food Facts/foto/AI da provare con dati e chiave reali; collaudo con l'uso quotidiano |
+| **V1 Beta** (peso 40) | **97%** | **85%** | Supabase reale (foto, migrazioni, recipe-import mai distribuita); S400 e fotocamera su Pixel 9a; intervals.icu scritture e Open-Meteo dal vivo |
+| **V1 Stable** (peso 25) | **88%** | **48%** | Revisione di sicurezza con prove dal vivo (quote, cancellazione account, pg_cron: `docs/PRODUCTION.md` §3c), matrice dispositivi manuale su Safari/iPad e Firefox (`docs/ACCEPTANCE.md` blocco I), logo e icone definitivi, 7 giorni di collaudo, approvazione |
+| **Totale pesato (4 versioni)** | **95%** | **78%** | 0,10·97 + 0,25·98 + 0,40·97 + 0,25·88 = 95,0 consegnato; 0,10·95 + 0,25·90 + 0,40·85 + 0,25·48 = 78,0 verificato |
+| V1.5–V1.9 (estensione) | **95%** | **68%** | Promemoria e notifiche reali su telefono, circonferenze e test di corsa nell'uso, salute (glicemia/pressione), carico sRPE, ritorni da scanner; collegamento tra moduli da collaudare |
+| V2.0 (estensione) | **80%** | **35%** | Assistente provato solo con client finto: serve la chiave Gemini dell'utente e il consenso sull'uso dei dati; condivisione con allenatore (SNW-4301) e smartwatch (SNW-4302) in attesa di decisione; riepilogo stampabile provato solo con l'emulazione di Chromium |
 
 Comunicato all'utente a ogni multiplo del 10% (di una versione o del totale).
 

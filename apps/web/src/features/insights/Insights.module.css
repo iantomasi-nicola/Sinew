@@ -24,12 +24,24 @@
       gap: var(--space-6);
     }
   }
+  /* Two week strips: stacked on a phone, side by side from a tablet, in the reading width. */
   .range {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
-    max-inline-size: 28rem;
+    max-inline-size: var(--layout-content);
     align-items: start;
+  }
+  @media (min-width: 48rem) {
+    .range {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .problem {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-error);
   }
   .chips {
     display: flex;

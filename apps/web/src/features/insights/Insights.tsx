@@ -1,11 +1,13 @@
 import { addDays, type IsoDate } from "@sinew/domain";
-import { buttonClassName, Callout, Chip, ErrorState, Field, GapList, List, PageHeader, Section, SegmentedControl, Skeleton, type GapListItem } from "@sinew/ui";
+import { buttonClassName, Callout, Chip, DayStrip, ErrorState, GapList, List, PageHeader, Section, SegmentedControl, Skeleton, type GapListItem } from "@sinew/ui";
 import { useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { formatShortDay, todayIso } from "../checkin/format";
+import { useMealFormat } from "../mealplan/format";
+import { MEALPLAN_CORE } from "../mealplan/messages-core";
 import { BodyArea, FeelingsArea, FoodArea, RestArea, TimeRow, TrainingArea, windowText } from "./Areas";
 import { useInsightsFeed } from "./feed";
 import { useInsightsFormat, type InsightsFormat } from "./format";
@@ -196,12 +198,16 @@ function gapsOf(props: AreaProps, trained: boolean, sore: boolean): readonly (Ga
   ];
 }
 
-/** The two dates of a period chosen by hand. A pair that cannot be a period is explained next to the field and the address keeps the last good one. */
+/**
+ * The two days of a period chosen by hand, each on the app's own week strip (no native date field, whose text follows the browser and not the app).
+ * One end moving past the other takes it along, so the order is never wrong; a period that is too long is explained under the strips and the address keeps the last good one.
+ */
 function RangePicker({ choice, yesterday, f, onChange }: { readonly choice: PeriodChoice; readonly yesterday: IsoDate; readonly f: InsightsFormat; readonly onChange: (from: string, to: string) => void }) {
-  const [draft, setDraft] = useState<{ readonly from: string; readonly to: string } | null>(null);
+  const { dayStrip } = useMealFormat(MEALPLAN_CORE);
+  const [draft, setDraft] = useState<{ readonly from: IsoDate; readonly to: IsoDate } | null>(null);
   const shown = draft ?? choice;
   const problem = draft === null ? null : rangeProblem(draft.from, draft.to, yesterday);
-  const edit = (next: { readonly from: string; readonly to: string }): void => {
+  const edit = (next: { readonly from: IsoDate; readonly to: IsoDate }): void => {
     if (rangeProblem(next.from, next.to, yesterday) === null) {
       setDraft(null);
       onChange(next.from, next.to);
@@ -220,9 +226,14 @@ function RangePicker({ choice, yesterday, f, onChange }: { readonly choice: Peri
         })}
       </div>
       <div className={styles["range"]}>
-        <Field label={f.t("in.from")} type="date" value={shown.from} max={yesterday} onChange={(e) => edit({ from: e.target.value, to: shown.to })} {...(problem === null ? {} : { error: f.tf(`in.range.${problem}`, { max: MAX_CUSTOM_DAYS }) })} />
-        <Field label={f.t("in.to")} type="date" value={shown.to} max={yesterday} onChange={(e) => edit({ from: shown.from, to: e.target.value })} />
+        <DayStrip label={f.t("in.from")} anchor={shown.from} value={shown.from} max={yesterday} format={dayStrip} onChange={(from) => edit({ from, to: from > shown.to ? from : shown.to })} />
+        <DayStrip label={f.t("in.to")} anchor={shown.to} value={shown.to} max={yesterday} format={dayStrip} onChange={(to) => edit({ from: to < shown.from ? to : shown.from, to })} />
       </div>
+      {problem !== null && (
+        <p className={styles["problem"]} role="alert">
+          {f.tf(`in.range.${problem}`, { max: MAX_CUSTOM_DAYS })}
+        </p>
+      )}
     </>
   );
 }
