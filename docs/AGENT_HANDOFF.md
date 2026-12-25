@@ -87,6 +87,12 @@ Perimetro, Must Have (Shopping+Pantry, Open Food Facts, intervals.icu in lettura
 ## V1.3 Connected Athlete (25/12/2026, ramo locale `ai/v1x/connected`, non pushato)
 Fatto: dominio `gear/weather/streams`; raccolte `gear_items`, `gear_uses` (backup/sync/export); `activities.externalId`; rotte `/intervals/activities/:id`, `/intervals/send`, `/weather/*`, `/gear/*` (un solo ingresso lazy ciascuna); host Open-Meteo in CSP, `geolocation=(self)`. Verifiche: e2e `tools/e2e/tests/design-audit-connected.spec.ts` (porta 5290). **Non provato dal vivo:** endpoint intervals.icu (streams.json, POST/PUT eventi), Open-Meteo reale, permesso di posizione su Pixel/iPad. Backlog: SNW-3600…3605 e SNW-3423…3425.
 
+## V1.9 Cibo senza fatica (25/12/2026, ramo locale `ai/v1x/food-3`, non pushato)
+- **Pasti ricorrenti**: `packages/domain/src/recurring.ts` (regole + `proposeRecurring`, funzione pura), collezione `recurring_meals` (`packages/data/src/recurring-records.ts`, registrata in export e backup), UI in `apps/web/src/features/mealplan` (`Proposals.tsx` nella vista Giorno, `RecurringSheet.tsx` su `?sheet=recurring`, voce «Rendi ricorrente» nel menu del pasto e nel foglio di un modello). Mai scrittura automatica: si scrive solo con «Aggiungi» (un passo annullabile).
+- **Piatto da foto**: `packages/domain/src/dishphoto.ts`, `packages/data/src/ai-dish.ts` (Zod), pagina `/foods/dish` (`features/foods/dish`), link dal foglio «Ho mangiato altro». Salva solo come energia libera `estimated`. **Mai provato con una chiave reale** (client finto nei test e in e2e).
+- **Seconda base dati**: valutata e NON inclusa, motivi in SNW-4202.
+- Backlog: SNW-4200…4206 in `docs/LEGACY_MAP.csv`.
+
 ## Lavoro in corso e prenotazioni
 Vedi `scripts/claims.sh --fetch` (fonte di verità). Al momento: r2-domain (altra sessione), r4-supabase-server (in verifica, mia) e web-shell-r5 (mia). Il mio sub-agente R2 è stato **abbandonato** (duplicava il lavoro dell'altra sessione).
 
