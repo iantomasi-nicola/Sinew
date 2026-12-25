@@ -13,7 +13,7 @@ describe("RunTests", () => {
     const test = await createTestRuntime();
     const user = userEvent.setup();
     await openRoute("/progress/runtests", test);
-    await screen.findByText("Nessun test registrato.");
+    await screen.findByRole("heading", { name: "Nessun test" });
     await user.click(screen.getByRole("radio", { name: "10 km" }));
     await user.click(screen.getByRole("button", { name: "Salva" }));
     await screen.findByText("Test salvato.");

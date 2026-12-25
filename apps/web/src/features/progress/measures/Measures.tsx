@@ -1,5 +1,5 @@
 import { BODY_SITES, type BodyMeasurement, type BodySite, type IsoDate } from "@sinew/domain";
-import { Button, Card, DayStrip, ErrorState, Field, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
+import { Button, Card, DayStrip, EmptyState, ErrorState, Field, PageHeader, Section, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { BackLink } from "../../../components/BackLink";
 import { WithRuntime } from "../../../data/Ready";
@@ -116,15 +116,11 @@ function Screen({ runtime, items, rejected }: { readonly runtime: AppRuntime; re
           </Card>
         </div>
         <div className={styles["column"]}>
-          <Card>
-            <div className={styles["form"]}>
-              <div>
-                <p className={styles["heading"]}>{t("bm.history")}</p>
-                <p className={styles["note"]}>{t("bm.historyLead")}</p>
-              </div>
-              {!any ? (
-                <p className={styles["note"]}>{t("bm.historyEmpty")}</p>
-              ) : (
+          <Section title={t("bm.history")} description={t("bm.historyLead")}>
+            {!any ? (
+              <EmptyState title={t("bm.historyEmptyTitle")}>{t("bm.historyEmpty")}</EmptyState>
+            ) : (
+              <Card>
                 <ul className={styles["rows"]} aria-label={t("bm.history")}>
                   {summaries.filter((s) => s.latest !== null).map((s) => (
                     <li key={s.site} className={styles["row"]}>
@@ -136,9 +132,9 @@ function Screen({ runtime, items, rejected }: { readonly runtime: AppRuntime; re
                     </li>
                   ))}
                 </ul>
-              )}
-            </div>
-          </Card>
+              </Card>
+            )}
+          </Section>
           {rejected > 0 && <p className={styles["note"]}>{fill(t("bm.rejected"), { count: rejected })}</p>}
         </div>
       </div>

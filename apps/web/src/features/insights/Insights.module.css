@@ -7,7 +7,8 @@
     text-wrap: balance;
   }
   .layout,
-  .column {
+  .column,
+  .flow {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);
@@ -15,13 +16,27 @@
     min-inline-size: 0;
   }
   .column:empty,
-  .layout:not(:has(> :not(:empty))) {
+  .layout:not(:has(> :not(:empty))),
+  .flow:not(:has(> *)) {
     display: none;
   }
   @media (min-width: 68.75rem) {
     .layout {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--space-6);
+    }
+    /* The summary: areas flow top to bottom in two balanced columns, whatever their heights; an area is never split between columns. */
+    .flow {
+      display: block;
+      column-count: 2;
+      column-gap: var(--space-6);
+    }
+    .flow > * {
+      break-inside: avoid;
+      margin-block-end: var(--space-5);
+    }
+    .flow > :last-child {
+      margin-block-end: 0;
     }
   }
   /* Two week strips: stacked on a phone, side by side from a tablet, in the reading width. */
