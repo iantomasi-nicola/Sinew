@@ -195,9 +195,12 @@ test("a backup that is not valid is refused with a reason and changes nothing", 
   await page.goto("/settings/restore");
   const damaged = backupWith([note(2, "due")]).toString().replace('"text":"due"', '"text":"altro"');
   await page.locator('input[type="file"]').setInputFiles({ name: "danneggiato.json", mimeType: "application/json", buffer: Buffer.from(damaged) });
-  await page.getByRole("button", { name: "Unisci", exact: true }).click();
+  // The file is looked at before anything is offered (V1.6): refused with the reason, no merge/replace buttons, nothing written.
   await expect(page.getByText("modificato o danneggiato")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Unisci", exact: true })).toHaveCount(0);
   expect(await deviceRecords(page)).toBe(1);
+  await page.goto("/settings");
+  await page.getByText("Dati", { exact: true }).click();
   await page.getByText("Dati scartati perché non validi").click();
   await expect(page.getByText("File intero")).toBeVisible();
 });
