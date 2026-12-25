@@ -75,6 +75,8 @@ const SCREENS: readonly (readonly [string, string])[] = [
   ["wellbeing-30", "/progress/wellbeing"],
   ["soreness", "/progress/soreness"],
   ["soreness-past", `/progress/soreness?day=${dayAt(-3)}`],
+  ["reminders", "/meals/reminders"],
+  ["workout-choice", "/workout"],
 ];
 
 const problems: string[] = [];

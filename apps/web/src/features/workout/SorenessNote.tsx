@@ -1,5 +1,5 @@
 import { addDays, soreGroups, type IsoDate, type SorenessDay } from "@sinew/domain";
-import { Callout } from "@sinew/ui";
+import { buttonClassName, Callout } from "@sinew/ui";
 import { useMemo } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -7,6 +7,7 @@ import { useCollection } from "../../data/useCollection";
 import { useCatalog, type Catalog } from "../../i18n/catalog";
 import { fill, todayIso } from "../checkin/format";
 import { readSorenessDays, SORENESS } from "../lifestyle/data";
+import styles from "./Choose.module.css";
 import { LIFESTYLE_MESSAGES, type LifestyleKey } from "../lifestyle/messages";
 
 type Key = "sn.today" | "sn.yesterday" | "sn.note" | "sn.link";
@@ -49,8 +50,13 @@ export function SorenessNote({ runtime }: { readonly runtime: AppRuntime }) {
   if (recent === null) return null;
   const groups = recent.groups.map((g) => `${l(`sr.group.${g.group}` as LifestyleKey)} (${l(`sr.level.${g.level}` as LifestyleKey).toLowerCase()})`).join(", ");
   return (
-    <Callout>
-      {fill(t(recent.when === "today" ? "sn.today" : "sn.yesterday"), { groups })} {t("sn.note")} <Link to="/progress/soreness">{t("sn.link")}</Link>
-    </Callout>
+    <div className={styles["soreNote"]}>
+      <Callout>
+        {fill(t(recent.when === "today" ? "sn.today" : "sn.yesterday"), { groups })} {t("sn.note")}
+      </Callout>
+      <Link to="/progress/soreness" className={buttonClassName("text")}>
+        {t("sn.link")}
+      </Link>
+    </div>
   );
 }

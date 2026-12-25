@@ -1,5 +1,5 @@
 import { DEFAULT_MEAL_TIMES, repeatingReminders, type ReminderSettings, type RepeatingReminder } from "@sinew/domain";
-import { Button, Callout, Card, ErrorState, PageHeader, Section, Skeleton, Switch, TimeField } from "@sinew/ui";
+import { Button, buttonClassName, Callout, Card, ErrorState, PageHeader, Section, Skeleton, Switch, TimeField } from "@sinew/ui";
 import { useState } from "react";
 import { Link } from "react-router";
 import { BackLink } from "../../../components/BackLink";
@@ -87,11 +87,14 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
                 {active.length > 0 ? (
                   t("rem.supplementsNote")
                 ) : (
-                  <>
-                    {t("rem.noSupplements")} <Link to="/checkin/supplements">{t("rem.addSupplements")}</Link>
-                  </>
+                  t("rem.noSupplements")
                 )}
               </p>
+              {active.length === 0 && (
+                <Link to="/checkin/supplements" className={buttonClassName("text")}>
+                  {t("rem.addSupplements")}
+                </Link>
+              )}
             </div>
             <div>
               <Switch checked={settings.checkin !== null} onChange={(on) => void change({ ...settings, checkin: on ? DEFAULT_CHECKIN : null }, on)}>
