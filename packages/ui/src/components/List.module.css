@@ -136,11 +136,16 @@
     font-size: var(--font-size-body);
     font-weight: var(--font-weight-medium);
     font-variant-numeric: tabular-nums;
+    line-height: var(--leading-snug);
     white-space: nowrap;
     color: var(--color-on-surface);
   }
+  /* Same line height as the text column: a row with a value and a note is as tall as one without (the 64 px minimum), never a few px more. */
   .note {
+    display: flex;
+    justify-content: flex-end;
     font-size: var(--font-size-caption);
+    line-height: var(--leading-snug);
     color: var(--color-on-surface-variant);
     white-space: nowrap;
   }

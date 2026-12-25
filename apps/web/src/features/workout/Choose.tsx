@@ -113,6 +113,8 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
 
   const chooser = (
     <div className={styles["chooser"]}>
+      {/* A reminder for the choice, so it comes before the choice (on a phone it used to sit under the script, next to Start). */}
+      <SorenessNote runtime={runtime} />
       <SegmentedControl
         label={t("pick.source")}
         value={source}
@@ -156,7 +158,6 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
 
   return (
     <Split asideStart aside={chooser}>
-      <SorenessNote runtime={runtime} />
       <Preview text={text} workout={workout} title={title} built={built !== null && built.ok ? built.value.phases : null} bars={bars} duration={duration} />
       <NextTime runtime={runtime} workout={workout} format={words} />
       {workout !== null && hasUnrestedStrength(workout) && (

@@ -114,10 +114,9 @@ async function look(page: Page, mode: string, name: string): Promise<void> {
   for (const v of await axeViolations(page)) problems.push(`${where}: axe ${v}`);
   for (const s of await smallTargets(page)) problems.push(`${where}: small target ${s}`);
   for (const s of await tallRowTitles(page)) problems.push(`${where}: row title ${s}`);
-  for (const s of await layoutProblems(page, { noNesting: true })) if (name !== "training-log" || !s.includes("alike rows")) problems.push(`${where}: ${s}`);
+  for (const s of await layoutProblems(page, { noNesting: true })) problems.push(`${where}: ${s}`);
   for (const s of await rhythmProblems(page)) problems.push(`${where}: rhythm ${s}`);
-  // Known, not ours (SNW-3410): Training › Log rows with and without a distance differ by 3 px.
-  if (name !== "training-log") for (const s of await unevenRows(page)) problems.push(`${where}: uneven ${s}`);
+  for (const s of await unevenRows(page)) problems.push(`${where}: uneven ${s}`);
   if (DIR !== undefined) await page.screenshot({ path: `${DIR}/${project}-${mode}-${name}.png`, fullPage: true });
 }
 

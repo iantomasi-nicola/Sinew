@@ -17,6 +17,8 @@ export interface ActionBarProps {
   readonly label?: string;
   /** Wide screens: the buttons stay together at the start instead of at the two ends of a wide row (a bar of one row of a list). */
   readonly compact?: boolean;
+  /** Wide screens: the buttons keep sharing the full width, like on a phone (the closing action of a single column of fields). */
+  readonly fill?: boolean;
 }
 
 /**
@@ -25,9 +27,9 @@ export interface ActionBarProps {
  * primary, then destructive, so Tab from the last field reaches the primary action and a removal is never the next stop by
  * accident. On a phone the buttons share the full width.
  */
-export function ActionBar({ primary, secondary, tertiary, destructive, sticky = false, label, compact = false }: ActionBarProps) {
+export function ActionBar({ primary, secondary, tertiary, destructive, sticky = false, label, compact = false, fill = false }: ActionBarProps) {
   return (
-    <div className={cx(styles["bar"], sticky && styles["sticky"], compact && styles["compact"])} role="group" aria-label={label}>
+    <div className={cx(styles["bar"], sticky && styles["sticky"], compact && styles["compact"], fill && styles["fill"])} role="group" aria-label={label}>
       <div className={styles["main"]}>
         {tertiary}
         {secondary}

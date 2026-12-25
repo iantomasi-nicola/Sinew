@@ -200,7 +200,10 @@ function EraseDevice({ runtime }: { readonly runtime: AppRuntime }) {
           {t("data.eraseBusy")}
         </p>
       ) : (
-        <ConfirmAction label={t("data.eraseStart")} prompt={t("data.erasePrompt")} confirmLabel={t("data.eraseConfirm")} cancelLabel={t("data.eraseCancel")} onConfirm={() => void erase()} />
+        // In a block of its own, like everywhere else this component is used: as a grid child the button was stretched over the whole width and its word centred.
+        <div>
+          <ConfirmAction label={t("data.eraseStart")} prompt={t("data.erasePrompt")} confirmLabel={t("data.eraseConfirm")} cancelLabel={t("data.eraseCancel")} onConfirm={() => void erase()} />
+        </div>
       )}
       {state === "failed" && <ErrorState title={t("data.eraseFailed")} />}
     </Disclosure>
