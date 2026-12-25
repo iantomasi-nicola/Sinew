@@ -1,5 +1,5 @@
-import { activityToData, dailyStepsToData, mealLogToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, plannedWorkoutToData, weighInToData } from "@sinew/data";
-import { createMealLogEntry } from "@sinew/domain";
+import { activityToData, dailyStepsToData, mealLogToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, plannedWorkoutToData, recurringMealToData, weighInToData } from "@sinew/data";
+import { createMealLogEntry, createRecurringMeal } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -69,7 +69,7 @@ describe("Today", () => {
     // The macros were not given: «–» (unknown), never 0.
     expect(meals.textContent).toMatch(/Proteine\s*–/);
     expect(meals.textContent).not.toMatch(/Proteine\s*0/);
-    expect(within(meals).getByRole("link", { name: "Ho mangiato altro" }).getAttribute("href")).toBe("/meals?view=day&sheet=other");
+    expect(within(meals).getByRole("link", { name: "Ho mangiato altro" }).getAttribute("href")).toBe("/meals?view=day&sheet=other&slot=lunch");
   });
 
   it("shows planned against the limits, the next meal, the workout, the weight and the shopping, with the numbers worked out by hand", async () => {
@@ -98,8 +98,9 @@ describe("Today", () => {
     expect(weight.textContent).toMatch(/Ultimo peso80 kg/);
     expect(weight.textContent).toMatch(/Media 7 giorni80,5 kg/);
     expect(weight.textContent).toMatch(/2 pesate/);
-    // Today is not logged: the way in is one quiet row.
-    expect(within(weight).getByRole("link", { name: "Registra peso" }).getAttribute("href")).toBe("/checkin");
+    // Today is not logged: the field is right there, empty (nothing is filled in for the person).
+    expect(((await within(weight).findByLabelText("Peso di oggi (kg)")) as HTMLInputElement).value).toBe("");
+    expect(within(workout).getByRole("link", { name: "Registra una seduta già fatta" }).getAttribute("href")).toBe(`/training/log?sheet=add&planned=${uuid(120)}`);
 
     const shopping = await sectionOf("Spesa");
     expect(shopping.textContent).toMatch(/Da comprare3 voci/);
@@ -134,6 +135,74 @@ describe("Today", () => {
     expect((await ledger(test)).some((r) => r.data["kind"] === "reversal")).toBe(true);
   });
 
+  it("saves the weight typed on Today, says so, and Annulla removes it; a wrong value is refused with the reason", async () => {
+    const test = await createTestRuntime();
+    await withWeek(test);
+    await put(test, "checkin_skips", uuid(140), { day: MON });
+    await open("/", test);
+    const weight = await sectionOf("Peso");
+    await userEvent.type(await within(weight).findByLabelText("Peso di oggi (kg)"), "7,9");
+    await userEvent.click(within(weight).getByRole("button", { name: "Salva" }));
+    expect(await within(weight).findByText(/tra 20 e 400 kg/)).toBeTruthy();
+    expect(await test.runtime.data.store.list("weigh_ins")).toHaveLength(2);
+
+    await userEvent.clear(within(weight).getByLabelText("Peso di oggi (kg)"));
+    await userEvent.type(within(weight).getByLabelText("Peso di oggi (kg)"), "79,6{Enter}");
+    expect(await screen.findByText("Pesata salvata.")).toBeTruthy();
+    await waitFor(() => expect(weight.textContent).toMatch(/Ultimo peso79,6 kg/));
+    const rows = await test.runtime.data.store.list("weigh_ins");
+    expect(rows.map((r) => r.data)).toContainEqual(expect.objectContaining({ day: MON, weightKg: 79.6, source: "manual" }));
+    // The day is no longer «I record nothing», and the field is gone.
+    expect(await test.runtime.data.store.list("checkin_skips")).toHaveLength(0);
+    expect(within(weight).queryByLabelText("Peso di oggi (kg)")).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("weigh_ins")).toHaveLength(2));
+    await waitFor(async () => expect(await test.runtime.data.store.list("checkin_skips")).toHaveLength(1));
+    expect(await within(weight).findByLabelText("Peso di oggi (kg)")).toBeTruthy();
+  });
+
+  it("the very first weight can be typed on Today too, and taken back", async () => {
+    const test = await createTestRuntime();
+    await open("/", test);
+    await userEvent.type(await screen.findByLabelText("Peso di oggi (kg)"), "80{Enter}");
+    await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("weigh_ins")).toHaveLength(0));
+    expect(await screen.findByText("Nessuna pesata")).toBeTruthy();
+  });
+
+  it("a recurring meal of today is eaten in one tap (in the plan and in the diary), and Annulla takes both back", async () => {
+    const test = await createTestRuntime();
+    await withWeek(test);
+    const rule = must(createRecurringMeal({ id: uuid(950), name: "Cena fissa", slot: "dinner", weekdays: [0, 1, 2, 3, 4, 5, 6], refs: [{ kind: "food", foodId: ID.pasta, quantity: qty(80, "g") }], paused: false }));
+    await put(test, "recurring_meals", rule.id, recurringMealToData(rule));
+    const planned = (await test.runtime.data.store.list("plan_items")).length;
+    await open("/", test);
+    await userEvent.click(await screen.findByRole("button", { name: "Segna mangiato: Cena fissa" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("meal_log")).toHaveLength(1));
+    expect(await test.runtime.data.store.list("plan_items")).toHaveLength(planned + 1);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Segna mangiato: Cena fissa" })).toBeNull());
+
+    await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("plan_items")).toHaveLength(planned));
+    expect(await test.runtime.data.store.list("meal_log")).toHaveLength(0);
+    expect(await screen.findByRole("button", { name: "Segna mangiato: Cena fissa" })).toBeTruthy();
+  });
+
+  it("a planned workout already done says so with its real duration, opens its record, and cannot be started again", async () => {
+    const test = await createTestRuntime();
+    await withWeek(test);
+    await put(test, "activities", uuid(130), activityToData({ id: uuid(130), source: "manual", sport: "running", day: MON, durationSeconds: 2100 }));
+    await open("/", test);
+    const workout = await sectionOf("Allenamento");
+    const link = await within(workout).findByRole("link", { name: "Lungo di prova" });
+    expect(link.getAttribute("href")).toBe(`/training/log/activity/${uuid(130)}`);
+    expect(workout.textContent).toMatch(/Fatto/);
+    expect(workout.textContent).toMatch(/35 min/);
+    expect(within(workout).queryByRole("link", { name: /^Avvia/ })).toBeNull();
+    expect(within(workout).queryByRole("link", { name: "Registra una seduta già fatta" })).toBeNull();
+  });
+
   it("says what to do when nothing is there yet, without a zero or a blank page", async () => {
     const test = await createTestRuntime();
     await open("/", test);
@@ -152,7 +221,7 @@ describe("Today", () => {
     const weight = await sectionOf("Weight");
     await within(weight).findByText("79.5");
     expect(weight.textContent).toMatch(/today/);
-    expect(within(weight).queryByText("You have not logged your weight today.")).toBeNull();
+    expect(within(weight).queryByLabelText("Today's weight (kg)")).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today");
   });
 

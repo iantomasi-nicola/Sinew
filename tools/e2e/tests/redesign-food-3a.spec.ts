@@ -73,6 +73,7 @@ test("camera refused: «Riprova» is inside the problem card and the floating tr
   await expect(card).toBeVisible();
   await expect(card.getByRole("button", { name: "Riprova" })).toBeVisible();
   if ((page.viewportSize()?.width ?? 0) < 600) {
+    await page.getByLabel("Scrivi il codice").fill("8001234567890");
     const tray = await page.getByRole("button", { name: "Cerca il codice" }).boundingBox();
     const nav = await page.getByRole("navigation", { name: "Navigazione principale" }).boundingBox();
     expect((tray?.y ?? 0) + (tray?.height ?? 0), "the tray ends above the navigation").toBeLessThanOrEqual((nav?.y ?? 0) - 4);

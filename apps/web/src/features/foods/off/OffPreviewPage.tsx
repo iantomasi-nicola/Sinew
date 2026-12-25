@@ -1,5 +1,7 @@
+import { foodToData, putRecord } from "@sinew/data";
 import { NUTRIENT_KEYS, findDuplicates, normalizeBarcode, offToFoodInput, type NutrientKey, type OffImport, type OffProduct } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, NutriScoreBadge, PageHeader, Skeleton, VisuallyHidden } from "@sinew/ui";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { BackLink } from "../../../components/BackLink";
 import { WithRuntime } from "../../../data/Ready";
@@ -9,7 +11,7 @@ import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
 import { DuplicateList } from "../components/DuplicateList";
 import styles from "../Foods.module.css";
-import { formFromFoodInput, type FoodDraft } from "../lib/food-form";
+import { buildFood, formFromFoodInput, keptFromOrigin, type FoodDraft } from "../lib/food-form";
 import { formatAmount } from "../lib/numbers";
 import { readFoods } from "../lib/records";
 import { FOODS_MESSAGES } from "../messages";
@@ -79,14 +81,16 @@ function Preview({ runtime, code }: { readonly runtime: AppRuntime; readonly cod
       </ErrorState>
     );
   }
-  return <ProductPreview product={state.value} stale={state.stale} code={code} foodsState={foodsState} />;
+  return <ProductPreview runtime={runtime} product={state.value} stale={state.stale} code={code} foodsState={foodsState} />;
 }
 
-function ProductPreview({ product, stale, code, foodsState }: { readonly product: OffProduct; readonly stale: boolean; readonly code: string; readonly foodsState: ReturnType<typeof useCollection> }) {
+function ProductPreview({ runtime, product, stale, code, foodsState }: { readonly runtime: AppRuntime; readonly product: OffProduct; readonly stale: boolean; readonly code: string; readonly foodsState: ReturnType<typeof useCollection> }) {
   const t = useCatalog(FOODS_MESSAGES);
   const photos = useCatalog(PHOTO_MESSAGES);
   const { locale } = useLocale();
   const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const mapped = offToFoodInput(product, "off-preview");
   if (!mapped.ok) {
     return (
@@ -107,10 +111,10 @@ function ProductPreview({ product, stale, code, foodsState }: { readonly product
     foods,
   );
 
-  function importIt(imp: OffImport): void {
+  function draftOf(imp: OffImport): FoodDraft {
     const letter = imp.input.nutriScore;
     const picture = imp.input.photo;
-    const draft: FoodDraft = {
+    return {
       form: formFromFoodInput(imp.input),
       origin: {
         code,
@@ -123,7 +127,28 @@ function ProductPreview({ product, stale, code, foodsState }: { readonly product
         photo: picture !== undefined && picture !== null && picture.source === "open-food-facts" ? { url: picture.url, largeUrl: picture.largeUrl ?? null } : null,
       },
     };
-    void navigate(`/foods/new?off=${code}`, { state: { draft } });
+  }
+
+  /** The form, already filled in: to correct a value, add the price or a photo before saving. */
+  const review = (draft: FoodDraft): void => void navigate(`/foods/new?off=${code}`, { state: { draft } });
+
+  /** Saves the product as it is shown here: the same food the form would save untouched. One the form would refuse opens there, where the field to fix is marked. */
+  async function save(imp: OffImport): Promise<void> {
+    if (busy) return;
+    const draft = draftOf(imp);
+    const ctx = runtime.data.ctx;
+    const id = ctx.newId();
+    const food = buildFood(draft.form, id, keptFromOrigin(draft.origin));
+    if (!food.ok) return review(draft);
+    setBusy(true);
+    setFailure(null);
+    const written = await putRecord(ctx, { collection: "foods", id }, foodToData(food.value));
+    if (!written.ok) {
+      setFailure(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
+      setBusy(false);
+      return;
+    }
+    void navigate("/foods", { state: { kind: "saved", name: food.value.name } });
   }
 
   return (
@@ -184,8 +209,27 @@ function ProductPreview({ product, stale, code, foodsState }: { readonly product
         {input.confirmed !== true && <p className={styles["lead"]}>{t("preview.incomplete")}</p>}
       </section>
       {duplicates.length > 0 && <DuplicateList matches={duplicates} />}
-      <ActionBar sticky primary={<Button onClick={() => importIt(imported)}>{duplicates.length > 0 ? t("preview.importAnyway") : t("preview.import")}</Button>} />
-      <p className={styles["fieldHint"]}>{t("preview.importHint")}</p>
+      {failure !== null && (
+        <p className={`${styles["notice"]} ${styles["problem"]}`} role="alert">
+          <span className={styles["noticeText"]}>
+            {t("edit.saveFailed")} {failure}
+          </span>
+        </p>
+      )}
+      <ActionBar
+        sticky
+        secondary={
+          <Button variant="tonal" onClick={() => review(draftOf(imported))}>
+            {t("preview.review")}
+          </Button>
+        }
+        primary={
+          // Until the foods are read a possible duplicate is not known yet: saving waits for it.
+          <Button busy={busy} disabled={foodsState.status === "loading"} onClick={() => void save(imported)}>
+            {duplicates.length > 0 ? t("preview.saveAnyway") : t("edit.save")}
+          </Button>
+        }
+      />
     </>
   );
 }

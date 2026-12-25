@@ -1,5 +1,5 @@
-import { offHttpError } from "@sinew/data";
-import { cleanup, screen } from "@testing-library/react";
+import { offHttpError, removeRecord } from "@sinew/data";
+import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
@@ -127,13 +127,34 @@ describe("Open Food Facts preview and import", () => {
     expect(screen.getByText("Una confezione: 500 g")).toBeTruthy();
   });
 
+  it("saves the product as shown with one tap, with the same record the untouched form would write", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    const saveFrom = async (names: readonly string[]): Promise<unknown> => {
+      const off = fakeOff();
+      off.state.products.set(CODE, incomplete);
+      const { router } = await openAt(`/foods/off/${CODE}`, test, { off });
+      for (const name of names) await user.click(await screen.findByRole("button", { name }));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/foods"));
+      const stored = await test.runtime.data.store.list("foods");
+      expect(stored).toHaveLength(1);
+      const { id, ...rest } = stored[0]?.data as { id: string };
+      await removeRecord(test.runtime.data.ctx, { collection: "foods", id });
+      cleanup();
+      return rest;
+    };
+    const direct = await saveFrom(["Salva"]);
+    expect(direct).toMatchObject({ name: "Pasta di semola", barcode: CODE, source: "open-food-facts" });
+    expect(await saveFrom(["Modifica", "Salva"])).toEqual(direct);
+  });
+
   it("imports into the editor with the form already filled, the draft kept, and saves with one tap", async () => {
     const off = fakeOff();
     off.state.products.set(CODE, incomplete);
     const test = await createTestRuntime();
     const user = userEvent.setup();
     const { router } = await openAt(`/foods/off/${CODE}`, test, { off });
-    await user.click(await screen.findByRole("button", { name: "Importa" }));
+    await user.click(await screen.findByRole("button", { name: "Modifica" }));
     expect(((await screen.findByLabelText("Nome")) as HTMLInputElement).value).toBe("Pasta di semola");
     expect(router.state.location.pathname + router.state.location.search).toBe(`/foods/new?off=${CODE}`);
     expect(field("Marca").value).toBe("Marca Finta");
@@ -165,7 +186,7 @@ describe("Open Food Facts preview and import", () => {
     const user = userEvent.setup();
     await openAt(`/foods/off/${CODE}`, test, { off });
     expect(await screen.findByText(/Mancano valori essenziali/)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Importa" }));
+    await user.click(screen.getByRole("button", { name: "Modifica" }));
     await user.click(await screen.findByRole("button", { name: "Salva" }));
     await screen.findByText("Salvato «Pasta di semola»");
     const data = (await test.runtime.data.store.list("foods"))[0]?.data as { confirmed: boolean; per100: Record<string, number | null> };
@@ -180,7 +201,7 @@ describe("Open Food Facts preview and import", () => {
     const test = await createTestRuntime();
     const user = userEvent.setup();
     const first = await openAt(`/foods/off/${CODE}`, test, { off });
-    await user.click(await screen.findByRole("button", { name: "Importa" }));
+    await user.click(await screen.findByRole("button", { name: "Modifica" }));
     await screen.findByText(/Importato da Open Food Facts/);
     first.unmount();
     await openAt(`/foods/new?off=${CODE}`, test, { off });
@@ -200,7 +221,7 @@ describe("Open Food Facts preview and import", () => {
     expect(await screen.findByText("Potrebbe esistere già:")).toBeTruthy();
     expect(screen.getByRole("link", { name: "La mia pasta" })).toBeTruthy();
     expect(screen.getByText(/stesso codice a barre/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Importa comunque" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Salva comunque" })).toBeTruthy();
   });
 
   it("will not import a product with implausible values or no name, and says why", async () => {
@@ -209,7 +230,7 @@ describe("Open Food Facts preview and import", () => {
     const test = await createTestRuntime();
     const user = userEvent.setup();
     await openAt(`/foods/off/${CODE}`, test, { off });
-    await user.click(await screen.findByRole("button", { name: "Importa" }));
+    await user.click(await screen.findByRole("button", { name: "Modifica" }));
     await user.click(await screen.findByRole("button", { name: "Salva" }));
     expect(await screen.findByText("Proteine, carboidrati e grassi insieme superano 100 g")).toBeTruthy();
     expect(await test.runtime.data.store.list("foods")).toHaveLength(0);

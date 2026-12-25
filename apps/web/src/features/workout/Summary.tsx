@@ -150,10 +150,12 @@ interface DoneProps {
   readonly runtime: AppRuntime | null;
   readonly text: WorkoutText;
   readonly onClose: () => void;
+  /** After a session comes the food: back to Today, where the next meal is one tap away. */
+  readonly onToday: () => void;
 }
 
 /** After saving or discarding: said once, with «Undo» (a saved session leaves the log again, a discarded one comes back) and a way out. */
-export function Done({ live, runtime, text, onClose }: DoneProps) {
+export function Done({ live, runtime, text, onClose, onToday }: DoneProps) {
   const { t } = text;
   const session = live.session;
   const [failed, setFailed] = useState(false);
@@ -192,6 +194,15 @@ export function Done({ live, runtime, text, onClose }: DoneProps) {
             {saved ? t("sum.saved.undo") : t("sum.undoDiscard")}
           </Button>
         }
+        {...(saved
+          ? {
+              secondary: (
+                <Button variant="tonal" onClick={onToday}>
+                  {t("sum.today")}
+                </Button>
+              ),
+            }
+          : {})}
         primary={<Button onClick={onClose}>{t("sum.close")}</Button>}
       />
     </>

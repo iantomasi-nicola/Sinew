@@ -72,7 +72,7 @@ test("scans a bar code with the camera, finds the product on Open Food Facts and
   // The decoder reads the code by itself and the preview opens.
   await expect(page).toHaveURL(`/foods/off/${FAKE_CODE}`, { timeout: 20_000 });
   await expect(page.getByRole("heading", { level: 2, name: /Pasta di semola finta/ })).toBeVisible();
-  await page.getByRole("button", { name: "Importa", exact: true }).click();
+  await page.getByRole("button", { name: "Modifica", exact: true }).click();
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Pasta di semola finta");
   await expect(page.getByLabel("Codice a barre")).toHaveValue(FAKE_CODE);
   // The camera is off once the code is read.
@@ -281,7 +281,7 @@ test("the bar code mode is the first: its help, and the code typed inside the sc
   await expect(page.getByText(/lo leggo da solo/)).toBeVisible();
   await page.screenshot({ path: info.outputPath(`modes-barcode-${info.project.name}.png`), fullPage: true });
   await checkScreen(page, "bar code mode");
-  await expect(page.getByRole("button", { name: "Cerca il codice" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Cerca il codice" }), "nothing to search yet, no bar over the field").toHaveCount(0);
   await page.getByLabel("Scrivi il codice").fill("8001234567890");
   await page.getByRole("button", { name: "Cerca il codice" }).click();
   await expect(page.getByText(/L'ultima cifra non torna/)).toBeVisible();

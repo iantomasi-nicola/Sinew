@@ -29,7 +29,7 @@ export interface ActionBarProps {
  */
 export function ActionBar({ primary, secondary, tertiary, destructive, sticky = false, label, compact = false, fill = false }: ActionBarProps) {
   return (
-    <div className={cx(styles["bar"], sticky && styles["sticky"], compact && styles["compact"], fill && styles["fill"])} role="group" aria-label={label}>
+    <div className={cx(styles["bar"], sticky && styles["sticky"], compact && styles["compact"], fill && styles["fill"])} role="group" aria-label={label} data-sticky-bar={sticky ? "" : undefined}>
       <div className={styles["main"]}>
         {tertiary}
         {secondary}

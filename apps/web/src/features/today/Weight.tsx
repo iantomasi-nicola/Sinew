@@ -1,6 +1,6 @@
 import type { IsoDate } from "@sinew/domain";
-import { buttonClassName, Card, EmptyState, ErrorState, Facts, Metric, ProvenanceBadge, QuietRow, Section, Skeleton } from "@sinew/ui";
-import { useMemo } from "react";
+import { buttonClassName, Card, EmptyState, ErrorState, Facts, Metric, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
@@ -16,12 +16,16 @@ import styles from "./Today.module.css";
 
 const CHECKIN_HREF = "/checkin";
 
-/** The latest weight with its date, the 7-day mean and the change over a week; an invitation when today is not logged yet. */
+const QuickWeight = lazy(async () => ({ default: (await import("./QuickWeight")).QuickWeight }));
+
+/** The latest weight with its date, the 7-day mean and the change over a week; a field to type today's when it is not logged yet. */
 export function Weight({ runtime, today }: { readonly runtime: AppRuntime; readonly today: IsoDate }) {
   const t = useCatalog(TODAY_MESSAGES);
   const { locale } = useLocale();
   const format = useFormat();
   const state = useCollection(runtime, WEIGH_INS);
+  // Once a weight was typed here the part stays, closed, to say it is saved and to take it back.
+  const [typed, setTyped] = useState(false);
   const read = useMemo(() => (state.status === "ready" ? readWeighIns(state.records) : null), [state]);
   const summary = useMemo(() => (read === null ? null : weightSummary(read.rows.map((row) => row.weighIn), today)), [read, today]);
 
@@ -46,12 +50,10 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
   const checkin = <Link className={buttonClassName("text")} to={CHECKIN_HREF}>{t("td.checkin")}</Link>;
   return (
     <Section title={t("td.weight")} action={checkin}>
-      {latest === null ? (
-        <EmptyState title={t("td.noWeight")} action={<Link className={buttonClassName("tonal")} to={CHECKIN_HREF}>{t("td.logWeight")}</Link>}>
-          {t("td.noWeightBody")}
-        </EmptyState>
-      ) : (
-        <Card>
+      <Card>
+        {latest === null ? (
+          <EmptyState title={t("td.noWeight")}>{t("td.noWeightBody")}</EmptyState>
+        ) : (
           <div className={styles["hero"]} role="group" aria-label={t("td.weight")}>
             <Metric
               label={t("td.lastWeight")}
@@ -87,13 +89,13 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
               />
             )}
           </div>
-          {!summary.recordedToday && (
-            <QuietRow>
-              <Link to={CHECKIN_HREF}>{t("td.logWeight")}</Link>
-            </QuietRow>
-          )}
-        </Card>
-      )}
+        )}
+        {(!summary.recordedToday || typed) && (
+          <Suspense fallback={<Skeleton height="4.25rem" />}>
+            <QuickWeight runtime={runtime} today={today} open={!summary.recordedToday} onSaved={() => setTyped(true)} />
+          </Suspense>
+        )}
+      </Card>
       {read.rejected > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(read.rejected) })}</p>}
     </Section>
   );

@@ -4,5 +4,5 @@ branch: ai/ux/flows (SOLO LOCALE)
 paths: docs/UX_FLOWS.md, tools/e2e/tests/ux-flows.spec.ts, ritocchi in features/today, features/shopping, features/workout (Choose, Summary), features/foods/capture
 status: in-progress
 updated: 2026-12-25
-progress: 10%
+progress: 45%
 notes: non tocca Check-in «Salva», Impostazioni›Dati, righe del Registro, WorkoutSheet, Sources né i file dei rami v1x in corso

@@ -19,6 +19,12 @@
     backdrop-filter: var(--glass-filter);
     animation: rise var(--motion-base) var(--easing-emphasized);
   }
+  /* A phone screen whose main action floats at the bottom: the message sits above it, never over the button. */
+  @media (max-width: 37.49rem) {
+    :global(body:has([data-sticky-bar])) .snackbar {
+      inset-block-end: calc(var(--layout-bottom-inset) + var(--space-12) + var(--space-8));
+    }
+  }
   .text {
     flex: 1 1 auto;
     min-inline-size: 0;

@@ -1,6 +1,6 @@
 import type { DataContext } from "@sinew/data";
 import type { Food, IsoDate, Quantity } from "@sinew/domain";
-import { ActionBar, Button, Chip, Field, QuantityField, SegmentedControl, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Button, Chip, Field, QuantityField, SegmentedControl, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -22,17 +22,19 @@ interface Props {
   /** Tells the screen what was added, so it can say so in one place. */
   readonly onDone: (text: string) => void;
   readonly onClose: () => void;
+  /** Which kind the sheet opens on: what is thought of in the aisles is mostly not food. */
+  readonly first?: Kind;
 }
 
 /**
  * «Add to the list»: a food with a quantity (the list itself is derived, so this only writes a wish) or something that is not food, with
  * an optional expected price. One sheet, one choice at the top, one filled button that says what will be added.
  */
-export function AddSheet({ ctx, foods, today, onDone, onClose }: Props) {
+export function AddSheet({ ctx, foods, today, onDone, onClose, first = "food" }: Props) {
   const t = useCatalog(SHOPPING_MESSAGES);
   const format = useFormat();
   const { locale } = useLocale();
-  const [kind, setKind] = useState<Kind>("food");
+  const [kind, setKind] = useState<Kind>(first);
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<Food | null>(null);
   const [quantity, setQuantity] = useState<Quantity | null>(null);
@@ -119,49 +121,45 @@ export function AddSheet({ ctx, foods, today, onDone, onClose }: Props) {
         }}
       />
       {kind === "food" ? (
-        <Section title={t("shop.addFood")}>
-          <div className={styles["stack"]}>
-            <Field
-              label={t("shop.addFoodSearch")}
-              type="search"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPicked(null);
-              }}
+        <div className={styles["stack"]}>
+          <Field
+            label={t("shop.addFoodSearch")}
+            type="search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPicked(null);
+            }}
+          />
+          {text !== "" && matches.length === 0 && <p className={styles["note"]}>{t("shop.addFoodNone")}</p>}
+          {matches.length > 0 && (
+            <div className={styles["choices"]}>
+              {matches.map((food) => (
+                <Chip key={food.id} selected={picked?.id === food.id} onToggle={(selected) => setPicked(selected ? food : null)}>
+                  {food.name}
+                </Chip>
+              ))}
+            </div>
+          )}
+          {picked !== null && (
+            <QuantityField
+              key={picked.id}
+              label={t("shop.addFoodAmount")}
+              unitLabel={t("shop.addFoodUnit")}
+              units={unitsFor(picked)}
+              unitName={(u) => format.unit(u)}
+              messages={{ negative: t("shop.negative"), notANumber: t("shop.notANumber"), incompatible: t("shop.incompatible") }}
+              decimalSeparator={locale === "it" ? "," : "."}
+              onChange={(value) => setQuantity(value)}
             />
-            {text !== "" && matches.length === 0 && <p className={styles["note"]}>{t("shop.addFoodNone")}</p>}
-            {matches.length > 0 && (
-              <div className={styles["choices"]}>
-                {matches.map((food) => (
-                  <Chip key={food.id} selected={picked?.id === food.id} onToggle={(selected) => setPicked(selected ? food : null)}>
-                    {food.name}
-                  </Chip>
-                ))}
-              </div>
-            )}
-            {picked !== null && (
-              <QuantityField
-                key={picked.id}
-                label={t("shop.addFoodAmount")}
-                unitLabel={t("shop.addFoodUnit")}
-                units={unitsFor(picked)}
-                unitName={(u) => format.unit(u)}
-                messages={{ negative: t("shop.negative"), notANumber: t("shop.notANumber"), incompatible: t("shop.incompatible") }}
-                decimalSeparator={locale === "it" ? "," : "."}
-                onChange={(value) => setQuantity(value)}
-              />
-            )}
-          </div>
-        </Section>
+          )}
+        </div>
       ) : (
-        <Section title={t("shop.addExtra")}>
-          <div className={styles["stack"]}>
-            <Field label={t("shop.addExtraName")} value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" />
-            <Field label={t("shop.addExtraPrice")} hint={t("shop.addExtraPriceHint")} inputMode="decimal" autoComplete="off" value={price} onChange={(event) => setPrice(event.target.value)} />
-            <Field label={t("shop.addExtraRepeat")} hint={t("shop.addExtraRepeatHint")} inputMode="numeric" autoComplete="off" value={repeat} onChange={(event) => setRepeat(event.target.value)} />
-          </div>
-        </Section>
+        <div className={styles["stack"]}>
+          <Field label={t("shop.addExtraName")} hint={t("shop.addExtraNameHint")} value={name} onChange={(event) => setName(event.target.value)} autoComplete="off" />
+          <Field label={t("shop.addExtraPrice")} hint={t("shop.addExtraPriceHint")} inputMode="decimal" autoComplete="off" value={price} onChange={(event) => setPrice(event.target.value)} />
+          <Field label={t("shop.addExtraRepeat")} hint={t("shop.addExtraRepeatHint")} inputMode="numeric" autoComplete="off" value={repeat} onChange={(event) => setRepeat(event.target.value)} />
+        </div>
       )}
       {error !== null && (
         <p className={styles["error"]} role="alert">

@@ -200,7 +200,7 @@ test("imports a product found on Open Food Facts: preview, missing data, one tap
   await expect(page.getByText("Energia calcolata dai kJ")).toBeVisible();
   await expect(page.getByText("Sale calcolato dal sodio")).toBeVisible();
   await expect(page.locator("dt", { hasText: "Fibre" }).locator("+ dd")).toHaveText("Mancante");
-  await page.getByRole("button", { name: "Importa", exact: true }).click();
+  await page.getByRole("button", { name: "Modifica", exact: true }).click();
 
   await expect(page).toHaveURL("/foods/new?off=8001234567897");
   await expect(page.getByText(/Importato da Open Food Facts/)).toBeVisible();
@@ -223,7 +223,7 @@ test("imports a product found on Open Food Facts: preview, missing data, one tap
   await page.getByRole("link", { name: /Pasta di semola finta/ }).click();
   await expect(page.getByText("Potrebbe esistere già:")).toBeVisible();
   await expect(page.getByText(/stesso codice a barre/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Importa comunque" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Salva comunque" })).toBeVisible();
   expect(off.seen.length).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });

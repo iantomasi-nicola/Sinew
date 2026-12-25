@@ -372,6 +372,16 @@ describe("Training — the log", () => {
     await waitFor(async () => expect(await test.runtime.data.store.list("activities")).toHaveLength(0));
   });
 
+  it("from a planned workout the form opens filled in with its sport and duration: one tap logs it", async () => {
+    const test = await createTestRuntime();
+    await put(test, "planned_workouts", uuid(120), plannedWorkoutToData({ id: uuid(120), day: MON, title: "Uscita di prova", sport: "cycling", script: "", durationSeconds: 5400, source: "local", sync: "local-only" }));
+    await open(`/training/log?sheet=add&planned=${uuid(120)}`, test);
+    expect(((await screen.findByRole("textbox", { name: "Durata (minuti)" })) as HTMLInputElement).value).toBe("90");
+    await userEvent.click(screen.getByRole("button", { name: "Registra" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("activities")).toHaveLength(1));
+    expect((await test.runtime.data.store.list("activities"))[0]?.data).toMatchObject({ source: "manual", sport: "cycling", day: MON, durationSeconds: 5400 });
+  });
+
   it("refuses a minute count that is not a number, and says why", async () => {
     const test = await createTestRuntime();
     await open("/training/log?sheet=add", test);

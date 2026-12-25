@@ -185,6 +185,7 @@ const it = {
   "sum.discarded.body": "Non è stato salvato.",
   "sum.undoDiscard": "Annulla",
   "sum.close": "Chiudi",
+  "sum.today": "Torna a Oggi",
   "sum.new": "Nuovo allenamento",
 } as const;
 
@@ -366,6 +367,7 @@ const en: Record<WorkoutKey, string> = {
   "sum.discarded.body": "It was not saved.",
   "sum.undoDiscard": "Undo",
   "sum.close": "Close",
+  "sum.today": "Back to Today",
   "sum.new": "New workout",
 };
 
