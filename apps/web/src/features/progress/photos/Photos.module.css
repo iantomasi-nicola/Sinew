@@ -72,23 +72,6 @@
     font-weight: var(--font-weight-medium);
     color: var(--color-on-surface-variant);
   }
-  .select {
-    min-block-size: var(--touch-target);
-    inline-size: 100%;
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: var(--radius-m);
-    background: var(--color-surface-container-high);
-    color: var(--color-on-surface);
-    font: inherit;
-    font-size: var(--font-size-input);
-    outline: 0.0625rem solid var(--color-hairline);
-    outline-offset: -0.0625rem;
-  }
-  .select:focus-visible {
-    outline: 0.125rem solid var(--color-primary);
-    outline-offset: -0.125rem;
-  }
   .pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

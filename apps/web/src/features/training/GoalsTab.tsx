@@ -1,5 +1,5 @@
 import { createGoal, goalProgress, isIsoDate, type Goal, type GoalKind, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, Field, List, ListItem, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, EmptyState, Field, List, ListItem, Section, Select, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -115,13 +115,13 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
       <div className={shared["form"]}>
         <label className={shared["selectRow"]}>
           {t("g.kind")}
-          <select className={shared["select"]} value={kind} onChange={(event) => setKind(KINDS.find((k) => k === event.target.value) ?? "distance")}>
+          <Select value={kind} onChange={(event) => setKind(KINDS.find((k) => k === event.target.value) ?? "distance")}>
             {KINDS.map((k) => (
               <option key={k} value={k}>
                 {t(`g.kind.${k}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <div className={shared["pair"]}>
           <Field label={t("g.start")} value={start} inputMode="decimal" onChange={(event) => setStart(event.target.value)} />

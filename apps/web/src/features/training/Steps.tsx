@@ -1,5 +1,5 @@
 import { pathKey, printScript, type Intensity, type Step, type StepPath, type Workout, type Zone } from "@sinew/domain";
-import { ActionBar, Button, Chip, Disclosure, Field, List, ListItem, SegmentedControl } from "@sinew/ui";
+import { ActionBar, Button, Chip, Disclosure, Field, List, ListItem, SegmentedControl, Select } from "@sinew/ui";
 import { useState, type CSSProperties } from "react";
 import { parseClock, parseNumber, stepLine, stepOf, stepRows, type NewStep, type StepOp } from "./editor";
 import type { TrainingFormat } from "./format";
@@ -153,12 +153,12 @@ function StepPanel({ row, apply, format }: { readonly row: ReturnType<typeof ste
           <div className={styles["inline"]}>
             <label className={shared["selectRow"]}>
               {t("s.otherTarget")}
-              <select className={shared["select"]} value={of} onChange={(event) => setOf(event.target.value === "ftp" || event.target.value === "hr" || event.target.value === "rpe" ? event.target.value : "pace")}>
+              <Select value={of} onChange={(event) => setOf(event.target.value === "ftp" || event.target.value === "hr" || event.target.value === "rpe" ? event.target.value : "pace")}>
                 <option value="pace">{t("x.of.pace")}</option>
                 <option value="ftp">FTP</option>
                 <option value="hr">{t("x.of.hr")}</option>
                 <option value="rpe">RPE</option>
-              </select>
+              </Select>
             </label>
             <Field
               label={of === "rpe" ? "RPE" : "%"}

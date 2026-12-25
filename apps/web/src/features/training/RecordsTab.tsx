@@ -1,5 +1,5 @@
 import { bestBySubject, createPersonalRecord, isIsoDate, RECORD_KINDS, type IsoDate, type PersonalRecord, type RecordKind, type SubjectRecords } from "@sinew/domain";
-import { ActionBar, Badge, Button, ConfirmAction, EmptyState, Facts, Field, List, ListItem, ProvenanceBadge, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Badge, Button, ConfirmAction, EmptyState, Facts, Field, List, ListItem, ProvenanceBadge, Section, Select, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -156,13 +156,13 @@ function AddRecord({ runtime, today, format, say }: { readonly runtime: AppRunti
       <div className={shared["form"]}>
         <label className={shared["selectRow"]}>
           {t("rec.kind")}
-          <select className={shared["select"]} value={kind} onChange={(event) => setKind(RECORD_KINDS.find((k) => k === event.target.value) ?? "max-reps")}>
+          <Select value={kind} onChange={(event) => setKind(RECORD_KINDS.find((k) => k === event.target.value) ?? "max-reps")}>
             {RECORD_KINDS.map((k) => (
               <option key={k} value={k}>
                 {t(`rec.kind.${k}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <Field label={t("rec.subject")} value={subject} hint={t("rec.subjectHint")} onChange={(event) => setSubject(event.target.value)} />
         <div className={shared["pair"]}>

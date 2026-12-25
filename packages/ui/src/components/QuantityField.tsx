@@ -1,6 +1,7 @@
 import { convertQuantity, createQuantity, isUnit, type Conversion, type Quantity, type Unit } from "@sinew/domain";
 import { useId, useState, type ChangeEvent } from "react";
 import { cx } from "../cx";
+import { Select } from "./Select";
 import styles from "./QuantityField.module.css";
 
 /** `empty` is a real answer ("no value"), never zero; `invalid` means the text cannot be a quantity. */
@@ -131,13 +132,13 @@ export function QuantityField({
           aria-describedby={describedBy === "" ? undefined : describedBy}
           onChange={onText}
         />
-        <select className={styles["unit"]} aria-label={unitLabel} value={unit} disabled={disabled} onChange={onUnit}>
+        <Select fit className={styles["unit"]} aria-label={unitLabel} value={unit} disabled={disabled} onChange={onUnit}>
           {options.map((u) => (
             <option key={u} value={u}>
               {unitName(u)}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       {hint !== undefined && (
         <p id={hintId} className={styles["hint"]}>

@@ -1,5 +1,5 @@
 import { isIsoDate, movedPath, previewSegmentAt, type IsoDate, type PlannedWorkout, type StepPath } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, Field, Metric, PageHeader, Section, Skeleton, Split } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, Field, Metric, PageHeader, Section, Select, Skeleton, Split } from "@sinew/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -239,13 +239,13 @@ function EditorForm({ runtime, workout, plan, initial, format }: FormProps) {
           <div className={shared["pair"]}>
             <label className={shared["selectRow"]}>
               {t("f.sport")}
-              <select className={shared["select"]} value={values.sport} disabled={locked} onChange={(event) => set("sport", event.target.value)}>
+              <Select value={values.sport} disabled={locked} onChange={(event) => set("sport", event.target.value)}>
                 {sports.map((sport) => (
                   <option key={sport} value={sport}>
                     {format.sport(sport)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <Field label={t("f.day")} type="date" value={values.day} disabled={locked} onChange={(event) => set("day", event.target.value)} />
           </div>

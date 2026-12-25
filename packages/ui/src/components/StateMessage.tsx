@@ -1,5 +1,6 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { cx } from "../cx";
+import { RetryContext } from "../retry";
 import { Button } from "./Button";
 import styles from "./StateMessage.module.css";
 
@@ -25,16 +26,6 @@ export function EmptyState({ title, children, action }: StateMessageProps) {
     </div>
   );
 }
-
-export interface Retry {
-  readonly label: string;
-  readonly onRetry: () => void;
-}
-
-const RetryContext = createContext<Retry | null>(null);
-
-/** Where a failed read can be tried again (the shell remounts the screen): every ErrorState inside gets the button without being told. */
-export const RetryProvider = RetryContext.Provider;
 
 /** Something failed: announced right away, with a way forward (its own `action`, else «Retry» from the surrounding RetryProvider when `retry` says reading again can help). The mark and the title carry the error colour, not the panel. */
 export function ErrorState({ title, children, action, retry: canRetry = false }: ErrorStateProps) {
