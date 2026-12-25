@@ -12,7 +12,11 @@ import { memoryRouter } from "../../test-support/router";
 
 /** Opens the app at a route over a test runtime, with an intervals.icu client that answers from a fake fetch (never the network). */
 export async function openIcu(path: string, test: TestRuntime, read: () => IcuRead | Response | Error, locale: "it" | "en" = "it") {
-  const fake = fakeFetch(read);
+  return openIcuWith(path, test, fakeFetch(read), locale);
+}
+
+/** The same with a fetch of the test's own (it must record its calls: `{ fetch, calls }`). */
+export async function openIcuWith(path: string, test: TestRuntime, fake: { readonly fetch: typeof fetch; readonly calls: FakeCall[] }, locale: "it" | "en" = "it") {
   const client = createFetchIcuClient({ fetch: fake.fetch });
   const boot = async (): Promise<AppRuntime> => test.runtime;
   const { router, routed } = memoryRouter(path);

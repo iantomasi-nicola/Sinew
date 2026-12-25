@@ -3,7 +3,7 @@ import type { Catalog } from "../../i18n/catalog";
 /** Texts of the intervals.icu screens (read only). They load with the screens, not with the shell. */
 const it = {
   "icu.title": "intervals.icu",
-  "icu.lead": "Attività, allenamenti pianificati, peso e passi, in sola lettura. Sinew non scrive mai su intervals.icu.",
+  "icu.lead": "Attività, allenamenti pianificati, peso e passi. Si legge da solo; si scrive su intervals.icu solo quando confermi tu, dalla pagina «Invia».",
   "icu.settings": "Collegamento",
   "icu.open": "Apri intervals.icu",
   "icu.back": "intervals.icu",
@@ -167,7 +167,7 @@ const it = {
 
 const en: Record<keyof typeof it, string> = {
   "icu.title": "intervals.icu",
-  "icu.lead": "Activities, planned workouts, weight and steps, read only. Sinew never writes to intervals.icu.",
+  "icu.lead": "Activities, planned workouts, weight and steps. It reads by itself; it writes to intervals.icu only when you confirm, from the “Send” page.",
   "icu.settings": "Connection",
   "icu.open": "Open intervals.icu",
   "icu.back": "intervals.icu",
