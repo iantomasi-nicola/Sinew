@@ -154,6 +154,7 @@ const it = {
   "err.server": "Il cloud ha risposto con un errore. Riproverà da solo.",
   "err.malformed": "Il cloud ha dato una risposta che non capisco. Riproverà da solo.",
   "err.rejected": "Il cloud ha rifiutato i dati inviati. Nessun dato è stato perso.",
+  "err.quotaExceeded": "Il tuo spazio nel cloud è pieno (limite di record per account). I dati restano su questo dispositivo: esporta un backup ed elimina ciò che non serve.",
   "err.noProgress": "L'invio non avanza. Nessun dato è stato perso: riprova più tardi.",
   "err.unsendable": "Alcune modifiche non possono essere inviate. Restano su questo dispositivo.",
   "err.disposed": "La sincronizzazione è stata fermata.",
@@ -317,6 +318,7 @@ const en: Record<DataKey, string> = {
   "err.server": "The cloud answered with an error. It will retry by itself.",
   "err.malformed": "The cloud gave an answer I do not understand. It will retry by itself.",
   "err.rejected": "The cloud refused the data sent. No data was lost.",
+  "err.quotaExceeded": "Your cloud space is full (record limit per account). Your data stays on this device: export a backup and delete what you no longer need.",
   "err.noProgress": "Sending is not advancing. No data was lost: try again later.",
   "err.unsendable": "Some changes cannot be sent. They stay on this device.",
   "err.disposed": "Sync was stopped.",
@@ -345,6 +347,8 @@ export function failureKey(code: string): DataKey {
       return "err.malformed";
     case "rejected-request":
       return "err.rejected";
+    case "quota-exceeded":
+      return "err.quotaExceeded";
     case "no-progress":
       return "err.noProgress";
     case "unsendable":

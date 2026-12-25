@@ -127,6 +127,9 @@ describe("errors", () => {
     [401, "PGRST301", "JWT expired", "unauthorized"],
     [403, "42501", "push_records: not authenticated", "unauthorized"],
     [400, "22023", "push_records: row 1: id must be a UUID", "rejected-request"],
+    [413, "PT413", "sinew: quota-rows: this account holds 200000 records", "quota-exceeded"],
+    [429, "PT429", "sinew: rate-limited: too many sync pushes", "rate-limited"],
+    [429, "", "", "rate-limited"],
     [500, "XX000", "internal error", "server"],
     [503, "", "", "server"],
   ])("HTTP %i with code %j is %s", async (status, code, message, expected) => {

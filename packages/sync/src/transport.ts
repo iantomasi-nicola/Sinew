@@ -14,12 +14,14 @@ import {
  * Why a call failed, and so what the engine does next:
  * - `network`: unreachable, offline or timed out; retried, then «offline»;
  * - `unauthorized`: no valid session (HTTP 401, SQLSTATE 42501); not retried, the user signs in again;
+ * - `quota-exceeded`: the account holds as many records as the server allows (PT413); not retried, nothing is lost: the writes stay in the outbox;
+ * - `rate-limited`: too many pushes in a minute (PT429, HTTP 429); not retried at once, the next cycle sends them;
  * - `rejected-request`: the server refused the input (SQLSTATE 22023), a client bug; not retried;
  * - `server`: any other server failure; retried;
  * - `malformed-response`: the reply is not the documented JSON; retried (a proxy page, a partial body).
  */
 export type TransportError = {
-  readonly code: "network" | "unauthorized" | "rejected-request" | "server" | "malformed-response";
+  readonly code: "network" | "unauthorized" | "rejected-request" | "quota-exceeded" | "rate-limited" | "server" | "malformed-response";
   readonly message: string;
 };
 
@@ -43,6 +45,8 @@ export function classifyFailure(reply: Extract<RpcReply, { ok: false }>): Transp
   const message = reply.message === "" ? `HTTP ${reply.status}` : reply.message;
   if (reply.status === 0) return { code: "network", message };
   if (reply.status === 401 || UNAUTHORIZED_CODES.has(reply.code)) return { code: "unauthorized", message };
+  if (reply.code === "PT413") return { code: "quota-exceeded", message };
+  if (reply.status === 429 || reply.code === "PT429") return { code: "rate-limited", message };
   if (reply.code === "22023") return { code: "rejected-request", message };
   return { code: "server", message };
 }

@@ -159,6 +159,8 @@ describe("retries and status", () => {
   it.each([
     ["unauthorized", "error"],
     ["rejected-request", "error"],
+    ["quota-exceeded", "error"],
+    ["rate-limited", "error"],
   ] as const)("does not retry %s", async (code, state) => {
     const { time, transport } = setup();
     const t = flaky(transport, 99, { code, message: "no" });
@@ -167,6 +169,9 @@ describe("retries and status", () => {
     await a.engine.sync();
     expect(t.calls).toBe(1);
     expect(a.engine.status()).toMatchObject({ state, failure: { code } });
+    // the person's data stays on the device, still waiting to be sent
+    expect(a.engine.status()).toMatchObject({ pending: 1 });
+    expect((await a.local.store.outbox()).length).toBe(1);
   });
 
   it("treats a request with no answer before the deadline as a network failure", async () => {

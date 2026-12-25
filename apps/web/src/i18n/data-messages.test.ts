@@ -38,7 +38,7 @@ describe("data screens messages", () => {
   });
 
   it("every failure code gets words, and an unknown one gets the generic sentence", () => {
-    for (const code of ["network", "unauthorized", "server", "malformed-response", "rejected-request", "no-progress", "unsendable", "disposed", "invalid-credentials", "rate-limited", "unconfigured", "cloud-incomplete", "not-confirmed", "restore-point-missing", "wrong-phase"]) {
+    for (const code of ["network", "unauthorized", "server", "malformed-response", "rejected-request", "quota-exceeded", "no-progress", "unsendable", "disposed", "invalid-credentials", "rate-limited", "unconfigured", "cloud-incomplete", "not-confirmed", "restore-point-missing", "wrong-phase"]) {
       expect(failureKey(code)).not.toBe("err.unknown");
     }
     expect(failureKey("something-new")).toBe("err.unknown");
