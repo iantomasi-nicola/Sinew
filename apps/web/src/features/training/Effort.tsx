@@ -16,7 +16,7 @@ export function EffortSelect({ value, onChange, format }: { readonly value: numb
   const { t } = format;
   const hint = useId();
   return (
-    <div className={shared["selectRow"]}>
+    <div className={shared["selectGroup"]}>
       <label className={shared["selectRow"]}>
         {t("eff.label")}
         <select className={shared["select"]} value={value === null ? "" : String(value)} aria-describedby={hint} onChange={(event) => onChange(event.target.value === "" ? null : Number(event.target.value))}>

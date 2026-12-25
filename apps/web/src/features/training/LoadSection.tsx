@@ -25,26 +25,21 @@ export function LoadSection({ sessions, today, format }: { readonly sessions: re
     );
   }
   const au = (value: number): string => fmt.number(value, 0);
-  const partial = previous.filter((w) => w.load !== null && w.missing > 0);
+  const ratio = (part: number, all: number): string => tf("tl.ratio", { part: String(part), all: String(all) });
+  const badge = <ProvenanceBadge provenance="estimated" label={t("p.estimated")} />;
+  const partial = previous.filter((w) => w.missing > 0);
   return (
     <Section title={t("tl.title")}>
       <MetricGrid label={t("tl.title")}>
-        <Metric
-          label={t("tl.now")}
-          value={week.load === null ? null : au(week.load.value)}
-          unit={t("tl.unit")}
-          note={week.load === null ? t("tl.noEffort") : <ProvenanceBadge provenance={week.load.provenance} label={t("p.estimated")} />}
-        />
-        <Metric
-          label={t("tl.before")}
-          value={previousMean === null ? null : au(previousMean.load.value)}
-          unit={t("tl.unit")}
-          note={tf("tl.complete", { weeks: String(previousMean?.weeks ?? 0), all: String(LOAD_PREVIOUS_WEEKS) })}
-        />
+        <Metric label={t("tl.now")} value={week.load === null ? null : au(week.load.value)} unit={t("tl.unit")} {...(week.load === null ? {} : { note: badge })} />
+        <Metric label={t("tl.sessions")} value={ratio(week.counted, week.counted + week.missing)} />
+        <Metric label={t("tl.before")} value={previousMean === null ? null : au(previousMean.load.value)} unit={t("tl.unit")} {...(previousMean === null ? {} : { note: badge })} />
+        <Metric label={t("tl.counted")} value={ratio(previousMean?.weeks ?? 0, LOAD_PREVIOUS_WEEKS)} />
       </MetricGrid>
-      {week.load !== null && week.missing > 0 && <p className={shared["note"]}>{tf("tl.partial", { counted: String(week.counted), all: String(week.counted + week.missing) })}</p>}
+      {(week.missing > 0 || partial.length > 0) && <p className={shared["note"]}>{t("tl.only")}</p>}
       <Disclosure title={t("tl.weeks")}>
         <div className={shared["stack"]}>
+          <p className={shared["note"]}>{partial.length === 0 ? t("tl.running") : tf("tl.partialWeeks", { weeks: partial.map((w) => fmt.day(w.monday)).join(", ") })}</p>
           <BarChart
             status="ready"
             bars={weeks.map((w) => ({ label: fmt.day(w.monday), value: w.load?.value ?? null }))}
@@ -57,7 +52,6 @@ export function LoadSection({ sessions, today, format }: { readonly sessions: re
             hintLabel={t("tl.hint")}
             formatValue={au}
           />
-          {partial.length > 0 && <p className={shared["note"]}>{tf("tl.partialWeeks", { weeks: partial.map((w) => fmt.day(w.monday)).join(", ") })}</p>}
         </div>
       </Disclosure>
       <Disclosure title={t("tl.how")}>

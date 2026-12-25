@@ -87,6 +87,11 @@
     font-weight: var(--font-weight-medium);
     color: var(--color-on-surface-variant);
   }
+  /* A select and the line that explains it, which keeps the weight of every other hint. */
+  .selectGroup {
+    display: grid;
+    gap: var(--space-1);
+  }
   .select {
     min-block-size: var(--touch-target);
     inline-size: 100%;

@@ -446,11 +446,12 @@ describe("Training — effort and load of the week (SCI-TR-07)", () => {
     const section = await block();
     expect(within(section).getAllByText("300").length).toBeGreaterThan(0);
     // (360 + 600) / 2 = 480 over the two complete weeks.
-    const before = within(section).getByText("Media prima").closest("dl") as HTMLElement;
+    const before = within(section).getByText("Media precedente").closest("dl") as HTMLElement;
     expect(within(before).getByText(/^480/)).toBeTruthy();
-    expect(within(before).getByText("settimane complete: 2 su 4")).toBeTruthy();
-    expect(within(section).getByText("Sedute con lo sforzo indicato: 1 su 2. Il carico conta solo queste.")).toBeTruthy();
-    expect(within(section).getByText(/^Settimane parziali.*19 ott\. Non entrano nella media\.$/)).toBeTruthy();
+    expect(within(section).getByText("1 su 2")).toBeTruthy();
+    expect(within(section).getByText("2 su 4")).toBeTruthy();
+    expect(within(section).getByText(/^Contano solo le sedute con lo sforzo indicato/)).toBeTruthy();
+    expect(within(section).getByText(/^L'ultima settimana è in corso\. 19 ott: manca lo sforzo .*fuori dalla media\.$/)).toBeTruthy();
     const table = within(section).getByRole("table", { hidden: true });
     expect(within(table).getAllByRole("row", { hidden: true }).slice(1).map((r) => r.textContent)).toEqual(["5 ott600", "12 ottnessun dato", "19 ott480", "26 ott360", "2 nov300"]);
     // It describes: no ratio, no percentage, nothing about risk outside the explanation.

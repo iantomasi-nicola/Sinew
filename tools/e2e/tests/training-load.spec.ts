@@ -12,7 +12,8 @@ import { ids, trainingBackup, weekDay } from "./support/training-backup";
     E2E_SHOTS=/path/to/folder E2E_PORT=5600 pnpm --filter @sinew/e2e test training-load --trace off
 
   This week (trainingBackup): a run typed by hand of 60 min on Monday at 10:00, the same run read from intervals.icu (hidden), a guided workout
-  of 30 min on Monday at 12:00. The four weeks before: 300, 420, 480 and 600.
+  of 30 min on Monday at 12:00. The four weeks before: 300, 420, 480 (partial: the
+  backup already has a run of two Mondays ago with no effort) and 600.
 */
 const DIR = process.env["E2E_SHOTS"];
 const uuid = (n: number): string => `00000000-0000-4000-8000-${(0xe600 + n).toString(16).padStart(12, "0")}`;
@@ -64,13 +65,14 @@ test("effort of a session and load of the week", async ({ page }) => {
 
   await importBackup(page, past());
   await page.goto("/training/log");
-  await expect(section.getByText("Sedute con lo sforzo indicato: 1 su 2. Il carico conta solo queste.")).toBeVisible();
-  // (300 + 420 + 480 + 600) / 4 = 450.
-  await expect(section.getByText("450 UA")).toBeVisible();
-  await expect(section.getByText("settimane complete: 4 su 4")).toBeVisible();
+  await expect(section.getByText("1 su 2")).toBeVisible();
+  // The partial week stays out: (300 + 420 + 600) / 3 = 440, the vector of the registry.
+  await expect(section.getByText("440 UA")).toBeVisible();
+  await expect(section.getByText("3 su 4")).toBeVisible();
   await section.getByText("Settimana per settimana").click();
   await openChartTable(section);
   await expect(section.getByRole("table").getByRole("row")).toHaveCount(6);
+  await expect(section.getByText(/^L'ultima settimana è in corso\. .*: manca lo sforzo/)).toBeVisible();
   await section.getByText("Come è calcolato").click();
   await look(page, "load-week");
 
@@ -82,6 +84,18 @@ test("effort of a session and load of the week", async ({ page }) => {
   await page.getByRole("button", { name: "Registra", exact: true }).click();
   // 300 + 7 x 40 = 580.
   await expect(section.getByText("580 UA")).toBeVisible();
+
+  // The new parts in the two other palettes, contrast included.
+  for (const palette of ["minimal", "vivid"]) {
+    await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
+    await page.goto("/training/log");
+    await section.getByText("Settimana per settimana").click();
+    await expect(section.getByText("Dati in tabella")).toBeVisible();
+    await look(page, `load-week-${palette}`);
+    await page.goto(`/training/log/activity/${ids.manual}`);
+    await expect(page.getByText("sforzo 5 × 60 min")).toBeVisible();
+    await look(page, `load-detail-${palette}`);
+  }
 
   expect(errors).toEqual([]);
   expect(problems).toEqual([]);
