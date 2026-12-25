@@ -290,6 +290,7 @@ describe("activities", () => {
           elevationGainMeters: 40,
           avgHeartRate: 148,
           energyKcal: 410,
+          externalId: "i5001",
         },
         pairedEventId: "9001",
         origin: "GARMIN_CONNECT",

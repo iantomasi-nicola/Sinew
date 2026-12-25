@@ -1,0 +1,56 @@
+@layer components {
+  .stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .form {
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: var(--layout-content);
+  }
+  .note {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
+  .problem {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-error);
+  }
+  .bar {
+    display: block;
+    inline-size: 100%;
+    block-size: 0.375rem;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-container-highest);
+    overflow: hidden;
+  }
+  .fill {
+    display: block;
+    block-size: 100%;
+    inline-size: calc(var(--ratio) * 100%);
+    background: var(--color-primary);
+  }
+  .fill[data-reached] {
+    background: var(--color-tertiary);
+  }
+  .rowBody {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .session {
+    display: grid;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+  }
+  .sessionTitle {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -25,6 +25,7 @@ export const ActivityDataSchema = z.object({
   elevationGainMeters: z.number().optional(),
   avgHeartRate: z.number().optional(),
   energyKcal: z.number().optional(),
+  externalId: z.string().optional(),
 });
 
 export function activityToData(a: Activity): Json {
@@ -39,6 +40,7 @@ export function activityToData(a: Activity): Json {
     ...(a.elevationGainMeters === undefined ? {} : { elevationGainMeters: a.elevationGainMeters }),
     ...(a.avgHeartRate === undefined ? {} : { avgHeartRate: a.avgHeartRate }),
     ...(a.energyKcal === undefined ? {} : { energyKcal: a.energyKcal }),
+    ...(a.externalId === undefined ? {} : { externalId: a.externalId }),
   };
 }
 
@@ -58,6 +60,7 @@ export function activityFromData(data: unknown): Result<Activity, string> {
     ...opt("elevationGainMeters", raw.elevationGainMeters),
     ...opt("avgHeartRate", raw.avgHeartRate),
     ...opt("energyKcal", raw.energyKcal),
+    ...opt("externalId", raw.externalId),
   });
   return made.ok ? made : fail("activity", made.error);
 }

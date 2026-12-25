@@ -1,4 +1,5 @@
 import { addDays, createActivity, isIsoDate, type IsoDate } from "@sinew/domain";
+import { ConnectedDoors } from "../icu/ConnectedDoors";
 import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, Sheet, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -66,6 +67,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
         </MetricGrid>
       </Section>
       <TrainingStats sessions={state.sessions} activities={model.kept} nowMs={Date.now()} today={today} format={format} />
+      <ConnectedDoors />
       {model.entries.length === 0 ? (
         <EmptyState title={t("log.empty")}>{t("log.emptyBody")}</EmptyState>
       ) : (

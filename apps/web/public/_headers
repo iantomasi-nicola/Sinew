@@ -1,10 +1,10 @@
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://images.openfoodfacts.org https://static.openfoodfacts.org; font-src 'self'; connect-src 'self' {supabase} https://world.openfoodfacts.org https://search.openfoodfacts.org https://prices.openfoodfacts.org https://generativelanguage.googleapis.com https://api.nal.usda.gov https://intervals.icu; frame-src 'none'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://images.openfoodfacts.org https://static.openfoodfacts.org; font-src 'self'; connect-src 'self' {supabase} https://world.openfoodfacts.org https://search.openfoodfacts.org https://prices.openfoodfacts.org https://generativelanguage.googleapis.com https://api.nal.usda.gov https://intervals.icu https://api.open-meteo.com https://geocoding-api.open-meteo.com; frame-src 'none'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
   Strict-Transport-Security: max-age=31536000
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
-  Permissions-Policy: camera=(self), bluetooth=(self), microphone=(), geolocation=(), display-capture=(), payment=(), usb=(), serial=(), hid=(), midi=(), browsing-topics=()
+  Permissions-Policy: camera=(self), bluetooth=(self), microphone=(), geolocation=(self), display-capture=(), payment=(), usb=(), serial=(), hid=(), midi=(), browsing-topics=()
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
 

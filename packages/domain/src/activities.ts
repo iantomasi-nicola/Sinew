@@ -17,6 +17,7 @@ export type ActivityError =
   | "invalid-elevation"
   | "invalid-heart-rate"
   | "invalid-energy"
+  | "invalid-external-id"
   | "invalid-overlap-share"
   | "invalid-priority"
   | "invalid-goal"
@@ -39,6 +40,8 @@ export type Activity = Readonly<{
   elevationGainMeters?: number;
   avgHeartRate?: number;
   energyKcal?: number;
+  /** The session's id on the service that recorded it (intervals.icu), to open its detail there; absent for local sessions. */
+  externalId?: string;
 }>;
 
 export type ActivityInput = Activity;
@@ -70,6 +73,7 @@ export function createActivity(input: ActivityInput): Result<Activity, ActivityE
     return err("invalid-heart-rate");
   }
   if (input.energyKcal !== undefined && !nonNegative(input.energyKcal)) return err("invalid-energy");
+  if (input.externalId !== undefined && (blank(input.externalId) || input.externalId.length > 64)) return err("invalid-external-id");
   return ok(Object.freeze({
     id: input.id,
     source: input.source,
@@ -81,6 +85,7 @@ export function createActivity(input: ActivityInput): Result<Activity, ActivityE
     ...(input.elevationGainMeters === undefined ? {} : { elevationGainMeters: input.elevationGainMeters }),
     ...(input.avgHeartRate === undefined ? {} : { avgHeartRate: input.avgHeartRate }),
     ...(input.energyKcal === undefined ? {} : { energyKcal: input.energyKcal }),
+    ...(input.externalId === undefined ? {} : { externalId: input.externalId }),
   }));
 }
 

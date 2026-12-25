@@ -85,7 +85,7 @@ export function WorkoutSheet({ controls }: { readonly controls: Controls }) {
     >
       <Facts layout="grid" items={facts} />
       {locked && <Callout>{t("sheet.locked")}</Callout>}
-      {changedHere(workout) && <Callout>{t("sheet.changedHere")}</Callout>}
+      {changedHere(workout) && <Callout>{t("sheet.changedHere")} <Link to="/intervals/send">{t("sheet.sendLink")}</Link></Callout>}
       <Section title={t("sheet.plan")}>
         <div className={styles["stack"]}>
           <SegmentedControl

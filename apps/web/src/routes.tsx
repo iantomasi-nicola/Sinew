@@ -1,6 +1,8 @@
 import { Navigate, useRoutes, type RouteObject } from "react-router";
 import { foodsRoutes } from "./features/foods/routes";
+import { gearRoutes } from "./features/gear/routes";
 import { icuRoutes } from "./features/icu/routes";
+import { weatherRoutes } from "./features/weather/routes";
 import { scaleRoutes } from "./features/scale/routes";
 import { workoutRoutes } from "./features/workout/routes";
 import { trainingRoutes } from "./features/training/routes";
@@ -36,6 +38,8 @@ const screens: RouteObject[] = [
   { path: "/import/*", handle: READING, element: screen(async () => (await import("./features/import/ImportRouter")).ImportRouter) },
   ...foodsRoutes,
   ...[...icuRoutes, ...scaleRoutes].map((route) => ({ ...route, handle: READING })),
+  ...gearRoutes,
+  ...weatherRoutes,
   ...workoutRoutes,
   // The race module was removed: its old address leads to the week of the training area.
   { path: "/training/race", element: <Navigate to="/training" replace /> },

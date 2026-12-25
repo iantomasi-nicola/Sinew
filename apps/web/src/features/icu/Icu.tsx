@@ -4,6 +4,7 @@ import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
+import { CONNECTED_MESSAGES } from "./connected-messages";
 import { useIcuData, type IcuData } from "./data";
 import { fill, useFormat, type Format } from "./format";
 import styles from "./Icu.module.css";
@@ -77,6 +78,8 @@ function statusLine(format: Format, state: IcuState, syncing: boolean): { readon
 function Connected({ runtime, data }: { readonly runtime: AppRuntime; readonly data: IcuData }) {
   const format = useFormat();
   const { t } = format;
+  const c = useCatalog(CONNECTED_MESSAGES);
+  const queued = data.planned.filter((w) => w.sync === "needs-send").length;
   const { state, syncing } = useIcuStatus();
   const syncNow = useSyncNow(runtime);
   const line = statusLine(format, state, syncing);
@@ -97,7 +100,7 @@ function Connected({ runtime, data }: { readonly runtime: AppRuntime; readonly d
             {line.text}
           </p>
           {!syncing && state.lastError === null && changed !== null && <p className={styles["note"]}>{changed === 0 ? t("icu.updatedNone") : fill(t("icu.updated"), { count: format.number(changed, 0) })}</p>}
-          <ActionBar primary={<Button busy={syncing} onClick={() => void syncNow()}>{syncing ? t("icu.syncing") : t("icu.syncNow")}</Button>} />
+          <ActionBar compact primary={<Button busy={syncing} onClick={() => void syncNow()}>{syncing ? t("icu.syncing") : t("icu.syncNow")}</Button>} />
           <p className={styles["note"]}>{t("icu.auto")}</p>
         </div>
       </Card>
@@ -105,6 +108,7 @@ function Connected({ runtime, data }: { readonly runtime: AppRuntime; readonly d
         {rows.map((row) => (
           <ListItem key={row.to} title={<Link to={row.to}>{t(row.title)}</Link>} description={t(row.body)} value={format.number(row.count, 0)} action={<Chevron />} />
         ))}
+        {queued > 0 && <ListItem title={<Link to={`${ICU_PATH}/send`}>{c("sd.row")}</Link>} description={c("sd.rowBody")} value={format.number(queued, 0)} action={<Chevron />} />}
         {trouble > 0 && <ListItem title={<Link to={`${ICU_PATH}/issues`}>{t("icu.row.issues")}</Link>} description={t("icu.row.issuesBody")} value={format.number(trouble, 0)} action={<Chevron />} />}
       </List>
       {data.unreadable > 0 && <p className={styles["note"]}>{fill(t("unreadable"), { count: format.number(data.unreadable, 0) })}</p>}

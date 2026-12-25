@@ -84,6 +84,9 @@ Perimetro, Must Have (Shopping+Pantry, Open Food Facts, intervals.icu in lettura
 | `packages/sync` | Client di sincronizzazione: schemi del filo, trasporto (Supabase sottile), orologio, motore push/pull, primo accesso; invarianti del simulatore contro il client reale | R4b integrato (94 test); **non ancora collegato all'app** |
 | `spikes/r1-sync` | Simulatore di sincronizzazione (modello eseguibile di ADR 0002) | superato da `packages/sync`: eliminabile (SNW-240) |
 
+## V1.3 Connected Athlete (25/12/2026, ramo locale `ai/v1x/connected`, non pushato)
+Fatto: dominio `gear/weather/streams`; raccolte `gear_items`, `gear_uses` (backup/sync/export); `activities.externalId`; rotte `/intervals/activities/:id`, `/intervals/send`, `/weather/*`, `/gear/*` (un solo ingresso lazy ciascuna); host Open-Meteo in CSP, `geolocation=(self)`. Verifiche: e2e `tools/e2e/tests/design-audit-connected.spec.ts` (porta 5290). **Non provato dal vivo:** endpoint intervals.icu (streams.json, POST/PUT eventi), Open-Meteo reale, permesso di posizione su Pixel/iPad. Backlog: SNW-3418…3425.
+
 ## Lavoro in corso e prenotazioni
 Vedi `scripts/claims.sh --fetch` (fonte di verità). Al momento: r2-domain (altra sessione), r4-supabase-server (in verifica, mia) e web-shell-r5 (mia). Il mio sub-agente R2 è stato **abbandonato** (duplicava il lavoro dell'altra sessione).
 

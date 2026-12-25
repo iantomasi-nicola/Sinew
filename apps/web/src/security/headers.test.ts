@@ -7,6 +7,7 @@ import { OFF_HOSTS } from "../features/foods/off/client";
 import { FDC_HOST } from "../features/foods/reference/usda";
 import { OPEN_PRICES_HOST } from "../features/nutrition/net";
 import { ICU_API } from "../features/icu/client";
+import { WEATHER_HOSTS } from "../features/weather/client";
 
 const template = readFileSync(join(process.cwd(), "public", "_headers"), "utf8");
 const PROJECT = "https://example-project.supabase.co";
@@ -28,7 +29,7 @@ describe("security headers", () => {
   });
 
   it("talks to the hosts the clients use and to no other", () => {
-    const used = [PROJECT, ...OFF_HOSTS, OPEN_PRICES_HOST, FDC_HOST, new URL(ICU_API).origin, ...Object.values(AI_PROVIDER_INFO).map((info) => new URL(info.host).origin)];
+    const used = [PROJECT, ...OFF_HOSTS, OPEN_PRICES_HOST, FDC_HOST, new URL(ICU_API).origin, ...WEATHER_HOSTS, ...Object.values(AI_PROVIDER_INFO).map((info) => new URL(info.host).origin)];
     expect([...(policy(PROJECT).get("connect-src") ?? [])].sort()).toEqual(["'self'", ...new Set(used)].sort());
   });
 
@@ -39,9 +40,9 @@ describe("security headers", () => {
     expect(() => renderHeaders("/*\n  X: y", PROJECT)).toThrow();
   });
 
-  it("gives the camera and Bluetooth to the app alone, and the worker file is always checked again", () => {
+  it("gives the camera, Bluetooth and location to the app alone, and the worker file is always checked again", () => {
     const page = headersFor(renderHeaders(template, PROJECT), "/");
-    expect(page.get("Permissions-Policy")).toContain("camera=(self), bluetooth=(self), microphone=(), geolocation=()");
+    expect(page.get("Permissions-Policy")).toContain("camera=(self), bluetooth=(self), microphone=(), geolocation=(self)");
     expect(page.get("X-Content-Type-Options")).toBe("nosniff");
     expect(page.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
     expect(page.has("Cache-Control")).toBe(false);

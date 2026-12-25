@@ -1,4 +1,5 @@
-import { EmptyState, List, ListItem, PageHeader } from "@sinew/ui";
+import { Chevron, EmptyState, List, ListItem, PageHeader } from "@sinew/ui";
+import { Link } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { useCatalog } from "../../i18n/catalog";
 import { useFormat } from "./format";
@@ -32,7 +33,8 @@ export function Activities() {
                   return (
                     <ListItem
                       key={a.id}
-                      title={format.sport(a.sport)}
+                      title={a.externalId === undefined ? format.sport(a.sport) : <Link to={`/intervals/activities/${a.id}`}>{format.sport(a.sport)}</Link>}
+                      {...(a.externalId === undefined ? {} : { action: <Chevron /> })}
                       description={facts.join(" · ")}
                       {...(a.energyKcal === undefined ? {} : { value: format.number(a.energyKcal, 0), valueNote: t("activities.kcal") })}
                     />
