@@ -4,6 +4,9 @@ import { ActionBar, Button, Card, Facts, List, ListItem, Metric, PageHeader, Sec
 import { useMemo, useState } from "react";
 import type { AppRuntime } from "../../data/types";
 import { ConfirmPanel } from "./ConfirmPanel";
+import { removeFrom } from "../training/actions";
+import { EFFORTS } from "../training/load";
+import { EffortAsk } from "./EffortAsk";
 import { fill } from "./messages";
 import { canUndo, formatClock } from "./model";
 import { phaseDetail, phaseName, phasePosition } from "./phaseText";
@@ -175,6 +178,8 @@ export function Done({ live, runtime, text, onClose, onToday }: DoneProps) {
         setFailed(true);
         return;
       }
+      // The effort said for a session that left the log leaves with it: the session can come back and is asked again.
+      await removeFrom(runtime.data.ctx, EFFORTS, session.state.sessionId);
     }
     live.undo();
   }
@@ -182,6 +187,7 @@ export function Done({ live, runtime, text, onClose, onToday }: DoneProps) {
   return (
     <>
       <PageHeader title={saved ? t("sum.saved.title") : t("sum.discarded.title")} subtitle={saved ? t("sum.saved.body") : t("sum.discarded.body")} />
+      {saved && <EffortAsk runtime={runtime} sessionId={session.state.sessionId} text={text} />}
       {failed && (
         <p className={styles["warning"]} role="alert">
           {t("sum.saveFailed")}

@@ -215,6 +215,28 @@ describe("Workout live: a strength session from start to the log", () => {
     expect(again[0]?.id).toBe(id);
   });
 
+  it("SNW-5601: after saving, the effort is asked with one tap, is optional, and can be taken back; «Torna a Oggi» stays", async () => {
+    const test = await createTestRuntime();
+    await openRoute("/workout", test);
+    await chooseScript("1x5 Squat");
+    await userEvent.click(await screen.findByRole("button", { name: "Avvia" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Inizia" }));
+    vi.setSystemTime(at(30));
+    await userEvent.click(await screen.findByRole("button", { name: "Fatto" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Salva" }));
+    await screen.findByText("Allenamento salvato");
+    expect(await test.runtime.data.store.list("session_efforts")).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "7" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("session_efforts")).toHaveLength(1));
+    const [row] = await test.runtime.data.store.list("session_efforts");
+    expect(row?.id).toBe((await sessionsStored(test))[0]?.id);
+    expect(row?.data).toMatchObject({ rpe: 7 });
+    expect(screen.getByRole("button", { name: "7" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Torna a Oggi" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "7" }));
+    await waitFor(async () => expect((await test.runtime.data.store.list("session_efforts")).filter((r) => !r.deleted)).toEqual([]));
+  });
+
   it("takes the last action back, and the discard needs an explicit yes and can be undone too", async () => {
     const test = await createTestRuntime();
     await openRoute("/workout", test);

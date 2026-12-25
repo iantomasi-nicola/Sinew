@@ -189,6 +189,10 @@ const it = {
   "sum.close": "Chiudi",
   "sum.today": "Torna a Oggi",
   "sum.new": "Nuovo allenamento",
+  "eff.title": "Quanto è stato duro?",
+  "eff.optional": "Facoltativo",
+  "eff.hint": "1 molto facile · 10 massimale. Conta tutta la seduta, non l'ultima serie.",
+  "eff.failed": "Non sono riuscito a salvare lo sforzo. Riprova dal dettaglio nel registro.",
 } as const;
 
 export type WorkoutKey = keyof typeof it;
@@ -373,6 +377,10 @@ const en: Record<WorkoutKey, string> = {
   "sum.close": "Close",
   "sum.today": "Back to Today",
   "sum.new": "New workout",
+  "eff.title": "How hard was it?",
+  "eff.optional": "Optional",
+  "eff.hint": "1 very easy · 10 maximal. The whole session, not the last set.",
+  "eff.failed": "Could not save the effort. Try again from the detail in the log.",
 };
 
 export const WORKOUT_MESSAGES: Catalog<WorkoutKey> = { it, en };
