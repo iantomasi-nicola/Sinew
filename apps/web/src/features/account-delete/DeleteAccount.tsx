@@ -50,6 +50,7 @@ function Body({ runtime }: { readonly runtime: AppRuntime }) {
         <p className={styles["lead"]} role="status">
           {t("del.notLinked")}
         </p>
+        <ActionBar primary={<Link className={buttonClassName("tonal")} to="/account">{t("del.toAccount")}</Link>} />
       </Card>
     );
   }

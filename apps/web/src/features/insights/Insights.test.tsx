@@ -49,7 +49,7 @@ describe("Insights", () => {
     await weigh(test, 1, 70);
     await open("/progress/insights?days=7", test);
     const list = await screen.findByRole("list", { name: "Peso e composizione" });
-    expect(list.textContent).toContain("pochi giorni");
+    expect(list.textContent).toContain("pochi giorni per confrontare");
     expect(screen.getByRole("link", { name: "Dolori muscolari" }).getAttribute("href")).toBe("/progress/soreness");
     expect(screen.queryByText("0 min")).toBeNull();
   });
