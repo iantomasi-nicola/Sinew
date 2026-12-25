@@ -8,6 +8,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatShortDay } from "../checkin/format";
 import { useMealFormat } from "../mealplan/format";
+import { MEALPLAN_CORE } from "../mealplan/messages-core";
 import { saveBackup } from "../../data/backup-actions";
 import { saveSoreness } from "./actions";
 import { useSoreness, useWellnessDays } from "./data";
@@ -36,7 +37,7 @@ interface Notice {
 function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(LIFESTYLE_MESSAGES);
   const { locale } = useLocale();
-  const { dayStrip } = useMealFormat();
+  const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const { today, day, setDay } = useDay(runtime);
   const state = useSoreness(runtime);
   const wellness = useWellnessDays(runtime);

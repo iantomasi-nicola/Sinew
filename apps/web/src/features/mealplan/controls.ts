@@ -4,6 +4,7 @@ import type { IsoDate, MealLogEntry, PlanItem, PlanRef, RecurringMeal, Recurring
 import type { OtherMeal } from "./actions";
 import type { Clip, DayClip, MealPlace } from "./clipboard";
 import type { MealFormat } from "./format";
+import type { MealPlanKey } from "./messages";
 import type { Action, Data, Line } from "./mealplan";
 import type { Place } from "./url";
 import type { Recurring } from "./useRecurring";
@@ -11,7 +12,7 @@ import type { Templates } from "./useTemplates";
 
 /** Everything a view or a sheet of the Meal Plan needs, handed down once so no screen reads the store or the URL on its own. */
 export interface Controls {
-  readonly format: MealFormat;
+  readonly format: MealFormat<MealPlanKey>;
   readonly data: Data;
   readonly targets: NutritionLimits;
   /** Whether the person has saved limits (an empty set of limits is not «set»). */

@@ -8,7 +8,7 @@ import { WithIcuData } from "./WithIcuData";
 /** `/intervals/planned` — the workouts of the intervals.icu calendar, soonest first. Read only. */
 export function Planned() {
   const t = useCatalog(ICU_MESSAGES);
-  const format = useFormat();
+  const format = useFormat(ICU_MESSAGES);
   return (
     <>
       <PageHeader back={<BackLink to="/intervals">{t("icu.back")}</BackLink>} title={t("planned.title")} subtitle={t("planned.lead")} />

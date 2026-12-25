@@ -9,6 +9,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatNumber } from "../checkin/format";
 import { useMealFormat } from "../mealplan/format";
+import { MEALPLAN_CORE } from "../mealplan/messages-core";
 import { swipeOf } from "../gestures/swipeOf";
 import { GestureHint } from "../gestures/Hint";
 import { saveSupplement, takeDoses, untakeDoses, type Target } from "./actions";
@@ -37,7 +38,7 @@ const targetOf = (d: Dose): Target => ({ supplementId: d.supplement.id, slot: d.
 function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(SUPPLEMENT_MESSAGES);
   const { locale } = useLocale();
-  const { dayStrip } = useMealFormat();
+  const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const state = useSupplements(runtime);

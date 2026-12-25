@@ -3,11 +3,11 @@ import { Link } from "react-router";
 import { useAppData, useSyncSnapshot, type AppDataState } from "../data/AppData";
 import { INDICATOR_TONE, indicatorKind, type IndicatorKind } from "../data/indicator";
 import { useCatalog } from "../i18n/catalog";
-import { DATA_MESSAGES } from "../i18n/data-messages";
+import { DATA_CORE } from "../i18n/data-messages-core";
 import styles from "./SyncIndicator.module.css";
 
 function Pill({ kind }: { readonly kind: IndicatorKind }) {
-  const t = useCatalog(DATA_MESSAGES);
+  const t = useCatalog(DATA_CORE);
   return (
     // The live region wraps the link, so a change of state is announced while the link keeps the state in its name.
     <div role="status">

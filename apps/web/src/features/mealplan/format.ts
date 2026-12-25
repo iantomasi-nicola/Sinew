@@ -2,18 +2,18 @@ import { type NutritionTargetKey } from "@sinew/data";
 import type { IsoDate, PlanRef } from "@sinew/domain";
 import type { DayStripFormat } from "@sinew/ui";
 import { useMemo } from "react";
-import { useCatalog } from "../../i18n/catalog";
+import { useCatalog, type Catalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, useFormat, type Format } from "../pantry/format";
-import { MEALPLAN_MESSAGES, type MealPlanKey } from "./messages";
+import type { MealPlanCoreKey } from "./messages-core";
 import type { Action, CostFigure, Figure, ShownDelta, ShownStatus } from "./mealplan";
 import { dateTimeFormat } from "../../i18n/intl";
 
 const BCP47 = { it: "it-IT", en: "en-GB" } as const;
 const MINUS = "−";
 
-export interface MealFormat {
-  readonly t: (key: MealPlanKey) => string;
+export interface MealFormat<K extends string = MealPlanCoreKey> {
+  readonly t: (key: K) => string;
   readonly fmt: Format;
   readonly slot: (slot: string) => string;
   readonly weekday: (day: IsoDate, style?: "short" | "long") => string;
@@ -46,11 +46,17 @@ function rounded(value: number): number {
   return whole === 0 && value !== 0 ? Math.round(value * 10) / 10 : whole;
 }
 
-export function useMealFormat(): MealFormat {
-  const t = useCatalog(MEALPLAN_MESSAGES);
+/**
+ * `catalog` is the one the caller reads: the screens pass the whole Meal Plan catalog, Today (and the screens that only need the day strip)
+ * the short one, so the first visit does not carry the texts of the Meal Plan screen.
+ */
+export function useMealFormat<K extends string>(catalog: Catalog<K | MealPlanCoreKey>): MealFormat<K | MealPlanCoreKey> {
+  const t = useCatalog(catalog);
   const fmt = useFormat();
   const { locale } = useLocale();
-  return useMemo<MealFormat>(() => {
+  // Every catalog a caller passes holds the core keys this hook itself says.
+  const core = t as (key: MealPlanCoreKey) => string;
+  return useMemo<MealFormat<K | MealPlanCoreKey>>(() => {
     const tag = BCP47[locale];
     const date = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
     const weekday = (day: IsoDate, style: "short" | "long" = "short"): string => dateTimeFormat(tag, { weekday: style, timeZone: "UTC" }).format(date(day));
@@ -59,53 +65,53 @@ export function useMealFormat(): MealFormat {
     const figure = (f: Figure | null): string => {
       if (f === null) return "–";
       const text = fmt.number(rounded(f.amount), 1);
-      return f.partial ? fill(t("mp.atLeast"), { value: text }) : text;
+      return f.partial ? fill(core("mp.atLeast"), { value: text }) : text;
     };
     const cost = (c: CostFigure | null): string => {
       if (c === null) return "–";
       const text = `${c.estimated ? "~" : ""}${fmt.money(c.money)}`;
-      return c.partial ? fill(t("mp.atLeast"), { value: text }) : text;
+      return c.partial ? fill(core("mp.atLeast"), { value: text }) : text;
     };
     const signed = (key: NutritionTargetKey, amount: number): string => `${amount > 0 ? "+" : amount < 0 ? MINUS : ""}${fmt.number(Math.abs(rounded(amount)), 1)} ${unit(key)}`;
     const deltaWord = (delta: ShownDelta, coverage?: number): string => {
-      if (delta.status === "unknown" && coverage !== undefined && coverage > 0 && coverage < 1) return fill(t("d.coverage"), { pct: fmt.number(Math.floor(coverage * 100)) });
-      return t(delta.status === "over" ? "d.over" : delta.status === "under" ? "d.under" : delta.status === "ok" ? "d.ok" : delta.status === "pending" ? "d.pending" : "d.unknown");
+      if (delta.status === "unknown" && coverage !== undefined && coverage > 0 && coverage < 1) return fill(core("d.coverage"), { pct: fmt.number(Math.floor(coverage * 100)) });
+      return core(delta.status === "over" ? "d.over" : delta.status === "under" ? "d.under" : delta.status === "ok" ? "d.ok" : delta.status === "pending" ? "d.pending" : "d.unknown");
     };
-    const verdictWord = (verdict: ShownStatus): string => t(`v.${verdict}`);
+    const verdictWord = (verdict: ShownStatus): string => core(`v.${verdict}`);
     const slot = (name: string): string => {
-      const key = `slot.${name}` as MealPlanKey;
-      return key in MEALPLAN_MESSAGES.it ? t(key) : name;
+      const key = `slot.${name}` as MealPlanCoreKey;
+      return key in catalog.it ? core(key) : name;
     };
     const quantity = (ref: PlanRef): string => {
-      if (ref.kind === "free") return t(ref.free.source === "estimated" ? "other.sourceEstimated" : "other.sourceDeclared");
-      return ref.kind === "food" ? fmt.quantity(ref.quantity) : fill(t("mp.servings"), { count: fmt.number(ref.servings) });
+      if (ref.kind === "free") return core(ref.free.source === "estimated" ? "other.sourceEstimated" : "other.sourceDeclared");
+      return ref.kind === "food" ? fmt.quantity(ref.quantity) : fill(core("mp.servings"), { count: fmt.number(ref.servings) });
     };
-    const entryName = (name: string, ref: PlanRef): string => (name !== "" ? name : ref.kind === "free" ? t("treat.name") : t("mp.unknownFood"));
+    const entryName = (name: string, ref: PlanRef): string => (name !== "" ? name : ref.kind === "free" ? core("treat.name") : core("mp.unknownFood"));
     const meal = (place: { readonly day: IsoDate; readonly slot: string }, withDay: boolean): string => (withDay ? `${slot(place.slot)} ${dayLabel(place.day)}` : slot(place.slot));
     const action = (a: Action): string => {
       switch (a.kind) {
         case "move-day":
         case "copy-day":
-          return fill(t(`act.${a.kind}`), { from: dayLabel(a.from), to: dayLabel(a.to) });
+          return fill(core(`act.${a.kind}`), { from: dayLabel(a.from), to: dayLabel(a.to) });
         case "swap-meals":
           // On the same day the day is understood; across days each meal says where it is.
-          return fill(t("act.swap-meals"), { a: meal(a.a, a.a.day !== a.b.day), b: meal(a.b, a.a.day !== a.b.day) });
+          return fill(core("act.swap-meals"), { a: meal(a.a, a.a.day !== a.b.day), b: meal(a.b, a.a.day !== a.b.day) });
         case "fill":
-          return fill(t("act.fill"), { count: String(a.count) });
+          return fill(core("act.fill"), { count: String(a.count) });
         case "lock":
-          return fill(t(a.locked ? "act.lock" : "act.unlock"), { name: a.name });
+          return fill(core(a.locked ? "act.lock" : "act.unlock"), { name: a.name });
         case "paste":
-          return fill(t("act.paste"), { to: meal(a.to, true) });
+          return fill(core("act.paste"), { to: meal(a.to, true) });
         case "paste-day":
-          return fill(t("act.paste-day"), { to: dayLabel(a.to) });
+          return fill(core("act.paste-day"), { to: dayLabel(a.to) });
         case "swap-days":
-          return fill(t("act.swap-days"), { a: dayLabel(a.a), b: dayLabel(a.b) });
+          return fill(core("act.swap-days"), { a: dayLabel(a.a), b: dayLabel(a.b) });
         case "clear-meal":
-          return fill(t("act.clear-meal"), { where: meal(a.where, true) });
+          return fill(core("act.clear-meal"), { where: meal(a.where, true) });
         case "clear-day":
-          return fill(t("act.clear-day"), { where: dayLabel(a.day) });
+          return fill(core("act.clear-day"), { where: dayLabel(a.day) });
         default:
-          return fill(t(`act.${a.kind}`), { name: a.name });
+          return fill(core(`act.${a.kind}`), { name: a.name });
       }
     };
     const dayNumber = (day: IsoDate): string => String(Number(day.slice(8)));
@@ -113,11 +119,11 @@ export function useMealFormat(): MealFormat {
       dayLabel,
       weekday,
       dayNumber,
-      range: (from, to) => fill(t("dp.range"), { from: fmt.day(from), to: fmt.day(to) }),
-      previous: t("dp.prev"),
-      next: t("dp.next"),
-      here: t("dp.here"),
+      range: (from, to) => fill(core("dp.range"), { from: fmt.day(from), to: fmt.day(to) }),
+      previous: core("dp.prev"),
+      next: core("dp.next"),
+      here: core("dp.here"),
     };
     return { t, fmt, slot, weekday, dayLabel, dayNumber, dayStrip, figure, cost, unit, signed, deltaWord, verdictWord, quantity, entryName, meal, action };
-  }, [t, fmt, locale]);
+  }, [t, catalog, fmt, locale]);
 }

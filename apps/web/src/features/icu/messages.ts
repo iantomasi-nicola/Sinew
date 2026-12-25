@@ -1,7 +1,9 @@
 import type { Catalog } from "../../i18n/catalog";
+import { ICU_CORE_EN, ICU_CORE_IT } from "./messages-core";
 
 /** Texts of the intervals.icu screens (read only). They load with the screens, not with the shell. */
 const it = {
+  ...ICU_CORE_IT,
   "icu.title": "intervals.icu",
   "icu.lead": "Attività, allenamenti pianificati, peso e passi. Si legge da solo; si scrive su intervals.icu solo quando confermi tu, dalla pagina «Invia».",
   "icu.settings": "Collegamento",
@@ -142,30 +144,15 @@ const it = {
   "reason.wellness-kept-local": "C'è un valore scritto da te: resta, quello di intervals.icu è tenuto accanto",
   "reason.rejected": "Non convertibile",
 
-  "sport.running": "Corsa",
-  "sport.cycling": "Bici",
-  "sport.swimming": "Nuoto",
-  "sport.walking": "Camminata",
-  "sport.hiking": "Escursione",
-  "sport.strength": "Forza",
-  "sport.rowing": "Remo",
-  "sport.calisthenics": "Calisthenics",
 
-  "unit.min": "min",
-  "unit.km": "km",
-  "unit.m": "m",
-  "unit.kg": "kg",
-  "unit.bpm": "bpm",
-  "unit.ms": "ms",
-  "unit.steps": "passi",
   "sync.in-sync": "in sincronia",
   "sync.needs-send": "da inviare",
   "sync.needs-delete-remote": "da eliminare",
   "sync.local-only": "solo qui",
-  "unreadable": "{count} righe illeggibili: sono state messe da parte.",
 };
 
 const en: Record<keyof typeof it, string> = {
+  ...ICU_CORE_EN,
   "icu.title": "intervals.icu",
   "icu.lead": "Activities, planned workouts, weight and steps. It reads by itself; it writes to intervals.icu only when you confirm, from the “Send” page.",
   "icu.settings": "Connection",
@@ -306,37 +293,15 @@ const en: Record<keyof typeof it, string> = {
   "reason.wellness-kept-local": "There is a value you wrote: it stays, the one from intervals.icu is kept next to it",
   "reason.rejected": "Cannot be converted",
 
-  "sport.running": "Running",
-  "sport.cycling": "Cycling",
-  "sport.swimming": "Swimming",
-  "sport.walking": "Walking",
-  "sport.hiking": "Hiking",
-  "sport.strength": "Strength",
-  "sport.rowing": "Rowing",
-  "sport.calisthenics": "Calisthenics",
 
-  "unit.min": "min",
-  "unit.km": "km",
-  "unit.m": "m",
-  "unit.kg": "kg",
-  "unit.bpm": "bpm",
-  "unit.ms": "ms",
-  "unit.steps": "steps",
   "sync.in-sync": "in sync",
   "sync.needs-send": "to send",
   "sync.needs-delete-remote": "to delete",
   "sync.local-only": "here only",
-  "unreadable": "{count} unreadable rows were set aside.",
 };
 
 export const ICU_MESSAGES: Catalog<keyof typeof it> = { it, en };
 export type IcuKey = keyof typeof it;
-
-/** The sport as a word; one the catalog does not know stays as intervals.icu names it. */
-export function sportKey(sport: string): IcuKey | null {
-  const key = `sport.${sport}`;
-  return key in it ? (key as IcuKey) : null;
-}
 
 export function reasonKey(reason: string): IcuKey | null {
   const key = `reason.${reason}`;

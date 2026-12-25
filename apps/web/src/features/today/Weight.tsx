@@ -9,6 +9,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { formatNumber, formatSigned } from "../checkin/format";
 import { readWeighIns, WEIGH_INS } from "../checkin/records";
 import { useFormat } from "../icu/format";
+import { ICU_CORE } from "../icu/messages-core";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
 import { weightSummary } from "./today";
@@ -20,7 +21,7 @@ const CHECKIN_HREF = "/checkin";
 export function Weight({ runtime, today }: { readonly runtime: AppRuntime; readonly today: IsoDate }) {
   const t = useCatalog(TODAY_MESSAGES);
   const { locale } = useLocale();
-  const format = useFormat();
+  const format = useFormat(ICU_CORE);
   const state = useCollection(runtime, WEIGH_INS);
   const read = useMemo(() => (state.status === "ready" ? readWeighIns(state.records) : null), [state]);
   const summary = useMemo(() => (read === null ? null : weightSummary(read.rows.map((row) => row.weighIn), today)), [read, today]);

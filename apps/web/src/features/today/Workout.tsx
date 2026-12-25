@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useFormat } from "../icu/format";
+import { ICU_CORE } from "../icu/messages-core";
 import { fill } from "../pantry/format";
 import { usePlanned } from "../training/useTraining";
 import { TODAY_MESSAGES } from "./messages";
@@ -15,7 +16,7 @@ const PLANNER_HREF = "/training";
 /** The workouts planned for today, each with one button that opens the live screen on it. */
 export function Workout({ runtime, today }: { readonly runtime: AppRuntime; readonly today: IsoDate }) {
   const t = useCatalog(TODAY_MESSAGES);
-  const format = useFormat();
+  const format = useFormat(ICU_CORE);
   const state = usePlanned(runtime);
 
   const planner = <Link className={buttonClassName("text")} to={PLANNER_HREF}>{t("td.planner")}</Link>;

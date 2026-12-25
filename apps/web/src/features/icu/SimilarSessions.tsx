@@ -8,6 +8,7 @@ import { fill, useFormat, type Format } from "./format";
 import styles from "./Connected.module.css";
 import { paceText } from "./pace";
 import { WithIcuData } from "./WithIcuData";
+import { ICU_MESSAGES, type IcuKey } from "./messages";
 
 const onFoot = (sport: string): boolean => /run|walk|hik/.test(sport.toLowerCase());
 
@@ -32,7 +33,7 @@ export function SimilarSessions() {
 
 function Compare({ chosen, all }: { readonly chosen: Activity; readonly all: readonly Activity[] }) {
   const c = useCatalog(CONNECTED_MESSAGES);
-  const format = useFormat();
+  const format = useFormat(ICU_MESSAGES);
   const result = similarSessions(chosen, all);
   const foot = onFoot(chosen.sport);
   const size = result.basis === "distance" ? format.distance(chosen.distanceMeters ?? 0) : format.duration(chosen.durationSeconds);
@@ -96,7 +97,7 @@ function Compare({ chosen, all }: { readonly chosen: Activity; readonly all: rea
   );
 }
 
-function describe(s: SimilarSession, format: Format, bpm: string, thisOne: string): string {
+function describe(s: SimilarSession, format: Format<IcuKey>, bpm: string, thisOne: string): string {
   const parts = [format.duration(s.durationSeconds)];
   if (s.distanceMeters !== undefined) parts.push(format.distance(s.distanceMeters));
   if (s.avgHeartRate !== undefined) parts.push(`${format.number(s.avgHeartRate, 0)} ${bpm}`);

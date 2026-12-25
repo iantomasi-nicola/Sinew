@@ -5,6 +5,7 @@ import { useNavigate } from "react-router";
 import type { AppRuntime } from "../../../data/types";
 import { useCatalog } from "../../../i18n/catalog";
 import { useMealFormat } from "../../mealplan/format";
+import { MEALPLAN_CORE } from "../../mealplan/messages-core";
 import { usePhotoService } from "../../foods/photo/PhotoScope";
 import { addPhoto, type AddProblem } from "./actions";
 import { PHOTOS_PATH } from "./group";
@@ -22,7 +23,7 @@ export function AddSheet({ runtime, today, onSaved }: { readonly runtime: AppRun
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const [view, setView] = useState<PhotoView>("front");
-  const { dayStrip } = useMealFormat();
+  const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const [day, setDay] = useState<IsoDate>(today);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<AddProblem | null>(null);

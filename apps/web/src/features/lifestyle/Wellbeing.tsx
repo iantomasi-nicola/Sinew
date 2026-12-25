@@ -9,6 +9,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatNumber, formatShortDay, formatSigned } from "../checkin/format";
 import { useMealFormat } from "../mealplan/format";
+import { MEALPLAN_CORE } from "../mealplan/messages-core";
 import { setFeeling } from "./actions";
 import { useWellnessDays } from "./data";
 import styles from "./Lifestyle.module.css";
@@ -38,7 +39,7 @@ const valueOf = (entry: DailyWellness | undefined, field: Feeling): number | und
 function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(LIFESTYLE_MESSAGES);
   const { locale } = useLocale();
-  const { dayStrip } = useMealFormat();
+  const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const { today, day, setDay } = useDay(runtime);
   const state = useWellnessDays(runtime);
   const [period, setPeriod] = useState<Period>("7");

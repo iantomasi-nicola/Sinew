@@ -8,6 +8,7 @@ import {
 import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
 import { useMealFormat } from "../features/mealplan/format";
+import { MEALPLAN_CORE } from "../features/mealplan/messages-core";
 import type { Locale } from "../i18n/messages";
 import { STYLE_MESSAGES, type StyleKey } from "./style-messages";
 import { Icon } from "../icons/Icon";
@@ -311,7 +312,7 @@ const DEMO_DAY = "2026-11-05" as IsoDate;
 
 function SheetsDemo() {
   const t = useCatalog(STYLE_MESSAGES);
-  const { dayStrip } = useMealFormat();
+  const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const [day, setDay] = useState<IsoDate | null>(null);
   const [time, setTime] = useState("");
   const [open, setOpen] = useState(false);

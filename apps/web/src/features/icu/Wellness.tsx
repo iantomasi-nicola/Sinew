@@ -15,7 +15,7 @@ const SHOWN = 30;
 /** `/intervals/wellness` — steps of the whole day, weight if switched on, and resting heart rate, HRV and sleep. */
 export function Wellness() {
   const t = useCatalog(ICU_MESSAGES);
-  const format = useFormat();
+  const format = useFormat(ICU_MESSAGES);
   const { state } = useIcuStatus();
   const intervals = (r: WellnessReading | undefined): r is WellnessReading => r?.source === "intervals";
   return (

@@ -10,7 +10,7 @@ import { readCredentials } from "./credentials";
 import { fill, useFormat, type Format } from "./format";
 import { useIcuClient } from "./IcuClientContext";
 import styles from "./Connected.module.css";
-import type { IcuKey } from "./messages";
+import { ICU_MESSAGES, type IcuKey } from "./messages";
 import { paceText } from "./pace";
 import { RouteMap } from "./RouteMap";
 import { parseStreams, type ParsedStreams } from "./streams";
@@ -50,7 +50,7 @@ type Load =
 function Detail({ runtime, activity }: { readonly runtime: AppRuntime; readonly activity: Activity }) {
   const c = useCatalog(CONNECTED_MESSAGES);
   const client = useIcuClient();
-  const format = useFormat();
+  const format = useFormat(ICU_MESSAGES);
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [attempt, setAttempt] = useState(0);
   const externalId = activity.externalId;
@@ -116,7 +116,7 @@ function lastKnown(series: Series | undefined): number | null {
   return null;
 }
 
-function Streams({ activity, streams, format }: { readonly activity: Activity; readonly streams: ParsedStreams; readonly format: Format }) {
+function Streams({ activity, streams, format }: { readonly activity: Activity; readonly streams: ParsedStreams; readonly format: Format<IcuKey> }) {
   const c = useCatalog(CONNECTED_MESSAGES);
   const foot = onFoot(activity.sport);
   const hr = streams.heartrate === undefined ? undefined : cleanHeartRate(streams.heartrate);
