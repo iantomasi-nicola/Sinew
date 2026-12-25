@@ -127,6 +127,22 @@ export async function gridHoles(page: Page): Promise<string[]> {
   });
 }
 
+/** The controls of an open sheet reach the right margin of its body, like the header and the footer do (SNW-5605: no strip left on desktop). */
+export async function sheetFieldGap(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const dialog of Array.from(document.querySelectorAll("dialog[open]"))) {
+      const body = dialog.querySelector<HTMLElement>('[class*="_body_"]');
+      if (body === null) continue;
+      const inner = body.getBoundingClientRect().right - parseFloat(getComputedStyle(body).paddingRight);
+      let right = 0;
+      for (const control of Array.from(body.querySelectorAll("input, select, textarea"))) right = Math.max(right, control.getBoundingClientRect().right);
+      if (right > 0 && right < inner - 2) out.push(`sheet fields stop ${String(Math.round(inner - right))} px before the right margin`);
+    }
+    return out;
+  });
+}
+
 /** Figures (a number with an optional unit) written more than once in the main column of one screen. */
 export async function repeatedFigures(page: Page): Promise<string[]> {
   return page.evaluate(() => {

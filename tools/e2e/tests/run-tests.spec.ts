@@ -68,3 +68,25 @@ test("the old «test done» day of this device moves into the register and the s
   await expect(page.getByText(/Ultimo test segnato/)).toBeVisible();
   expect(await look(page, "reminders")).toEqual([]);
 });
+
+test("edit a saved test: the form fills, the row changes, Undo puts the old one back (SNW-5101)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/progress/runtests");
+  await page.getByRole("radio", { name: "5 km" }).check({ force: true });
+  await page.getByLabel("Tempo (mm:ss)").fill("21:30");
+  await page.getByLabel("Nota").fill("Pista");
+  await page.getByRole("button", { name: "Salva" }).click();
+  const list = page.getByRole("list", { name: "Storico" });
+  await expect(list.getByText("21:30")).toBeVisible();
+  await page.getByRole("button", { name: /^Modifica/ }).click();
+  await expect(page.getByLabel("Tempo (mm:ss)")).toHaveValue("21:30");
+  expect(await look(page, "editing")).toEqual([]);
+  await page.getByLabel("Tempo (mm:ss)").fill("21:05");
+  await page.getByRole("button", { name: "Salva le modifiche" }).click();
+  await expect(list.getByText("21:05")).toBeVisible();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  expect(await look(page, "edited")).toEqual([]);
+  await page.getByRole("button", { name: "Annulla" }).click();
+  await expect(list.getByText("21:30")).toBeVisible();
+  expect(errors).toEqual([]);
+});

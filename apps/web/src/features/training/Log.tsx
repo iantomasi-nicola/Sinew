@@ -211,7 +211,7 @@ function AddActivity({ runtime, today, format, from, onSaved }: AddProps & { rea
 
   return (
     <Sheet title={t("log.add")} closeLabel={t("close")} onClose={() => void navigate("/training/log")} actions={<ActionBar primary={<Button onClick={() => void save()}>{t("log.save")}</Button>} />}>
-      <div className={shared["form"]}>
+      <div className={shared["sheetForm"]}>
         <label className={shared["selectRow"]}>
           {t("f.sport")}
           <Select value={sport} onChange={(event) => setSport(event.target.value)}>

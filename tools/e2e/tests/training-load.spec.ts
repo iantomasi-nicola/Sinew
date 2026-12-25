@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { record } from "./support/kitchen-backup";
 import { backupWith } from "./support/backup-file";
-import { layoutProblems, rhythmProblems, unevenRows } from "./support/layout-checks";
+import { layoutProblems, rhythmProblems, sheetFieldGap, unevenRows } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll, openChartTable, smallTargets, tallRowTitles, watchErrors } from "./support/page-checks";
 import { ids, trainingBackup, weekDay } from "./support/training-backup";
 
@@ -39,6 +39,7 @@ async function look(page: Page, name: string): Promise<void> {
   for (const s of await layoutProblems(page, { noNesting: true })) problems.push(`${where}: ${s}`);
   for (const s of await rhythmProblems(page)) problems.push(`${where}: rhythm ${s}`);
   for (const s of await unevenRows(page)) problems.push(`${where}: uneven ${s}`);
+  for (const s of await sheetFieldGap(page)) problems.push(`${where}: ${s}`);
   if (DIR !== undefined) await page.screenshot({ path: `${DIR}/${test.info().project.name}-${name}.png`, fullPage: true });
 }
 

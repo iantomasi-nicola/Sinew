@@ -153,7 +153,7 @@ function AddRecord({ runtime, today, format, say }: { readonly runtime: AppRunti
 
   return (
     <Sheet title={t("rec.add")} closeLabel={t("close")} onClose={() => void navigate("/training/records")} actions={<ActionBar primary={<Button onClick={() => void save()}>{t("rec.save")}</Button>} />}>
-      <div className={shared["form"]}>
+      <div className={shared["sheetForm"]}>
         <label className={shared["selectRow"]}>
           {t("rec.kind")}
           <Select value={kind} onChange={(event) => setKind(RECORD_KINDS.find((k) => k === event.target.value) ?? "max-reps")}>
