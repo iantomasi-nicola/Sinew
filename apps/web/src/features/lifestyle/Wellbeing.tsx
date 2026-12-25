@@ -186,7 +186,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           )}
           {anyData && (
             <>
-              <SegmentedControl label={t("wb.trend")} layout="fill" value={chartField} options={FEELINGS.map((f) => ({ value: f, label: name(f) }))} onChange={setChartField} />
+              <SegmentedControl label={t("wb.trend")} layout="fill" value={chartField} options={FEELINGS.map((f) => ({ value: f, label: t(`wb.short.${f}` as LifestyleKey) }))} onChange={setChartField} />
               <BarChart
                 status="ready"
                 bars={bars}

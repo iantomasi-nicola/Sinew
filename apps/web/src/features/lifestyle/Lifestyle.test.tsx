@@ -72,7 +72,7 @@ describe("Soreness and the old overall DOMS of the Check-in (SNW-2806)", () => {
     await put(test, "daily_wellness", uuid(320), { id: uuid(320), day: "2026-11-01", doms: user(6), mood: user(4) });
     await open("/progress/soreness", test);
     await userEvent.click(await screen.findByRole("button", { name: "Salva una copia e sposta" }));
-    await screen.findByText("Spostati 1 giorni. Copia dei dati salvata.");
+    await screen.findByText("Spostato 1 giorno. Copia dei dati salvata.");
     expect(saveBackup).toHaveBeenCalledTimes(1);
     expect((await list(test, "daily_wellness"))[0]).toMatchObject({ mood: { value: 4 } });
     expect((await list(test, "daily_wellness"))[0]?.["doms"]).toBeUndefined();
@@ -174,6 +174,45 @@ describe("Journal", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salva nota" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/Etichette non valide/);
     expect(await list(test, "journal_entries")).toEqual([]);
+  });
+});
+
+describe("Recap", () => {
+  const user = (value: number) => ({ value, source: "user", provenance: "user" });
+  it("a month: counts the recorded days against the days so far, averages only them, names extremes, and every cell has its value as text", async () => {
+    const test = await createTestRuntime();
+    // Today is 2 Nov 2026: the month so far is 2 days. Mood 4 and 2; October's 5 must not count.
+    await put(test, "daily_wellness", uuid(330), { id: uuid(330), day: "2026-11-01", mood: user(4) });
+    await put(test, "daily_wellness", uuid(331), { id: uuid(331), day: "2026-11-02", mood: user(2) });
+    await put(test, "daily_wellness", uuid(332), { id: uuid(332), day: "2026-10-31", mood: user(5) });
+    await put(test, "journal_entries", uuid(333), { id: uuid(333), day: "2026-11-01", text: "x", tags: ["corsa"] });
+    await put(test, "soreness_days", uuid(334), { id: uuid(334), day: "2026-11-02", groups: { calves: 1 } });
+    await open("/progress/recap", test);
+    expect(await screen.findByText("3,0")).toBeTruthy();
+    expect(screen.getByText("Giorni segnati: 2 su 2")).toBeTruthy();
+    expect(screen.getByText("Valore più alto: 4 (1 nov)")).toBeTruthy();
+    expect(screen.getByText("Valore più basso: 2 (2 nov)")).toBeTruthy();
+    const heat = screen.getByRole("table", { name: "Umore, novembre 2026: un valore per giorno" });
+    const cells = within(heat).getAllByRole("cell").map((c) => c.textContent ?? "");
+    expect(cells.filter((c) => /: 4$/.test(c) || /: 2$/.test(c))).toHaveLength(2);
+    expect(cells.some((c) => /3 nov: non ancora$/.test(c))).toBe(true);
+    expect(screen.getByText("Note: 1 · giorni con almeno una nota: 1 su 2")).toBeTruthy();
+    expect(screen.getByText("Polpacci: 1 giorno con dolore")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mese successivo" }).hasAttribute("disabled")).toBe(true);
+  });
+  it("the year and another feeling come from the address; a month with nothing says so instead of 0", async () => {
+    const test = await createTestRuntime();
+    await put(test, "daily_wellness", uuid(335), { id: uuid(335), day: "2026-01-10", sleepQuality: user(5) });
+    await open("/progress/recap?y=2026&f=sleepQuality", test);
+    expect(await screen.findByRole("table", { name: "Sonno, 2026: un valore per giorno, un mese per riga" })).toBeTruthy();
+    const gennaio = screen.getByRole("row", { name: /gennaio/i });
+    expect(gennaio.textContent).toContain("1/31");
+    expect(gennaio.textContent).toContain("5,0");
+    expect(screen.getByRole("row", { name: /febbraio/i }).textContent).toContain("0/28");
+    expect(screen.getByRole("row", { name: /febbraio/i }).textContent).not.toContain("0,0");
+    cleanup();
+    await open("/progress/recap?m=2026-03", test);
+    expect(await screen.findByText("Nessun giorno segnato")).toBeTruthy();
   });
 });
 

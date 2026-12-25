@@ -64,7 +64,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
     try {
       await saveBackup(runtime);
       const done = await moveDoms(ctx);
-      setNotice(done.ok ? { text: fill(t("sr.mig.done"), { count: done.value.moved }) } : { text: t("sr.mig.failed"), error: true });
+      setNotice(done.ok ? { text: fill(t(done.value.moved === 1 ? "sr.mig.done.one" : "sr.mig.done"), { count: done.value.moved }) } : { text: t("sr.mig.failed"), error: true });
     } catch {
       setNotice({ text: t("sr.mig.failed"), error: true });
     } finally {
@@ -73,7 +73,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   };
   const moveBack = async (): Promise<void> => {
     const done = await restoreDoms(ctx);
-    setNotice(done.ok ? { text: fill(t("sr.mig.backDone"), { count: done.value.moved }) } : { text: t("ls.failedWrite"), error: true });
+    setNotice(done.ok ? { text: fill(t(done.value.moved === 1 ? "sr.mig.backDone.one" : "sr.mig.backDone"), { count: done.value.moved }) } : { text: t("ls.failedWrite"), error: true });
   };
 
   const failed = (): void => setNotice({ text: t("ls.failedWrite"), error: true });
@@ -115,6 +115,21 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
       <LifestyleTabs t={t} />
       <div className={styles["layout"]}>
         <div className={styles["column"]}>
+          {toMove !== null && toMove.moves.length > 0 && (
+            <Card>
+              <div className={styles["form"]}>
+                <Callout flat title={t("sr.mig.title")}>
+                  {fill(t(toMove.moves.length === 1 ? "sr.mig.body.one" : "sr.mig.body"), { count: toMove.moves.length })}
+                  {toMove.conflicts.length > 0 && ` ${fill(t(toMove.conflicts.length === 1 ? "sr.mig.conflict.one" : "sr.mig.conflict"), { count: toMove.conflicts.length })}`}
+                </Callout>
+                <div className={styles["actions"]}>
+                  <Button variant="tonal" busy={migrating} onClick={() => void move()}>
+                    {t("sr.mig.go")}
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          )}
           <DayStrip label={t("ls.day")} anchor={day} value={day} onChange={setDay} format={dayStrip} max={today} />
           <Card>
             <div className={styles["form"]}>
@@ -206,25 +221,10 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
               )}
             </div>
           </Card>
-          {toMove !== null && toMove.moves.length > 0 && (
-            <Card>
-              <div className={styles["form"]}>
-                <Callout flat title={t("sr.mig.title")}>
-                  {fill(t("sr.mig.body"), { count: toMove.moves.length })}
-                  {toMove.conflicts.length > 0 && ` ${fill(t("sr.mig.conflict"), { count: toMove.conflicts.length })}`}
-                </Callout>
-                <div className={styles["actions"]}>
-                  <Button variant="tonal" busy={migrating} onClick={() => void move()}>
-                    {t("sr.mig.go")}
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          )}
           {toMove !== null && toMove.moves.length === 0 && kept !== null && kept.moves.length > 0 && (
             <Disclosure title={t("sr.mig.kept")} meta={kept.moves.length}>
               <div className={styles["form"]}>
-                <p className={styles["note"]}>{fill(t("sr.mig.keptBody"), { count: kept.moves.length })}</p>
+                <p className={styles["note"]}>{fill(t(kept.moves.length === 1 ? "sr.mig.keptBody.one" : "sr.mig.keptBody"), { count: kept.moves.length })}</p>
                 <div className={styles["actions"]}>
                   <Button variant="text" onClick={() => void moveBack()}>
                     {t("sr.mig.back")}

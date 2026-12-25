@@ -6,6 +6,7 @@ const TABS: readonly { readonly to: string; readonly label: LifestyleKey }[] = [
   { to: "/progress/journal", label: "ls.tab.journal" },
   { to: "/progress/wellbeing", label: "ls.tab.wellbeing" },
   { to: "/progress/soreness", label: "ls.tab.soreness" },
+  { to: "/progress/recap", label: "ls.tab.recap" },
 ];
 
 /** The three lifestyle screens, each its own address; the open one is marked with `aria-current`. */
