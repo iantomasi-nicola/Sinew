@@ -474,7 +474,16 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 | Fattore di attività (PAL) per il livello dichiarato del profilo | Il profilo conserva il livello solo come etichetta dichiarata; NEAT fissa per livello già scartata (SCI-EN-05) e nessuna tabella di fattori letta | Revisione dedicata (fonte primaria su PAL da acqua doppiamente marcata) prima di dare un numero al livello |
 | kcal da FC; score di sforzo/recupero | Non rivisti; gli score sono in V1.4 «solo se validati» | Revisione dedicata |
 
+### Meteo (V1.3)
+| ID | Cosa | Metodo | Stato di verifica |
+|---|---|---|---|
+| SCI-WX-01 | Classe di pioggia oraria (`rainClass`) | mm/h: asciutto < 0,1; leggera ≤ 2,5; moderata 2,5–7,6; forte > 7,6 (classi del Glossary of Meteorology, AMS). Si usa la pioggia prevista per ora da Open-Meteo e la classe peggiore dell'allenamento. Limiti: è una previsione, non una misura; l'incertezza dei modelli è alta oltre 48 h | **Non letto dal testo primario** (24/12/2026: il glossario AMS ha bloccato l'accesso automatico; soglie dalla conoscenza dell'autore). Nessuna soglia è usata per decisioni: solo etichetta descrittiva. Backlog SNW-3424 |
+
+Nessun numero fisiologico dell'utente cambia con la V1.3. Temperatura percepita, vento e raffiche sono riportati come li fornisce Open-Meteo (CC BY 4.0).
+
 ## Rendiconto «prima/dopo»
+**25/12/2026 — V1.3 Connected Athlete:** nessuna formula attiva cambia; nessun numero esistente dell'utente cambia. Nuovi, descrittivi: parziali al chilometro (interpolazione lineare su distanza e tempo del flusso), meteo, usura delle attrezzature (somma di distanze/durate delle sessioni collegate rispetto al limite dichiarato dall'utente).
+
 **24/12/2026 — V1.1 Nutrition Intelligence (SCI-NU-04, SCI-NU-05, SCI-NU-06):** numeri **nuovi** in schermate nuove (Micronutrienti, Prima e durante lo sforzo, Integratori e prove). **Non cambia** nessun numero esistente: energia, macro, limiti, piano e proteine restano come prima.
 
 **24/12/2026 — Revisione pre-1.0 (SCI-TR-02, SCI-TR-03, SCI-NU-03):** i coefficienti attivi non cambiano; si restringe il dominio di due formule e si corregge una definizione.

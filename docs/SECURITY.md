@@ -113,7 +113,11 @@ I test SQL girano su un PostgreSQL locale con un sostituto minimo degli schemi `
 | Open Food Facts | Codice a barre o parole cercate | Cercando o leggendo un codice |
 | Open Prices | Il solo codice a barre | Toccando «Cerca su Open Prices» |
 | USDA FoodData Central | Parole cercate e chiave USDA | Premendo «Genera da USDA» |
-| intervals.icu | Chiave e id atleta, in sola lettura | All'apertura e ogni 30 minuti, se collegato |
+| intervals.icu | Chiave e id atleta. Lettura all'apertura e ogni 30 minuti, se collegato; flussi secondo per secondo solo aprendo il dettaglio di una sessione (non si salvano). **Scrittura** (POST/PUT di un solo evento) solo dalla schermata «Invia» (`/intervals/send`), dopo l'anteprima e con un tocco; mai cancellazioni | Come indicato, se collegato |
+| Open-Meteo (`api.open-meteo.com`) | Latitudine e longitudine **arrotondate a 2 decimali (~1 km)**. Nessuna chiave, nessun cookie (`credentials: omit`, `no-referrer`) | Aprendo «Meteo», con un luogo scelto |
+| Open-Meteo geocoding (`geocoding-api.open-meteo.com`) | Il nome del luogo cercato | Cercando un luogo in «Meteo › Luogo» |
+
+**Posizione (V1.3).** `Permissions-Policy` passa da `geolocation=()` a `geolocation=(self)`: il browser chiede il permesso solo quando si tocca «Usa la posizione del dispositivo»; non c'è mai richiesta automatica. Il luogo (nome e coordinate arrotondate) resta in `localStorage` (`sinew.weather.place`), validato con Zod, **fuori da backup, sync ed export**. Termini Open-Meteo letti il 24/12/2026: gratuito per uso non commerciale, meno di 10 000 chiamate al giorno, attribuzione CC BY 4.0 (mostrata nella schermata). Test: `apps/web/src/security/headers.test.ts`, `features/weather/Weather.test.tsx`, e2e `design-audit-connected.spec.ts`.
 
 Come ogni sito, questi servizi vedono anche l'indirizzo IP. Google tratta ciò che riceve secondo i termini dell'API Gemini e, con la chiave gratuita, può usarlo per migliorare i propri servizi: ora è scritto accanto al campo della chiave. I termini non sono stati riletti in questa revisione (rete verso servizi esterni esclusa dall'incarico): da ricontrollare prima della 1.0.
 

@@ -912,3 +912,11 @@ SNW-2514,NEW,"Promemoria per misure, foto, test di corsa e prima di un allenamen
 SNW-2515,NEW,Valori USDA (per 100 g) su alimenti misurati in ml: serve la densità dell alimento; oggi la schermata lo dice e non converte,K,V1.1,features/nutrition/micros/MicroFood.tsx,n/a
 SNW-2516,NEW,"Extra ricorrenti nella spesa: si salva solo la data dell ultimo acquisto, quindi non entrano nel totale (la schermata lo dice); servirebbe un registro degli importi pagati",K,V1.1,packages/data shopping_extras; features/nutrition/spending,n/a
 SNW-2517,NEW,"Ottimizzatore su più giorni o settimana: il dominio lo regge (circa 1,4 s per 7 giorni con 60 alimenti in Node), la schermata lavora su un giorno; valutare un Web Worker",K,V1.1,features/nutrition/optimizer,n/a
+SNW-3418,NEW,"Invio a intervals.icu dei soli workout modificati (POST/PUT evento) con anteprima e un tocco: implementato (V1.3) ma endpoint e corpi verificati solo sulla documentazione OpenAPI e con server finto; provare dal vivo con un account di prova",K,V1.3,features/icu/Send.tsx,n/a
+SNW-3419,NEW,"Cancellazione di allenamenti su intervals.icu: non inviata mai (scelta di sicurezza V1.3); valutare con conferma doppia",K,V1.5,features/icu/send.ts,n/a
+SNW-3420,NEW,"Fattore kcal per dispositivo (da FC o da orologio) e confronto con la stima fattoriale: serve revisione scientifica (SCI) prima di qualsiasi numero",K,V1.4,packages/science,n/a
+SNW-3421,NEW,"Import attrezzatura da intervals.icu (GET /athlete/{id}/gear) e collegamento automatico alle attività",K,V1.5,features/gear,n/a
+SNW-3422,NEW,"Tracciato GPS (latlng) e mappa della sessione: serve un provider di tiles (host, CSP, termini) e scelta di prodotto",K,V1.5,features/icu/ActivityDetail.tsx,n/a
+SNW-3423,NEW,"Avvisi meteo e notifiche push (pioggia in arrivo prima di un allenamento): richiedono un server e Web Push con chiavi VAPID (segreti)",K,V2.0,server,n/a
+SNW-3424,NEW,"Classi di pioggia SCI-WX-01: soglie dal Glossario AMS non lette dal testo primario (sito bloccato dal fornitore, 24/12/2026); rileggere e passare lo stato a «testo primario»",K,V1.3,packages/domain/src/weather.ts; docs/SCIENTIFIC_METHODS.md,n/a
+SNW-3425,NEW,"Training › Registro: righe di sessioni con e senza distanza alte 67 e 64 px (misura e2e esclusa in design-audit-connected); allineare",K,V1.3,features/training/Log.tsx,n/a
