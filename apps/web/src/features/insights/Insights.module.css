@@ -5,7 +5,6 @@
     line-height: var(--leading-body);
     color: var(--color-on-surface-variant);
   }
-  .areas,
   .layout,
   .column {
     display: grid;
@@ -14,23 +13,14 @@
     align-items: start;
     min-inline-size: 0;
   }
-  .areas:empty {
+  .column:empty,
+  .layout:not(:has(> :not(:empty))) {
     display: none;
   }
   @media (min-width: 68.75rem) {
     .layout {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--space-6);
-    }
-    /* The areas have one or two rows each: two flowing columns leave no hole under the short ones. */
-    .areas {
-      display: block;
-      columns: 2;
-      column-gap: var(--space-6);
-    }
-    .areas > * {
-      break-inside: avoid;
-      padding-block-end: var(--space-5);
     }
   }
   .how {

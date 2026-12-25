@@ -18,6 +18,9 @@ import { hasData, MeasureRow, type AreaProps } from "./parts";
 const AREAS = ["body", "food", "training", "rest", "feelings"] as const;
 type Area = (typeof AREAS)[number];
 
+/** The summary on a desktop: two columns, so a short area leaves no hole beside a long one. In a single column the order is the same. */
+const COLUMNS: readonly (readonly Area[])[] = [["body", "food", "training"], ["rest", "feelings"]];
+
 /** The few measures each area shows on the summary; the rest is one tap away. */
 const HEADLINES: Readonly<Record<Exclude<Area, "training">, readonly Measure[]>> = {
   body: ["weight"],
@@ -98,30 +101,34 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
         return <FeelingsArea {...screen} soreness={sore} />;
       case null:
         return (
-          <div className={styles["areas"]}>
-            {AREAS.map((a) => {
-              const measures = a === "training" ? [] : HEADLINES[a].filter((m) => hasData(m, props));
-              if (a === "training" ? training === null : measures.length === 0) return null;
-              const name = t(`in.area.${a}`);
-              return (
-                <Section
-                  key={a}
-                  title={name}
-                  action={
-                    <Link to={`/progress/insights?area=${a}&days=${days}`} className={buttonClassName("text")} aria-label={tf("in.detailsOf", { area: name })}>
-                      {t("in.details")}
-                    </Link>
-                  }
-                >
-                  <List label={name}>
-                    {training !== null && a === "training" && <TimeRow area={props} title={t("in.t.time")} now={training.current} before={training.previous} />}
-                    {measures.map((m) => (
-                      <MeasureRow key={m} measure={m} area={props} />
-                    ))}
-                  </List>
-                </Section>
-              );
-            })}
+          <div className={styles["layout"]}>
+            {COLUMNS.map((column) => (
+              <div key={column[0]} className={styles["column"]}>
+                {column.map((a) => {
+                  const measures = a === "training" ? [] : HEADLINES[a].filter((m) => hasData(m, props));
+                  if (a === "training" ? training === null : measures.length === 0) return null;
+                  const name = t(`in.area.${a}`);
+                  return (
+                    <Section
+                      key={a}
+                      title={name}
+                      action={
+                        <Link to={`/progress/insights?area=${a}&days=${days}`} className={buttonClassName("text")} aria-label={tf("in.detailsOf", { area: name })}>
+                          {t("in.details")}
+                        </Link>
+                      }
+                    >
+                      <List label={name}>
+                        {training !== null && a === "training" && <TimeRow area={props} title={t("in.t.time")} now={training.current} before={training.previous} />}
+                        {measures.map((m) => (
+                          <MeasureRow key={m} measure={m} area={props} />
+                        ))}
+                      </List>
+                    </Section>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         );
     }
