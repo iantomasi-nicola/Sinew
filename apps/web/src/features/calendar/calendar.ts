@@ -1,6 +1,6 @@
-import { addDays, isIsoDate, pairWorkouts, type DoneWorkout, type IsoDate, type MealLogEntry, type PlanItem, type PlannedWorkout } from "@sinew/domain";
+import { addDays, isIsoDate, pairWorkouts, type IsoDate, type MealLogEntry, type PlanItem, type PlannedWorkout } from "@sinew/domain";
 import { mondayOf } from "../mealplan/mealplan";
-import type { Entry } from "../training/log";
+import { doneOf, type Entry } from "../training/log";
 
 /*
   The pure half of «Calendario». Nothing is stored and nothing is written: every mark is derived again from the records the other screens own
@@ -77,14 +77,6 @@ export const CHECKIN_REMIND_DAYS = 3;
 export function checkinDue(marks: DayMarks, today: IsoDate): boolean {
   return !marks.checkedIn && !marks.skipped && marks.day <= today && marks.day > addDays(today, -CHECKIN_REMIND_DAYS);
 }
-
-const doneOf = (entry: Entry): DoneWorkout & { readonly entry: Entry } => ({
-  key: `${entry.kind}:${entry.id}`,
-  day: entry.day,
-  minute: entry.minute,
-  ...(entry.kind === "activity" ? { sport: entry.sport } : entry.title === undefined ? {} : { title: entry.title }),
-  entry,
-});
 
 /** The marks of each day asked, from one pass over the records. */
 export function buildMarks(days: readonly IsoDate[], input: CalendarInput, today: IsoDate): ReadonlyMap<IsoDate, DayMarks> {

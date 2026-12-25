@@ -208,9 +208,8 @@ const it = {
   "preview.implausible": "I valori non sono plausibili (ad esempio macronutrienti sopra 100 g). Puoi crearlo a mano.",
   "preview.serving": "Porzione indicata: {amount}. Non viene importata: scegli tu cosa salvare come pezzo.",
   "preview.incomplete": "Mancano valori essenziali: l'alimento sarà segnato «da verificare».",
-  "preview.import": "Importa",
-  "preview.importAnyway": "Importa comunque",
-  "preview.importHint": "Si apre il modulo già compilato: controlla e salva con un tocco.",
+  "preview.review": "Modifica",
+  "preview.saveAnyway": "Salva comunque",
   "preview.back": "Torna alla ricerca",
 
   "recipes.title": "Ricette",
@@ -502,9 +501,8 @@ const en: Record<keyof typeof it, string> = {
   "preview.implausible": "The values are not plausible (for example macronutrients above 100 g). You can create it by hand.",
   "preview.serving": "Serving stated: {amount}. It is not imported: you choose what to save as a piece.",
   "preview.incomplete": "Essential values are missing: the food will be marked «to verify».",
-  "preview.import": "Import",
-  "preview.importAnyway": "Import anyway",
-  "preview.importHint": "The form opens already filled in: check and save with one tap.",
+  "preview.review": "Edit",
+  "preview.saveAnyway": "Save anyway",
   "preview.back": "Back to the search",
 
   "recipes.title": "Recipes",

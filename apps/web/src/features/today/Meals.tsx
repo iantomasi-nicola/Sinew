@@ -1,11 +1,12 @@
 import { NUTRITION_TARGET_KEYS } from "@sinew/data";
 import type { IsoDate, MealLogEntry } from "@sinew/domain";
 import { Button, buttonClassName, Card, EmptyState, ErrorState, List, ListItem, Metric, QuietRow, Section, Skeleton, Snackbar } from "@sinew/ui";
-import { useState, type CSSProperties } from "react";
+import { lazy, Suspense, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
+import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
-import { markEaten, unmarkEaten } from "../mealplan/actions";
+import { markEaten, RECURRING_COLLECTION, unmarkEaten } from "../mealplan/actions";
 import { Gaps } from "../mealplan/Deltas";
 import { useMealFormat } from "../mealplan/format";
 import { MEALPLAN_CORE } from "../mealplan/messages-core";
@@ -13,12 +14,14 @@ import { buildDay } from "../mealplan/mealplan";
 import { useMealPlan } from "../mealplan/useMealPlan";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
-import { nextMeal, type NextMeal } from "./today";
+import { nextMeal, slotAt, type NextMeal } from "./today";
 import styles from "./Today.module.css";
 
 /** Today is always the day view of the plan. */
 const PLAN_HREF = "/meals?view=day";
-const OTHER_HREF = "/meals?view=day&sheet=other";
+const OTHER_HREF = "/meals?view=day&sheet=other&slot=";
+
+const Recurring = lazy(async () => ({ default: (await import("./Recurring")).Recurring }));
 
 type Undo = { readonly entries: readonly MealLogEntry[]; readonly meal: string };
 type Notice = { readonly text: string; readonly error?: boolean; readonly undo?: Undo };
@@ -28,6 +31,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   const t = useCatalog(TODAY_MESSAGES);
   const format = useMealFormat(MEALPLAN_CORE);
   const state = useMealPlan(runtime);
+  const recurring = useCollection(runtime, RECURRING_COLLECTION);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   const ctx = runtime.data.ctx;
@@ -53,6 +57,8 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   const day = buildDay(today, data, targets);
   const next = nextMeal(day);
   const eaten = day.consumed;
+  // «I ate something else» opens on the meal of this hour: the usual case has nothing to change there.
+  const otherHref = `${OTHER_HREF}${slotAt(new Date(ctx.now()).getHours())}`;
   const unit = (key: (typeof NUTRITION_TARGET_KEYS)[number]): string => format.unit(key);
 
   const mark = async (meal: NextMeal): Promise<void> => {
@@ -96,7 +102,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
               action={
                 <div className={styles["actions"]}>
                   <Link className={buttonClassName("tonal")} to={PLAN_HREF}>{t("td.planMeals")}</Link>
-                  <Link className={buttonClassName("tonal")} to={OTHER_HREF}>{format.t("other.open")}</Link>
+                  <Link className={buttonClassName("tonal")} to={otherHref}>{format.t("other.open")}</Link>
                 </div>
               }
             >
@@ -139,7 +145,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
                 </div>
               )}
               <QuietRow>
-                <Link to={OTHER_HREF}>{format.t("other.open")}</Link>
+                <Link to={otherHref}>{format.t("other.open")}</Link>
               </QuietRow>
             </Card>
           )}
@@ -170,6 +176,12 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
             </List>
           )}
         </Section>
+      )}
+
+      {recurring.status === "ready" && recurring.records.length > 0 && (
+        <Suspense fallback={<Skeleton height="7.5rem" />}>
+          <Recurring runtime={runtime} today={today} data={data} />
+        </Suspense>
       )}
 
       {notice !== null && (

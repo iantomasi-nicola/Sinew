@@ -1,4 +1,5 @@
-import { PageHeader, Split } from "@sinew/ui";
+import { PageHeader, Section, Skeleton, Split } from "@sinew/ui";
+import { lazy, Suspense } from "react";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { BackupReminder } from "../features/backup/BackupReminder";
@@ -7,12 +8,14 @@ import { Meals } from "../features/today/Meals";
 import { TODAY_MESSAGES } from "../features/today/messages";
 import { Shopping } from "../features/today/Shopping";
 import { Weight } from "../features/today/Weight";
-import { Workout } from "../features/today/Workout";
 import { useToday } from "../features/pantry/useKitchen";
 import { SupplementsRow } from "../features/supplements/Row";
 import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
 import { dateTimeFormat } from "../i18n/intl";
+
+/** The workout reads the whole log to know what is done: it is a chunk of its own, below the food, with its room kept while it arrives. */
+const Workout = lazy(async () => ({ default: (await import("../features/today/Workout")).Workout }));
 
 /**
  * Today: the screen that is opened and nothing else. Food first (what was eaten, the next meal, one tap to mark it), then the
@@ -32,11 +35,20 @@ export function Today() {
 }
 
 function Parts({ runtime }: { readonly runtime: AppRuntime }) {
+  const t = useCatalog(TODAY_MESSAGES);
   const today = useToday(runtime);
   return (
     <>
       <Split asideStart tiles aside={<Meals runtime={runtime} today={today} />}>
-      <Workout runtime={runtime} today={today} />
+      <Suspense
+        fallback={
+          <Section title={t("td.workout")}>
+            <Skeleton height="9.25rem" />
+          </Section>
+        }
+      >
+        <Workout runtime={runtime} today={today} />
+      </Suspense>
       <Weight runtime={runtime} today={today} />
       <SupplementsRow runtime={runtime} quiet />
       <Shopping runtime={runtime} />

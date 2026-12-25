@@ -27,6 +27,12 @@
     text-transform: uppercase;
     color: var(--color-on-surface-variant);
   }
+  /* The name of one product: content, so it is written as it is, not as the label of a panel. */
+  .productName {
+    margin: 0;
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
+  }
   .spread {
     display: flex;
     flex-wrap: wrap;

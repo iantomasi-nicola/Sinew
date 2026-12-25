@@ -63,9 +63,9 @@ describe("the three modes of the photo screen", () => {
   it("types a code inside the photo screen: a wrong check digit is explained, a valid one (leading zero kept) is looked up on Open Food Facts", async () => {
     const user = userEvent.setup();
     const { off } = await openPhoto();
-    const main = await screen.findByRole("button", { name: "Cerca il codice" });
-    expect((main as HTMLButtonElement).disabled).toBe(true);
-    const typed = screen.getByLabelText("Scrivi il codice");
+    const typed = await screen.findByLabelText("Scrivi il codice");
+    // Nothing to search yet: no disabled bar floating over the field.
+    expect(screen.queryByRole("button", { name: "Cerca il codice" })).toBeNull();
     await user.type(typed, "8001234567890");
     await user.click(screen.getByRole("button", { name: "Cerca il codice" }));
     expect(screen.getByText(/L'ultima cifra non torna/)).toBeTruthy();

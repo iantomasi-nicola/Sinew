@@ -1,4 +1,4 @@
-import { oneSourcePerSession, weeklyVolume, type Activity, type ActivitySource, type IsoDate, type WorkoutSession } from "@sinew/domain";
+import { oneSourcePerSession, weeklyVolume, type Activity, type ActivitySource, type DoneWorkout, type IsoDate, type WorkoutSession } from "@sinew/domain";
 import { todayOf } from "../pantry/kitchen";
 
 /*
@@ -68,6 +68,15 @@ export function buildLog(sessions: readonly WorkoutSession[], activities: readon
   entries.sort((a, b) => (a.day === b.day ? b.minute - a.minute || a.id.localeCompare(b.id) : a.day < b.day ? 1 : -1));
   return { entries, hidden, kept };
 }
+
+/** What the pairing with the plan needs to know about an entry of the log (`pairWorkouts`), with the entry itself. */
+export const doneOf = (entry: Entry): DoneWorkout & { readonly entry: Entry } => ({
+  key: `${entry.kind}:${entry.id}`,
+  day: entry.day,
+  minute: entry.minute,
+  ...(entry.kind === "activity" ? { sport: entry.sport } : entry.title === undefined ? {} : { title: entry.title }),
+  entry,
+});
 
 export interface WeekSummary {
   readonly sessions: number;

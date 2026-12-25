@@ -10,6 +10,7 @@ import { PhotoKindSchema, ScanHitSchema, type PhotoKind } from "./photo";
 export const PHOTO_PATH = "/foods/photo";
 export const REVIEW_PATH = "/foods/photo/review";
 export const NEW_FOOD_PATH = "/foods/new";
+export const FOODS_PATH = "/foods";
 
 /** Only the editor of a food can be a place to come back to. */
 const FROM = /^\/foods(?:\/[A-Za-z0-9-]+)?(?:\?[^#\s]*)?$/;
@@ -23,9 +24,14 @@ export const CaptureEntrySchema = z.object({
 });
 export type CaptureEntry = z.infer<typeof CaptureEntrySchema>;
 
+const EntryStateSchema = z.object({ entry: CaptureEntrySchema });
+
+/** Whether the capture was started from a form (there is one to go back to). */
+export const hasEntry = (state: unknown): boolean => EntryStateSchema.safeParse(state).success;
+
 /** The entry in router state, or a new empty food when the screen was opened by its address alone. */
 export function readEntry(state: unknown): CaptureEntry {
-  const parsed = z.object({ entry: CaptureEntrySchema }).safeParse(state);
+  const parsed = EntryStateSchema.safeParse(state);
   return parsed.success ? parsed.data.entry : { from: NEW_FOOD_PATH, id: null, form: emptyForm() };
 }
 

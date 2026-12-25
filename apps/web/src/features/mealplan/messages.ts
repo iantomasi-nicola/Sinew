@@ -59,7 +59,7 @@ const it = {
   "mp.costHint": "Dai prezzi registrati. «Almeno» = alcuni alimenti non hanno un prezzo; «–» = nessun prezzo.",
   "mp.notLogged": "non registrato",
   "mp.limitsEmptyTitle": "Nessun limite impostato",
-  "mp.limitsEmptyBody": "Minimo e massimo di energia e macro: vedrai di quanto il piano li supera. I numeri li scegli tu.",
+  "mp.limitsEmptyBody": "Minimo e massimo di energia e macro: vedrai di quanto il piano li supera. Scegli tu i numeri.",
   "mp.setLimits": "Imposta i limiti",
   "mp.editLimits": "I tuoi limiti",
   "mp.emptyDay": "Niente in programma",

@@ -1,6 +1,6 @@
-import { addDays, createActivity, isIsoDate, type IsoDate } from "@sinew/domain";
+import { createActivity, type IsoDate, type PlannedWorkout } from "@sinew/domain";
 import { ConnectedDoors } from "../icu/ConnectedDoors";
-import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, Sheet, Skeleton, Snackbar } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, DayStrip, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, Sheet, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -10,6 +10,7 @@ import { fill } from "../pantry/format";
 import { Problems } from "../pantry/Problems";
 import type { Problem } from "../pantry/kitchen";
 import { useToday } from "../pantry/useKitchen";
+import { workoutSeconds } from "../today/today";
 import { removeFrom, saveActivity } from "./actions";
 import { parseNumber } from "./editor";
 import { useTrainingFormat, type TrainingFormat } from "./format";
@@ -17,8 +18,8 @@ import { buildLog, weekSummary, type Entry } from "./log";
 import { TrainingStats } from "./Stats";
 import shared from "./Training.module.css";
 import styles from "./Log.module.css";
-import { SPORTS } from "./training";
-import { useLog } from "./useTraining";
+import { SPORTS, type Sport } from "./training";
+import { useLog, usePlanned } from "./useTraining";
 
 /** `/training/log` — what was done: finished live sessions and activities of every source, one list, newest first. */
 export function Log() {
@@ -58,7 +59,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
           </Link>
         }
       />
-      {adding && <AddActivity runtime={runtime} today={today} format={format} onSaved={(text, undo) => setNotice({ text, undo })} />}
+      {adding && <AddSheet runtime={runtime} today={today} format={format} planned={params.get("planned")} onSaved={(text, undo) => setNotice({ text, undo })} />}
       <Section title={t("log.thisWeek")}>
         <MetricGrid label={t("log.thisWeek")}>
           <Metric label={t("log.sessions")} value={String(week.sessions)} />
@@ -142,14 +143,34 @@ function EntryRow({ entry, format }: { readonly entry: Entry; readonly format: T
   );
 }
 
+interface AddProps {
+  readonly runtime: AppRuntime;
+  readonly today: IsoDate;
+  readonly format: TrainingFormat;
+  readonly onSaved: (text: string, undo: () => void) => void;
+}
+
+/** `?sheet=add&planned=<id>`: the form waits for the plan, so that it opens already filled in from the workout that was done. */
+function AddSheet({ planned, ...props }: AddProps & { readonly planned: string | null }) {
+  const plan = usePlanned(props.runtime);
+  if (planned !== null && plan.status === "loading") return null;
+  return <AddActivity {...props} from={plan.status === "ready" ? plan.plan.find((workout) => workout.id === planned) : undefined} />;
+}
+
+/** The minutes of the plan as they are typed, to correct when it went differently; empty when the plan has no honest duration. */
+function plannedMinutes(from: PlannedWorkout | undefined): string {
+  const seconds = from === undefined ? null : workoutSeconds(from);
+  return seconds === null ? "" : String(Math.round(seconds / 60));
+}
+
 /** A session done that no device recorded: sport, day, how long and, if wanted, how far and the average heart rate. It is saved as a manual activity. */
-function AddActivity({ runtime, today, format, onSaved }: { readonly runtime: AppRuntime; readonly today: IsoDate; readonly format: TrainingFormat; readonly onSaved: (text: string, undo: () => void) => void }) {
+function AddActivity({ runtime, today, format, from, onSaved }: AddProps & { readonly from: PlannedWorkout | undefined }) {
   const { t } = format;
   const navigate = useNavigate();
   const ctx = runtime.data.ctx;
-  const [sport, setSport] = useState<string>("running");
-  const [day, setDay] = useState<string>(today);
-  const [minutes, setMinutes] = useState("");
+  const [sport, setSport] = useState<string>(from?.sport ?? "running");
+  const [day, setDay] = useState<IsoDate>(from === undefined || from.day > today ? today : from.day);
+  const [minutes, setMinutes] = useState(() => plannedMinutes(from));
   const [km, setKm] = useState("");
   const [heartRate, setHeartRate] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -157,7 +178,6 @@ function AddActivity({ runtime, today, format, onSaved }: { readonly runtime: Ap
   const save = async (): Promise<void> => {
     const m = parseNumber(minutes);
     if (m === null || m <= 0) return setError(t("log.badMinutes"));
-    if (!isIsoDate(day)) return setError(t("e.badDay"));
     const distance = km.trim() === "" ? undefined : parseNumber(km);
     if (distance === null) return setError(t("log.badKm"));
     const bpm = heartRate.trim() === "" ? undefined : parseNumber(heartRate);
@@ -182,20 +202,18 @@ function AddActivity({ runtime, today, format, onSaved }: { readonly runtime: Ap
   return (
     <Sheet title={t("log.add")} closeLabel={t("close")} onClose={() => void navigate("/training/log")} actions={<ActionBar primary={<Button onClick={() => void save()}>{t("log.save")}</Button>} />}>
       <div className={shared["form"]}>
-        <div className={shared["pair"]}>
-          <label className={shared["selectRow"]}>
-            {t("f.sport")}
-            <select className={shared["select"]} value={sport} onChange={(event) => setSport(event.target.value)}>
-              {SPORTS.map((s) => (
-                <option key={s} value={s}>
-                  {format.sport(s)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Field label={t("f.day")} type="date" value={day} max={addDays(today, 0)} onChange={(event) => setDay(event.target.value)} />
-        </div>
-        <Field label={t("log.minutes")} value={minutes} inputMode="decimal" onChange={(event) => setMinutes(event.target.value)} />
+        <label className={shared["selectRow"]}>
+          {t("f.sport")}
+          <select className={shared["select"]} value={sport} onChange={(event) => setSport(event.target.value)}>
+            {(SPORTS.includes(sport as Sport) ? SPORTS : [sport, ...SPORTS]).map((s) => (
+              <option key={s} value={s}>
+                {format.sport(s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <DayStrip format={format.dayStrip} label={t("f.day")} anchor={day} value={day} onChange={setDay} max={today} />
+        <Field label={t("log.minutes")} value={minutes} inputMode="decimal" {...(from === undefined || minutes === "" ? {} : { hint: t("log.fromPlan") })} onChange={(event) => setMinutes(event.target.value)} />
         <div className={shared["pair"]}>
           <Field label={t("log.km")} value={km} inputMode="decimal" hint={t("log.optional")} onChange={(event) => setKm(event.target.value)} />
           <Field label={t("log.heartRate")} value={heartRate} inputMode="numeric" hint={t("log.optional")} onChange={(event) => setHeartRate(event.target.value)} />

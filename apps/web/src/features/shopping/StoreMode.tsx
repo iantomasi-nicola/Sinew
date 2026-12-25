@@ -1,6 +1,7 @@
 import { AISLES, type Aisle, type ExtraItem, type Food, type ShoppingRow } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, List, ListItem, Metric, PageHeader, ProvenanceBadge, Section, Sheet, Skeleton } from "@sinew/ui";
 import { Link, useNavigate, useSearchParams } from "react-router";
+import { BackLink } from "../../components/BackLink";
 import { swipeOf } from "../gestures/swipeOf";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -9,6 +10,7 @@ import { DEFAULT_DAYS, type Kitchen, type KitchenData } from "../pantry/kitchen"
 import { fill, useFormat, type Format } from "../pantry/format";
 import { useKitchen } from "../pantry/useKitchen";
 import { useWakeLock } from "../workout/useWakeLock";
+import { AddSheet } from "./AddSheet";
 import { boughtTodayOf } from "./bought";
 import { SHOPPING_MESSAGES } from "./messages";
 import { proposedPurchase } from "./purchase";
@@ -46,7 +48,7 @@ function StoreView({ runtime, kitchen, data }: { readonly runtime: AppRuntime; r
 
   const days = params.get("days");
   const base = `/shopping/store${days === null ? "" : `?days=${encodeURIComponent(days)}`}`;
-  const finishHref = `${base}${days === null ? "?" : "&"}sheet=finish`;
+  const sheetHref = (sheet: "add" | "finish"): string => `${base}${days === null ? "?" : "&"}sheet=${sheet}`;
 
   const groups = new Map<Aisle | null, { readonly row: ShoppingRow; readonly food: Food }[]>();
   for (const row of kitchen.list.rows) {
@@ -63,11 +65,12 @@ function StoreView({ runtime, kitchen, data }: { readonly runtime: AppRuntime; r
   return (
     <>
       <PageHeader
+        back={<BackLink to="/shopping">{t("shop.title")}</BackLink>}
         title={t("store.title")}
         subtitle={t("store.lead")}
         action={
-          <Link className={buttonClassName("text")} to="/shopping">
-            {t("store.exit")}
+          <Link className={buttonClassName("tonal")} to={sheetHref("add")}>
+            {t("store.add")}
           </Link>
         }
       />
@@ -139,13 +142,16 @@ function StoreView({ runtime, kitchen, data }: { readonly runtime: AppRuntime; r
         sticky
         label={t("store.finish")}
         primary={
-          <Link className={buttonClassName("filled")} to={finishHref}>
+          <Link className={buttonClassName("filled")} to={sheetHref("finish")}>
             {t("store.finish")}
           </Link>
         }
       />
 
       {params.get("sheet") === "finish" && <FinishSheet kitchen={kitchen} data={data} format={format} onClose={() => void navigate(base)} onLeave={() => void navigate("/shopping")} />}
+      {params.get("sheet") === "add" && (
+        <AddSheet ctx={runtime.data.ctx} foods={kitchen.foods} today={kitchen.today} first="extra" onDone={(text) => actions.say(text)} onClose={() => void navigate(base)} />
+      )}
       <ShoppingSnackbar actions={actions} />
     </>
   );

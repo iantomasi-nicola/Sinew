@@ -1,23 +1,29 @@
-import type { IsoDate } from "@sinew/domain";
-import { buttonClassName, EmptyState, ErrorState, List, ListItem, Section, Skeleton } from "@sinew/ui";
+import { pairWorkouts, type IsoDate } from "@sinew/domain";
+import { buttonClassName, EmptyState, ErrorState, List, ListItem, QuietRow, Section, Skeleton } from "@sinew/ui";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useFormat } from "../icu/format";
 import { ICU_CORE } from "../icu/messages-core";
 import { fill } from "../pantry/format";
-import { usePlanned } from "../training/useTraining";
+import { buildLog, doneOf } from "../training/log";
+import { useLog, usePlanned } from "../training/useTraining";
 import { TODAY_MESSAGES } from "./messages";
 import { canStart, workoutSeconds, workoutsToday } from "./today";
 import styles from "./Today.module.css";
 
 const PLANNER_HREF = "/training";
+const LOG_HREF = "/training/log?sheet=add";
 
-/** The workouts planned for today, each with one button that opens the live screen on it. */
+/**
+ * The workouts planned for today, each with one button that opens the live screen on it. One already done says so and opens its record;
+ * one done without Sinew is logged from here, with the form filled in from the plan.
+ */
 export function Workout({ runtime, today }: { readonly runtime: AppRuntime; readonly today: IsoDate }) {
   const t = useCatalog(TODAY_MESSAGES);
   const format = useFormat(ICU_CORE);
   const state = usePlanned(runtime);
+  const log = useLog(runtime);
 
   const planner = <Link className={buttonClassName("text")} to={PLANNER_HREF}>{t("td.planner")}</Link>;
   if (state.status === "loading") {
@@ -36,24 +42,35 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
   }
 
   const workouts = workoutsToday(state.plan, today);
+  // A log that cannot be read (or is still loading) marks nothing as done: the plan stays usable.
+  const finished = log.status === "ready" ? buildLog(log.sessions, log.activities).entries.filter((entry) => entry.day === today) : [];
+  const done = new Map(pairWorkouts(workouts, finished.map(doneOf)).pairs.map((pair) => [pair.planned.id, pair.done?.entry]));
+  const open = workouts.find((workout) => done.get(workout.id) === undefined);
   return (
     <Section title={t("td.workout")} action={planner}>
       {workouts.length === 0 ? (
-        <EmptyState title={t("td.noWorkout")} action={<Link className={buttonClassName("tonal")} to={PLANNER_HREF}>{t("td.openPlanner")}</Link>}>
+        <EmptyState title={t("td.noWorkout")} action={
+            <div className={styles["actions"]}>
+              <Link className={buttonClassName("tonal")} to={PLANNER_HREF}>{t("td.openPlanner")}</Link>
+              <Link className={buttonClassName("tonal")} to={LOG_HREF}>{t("td.logWorkout")}</Link>
+            </div>
+          }
+        >
           {t("td.noWorkoutBody")}
         </EmptyState>
       ) : (
         <List label={t("td.workout")}>
           {workouts.map((workout) => {
-            const seconds = workoutSeconds(workout);
+            const entry = done.get(workout.id);
+            const seconds = entry === undefined ? workoutSeconds(workout) : entry.seconds;
             return (
               <ListItem
                 key={workout.id}
-                title={workout.title}
-                description={[workout.startTime, format.sport(workout.sport), canStart(workout) ? undefined : t("td.noScript")].filter((part) => part !== undefined && part !== "").join(" · ")}
+                title={entry === undefined ? workout.title : <Link to={`/training/log/${entry.kind}/${entry.id}`}>{workout.title}</Link>}
+                description={[entry === undefined ? workout.startTime : t("td.workoutDone"), format.sport(workout.sport), entry !== undefined || canStart(workout) ? undefined : t("td.noScript")].filter((part) => part !== undefined && part !== "").join(" · ")}
                 value={seconds === null ? t("td.unknownDuration") : format.duration(seconds)}
                 action={
-                  canStart(workout) ? (
+                  entry !== undefined ? undefined : canStart(workout) ? (
                     <Link className={buttonClassName("tonal")} to={`/workout?planned=${workout.id}`} aria-label={fill(t("td.startAria"), { title: workout.title })}>
                       {t("td.start")}
                     </Link>
@@ -63,7 +80,13 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
                     </Link>
                   )
                 }
-              />
+              >
+                {workout === open ? (
+                  <QuietRow>
+                    <Link to={`${LOG_HREF}&planned=${workout.id}`}>{t("td.logWorkout")}</Link>
+                  </QuietRow>
+                ) : undefined}
+              </ListItem>
             );
           })}
         </List>

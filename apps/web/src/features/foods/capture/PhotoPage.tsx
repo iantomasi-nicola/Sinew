@@ -20,7 +20,7 @@ import { draftFromForm } from "./draft";
 import { Lookup } from "./Lookup";
 import { useCaptureEnv } from "./env";
 import { CAPTURE_MESSAGES } from "./messages";
-import { readEntry, readMode, REVIEW_PATH, type CaptureEntry } from "./nav";
+import { FOODS_PATH, hasEntry, readEntry, readMode, REVIEW_PATH, type CaptureEntry } from "./nav";
 import { PHOTO_KINDS, type PhotoKind, type PreparedPhoto } from "./photo";
 import { photoRequest } from "./photo-prompt";
 import { TypeCode } from "./TypeCode";
@@ -44,9 +44,11 @@ export function PhotoPage() {
   const state = useLocation().state as unknown;
   const entry = useMemo(() => readEntry(state), [state]);
   const mode = useMemo(() => readMode(state), [state]);
+  // Opened from the list of foods (or by address) there is no form to go back to.
+  const fromForm = hasEntry(state);
   return (
     <>
-      <PageHeader back={<BackLink to={entry.from}>{t("photo.back")}</BackLink>} title={t("photo.title")} subtitle={t("photo.lead")} />
+      <PageHeader back={fromForm ? <BackLink to={entry.from}>{t("photo.back")}</BackLink> : <BackLink to={FOODS_PATH}>{t("photo.backFoods")}</BackLink>} title={t("photo.title")} subtitle={t("photo.lead")} />
       <div className={styles["column"]}>
         <WithRuntime>{(runtime) => <PhotoFlow runtime={runtime} entry={entry} initialMode={mode} />}</WithRuntime>
       </div>
@@ -353,6 +355,8 @@ function PhotoFlow({ runtime, entry, initialMode }: { readonly runtime: AppRunti
   const hasPhotos = photos.length > 0;
   const goal = goalOf(mode, photos, typed.trim() !== "");
   const code = scannedCode(photos);
+  // With nothing typed and no code read there is nothing to search: a disabled bar would only cover the field where a code is typed.
+  const idle = goal === "barcode" && typed.trim() === "" && code === null;
   const readsPhotos = goal !== "barcode";
   const primary =
     goal === "barcode" ? (
@@ -361,7 +365,7 @@ function PhotoFlow({ runtime, entry, initialMode }: { readonly runtime: AppRunti
           {t("mode.barcode.go")}
         </Button>
       ) : (
-        <Button disabled={code === null} onClick={() => code !== null && setLookup(code.gtin)}>
+        <Button onClick={() => code !== null && setLookup(code.gtin)}>
           {t("mode.barcode.go")}
         </Button>
       )
@@ -446,7 +450,7 @@ function PhotoFlow({ runtime, entry, initialMode }: { readonly runtime: AppRunti
         </Card>
       )}
       <input ref={gallery} className={styles["fileInput"]} type="file" accept="image/*" multiple tabIndex={-1} aria-hidden="true" data-testid="photo-gallery" onChange={pick} />
-      <ActionBar sticky primary={primary} />
+      {!idle && <ActionBar sticky primary={primary} />}
       {preparing > 0 && (
         <p className={styles["note"]} role="status">
           {t("photo.preparing")}

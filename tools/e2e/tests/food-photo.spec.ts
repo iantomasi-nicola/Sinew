@@ -71,7 +71,7 @@ test("a product from Open Food Facts keeps its Nutri-Score letter and picture, w
   await checkLayout(page, "preview");
   await shot(page, "food-photo-preview");
 
-  await page.getByRole("button", { name: "Importa" }).click();
+  await page.getByRole("button", { name: "Modifica" }).click();
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Pasta di semola finta");
   await expect(page.getByRole("img", { name: "Nutri-Score C" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Pagina del prodotto" })).toHaveAttribute("href", `https://world.openfoodfacts.org/product/${CODE}`);
@@ -98,7 +98,7 @@ test("the row keeps its size whether the picture has arrived, failed or never ex
   await installFakeOff(context);
   await context.route(/^https:\/\/images\.openfoodfacts\.org\//, (route) => route.abort("failed"));
   await page.goto(`/foods/off/${CODE}`);
-  await page.getByRole("button", { name: "Importa" }).click();
+  await page.getByRole("button", { name: "Modifica" }).click();
   await page.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(page.getByText("Salvato «Pasta di semola finta»")).toBeVisible();
   const mark = rowOf(page, "Pasta di semola finta").locator('[data-state]').first();

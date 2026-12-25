@@ -135,7 +135,7 @@ async function importFromOff(page: Page, product: OffProduct): Promise<void> {
   await page.getByRole("button", { name: "Cerca", exact: true }).click();
   await page.getByRole("link", { name: new RegExp(product.name) }).click();
   await expect(page).toHaveURL(`/foods/off/${product.code}`);
-  await page.getByRole("button", { name: "Importa", exact: true }).click();
+  await page.getByRole("button", { name: "Modifica", exact: true }).click();
   await expect(page).toHaveURL(`/foods/new?off=${product.code}`);
   await page.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(page.getByText(`Salvato «${product.name}»`)).toBeVisible();
@@ -158,7 +158,7 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     // The preview says what the source does not know, and the pack it knows.
     await expect(page.locator("dt", { hasText: "Fibre" }).locator("+ dd")).toHaveText("Mancante");
     await expect(page.getByText("Una confezione: 500 g")).toBeVisible();
-    await page.getByRole("button", { name: "Importa", exact: true }).click();
+    await page.getByRole("button", { name: "Modifica", exact: true }).click();
     await expect(page.getByLabel("Energia (kcal)")).toHaveValue("350");
     await expect(page.getByLabel("Fibre (g)")).toHaveValue("");
     await page.getByRole("button", { name: "Salva", exact: true }).click();

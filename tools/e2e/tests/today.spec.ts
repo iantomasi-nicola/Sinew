@@ -40,7 +40,7 @@ test("Today shows the real numbers, one tap marks the meal eaten (kcal and pantr
   await expect(weight).toContainText("80 kg");
   await expect(weight).toContainText("80,5 kg");
   await expect(weight).toContainText("2 pesate");
-  await expect(weight.getByRole("link", { name: "Registra peso" })).toBeVisible();
+  await expect(weight.getByLabel("Peso di oggi (kg)")).toBeVisible();
   await expect(part(page, "Spesa")).toContainText("3 voci");
   await expect(part(page, "Spesa")).toContainText("4,50");
   await expect(page.getByRole("heading", { level: 2, name: "Attività" })).toHaveCount(0);
@@ -109,15 +109,13 @@ test("without data Today still says what to do, and the weight invitation goes a
   expect(await smallTargets(page)).toEqual([]);
   await shot(page, "today-empty");
 
-  await page.getByRole("link", { name: "Registra peso" }).click();
-  await expect(page).toHaveURL("/checkin");
-  await page.getByLabel("Peso (kg)").fill("79,5");
+  await page.getByLabel("Peso di oggi (kg)").fill("79,5");
   await page.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(page.getByText("Pesata salvata.")).toBeVisible();
-  await page.goto("/");
+  await page.reload();
   await expect(part(page, "Peso")).toContainText("79,5 kg");
   await expect(part(page, "Peso")).toContainText("oggi");
-  await expect(part(page, "Peso").getByRole("link", { name: "Registra peso" })).toHaveCount(0);
+  await expect(part(page, "Peso").getByLabel("Peso di oggi (kg)")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

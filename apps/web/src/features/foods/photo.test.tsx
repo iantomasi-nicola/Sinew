@@ -101,7 +101,7 @@ describe("Open Food Facts preview and import with letter and photo", () => {
     await openAt("/foods/off/8001234567897", test, { off, photos: testPhotos().service });
     expect(await screen.findByRole("img", { name: "Nutri-Score D" })).toBeTruthy();
     expect(document.querySelector(`img[src="${OFF_LARGE}"]`)).not.toBeNull();
-    await user.click(screen.getByRole("button", { name: "Importa" }));
+    await user.click(screen.getByRole("button", { name: "Modifica" }));
     await screen.findByLabelText("Nome");
     expect(screen.getByRole("img", { name: "Nutri-Score D" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Salva" }));
@@ -116,7 +116,7 @@ describe("Open Food Facts preview and import with letter and photo", () => {
     off.state.products.set("8001234567897", offProduct({ nutriScoreGrade: "a" }));
     const user = userEvent.setup();
     await openAt("/foods/off/8001234567897", await createTestRuntime(), { off, photos: testPhotos().service });
-    await user.click(await screen.findByRole("button", { name: "Importa" }));
+    await user.click(await screen.findByRole("button", { name: "Modifica" }));
     const energy = (await screen.findByLabelText("Energia (kcal)")) as HTMLInputElement;
     await user.clear(energy);
     await user.type(energy, "400");

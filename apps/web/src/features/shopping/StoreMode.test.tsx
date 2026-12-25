@@ -144,6 +144,20 @@ describe("Recurring extras", () => {
     expect((await test.runtime.data.store.list("extra_purchases")).find((r) => r.id === extraPurchaseIdFor(uuid(92), "2026-11-02") && !r.deleted)).toBeUndefined();
   });
 
+  it("something forgotten is added without leaving the shop: the sheet opens on what is not food and closes on the same list", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/shopping/store", test);
+    expect((await screen.findByRole("link", { name: "Lista della spesa" })).getAttribute("href")).toBe("/shopping");
+    await userEvent.click(screen.getByRole("link", { name: "Aggiungi" }));
+    const form = within(await screen.findByRole("dialog"));
+    await userEvent.type(form.getByLabelText("Nome"), "Spugne");
+    await userEvent.click(form.getByRole("button", { name: "Aggiungi prodotto" }));
+    expect(await screen.findByRole("button", { name: "Spugne" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("heading", { level: 1, name: "Al supermercato" })).toBeTruthy();
+  });
+
   it("a repeat interval can be given when the extra is added", async () => {
     const test = await createTestRuntime();
     await seed(test);

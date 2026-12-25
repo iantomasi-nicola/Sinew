@@ -35,16 +35,16 @@ export function Live() {
       </>
     );
   }
-  const close = (): void => {
+  const close = (to = "/workout"): void => {
     live.forget();
-    void navigate("/workout");
+    void navigate(to);
   };
   if (needsResume) return <Resume live={live} text={text} />;
   if (live.view === null) return null;
   // The status the screen shows is the settled one: a phase that has just run out counts even before it is written down.
   switch (live.view.status) {
     case "ready":
-      return <Ready live={live} text={text} onChange={close} />;
+      return <Ready live={live} text={text} onChange={() => close()} />;
     case "running":
     case "resting":
     case "paused":
@@ -53,7 +53,7 @@ export function Live() {
       return <Summary live={live} runtime={runtime} text={text} />;
     case "saved":
     case "discarded":
-      return <Done live={live} runtime={runtime} text={text} onClose={close} />;
+      return <Done live={live} runtime={runtime} text={text} onClose={() => close()} onToday={() => close("/")} />;
   }
 }
 
