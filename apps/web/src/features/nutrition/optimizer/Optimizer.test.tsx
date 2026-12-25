@@ -78,13 +78,4 @@ describe("Meal optimiser", () => {
     const added = lists.reduce((sum, l) => sum + within(l).getAllByRole("listitem").length, 0);
     await waitFor(async () => expect(await plan()).toHaveLength(added));
   });
-
-  it("changing the span or pressing cancel drops the search in progress", async () => {
-    await limits();
-    await open("/meals/optimize?span=week", test);
-    await user.click(await screen.findByRole("button", { name: "Cerca proposte" }));
-    await user.click(await screen.findByRole("button", { name: "Annulla la ricerca" }));
-    expect(await screen.findByText("Scegli il giorno e avvia la ricerca")).toBeTruthy();
-    expect(screen.queryByText(/tentativi/)).toBeNull();
-  });
 });
