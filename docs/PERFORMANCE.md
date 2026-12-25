@@ -90,4 +90,4 @@ Resta:
 - `data-core` (73,7 KB gzip) è ancora scaricato e valutato per intero, compresi gli schemi di raccolte che Oggi non usa (SNW-2701).
 - Il codice JSON Schema di zod è ancora nel percorso di avvio (SNW-2702).
 - La prima chiamata a `Intl` non è stata toccata (SNW-2703).
-- I testi di Piano, dati e intervals.icu si caricano interi e in due lingue per poche frasi di Oggi: circa 25 KB gzip nei sorgenti (SNW-2704).
+- I testi di Piano, dati e intervals.icu si caricano interi e in due lingue per poche frasi di Oggi: circa 25 KB gzip nei sorgenti (SNW-2704). **Valutato il 25/12/2026 e non fatto**: Oggi usa 36 chiavi di Piano e 36 di intervals.icu; il caricamento per lingua toglierebbe al massimo ~9 KB gzip su 245 (seconda lingua di Piano ~6,4 KB + intervals.icu ~2,8 KB) ma aggiunge una richiesta sul percorso critico e Suspense in `useCatalog`; la separazione per funzione (~15 KB) tocca centinaia di chiamate di `format.t`. Il guadagno non giustifica il rischio ora: resta in backlog legato alla riscrittura di `mealplan/format.ts`.
