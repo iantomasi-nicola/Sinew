@@ -135,6 +135,7 @@ describe("Insights", () => {
     await screen.findByRole("radiogroup", { name: "Dal" });
     expect(screen.getByText(/^3 nov 2025 – 1 nov 2026, a confronto con 4 nov 2024 – 2 nov 2025\. Oltre 182 giorni/)).toBeTruthy();
     expect(screen.queryByText(/Un anno prima/)).toBeNull();
+    await userEvent.click(screen.getAllByRole("button", { name: "Settimana precedente" })[0] as HTMLElement);
     await userEvent.click(within(screen.getByRole("radiogroup", { name: "Dal" })).getByRole("radio", { name: /2 nov/ }));
     expect(screen.getByRole("alert").textContent).toContain("Al massimo 364 giorni (52 settimane)");
     expect(screen.getByText(/^3 nov 2025 – 1 nov 2026, a confronto/)).toBeTruthy();
