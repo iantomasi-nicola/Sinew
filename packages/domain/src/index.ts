@@ -115,6 +115,8 @@ export { DEFAULT_PROGRESSION, INCREASE_MAX, INCREASE_MIN, isValidRule, nextLoad,
 export type { ProgressionRule, Suggestion } from "./progression";
 export { JOURNAL_MAX_TAG_LENGTH, JOURNAL_MAX_TAGS, JOURNAL_MAX_TEXT, createJournalEntry, journalCoverage, normalizeTag, searchJournal, sortJournal, tagCounts } from "./journal";
 export type { JournalEntry, JournalEntryInput, JournalError, JournalFilter } from "./journal";
+export { feelingRecap, isMonth, journalRecap, monthOf, monthRange, RECAP_FIELDS, shiftMonth, yearRecap } from "./recap";
+export type { Extreme, FeelingRecap, JournalRecap, Month, RecapField, YearRecap } from "./recap";
 export { OVERALL_SORENESS_MAX, SORENESS_GROUPS, SORENESS_LEVELS, createSorenessDay, hasGroupAnswer, isSorenessGroup, isSorenessLevel, soreGroups, sorenessHistory, sorenessSummary } from "./soreness";
 export { planDomsMove, planDomsRestore } from "./soreness-migration";
 export type { DomsMove, DomsPlan, DomsRestore } from "./soreness-migration";
