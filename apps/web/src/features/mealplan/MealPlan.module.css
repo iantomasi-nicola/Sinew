@@ -39,7 +39,7 @@
      from 40 rem the view is a compact control with the dates beside it and «Templates» stays a glyph, so a tablet fits view, dates and tools on one row; from 64 rem the word returns. */
   .toolbar {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
     grid-template-areas:
       "view actions"
       "nav nav"
@@ -51,6 +51,7 @@
     grid-area: view;
     min-inline-size: 0;
     inline-size: 10.5rem;
+    max-inline-size: 100%;
   }
   .nav,
   .history,

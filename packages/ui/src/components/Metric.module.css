@@ -70,7 +70,7 @@
   .grid {
     display: grid;
     /* Two tiles per row while each keeps 7 rem; at 200% text they stack, so a figure and its unit are never cut by the rounded panel. */
-    grid-template-columns: repeat(auto-fit, minmax(max(7rem, calc(50% - 0.0625rem)), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7rem, calc(50% - 0.0625rem))), 1fr));
     gap: 0.125rem;
     border-radius: var(--radius-l);
     overflow: hidden;

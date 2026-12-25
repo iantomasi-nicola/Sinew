@@ -89,11 +89,11 @@ async function overlappingControls(page: Page): Promise<string[]> {
 }
 
 /*
-  390 px at 200% text (WCAG 1.4.4), and 320 px at 100% text (WCAG 1.4.10 reflow: 1280 px wide at 400% zoom). 320 px with 200% text
-  at once is stricter than both criteria and still scrolls on about fifteen screens: backlog SNW-3800.
+  390 px at 200% text (WCAG 1.4.4), 320 px at 100% text (WCAG 1.4.10 reflow: 1280 px wide at 400% zoom), and both at once (320 px, 200%:
+  stricter than either criterion, SNW-3800).
 */
-for (const [width, zoom] of [[390, "200%"], [320, ""]] as const) {
-  test(`every route at ${width === 390 ? "200% text, 390" : "reflow, 320"} px: no sideways scroll, no clipped text, no overlapping controls`, async ({ page }, info) => {
+for (const [width, zoom] of [[390, "200%"], [320, ""], [320, "200%"]] as const) {
+  test(`every route at ${width === 390 ? "200% text, 390" : zoom === "" ? "reflow, 320" : "200% text, 320"} px: no sideways scroll, no clipped text, no overlapping controls`, async ({ page }, info) => {
     test.skip(info.project.name !== "phone", "the width is set here; one project is enough");
     test.setTimeout(900_000);
     await importBackup(page, kitchenBackup({ withPlan: true, withPrices: true }));

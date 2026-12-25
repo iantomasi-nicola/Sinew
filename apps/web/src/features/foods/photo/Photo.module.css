@@ -44,8 +44,8 @@
   /* The photo of the editor: the picture at a fixed size on the left; on the right the title, what the picture is, the one row
      of actions and, under them, a quiet link. */
   .block {
-    display: grid;
-    grid-template-columns: var(--space-12) minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     align-items: start;
     gap: var(--space-4);
   }
@@ -55,6 +55,8 @@
   }
   .blockText {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 1 1 9rem;
     gap: var(--space-2);
     min-inline-size: 0;
   }
@@ -96,6 +98,7 @@
   }
   .actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
   }
