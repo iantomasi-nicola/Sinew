@@ -1,7 +1,7 @@
 import { requestPersistentStorage } from "@sinew/data";
-import { ActionBar, Button, Card, Disclosure, EmptyState, Facts, Field, PageHeader } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, Disclosure, EmptyState, Facts, Field, PageHeader } from "@sinew/ui";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useSyncSnapshot } from "../data/AppData";
 import { BackLink } from "../components/BackLink";
 import { indicatorKind } from "../data/indicator";
@@ -154,6 +154,16 @@ function SignedIn({ runtime, snapshot }: { readonly runtime: AppRuntime; readonl
       )}
       <Disclosure title={t("account.whyTitle")}>
         <p className={page["lead"]}>{t("account.whyBody")}</p>
+      </Disclosure>
+      <Disclosure title={t("account.deleteTitle")}>
+        <p className={page["lead"]}>{t("account.deleteHint")}</p>
+        <ActionBar
+          secondary={
+            <Link className={buttonClassName("tonal")} to="/settings/delete-account">
+              {t("account.deleteAction")}
+            </Link>
+          }
+        />
       </Disclosure>
     </>
   );

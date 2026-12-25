@@ -1,0 +1,24 @@
+@layer components {
+  .stack {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .heading {
+    margin: 0;
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
+    letter-spacing: var(--tracking-tight);
+  }
+  .lead {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
+  .problem {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-error);
+  }
+}

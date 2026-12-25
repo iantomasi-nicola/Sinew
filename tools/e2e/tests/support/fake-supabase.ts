@@ -34,6 +34,10 @@ export interface FakeSupabase {
   recipeImport: ((url: string) => { readonly status: number; readonly body: unknown }) | null;
   /** The calls the function got: the address asked and whether the request carried the signed-in account's token. */
   readonly recipeImportCalls: { readonly url: string; readonly bearer: boolean }[];
+  /** The `delete-account` Edge Function, invented: `null` answers 200 after emptying the account's photo folder; `"photos-failed"` answers 502 and keeps everything. */
+  deleteAccount: "photos-failed" | null;
+  /** The calls it got: the confirmation word the body carried and whether the request carried a token. */
+  readonly deleteAccountCalls: { readonly confirm: unknown; readonly bearer: boolean }[];
 }
 
 export interface StoredObject {
@@ -63,7 +67,7 @@ function filePart(body: Buffer, contentTypeHeader: string): StoredObject | null 
 /** Answer every Supabase request of this browser context from memory. A second device passes the `cloud` and the `objects` of the first. */
 export async function installFakeSupabase(context: BrowserContext, cloud: FakeCloud = new FakeCloud(), objects: Map<string, StoredObject> = new Map()): Promise<FakeSupabase> {
   const answered: string[] = [];
-  const fake: FakeSupabase = { cloud, offline: false, answered, objects, signed: [], quotaBytes: 500_000_000, recipeImport: null, recipeImportCalls: [] };
+  const fake: FakeSupabase = { cloud, offline: false, answered, objects, signed: [], quotaBytes: 500_000_000, recipeImport: null, recipeImportCalls: [], deleteAccount: null, deleteAccountCalls: [] };
 
   const usedBytes = (): number => [...fake.objects.values()].reduce((sum, object) => sum + object.bytes.length, 0);
 
@@ -110,6 +114,15 @@ export async function installFakeSupabase(context: BrowserContext, cloud: FakeCl
       fake.recipeImportCalls.push({ url: asked, bearer: /^Bearer \S+/.test(request.headers()["authorization"] ?? "") });
       const reply = fake.recipeImport?.(asked) ?? { status: 503, body: { error: "unavailable" } };
       return route.fulfill({ status: reply.status, headers, body: JSON.stringify(reply.body) });
+    }
+    if (url.pathname === "/functions/v1/delete-account" && request.method() === "POST") {
+      const asked = JSON.parse(request.postData() ?? "{}") as { confirm?: unknown };
+      fake.deleteAccountCalls.push({ confirm: asked.confirm, bearer: /^Bearer \S+/.test(request.headers()["authorization"] ?? "") });
+      if (fake.deleteAccount === "photos-failed") return route.fulfill({ status: 502, headers, body: JSON.stringify({ error: "photos-failed" }) });
+      const folder = `food-photos/${ACCOUNT.id}/`;
+      const mine = [...fake.objects.keys()].filter((name) => name.startsWith(folder));
+      for (const name of mine) fake.objects.delete(name);
+      return route.fulfill({ status: 200, headers, body: JSON.stringify({ deleted: true, photosRemoved: mine.length }) });
     }
     const body = request.postData() === null ? {} : (JSON.parse(request.postData() ?? "{}") as Record<string, unknown>);
 

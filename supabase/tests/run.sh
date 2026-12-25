@@ -54,7 +54,7 @@ failed=0
 for test in "$here"/[0-9]*.sql; do
   name="$(basename "$test" .sql)"
   "$pg_bin/createdb" -T sinew_template "t_$name"
-  if psql_run -d "t_$name" -f "$test" >"$tmp/$name.out" 2>&1; then
+  if psql_run -v migrations="$root/migrations" -d "t_$name" -f "$test" >"$tmp/$name.out" 2>&1; then
     echo "ok   $name"
   else
     echo "FAIL $name"; sed 's/^/     /' "$tmp/$name.out"; failed=1
