@@ -32,6 +32,7 @@ import { SUPPLEMENT_COLLECTION_SCHEMAS } from "./supplement-records";
 import { GEAR_COLLECTION_SCHEMAS } from "./gear-records";
 import { HEALTH_COLLECTION_SCHEMAS } from "./health-records";
 import { LIFESTYLE_COLLECTION_SCHEMAS } from "./lifestyle-records";
+import { RUN_TEST_COLLECTION_SCHEMAS } from "./run-test-records";
 import { CUSTOM_EXERCISE_COLLECTION_SCHEMAS } from "./custom-exercise-records";
 import { PROFILE_COLLECTION_SCHEMAS } from "./profile-records";
 import { SCALE_COLLECTION_SCHEMAS } from "./scale-records";
@@ -400,6 +401,7 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...CUSTOM_EXERCISE_COLLECTION_SCHEMAS,
   ...GEAR_COLLECTION_SCHEMAS,
   ...HEALTH_COLLECTION_SCHEMAS,
+  ...RUN_TEST_COLLECTION_SCHEMAS,
   ...SCALE_COLLECTION_SCHEMAS,
   ...SPENDING_SETTINGS_COLLECTION_SCHEMAS,
   ...FOOD_MICROS_COLLECTION_SCHEMAS,

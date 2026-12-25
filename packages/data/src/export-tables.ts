@@ -31,6 +31,7 @@ import { supplementFromData, supplementIntakeFromData } from "./supplement-recor
 import type { StoredRecord } from "./record";
 import { gearFromData, gearUseFromData } from "./gear-records";
 import { healthMeasureFromData } from "./health-records";
+import { runTestFromData } from "./run-test-records";
 import { journalEntryFromData, sorenessDayFromData } from "./lifestyle-records";
 import { customExerciseFromData } from "./custom-exercise-records";
 import { SORENESS_GROUPS } from "@sinew/domain";
@@ -795,6 +796,15 @@ const SPECS: readonly CollectionSpec[] = [
         })),
       };
     },
+  ),
+  spec(
+    "run_tests",
+    [{ name: "run_tests", columns: [{ key: "id", id: true }, { key: "day" }, { key: "kind" }, { key: "durationSeconds", unit: "s" }, { key: "distanceMeters", unit: "m" }, { key: "note" }] }],
+    runTestFromData,
+    () => null,
+    (t, id) => ({
+      run_tests: [{ sort: dayRow(t.day, [t.kind], id), cells: { id: text(id), day: text(t.day), kind: text(t.kind), durationSeconds: num(t.durationSeconds), distanceMeters: num(t.distanceMeters), note: text(t.note) } }],
+    }),
   ),
   spec(
     "progress_photos",
