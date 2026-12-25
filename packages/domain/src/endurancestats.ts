@@ -68,8 +68,7 @@ export function enduranceStats(activities: readonly Activity[], weeks: StatsWeek
     groups.set(key(a.sport), g);
   }
   const sports = [...groups.entries()]
-    .map(([k, g]): EnduranceSport & { k: string } => ({ k, sport: g.sport, ...totalOf(g.items) }))
-    .sort((a, b) => b.seconds - a.seconds || a.k.localeCompare(b.k))
-    .map(({ k: _k, ...rest }): EnduranceSport => rest);
+    .sort(([ka, a], [kb, b]) => totalOf(b.items).seconds - totalOf(a.items).seconds || ka.localeCompare(kb))
+    .map(([, g]): EnduranceSport => ({ sport: g.sport, ...totalOf(g.items) }));
   return { total: totalOf(inside), sports };
 }

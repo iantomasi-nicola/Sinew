@@ -202,7 +202,7 @@ describe("Training — the script editor", () => {
     // One set of 10 at 100 kg at RPE 10 (no RIR recorded) is a limit set, so the rule repeats instead of raising.
     const parsed = parseScript("2x10 Squat 100kg");
     if (!parsed.ok) throw new Error("script");
-    let state = start(parsed.value, NOON - 1000, { sessionId: uuid(90) });
+    const state = start(parsed.value, NOON - 1000, { sessionId: uuid(90) });
     if (!state.ok) throw new Error("start");
     let current = state.value;
     for (const [dt, event] of [[0, { type: "begin" }], [30, { type: "completeSet", reps: 10, loadKg: 100, rpe: 10 }], [60, { type: "finish" }]] as const) {
