@@ -1,4 +1,4 @@
-import { activityFromData, bodyMeasurementFromData, healthMeasureFromData, journalEntryFromData, plannedWorkoutFromData, progressPhotoFromData, sorenessDayFromData, supplementFromData, supplementIntakeFromData, workoutSessionFromData } from "@sinew/data";
+import { activityFromData, bodyMeasurementFromData, healthMeasureFromData, journalEntryFromData, plannedWorkoutFromData, progressPhotoFromData, runTestFromData, sorenessDayFromData, supplementFromData, supplementIntakeFromData, workoutSessionFromData } from "@sinew/data";
 import { addDays, clockMinutes, DEFAULT_MEAL_TIMES, dosesOn, dueReminders, isIsoDate, isReminderOn, type DueReminder, type IsoDate, type LastDone, type Moment, type PlannedWorkout } from "@sinew/domain";
 import type { AppRuntime } from "../../../data/types";
 import { readWeighIns, WEIGH_INS } from "../../checkin/records";
@@ -9,6 +9,8 @@ import { fill } from "../../pantry/format";
 import { readRows } from "../../pantry/read";
 import { takeDoses } from "../../supplements/actions";
 import { momentOf, SUPPLEMENT_INTAKES, SUPPLEMENTS } from "../../supplements/useSupplements";
+import { latestTestDay, RUN_TESTS } from "../../runtests/data";
+import { migrateLastTest } from "./legacy-test";
 import { REMINDER_MESSAGES } from "./messages";
 import { browserNotifier, type Note, type Notifier } from "./notify";
 import { onSettingsChange, readLast, readSettings, writeLast } from "./settings";
@@ -33,14 +35,15 @@ const latest = (days: readonly IsoDate[]): IsoDate | null => days.reduce<IsoDate
 
 /**
  * When each periodic thing was last done, from the records, read only for what is turned on. Measures: a body measurement, or a weigh-in that carries a
- * body-fat reading (the scale's). Health: any pressure, glucose or blood test. Photos: a progress photo. The running test has no record: it is the day the person marked.
+ * body-fat reading (the scale's). Health: any pressure, glucose or blood test. Photos: a progress photo. The running test: the latest one in the register of tests.
  */
 async function readLastDone(runtime: AppRuntime, settings: ReturnType<typeof readSettings>, weighIns: Parameters<typeof readWeighIns>[0]): Promise<LastDone> {
   const { store } = runtime.data;
   const measured = settings.measures === null ? [] : [...readRows("body_measurements", await store.list("body_measurements"), bodyMeasurementFromData).items.map((m) => m.day), ...readWeighIns(weighIns).rows.filter((r) => r.weighIn.bodyFatPercent !== undefined).map((r) => r.weighIn.day)];
   const health = settings.health === null ? [] : readRows("health_measurements", await store.list("health_measurements"), healthMeasureFromData).items.map((m) => m.day);
   const photos = settings.photos === null ? [] : readRows("progress_photos", await store.list("progress_photos"), progressPhotoFromData).items.map((p) => p.day);
-  return { measures: latest(measured), health: latest(health), photos: latest(photos), runTest: settings.lastTest };
+  const runTest = settings.runTest === null ? null : latestTestDay(readRows(RUN_TESTS, await store.list(RUN_TESTS), runTestFromData).items);
+  return { measures: latest(measured), health: latest(health), photos: latest(photos), runTest };
 }
 
 /** Today's planned sessions, read only when the reminder before a session is on. */
@@ -113,7 +116,9 @@ export async function takeDosesAt(runtime: AppRuntime, day: unknown, clock: unkn
 /** Rings the reminders while the app is open. With none turned on there is no timer at all. Returns the function that stops it. */
 export function startReminders(runtime: AppRuntime, notifier: Notifier = browserNotifier): () => void {
   let timer: ReturnType<typeof setInterval> | undefined;
-  const look = (): void => void lookOnce(runtime, notifier, momentOf(runtime.data.ctx.now())).catch(() => undefined);
+  // The old «test done» setting moves into the register of running tests first (a failure is tried again at the next start), so no look reads the register before it.
+  const migrated = migrateLastTest(runtime).catch(() => false);
+  const look = (): void => void migrated.then(() => lookOnce(runtime, notifier, momentOf(runtime.data.ctx.now()))).catch(() => undefined);
   const follow = (): void => {
     const on = isReminderOn(readSettings());
     if (on && timer === undefined) {

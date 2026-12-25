@@ -34,13 +34,11 @@ export type ReminderSettings = Readonly<{
   health: Cadence | null;
   photos: Cadence | null;
   runTest: Cadence | null;
-  /** The day the running test was last done: it is the person's word, there is no record of it elsewhere. */
-  lastTest: IsoDate | null;
   /** A reminder before a planned session that has a start time. */
   preWorkout: PreWorkout | null;
 }>;
 
-export const NO_REMINDERS: ReminderSettings = Object.freeze({ supplements: false, checkin: null, journal: null, soreness: null, measures: null, health: null, photos: null, runTest: null, lastTest: null, preWorkout: null });
+export const NO_REMINDERS: ReminderSettings = Object.freeze({ supplements: false, checkin: null, journal: null, soreness: null, measures: null, health: null, photos: null, runTest: null, preWorkout: null });
 
 export const isReminderOn = (s: ReminderSettings): boolean => s.supplements || s.checkin !== null || s.journal !== null || s.soreness !== null || s.measures !== null || s.health !== null || s.photos !== null || s.runTest !== null || s.preWorkout !== null;
 
