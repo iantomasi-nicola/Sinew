@@ -104,6 +104,8 @@ describe("Insights", () => {
     expect(row).toContain("Prima 74,0 kg, registrati 5 su 10");
     expect(row).toContain("Un anno prima 75,0 kg (−5 kg), registrati 5 su 10");
     expect(screen.getByText(/^23 ott – 1 nov, a confronto con 13 ott – 22 ott e con 24 ott 2025 – 2 nov 2025 un anno prima/)).toBeTruthy();
+    // A date is not broken over two lines: its spaces are non-breaking.
+    expect(screen.getByText(/^23 ott – 1 nov, a confronto/).textContent).toContain("24\u00a0ott\u00a02025");
     expect((screen.getByRole("radio", { name: "Date" }) as HTMLInputElement).checked).toBe(true);
     expect(chosenDay("Dal")).toContain("23 ott");
     expect(chosenDay("Al")).toContain("1 nov");

@@ -2,7 +2,7 @@ task: Andamenti 4: selettore a giorni al posto dei campi data nativi (SNW-5402),
 owner: sub-agente ai/v1x/insights-4
 branch: ai/v1x/insights-4 (SOLO LOCALE, non pushato)
 paths: apps/web/src/features/insights, tools/e2e/tests/design-audit-insights.spec.ts, docs/LEGACY_MAP.csv
-status: in-progress
-progress: 5%
+status: review
+progress: 100%
 updated: 2026-12-25
 notes: nessuna formula nuova; E2E_PORT 5730-5739
