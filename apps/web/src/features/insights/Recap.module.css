@@ -30,6 +30,48 @@
   }
 }
 
+/*
+ * The paper: A4 or Letter as chosen in the print dialog, with margins of its own. From the second page a running header names the sheet and its period,
+ * and every page has the date it was made and «page n / N». Margin boxes are not drawn by every browser (Safari ignores them): there the first page,
+ * which carries the title and the period in the page itself, is still complete. The words come from `--print-*`, set by the screen for the language in use.
+ */
+@page {
+  margin: 16mm 14mm;
+  @top-left {
+    content: var(--print-title);
+    font-family: var(--font-sans);
+    font-size: 8pt;
+    color: GrayText;
+  }
+  @top-right {
+    content: var(--print-period);
+    font-family: var(--font-sans);
+    font-size: 8pt;
+    color: GrayText;
+  }
+  @bottom-left {
+    content: var(--print-made);
+    font-family: var(--font-sans);
+    font-size: 8pt;
+    color: GrayText;
+  }
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font-family: var(--font-sans);
+    font-size: 8pt;
+    color: GrayText;
+  }
+}
+/* The first page has its title and period in the page; the running header starts on the second. */
+@page :first {
+  @top-left {
+    content: none;
+  }
+  @top-right {
+    content: none;
+  }
+}
+
 @layer components {
   /* Figures to read, not a dashboard: a reading width on a wide screen, the whole sheet on paper. */
   .sheet {
@@ -74,9 +116,16 @@
     .sheet {
       max-inline-size: none;
     }
-    /* A group of figures is not split across two pages. */
+    /* A group of figures is not split across two pages, and a row is never cut in two. */
     .sheet > * {
       break-inside: avoid;
+    }
+    .sheet li {
+      break-inside: avoid;
+    }
+    /* On paper the rows are not tiles on a different background: a thin line between them says where one ends. */
+    .sheet ul[aria-label] > li + li {
+      border-block-start: 0.0625rem solid var(--color-hairline);
     }
   }
 }

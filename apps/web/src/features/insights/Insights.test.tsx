@@ -211,6 +211,19 @@ describe("Insights", () => {
     expect(screen.queryByRole("img")).toBeNull();
   });
 
+  it("gives the sheet on paper its running header: the title, the period and the date with their years, in the language in use, and takes it away on leaving", async () => {
+    const test = await createTestRuntime();
+    await weigh(test, 1, 70);
+    await open("/progress/insights/recap?from=2026-10-23&to=2026-11-01", test);
+    await screen.findByRole("list", { name: "Peso e composizione" });
+    const root = document.documentElement.style;
+    expect(root.getPropertyValue("--print-title")).toBe('"Riepilogo del periodo"');
+    expect(root.getPropertyValue("--print-period")).toBe('"23 ott 2026 – 1 nov 2026"');
+    expect(root.getPropertyValue("--print-made")).toBe('"Generato il 2 nov 2026"');
+    cleanup();
+    expect(root.getPropertyValue("--print-title")).toBe("");
+  });
+
   it("keeps every other second part of a Body address «not found»", async () => {
     const test = await createTestRuntime();
     await open("/progress/photos/recap", test);
