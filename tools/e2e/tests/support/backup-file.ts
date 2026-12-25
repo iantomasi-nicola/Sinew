@@ -13,8 +13,8 @@ export function note(n: number, text: string): NoteRecord {
 }
 
 /** A Sinew backup file (format version 1) holding synthetic notes; the checksum is the one the data layer verifies. */
-export function backupWith(notes: readonly NoteRecord[], extra: readonly Json[] = []): Buffer {
-  const wall = nowMs() - 60_000;
+export function backupWith(notes: readonly NoteRecord[], extra: readonly Json[] = [], newerByMs = 0): Buffer {
+  const wall = nowMs() - 60_000 + newerByMs;
   const records: Json[] = notes.map((n, i) => ({
     collection: "sandbox",
     id: n.id,

@@ -302,13 +302,27 @@ describe("Restore screen", () => {
     expect(await target.runtime.data.store.listQuarantine()).toHaveLength(1);
   });
 
+  it("shows before importing what the file would do, and writes nothing until a button is pressed", async () => {
+    const target = await createTestRuntime();
+    await putRecord(target.runtime.data.ctx, { collection: "sandbox", id: id(1) }, { text: "mine" });
+    await open("/settings/restore", target);
+    const newer = { ...note(1, "newer in the file"), hlc: `${String(Date.now() + 60_000).padStart(15, "0")}:000000:other` };
+    await upload(backupText([newer, note(2, "new"), { collection: "Bad Name", id: id(3), data: {}, hlc: "x", deleted: false }]));
+    const facts = await screen.findByText("Sostituirebbero una versione più vecchia");
+    const row = (label: string): string => within(screen.getByText(label).closest("div") as HTMLElement).getByText(/^\d+$/).textContent ?? "";
+    expect(facts).toBeTruthy();
+    expect([row("Record nuovi"), row("Sostituirebbero una versione più vecchia"), row("Righe non valide")]).toEqual(["1", "1", "1"]);
+    expect(await localRecords(target)).toEqual([id(1)]);
+    expect(await target.runtime.data.store.listQuarantine()).toHaveLength(0);
+  });
+
   it("a damaged file is refused with its reason and changes nothing", async () => {
     const target = await createTestRuntime();
     await putRecord(target.runtime.data.ctx, { collection: "sandbox", id: id(9) }, { text: "mine" });
     await open("/settings/restore", target);
     await upload(backupText([note(1, "fine")]).replace("fine", "altered"));
-    await userEvent.click(await screen.findByRole("button", { name: "Unisci" }));
     expect(await screen.findByText(/modificato o danneggiato/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Unisci" })).toBeNull();
     expect(await localRecords(target)).toEqual([id(9)]);
     expect(await target.runtime.data.store.listQuarantine()).toHaveLength(1);
   });

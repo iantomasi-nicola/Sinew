@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { BACKUP_FORMAT, exportBackup, importBackup, restoreBackup, undoRestore } from "./backup";
+import { BACKUP_FORMAT, exportBackup, importBackup, inspectBackup, restoreBackup, undoRestore } from "./backup";
 import { putRecord, removeRecord } from "./context";
 import { canonicalJson } from "./json";
 import { createMemoryStore } from "./memory-store";
@@ -253,5 +253,67 @@ describe("a hostile row never makes reading a backup throw (audit A1)", () => {
     const result = await importBackup(ctx, await signedBackup([record(1, 100), record(2, 100, { collection: "notes" })]));
     expect(result.ok && result.value).toEqual({ written: 1, stale: 0, quarantined: 1, skippedLocal: 0 });
     expect((await ctx.store.listQuarantine())[0]?.reason).toBe("records[1]: validation failed: schema exploded");
+  });
+});
+
+describe("collection list and inspection (V1.6)", () => {
+  it("the file lists every collection with live and deleted counts, and a list that does not match the rows refuses the file", async () => {
+    const text = await exportBackup(await populated());
+    const file = JSON.parse(text) as { collections: unknown };
+    expect(file.collections).toEqual({ meals: { live: 1, deleted: 0 }, weights: { live: 1, deleted: 1 } });
+    const lying = JSON.stringify({ ...JSON.parse(text), collections: { meals: { live: 9, deleted: 0 } } });
+    const target = makeContext(createMemoryStore());
+    expect(await inspectBackup(target, lying)).toMatchObject({ ok: false, error: { code: "checksum-mismatch" } });
+  });
+
+  it("a file from before the list existed is still read", async () => {
+    const old = JSON.parse(await exportBackup(await populated())) as Record<string, unknown>;
+    delete old["collections"];
+    const target = makeContext(createMemoryStore());
+    const inspected = await inspectBackup(target, JSON.stringify(old));
+    expect(inspected.ok && inspected.value.valid).toBe(3);
+  });
+
+  it("inspection writes nothing: no records and no quarantine, and it counts invalid rows apart", async () => {
+    const rows = [record(1, 100), { collection: "weights", id: "not-a-uuid", data: {}, hlc: stamp(1), deleted: false }];
+    const target = makeContext(createMemoryStore());
+    const inspected = await inspectBackup(target, await signedBackup(rows));
+    expect(inspected.ok).toBe(true);
+    if (!inspected.ok) return;
+    expect(inspected.value).toMatchObject({ valid: 1, added: 1, replaced: 0, kept: 0, invalid: { count: 1 } });
+    expect(inspected.value.invalid.samples[0]).toContain("records[1]");
+    expect(await target.store.allRecords()).toEqual([]);
+    expect(await target.store.listQuarantine()).toEqual([]);
+  });
+
+  it("tells added, replaced and kept apart, and agrees with what the import then does", async () => {
+    const source = await populated();
+    const text = await exportBackup(source);
+    const target = makeContext(createMemoryStore());
+    await putRecord(target, KEY, { kg: 1 });
+    target.setNow(NOW - 100_000);
+    await putRecord(target, { collection: "meals", id: uuid(3) }, { items: [] }); // older stamp than the file's
+    const inspected = await inspectBackup(target, text);
+    expect(inspected.ok).toBe(true);
+    if (!inspected.ok) return;
+    const { added, replaced, kept } = inspected.value;
+    const summary = await importBackup(target, text);
+    expect(summary.ok && summary.value.written).toBe(added + replaced);
+    expect(summary.ok && summary.value.stale).toBe(kept);
+  });
+});
+
+describe("round trip on synthetic data", () => {
+  it("export, restore into an empty device, export again: the same rows and the same checksum", async () => {
+    const first = await populated();
+    const text = await exportBackup(first);
+    const second = makeContext(createMemoryStore());
+    const restored = await restoreBackup(second, text);
+    expect(restored.ok).toBe(true);
+    expect(await second.store.allRecords()).toEqual(await first.store.allRecords());
+    const again = JSON.parse(await exportBackup(second)) as { checksum: string; collections: unknown };
+    const original = JSON.parse(text) as { checksum: string; collections: unknown };
+    expect(again.checksum).toBe(original.checksum);
+    expect(again.collections).toEqual(original.collections);
   });
 });

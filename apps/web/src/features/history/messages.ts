@@ -1,0 +1,63 @@
+import type { Catalog } from "../../i18n/catalog";
+
+/** Texts of the change history (`/settings/history`). They load with the screen, not with the app. */
+const it = {
+  "hist.title": "Cronologia delle modifiche",
+  "hist.back": "Impostazioni",
+  "hist.backList": "Cronologia",
+  "hist.intro": "Quando un dato cambia, la versione precedente resta qui, su questo dispositivo (le ultime {n}). Puoi tornare indietro con un tocco: anche il ripristino si può annullare.",
+  "hist.deviceOnly": "La cronologia non si sincronizza e non finisce nei backup: si cancella con i dati del dispositivo.",
+  "hist.emptyTitle": "Ancora nessuna modifica salvata",
+  "hist.emptyBody": "Appena modifichi o cancelli un dato, qui compare la sua versione precedente.",
+  "hist.versions": "{n} versioni",
+  "hist.version1": "1 versione",
+  "hist.deleted": "eliminato",
+  "hist.unnamed": "Dato {id}",
+  "hist.moreList": "Mostrate le {n} più recenti.",
+  "hist.currentTitle": "Ora",
+  "hist.currentDeleted": "Questo dato è stato eliminato: ripristina una versione per riaverlo.",
+  "hist.currentLive": "Versione in uso.",
+  "hist.versionsTitle": "Versioni salvate",
+  "hist.versionOf": "Versione del {date}",
+  "hist.sameAsNow": "Uguale a quella in uso",
+  "hist.differs": "Campi diversi da ora: {fields}",
+  "hist.restore": "Ripristina",
+  "hist.restored": "Versione ripristinata. Quella che c'era prima è nella cronologia.",
+  "hist.restoreFailed": "Questa versione non si può ripristinare: l'app non la accetta più nella forma in cui era salvata. Nessun dato è stato modificato.",
+  "hist.restoreFull": "Il dispositivo è pieno: libera spazio e riprova. Nessun dato è stato modificato.",
+  "hist.notFoundTitle": "Nessuna cronologia per questo dato",
+  "hist.notFoundBody": "Il dato non è stato modificato da quando la cronologia è attiva, oppure è stata cancellata con i dati del dispositivo.",
+  "hist.openList": "Torna alla cronologia",
+};
+
+const en: Readonly<Record<keyof typeof it, string>> = {
+  "hist.title": "Change history",
+  "hist.back": "Settings",
+  "hist.backList": "History",
+  "hist.intro": "When a record changes, its previous version stays here, on this device (the last {n}). Go back with one tap: a restore can be undone too.",
+  "hist.deviceOnly": "The history is not synced and is not in backups: it is erased with the device's data.",
+  "hist.emptyTitle": "No saved changes yet",
+  "hist.emptyBody": "As soon as you edit or delete a record, its previous version shows up here.",
+  "hist.versions": "{n} versions",
+  "hist.version1": "1 version",
+  "hist.deleted": "deleted",
+  "hist.unnamed": "Record {id}",
+  "hist.moreList": "Showing the {n} most recent.",
+  "hist.currentTitle": "Now",
+  "hist.currentDeleted": "This record was deleted: restore a version to get it back.",
+  "hist.currentLive": "Version in use.",
+  "hist.versionsTitle": "Saved versions",
+  "hist.versionOf": "Version of {date}",
+  "hist.sameAsNow": "Same as the one in use",
+  "hist.differs": "Fields different from now: {fields}",
+  "hist.restore": "Restore",
+  "hist.restored": "Version restored. The one that was there before is in the history.",
+  "hist.restoreFailed": "This version cannot be restored: the app no longer accepts it in the shape it was saved in. Nothing was changed.",
+  "hist.restoreFull": "The device is full: free some space and try again. Nothing was changed.",
+  "hist.notFoundTitle": "No history for this record",
+  "hist.notFoundBody": "The record has not changed since the history is on, or it was erased with the device's data.",
+  "hist.openList": "Back to the history",
+};
+
+export type HistoryKey = keyof typeof it;
+export const HISTORY_MESSAGES: Catalog<HistoryKey> = { it, en };

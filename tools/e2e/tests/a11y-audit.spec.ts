@@ -10,7 +10,7 @@ import { importBackup, noSidewaysScroll } from "./support/page-checks";
 
     E2E_PORT=5112 pnpm --filter @sinew/e2e test a11y-audit --trace off
 */
-const ROUTES = ["/", "/more", "/settings", "/account", "/pantry", "/shopping", "/shopping/store", "/meals", "/meals/spending", "/meals/prices", "/meals/micros", "/meals/fueling", "/meals/supplements", "/meals/reminders", "/meals/optimize", "/checkin", "/checkin/supplements", "/progress", "/progress/photos", "/progress/health", "/energy", "/report", "/energy/profile", "/foods", "/foods/recipes", "/training", "/training/race", "/calendar", "/intervals", "/settings/scale", "/workout", "/style", "/no-such-page"];
+const ROUTES = ["/", "/more", "/settings", "/settings/history", "/account", "/pantry", "/shopping", "/shopping/store", "/meals", "/meals/spending", "/meals/prices", "/meals/micros", "/meals/fueling", "/meals/supplements", "/meals/reminders", "/meals/optimize", "/checkin", "/checkin/supplements", "/progress", "/progress/photos", "/progress/health", "/energy", "/report", "/energy/profile", "/foods", "/foods/recipes", "/training", "/training/race", "/calendar", "/intervals", "/settings/scale", "/workout", "/style", "/no-such-page"];
 
 async function ready(page: Page): Promise<void> {
   await expect(page.locator("#main:not([aria-busy])")).toBeVisible();
