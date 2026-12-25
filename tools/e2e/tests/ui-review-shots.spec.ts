@@ -141,13 +141,17 @@ test.describe("touch", () => {
         const y = box.y + box.height / 2;
         const start = box.x + box.width * 0.5;
         const cdp = await page.context().newCDPSession(page);
-        const touch = async (type: "touchStart" | "touchMove" | "touchEnd", x: number): Promise<void> => {
-          await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+        const touch = async (type: "touchStart" | "touchMove" | "touchCancel", x: number): Promise<void> => {
+          await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchCancel" ? [] : [{ x, y }] });
         };
         await touch("touchStart", start);
         for (const dx of [20, 60, 110, 150]) await touch("touchMove", start - dx);
         await look(page, "plan-swipe", palette);
-        await touch("touchEnd", 0);
+        // The finger is past the commit threshold: letting go (touchEnd) would remove the egg from the plan, and that write races the next
+        // navigation (the egg is then missing, or not, depending on timing). The gesture is cancelled instead, which leaves the plan intact.
+        await touch("touchCancel", 0);
+        await expect(row).not.toHaveAttribute("data-armed");
+        await expect(eggs).toBeVisible();
       }
     }
     await page.goto("/checkin");
