@@ -163,13 +163,13 @@ describe("fetchPage", () => {
       expect(cancel).toHaveBeenCalled();
     });
 
-    it("a name whose answers changed to another public address is refused too: the connection cannot be proven to have gone where it was checked", async () => {
-      const w = world({ "https://ricette.example.com/a": () => html() });
+    it("a name that rotates to other PUBLIC addresses (a CDN) is read: only a forbidden address matters", async () => {
+      const w = world({ "https://ricette.example.com/a": () => html("<p>ok</p>") });
       const r = await fetchPage("https://ricette.example.com/a", { ...w, resolve: rebinding([["93.184.216.34"], ["93.184.216.99"]]) });
-      expect(r).toEqual({ ok: false, problem: "forbidden-host" });
+      expect(r.ok && r.html).toBe("<p>ok</p>");
     });
 
-    it("a name that answers the same public addresses (in any order, or fewer) is read", async () => {
+    it("a name that answers the same public addresses (fewer of them) is read", async () => {
       const w = world({ "https://ricette.example.com/a": () => html("<p>ok</p>") });
       const r = await fetchPage("https://ricette.example.com/a", { ...w, resolve: rebinding([["93.184.216.34", "93.184.216.35"], ["93.184.216.35"]]) });
       expect(r.ok && r.html).toBe("<p>ok</p>");
