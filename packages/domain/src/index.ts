@@ -141,3 +141,5 @@ export { rainClass, RAIN_DRY_BELOW_MM_H, RAIN_LIGHT_MAX_MM_H, RAIN_MODERATE_MAX_
 export type { ForecastHour, RainClass, Range, SessionWeather } from "./weather";
 export { cleanHeartRate, downsample, seriesStats, splits } from "./streams";
 export type { Series, SeriesStats, Split } from "./streams";
+export { ASSISTANT_CATEGORIES, ASSISTANT_MAX_NOTES_CHARS, ASSISTANT_MAX_QUESTION, buildAssistantContext, estimateTokens, readAssistantText } from "./assistant";
+export type { AssistantCategory, AssistantContext, AssistantFact, AssistantNote, AssistantRequest, AssistantSegment, AssistantTextError, AssistantWords, ReferencedFact } from "./assistant";

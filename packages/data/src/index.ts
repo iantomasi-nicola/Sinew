@@ -156,6 +156,8 @@ export {
   recordDismissalToData,
 } from "./record-records";
 export { minutesOf, parseAiRecipe } from "./ai-recipe";
+export { ASSISTANT_COLLECTION, ASSISTANT_COLLECTION_SCHEMAS, ASSISTANT_QUESTION_KINDS, ASSISTANT_REFUSALS, ASSISTANT_SCREENS, assistantExchangeFromData, AssistantExchangeSchema, parseAssistantAnswer, refusedResult } from "./assistant-records";
+export type { AssistantAnswer, AssistantExchange, AssistantProposal, AssistantQuestionKind, AssistantRefusal, AssistantScreen } from "./assistant-records";
 export { APP_COLLECTION_SCHEMAS, LOCAL_ONLY_COLLECTIONS } from "./local-collections";
 export { localOnlySet } from "./store";
 export type { BackupOptions } from "./backup";

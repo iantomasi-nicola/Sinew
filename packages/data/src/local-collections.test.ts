@@ -28,7 +28,7 @@ beforeEach(() => {
 
 describe("registry", () => {
   it("declares off_cache as local and validates it with the app schemas, without making it a domain collection", async () => {
-    expect([...LOCAL_ONLY_COLLECTIONS]).toEqual(["off_cache"]);
+    expect([...LOCAL_ONLY_COLLECTIONS]).toEqual(["off_cache", "assistant_exchanges"]);
     const ctx = contextOn(memory());
     expect((await putRecord(ctx, CACHE, entry("product:8000000000026"))).ok).toBe(true);
     const bad = await putRecord(ctx, CACHE, { nonsense: true });

@@ -7,5 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_PUBLISHABLE_KEY?: string;
 }
 
+/** The hosts of the security header's `connect-src` (see build/headers.ts); only the bundler writes it in, so tests do not have it. */
+declare const __SINEW_CONNECT__: readonly string[];
+
 /** Version, commit and date of this build, written in by the bundler (see vite.config.ts). */
 declare const __SINEW_BUILD__: { readonly version: string; readonly commit: string; readonly builtAt: string };
