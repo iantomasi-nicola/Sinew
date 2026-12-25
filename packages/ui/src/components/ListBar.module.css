@@ -71,37 +71,4 @@
     max-inline-size: 100%;
     margin-inline-start: auto;
   }
-  /* The native menu stays (it is the right one on every device); only its own arrow is replaced so the text and the arrow sit together. */
-  .caret {
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline-end: var(--space-2);
-    inline-size: var(--space-4);
-    block-size: var(--space-4);
-    translate: 0 -50%;
-    color: var(--color-outline);
-    pointer-events: none;
-  }
-  .select {
-    appearance: none;
-    max-inline-size: 100%;
-    min-block-size: var(--touch-target);
-    padding: 0 var(--space-8) 0 var(--space-2);
-    text-align-last: end;
-    border: 0;
-    border-radius: var(--radius-m);
-    background: transparent;
-    color: var(--color-on-surface-variant);
-    font: inherit;
-    font-size: var(--font-size-label);
-    font-weight: var(--font-weight-medium);
-    cursor: pointer;
-  }
-  .select:hover {
-    color: var(--color-on-surface);
-  }
-  .select:focus-visible {
-    outline: 0.125rem solid var(--color-primary);
-    outline-offset: 0.0625rem;
-  }
 }

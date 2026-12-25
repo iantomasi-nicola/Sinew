@@ -92,23 +92,6 @@
     display: grid;
     gap: var(--space-1);
   }
-  .select {
-    min-block-size: var(--touch-target);
-    inline-size: 100%;
-    padding: 0 var(--space-3);
-    border: 0;
-    border-radius: var(--radius-m);
-    background: var(--color-surface-container-high);
-    color: var(--color-on-surface);
-    font: inherit;
-    font-size: var(--font-size-input);
-    outline: 0.0625rem solid var(--color-hairline);
-    outline-offset: -0.0625rem;
-  }
-  .select:focus-visible {
-    outline: 0.125rem solid var(--color-primary);
-    outline-offset: -0.125rem;
-  }
 
   /* The week: a card per day on smaller screens, a row per day on a desktop. An empty day is one thin row. */
   .week {
@@ -222,6 +205,14 @@
     color: var(--color-on-surface-variant);
   }
 
+  /* A day of rest is one thin row from a tablet up: the name, then the word, side by side (SNW-4906). */
+  @media (min-width: 40rem) {
+    .weekDay[data-empty] {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-3);
+    }
+  }
   @media (min-width: 64rem) {
     .weekDay {
       grid-template-columns: 11rem minmax(0, 1fr);

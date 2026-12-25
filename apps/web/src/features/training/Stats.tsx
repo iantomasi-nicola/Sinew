@@ -43,6 +43,7 @@ export function TrainingStats({ sessions, activities, nowMs, today, format }: St
   return (
     <>
       <Section title={t("stats.heading")} action={<Link className={buttonClassName("text")} to="/training/exercises">{t("ex.all")}</Link>}>
+        <p className={shared["muted"]}>{t("stats.period")}</p>
         <SegmentedControl label={t("stats.period")} options={STATS_WEEKS.map((w) => ({ value: String(w), label: tf("stats.weeks", { count: String(w) }) }))} value={String(weeks)} onChange={choose} layout="row" />
       </Section>
       {hasEndurance && <EnduranceBlock activities={activities} weeks={weeks} today={today} period={period} format={format} />}

@@ -41,7 +41,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const ctx = runtime.data.ctx;
   const foods = useMemo(() => (state.status === "ready" ? [...state.data.foods].sort((a, b) => a.name.localeCompare(b.name)) : []), [state]);
 
-  if (state.status === "failed") return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
   const { prices } = state.kitchen;
   const needle = query.trim().toLowerCase();

@@ -1,6 +1,6 @@
 import { EFFORT_MAX, EFFORT_MIN, type Activity, type WorkoutSession } from "@sinew/domain";
 import { sessionLoad } from "@sinew/science";
-import { Facts, ProvenanceBadge, Section } from "@sinew/ui";
+import { Facts, ProvenanceBadge, Section, Select } from "@sinew/ui";
 import { useId, useState } from "react";
 import type { AppRuntime } from "../../data/types";
 import { removeFrom, saveEffort } from "./actions";
@@ -19,14 +19,14 @@ export function EffortSelect({ value, onChange, format }: { readonly value: numb
     <div className={shared["selectGroup"]}>
       <label className={shared["selectRow"]}>
         {t("eff.label")}
-        <select className={shared["select"]} value={value === null ? "" : String(value)} aria-describedby={hint} onChange={(event) => onChange(event.target.value === "" ? null : Number(event.target.value))}>
+        <Select value={value === null ? "" : String(value)} aria-describedby={hint} onChange={(event) => onChange(event.target.value === "" ? null : Number(event.target.value))}>
           <option value="">{t("eff.none")}</option>
           {LEVELS.map((level) => (
             <option key={level} value={String(level)}>
               {t(`eff.${String(level)}` as TrainingKey)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <p id={hint} className={shared["muted"]}>
         {t("eff.hint")}

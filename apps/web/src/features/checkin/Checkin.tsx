@@ -59,7 +59,7 @@ function CheckinData({ runtime }: { readonly runtime: AppRuntime }) {
   const readW = useMemo(() => (wellness.status === "ready" ? readWellness(wellness.records) : null), [wellness]);
   const readS = useMemo(() => (steps.status === "ready" ? readSteps(steps.records) : null), [steps]);
   const readK = useMemo(() => (skips.status === "ready" ? readSkips(skips.records) : null), [skips]);
-  if ([weighIns, wellness, steps, skips].some((s) => s.status === "failed")) return <ErrorState title={t("checkin.failedLoad")}>{t("checkin.failedLoadBody")}</ErrorState>;
+  if ([weighIns, wellness, steps, skips].some((s) => s.status === "failed")) return <ErrorState retry title={t("checkin.failedLoad")}>{t("checkin.failedLoadBody")}</ErrorState>;
   if (read === null || readW === null || readS === null || readK === null) return <Skeleton height="12rem" />;
   return (
     <CheckinForm

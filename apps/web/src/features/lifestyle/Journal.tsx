@@ -60,7 +60,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const today = todayIso(ctx.now());
   const coverage = useMemo(() => (entries === null ? null : journalCoverage(entries, today, 30)), [entries, today]);
 
-  if (state.status === "failed") return <ErrorState title={t("ls.failed")}>{t("ls.failedBody")}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={t("ls.failed")}>{t("ls.failedBody")}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
 
   const failed = (): void => setNotice({ text: t("ls.failedWrite"), error: true });

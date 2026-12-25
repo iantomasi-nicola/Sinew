@@ -32,7 +32,7 @@ function RecordsScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const [notice, setNotice] = useState<Notice | null>(null);
 
   if (state.status === "loading") return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   const problems: Problem[] = state.unreadable.map((row) => ({ kind: "unreadable", row }));
 
   return (

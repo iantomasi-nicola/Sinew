@@ -10,7 +10,7 @@ function Loaded({ runtime, children }: { readonly runtime: AppRuntime; readonly 
   const t = useCatalog(ICU_MESSAGES);
   const state = useIcuData(runtime);
   if (state.status === "loading") return <Skeleton height="12rem" />;
-  if (state.status === "failed") return <ErrorState title={t("icu.failedLoad")}>{t("icu.failedLoadBody")}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={t("icu.failedLoad")}>{t("icu.failedLoadBody")}</ErrorState>;
   return <>{children(state.data)}</>;
 }
 

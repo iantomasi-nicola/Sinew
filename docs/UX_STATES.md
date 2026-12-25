@@ -58,8 +58,8 @@ Inventario di come le schermate e i componenti condivisi mostrano **caricamento,
 
 | ID | Cosa | Milestone |
 |---|---|---|
-| SNW-4801 | `ErrorState` con azione «Riprova» (ricarica i dati) in tutte le schermate di lettura | V1 Beta |
+| SNW-4801 | **Fatto (ai/ux/polish-3)**: `ErrorState retry` + `RetryProvider` (`@sinew/ui/retry`, fornito dalla shell: «Riprova» rimonta la schermata e rilegge) su 42 schermate di lettura. Mancano Misure e Promemoria (SNW-5300) | V1 Beta |
 | SNW-4802 | Dissolvenza di sola opacità tra rotte (da token, senza CLS) | V1 Beta |
 | SNW-4803 | `EmptyState` con azione unica in Energia e Check-in | V1 Beta |
 | SNW-4804 | Messaggio offline uniforme per le schermate che dipendono dalla rete (intervals.icu, OFF, meteo) | V1 Beta |
-| SNW-4805 | `ErrorState` mancante in Fueling, Evidence, Import Preview, Workout Choose | V1 Beta |
+| SNW-4805 | **Fatto**: Fueling, Evidence, Workout Choose (con Riprova) e Import Preview (senza: SNW-5304) | V1 Beta |

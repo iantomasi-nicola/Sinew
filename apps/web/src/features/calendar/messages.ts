@@ -15,7 +15,7 @@ const it = {
   "grid": "Giorni del mese {month}",
   "weekList": "Giorni della settimana dal {from} al {to}",
   "range": "Settimana dal {from} al {to}",
-  "failed": "Non riesco a leggere i dati del calendario. Ricarica la pagina: i dati sul dispositivo non sono stati toccati.",
+  "failed": "Non riesco a leggere i dati del calendario. I dati sul dispositivo non sono stati toccati.",
 
   "legend": "Legenda dei simboli",
   "legend.detail": "Cosa significano i riempimenti",
@@ -135,7 +135,7 @@ const en: Readonly<Record<CalendarKey, string>> = {
   "grid": "Days of {month}",
   "weekList": "Days of the week from {from} to {to}",
   "range": "Week from {from} to {to}",
-  "failed": "I cannot read the calendar data. Reload the page: the data on this device has not been touched.",
+  "failed": "I cannot read the calendar data. The data on this device has not been touched.",
 
   "legend": "Symbol legend",
   "legend.detail": "What the fills mean",

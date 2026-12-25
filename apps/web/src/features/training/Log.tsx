@@ -1,6 +1,6 @@
 import { createActivity, type IsoDate, type PlannedWorkout } from "@sinew/domain";
 import { ConnectedDoors } from "../icu/ConnectedDoors";
-import { ActionBar, Button, buttonClassName, DayStrip, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, Sheet, Skeleton, Snackbar } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, DayStrip, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, Select, Sheet, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -49,7 +49,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
   if (state.status === "loading" || effort.status === "loading" || model === null) return <Skeleton />;
   if (state.status === "failed" || effort.status === "failed") {
     const message = state.status === "failed" ? state.message : effort.status === "failed" ? effort.message : "";
-    return <ErrorState title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message })}</ErrorState>;
+    return <ErrorState retry title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message })}</ErrorState>;
   }
 
   const week = weekSummary(model, mondayOf(today));
@@ -214,13 +214,13 @@ function AddActivity({ runtime, today, format, from, onSaved }: AddProps & { rea
       <div className={shared["form"]}>
         <label className={shared["selectRow"]}>
           {t("f.sport")}
-          <select className={shared["select"]} value={sport} onChange={(event) => setSport(event.target.value)}>
+          <Select value={sport} onChange={(event) => setSport(event.target.value)}>
             {(SPORTS.includes(sport as Sport) ? SPORTS : [sport, ...SPORTS]).map((s) => (
               <option key={s} value={s}>
                 {format.sport(s)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <DayStrip format={format.dayStrip} label={t("f.day")} anchor={day} value={day} onChange={setDay} max={today} />
         <Field label={t("log.minutes")} value={minutes} inputMode="decimal" {...(from === undefined || minutes === "" ? {} : { hint: t("log.fromPlan") })} onChange={(event) => setMinutes(event.target.value)} />

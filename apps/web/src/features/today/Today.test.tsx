@@ -98,6 +98,8 @@ describe("Today", () => {
     expect(weight.textContent).toMatch(/Ultimo peso80 kg/);
     expect(weight.textContent).toMatch(/Media 7 giorni80,5 kg/);
     expect(weight.textContent).toMatch(/2 pesate/);
+    // The mean is one quiet row under the latest weight, not a second tile with its own label stacked above its number.
+    expect(weight.querySelector('[class*="_factsGrid_"]')).toBeNull();
     // Today is not logged: the field is right there, empty (nothing is filled in for the person).
     expect(((await within(weight).findByLabelText("Peso di oggi (kg)")) as HTMLInputElement).value).toBe("");
     expect(within(workout).getByRole("link", { name: "Registra una seduta già fatta" }).getAttribute("href")).toBe(`/training/log?sheet=add&planned=${uuid(120)}`);

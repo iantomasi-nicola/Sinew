@@ -43,7 +43,7 @@ function FoodScreen({ runtime, foodId }: { readonly runtime: AppRuntime; readonl
   const state = useKitchen(runtime, DEFAULT_DAYS);
 
   if (state.status === "loading") return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   const { kitchen, data } = state;
   const found = kitchen.states.find((s) => s.food.id === foodId);
   if (found === undefined) {

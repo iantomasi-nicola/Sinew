@@ -29,7 +29,7 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
   const { locale } = useLocale();
   const state = useLog(runtime);
   if (state.status === "loading") return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   const subject = recapFor(state, kind, id, ["title", "date", "duration", "sets", "volume", "distance", "pace", "heartRate", "elevation", "records"], locale);
   if (subject === null) {
     return (

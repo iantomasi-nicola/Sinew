@@ -36,7 +36,7 @@ export function Progress() {
 function ProgressData({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(PROGRESS_MESSAGES);
   const state = useBodyData(runtime);
-  if (state.status === "failed") return <ErrorState title={t("progress.failed")}>{t("progress.failedBody")}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={t("progress.failed")}>{t("progress.failedBody")}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
   return <ProgressView runtime={runtime} today={todayIso(runtime.data.ctx.now())} data={state.data} />;
 }
@@ -162,8 +162,10 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
   }
 
   return (
-    <Card>
+    <Card className={styles["weight"]}>
       <h2 className={styles["heading"]}>{t("progress.weight")}</h2>
+      <div className={styles["weightBody"]}>
+      <div className={styles["weightFigures"]}>
       <Metric
         size="display"
         label={t("progress.average")}
@@ -183,6 +185,8 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
           ...(skipped > 0 ? [{ label: t("progress.skipped"), value: fill(t("progress.skippedValue"), { count: skipped }) }] : []),
         ]}
       />
+      </div>
+      <div className={styles["weightChart"]}>
       {trend.daysWithWeight < 2 ? (
         <>
           <Callout flat title={t("progress.chartOne")}>{t("progress.chartOneBody")}</Callout>
@@ -234,6 +238,8 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
       )}
         </>
       )}
+      </div>
+      </div>
       <Disclosure flush title={t("progress.how")}>
         <p className={styles["small"]}>{t("progress.howMean")}</p>
         <p className={styles["small"]}>{fill(t("progress.howWeek"), { min: WEEKLY_MIN_SAMPLES })}</p>

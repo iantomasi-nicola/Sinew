@@ -1,5 +1,5 @@
 import { parseScript, previewBars, start, workoutDuration, type Phase, type PlannedWorkout, type PreviewBar, type Workout } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Card, Disclosure, EmptyState, Facts, List, ListItem, PageHeader, SegmentedControl, Section, Skeleton, Split } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, Facts, List, ListItem, PageHeader, SegmentedControl, Section, Skeleton, Split } from "@sinew/ui";
 import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { SupportDetail } from "../../components/SupportDetail";
@@ -131,6 +131,8 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
       {source === "planned" ? (
         planned.status === "loading" ? (
           <Skeleton height="8rem" />
+        ) : planned.status === "failed" ? (
+          <ErrorState retry title={t("pick.failed")}>{t("pick.failedBody")}</ErrorState>
         ) : read === null || read.workouts.length === 0 ? (
           <EmptyState title={t("pick.planned.empty")}>{t("pick.planned.emptyBody")}</EmptyState>
         ) : (

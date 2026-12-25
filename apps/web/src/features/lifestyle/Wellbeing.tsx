@@ -97,7 +97,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
     });
   };
 
-  if (state.status === "failed") return <ErrorState title={t("ls.failed")}>{t("ls.failedBody")}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={t("ls.failed")}>{t("ls.failedBody")}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
 
   const mean = (m: number | null): string => (m === null ? t("wb.meanNone") : formatNumber(m, locale, 1, 1));

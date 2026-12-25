@@ -67,12 +67,12 @@ test("a local change survives a reload and the app keeps working offline", async
   expect(errors.filter((e) => !e.includes("net::ERR_INTERNET_DISCONNECTED"))).toEqual([]);
 });
 
-test("without an account the indicator says the data is not linked, and the account page offers sign-in only", async ({ page, context }) => {
+test("without an account the header stays quiet, and the account page offers sign-in only", async ({ page, context }) => {
   await installFakeSupabase(context);
   await page.goto("/");
-  await expect(indicator(page, "Non collegato")).toBeVisible();
-  await indicator(page, "Non collegato").click();
-  await expect(page).toHaveURL("/account");
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /Non collegato|Dati al sicuro/ })).toHaveCount(0);
+  await page.goto("/account");
   await expect(page.getByRole("heading", { level: 1, name: "Account e sincronizzazione" })).toBeVisible();
   await expect(page.getByLabel("E-mail")).toBeVisible();
   await expect(page.getByText(/registrati|crea un account|sign up/i)).toHaveCount(0);
@@ -83,7 +83,7 @@ test("a wrong password says so in words and signs nobody in", async ({ page, con
   await signIn(page, "sbagliata");
   await expect(page.getByText("E-mail o password non corrette.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Accedi", exact: true })).toBeVisible();
-  await expect(indicator(page, "Non collegato")).toBeVisible();
+  await expect(indicator(page, "Non collegato")).toHaveCount(0);
 });
 
 test("signing in, choosing to merge and syncing puts local and cloud data together, with nothing sent before the choice", async ({ page, context }) => {
@@ -186,7 +186,7 @@ test("the session and the link survive a reload; signing out keeps the data on t
   await expect(indicator(page, "Dati al sicuro")).toBeVisible();
   await page.getByRole("button", { name: "Esci" }).click();
   await expect(page.getByLabel("E-mail")).toBeVisible();
-  await expect(indicator(page, "Non collegato")).toBeVisible();
+  await expect(indicator(page, "Non collegato")).toHaveCount(0);
   expect(await deviceRecords(page)).toBe(1);
 });
 

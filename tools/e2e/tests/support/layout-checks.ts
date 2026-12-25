@@ -375,13 +375,19 @@ export async function titleAndGaps(page: Page): Promise<string[]> {
       .filter((el) => el.checkVisibility() && el.closest("dialog") === null && el.parentElement?.closest('[class*="_card_"], [class*="_callout_"], [class*="_body_"]') == null)
       .map((el) => el.getBoundingClientRect())
       .sort((a, b) => a.top - b.top);
+    // Sister cards are the ones stacked in the same column: on a two-column page the bottom of one column and the top of the
+    // other are unrelated edges (their difference is just the two heights), so the gap is measured within each column.
     const gaps = new Set<number>();
-    for (let i = 1; i < cards.length; i += 1) {
-      const before = cards[i - 1];
-      const after = cards[i];
-      if (before === undefined || after === undefined) continue;
-      const gap = Math.round(after.top - before.bottom);
-      if (gap > 0 && gap < 60) gaps.add(gap);
+    const columns = new Map<number, DOMRect[]>();
+    for (const card of cards) columns.set(Math.round(card.left), [...(columns.get(Math.round(card.left)) ?? []), card]);
+    for (const stack of columns.values()) {
+      for (let i = 1; i < stack.length; i += 1) {
+        const before = stack[i - 1];
+        const after = stack[i];
+        if (before === undefined || after === undefined) continue;
+        const gap = Math.round(after.top - before.bottom);
+        if (gap > 0 && gap < 60) gaps.add(gap);
+      }
     }
     if (gaps.size > 1) out.push(`sister cards are ${[...gaps].join(" / ")} px apart`);
     return out;

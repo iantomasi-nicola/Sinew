@@ -4,7 +4,7 @@ import type { Catalog } from "../../i18n/catalog";
 const it = {
   loading: "Caricamento…",
   loadFailed: "Non riesco a leggere i dati",
-  loadFailedBody: "Ricarica la pagina. I dati sul dispositivo non sono stati toccati.",
+  loadFailedBody: "I dati sul dispositivo non sono stati toccati.",
   "nav.foods": "Alimenti",
   "nav.recipes": "Ricette",
 
@@ -44,7 +44,7 @@ const it = {
   "aisle.fish": "Pesce",
   "aisle.dairy": "Latticini e uova",
   "aisle.bakery": "Pane e forno",
-  "aisle.pantry": "Dispensa",
+  "aisle.pantry": "Scatolame e secco",
   "aisle.frozen": "Surgelati",
   "aisle.snacks": "Snack e dolci",
   "aisle.drinks": "Bevande",
@@ -61,7 +61,7 @@ const it = {
 
   "foods.title": "Alimenti",
   "foods.add": "Aggiungi alimento",
-  "foods.photo": "Foto",
+  "foods.photo": "Scansiona un prodotto",
   "foods.new": "Nuovo alimento",
   "foods.searchOff": "Cerca su Open Food Facts",
   "foods.search": "Cerca per nome, marca o codice a barre",
@@ -297,7 +297,7 @@ const it = {
 const en: Record<keyof typeof it, string> = {
   loading: "Loading…",
   loadFailed: "Cannot read the data",
-  loadFailedBody: "Reload the page. The data on this device has not been touched.",
+  loadFailedBody: "The data on this device has not been touched.",
   "nav.foods": "Foods",
   "nav.recipes": "Recipes",
 
@@ -337,7 +337,7 @@ const en: Record<keyof typeof it, string> = {
   "aisle.fish": "Fish",
   "aisle.dairy": "Dairy and eggs",
   "aisle.bakery": "Bread and bakery",
-  "aisle.pantry": "Pantry",
+  "aisle.pantry": "Tins and dry goods",
   "aisle.frozen": "Frozen",
   "aisle.snacks": "Snacks and sweets",
   "aisle.drinks": "Drinks",
@@ -354,7 +354,7 @@ const en: Record<keyof typeof it, string> = {
 
   "foods.title": "Foods",
   "foods.add": "Add a food",
-  "foods.photo": "Photo",
+  "foods.photo": "Scan a product",
   "foods.new": "New food",
   "foods.searchOff": "Search Open Food Facts",
   "foods.search": "Search by name, brand or barcode",

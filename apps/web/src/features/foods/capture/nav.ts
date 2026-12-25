@@ -35,6 +35,12 @@ export function readEntry(state: unknown): CaptureEntry {
   return parsed.success ? parsed.data.entry : { from: NEW_FOOD_PATH, id: null, form: emptyForm() };
 }
 
+/** What the scanner hands the product preview it opens: the editor the scan started from, so the preview can lead back to the scanner and on to that place. */
+export function readScanned(state: unknown): CaptureEntry | null {
+  const parsed = z.object({ scanned: CaptureEntrySchema }).safeParse(state);
+  return parsed.success ? parsed.data.scanned : null;
+}
+
 /** What the photo screen starts on: the bar code (camera reads it by itself) unless the caller asks for the label or the front of the pack. */
 export function readMode(state: unknown): PhotoKind {
   const parsed = z.object({ mode: PhotoKindSchema }).safeParse(state);

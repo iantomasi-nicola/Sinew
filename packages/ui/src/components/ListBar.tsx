@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { Select } from "./Select";
 import { VisuallyHidden } from "./VisuallyHidden";
 import styles from "./ListBar.module.css";
 
@@ -66,16 +67,13 @@ export function ListBar({ search, filters, sort, status }: ListBarProps) {
           {sort !== undefined && (
             <label className={styles["sort"]} htmlFor={sortId}>
               <VisuallyHidden>{sort.label}</VisuallyHidden>
-              <select id={sortId} className={styles["select"]} value={sort.value} onChange={(event) => sort.onChange(event.target.value)}>
+              <Select id={sortId} variant="quiet" fit value={sort.value} onChange={(event) => sort.onChange(event.target.value)}>
                 {sort.options.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
                   </option>
                 ))}
-              </select>
-              <svg className={styles["caret"]} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m6 9.5 6 6 6-6" />
-              </svg>
+              </Select>
             </label>
           )}
         </div>

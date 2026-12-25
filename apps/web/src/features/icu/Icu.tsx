@@ -45,7 +45,7 @@ function IcuHome({ runtime }: { readonly runtime: AppRuntime }) {
     return (
       <>
         {header}
-        <ErrorState title={t("icu.failedLoad")}>{t("icu.failedLoadBody")}</ErrorState>
+        <ErrorState retry title={t("icu.failedLoad")}>{t("icu.failedLoadBody")}</ErrorState>
       </>
     );
   }

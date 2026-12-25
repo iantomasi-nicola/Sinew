@@ -1,6 +1,7 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { emptyForm } from "../lib/food-form";
 import { createTestRuntime } from "../../../test-support/runtime";
 import { fakeOff, networkDown, offProduct } from "../test-support";
 import { barsFrame, eanModules, matrixFrame } from "./test-frames";
@@ -136,6 +137,36 @@ describe("scanning a code live", () => {
     await cameraLive();
     await router.navigate("/foods");
     await waitFor(() => expect(env.camera.stopped).toBe(1));
+  });
+});
+
+describe("coming back from the product preview", () => {
+  const fromShopping = { entry: { from: "/foods/new?back=%2Fshopping%3Fx%3D1", id: null, form: emptyForm() } };
+
+  async function scanFrom(state: unknown) {
+    const off = fakeOff();
+    off.state.products.set(CODE, offProduct());
+    const env = fakeEnv();
+    env.camera.frames = [good];
+    const opened = await openCapture("/foods/photo", await createTestRuntime(), { env, off, state });
+    await waitFor(() => expect(opened.router.state.location.pathname).toBe(`/foods/off/${CODE}`));
+    await screen.findByText("Pasta di semola");
+    return opened;
+  }
+
+  it("goes back to the scanner it came from, not to the Open Food Facts search (SNW-4702)", async () => {
+    const { router } = await scanFrom(null);
+    await userEvent.click(screen.getByRole("link", { name: /Scansiona un prodotto/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/foods/photo"));
+  });
+
+  it("a product scanned from the shopping list's «Replace with…» is saved and the list opens with it chosen (SNW-4701)", async () => {
+    const { router } = await scanFrom(fromShopping);
+    const save = screen.getByRole("button", { name: "Salva" }) as HTMLButtonElement;
+    await waitFor(() => expect(save.disabled).toBe(false));
+    await userEvent.click(save);
+    await waitFor(() => expect(router.state.location.pathname).toBe("/shopping"));
+    expect(router.state.location.search).toMatch(/^\?x=1&pick=.+/);
   });
 });
 

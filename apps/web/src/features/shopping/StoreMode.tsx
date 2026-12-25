@@ -33,7 +33,7 @@ function StoreScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const asked = Number(params.get("days"));
   const state = useKitchen(runtime, Number.isInteger(asked) && asked > 0 && asked <= 31 ? asked : DEFAULT_DAYS);
   if (state.status === "loading") return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   return <StoreView runtime={runtime} kitchen={state.kitchen} data={state.data} />;
 }
 

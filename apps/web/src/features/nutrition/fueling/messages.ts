@@ -1,6 +1,8 @@
 import type { Catalog } from "../../../i18n/catalog";
 
 const it = {
+  "fuel.failed": "Non riesco a leggere i dati",
+  "fuel.failedBody": "I dati sul dispositivo non si leggono. Non sono stati toccati.",
   "fuel.title": "Prima e durante lo sforzo",
   "fuel.lead": "Quanto mangiare e bere per un allenamento o una gara, secondo le raccomandazioni pubblicate.",
   "fuel.back": "Altro",
@@ -42,6 +44,8 @@ const it = {
 } as const;
 export type FuelKey = keyof typeof it;
 const en: Readonly<Record<FuelKey, string>> = {
+  "fuel.failed": "I cannot read the data",
+  "fuel.failedBody": "The data on this device cannot be read. It has not been touched.",
   "fuel.title": "Before and during effort",
   "fuel.lead": "How much to eat and drink for a workout or a race, from the published recommendations.",
   "fuel.back": "More",

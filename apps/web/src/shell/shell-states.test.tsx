@@ -1,4 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ErrorState } from "@sinew/ui";
 import { type RouteObject } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { DataProvider } from "../data/AppData";
@@ -61,6 +63,19 @@ describe("shell states", () => {
     await router.navigate("/flaky");
     expect(await screen.findByRole("heading", { level: 1, name: "Arrived" })).toBeTruthy();
     quiet.mockRestore();
+  });
+
+  it("a failed read offers Retry, and Retry reads again without leaving the screen", async () => {
+    let attempts = 0;
+    function Reads() {
+      attempts += 1;
+      return attempts === 1 ? <ErrorState retry title="Cannot read">Body</ErrorState> : <h1>Read</h1>;
+    }
+    const screens: RouteObject[] = [{ path: "/reads", element: <Reads /> }];
+    open([{ element: <AppShell screens={screens} />, children: screens }], "/reads");
+    await userEvent.click(await screen.findByRole("button", { name: "Riprova" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Read" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("lists and forms keep a reading width, the dashboards keep the wide one", async () => {

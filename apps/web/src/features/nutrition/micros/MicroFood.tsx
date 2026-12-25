@@ -33,7 +33,7 @@ function Loader({ runtime }: { readonly runtime: AppRuntime }) {
   const format = useFormat();
   const { foodId = "" } = useParams();
   const state = useMicroData(runtime);
-  if (state.status === "failed") return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
   const food = state.data.foods.get(foodId);
   const back = <BackLink to="/meals/micros">{t("micro.edit.back")}</BackLink>;

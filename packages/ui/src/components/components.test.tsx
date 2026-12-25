@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { violations } from "../test-support/axe";
-import { Button, Card, Chip, EmptyState, ErrorState, Field, NutriScoreBadge, ProvenanceBadge, Skeleton, Switch } from "../index";
+import { Button, Card, Chip, EmptyState, ErrorState, Field, RetryProvider, NutriScoreBadge, ProvenanceBadge, Skeleton, Switch } from "../index";
 
 describe("Button", () => {
   it("fires on click and on keyboard activation", async () => {
@@ -175,6 +175,32 @@ describe("states", () => {
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(screen.getByRole("alert").textContent).toContain("Backup invalid");
     expect(screen.getByRole("button", { name: "Add" }).textContent).toBe("Add");
+  });
+
+  it("an error offers Retry when a screen can read again, and its own action wins", async () => {
+    const onRetry = vi.fn();
+    const { rerender } = render(<ErrorState title="Cannot read">Data.</ErrorState>);
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(
+      <RetryProvider value={{ label: "Retry", onRetry }}>
+        <ErrorState title="Refused">Not a read.</ErrorState>
+      </RetryProvider>,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(
+      <RetryProvider value={{ label: "Retry", onRetry }}>
+        <ErrorState retry title="Cannot read">Data.</ErrorState>
+      </RetryProvider>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    rerender(
+      <RetryProvider value={{ label: "Retry", onRetry }}>
+        <ErrorState retry title="Cannot read" action={<Button>Own</Button>} />
+      </RetryProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Own" })).toBeTruthy();
   });
 
   it("hides skeletons from assistive technology", () => {

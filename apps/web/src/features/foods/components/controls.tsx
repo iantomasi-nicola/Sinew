@@ -1,4 +1,4 @@
-import { ErrorState, Skeleton, VisuallyHidden } from "@sinew/ui";
+import { ErrorState, Select, Skeleton, VisuallyHidden } from "@sinew/ui";
 import type { StoredRecord } from "@sinew/data";
 import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
 import type { CollectionState } from "../../../data/useCollection";
@@ -19,13 +19,13 @@ export function SelectField({ label, value, options, onChange, hint }: { readonl
       <label className={styles["fieldLabel"]} htmlFor={id}>
         {label}
       </label>
-      <select id={id} className={styles["select"]} value={value} aria-describedby={hint === undefined ? undefined : `${id}-hint`} onChange={(event) => onChange(event.target.value)}>
+      <Select id={id} value={value} aria-describedby={hint === undefined ? undefined : `${id}-hint`} onChange={(event) => onChange(event.target.value)}>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
-      </select>
+      </Select>
       {hint !== undefined && (
         <p id={`${id}-hint`} className={styles["fieldHint"]}>
           {hint}

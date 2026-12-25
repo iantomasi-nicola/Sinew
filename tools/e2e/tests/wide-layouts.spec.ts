@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
-import { ids, kitchenBackup } from "./support/kitchen-backup";
+import { dayAt, ids, kitchenBackup, record } from "./support/kitchen-backup";
 import { columnHoles, longLines, stretchedRows } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll } from "./support/page-checks";
 
@@ -23,6 +23,7 @@ const ROUTES: readonly (readonly [string, string])[] = [
   ["foods", "/foods"],
   ["recipes", "/recipes"],
   ["plan", "/meals"],
+  ["plan-week", "/meals?view=week"],
   ["pantry", "/pantry"],
   ["pantry-food", `/pantry/${ids.pasta}`],
   ["shopping", "/shopping"],
@@ -36,7 +37,6 @@ const ROUTES: readonly (readonly [string, string])[] = [
 
 /** Layouts with a known hole, waiting for their fix: the id says where it is tracked. Anything else must be clean. */
 const PENDING_HOLES: Readonly<Record<string, string>> = {
-  progress: "SNW-4905 (the goals card is much shorter than the weight chart beside it)",
 };
 
 async function settle(page: Page): Promise<void> {
@@ -47,7 +47,9 @@ async function settle(page: Page): Promise<void> {
 test("tablet and desktop layouts are measured, not stretched", async ({ page }, info) => {
   test.skip(info.project.name === "phone", "the wide layouts are for tablet and desktop");
   test.setTimeout(240_000);
-  await importBackup(page, kitchenBackup({ withPlan: true, withPrices: true }));
+  // Thirty days of weigh-ins so Progress draws its weight chart: the hole beside it only shows with a chart.
+  const weighIns = Array.from({ length: 30 }, (_, i) => record("weigh_ins", `00000000-0000-4000-8000-${(0xa100 + i).toString(16).padStart(12, "0")}`, { id: `00000000-0000-4000-8000-${(0xa100 + i).toString(16).padStart(12, "0")}`, day: dayAt(-i), weightKg: Math.round((80 - i * 0.04 + ((i * 7) % 5) / 10) * 10) / 10, source: "manual" }));
+  await importBackup(page, kitchenBackup({ withPlan: true, withPrices: true, extra: weighIns }));
   const problems: string[] = [];
   for (const [index, palette] of PALETTES.entries()) {
     await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
@@ -61,6 +63,30 @@ test("tablet and desktop layouts are measured, not stretched", async ({ page }, 
         for (const p of await longLines(page)) problems.push(`${label}: ${p}`);
         for (const p of await stretchedRows(page)) problems.push(`${label}: ${p}`);
         if (PENDING_HOLES[name] === undefined) for (const p of await columnHoles(page)) problems.push(`${label}: ${p}`);
+        if (name === "progress") {
+          // The weight chart fills the width its card gives it: it used to stop at 34 rem and leave an empty strip beside it (health charts, tablet).
+          const short = await page.evaluate(() =>
+            Array.from(document.querySelectorAll<HTMLElement>("main figure"))
+              .filter((f) => f.querySelector("svg") !== null && f.parentElement !== null)
+              .map((f) => Math.round((f.parentElement as HTMLElement).clientWidth - f.getBoundingClientRect().width))
+              .filter((gap) => gap > 2),
+          );
+          if (short.length > 0) problems.push(`${label}: a chart is ${short.join("/")} px narrower than its card`);
+        }
+        if (name === "plan-week") {
+          // The four meals of a day sit on one line, each in its own column, whatever the width (SNW-4908).
+          const split = await page.evaluate(() =>
+            Array.from(document.querySelectorAll<HTMLElement>('[class*="_weekDay_"]:not([data-empty])'))
+              .map((d) => new Set(Array.from(d.querySelectorAll<HTMLElement>('[class*="_cell_"]')).map((c) => Math.round(c.getBoundingClientRect().top))).size)
+              .filter((rows) => rows > 1),
+          );
+          if (split.length > 0) problems.push(`${label}: the meals of ${String(split.length)} day(s) wrap onto a second line`);
+        }
+        if (name === "training") {
+          // A day without a session is one thin row (name and «Rest» side by side), not a card of two lines (SNW-4906).
+          const tall = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('[class*="_weekDay_"][data-empty]')).map((d) => Math.round(d.getBoundingClientRect().height)).filter((h) => h > 60));
+          if (tall.length > 0) problems.push(`${label}: empty days are ${tall.join("/")} px tall, a row is at most 60`);
+        }
         // The first block of the page starts where the title starts.
         const edges = await page.evaluate(() => {
           const h1 = document.querySelector("main h1")?.getBoundingClientRect().left ?? 0;

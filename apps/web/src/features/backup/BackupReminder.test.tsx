@@ -1,5 +1,5 @@
 import { putRecord } from "@sinew/data";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BACKUP_STATE_KEY, readBackupState } from "../../data/backup-state";
@@ -49,6 +49,16 @@ describe("the backup reminder on Today", () => {
     expect(await screen.findByText("Backup completo scaricato.")).toBeTruthy();
     expect(readBackupState({ get: (k) => localStorage.getItem(k), set: () => undefined }).lastBackupAt).toBeTypeOf("number");
     expect(screen.queryByRole("button", { name: "Esporta backup completo" })).toBeNull();
+  });
+
+  it("is one block like the cards, with the export as the only strong action and the plain «Non ora» beside it", async () => {
+    const runtime = await withData();
+    show(runtime, { kv: memoryKeyValue(), updates: idle });
+    const block = await screen.findByRole("complementary");
+    const strong = within(block).getByRole("button", { name: "Esporta backup completo" });
+    const quiet = within(block).getByRole("button", { name: "Non ora" });
+    expect(strong.className).toMatch(/tonal/);
+    expect(quiet.className).not.toMatch(/filled|tonal/);
   });
 
   it("«Non ora» hides it for the declared days and is written to the device settings", async () => {

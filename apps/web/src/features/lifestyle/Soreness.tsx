@@ -92,7 +92,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
     });
   };
 
-  if (state.status === "failed") return <ErrorState title={t("ls.failed")}>{t("ls.failedBody")}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={t("ls.failed")}>{t("ls.failedBody")}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
 
   const groupName = (g: SorenessGroup): string => t(`sr.group.${g}` as LifestyleKey);

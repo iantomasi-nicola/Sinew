@@ -1,6 +1,8 @@
 import type { Catalog } from "../../../i18n/catalog";
 
 const it = {
+  "ev.failed": "Non riesco a leggere i dati",
+  "ev.failedBody": "I dati sul dispositivo non si leggono. Non sono stati toccati.",
   "ev.title": "Integratori e prove",
   "ev.lead": "I cinque con buone prove di un effetto diretto sulla prestazione, secondo il consensus del CIO. Non è un invito a prenderli.",
   "ev.back": "Integratori",
@@ -30,6 +32,8 @@ const it = {
 } as const;
 export type EvidenceKey = keyof typeof it;
 const en: Readonly<Record<EvidenceKey, string>> = {
+  "ev.failed": "I cannot read the data",
+  "ev.failedBody": "The data on this device cannot be read. It has not been touched.",
   "ev.title": "Supplements, the evidence",
   "ev.lead": "The five with good evidence of a direct effect on performance, in the IOC consensus. It is not an invitation to take them.",
   "ev.back": "Supplements",

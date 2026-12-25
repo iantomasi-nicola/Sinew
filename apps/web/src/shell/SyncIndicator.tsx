@@ -22,10 +22,12 @@ function Pill({ kind }: { readonly kind: IndicatorKind }) {
 
 function Ready({ state }: { readonly state: Extract<AppDataState, { phase: "ready" }> }) {
   const snapshot = useSyncSnapshot(state.runtime);
-  return <Pill kind={indicatorKind(state, snapshot)} />;
+  const kind = indicatorKind(state, snapshot);
+  // Without an account the data lives on this device and nothing is wrong: an always-on «Not linked» would be noise. The Account screen stays in the menu.
+  return kind === "local" ? null : <Pill kind={kind} />;
 }
 
-/** «Is my data safe?» in one glance, always in the same place; it opens the Account screen, where the state is explained and fixed. */
+/** «Is my data safe?» in one glance, always in the same place (absent while there is no account and nothing to say); it opens the Account screen, where the state is explained and fixed. */
 export function SyncIndicator() {
   const state = useAppData();
   return state.phase === "ready" ? <Ready state={state} /> : <Pill kind={indicatorKind(state, null)} />;

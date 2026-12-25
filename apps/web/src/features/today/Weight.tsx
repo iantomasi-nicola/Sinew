@@ -35,7 +35,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
   if (state.status === "failed") {
     return (
       <Section title={t("td.weight")}>
-        <ErrorState title={t("td.failed")}>{fill(t("td.failedBody"), { message: state.message })}</ErrorState>
+        <ErrorState retry title={t("td.failed")}>{fill(t("td.failedBody"), { message: state.message })}</ErrorState>
       </Section>
     );
   }
@@ -74,12 +74,11 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
                 </>
               }
             />
-            {/* The mean is a tile of its own, never a line of figures: when it equals the latest weight it says so instead of repeating the number. */}
+            {/* The mean is one quiet row under the latest weight, not a tile of its own: when it equals the latest weight it says so instead of repeating the number. */}
             {summary.average === null ? (
               <p className={styles["note"]}>{t("td.noAverage")}</p>
             ) : (
               <Facts
-                layout="grid"
                 items={[
                   {
                     label: t("td.average"),

@@ -63,6 +63,8 @@ describe("Training — exercises", () => {
     await open("/training/log?weeks=12", test);
     const group = await screen.findByRole("radiogroup", { name: "Periodo in settimane" });
     await waitFor(() => expect((within(group).getByRole("radio", { name: "12" }) as HTMLInputElement).checked).toBe(true));
+    // The unit is written, not only in the group's hidden name: «1 2 4 6 12» alone did not say weeks.
+    expect(screen.getByText("Periodo in settimane")).toBeTruthy();
     expect(screen.getByText("1000")).toBeTruthy();
   });
 });

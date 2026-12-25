@@ -1,5 +1,5 @@
 import type { PhotoView, ProgressPhoto } from "@sinew/domain";
-import { Button, buttonClassName, Callout, Card, EmptyState, ErrorState, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
+import { Button, buttonClassName, Callout, Card, EmptyState, ErrorState, PageHeader, Select, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { BackLink } from "../../../components/BackLink";
@@ -54,7 +54,7 @@ function PhotosData({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(PHOTOS_MESSAGES);
   const state = useCollection(runtime, PROGRESS_PHOTOS);
   const read = useMemo(() => (state.status === "ready" ? readPhotos(state.records) : null), [state]);
-  if (state.status === "failed") return <ErrorState title={t("photos.failed")}>{t("photos.failedBody")}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={t("photos.failed")}>{t("photos.failedBody")}</ErrorState>;
   if (read === null) return <Skeleton height="12rem" />;
   return <PhotosView runtime={runtime} photos={read.photos} rejected={read.rejected} />;
 }
@@ -184,13 +184,13 @@ function Picker({ label, value, photos, onChange, describe }: { readonly label: 
   return (
     <label className={styles["pickerRow"]}>
       {label}
-      <select className={styles["select"]} value={value} onChange={(event) => onChange(event.target.value)}>
+      <Select value={value} onChange={(event) => onChange(event.target.value)}>
         {photos.map((p) => (
           <option key={p.id} value={p.id}>
             {describe(p)}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

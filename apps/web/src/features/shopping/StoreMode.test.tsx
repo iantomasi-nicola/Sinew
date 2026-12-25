@@ -31,7 +31,7 @@ describe("Supermarket mode", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Al supermercato" })).toBeTruthy();
     // Two aisles of the fixture, each its own list; the quantity is in front.
-    expect(screen.getByRole("list", { name: "Dispensa" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Scatolame e secco" })).toBeTruthy();
     expect(screen.getByRole("list", { name: "Latticini e uova" })).toBeTruthy();
     const eggs = rowButton("Uova di prova").closest("li") as HTMLElement;
     expect(eggs.textContent).toMatch(/1\sconfezione/);

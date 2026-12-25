@@ -16,6 +16,12 @@
     font-weight: var(--font-weight-strong);
     color: var(--color-on-surface);
   }
+  .action {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+  }
   .text {
     margin: 0;
     font-size: var(--font-size-caption);

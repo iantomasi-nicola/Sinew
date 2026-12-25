@@ -39,7 +39,7 @@ export function Exchange({ runtime, onRemove }: { readonly runtime: AppRuntime; 
   const exchanges = useExchanges(runtime);
   const back = <BackLink to="/assistant">{t("as.ex.back")}</BackLink>;
   if (exchanges.status === "loading") return <Skeleton height="20rem" />;
-  if (exchanges.status === "failed") return <ErrorState title={t("as.failed")}>{t("as.failedBody")}</ErrorState>;
+  if (exchanges.status === "failed") return <ErrorState retry title={t("as.failed")}>{t("as.failedBody")}</ErrorState>;
   const item = exchanges.items.find((e) => e.id === id);
   if (item === undefined) {
     return (

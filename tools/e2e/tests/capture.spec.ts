@@ -64,7 +64,7 @@ test("scans a bar code with the camera, finds the product on Open Food Facts and
   await page.goto("/foods/new");
   await page.getByRole("button", { name: "Scansiona" }).click();
   await expect(page).toHaveURL("/foods/photo");
-  await expect(page.getByRole("heading", { level: 1, name: "Foto", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Scansiona un prodotto", exact: true })).toBeVisible();
   await expect(page.locator("video")).toBeVisible();
   await page.screenshot({ path: info.outputPath(`scan-${info.project.name}.png`) });
   await checkScreen(page, "scan screen");
@@ -157,7 +157,7 @@ test("photos → AI → review with read and estimated values → editor, the co
   await page.goto("/foods/new");
   await page.getByLabel("Note", { exact: true }).fill("Frollini al burro");
   await page.getByRole("button", { name: "Foto o galleria" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Foto", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Scansiona un prodotto", exact: true })).toBeVisible();
   await page.getByRole("radio", { name: "Etichetta" }).check();
   await page.locator('input[data-testid="photo-gallery"]').setInputFiles([FAKE_FRONT_JPEG, FAKE_BARCODE_JPEG]);
   // The code in the second photo is read on the device and looked up first; Open Food Facts does not know it, so the AI reads both photos.

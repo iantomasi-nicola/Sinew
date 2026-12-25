@@ -1,0 +1,62 @@
+@layer components {
+  .wrap {
+    --select-edge: var(--space-3);
+    position: relative;
+    display: grid;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .fit {
+    display: inline-grid;
+  }
+  .quiet {
+    --select-edge: var(--space-2);
+  }
+  .select {
+    appearance: none;
+    grid-area: 1 / 1;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--touch-target);
+    padding: 0 calc(var(--select-edge) + var(--space-4) + var(--space-2)) 0 var(--select-edge);
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface);
+    font: inherit;
+    font-size: var(--font-size-input);
+    outline: 0.0625rem solid var(--color-hairline);
+    outline-offset: -0.0625rem;
+    cursor: pointer;
+    text-overflow: ellipsis;
+  }
+  .quiet .select {
+    background: transparent;
+    outline: 0;
+    text-align-last: end;
+    color: var(--color-on-surface-variant);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+  }
+  .quiet .select:hover {
+    color: var(--color-on-surface);
+  }
+  .select:focus-visible {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
+  }
+  .select:disabled {
+    cursor: not-allowed;
+    opacity: 0.38;
+  }
+  .caret {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: var(--select-edge);
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    translate: 0 -50%;
+    color: var(--color-outline);
+    pointer-events: none;
+  }
+}

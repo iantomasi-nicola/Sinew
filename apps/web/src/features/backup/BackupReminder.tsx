@@ -1,10 +1,9 @@
-import { Button } from "@sinew/ui";
+import { Button, Callout } from "@sinew/ui";
 import { useState } from "react";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { DATA_CORE } from "../../i18n/data-messages-core";
 import { lastBackupKey, REASON_KEY, useBackup, type BackupDeps } from "./useBackup";
-import styles from "./BackupReminder.module.css";
 
 /**
  * One quiet line on Today: how old the last backup is and, only when it is time (never made, old with changes since, or an
@@ -31,26 +30,27 @@ export function BackupReminder({ runtime, deps }: { readonly runtime: AppRuntime
     }
   }
 
-  if (result === "done") return <p className={styles["row"]} role="status">{t("bk.done")}</p>;
+  if (result === "done") return <Callout><span role="status">{t("bk.done")}</span></Callout>;
   if (backup.reason === null) return null;
   const last = t(lastBackupKey(backup.days)).replace("{n}", String(backup.days ?? ""));
   return (
-    <section className={styles["row"]} aria-label={last}>
-      <p className={styles["text"]}>
-        <span className={styles["last"]}>{last}</span>
-        <span>{t(REASON_KEY[backup.reason])}</span>
-        {result === "failed" && <span role="status">{t("data.exportFailed")}</span>}
-      </p>
-      <div className={styles["actions"]}>
-        <Button variant="tonal" busy={busy} onClick={() => void save()}>
-          {t("bk.do")}
-        </Button>
-        {backup.reason !== "before-update" && (
-          <Button variant="text" onClick={backup.snooze}>
-            {t("bk.later")}
+    <Callout
+      title={last}
+      action={
+        <>
+          <Button variant="tonal" busy={busy} onClick={() => void save()}>
+            {t("bk.do")}
           </Button>
-        )}
-      </div>
-    </section>
+          {backup.reason !== "before-update" && (
+            <Button variant="text" onClick={backup.snooze}>
+              {t("bk.later")}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {t(REASON_KEY[backup.reason])}
+      {result === "failed" && <span role="status"> {t("data.exportFailed")}</span>}
+    </Callout>
   );
 }
