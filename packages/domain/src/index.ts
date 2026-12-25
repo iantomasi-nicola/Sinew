@@ -153,5 +153,5 @@ export { convertGlucose, createHealthMeasure, dailyMeans, GLUCOSE_MGDL_PER_MMOLL
 export type { GlucoseMeasure, GlucoseMoment, GlucoseUnit, HealthKind, HealthMeasure, HealthMeasureError, HealthMeasureInput, HealthPoint, LabPanel, LabResult, LabSeries, PressureMeasure, RangePlace, ReferenceRange } from "./healthmeasure";
 export { changedFields, recordLabel } from "./recorddiff";
 
-export { createRunTest, lastRunTestDay, MAX_RUN_TEST_METERS, MAX_RUN_TEST_NOTE, MAX_RUN_TEST_SECONDS, RUN_TEST_KINDS, sortRunTests } from "./runtest";
+export { createRunTest, MAX_RUN_TEST_METERS, MAX_RUN_TEST_NOTE, MAX_RUN_TEST_SECONDS, RUN_TEST_KINDS } from "./runtest";
 export type { RunTest, RunTestError, RunTestInput, RunTestKind } from "./runtest";

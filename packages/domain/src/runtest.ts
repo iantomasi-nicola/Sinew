@@ -1,9 +1,8 @@
 import { isIsoDate, type IsoDate } from "./calendar";
-import type { Provenance } from "./provenance";
 import { err, ok, type Result } from "./result";
 
 /**
- * The register of running tests: the day a person did one, which kind, and (only if they typed it) the outcome. It is a register and
+ * The register of running tests (typed by the person from their own timing, so what is written is what they measured): the day a person did one, which kind, and (only if they typed it) the outcome. It is a register and
  * nothing else: no pace, no zone and no estimate is derived here, so nothing is scientific in this file. What the reminder needs is the date
  * of the latest one. The kinds are plain descriptions of the effort («5 km», «30 minutes»), not protocols; «other» is the way out.
  */
@@ -26,9 +25,6 @@ export type RunTest = Readonly<{
   /** Metres, only when the person typed the distance. */
   distanceMeters?: number;
   note?: string;
-  /** Typed by the person from their own watch or timing: a measurement, not an estimate. */
-  provenance: Extract<Provenance, "measured">;
-  source: "user";
 }>;
 
 export type RunTestInput = Readonly<{ id: string; day: IsoDate; kind: RunTestKind; durationSeconds?: number; distanceMeters?: number; note?: string }>;
@@ -51,18 +47,6 @@ export function createRunTest(input: RunTestInput): Result<RunTest, RunTestError
       ...(input.durationSeconds === undefined ? {} : { durationSeconds: input.durationSeconds }),
       ...(input.distanceMeters === undefined ? {} : { distanceMeters: input.distanceMeters }),
       ...(note === undefined || note === "" ? {} : { note }),
-      provenance: "measured" as const,
-      source: "user" as const,
     }),
   );
-}
-
-/** Newest first; the same day by id, so the order is stable. */
-export function sortRunTests<T extends RunTest>(tests: readonly T[]): readonly T[] {
-  return [...tests].sort((a, b) => (a.day === b.day ? (a.id < b.id ? -1 : 1) : a.day < b.day ? 1 : -1));
-}
-
-/** The day of the latest test, or `null` when none was ever recorded. */
-export function lastRunTestDay(tests: readonly RunTest[]): IsoDate | null {
-  return tests.reduce<IsoDate | null>((best, t) => (best === null || t.day > best ? t.day : best), null);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createRunTest, lastRunTestDay, RUN_TEST_KINDS, sortRunTests, type RunTest, type RunTestInput } from "./index";
+import { createRunTest, RUN_TEST_KINDS, type RunTest, type RunTestInput } from "./index";
 import type { IsoDate } from "./calendar";
 
 const day = (d: string): IsoDate => d as IsoDate;
@@ -19,7 +19,6 @@ describe("a running test (SNW-4601)", () => {
     const t = make(base);
     expect(t.durationSeconds).toBeUndefined();
     expect(t.distanceMeters).toBeUndefined();
-    expect(t.provenance).toBe("measured");
   });
   it("keeps the outcome the person typed, as it is", () => {
     const t = make({ ...base, durationSeconds: 1320, note: " ok " });
@@ -39,12 +38,5 @@ describe("a running test (SNW-4601)", () => {
     expect(failure({ ...base, kind: "marathon" as never })).toBe("invalid-kind");
     expect(failure({ ...base, note: "x".repeat(501) })).toBe("invalid-note");
     expect(RUN_TEST_KINDS).toEqual(["3k", "5k", "10k", "30min", "other"]);
-  });
-  it("sorts newest first and finds the latest day, or null when there is none", () => {
-    const a = make({ ...base, id: "a", day: day("2026-10-01") });
-    const b = make({ ...base, id: "b", day: day("2026-11-15") });
-    expect(sortRunTests([a, b]).map((t) => t.id)).toEqual(["b", "a"]);
-    expect(lastRunTestDay([a, b])).toBe("2026-11-15");
-    expect(lastRunTestDay([])).toBeNull();
   });
 });

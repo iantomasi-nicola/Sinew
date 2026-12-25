@@ -1,5 +1,5 @@
 import { INTERVALS_NAMESPACE, nameUuid, putRecord, removeRecord, runTestFromData, runTestToData } from "@sinew/data";
-import { createRunTest, err, lastRunTestDay, ok, sortRunTests, type IsoDate, type Result, type RunTest, type RunTestInput } from "@sinew/domain";
+import { createRunTest, err, ok, type IsoDate, type Result, type RunTest, type RunTestInput } from "@sinew/domain";
 import { useMemo } from "react";
 import { useCollection } from "../../data/useCollection";
 import type { AppRuntime } from "../../data/types";
@@ -19,12 +19,12 @@ export function useRunTests(runtime: AppRuntime): RunTestsData {
   return useMemo<RunTestsData>(() => {
     if (state.status !== "ready") return { status: state.status };
     const rows = readRows(RUN_TESTS, state.records, runTestFromData);
-    return { status: "ready", tests: sortRunTests(rows.items), unreadable: rows.unreadable.length };
+    return { status: "ready", tests: [...rows.items].sort((a, b) => (a.day === b.day ? (a.id < b.id ? -1 : 1) : a.day < b.day ? 1 : -1)), unreadable: rows.unreadable.length };
   }, [state]);
 }
 
 /** The day of the latest test in a list, or `null`. */
-export const latestTestDay = (tests: readonly RunTest[]): IsoDate | null => lastRunTestDay(tests);
+export const latestTestDay = (tests: readonly RunTest[]): IsoDate | null => tests.reduce<IsoDate | null>((best, t) => (best === null || t.day > best ? t.day : best), null);
 
 /** Create or replace a test. The error is a domain code, or `write` when the archive refused it. */
 export async function saveRunTest(runtime: AppRuntime, input: RunTestInput): Promise<Result<RunTest, string>> {
