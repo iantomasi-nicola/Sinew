@@ -13,6 +13,7 @@ function setup(options: { readonly update?: () => Promise<void> } = {}) {
     return apply;
   });
   const update = options.update ?? (async () => {});
+  store.start();
   hooks?.onRegisteredSW("/sw.js", { update } as unknown as ServiceWorkerRegistration);
   return { store, apply, hooks: hooks as UpdateHooks };
 }
@@ -27,6 +28,15 @@ const renderButton = (store: ReturnType<typeof setup>["store"]) =>
 afterEach(() => vi.useRealTimers());
 
 describe("update store", () => {
+  it("registers the service worker when started, once, and not when it is created", () => {
+    const register = vi.fn(() => async () => {});
+    const store = createUpdateStore(register);
+    expect(register).not.toHaveBeenCalled();
+    store.start();
+    store.start();
+    expect(register).toHaveBeenCalledTimes(1);
+  });
+
   it("says it is up to date after a check with nothing new, then goes back to idle", async () => {
     vi.useFakeTimers();
     const { store } = setup();

@@ -43,6 +43,10 @@ describe("the first visit (apps/web/scripts/budget.mjs counts its size; this say
     expect(whole).toEqual([]);
   });
 
+  it("does not load the update button, which starts the service worker (its download of the whole app competes with the first content)", () => {
+    expect(closure).not.toContain("pwa/UpdateControl.tsx");
+  });
+
   it("does not load the backup export (it reads the photo store) before someone asks for a backup", () => {
     expect(closure).not.toContain("data/backup-actions.ts");
     expect(closure.filter((file) => file.startsWith("features/foods/"))).toEqual([]);

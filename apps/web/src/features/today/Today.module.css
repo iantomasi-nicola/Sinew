@@ -1,5 +1,14 @@
 @layer components {
-  /* The meals panel keeps the height of its loading placeholder (Meals.tsx: 14rem), so what is below it does not jump when the data arrives. */
+  /* The column of the meals: the same gap as the column of Split it sits in, so wrapping it moves nothing. While it loads it keeps the height it had last time (`--room`). */
+  .room {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .reserving {
+    min-block-size: var(--room);
+    align-content: start;
+  }
+  /* The meals panel keeps at least the height of its empty state, so what is below it does not jump when the data arrives. */
   .mealsBody {
     min-block-size: 14rem;
   }

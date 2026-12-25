@@ -5,6 +5,7 @@ import { Mark } from "../brand/Mark";
 import { Icon } from "../icons/Icon";
 import styles from "./AppShell.module.css";
 import { currentPage, DESTINATIONS, destinationOf, MORE, type Destination } from "./destinations";
+import { AFTER_FIRST_SCREEN_MS } from "../startup-delay";
 import { useNavWidth } from "./nav-width";
 import { optional, ScreenBoundary } from "./screen";
 
@@ -13,6 +14,24 @@ const SyncIndicator = optional(() => import("./SyncIndicator").then((m) => ({ de
 const UpdateControl = optional(() => import("../pwa/UpdateControl"));
 /** Appears on every screen, above it, only while the device is out of space (a write was refused). */
 const StorageNotice = optional(() => import("./StorageNotice"));
+
+/** True once the page has loaded and the first screen has had its time: what the first screen does not need starts then, not before. */
+function useAfterFirstScreen(): boolean {
+  const [after, setAfter] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const start = (): void => {
+      timer = setTimeout(() => setAfter(true), AFTER_FIRST_SCREEN_MS);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("load", start);
+    };
+  }, []);
+  return after;
+}
 
 function DestinationLink({ destination, current }: { readonly destination: Destination; readonly current: boolean }) {
   const t = useT();
@@ -78,6 +97,7 @@ export function AppShell({ screens }: { readonly screens: RouteObject[] }) {
   const shown = currentPage(pathname, active?.pages ?? []);
   const inMore = active?.id === "more";
   const { width, toggle } = useNavWidth();
+  const afterFirstScreen = useAfterFirstScreen();
   const traits = useMemo(() => matchRoutes(screens, pathname)?.at(-1)?.route.handle as ScreenTraits | undefined, [screens, pathname]);
   const reading = traits?.measure === "reading";
   /*
@@ -110,11 +130,12 @@ export function AppShell({ screens }: { readonly screens: RouteObject[] }) {
           <span>Sinew</span>
         </Link>
         <div className={styles["tools"]}>
-          <Suspense fallback={null}>
+          <Suspense fallback={<span className={styles["pillRoom"]} aria-hidden="true" />}>
             <SyncIndicator />
           </Suspense>
-          <Suspense fallback={null}>
-            <UpdateControl />
+          {/* The update button starts the service worker: it waits for the first screen, in the room it will take. */}
+          <Suspense fallback={<span className={styles["buttonRoom"]} aria-hidden="true" />}>
+            {afterFirstScreen ? <UpdateControl /> : <span className={styles["buttonRoom"]} aria-hidden="true" />}
           </Suspense>
           <Link to={MORE.to} className={styles["search"] ?? ""} aria-label={t(MORE.label)} title={t(MORE.label)} aria-current={inMore ? "page" : undefined}>
             <Icon name="more" />
