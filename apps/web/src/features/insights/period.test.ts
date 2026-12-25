@@ -28,7 +28,7 @@ describe("parsePeriod", () => {
       "from=2026-12-14&to=2026-12-01",
       "from=2026-12-01&to=2026-12-25",
       "from=1999-12-31&to=2000-01-10",
-      `from=2026-01-01&to=2026-12-24`,
+      `from=2025-12-25&to=2026-12-24`,
     ]) {
       const { choice, rejected } = parse(`days=7&${bad}`);
       expect(rejected, bad).toBe(true);
@@ -36,10 +36,11 @@ describe("parsePeriod", () => {
     }
   });
   it("accepts exactly the longest period and no more", () => {
-    expect(MAX_CUSTOM_DAYS).toBe(180);
-    expect(parse("from=2026-06-28&to=2026-12-24").rejected).toBe(false);
-    expect(parse("from=2026-06-28&to=2026-12-24").choice.days).toBe(180);
-    expect(parse("from=2026-06-27&to=2026-12-24").rejected).toBe(true);
+    // 52 whole weeks: 25 Dec 2025 – 24 Dec 2026 is 365 days, one day after 26 Dec 2025 is 364.
+    expect(MAX_CUSTOM_DAYS).toBe(364);
+    expect(parse("from=2025-12-26&to=2026-12-24").rejected).toBe(false);
+    expect(parse("from=2025-12-26&to=2026-12-24").choice.days).toBe(364);
+    expect(parse("from=2025-12-25&to=2026-12-24").rejected).toBe(true);
   });
 });
 
@@ -48,7 +49,8 @@ describe("rangeProblem", () => {
     expect(rangeProblem("", "2026-12-01", yesterday)).toBe("date");
     expect(rangeProblem("2026-12-05", "2026-12-01", yesterday)).toBe("order");
     expect(rangeProblem("2026-12-01", "2026-12-25", yesterday)).toBe("future");
-    expect(rangeProblem("2026-01-01", "2026-12-24", yesterday)).toBe("long");
+    expect(rangeProblem("2025-12-25", "2026-12-24", yesterday)).toBe("long");
+    expect(rangeProblem("2026-01-01", "2026-12-24", yesterday)).toBeNull();
     expect(rangeProblem("2026-12-01", "2026-12-05", yesterday)).toBeNull();
   });
 });
@@ -73,11 +75,12 @@ describe("shortcutRange", () => {
     expect(shortcutRange("monthToDate", d("2026-11-30"))).toBeNull();
     // 1 January: yesterday is in the year before.
     expect(shortcutRange("yearToDate", d("2026-12-31"))).toBeNull();
-    // 1 Jan – 24 Dec is 358 days.
-    expect(shortcutRange("yearToDate", d("2026-12-24"))).toBeNull();
-    // 180 days exactly (1 Jan – 29 Jun 2027 is 180 days): offered; one day more is not.
-    expect(shortcutRange("yearToDate", d("2027-06-29"))).toEqual({ from: "2027-01-01", to: "2027-06-29" });
-    expect(shortcutRange("yearToDate", d("2027-06-30"))).toBeNull();
+    // 1 Jan – 24 Dec is 358 days: offered now (the limit used to be 180).
+    expect(shortcutRange("yearToDate", d("2026-12-24"))).toEqual({ from: "2026-01-01", to: "2026-12-24" });
+    // 1 Jan – 30 Dec 2027 is 364 days (offered, on the 31st); in the leap year 2028 the same range is 365 days and is not.
+    expect(shortcutRange("yearToDate", d("2027-12-30"))).toEqual({ from: "2027-01-01", to: "2027-12-30" });
+    expect(shortcutRange("yearToDate", d("2028-12-30"))).toBeNull();
+    expect(shortcutRange("yearToDate", d("2028-12-29"))).toEqual({ from: "2028-01-01", to: "2028-12-29" });
   });
 });
 

@@ -25,6 +25,9 @@ async function sleep(test: TestRuntime, n: number, minutes: number): Promise<voi
   await put(test, "daily_wellness", uuid(600 + n), { id: uuid(600 + n), day: dayBefore(n), sleepMinutes: { value: minutes, source: "user" } });
 }
 
+/** The name of the day chosen on a week strip («lun 26 ott»). */
+const chosenDay = (strip: string): string => within(screen.getByRole("radiogroup", { name: strip })).getAllByRole("radio").find((r) => (r as HTMLInputElement).checked)?.getAttribute("aria-label") ?? "";
+
 describe("Insights", () => {
   it("compares the last complete week with the one before and leaves today out", async () => {
     const test = await createTestRuntime();
@@ -102,7 +105,10 @@ describe("Insights", () => {
     expect(row).toContain("Un anno prima 75,0 kg (−5 kg), registrati 5 su 10");
     expect(screen.getByText(/^23 ott – 1 nov, a confronto con 13 ott – 22 ott e con 24 ott 2025 – 2 nov 2025 un anno prima/)).toBeTruthy();
     expect((screen.getByRole("radio", { name: "Date" }) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText("Dal") as HTMLInputElement).value).toBe("2026-10-23");
+    expect(chosenDay("Dal")).toContain("23 ott");
+    expect(chosenDay("Al")).toContain("1 nov");
+    // No native date field: the days are on the app's own strips, in the app's language.
+    expect(document.querySelector('input[type="date"]')).toBeNull();
   });
 
   it("says nothing about a year earlier where the diary does not reach back", async () => {
@@ -112,17 +118,26 @@ describe("Insights", () => {
     expect((await screen.findByRole("list", { name: "Peso e composizione" })).textContent).not.toContain("Un anno prima");
   });
 
-  it("explains dates that cannot be a period and keeps the last good one, then follows the dates once they are right", async () => {
+  it("moves the other end along when one end passes it, and explains a period that is too long without touching the address", async () => {
     const test = await createTestRuntime();
     for (const n of [1, 2, 3, 4, 5]) await weigh(test, n, 70);
     await open("/progress/insights?from=2026-10-23&to=2026-11-01", test);
-    const from = await screen.findByLabelText("Dal");
-    fireEvent.change(from, { target: { value: "2026-11-05" } });
-    expect(screen.getByText("«Dal» deve venire prima di «Al».")).toBeTruthy();
-    expect(screen.getByText(/^23 ott – 1 nov, a confronto/)).toBeTruthy();
-    fireEvent.change(from, { target: { value: "2026-10-27" } });
-    expect(screen.queryByText("«Dal» deve venire prima di «Al».")).toBeNull();
-    expect(await screen.findByText(/^27 ott – 1 nov, a confronto con 21 ott – 26 ott/)).toBeTruthy();
+    await screen.findByRole("radiogroup", { name: "Dal" });
+    // «Al» moved before «Dal»: «Dal» follows, the order is never wrong.
+    // The second strip is «Al»: back one week to reach 22 Oct.
+    await userEvent.click(screen.getAllByRole("button", { name: "Settimana precedente" })[1] as HTMLElement);
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Al" })).getByRole("radio", { name: /22 ott/ }));
+    expect(await screen.findByText(/^22 ott – 22 ott, a confronto/)).toBeTruthy();
+    expect(chosenDay("Dal")).toContain("22 ott");
+    cleanup();
+    // 3 Nov 2025 – 1 Nov 2026 is 364 days, the longest. One day more is explained and the period stays.
+    await open("/progress/insights?from=2025-11-03&to=2026-11-01", test);
+    await screen.findByRole("radiogroup", { name: "Dal" });
+    expect(screen.getByText(/^3 nov 2025 – 1 nov 2026, a confronto con 4 nov 2024 – 2 nov 2025\. Oltre 182 giorni/)).toBeTruthy();
+    expect(screen.queryByText(/Un anno prima/)).toBeNull();
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Dal" })).getByRole("radio", { name: /2 nov/ }));
+    expect(screen.getByRole("alert").textContent).toContain("Al massimo 364 giorni (52 settimane)");
+    expect(screen.getByText(/^3 nov 2025 – 1 nov 2026, a confronto/)).toBeTruthy();
   });
 
   it("shows 28 days and says why when the address holds dates that cannot be used", async () => {
@@ -163,15 +178,19 @@ describe("Insights", () => {
     const test = await createTestRuntime();
     await weigh(test, 1, 70);
     await open("/progress/insights?from=2026-10-23&to=2026-11-01", test);
-    // Today is 2 Nov 2026: last month is October, this month so far is the 1st only, this year so far is 1 Jan – 1 Nov (305 days: too long, not offered).
+    // Today is 2 Nov 2026: last month is October, this year so far is 1 Jan – 1 Nov (305 days, within the 364 of a period).
     await userEvent.click(await screen.findByRole("button", { name: "Mese scorso" }));
     expect(await screen.findByText(/^1 ott – 31 ott, a confronto/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Quest’anno" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Quest’anno" })).toBeTruthy();
     expect(localStorage.getItem("sinew.insights.period")).toBe("from=2026-10-01&to=2026-10-31");
     cleanup();
     await open("/progress/insights", test);
     expect(((await screen.findByRole("radio", { name: "Date" })) as HTMLInputElement).checked).toBe(true);
-    expect((screen.getByLabelText("Dal") as HTMLInputElement).value).toBe("2026-10-01");
+    expect(chosenDay("Dal")).toContain("1 ott");
+    await userEvent.click(screen.getByRole("button", { name: "Quest’anno" }));
+    // Longer than 182 days: the year earlier would repeat the period before, so only that one is shown, and the dates carry their year.
+    expect(await screen.findByText(/^1 gen 2026 – 1 nov 2026, a confronto con .* 2025\. Oltre 182 giorni/)).toBeTruthy();
+    expect(localStorage.getItem("sinew.insights.period")).toBe("from=2026-01-01&to=2026-11-01");
   });
 
   it("prints the same numbers as Insights on one sheet, with where they come from and the non-medical notice, and nothing personal in free text", async () => {
