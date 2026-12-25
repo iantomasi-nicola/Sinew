@@ -190,8 +190,8 @@ export type StrengthStats = Readonly<{
 
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 
-/** The strength totals of the `weeks` weeks that end at `nowMs` (the window is `weeks × 7` days, sessions at the end included). */
-export function strengthStats(sets: readonly ExerciseSet[], weeks: StatsWeeks, nowMs: number): StrengthStats {
+/** The strength totals of the `weeks` weeks (a whole number from `STATS_WEEKS`, or any length a screen asks for) that end at `nowMs` (the window is `weeks × 7` days, sessions at the end included). */
+export function strengthStats(sets: readonly ExerciseSet[], weeks: number, nowMs: number): StrengthStats {
   const from = nowMs - weeks * WEEK_MS;
   const inside = sets.filter((s) => s.atMs > from && s.atMs <= nowMs);
   const sessions = new Set(inside.map((s) => s.sessionId)).size;

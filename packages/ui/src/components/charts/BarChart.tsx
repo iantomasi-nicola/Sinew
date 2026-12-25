@@ -1,5 +1,7 @@
+import { cx } from "../../cx";
 import { fmt, niceScale, steppedIndices } from "./geometry";
-import { ChartFrame, ChartTable, type ChartStateProps } from "./parts";
+import { ChartFrame, ChartTable, Readout, type ChartStateProps } from "./parts";
+import { useInspect } from "./useInspect";
 import styles from "./Chart.module.css";
 
 export interface Bar {
@@ -10,6 +12,10 @@ export interface Bar {
 }
 
 export interface BarChartProps extends ChartStateProps {
+  /** Every chart shows its data table to everyone, in a closed section with this title («Data as a table»). */
+  readonly tableLabel: string;
+  /** Said under the chart until a value is chosen, and read to screen readers: how to read one («Tap the chart or use the arrow keys»). */
+  readonly hintLabel: string;
   readonly bars: readonly Bar[];
   /** Summary read by screen readers, for example "Calories this week: above target on 2 days". */
   readonly label: string;
@@ -31,7 +37,7 @@ const MAX_LABELS = 8;
 const ZERO_STUB = 1.5;
 const identity = (v: number) => String(v);
 
-export function BarChart({ bars, label, headers, missingLabel, formatValue = identity, status, loadingLabel, emptyLabel, tableLabel }: BarChartProps) {
+export function BarChart({ bars, label, headers, missingLabel, formatValue = identity, hintLabel, status, loadingLabel, emptyLabel, tableLabel }: BarChartProps) {
   const measured = bars.flatMap((b) => (b.value !== null && Number.isFinite(b.value) ? [b.value] : []));
   const empty = measured.length === 0;
   // Bars always start at zero, so the scale always contains it.
@@ -44,10 +50,14 @@ export function BarChart({ bars, label, headers, missingLabel, formatValue = ide
   const centre = (i: number) => LEFT + band * (i + 0.5);
   const labelled = new Set(steppedIndices(bars.length, MAX_LABELS));
 
+  const inspect = useInspect(bars.map((_, i) => centre(i)), W);
+  const picked = inspect.index === null ? null : (bars[inspect.index] ?? null);
+  const readout = picked === null ? null : `${picked.label} · ${headers.value}: ${picked.value === null || !Number.isFinite(picked.value) ? missingLabel : formatValue(picked.value)}`;
+
   return (
     <ChartFrame status={status} empty={empty} loadingLabel={loadingLabel} emptyLabel={emptyLabel} skeleton={{ height: "12rem" }}>
       <figure className={styles["figure"]}>
-        <svg className={styles["svg"]} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+        <svg className={cx(styles["svg"], styles["inspectable"])} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} {...inspect.svgProps}>
           {scale.ticks.map((t) => (
             <g key={t}>
               <line className={t === 0 ? styles["baseline"] : styles["grid"]} x1={LEFT} x2={W - RIGHT} y1={fmt(py(t))} y2={fmt(py(t))} />
@@ -67,7 +77,7 @@ export function BarChart({ bars, label, headers, missingLabel, formatValue = ide
                     –
                   </text>
                 ) : (
-                  <rect className={styles["bar"]} x={fmt(centre(i) - barWidth / 2)} y={fmt(value < 0 ? zeroY : zeroY - height)} width={fmt(barWidth)} height={fmt(height)} rx={2} />
+                  <rect className={cx(styles["bar"], inspect.index === i && styles["barPicked"])} x={fmt(centre(i) - barWidth / 2)} y={fmt(value < 0 ? zeroY : zeroY - height)} width={fmt(barWidth)} height={fmt(height)} rx={2} />
                 )}
                 {labelled.has(i) && (
                   <text className={styles["tick"]} x={fmt(centre(i))} y={H - 8} textAnchor="middle">
@@ -77,7 +87,11 @@ export function BarChart({ bars, label, headers, missingLabel, formatValue = ide
               </g>
             );
           })}
+          {inspect.index !== null && bars[inspect.index]?.value === null && (
+            <line className={styles["cursor"]} x1={fmt(centre(inspect.index))} x2={fmt(centre(inspect.index))} y1={TOP} y2={zeroY} />
+          )}
         </svg>
+        <Readout id={inspect.readoutId} text={readout} hint={hintLabel} />
         <ChartTable
           tableLabel={tableLabel}
           caption={label}

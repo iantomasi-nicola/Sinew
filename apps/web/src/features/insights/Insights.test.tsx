@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NOON, open, put, uuid } from "../../test-support/kitchen";
@@ -82,5 +82,62 @@ describe("Insights", () => {
     expect((within(chart).getByLabelText("Stress") as HTMLInputElement).checked).toBe(true);
     await userEvent.click(within(chart).getByLabelText("Umore"));
     expect(await screen.findByRole("img", { name: /^Umore \(da 1 a 5\)/ })).toBeTruthy();
+  });
+
+  it("compares dates chosen by hand with the same number of days before and with the same dates a year earlier", async () => {
+    const test = await createTestRuntime();
+    // 23 Oct – 1 Nov (10 days): five weigh-ins at 70. The 10 days before: five at 74. The same dates 52 weeks earlier (ending 2 Nov 2025): five at 75.
+    for (const n of [1, 2, 3, 4, 5]) await weigh(test, n, 70);
+    for (const n of [11, 12, 13, 14, 15]) await weigh(test, n, 74);
+    for (const n of [365, 366, 367, 368, 369]) await weigh(test, n, 75);
+    await open("/progress/insights?from=2026-10-23&to=2026-11-01", test);
+    const row = (await screen.findByRole("list", { name: "Peso e composizione" })).textContent;
+    expect(row).toContain("70,0 kg");
+    expect(row).toContain("−4 kg");
+    expect(row).toContain("Media, giorni registrati 5 su 10");
+    expect(row).toContain("Prima 74,0 kg, registrati 5 su 10");
+    expect(row).toContain("Un anno prima 75,0 kg (−5 kg), registrati 5 su 10");
+    expect(screen.getByText(/^23 ott – 1 nov, a confronto con 13 ott – 22 ott e con 24 ott 2025 – 2 nov 2025 un anno prima/)).toBeTruthy();
+    expect((screen.getByRole("radio", { name: "Date" }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Dal") as HTMLInputElement).value).toBe("2026-10-23");
+  });
+
+  it("says nothing about a year earlier where the diary does not reach back", async () => {
+    const test = await createTestRuntime();
+    for (const n of [1, 2, 3, 4, 5]) await weigh(test, n, 70);
+    await open("/progress/insights?days=7", test);
+    expect((await screen.findByRole("list", { name: "Peso e composizione" })).textContent).not.toContain("Un anno prima");
+  });
+
+  it("explains dates that cannot be a period and keeps the last good one, then follows the dates once they are right", async () => {
+    const test = await createTestRuntime();
+    for (const n of [1, 2, 3, 4, 5]) await weigh(test, n, 70);
+    await open("/progress/insights?from=2026-10-23&to=2026-11-01", test);
+    const from = await screen.findByLabelText("Dal");
+    fireEvent.change(from, { target: { value: "2026-11-05" } });
+    expect(screen.getByText("«Dal» deve venire prima di «Al».")).toBeTruthy();
+    expect(screen.getByText(/^23 ott – 1 nov, a confronto/)).toBeTruthy();
+    fireEvent.change(from, { target: { value: "2026-10-27" } });
+    expect(screen.queryByText("«Dal» deve venire prima di «Al».")).toBeNull();
+    expect(await screen.findByText(/^27 ott – 1 nov, a confronto con 21 ott – 26 ott/)).toBeTruthy();
+  });
+
+  it("shows 28 days and says why when the address holds dates that cannot be used", async () => {
+    const test = await createTestRuntime();
+    await weigh(test, 1, 70);
+    await open("/progress/insights?from=2026-11-05&to=2026-11-01", test);
+    expect(await screen.findByText("Le date nell’indirizzo non si possono usare")).toBeTruthy();
+    expect(screen.getByText(/^5 ott – 1 nov, a confronto/)).toBeTruthy();
+    expect((screen.getByRole("radio", { name: "28 giorni" }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("reads a value of the chart from the keyboard, as text", async () => {
+    const test = await createTestRuntime();
+    for (const [n, kg] of [[1, 70], [2, 71], [3, 72]] as const) await weigh(test, n, kg);
+    await open("/progress/insights?area=body&days=7", test);
+    const chart = await screen.findByRole("img", { name: /^Peso/ });
+    expect(chart.getAttribute("tabindex")).toBe("0");
+    fireEvent.keyDown(chart, { key: "ArrowLeft" });
+    expect(document.getElementById(chart.getAttribute("aria-describedby") ?? "")?.textContent).toContain("1 nov");
   });
 });

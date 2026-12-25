@@ -20,7 +20,6 @@ import {
   type Provenance,
   type SorenessDay,
   type SorenessGroup,
-  type StatsWeeks,
   type StrengthStats,
   type WellnessField,
 } from "@sinew/domain";
@@ -39,7 +38,13 @@ import type { Entry } from "../training/log";
 /** Whole weeks, so both periods hold the same weekdays. */
 export const PERIODS = [7, 28, 84] as const;
 export type Period = (typeof PERIODS)[number];
-const LONGEST = 84;
+/** The same dates a year earlier, in whole weeks (52 × 7) so the weekdays line up. */
+export const YEAR_SHIFT = 364;
+/** A period of up to 14 days is drawn day by day, up to 42 as the mean of the 7 days ending each day, longer ones as the mean of each week. */
+const DAILY_UP_TO = 14;
+const ROLLING_UP_TO = 42;
+export type ChartMode = "day" | "rolling" | "week";
+export const chartMode = (days: number): ChartMode => (days <= DAILY_UP_TO ? "day" : days <= ROLLING_UP_TO ? "rolling" : "week");
 
 /** The switches of the registry entries used here (docs/SCIENTIFIC_METHODS.md). */
 export const WELLNESS_SWITCHES = { "SCI-WE-01": true, "SCI-WE-02": true } as const;
@@ -56,8 +61,9 @@ export type MeasureValues = Readonly<Record<Measure, readonly DayValue[]>>;
 const HRV_METHOD: Readonly<Partial<Record<Measure, HrvMethod>>> = { hrvRmssd: "rmssd", hrvSdnn: "sdnn", hrvUnspecified: "unspecified" };
 
 /** One figure per day for every measure. `null` when the diary cannot be read (a meal points to a food that is gone). */
-export function measureValues(data: BodyData, wellness: ReadonlyMap<IsoDate, DailyWellness>, to: IsoDate): MeasureValues | null {
-  const from = addDays(to, -(2 * LONGEST - 1));
+export function measureValues(data: BodyData, wellness: ReadonlyMap<IsoDate, DailyWellness>, to: IsoDate, length: number): MeasureValues | null {
+  // Back to the start of the earliest window shown (the one before, or the same dates a year earlier) and a week more for its first mean.
+  const from = addDays(to, -(length - 1 + Math.max(length, YEAR_SHIFT) + 7));
   const weighIns = data.weighIns.map((r) => r.weighIn);
   const weights = weightSeries(weighIns, from, to);
   const fat = weightSeries(weighIns.flatMap((w) => (w.bodyFatPercent === undefined ? [] : [{ ...w, weightKg: w.bodyFatPercent }])), from, to);
@@ -102,14 +108,19 @@ export function measureMean(measure: Measure, values: readonly DayValue[], to: I
 export interface Comparison extends PeriodComparison {
   /** Whether both periods have enough recorded days to be put side by side: without it `difference` is `null`. */
   readonly comparable: boolean;
+  /** The same dates a year earlier. `recordedDays` is 0 where the diary does not reach back that far. */
+  readonly lastYear: PeriodMean & { readonly comparable: boolean; readonly difference: number | null };
 }
 
-export function compareMeasure(measure: Measure, values: readonly DayValue[], to: IsoDate, days: Period): Comparison {
+export function compareMeasure(measure: Measure, values: readonly DayValue[], to: IsoDate, days: number): Comparison {
   const plain = compareDays(values, to, days);
   const current = measureMean(measure, values, to, days);
   const previous = measureMean(measure, values, addDays(to, -days), days);
   const comparable = enoughRecorded(plain.current.recordedDays, days) && enoughRecorded(plain.previous.recordedDays, days);
-  return { current, previous, comparable, difference: comparable && current.mean !== null && previous.mean !== null ? current.mean - previous.mean : null };
+  const year = measureMean(measure, values, addDays(to, -YEAR_SHIFT), days);
+  const yearComparable = enoughRecorded(year.recordedDays, days) && enoughRecorded(current.recordedDays, days);
+  const lastYear = { ...year, comparable: yearComparable, difference: yearComparable && current.mean !== null && year.mean !== null ? current.mean - year.mean : null };
+  return { current, previous, comparable, lastYear, difference: comparable && current.mean !== null && previous.mean !== null ? current.mean - previous.mean : null };
 }
 
 export interface ChartPoint {
@@ -118,27 +129,29 @@ export interface ChartPoint {
 }
 
 /**
- * The points of one chart: this period and the one before it, laid over the same dates so day 1 sits on day 1. A week shows its days. Four
- * weeks show, day by day, the mean of the seven days ending there, and twelve weeks the mean of each week: single days would hide the direction.
- * A mean needs enough recorded days, otherwise the point is missing.
+ * The points of one chart: this period, the one before it and the same dates a year earlier, laid over the same dates so day 1 sits on day 1.
+ * A short period shows its days. Up to six weeks each day shows the mean of the seven days ending there, longer ones the mean of each week:
+ * single days would hide the direction. A mean needs enough recorded days, otherwise the point is missing.
  */
-export function chartPoints(measure: Measure, values: readonly DayValue[], to: IsoDate, days: Period): { readonly current: readonly ChartPoint[]; readonly previous: readonly ChartPoint[] } {
+export function chartPoints(measure: Measure, values: readonly DayValue[], to: IsoDate, days: number): { readonly current: readonly ChartPoint[]; readonly previous: readonly ChartPoint[]; readonly lastYear: readonly ChartPoint[] } {
   const byDay = new Map(values.map((v) => [v.day, v.value]));
+  const mode = chartMode(days);
   const weekMean = (last: IsoDate): number | null => {
     const week = measureMean(measure, values, last, 7);
     return enoughRecorded(week.recordedDays, 7) ? week.mean : null;
   };
-  const step = days === LONGEST ? 7 : 1;
+  const step = mode === "week" ? 7 : 1;
+  const count = mode === "week" ? Math.floor(days / 7) : days;
   const line = (end: IsoDate, shift: number): ChartPoint[] =>
-    Array.from({ length: days / step }, (_, i) => {
-      const day = addDays(end, -(days - step * (i + 1)));
-      return { x: addDays(day, shift), y: days === 7 ? (byDay.get(day) ?? null) : weekMean(day) };
+    Array.from({ length: count }, (_, i) => {
+      const day = addDays(end, -step * (count - 1 - i));
+      return { x: addDays(day, shift), y: mode === "day" ? (byDay.get(day) ?? null) : weekMean(day) };
     });
-  return { current: line(to, 0), previous: line(addDays(to, -days), days) };
+  return { current: line(to, 0), previous: line(addDays(to, -days), days), lastYear: line(addDays(to, -YEAR_SHIFT), YEAR_SHIFT) };
 }
 
 /** SCI-WE-01 for the period and the one before: `null` when no night was recorded. */
-export function shortNightsIn(sleep: readonly DayValue[], to: IsoDate, days: Period): { readonly current: ShortNights | null; readonly previous: ShortNights | null } {
+export function shortNightsIn(sleep: readonly DayValue[], to: IsoDate, days: number): { readonly current: ShortNights | null; readonly previous: ShortNights | null } {
   const count = (end: IsoDate): ShortNights | null => {
     const made = shortNights(recordedValues(sleep, end, days), { enabled: WELLNESS_SWITCHES["SCI-WE-01"] });
     return made.status === "ok" ? made.value : null;
@@ -152,9 +165,9 @@ export interface WeekdayMean {
   readonly mean: number | null;
 }
 
-/** The mean of each weekday, Monday first; `null` for a weekday recorded less than three times in seven. A single week has no weekday means. */
-export function weekdayMeans(values: readonly DayValue[], to: IsoDate, days: Period): readonly WeekdayMean[] | null {
-  if (days === 7) return null;
+/** The mean of each weekday, Monday first; `null` for a weekday recorded less than three times in seven. A period under two weeks has no weekday means. */
+export function weekdayMeans(values: readonly DayValue[], to: IsoDate, days: number): readonly WeekdayMean[] | null {
+  if (days < 14) return null;
   const from = addDays(to, -(days - 1));
   return Array.from({ length: 7 }, (_, weekday) => {
     const found = values.flatMap((v) => (v.value !== null && v.day >= from && v.day <= to && weekdayIndex(v.day) === weekday ? [v.value] : []));
@@ -170,7 +183,7 @@ export interface Need {
 }
 
 /** The energy need observed from weight and diary (SCI-EN-06) at the end of the period, and at the end of the one before when the two windows share no day. */
-export function observedNeeds(data: BodyData, to: IsoDate, days: Period): { readonly current: Need | null; readonly previous: Need | null } {
+export function observedNeeds(data: BodyData, to: IsoDate, days: number): { readonly current: Need | null; readonly previous: Need | null } {
   const weighIns = data.weighIns.map((r) => r.weighIn);
   const at = (day: IsoDate): Need | null => {
     const o = observedEnergy(weighIns, data.meals, data.foods, data.recipes, day);
@@ -205,6 +218,8 @@ export interface TrainingBucket {
 export interface TrainingInsight {
   readonly current: TrainingTotals;
   readonly previous: TrainingTotals | null;
+  /** The same dates a year earlier; `null` when the log did not reach back that far. */
+  readonly lastYear: TrainingTotals | null;
   readonly sports: readonly TrainingRow[];
   /** Time by day for a week, by week for longer periods. Before the first recorded session it is unknown, not zero. */
   readonly buckets: readonly TrainingBucket[];
@@ -227,7 +242,7 @@ function totals(entries: readonly Entry[], to: IsoDate, days: number): TrainingT
 const sportOf = (e: Entry): string | null => (e.kind === "activity" ? e.sport : null);
 
 /** `null` when nothing was ever recorded up to `to`. A day without sessions inside the log is a day of 0 minutes; before the first one nothing is known. */
-export function trainingInsight(entries: readonly Entry[], to: IsoDate, days: Period): TrainingInsight | null {
+export function trainingInsight(entries: readonly Entry[], to: IsoDate, days: number): TrainingInsight | null {
   let first: IsoDate | null = null;
   for (const e of entries) if (e.day <= to && (first === null || e.day < first)) first = e.day;
   if (first === null) return null;
@@ -243,15 +258,15 @@ export function trainingInsight(entries: readonly Entry[], to: IsoDate, days: Pe
       return { sport, current: totals(own, to, days), previous: covered ? totals(own, before, days) : null };
     })
     .sort((a, b) => b.current.seconds - a.current.seconds || (a.sport ?? "").localeCompare(b.sport ?? ""));
-  const step = days === 7 ? 1 : 7;
-  const buckets = Array.from({ length: days / step }, (_, i): TrainingBucket => {
-    const day = addDays(to, -(days - step * (i + 1)));
+  const step = chartMode(days) === "day" ? 1 : 7;
+  const buckets = Array.from({ length: Math.floor(days / step) }, (_, i): TrainingBucket => {
+    const day = addDays(to, -step * (Math.floor(days / step) - 1 - i));
     return { day, seconds: addDays(day, -(step - 1)) < start && totals(entries, day, step).sessions === 0 ? null : totals(entries, day, step).seconds };
   });
-  return { current: totals(entries, to, days), previous: covered ? totals(entries, before, days) : null, sports, buckets };
+  const yearEnd = addDays(to, -YEAR_SHIFT);
+  const lastYear = start <= addDays(yearEnd, -(days - 1)) ? totals(entries, yearEnd, days) : null;
+  return { current: totals(entries, to, days), previous: covered ? totals(entries, before, days) : null, lastYear, sports, buckets };
 }
-
-const WEEKS: Readonly<Record<Period, StatsWeeks>> = { 7: 1, 28: 4, 84: 12 };
 
 const DAY_MS = 86_400_000;
 
@@ -262,10 +277,10 @@ export interface StrengthInsight {
 }
 
 /** Strength sets of the period and of the one before, from the live sessions. `endMs` is the last instant of the period's last day. `null` without any set in the two periods. */
-export function strengthInsight(data: BodyData, days: Period, endMs: number): StrengthInsight | null {
+export function strengthInsight(data: BodyData, days: number, endMs: number): StrengthInsight | null {
   const sets = exerciseSets(data.sessions);
-  const current = strengthStats(sets, WEEKS[days], endMs);
-  const previous = strengthStats(sets, WEEKS[days], endMs - days * DAY_MS);
+  const current = strengthStats(sets, days / 7, endMs);
+  const previous = strengthStats(sets, days / 7, endMs - days * DAY_MS);
   if (current.sets === 0 && previous.sets === 0) return null;
   // `exerciseSets` lists the oldest session first.
   const firstMs = sets[0]?.atMs ?? endMs;
@@ -285,7 +300,7 @@ export interface SorenessInsight {
   readonly rows: readonly SoreRow[];
 }
 
-export function sorenessInsight(days: readonly SorenessDay[], to: IsoDate, period: Period): SorenessInsight | null {
+export function sorenessInsight(days: readonly SorenessDay[], to: IsoDate, period: number): SorenessInsight | null {
   const now = sorenessSummary(days, to, period);
   const before = sorenessSummary(days, addDays(to, -period), period);
   if (now.recordedDays === 0) return null;
