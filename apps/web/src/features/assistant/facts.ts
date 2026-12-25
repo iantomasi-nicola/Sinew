@@ -36,8 +36,8 @@ export interface FactWords {
 
 /** `null` when the diary cannot be read. */
 export function assistantFacts(sources: FactSources, period: Period, words: FactWords): readonly AssistantFact[] | null {
-  const now = measureValues(sources.body, sources.wellness, period.now.to);
-  const before = measureValues(sources.body, sources.wellness, period.before.to);
+  const now = measureValues(sources.body, sources.wellness, period.now.to, period.now.days);
+  const before = measureValues(sources.body, sources.wellness, period.before.to, period.before.days);
   if (now === null || before === null) return null;
   const { f, tf } = words;
   const means = MEASURES.flatMap(([category, measures]) =>

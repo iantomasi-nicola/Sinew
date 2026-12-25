@@ -72,6 +72,7 @@ const it = {
   "sm.chart.empty": "Servono almeno due sessioni con questo dato.",
   "sm.chart.loading": "Carico il grafico…",
   "sm.chart.table": "Dati in tabella",
+  "sm.chart.hint": "Tocca il grafico o usa le frecce per leggere un valore",
   "sm.chart.note": "Una sessione per giorno nel grafico (se ne hai due nello stesso giorno compare l'ultima); l'elenco le mostra tutte. Il passo medio è distanza e durata registrate, senza correzioni; nel grafico del passo, più in basso vuol dire più veloce.",
   "sm.noDetail": "Nessuna sessione trovata: il confronto parte dal dettaglio di una sessione.",
 
@@ -199,6 +200,7 @@ const en: Record<keyof typeof it, string> = {
   "sm.chart.empty": "At least two sessions with this value are needed.",
   "sm.chart.loading": "Loading the chart…",
   "sm.chart.table": "Data as a table",
+  "sm.chart.hint": "Tap the chart or use the arrow keys to read a value",
   "sm.chart.note": "One session per day in the chart (if you have two on the same day the last one is drawn); the list shows them all. Average pace is the recorded distance and time, with no correction; in the pace chart, lower means faster.",
   "sm.noDetail": "No session found: the comparison starts from a session's detail.",
 

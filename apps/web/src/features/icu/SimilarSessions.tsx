@@ -58,6 +58,7 @@ function Compare({ chosen, all }: { readonly chosen: Activity; readonly all: rea
         emptyLabel={c("sm.chart.empty")}
         loadingLabel={c("sm.chart.loading")}
         tableLabel={c("sm.chart.table")}
+        hintLabel={c("sm.chart.hint")}
         formatX={(iso) => format.day(iso)}
         formatY={formatY}
         series={[{ id: "s", label: name, connectGaps: true, points: known < 2 ? [] : points }]}

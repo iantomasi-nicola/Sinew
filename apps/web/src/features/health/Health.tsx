@@ -190,6 +190,8 @@ function Trend({ f, label, series, all, drawn, digits, periodChoice, children }:
           missingLabel={t("hm.chart.missing")}
           emptyLabel={t("hm.chart.empty")}
           loadingLabel={t("hm.chart.loading")}
+          tableLabel={t("hm.chart.table")}
+          hintLabel={t("hm.chart.hint")}
           formatX={(iso) => (oneYear ? formatShortDay(iso as IsoDate, f.locale) : f.day(iso))}
           formatY={(v) => f.num(v, digits)}
           series={series}
