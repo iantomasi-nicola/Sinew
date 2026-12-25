@@ -1,5 +1,5 @@
-export { BACKUP_FORMAT, BACKUP_VERSION, exportBackup, importBackup, restoreBackup, undoRestore } from "./backup";
-export type { BackupError, ImportSummary, RestoreSummary, UndoError } from "./backup";
+export { BACKUP_FORMAT, BACKUP_VERSION, countCollections, exportBackup, importBackup, inspectBackup, restoreBackup, undoRestore } from "./backup";
+export type { BackupError, BackupInspection, CollectionCounts, ImportSummary, RestoreSummary, UndoError } from "./backup";
 export { checkRecord, MAX_FUTURE_STAMP_MS, putRecord, putRecords, removeRecord, seedClock } from "./context";
 export type { DataContext, WriteError } from "./context";
 export { compareHlc, formatHlc, HlcClock, hlcWall } from "./hlc";

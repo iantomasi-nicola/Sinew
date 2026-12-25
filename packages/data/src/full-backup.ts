@@ -236,7 +236,7 @@ export async function previewFullBackup(ctx: DataContext, text: string): Promise
     if ("image" in checked) valid.push(checked.image);
     else refused.push(checked.refused);
   }
-  return ok({ exportedAt, archiveText, records: rows.value.length, images: valid, imageBytes: valid.reduce((sum, image) => sum + image.bytes.length, 0), refused });
+  return ok({ exportedAt, archiveText, records: rows.value.records.length, images: valid, imageBytes: valid.reduce((sum, image) => sum + image.bytes.length, 0), refused });
 }
 
 // ------------------------------------------------------------------------------------------------------------- restore

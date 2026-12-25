@@ -6,7 +6,7 @@ import { sha256Hex } from "./hash";
 import { canonicalJson, type Json } from "./json";
 import { compareKeys, describeIssues, type StoredRecord } from "./record";
 import { err, ok, type Result } from "@sinew/domain";
-import type { QuarantineCode, QuarantineEntry, RestorePointSummary } from "./store";
+import type { QuarantineCode, RestorePointSummary } from "./store";
 
 export const BACKUP_FORMAT = "sinew-backup";
 export const BACKUP_VERSION = 1;
@@ -27,7 +27,26 @@ interface BackupFile {
   readonly version: typeof BACKUP_VERSION;
   readonly exportedAt: number;
   readonly checksum: string;
+  /** What the file says it holds, per collection: read back and compared with the rows on import (a list that does not match refuses the file). */
+  readonly collections: CollectionCounts;
   readonly records: readonly StoredRecord[];
+}
+
+/** Rows of one collection in a file: live ones and tombstones. */
+export type CollectionCounts = Readonly<Record<string, { readonly live: number; readonly deleted: number }>>;
+
+/** Count rows per collection. Tolerates rows that are not records (they count under no collection): the rows are judged elsewhere. */
+export function countCollections(rows: readonly unknown[]): CollectionCounts {
+  const counts: Record<string, { live: number; deleted: number }> = {};
+  for (const row of rows) {
+    if (typeof row !== "object" || row === null) continue;
+    const { collection, deleted } = row as { collection?: unknown; deleted?: unknown };
+    if (typeof collection !== "string") continue;
+    const entry = (counts[collection] ??= { live: 0, deleted: 0 });
+    if (deleted === true) entry.deleted += 1;
+    else entry.live += 1;
+  }
+  return counts;
 }
 
 const checksumOf = async (records: readonly Json[]): Promise<string> => `sha256:${await sha256Hex(canonicalJson(records))}`;
@@ -51,6 +70,7 @@ export async function exportBackup(ctx: DataContext, options?: BackupOptions): P
     version: BACKUP_VERSION,
     exportedAt: ctx.now(),
     checksum: await checksumOf(records),
+    collections: countCollections(records),
     records,
   };
   return JSON.stringify(file);
@@ -61,6 +81,7 @@ const BackupEnvelope = z.object({
   version: z.number().int(),
   exportedAt: z.number().int().nonnegative(),
   checksum: z.string().regex(/^sha256:[0-9a-f]{64}$/),
+  collections: z.record(z.string(), z.object({ live: z.number().int().nonnegative(), deleted: z.number().int().nonnegative() })).optional(),
   records: z.array(z.unknown()),
 });
 
@@ -69,8 +90,13 @@ export interface FileFailure {
   readonly reason: string;
 }
 
-/** File-level checks, in order: JSON, version, structure, checksum. The rows are not looked at yet. */
-export async function parseBackup(text: string): Promise<Result<readonly unknown[], FileFailure>> {
+export interface ParsedBackup {
+  readonly exportedAt: number;
+  readonly records: readonly unknown[];
+}
+
+/** File-level checks, in order: JSON, version, structure, checksum, list of collections (when the file has one). The rows are not looked at yet. */
+export async function parseBackup(text: string): Promise<Result<ParsedBackup, FileFailure>> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -88,7 +114,11 @@ export async function parseBackup(text: string): Promise<Result<readonly unknown
   if ((await checksumOf(envelope.data.records as readonly Json[])) !== envelope.data.checksum) {
     return err({ code: "checksum-mismatch", reason: "the file was altered or damaged after it was written" });
   }
-  return ok(envelope.data.records);
+  const declared = envelope.data.collections;
+  if (declared !== undefined && canonicalJson(declared) !== canonicalJson(countCollections(envelope.data.records))) {
+    return err({ code: "checksum-mismatch", reason: "the list of collections does not match the rows of the file" });
+  }
+  return ok({ exportedAt: envelope.data.exportedAt, records: envelope.data.records });
 }
 
 export type BackupError = FileFailure & { readonly quarantineId: string };
@@ -108,6 +138,29 @@ export interface ReadBackup {
  * (its raw text is kept); in a sound file each invalid row is quarantined on
  * its own and never blocks the valid ones. Repeated keys resolve by stamp.
  */
+interface Classified {
+  /** Valid rows, one per key (the newest stamp wins), in key order. */
+  readonly winners: readonly StoredRecord[];
+  readonly refused: readonly { readonly index: number; readonly reason: string; readonly row: unknown }[];
+}
+
+/** Judge every row of a sound file with the same gate as any record that comes from outside. Writes nothing. */
+function classifyRows(ctx: DataContext, rows: readonly unknown[]): Classified {
+  const winners = new Map<string, StoredRecord>();
+  const refused: { index: number; reason: string; row: unknown }[] = [];
+  rows.forEach((row, index) => {
+    const checked = checkRecord(ctx, row);
+    if (!checked.ok) {
+      refused.push({ index, reason: checked.error, row });
+      return;
+    }
+    const key = `${checked.value.collection}\u0000${checked.value.id}`;
+    const current = winners.get(key);
+    if (current === undefined || compareHlc(checked.value.hlc, current.hlc) > 0) winners.set(key, checked.value);
+  });
+  return { winners: [...winners.values()].sort(compareKeys), refused };
+}
+
 async function readBackup(ctx: DataContext, text: string, options?: BackupOptions): Promise<Result<ReadBackup, BackupError>> {
   const rows = await parseBackup(text);
   if (!rows.ok) {
@@ -115,25 +168,63 @@ async function readBackup(ctx: DataContext, text: string, options?: BackupOption
     await ctx.store.quarantine([entry]);
     return err({ ...rows.error, quarantineId: entry.id });
   }
-  const winners = new Map<string, StoredRecord>();
-  const refused: QuarantineEntry[] = [];
-  rows.value.forEach((row, index) => {
-    const checked = checkRecord(ctx, row);
-    if (!checked.ok) {
-      refused.push(quarantineEntry(ctx, "backup", "invalid-record", `records[${index}]: ${checked.error}`, row));
-      return;
-    }
-    const key = `${checked.value.collection}\u0000${checked.value.id}`;
-    const current = winners.get(key);
-    if (current === undefined || compareHlc(checked.value.hlc, current.hlc) > 0) winners.set(key, checked.value);
-  });
-  if (refused.length > 0) await ctx.store.quarantine(refused);
+  const { winners, refused } = classifyRows(ctx, rows.value.records);
+  if (refused.length > 0) await ctx.store.quarantine(refused.map((r) => quarantineEntry(ctx, "backup", "invalid-record", `records[${r.index}]: ${r.reason}`, r.row)));
   const wanted = new Set(wantedLocal(ctx, options));
-  const all = [...winners.values()].sort(compareKeys);
   const isLocal = (r: StoredRecord): boolean => ctx.store.localOnly.has(r.collection);
-  const local = all.filter((r) => isLocal(r) && wanted.has(r.collection));
-  const skippedLocal = all.filter((r) => isLocal(r) && !wanted.has(r.collection)).length;
-  return ok({ records: all.filter((r) => !isLocal(r)), local, quarantined: refused.length, skippedLocal });
+  const local = winners.filter((r) => isLocal(r) && wanted.has(r.collection));
+  const skippedLocal = winners.filter((r) => isLocal(r) && !wanted.has(r.collection)).length;
+  return ok({ records: winners.filter((r) => !isLocal(r)), local, quarantined: refused.length, skippedLocal });
+}
+
+/** What reading a file would do to this device, said before anything is written. */
+export interface BackupInspection {
+  readonly exportedAt: number;
+  /** Valid rows per collection (the rows that would be applied). */
+  readonly collections: CollectionCounts;
+  readonly valid: number;
+  /** Rows that fail validation: they would be quarantined, never applied. `samples` are the first few reasons. */
+  readonly invalid: { readonly count: number; readonly samples: readonly string[] };
+  /** A merge would add these rows (the device has no such record). */
+  readonly added: number;
+  /** A merge would REPLACE these records with a newer, different version from the file (the old one stays in the history). */
+  readonly replaced: number;
+  /** Same content or a stamp not newer than the device's: a merge leaves them as they are. */
+  readonly kept: number;
+  /** Rows of local-only collections, not part of a backup unless asked for. */
+  readonly skippedLocal: number;
+}
+
+const MAX_SAMPLES = 5;
+
+/**
+ * Look at a file without writing anything (no quarantine either): the file-level checks, then every row, then each
+ * row against what the device holds. The same rules as `importBackup`, so the preview and the import cannot disagree.
+ */
+export async function inspectBackup(ctx: DataContext, text: string): Promise<Result<BackupInspection, FileFailure>> {
+  const rows = await parseBackup(text);
+  if (!rows.ok) return rows;
+  const { winners, refused } = classifyRows(ctx, rows.value.records);
+  const syncedRows = winners.filter((r) => !ctx.store.localOnly.has(r.collection));
+  let added = 0;
+  let replaced = 0;
+  let kept = 0;
+  for (const row of syncedRows) {
+    const current = await ctx.store.get({ collection: row.collection, id: row.id });
+    if (current === undefined) added += 1;
+    else if (compareHlc(row.hlc, current.hlc) <= 0 || canonicalJson(row) === canonicalJson({ ...current, hlc: row.hlc })) kept += 1;
+    else replaced += 1;
+  }
+  return ok({
+    exportedAt: rows.value.exportedAt,
+    collections: countCollections(syncedRows),
+    valid: syncedRows.length,
+    invalid: { count: refused.length, samples: refused.slice(0, MAX_SAMPLES).map((r) => `records[${r.index}]: ${r.reason}`) },
+    added,
+    replaced,
+    kept,
+    skippedLocal: winners.length - syncedRows.length,
+  });
 }
 
 export interface ImportSummary {
