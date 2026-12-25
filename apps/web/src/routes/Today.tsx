@@ -36,7 +36,7 @@ function Parts({ runtime }: { readonly runtime: AppRuntime }) {
   return (
     <>
       <BackupReminder runtime={runtime} />
-      <Split asideStart aside={<Meals runtime={runtime} today={today} />}>
+      <Split asideStart tiles aside={<Meals runtime={runtime} today={today} />}>
       <Workout runtime={runtime} today={today} />
       <Weight runtime={runtime} today={today} />
       <SupplementsRow runtime={runtime} quiet />
