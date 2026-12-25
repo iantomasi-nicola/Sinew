@@ -3,6 +3,7 @@ import type { Catalog } from "../../i18n/catalog";
 /** The texts the first visit needs (Today and the shell); the rest of this feature's texts load with its screens (see `messages.ts`). */
 export const MEALPLAN_CORE_IT = {
   "mp.undo": "Annulla",
+  "rec.proposed": "Ricorrenti di oggi",
   "mp.failed": "Non sono riuscito a salvare. Il piano è rimasto com'era: riprova.",
   "act.move-day": "sposta {from} → {to}",
   "act.swap-days": "scambia {a} ↔ {b}",
@@ -76,6 +77,7 @@ export const MEALPLAN_CORE_IT = {
 export type MealPlanCoreKey = keyof typeof MEALPLAN_CORE_IT;
 
 export const MEALPLAN_CORE_EN: Record<MealPlanCoreKey, string> = {
+  "rec.proposed": "Recurring today",
   "mp.undo": "Undo",
   "mp.failed": "Could not save. The plan stayed as it was: try again.",
   "act.move-day": "move {from} → {to}",

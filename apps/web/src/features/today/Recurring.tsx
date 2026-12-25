@@ -9,6 +9,7 @@ import { nameOfRef, type Data } from "../mealplan/mealplan";
 import { useRecurring } from "../mealplan/useRecurring";
 import { fill } from "../pantry/format";
 import { QUICK_MESSAGES } from "./quick-messages";
+import { MEALPLAN_CORE } from "../mealplan/messages-core";
 
 interface Eaten {
   readonly name: string;
@@ -27,7 +28,7 @@ interface Notice {
  * It is a chunk of its own, downloaded only when the person has recurring meals.
  */
 export function Recurring({ runtime, today, data }: { readonly runtime: AppRuntime; readonly today: IsoDate; readonly data: Data }) {
-  const format = useMealFormat();
+  const format = useMealFormat(MEALPLAN_CORE);
   const { t } = format;
   const q = useCatalog(QUICK_MESSAGES);
   const recurring = useRecurring(runtime);
