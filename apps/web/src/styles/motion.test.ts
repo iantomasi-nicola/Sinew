@@ -43,6 +43,8 @@ describe("motion comes from tokens", () => {
     for (const [, , value] of css.matchAll(MOTION_PROPERTY)) {
       const v = (value ?? "").trim();
       if (v === "none") continue;
+      // An animation driven by the scroll position (`animation-timeline`) has no duration in time: it follows the finger, not the clock.
+      if (/animation-timeline\s*:/.test(css) && /^[\w-]+ linear both$/.test(v)) continue;
       expect(v, `literal duration in «${v}»`).not.toMatch(DURATION);
       expect(v, `literal easing in «${v}»`).not.toMatch(/cubic-bezier|steps\(|\bease(-in|-out|-in-out)?\b/);
       expect(v, `no duration token in «${v}»`).toMatch(/var\(--motion-/);
