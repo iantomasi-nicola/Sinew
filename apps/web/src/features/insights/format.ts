@@ -5,7 +5,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatNumber, formatSigned } from "../checkin/format";
 import { INSIGHTS_MESSAGES, type InsightsKey } from "./messages";
-import type { Measure } from "./model";
+import { yearEarlierFits, type Measure } from "./model";
 
 type Unit = "kg" | "percent" | "kcal" | "g" | "l" | "bpm" | "ms" | "of5" | "of10";
 /** How a measure is written: its unit, its decimals and what one unit is worth in the stored one (water is kept in ml). */
@@ -93,4 +93,33 @@ export function useInsightsFormat(): InsightsFormat {
     };
     return { t, tf, locale, number, time, timeChange, change, measure };
   }, [t, locale]);
+}
+
+/** The words of every «before» line, for a period whose only comparison is the same dates a year earlier (see `compareShift`). */
+const YEAR_BASIS: Readonly<Partial<Record<InsightsKey, InsightsKey>>> = {
+  "in.lead": "in.leadYear",
+  "in.recap.emptyBody": "in.recap.emptyBodyYear",
+  "in.before": "in.yearAgo",
+  "in.beforeNone": "in.yearAgoNone",
+  "in.beforeUncovered": "in.yearAgoUncovered",
+  "in.beforeFew": "in.yearAgoFew",
+  "in.chartOf": "in.chartOfYear",
+  "in.chartRolling": "in.chartRollingYear",
+  "in.chartWeekly": "in.chartWeeklyYear",
+  "in.chart.previous": "in.chart.lastYear",
+  "in.needBefore": "in.needYear",
+  "in.t.before": "in.t.year",
+  "in.t.uncovered": "in.t.uncoveredYear",
+  "in.s.shortBefore": "in.s.shortYear",
+  "in.how.year": "in.how.yearOnly",
+};
+
+/**
+ * The format for a period of `days`: the same, except that from 183 days the comparison is the same dates a year earlier, and every line says so
+ * instead of «before». One table here, so no screen has its own idea of what the comparison is.
+ */
+export function againstYear(f: InsightsFormat, days: number): InsightsFormat {
+  if (yearEarlierFits(days)) return f;
+  const swap = (key: InsightsKey): InsightsKey => YEAR_BASIS[key] ?? key;
+  return { ...f, t: (key) => f.t(swap(key)), tf: (key, values) => f.tf(swap(key), values) };
 }

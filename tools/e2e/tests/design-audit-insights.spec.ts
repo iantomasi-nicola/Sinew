@@ -140,6 +140,9 @@ test("period chosen by hand and the chart read by touch and keyboard", async ({ 
     ["training-90", `/progress/insights?area=training&${range(90, 1)}`],
     ["food-20-old", `/progress/insights?area=food&${range(60, 41)}`],
     ["rejected", `/progress/insights?from=${dayAt(-1)}&to=${dayAt(-9)}`],
+    // Over 182 days the only comparison is the same dates a year earlier (SNW-6101): its words, rows and chart line.
+    ["body-300-year", `/progress/insights?area=body&${range(300, 1)}`],
+    ["summary-300-year", `/progress/insights?${range(300, 1)}`],
   ]);
   // The two days are on week strips in the app's language (no native date field): a day of another week is one arrow away, and the address follows.
   await page.goto(`/progress/insights?area=body&${range(45, 1)}`);
@@ -150,6 +153,15 @@ test("period chosen by hand and the chart read by touch and keyboard", async ({ 
   await expect(page).toHaveURL(new RegExp(`to=${dayAt(-8)}`));
   await expect(page).toHaveURL(new RegExp(`from=${dayAt(-45)}`));
   await look(page, "hand", "strips");
+  // A month at a time (SNW-6100): «Mese prima» on «Dal» moves its week back by a month; a day of it widens the period, and the address follows.
+  await page.goto(`/progress/insights?area=body&${range(45, 1)}`);
+  const start = page.getByRole("radiogroup", { name: "Dal" });
+  await page.getByRole("button", { name: "Mese prima" }).first().click();
+  await expect(page.getByRole("button", { name: "Anno prima" })).toHaveCount(2);
+  await start.locator("label:not([class*=off])").nth(3).click();
+  await expect(page).not.toHaveURL(new RegExp(`from=${dayAt(-45)}`));
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await look(page, "hand", "jumps");
   // Choosing «Date» from a preset keeps the dates of that preset.
   await page.goto("/progress/insights?area=body&days=28");
   await page.getByRole("radiogroup", { name: "Periodo" }).locator("label", { hasText: "Date" }).click();

@@ -10,7 +10,7 @@ import { useMealFormat } from "../mealplan/format";
 import { MEALPLAN_CORE } from "../mealplan/messages-core";
 import { BodyArea, FeelingsArea, FoodArea, RestArea, TimeRow, TrainingArea, windowText } from "./Areas";
 import { useInsightsFeed } from "./feed";
-import { useInsightsFormat, type InsightsFormat } from "./format";
+import { againstYear, useInsightsFormat, type InsightsFormat } from "./format";
 import styles from "./Insights.module.css";
 import { PERIODS, sorenessInsight, type Measure } from "./model";
 import { MAX_CUSTOM_DAYS, parsePeriod, periodParams, periodQuery, rangeProblem, rememberPeriod, shortcutRange, SHORTCUTS, type PeriodChoice } from "./period";
@@ -37,14 +37,15 @@ export function Insights() {
 }
 
 function Screen({ runtime }: { readonly runtime: AppRuntime }) {
-  const f = useInsightsFormat();
-  const { t, tf } = f;
+  const base = useInsightsFormat();
   const [params, setParams] = useSearchParams();
   const area = AREAS.find((a) => a === params.get("area")) ?? null;
   const today = todayIso(runtime.data.ctx.now());
   const yesterday = addDays(today, -1);
   const { choice, rejected } = parsePeriod(periodParams(params), yesterday);
   const { days, to } = choice;
+  const f = againstYear(base, days);
+  const { t, tf } = f;
 
   const feed = useInsightsFeed(runtime, to, days);
 
@@ -206,6 +207,7 @@ function RangePicker({ choice, yesterday, f, onChange }: { readonly choice: Peri
   const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const [draft, setDraft] = useState<{ readonly from: IsoDate; readonly to: IsoDate } | null>(null);
   const shown = draft ?? choice;
+  const jump = { previousYear: f.t("in.jump.previousYear"), previousMonth: f.t("in.jump.previousMonth"), nextMonth: f.t("in.jump.nextMonth"), nextYear: f.t("in.jump.nextYear"), previousYearShort: f.t("in.jump.year"), previousMonthShort: f.t("in.jump.month"), nextMonthShort: f.t("in.jump.month"), nextYearShort: f.t("in.jump.year") };
   const problem = draft === null ? null : rangeProblem(draft.from, draft.to, yesterday);
   const edit = (next: { readonly from: IsoDate; readonly to: IsoDate }): void => {
     if (rangeProblem(next.from, next.to, yesterday) === null) {
@@ -226,8 +228,8 @@ function RangePicker({ choice, yesterday, f, onChange }: { readonly choice: Peri
         })}
       </div>
       <div className={styles["range"]}>
-        <DayStrip label={f.t("in.from")} anchor={shown.from} value={shown.from} max={yesterday} format={dayStrip} onChange={(from) => edit({ from, to: from > shown.to ? from : shown.to })} />
-        <DayStrip label={f.t("in.to")} anchor={shown.to} value={shown.to} max={yesterday} format={dayStrip} onChange={(to) => edit({ from: to < shown.from ? to : shown.from, to })} />
+        <DayStrip label={f.t("in.from")} anchor={shown.from} value={shown.from} max={yesterday} format={dayStrip} jump={jump} onChange={(from) => edit({ from, to: from > shown.to ? from : shown.to })} />
+        <DayStrip label={f.t("in.to")} anchor={shown.to} value={shown.to} max={yesterday} format={dayStrip} jump={jump} onChange={(to) => edit({ from: to < shown.from ? to : shown.from, to })} />
       </div>
       {problem !== null && (
         <p className={styles["problem"]} role="alert">

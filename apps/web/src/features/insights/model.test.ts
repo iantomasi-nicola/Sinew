@@ -1,8 +1,9 @@
-import type { DayValue, IsoDate, SorenessDay } from "@sinew/domain";
+import type { DayValue, IsoDate, SorenessDay, WorkoutSession } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import type { Entry } from "../training/log";
 import { addDays } from "@sinew/domain";
-import { chartMode, chartPoints, compareMeasure, firstRecordedDay, shortNightsIn, sorenessInsight, trainingInsight, weekdayMeans, YEAR_SHIFT, yearEarlierFits } from "./model";
+import type { BodyData } from "../progress/data";
+import { chartMode, chartPoints, compareMeasure, firstRecordedDay, shortNightsIn, sorenessInsight, strengthInsight, trainingInsight, weekdayMeans, YEAR_SHIFT, yearEarlierFits } from "./model";
 
 // Synthetic values; every expected number is worked out by hand. The period ends on Sunday 6 December 2026.
 const d = (s: string): IsoDate => s as IsoDate;
@@ -146,20 +147,64 @@ describe("periods longer than half a year", () => {
     expect(overlap(182)).toBe(false);
     expect(overlap(183)).toBe(true);
   });
-  it("gives no year earlier, in numbers or on the chart, for a 200-day period, and still compares with the period before", () => {
-    const values = [v("2026-12-01", 70), v("2026-12-02", 71), v("2026-12-03", 72), v("2026-05-20", 74), v("2026-05-21", 75), v("2026-05-22", 76), v("2025-12-02", 90), v("2025-12-03", 91), v("2025-12-05", 92)];
-    const c = compareMeasure("weight", values, to, 200);
+  it("compares a 196-day period only with the same dates 364 days earlier, never with the 196 days right before, and shows no second year line", () => {
+    // Independent route: every day of both windows listed by hand. Now: 70 + (i mod 3) over the 196 days ending 6 Dec 2026 (mean 70 + 195/196);
+    // the same dates a year earlier: 80 every day. The days between the two windows hold 999 and must not be touched.
+    const values: DayValue[] = [];
+    for (let i = 0; i < 196; i += 1) values.push(v(addDays(to, -i), 70 + (i % 3)), v(addDays(to, -364 - i), 80));
+    for (let i = 196; i < 364; i += 1) values.push(v(addDays(to, -i), 999));
+    const c = compareMeasure("weight", values, to, 196);
+    expect(c.current.mean).toBeCloseTo(70 + 195 / 196, 10);
+    expect(c.previous).toMatchObject({ mean: 80, recordedDays: 196, days: 196 });
+    expect(c.comparable).toBe(true);
+    expect(c.difference).toBeCloseTo(70 + 195 / 196 - 80, 10);
     expect(c.lastYear).toMatchObject({ recordedDays: 0, mean: null, comparable: false, difference: null });
-    expect(chartPoints("weight", values, to, 200).lastYear).toEqual([]);
-    expect(chartPoints("weight", values, to, 200).previous.length).toBe(28);
+    const chart = chartPoints("weight", values, to, 196);
+    expect(chart.lastYear).toEqual([]);
+    expect(chart.previous).toHaveLength(28);
+    expect(chart.previous.map((x) => x.x)).toEqual(chart.current.map((x) => x.x));
+    expect(chart.previous.every((x) => x.y === 80)).toBe(true);
   });
-  it("gives no year earlier for training and says the log does not reach back where it starts later", () => {
-    const entries = [run("a", "2026-12-02", 60), run("b", "2025-12-03", 30)];
-    expect(trainingInsight(entries, to, 200)?.lastYear).toBeNull();
-    expect(trainingInsight(entries, to, 200)?.previous).toBeNull();
+  it("gives no number, and no difference, when the diary does not reach back 364 days", () => {
+    const only = [v("2026-12-01", 70), v("2026-12-02", 71), v("2026-12-03", 72)];
+    expect(compareMeasure("weight", only, to, 200).previous).toMatchObject({ mean: null, recordedDays: 0 });
+    expect(compareMeasure("weight", only, to, 200).difference).toBeNull();
+  });
+  it("uses the window 364 days earlier for the training of a 200-day period, once the log reaches back to its start", () => {
+    // Window a year earlier: 200 days ending 7 Dec 2025, so from 22 May 2025. The session of 31 Mar 2026 lies between the two windows and counts nowhere.
+    const entries = [run("old", "2025-05-01", 10), run("y", "2025-12-03", 30), run("mid", "2026-03-31", 45), run("n", "2026-12-02", 60)];
+    const t = trainingInsight(entries, to, 200);
+    expect(t?.lastYear).toBeNull();
+    expect(t?.previous).toEqual({ sessions: 1, seconds: 30 * 60, meters: null });
+    expect(t?.current).toEqual({ sessions: 1, seconds: 60 * 60, meters: null });
+    // A log that starts after that window says «not covered», it does not guess.
+    expect(trainingInsight(entries.slice(1), to, 200)?.previous).toBeNull();
   });
   it("reads where the diary of a measure starts", () => {
     expect(firstRecordedDay([v("2026-12-03", null), v("2026-12-01", 70), v("2026-11-20", 71)])).toBe("2026-11-20");
     expect(firstRecordedDay([v("2026-12-03", null)])).toBeNull();
+  });
+});
+
+describe("strength a year earlier (SNW-4400)", () => {
+  const DAY = 86_400_000;
+  const end = Date.UTC(2026, 11, 6, 23, 59, 59, 999);
+  const lifted = (id: string, atMs: number, sets: readonly (readonly [number, number])[]): WorkoutSession => {
+    const list = sets.map(([reps, loadKg], i) => ({ phase: { index: i, kind: "set" as const, label: "Squat", setNumber: i + 1 }, outcome: "done" as const, result: { reps, loadKg } }));
+    return { id, startedAtMs: atMs, finishedAtMs: atMs + 1000, activeSeconds: 1, totalSeconds: 1, pausedSeconds: 0, restSeconds: 0, pauses: [], closeReason: "completed", sets: list, counts: { done: list.length, skipped: 0, partial: 0, notDone: 0 } };
+  };
+  const body = (sessions: readonly WorkoutSession[]): BodyData => ({ sessions }) as unknown as BodyData;
+  it("counts the sets and the volume of the same week 364 days earlier, worked out by hand (5×100 + 5×100 = 1000 kg; now 8×50 = 400 kg)", () => {
+    const sessions = [lifted("old", end - 380 * DAY, [[5, 100]]), lifted("y", end - 364 * DAY - 2 * DAY, [[5, 100], [5, 100]]), lifted("b", end - 9 * DAY, [[3, 60]]), lifted("n", end - 2 * DAY, [[8, 50]])];
+    const insight = strengthInsight(body(sessions), 7, end);
+    expect(insight?.current).toMatchObject({ sets: 1, volumeKg: 400 });
+    expect(insight?.previous).toMatchObject({ sets: 1, volumeKg: 180 });
+    expect(insight?.lastYear).toMatchObject({ sets: 2, volumeKg: 1000 });
+  });
+  it("says nothing where the sessions do not reach back a year, and for a period over 182 days", () => {
+    const recent = [lifted("b", end - 9 * DAY, [[3, 60]]), lifted("n", end - 2 * DAY, [[8, 50]])];
+    expect(strengthInsight(body(recent), 7, end)?.lastYear).toBeNull();
+    const long = [lifted("old", end - 600 * DAY, [[5, 100]]), lifted("n", end - 2 * DAY, [[8, 50]])];
+    expect(strengthInsight(body(long), 200, end)?.lastYear).toBeNull();
   });
 });

@@ -101,6 +101,25 @@ describe("DayStrip", () => {
     expect(screen.getByText("19 nov – 25 nov")).toBeTruthy();
   });
 
+  it("jumps by month and by year when asked, keeps whole weeks, and names every jump", async () => {
+    const jump = { previousYear: "Anno prima", previousMonth: "Mese prima", nextMonth: "Mese dopo", nextYear: "Anno dopo", previousYearShort: "Anno", previousMonthShort: "Mese", nextMonthShort: "Mese", nextYearShort: "Anno" };
+    const dated: DayStripFormat = { ...FORMAT, range: (from, to) => `${from} / ${to}` };
+    render(<DayStrip label="Giorno" format={dated} jump={jump} anchor={"2026-11-04" as IsoDate} value={"2026-11-04" as IsoDate} onChange={() => undefined} />);
+    expect(screen.getByText("2026-11-02 / 2026-11-08")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Mese prima" }));
+    expect(screen.getByText("2026-10-05 / 2026-10-11")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Anno prima" }));
+    expect(screen.getByText("2025-10-06 / 2025-10-12")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Anno dopo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mese dopo" }));
+    expect(screen.getByText("2026-11-02 / 2026-11-08")).toBeTruthy();
+  });
+
+  it("shows no jumps unless asked", () => {
+    render(<Strip />);
+    expect(screen.queryByRole("button", { name: "Anno prima" })).toBeNull();
+  });
+
   it("is one radio group named by its label with the seven days of the week of the anchor, each named in full", () => {
     render(<Strip />);
     const group = screen.getByRole("radiogroup", { name: "A quale giorno" });

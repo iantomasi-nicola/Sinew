@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, fromDayNumber, isIsoDate, isMonday, mondayOf, toDayNumber, weekdayIndex, type IsoDate } from "./calendar";
+import { addDays, addMonths, daysBetween, fromDayNumber, isIsoDate, isMonday, mondayOf, toDayNumber, weekdayIndex, type IsoDate } from "./calendar";
 
 const day = (s: string): IsoDate => {
   if (!isIsoDate(s)) throw new Error(`not a date: ${s}`);
@@ -78,5 +78,30 @@ describe("weekdays, in one place (audit B4)", () => {
       }),
       { seed: 20261102, numRuns: 300 },
     );
+  });
+});
+
+describe("addMonths", () => {
+  it("keeps the day of the month and clamps to the last day of a shorter month", () => {
+    expect(addMonths("2026-01-31" as IsoDate, 1)).toBe("2026-02-28");
+    expect(addMonths("2028-01-31" as IsoDate, 1)).toBe("2028-02-29");
+    expect(addMonths("2026-03-15" as IsoDate, -3)).toBe("2025-12-15");
+    expect(addMonths("2026-12-25" as IsoDate, 12)).toBe("2027-12-25");
+    expect(addMonths("2024-02-29" as IsoDate, -12)).toBe("2023-02-28");
+  });
+  it("lands in the right month on the right day, the last one of a shorter month, checked by counting the days of that month between its own first days", () => {
+    const pad = (n: number): string => String(n).padStart(2, "0");
+    for (let n = toDayNumber("2023-01-01" as IsoDate); n < toDayNumber("2025-01-01" as IsoDate); n += 1) {
+      const day = fromDayNumber(n);
+      for (const by of [-12, -1, 1, 12]) {
+        const index = Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1 + by;
+        const [year, month] = [(index - (index % 12)) / 12, (index % 12) + 1] as [number, number];
+        const first = `${year}-${pad(month)}-01` as IsoDate;
+        const next = `${month === 12 ? year + 1 : year}-${pad(month === 12 ? 1 : month + 1)}-01` as IsoDate;
+        const length = daysBetween(first, next);
+        const wanted = Number(day.slice(8, 10));
+        expect(addMonths(day, by)).toBe(`${year}-${pad(month)}-${pad(wanted < length ? wanted : length)}`);
+      }
+    }
   });
 });

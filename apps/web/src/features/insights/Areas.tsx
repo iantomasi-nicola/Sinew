@@ -195,8 +195,8 @@ export function TrainingFigures({ area, insight, data, endMs, title = area.f.t("
         {current.meters !== null && (
           <TotalRow area={area} title={f.t("in.t.distance")} now={current.meters} before={previous?.meters ?? null} year={lastYear === null ? undefined : lastYear.meters} covered={previous !== null} write={km} change={(a, b) => f.change(a / 1000, b / 1000, 1, "in.u.km")} />
         )}
-        {strength !== null && <TotalRow area={area} title={f.t("in.t.sets")} now={strength.current.sets} before={strength.previous?.sets ?? null} covered={strength.previous !== null} write={count} change={plain} />}
-        {volume !== null && <TotalRow area={area} title={f.t("in.t.volume")} note={f.t("in.t.volumeNote")} now={volume} before={strength?.previous?.volumeKg ?? null} covered={strength !== null && strength.previous !== null} write={kg} change={(a, b) => f.change(a, b, 0, "in.u.kg")} />}
+        {strength !== null && <TotalRow area={area} title={f.t("in.t.sets")} now={strength.current.sets} before={strength.previous?.sets ?? null} year={strength.lastYear?.sets} covered={strength.previous !== null} write={count} change={plain} />}
+        {volume !== null && <TotalRow area={area} title={f.t("in.t.volume")} note={f.t("in.t.volumeNote")} now={volume} before={strength?.previous?.volumeKg ?? null} year={strength === null || strength.lastYear === null ? undefined : strength.lastYear.volumeKg} covered={strength !== null && strength.previous !== null} write={kg} change={(a, b) => f.change(a, b, 0, "in.u.kg")} />}
       </List>
     </Section>
   );
@@ -347,8 +347,8 @@ export function windowText({ f, to, days }: AreaProps): string {
   const day = (d: IsoDate): string => whole(formatShortDay(d, f.locale));
   // A year earlier is written with its year: «11 nov – 25 dic» would read as later than the period it is compared with.
   const withYear = (d: IsoDate): string => whole(formatDayWithYear(d, f.locale));
-  // From six months on, the dates carry their year: «27 dic – 24 dic» would not say which December.
-  if (!yearEarlierFits(days)) return f.tf("in.window.long", { from: withYear(addDays(to, -(days - 1))), to: withYear(to), pfrom: withYear(addDays(to, -(2 * days - 1))), pto: withYear(addDays(to, -days)) });
+  // From 183 days the only comparison is the same dates a year earlier, and the dates carry their year: «27 dic – 24 dic» would not say which December.
+  if (!yearEarlierFits(days)) return f.tf("in.window.year", { from: withYear(addDays(to, -(days - 1))), to: withYear(to), yfrom: withYear(addDays(to, -(days - 1 + YEAR_SHIFT))), yto: withYear(addDays(to, -YEAR_SHIFT)) });
   return f.tf("in.window", {
     from: day(addDays(to, -(days - 1))),
     to: day(to),
