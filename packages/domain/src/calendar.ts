@@ -57,6 +57,15 @@ export function addDays(day: IsoDate, days: number): IsoDate {
   return fromDayNumber(toDayNumber(day) + days);
 }
 
+/** The same day of the month `months` later (earlier when negative), or the last day of that month when it has no such day (31 Jan + 1 month = 28/29 Feb). */
+export function addMonths(day: IsoDate, months: number): IsoDate {
+  const index = Number(day.slice(0, 4)) * 12 + (Number(day.slice(5, 7)) - 1) + months;
+  const year = Math.floor(index / 12);
+  const month = (((index % 12) + 12) % 12) + 1;
+  const date = Math.min(Number(day.slice(8, 10)), daysInMonth(year, month));
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(date).padStart(2, "0")}` as IsoDate;
+}
+
 /** Whole days from `from` to `to` (negative when `to` is earlier). */
 export function daysBetween(from: IsoDate, to: IsoDate): number {
   return toDayNumber(to) - toDayNumber(from);

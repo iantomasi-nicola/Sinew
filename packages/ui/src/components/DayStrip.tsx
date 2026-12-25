@@ -1,7 +1,7 @@
-import { addDays, isIsoDate, mondayOf, type IsoDate } from "@sinew/domain";
+import { addDays, addMonths, isIsoDate, mondayOf, type IsoDate } from "@sinew/domain";
 import { useEffect, useId, useState } from "react";
 import { cx } from "../cx";
-import { IconButton } from "./Button";
+import { Button, IconButton } from "./Button";
 import styles from "./DayStrip.module.css";
 
 export interface DayStripFormat {
@@ -20,6 +20,14 @@ export interface DayStripFormat {
   readonly here: string;
 }
 
+/** Names of the four longer jumps (visible words, also read aloud): a month or a year at a time, for a day far from today. */
+export interface DayStripJump {
+  readonly previousYear: string;
+  readonly previousMonth: string;
+  readonly nextMonth: string;
+  readonly nextYear: string;
+}
+
 export interface DayStripProps {
   /** Names the choice («To which day»). */
   readonly label: string;
@@ -34,6 +42,8 @@ export interface DayStripProps {
   readonly max?: IsoDate;
   /** The first day that can be chosen (today, for a deadline): the earlier ones are shown and cannot be chosen. */
   readonly min?: IsoDate;
+  /** Adds a second row of jumps by month and by year (for periods that reach back months). Without it the strip pages by week only. */
+  readonly jump?: DayStripJump;
 }
 
 /**
@@ -42,7 +52,7 @@ export interface DayStripProps {
  * drawn with tone AND weight, so it never rests on hue alone. The one day picker of the app (moving a workout, copying a
  * day, adding a photo): the same look in every browser.
  */
-export function DayStrip({ label, anchor, value, onChange, format, origin, max, min }: DayStripProps) {
+export function DayStrip({ label, anchor, value, onChange, format, origin, max, min, jump }: DayStripProps) {
   const name = useId();
   const legend = useId();
   const [monday, setMonday] = useState(() => mondayOf(anchor));
@@ -53,6 +63,8 @@ export function DayStrip({ label, anchor, value, onChange, format, origin, max, 
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const range = format.range(monday, addDays(monday, 6));
   const onPage = (step: -1 | 1): void => setMonday((current) => addDays(current, step * 7));
+  // Months move the middle of the week (Thursday), so a jump never lands on a week that is mostly the neighbouring month; the strip stays on whole weeks.
+  const onJump = (months: number): void => setMonday((current) => mondayOf(addMonths(addDays(current, 3), months)));
   return (
     <div className={styles["strip"]}>
       <div className={styles["bar"]}>
@@ -75,6 +87,22 @@ export function DayStrip({ label, anchor, value, onChange, format, origin, max, 
           </IconButton>
         </div>
       </div>
+      {jump !== undefined && (
+        <div className={styles["jumps"]}>
+          <Button variant="text" onClick={() => onJump(-12)}>
+            {jump.previousYear}
+          </Button>
+          <Button variant="text" onClick={() => onJump(-1)}>
+            {jump.previousMonth}
+          </Button>
+          <Button variant="text" onClick={() => onJump(1)}>
+            {jump.nextMonth}
+          </Button>
+          <Button variant="text" onClick={() => onJump(12)}>
+            {jump.nextYear}
+          </Button>
+        </div>
+      )}
       <div className={styles["days"]} role="radiogroup" aria-labelledby={legend}>
         {days.map((day) => {
           const here = origin === day;

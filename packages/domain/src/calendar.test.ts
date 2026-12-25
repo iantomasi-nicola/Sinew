@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, fromDayNumber, isIsoDate, isMonday, mondayOf, toDayNumber, weekdayIndex, type IsoDate } from "./calendar";
+import { addDays, addMonths, daysBetween, fromDayNumber, isIsoDate, isMonday, mondayOf, toDayNumber, weekdayIndex, type IsoDate } from "./calendar";
 
 const day = (s: string): IsoDate => {
   if (!isIsoDate(s)) throw new Error(`not a date: ${s}`);
@@ -78,5 +78,27 @@ describe("weekdays, in one place (audit B4)", () => {
       }),
       { seed: 20261102, numRuns: 300 },
     );
+  });
+});
+
+describe("addMonths", () => {
+  it("keeps the day of the month and clamps to the last day of a shorter month", () => {
+    expect(addMonths("2026-01-31" as IsoDate, 1)).toBe("2026-02-28");
+    expect(addMonths("2028-01-31" as IsoDate, 1)).toBe("2028-02-29");
+    expect(addMonths("2026-03-15" as IsoDate, -3)).toBe("2025-12-15");
+    expect(addMonths("2026-12-25" as IsoDate, 12)).toBe("2027-12-25");
+    expect(addMonths("2024-02-29" as IsoDate, -12)).toBe("2023-02-28");
+  });
+  it("agrees with an independent calculation through UTC dates over every day of two years", () => {
+    for (let n = toDayNumber("2023-01-01" as IsoDate); n < toDayNumber("2025-01-01" as IsoDate); n += 1) {
+      const day = fromDayNumber(n);
+      for (const by of [-12, -1, 1, 12]) {
+        const d = new Date(`${day}T00:00:00Z`);
+        const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + by, 1));
+        const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+        target.setUTCDate(Math.min(d.getUTCDate(), last));
+        expect(addMonths(day, by)).toBe(target.toISOString().slice(0, 10));
+      }
+    }
   });
 });
