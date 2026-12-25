@@ -1,4 +1,4 @@
-import { err, ok, type Result } from "@sinew/domain";
+import { err, ok, type CarbsOfRecord, type Result } from "@sinew/domain";
 import type { ReferenceCandidate, ReferenceClient, ReferenceError } from "./usda";
 
 /** A reference database that answers from a script: no network. Used by the tests of this feature and of the sheet. */
@@ -11,6 +11,10 @@ export interface FakeReference extends ReferenceClient {
   readonly densities: string[];
   /** The answer to a density question: g/ml, `null` (the record does not say), or a failure. */
   density_answer: number | null | ReferenceError;
+  /** The ids asked for in each reading of the carbohydrates. */
+  readonly rereads: (readonly string[])[];
+  /** The records the database has for those readings, or a failure. */
+  records: ReadonlyMap<string, CarbsOfRecord> | ReferenceError;
 }
 
 export function fakeReference(answer: FakeReference["answer"] = []): FakeReference {
@@ -20,6 +24,12 @@ export function fakeReference(answer: FakeReference["answer"] = []): FakeReferen
     demo: false,
     densities: [],
     density_answer: null,
+    rereads: [],
+    records: new Map(),
+    async carbs(ids) {
+      fake.rereads.push(ids);
+      return fake.records instanceof Map ? ok(fake.records as ReadonlyMap<string, CarbsOfRecord>) : err(fake.records as ReferenceError);
+    },
     async density(id): Promise<Result<number | null, ReferenceError>> {
       fake.densities.push(id);
       const answer = fake.density_answer;

@@ -10,6 +10,10 @@
     display: grid;
     gap: var(--space-4);
   }
+  /* A stack no wider than the reading column, so its blocks share both edges. */
+  .column {
+    max-inline-size: var(--layout-content);
+  }
   /* A group of the form: one tonal panel, its title a label in small capitals. */
   .section {
     display: grid;

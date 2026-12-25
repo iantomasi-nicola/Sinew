@@ -1,5 +1,5 @@
-import type { Food } from "@sinew/domain";
-import { buttonClassName, Chevron, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader } from "@sinew/ui";
+import { mayCountFibreAsCarbs, type Food } from "@sinew/domain";
+import { buttonClassName, Chevron, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader, QuietRow } from "@sinew/ui";
 import { useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useCollection } from "../../data/useCollection";
@@ -80,6 +80,7 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
   const t = useCatalog(FOODS_MESSAGES);
   const shown = useMemo(() => orderFoods(loaded, query, sort, locale), [loaded, query, sort, locale]);
   const photos = useCatalog(PHOTO_MESSAGES);
+  const toReread = loaded.items.filter(mayCountFibreAsCarbs).length;
   const hasOffPhoto = shown.some((food) => food.photo?.source === "open-food-facts");
   const warning = loaded.unreadable.length > 0 && (
     <>
@@ -120,6 +121,11 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
     <>
       {warning}
       <PhotoCloudNotice />
+      {toReread > 0 && (
+        <QuietRow>
+          <Link to="/foods/usda">{t(`foods.reread.${pluralOf(toReread, locale)}`).replace("{n}", String(toReread))}</Link>
+        </QuietRow>
+      )}
       <ListBar
         search={{ label: t("foods.search"), name: "q", value: query, onChange: onQuery }}
         status={t(`foods.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}

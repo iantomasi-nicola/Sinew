@@ -9,7 +9,8 @@ export interface FillItem {
   readonly field: string;
   /** «fills in» or «corrects a value»: the two are never confused. */
   readonly kind: "fill" | "correct";
-  readonly kindLabel: string;
+  /** `null` when every row of the list does the same thing and the list says it once. */
+  readonly kindLabel: string | null;
   /** The value today; `null` when the field is empty. */
   readonly current: string | null;
   readonly proposed: string;
@@ -103,9 +104,11 @@ export function FillReview({ items, summary = null, labels, onConfirm, onCancel 
                 <span className={styles["body"]}>
                   <span className={styles["line"]}>
                     <span className={styles["field"]}>{item.field}</span>
-                    <span className={styles["kind"]} data-kind={item.kind}>
-                      {item.kindLabel}
-                    </span>
+                    {item.kindLabel !== null && (
+                      <span className={styles["kind"]} data-kind={item.kind}>
+                        {item.kindLabel}
+                      </span>
+                    )}
                   </span>
                   <span className={styles["values"]}>
                     <span className={styles["current"]}>{item.current ?? labels.empty}</span>

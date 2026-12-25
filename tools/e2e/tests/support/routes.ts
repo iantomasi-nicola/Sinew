@@ -19,7 +19,7 @@ const SAMPLES: Readonly<Record<string, readonly string[]>> = {
   "/import/*": ["/import"],
   "/meals/*": ["/meals/spending", "/meals/prices", "/meals/micros", `/meals/micros/${ids.eggs}`, "/meals/fueling", "/meals/supplements", "/meals/reminders", "/meals/optimize"],
   "/settings/*": ["/settings/import/quarantine", "/settings/gestures", "/settings/restore", "/settings/history", "/settings/history/sandbox/00000000-0000-4000-8000-000000000001"],
-  "/foods/*": ["/foods", "/foods/new", `/foods/${ids.eggs}`, "/foods/off", "/foods/photo", "/foods/dish"],
+  "/foods/*": ["/foods", "/foods/new", `/foods/${ids.eggs}`, "/foods/off", "/foods/photo", "/foods/dish", "/foods/usda"],
   "/recipes/*": ["/recipes", "/recipes/new", "/recipes/import"],
   "/training/*": ["/training", "/training/new", "/training/log", "/training/records"],
   "*": ["/no-such-page"],

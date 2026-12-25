@@ -1,4 +1,4 @@
-import type { MicroKey, NutrientKey, ReferenceDataType } from "@sinew/domain";
+import type { CarbsOfRecord, MicroKey, NutrientKey, ReferenceDataType } from "@sinew/domain";
 import { err, MICRO_UNITS, netCarbs, ok, REFERENCE_DATA_TYPES, type Result } from "@sinew/domain";
 import { retinolEquivalents } from "@sinew/science";
 import { MEGABYTE, readTextUpTo } from "../../../net/read-text";
@@ -20,6 +20,9 @@ export const FDC_DEMO_KEY = "DEMO_KEY";
 export const FDC_KEY_PAGE = "https://fdc.nal.usda.gov/api-key.html";
 
 const SEARCH_PAGE_SIZE = 8;
+/** How many records `/foods` gives in one request, by its specification. */
+const RECORDS_PER_REQUEST = 20;
+const RECORD_ID = /^[1-9][0-9]{0,11}$/;
 const DEFAULT_TIMEOUT_MS = 12_000;
 const MAX_ANSWER_BYTES = 8 * MEGABYTE;
 const KJ_PER_KCAL = 4.184;
@@ -55,6 +58,8 @@ export interface ReferenceClient {
   search(query: string, signal?: AbortSignal): Promise<Result<readonly ReferenceCandidate[], ReferenceError>>;
   /** The density (g per ml) of one record, from the portions of that same record; `null` when the record does not give it reliably (SNW-2515). */
   density(id: string, signal?: AbortSignal): Promise<Result<number | null, ReferenceError>>;
+  /** Total carbohydrates and fibre per 100 g of some records, by id (SNW-2904). A record the database no longer has is not in the map. */
+  carbs(ids: readonly string[], signal?: AbortSignal): Promise<Result<ReadonlyMap<string, CarbsOfRecord>, ReferenceError>>;
   /** Whether the shared DEMO_KEY would be used now. */
   usesDemoKey(): Promise<boolean>;
 }
@@ -72,14 +77,19 @@ interface Reading {
   readonly value: number;
 }
 
+/**
+ * The nutrients of a record, in the three shapes the service writes them: `nutrientNumber/unitName/value` in a search, `number/unitName/amount` in
+ * a short record, `nutrient: { number, unitName }` with `amount` in a full one (the last two from the official specification, fdc_api.yaml 1.0.0).
+ */
 function readings(raw: unknown): readonly Reading[] {
   if (!Array.isArray(raw)) return [];
   const out: Reading[] = [];
   for (const item of raw) {
     if (!isRecord(item)) continue;
-    const number = item["nutrientNumber"];
-    const unit = item["unitName"];
-    const value = item["value"];
+    const nutrient = isRecord(item["nutrient"]) ? item["nutrient"] : item;
+    const number = nutrient["nutrientNumber"] ?? nutrient["number"];
+    const unit = nutrient["unitName"];
+    const value = item["value"] ?? item["amount"];
     if ((typeof number !== "string" && typeof number !== "number") || typeof unit !== "string" || typeof value !== "number" || !Number.isFinite(value) || value < 0) continue;
     out.push({ number: String(number), unit: unit.toUpperCase(), value });
   }
@@ -195,6 +205,19 @@ export function candidatesFromSearch(body: unknown): readonly ReferenceCandidate
     const { per100, derived } = per100FromNutrients(food["foodNutrients"]);
     if (per100.kcal === undefined) continue;
     out.push({ id: String(id), name: name.trim().slice(0, 200), dataType: type, per100, derived, micros: microsFromNutrients(food["foodNutrients"]) });
+  }
+  return out;
+}
+
+/** The carbohydrates «by difference» (205, fibre inside) and the fibre (291) of every record of a `/foods` answer, by id. */
+export function carbsFromRecords(body: unknown): ReadonlyMap<string, CarbsOfRecord> {
+  const out = new Map<string, CarbsOfRecord>();
+  if (!Array.isArray(body)) return out;
+  for (const food of body) {
+    if (!isRecord(food) || typeof food["fdcId"] !== "number") continue;
+    const list = readings(food["foodNutrients"]);
+    const grams = (number: string): number | null => list.find((r) => r.number === number && r.unit === "G")?.value ?? null;
+    out.set(String(food["fdcId"]), { total: grams("205"), fibre: grams("291") });
   }
   return out;
 }
@@ -325,9 +348,22 @@ export function createFdcClient(deps: FdcDeps): ReferenceClient {
       return answer.ok ? ok(candidatesFromSearch(answer.value)) : answer;
     },
     async density(id, outer) {
-      if (!/^[1-9][0-9]{0,11}$/.test(id)) return err({ kind: "invalid", demoKey: (await keyOf(deps)).demo });
+      if (!RECORD_ID.test(id)) return err({ kind: "invalid", demoKey: (await keyOf(deps)).demo });
       const answer = await get((key) => `${FDC_HOST}/fdc/v1/food/${id}?api_key=${encodeURIComponent(key)}`, outer);
       return answer.ok ? ok(densityFromPortions(answer.value)) : answer;
+    },
+    async carbs(ids, outer) {
+      const wanted = [...new Set(ids)].filter((id) => RECORD_ID.test(id));
+      const found = new Map<string, CarbsOfRecord>();
+      // One request for twenty records: thirty requests an hour are all the shared key has.
+      for (let i = 0; i < wanted.length; i += RECORDS_PER_REQUEST) {
+        const group = wanted.slice(i, i + RECORDS_PER_REQUEST).join(",");
+        const answer = await get((key) => `${FDC_HOST}/fdc/v1/foods?api_key=${encodeURIComponent(key)}&fdcIds=${group}&nutrients=205,291&format=abridged`, outer);
+        if (!answer.ok) return answer;
+        if (!Array.isArray(answer.value)) return err({ kind: "invalid", demoKey: (await keyOf(deps)).demo });
+        for (const [id, record] of carbsFromRecords(answer.value)) found.set(id, record);
+      }
+      return ok(found);
     },
   };
 }

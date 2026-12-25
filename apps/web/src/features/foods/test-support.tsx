@@ -9,6 +9,9 @@ import type { TestRuntime } from "../../test-support/runtime";
 import { PaletteProvider } from "../../theme/PaletteProvider";
 import type { OffAnswer, OffClient } from "./off/client";
 import { OffClientProvider } from "./off/OffClientContext";
+import { ReferenceClientProvider } from "./reference/ReferenceClientContext";
+import { fakeReference } from "./reference/test-support";
+import type { ReferenceClient } from "./reference/usda";
 import { PhotoServiceProvider } from "./photo/PhotoScope";
 import type { PhotoService } from "./photo/service";
 import { memoryRouter } from "../../test-support/router";
@@ -113,6 +116,7 @@ export function quantity(amount: number, unit: "g" | "kg" | "ml" | "l" | "piece"
 export interface OpenOptions {
   readonly off?: OffClient;
   readonly locale?: "it" | "en";
+  readonly reference?: ReferenceClient;
   /** The photo storage the screens use; without it they run with the browser one (no account, so nothing is sent). */
   readonly photos?: PhotoService;
 }
@@ -126,7 +130,9 @@ export async function openAt(path: string, test: TestRuntime, options: OpenOptio
       <LocaleProvider initial={options.locale ?? "it"}>
         <DataProvider boot={boot}>
           <OffClientProvider client={options.off ?? fakeOff()}>
-            {options.photos === undefined ? routed : <PhotoServiceProvider service={options.photos}>{routed}</PhotoServiceProvider>}
+            <ReferenceClientProvider client={options.reference ?? fakeReference()}>
+              {options.photos === undefined ? routed : <PhotoServiceProvider service={options.photos}>{routed}</PhotoServiceProvider>}
+            </ReferenceClientProvider>
           </OffClientProvider>
         </DataProvider>
       </LocaleProvider>

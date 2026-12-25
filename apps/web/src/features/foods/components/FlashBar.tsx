@@ -3,20 +3,24 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { AppRuntime } from "../../../data/types";
 import { useCatalog } from "../../../i18n/catalog";
+import { useLocale } from "../../../i18n/LocaleProvider";
 import { foodFromData } from "@sinew/data";
 import { readFlash, restoreRecords, type Flash } from "../lib/flash";
+import { pluralOf } from "../lib/numbers";
+import { undoReread } from "../reference/reread";
 import { usePhotoService } from "../photo/PhotoScope";
 import { FOODS_MESSAGES } from "../messages";
 
-/** «Saved», or «deleted» with the way back. It lives in the navigation state, so it is gone once dismissed or left. */
+/** «Saved», or «deleted» and «carbohydrates updated» with the way back. It lives in the navigation state, so it is gone once dismissed or left. */
 export function FlashBar({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(FOODS_MESSAGES);
+  const { locale } = useLocale();
   const location = useLocation();
   const navigate = useNavigate();
   const photos = usePhotoService();
   const [failed, setFailed] = useState(false);
   const fromState = readFlash(location.state);
-  // «Saved» is told once: it is kept here and taken off the history entry, so a reload does not tell it again. «Deleted» stays in the entry, because its undo must survive a reload.
+  // «Saved» is told once: it is kept here and taken off the history entry, so a reload does not tell it again. The others stay in the entry, because their undo must survive a reload.
   const [saved, setSaved] = useState<Flash | null>(fromState?.kind === "saved" ? fromState : null);
   const clear = (): void => void navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   useEffect(() => {
@@ -25,10 +29,15 @@ export function FlashBar({ runtime }: { readonly runtime: AppRuntime }) {
     clear();
     // Only a new «saved» in the navigation state matters.
   }, [fromState?.kind === "saved" ? fromState.name : null]);
-  const flash = fromState?.kind === "deleted" ? fromState : saved;
+  const flash = fromState === null || fromState.kind === "saved" ? saved : fromState;
   if (flash === null) return null;
 
   async function undo(): Promise<void> {
+    if (flash?.kind === "reread") {
+      if (await undoReread(runtime, flash.undo)) clear();
+      else setFailed(true);
+      return;
+    }
     if (flash?.kind !== "deleted") return;
     if (await restoreRecords(runtime, flash.restore)) {
       // The food is back: its picture must not be removed from the cloud.
@@ -44,7 +53,7 @@ export function FlashBar({ runtime }: { readonly runtime: AppRuntime }) {
     <Snackbar
       action={
         <>
-          {flash.kind === "deleted" && (
+          {flash.kind !== "saved" && (
             <Button variant="text" onClick={() => void undo()}>
               {t("flash.undo")}
             </Button>
@@ -55,7 +64,9 @@ export function FlashBar({ runtime }: { readonly runtime: AppRuntime }) {
         </>
       }
     >
-      {flash.kind === "saved" ? `${t("flash.saved")} «${flash.name}»` : `${t("flash.deleted")} «${flash.name}»`}
+      {flash.kind === "reread"
+        ? t(flash.changed === 0 ? "flash.rereadNone" : `flash.reread.${pluralOf(flash.changed, locale)}`).replace("{n}", String(flash.changed))
+        : `${t(flash.kind === "saved" ? "flash.saved" : "flash.deleted")} «${flash.name}»`}
       {failed && ` · ${t("flash.undoFailed")}`}
     </Snackbar>
   );

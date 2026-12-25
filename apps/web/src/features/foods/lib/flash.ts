@@ -1,4 +1,5 @@
 import { putRecord, removeRecord, type Json, type RecordKey } from "@sinew/data";
+import { isIsoDate } from "@sinew/domain";
 import { z } from "zod";
 import type { AppRuntime } from "../../../data/types";
 
@@ -11,9 +12,14 @@ import type { AppRuntime } from "../../../data/types";
 const RestoreSchema = z.object({ collection: z.enum(["foods", "recipes", "food_prices"]), id: z.string(), data: z.json() });
 export type Restore = z.infer<typeof RestoreSchema>;
 
+/** What is needed to give one food back the carbohydrates it had: `after` says whether the food still holds what was written. */
+export const CarbUndoSchema = z.object({ id: z.string(), before: z.number(), after: z.number(), accessedAt: z.string().refine(isIsoDate) });
+export type CarbUndo = z.infer<typeof CarbUndoSchema>;
+
 export const FlashSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("saved"), name: z.string() }),
   z.object({ kind: z.literal("deleted"), name: z.string(), restore: z.array(RestoreSchema) }),
+  z.object({ kind: z.literal("reread"), changed: z.number().int().nonnegative(), undo: z.array(CarbUndoSchema) }),
 ]);
 export type Flash = z.infer<typeof FlashSchema>;
 
