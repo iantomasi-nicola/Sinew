@@ -22,6 +22,7 @@ import { ACTIVITY_COLLECTION_SCHEMAS } from "./activity-records";
 import { MEASURE_COLLECTION_SCHEMAS } from "./measure-records";
 import { PRICE_COLLECTION_SCHEMAS } from "./price-records";
 import { RECORD_COLLECTION_SCHEMAS } from "./record-records";
+import { RECURRING_COLLECTION_SCHEMAS } from "./recurring-records";
 import { TEMPLATE_COLLECTION_SCHEMAS } from "./template-records";
 import { WELLNESS_COLLECTION_SCHEMAS } from "./wellness-records";
 import { FILL_PREFERENCES_COLLECTION_SCHEMAS } from "./fill-preferences-records";
@@ -385,6 +386,7 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...ACTIVITY_COLLECTION_SCHEMAS,
   ...PRICE_COLLECTION_SCHEMAS,
   ...TEMPLATE_COLLECTION_SCHEMAS,
+  ...RECURRING_COLLECTION_SCHEMAS,
   ...MEASURE_COLLECTION_SCHEMAS,
   ...RECORD_COLLECTION_SCHEMAS,
   ...WELLNESS_COLLECTION_SCHEMAS,

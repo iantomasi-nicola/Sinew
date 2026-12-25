@@ -33,6 +33,7 @@ import { gearFromData, gearUseFromData } from "./gear-records";
 import { journalEntryFromData, sorenessDayFromData } from "./lifestyle-records";
 import { customExerciseFromData } from "./custom-exercise-records";
 import { SORENESS_GROUPS } from "@sinew/domain";
+import { recurringMealFromData } from "./recurring-records";
 import { weekTemplateFromData } from "./template-records";
 import { dailyWellnessFromData } from "./wellness-records";
 import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData, workoutSessionFromData } from "./training-records";
@@ -727,6 +728,22 @@ const SPECS: readonly CollectionSpec[] = [
         extra_purchases: [{ sort: [...sortText(nameOf(labels, "shopping_extras", p.extraId)?.value), id], cells: { id: text(id), extraId: text(p.extraId), extra: nameOf(labels, "shopping_extras", p.extraId), day: text(p.day), paid, currency, paidSource: text(p.paidSource) } }],
       };
     },
+  ),
+  spec(
+    "recurring_meals",
+    [
+      { name: "recurring_meals", columns: [{ key: "id", id: true }, { key: "name" }, { key: "slot" }, { key: "weekdays" }, { key: "paused" }, { key: "itemCount" }] },
+      { name: "recurring_meal_items", columns: [{ key: "ruleId", id: true }, { key: "rule" }, { key: "position" }, ...refColumns] },
+    ],
+    recurringMealFromData,
+    (r) => r.name,
+    (r, id, labels) => ({
+      recurring_meals: [{ sort: [...sortText(r.name), id], cells: { id: text(id), name: text(r.name), slot: text(r.slot), weekdays: text(r.weekdays.map((d) => d + 1).join(" ")), paused: bool(r.paused), itemCount: num(r.refs.length) } }],
+      recurring_meal_items: r.refs.map((ref, index) => ({
+        sort: [...sortText(r.name), id, sortNumber(index)],
+        cells: { ruleId: text(id), rule: text(r.name), position: num(index + 1), ...refCells(ref, labels) },
+      })),
+    }),
   ),
   spec(
     "week_templates",
