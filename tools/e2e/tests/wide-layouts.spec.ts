@@ -23,6 +23,7 @@ const ROUTES: readonly (readonly [string, string])[] = [
   ["foods", "/foods"],
   ["recipes", "/recipes"],
   ["plan", "/meals"],
+  ["plan-week", "/meals?view=week"],
   ["pantry", "/pantry"],
   ["pantry-food", `/pantry/${ids.pasta}`],
   ["shopping", "/shopping"],
@@ -62,6 +63,25 @@ test("tablet and desktop layouts are measured, not stretched", async ({ page }, 
         for (const p of await longLines(page)) problems.push(`${label}: ${p}`);
         for (const p of await stretchedRows(page)) problems.push(`${label}: ${p}`);
         if (PENDING_HOLES[name] === undefined) for (const p of await columnHoles(page)) problems.push(`${label}: ${p}`);
+        if (name === "progress") {
+          // The weight chart fills the width its card gives it: it used to stop at 34 rem and leave an empty strip beside it (health charts, tablet).
+          const short = await page.evaluate(() =>
+            Array.from(document.querySelectorAll<HTMLElement>("main figure"))
+              .filter((f) => f.querySelector("svg") !== null && f.parentElement !== null)
+              .map((f) => Math.round((f.parentElement as HTMLElement).clientWidth - f.getBoundingClientRect().width))
+              .filter((gap) => gap > 2),
+          );
+          if (short.length > 0) problems.push(`${label}: a chart is ${short.join("/")} px narrower than its card`);
+        }
+        if (name === "plan-week") {
+          // The four meals of a day sit on one line, each in its own column, whatever the width (SNW-4908).
+          const split = await page.evaluate(() =>
+            Array.from(document.querySelectorAll<HTMLElement>('[class*="_weekDay_"]:not([data-empty])'))
+              .map((d) => new Set(Array.from(d.querySelectorAll<HTMLElement>('[class*="_cell_"]')).map((c) => Math.round(c.getBoundingClientRect().top))).size)
+              .filter((rows) => rows > 1),
+          );
+          if (split.length > 0) problems.push(`${label}: the meals of ${String(split.length)} day(s) wrap onto a second line`);
+        }
         if (name === "training") {
           // A day without a session is one thin row (name and «Rest» side by side), not a card of two lines (SNW-4906).
           const tall = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('[class*="_weekDay_"][data-empty]')).map((d) => Math.round(d.getBoundingClientRect().height)).filter((h) => h > 60));

@@ -4,7 +4,8 @@
     display: grid;
     gap: var(--space-3);
     margin: 0;
-    max-inline-size: 34rem;
+    /* Wide enough to fill a card on a tablet and the chart column of a desktop; the height follows the width. */
+    max-inline-size: 48rem;
   }
   .compact {
     max-inline-size: 12rem;

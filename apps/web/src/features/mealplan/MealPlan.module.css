@@ -805,8 +805,21 @@
       padding-inline: var(--space-3);
       font-size: var(--font-size-label);
     }
+    /* One column per meal, always: with auto-fit a tablet fitted three and the fourth fell alone onto a second line (SNW-4908). */
     .cells {
-      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  /* On a tablet the day's figures sit above its meals, so the four tiles get the whole width instead of what the figures leave. */
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .weekDay:not([data-empty]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .dayFigures {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-1) var(--space-4);
     }
   }
 
