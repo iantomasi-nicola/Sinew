@@ -143,6 +143,7 @@ export { TEMPLATE_COLLECTION_SCHEMAS, WeekTemplateDataSchema, weekTemplateFromDa
 export { MEASURE_COLLECTION_SCHEMAS, BodyMeasurementDataSchema, bodyMeasurementFromData, bodyMeasurementToData } from "./measure-records";
 export { CUSTOM_EXERCISE_COLLECTION_SCHEMAS, CustomExerciseDataSchema, customExerciseFromData, customExerciseToData } from "./custom-exercise-records";
 export { GEAR_COLLECTION_SCHEMAS, GearDataSchema, GearUseDataSchema, gearFromData, gearToData, gearUseFromData, gearUseToData } from "./gear-records";
+export { HEALTH_COLLECTION_SCHEMAS, HealthMeasureDataSchema, healthMeasureFromData, healthMeasureToData } from "./health-records";
 export { JournalEntryDataSchema, LIFESTYLE_COLLECTION_SCHEMAS, SorenessDayDataSchema, journalEntryFromData, journalEntryToData, sorenessDayFromData, sorenessDayToData } from "./lifestyle-records";
 export { SUPPLEMENT_COLLECTION_SCHEMAS, SupplementDataSchema, SupplementIntakeDataSchema, supplementFromData, supplementIntakeFromData, supplementIntakeToData, supplementToData } from "./supplement-records";
 export { PROGRESS_PHOTO_COLLECTION_SCHEMAS, ProgressPhotoDataSchema, progressPhotoFromData, progressPhotoToData } from "./progress-photo-records";

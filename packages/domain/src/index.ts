@@ -141,3 +141,5 @@ export { rainClass, RAIN_DRY_BELOW_MM_H, RAIN_LIGHT_MAX_MM_H, RAIN_MODERATE_MAX_
 export type { ForecastHour, RainClass, Range, SessionWeather } from "./weather";
 export { cleanHeartRate, downsample, seriesStats, splits } from "./streams";
 export type { Series, SeriesStats, Split } from "./streams";
+export { convertGlucose, createHealthMeasure, dailyMeans, GLUCOSE_MGDL_PER_MMOLL, GLUCOSE_MOLAR_MASS, GLUCOSE_MOMENTS, GLUCOSE_UNITS, HEALTH_KINDS, labKey, labSeries, MAX_HEALTH_ATTACHMENT, MAX_HEALTH_NOTE, MAX_LAB_NAME, MAX_LAB_RESULTS, MAX_LAB_UNIT, rangePlace, sortHealth } from "./healthmeasure";
+export type { GlucoseMeasure, GlucoseMoment, GlucoseUnit, HealthKind, HealthMeasure, HealthMeasureError, HealthMeasureInput, HealthPoint, LabPanel, LabResult, LabSeries, PressureMeasure, RangePlace, ReferenceRange } from "./healthmeasure";

@@ -4,7 +4,7 @@
  */
 export const ALL_COLLECTION_NAMES: readonly string[] = [
   "activities", "body_composition_settings", "body_measurements", "custom_exercises", "daily_steps", "daily_wellness", "extra_purchases", "fill_preferences", "food_micros",
-  "food_prices", "foods", "gear_items", "gear_uses", "goals", "journal_entries", "meal_log", "nutrition_targets", "personal_records",
+  "food_prices", "foods", "gear_items", "gear_uses", "goals", "health_measurements", "journal_entries", "meal_log", "nutrition_targets", "personal_records",
   "plan_items", "planned_consumption", "planned_workouts", "profile", "progress_photos", "recipes", "record_dismissals", "scale_measurements", "shopping_extras", "soreness_days", "spending_settings", "stock_movements", "supplement_intakes", "supplements", "week_templates",
   "weigh_ins", "workout_sessions",
 ];
