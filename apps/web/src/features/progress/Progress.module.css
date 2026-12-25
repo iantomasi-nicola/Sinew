@@ -136,11 +136,6 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  .weightLayout {
-    display: grid;
-    gap: var(--space-4);
-    min-inline-size: 0;
-  }
   .weightBody,
   .weightFigures,
   .weightChart {
@@ -156,9 +151,8 @@
     /* The weight takes the whole row with its figures beside the chart: next to a short goals card it left a hole of 640 px (SNW-4905). */
     .weight {
       grid-column: 1 / -1;
-    }
-    /* Figures and «How they are calculated» stack in the left column beside the tall chart: nothing is left hanging under the figures (SNW-5301). */
-    .weightLayout {
+      /* Figures and «How they are calculated» stack in the left column beside the tall chart: nothing is left hanging under the figures (SNW-5301). */
+      display: grid;
       grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
       grid-template-areas:
         "title title"
@@ -168,7 +162,7 @@
       align-items: start;
       column-gap: var(--space-6);
     }
-    .weightLayout > .heading {
+    .weight > .heading {
       grid-area: title;
     }
     .weightBody {

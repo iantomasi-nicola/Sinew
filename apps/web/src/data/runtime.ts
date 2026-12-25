@@ -47,6 +47,8 @@ export async function createRuntime(deps: RuntimeDeps): Promise<AppRuntime> {
     schemas: lazy.schemas,
     loadSchemas: lazy.load,
   });
+  // Warm the chunk as soon as the data is open, without waiting for it: a person who goes offline a moment after opening the app must still be able to write. A failure here is not an error (the first write asks again).
+  void lazy.load().catch(() => undefined);
   const sync = createSyncService({ data, gateway: deps.gateway, timing: browserTiming, kv: deps.kv, ...(deps.writeDebounceMs === undefined ? {} : { writeDebounceMs: deps.writeDebounceMs }), ...(deps.policy === undefined ? {} : { policy: deps.policy }) });
   return { data, durable: deps.durable, storage: deps.storage, sync };
 }
