@@ -151,6 +151,8 @@ describe("coming back from the product preview", () => {
     const opened = await openCapture("/foods/photo", await createTestRuntime(), { env, off, state });
     await waitFor(() => expect(opened.router.state.location.pathname).toBe(`/foods/off/${CODE}`));
     await screen.findByText("Pasta di semola");
+    // The person lowers the phone: a scanner opened again must not see the same barcode at once and jump forward (a camera still on it would).
+    env.camera.frames = [blank];
     return opened;
   }
 
