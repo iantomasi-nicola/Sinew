@@ -7,6 +7,7 @@ import {
   REFERENCE_PROVIDERS,
   NUTRIENT_KEYS,
   NUTRI_SCORE_GRADES,
+  OFF_DERIVED,
   createFood,
   createMoney,
   createPrice,
@@ -88,7 +89,7 @@ export type FoodForm = z.infer<typeof FoodFormSchema>;
 /** Where a draft came from when it did not start empty: the barcode of the Open Food Facts product and what was worked out or dropped on import. */
 export const OffOriginSchema = z.object({
   code: z.string(),
-  derived: z.array(z.enum(["kcal-from-kj", "salt-from-sodium"])),
+  derived: z.array(z.enum(OFF_DERIVED)),
   discarded: z.array(z.enum(NUTRIENT_KEYS)),
   /** The Nutri-Score letter Open Food Facts gave, with the values it was read against (the form cannot edit it, so it travels here until the food is saved). */
   nutriScore: z.object({ grade: z.enum(NUTRI_SCORE_GRADES), basis: z.enum(["g", "ml"]), per100: z.record(z.enum(NUTRIENT_KEYS), z.number().nullable()) }).nullish(),

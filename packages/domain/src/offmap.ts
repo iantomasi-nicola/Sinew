@@ -1,5 +1,5 @@
 import { NUTRI_SCORE_GRADES, createFood, isOffImageUrl, type Food, type FoodError, type FoodInput, type FoodPhotoInput, type NutriScoreGrade } from "./food";
-import type { NutrientKey } from "./nutrition";
+import { netCarbs, type NutrientKey } from "./nutrition";
 import { createQuantity, type Quantity } from "./quantity";
 import { err, ok, type Result } from "./result";
 
@@ -47,7 +47,10 @@ export type OffNutrients = Readonly<{
   energyKcal: number | null;
   energyKj: number | null;
   protein: number | null;
+  /** `carbohydrates`: by definition of Open Food Facts without the fibre, but see `carbsAndDoubt`. */
   carbs: number | null;
+  /** `carbohydrates-total`: the total of US and Canadian labels, WITH the fibre inside. Absent or `null`: not stated. */
+  carbsTotal?: number | null | undefined;
   fat: number | null;
   fibre: number | null;
   sugars: number | null;
@@ -65,6 +68,8 @@ export type OffProduct = Readonly<{
   nutrients: OffNutrients;
   servingAmount: number | null;
   packAmount: number | null;
+  /** `countries_tags`: where the product is sold (`en:united-states`). `null` or absent: not stated. */
+  countries?: readonly string[] | null | undefined;
   /**
    * `nutriscore_grade` as Open Food Facts sent it, trimmed and lower-cased («a» to «e», «unknown», «not-applicable», or
    * anything else it may invent). `null` or absent: the field was not there. The domain decides what is a letter.
@@ -80,8 +85,13 @@ export type OffImages = Readonly<{ frontSmall: string | null; front: string | nu
 /** Something the product sent that was not used because it is not usable (a made-up Nutri-Score letter, a picture address that is not an Open Food Facts one). Absent is not ignored: nothing was sent. */
 export type OffIgnored = "nutri-score" | "photo";
 
-/** A value Sinew worked out instead of reading it; the screen says so. */
-export type OffDerived = "kcal-from-kj" | "salt-from-sodium";
+/**
+ * A value Sinew worked out instead of reading it, or one it could not make certain; the screen says so. `carbs-net-of-fibre`: the label's
+ * total minus its fibre. `carbs-net-unknown`: only the total is known (its fibre is not, or does not add up), so nothing was taken away.
+ * `carbs-may-include-fibre`: sold only where labels count the fibre in, and the product does not say which figure it gives.
+ */
+export const OFF_DERIVED = ["kcal-from-kj", "salt-from-sodium", "carbs-net-of-fibre", "carbs-net-unknown", "carbs-may-include-fibre"] as const;
+export type OffDerived = (typeof OFF_DERIVED)[number];
 
 export type OffImport = Readonly<{
   input: FoodInput;
@@ -138,6 +148,33 @@ function photoOf(images: OffImages | null | undefined): Readonly<{ photo: FoodPh
   return { photo: { source: "open-food-facts", url, largeUrl: large ?? null }, ignored: false };
 }
 
+/** Two figures of the same label this close are the same figure (Open Food Facts uses the same margin in its own checks). */
+const SAME_GRAMS = 0.1;
+/** Sugars may exceed the net carbohydrates by the rounding of the label, not by more. */
+const LABEL_ROUNDING = 0.5;
+/** The countries whose label table in Open Food Facts has the total (with fibre) in place of the net carbohydrates. */
+const FIBRE_INSIDE_COUNTRIES: ReadonlySet<string> = new Set(["en:united-states", "en:canada", "en:hong-kong", "en:japan"]);
+
+/**
+ * The carbohydrates without fibre, and what has to be said about them. Open Food Facts has two fields: `carbohydrates` (no fibre) and
+ * `carbohydrates-total` (US label, fibre inside). The second exists only since 15/4/2025 and older US products were never moved: they
+ * still have the label's TOTAL in the first one, sometimes in both. So:
+ * - a total and a smaller net: the net is what it says it is;
+ * - a total alone, or the same figure in both: fibre is taken away when it is known and adds up, else the total stays and the doubt is declared;
+ * - no total, but a product sold only where labels count fibre in: nothing proves it (a European label may be behind it), so nothing is taken away and the doubt is declared.
+ */
+function carbsAndDoubt(stated: number | null, total: number | null, fibre: number | null, sugars: number | null, countries: readonly string[]): Readonly<{ carbs: number | null; note: OffDerived | null }> {
+  if (total === null) {
+    const doubtful = stated !== null && stated > 0 && fibre !== 0 && countries.length > 0 && countries.every((c) => FIBRE_INSIDE_COUNTRIES.has(c));
+    return { carbs: stated, note: doubtful ? "carbs-may-include-fibre" : null };
+  }
+  if (stated !== null && stated < total - SAME_GRAMS) return { carbs: stated, note: null };
+  if (total === 0 || fibre === 0) return { carbs: total, note: null };
+  if (fibre === null || fibre > total + SAME_GRAMS) return { carbs: total, note: "carbs-net-unknown" };
+  const net = netCarbs(total, fibre);
+  return sugars !== null && sugars > net + LABEL_ROUNDING ? { carbs: total, note: "carbs-net-unknown" } : { carbs: net, note: "carbs-net-of-fibre" };
+}
+
 /**
  * The input for `createFood`. An absent nutrient stays `null`: unknown is not zero, and nothing is estimated from
  * the other macros. Energy is converted from kJ only when kcal is missing; salt comes from sodium only when salt is.
@@ -176,13 +213,21 @@ export function offToFoodInput(product: OffProduct, id: string): Result<OffImpor
     discarded.push("salt");
   }
 
+  const fibre = read(n.fibre, "fibre");
+  const sugars = read(n.sugars, "sugars");
+  const total = n.carbsTotal ?? null;
+  const usableTotal = isUsable(total) ? total : null;
+  const { carbs, note } = carbsAndDoubt(usableTotal === null ? read(n.carbs, "carbs") : isUsable(n.carbs) ? n.carbs : null, usableTotal, fibre, sugars, product.countries ?? []);
+  if (note !== null) derived.push(note);
+  if (carbs === null && total !== null && !discarded.includes("carbs")) discarded.push("carbs");
+
   const per100: Record<NutrientKey, number | null> = {
     kcal,
     protein: read(n.protein, "protein"),
-    carbs: read(n.carbs, "carbs"),
+    carbs,
     fat: read(n.fat, "fat"),
-    fibre: read(n.fibre, "fibre"),
-    sugars: read(n.sugars, "sugars"),
+    fibre,
+    sugars,
     saturated: read(n.saturated, "saturated"),
     salt,
   };

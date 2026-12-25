@@ -114,6 +114,86 @@ describe("offToFoodInput", () => {
     expect(input(product({ nutrients: { sodium: 0 } })).per100.salt).toBe(0);
   });
 
+  describe("carbohydrates: with the fibre inside (US label) or without", () => {
+    const carbsOf = (nutrients: Partial<OffNutrients>, countries?: readonly string[]) => {
+      const r = value(offToFoodInput(product({ nutrients, ...(countries === undefined ? {} : { countries }) }), "f1"));
+      return { carbs: r.input.per100.carbs, fibre: r.input.per100.fibre, kcal: r.input.per100.kcal, derived: r.derived, discarded: r.discarded, confirmed: r.input.confirmed };
+    };
+    const US = ["en:united-states"];
+
+    it("a US total alone loses its fibre, and says so; fibre and energy stay", () => {
+      // By hand, label of 38 g: total 15 g, fibre 6 g. Per 100 g: 1500/38 and 600/38; net = 900/38 = 23.684.
+      const r = carbsOf({ carbs: null, carbsTotal: 1500 / 38, fibre: 600 / 38, sugars: 0 });
+      expect(r).toMatchObject({ carbs: 23.684, kcal: 350, derived: ["carbs-net-of-fibre"], confirmed: true });
+      expect(r.fibre).toBeCloseTo(15.789, 3);
+    });
+
+    it("the same figure in both fields is the label's total copied in both (as real US products have it)", () => {
+      expect(carbsOf({ carbs: 39.474, carbsTotal: 39.474, fibre: 15.789, sugars: 0 })).toMatchObject({ carbs: 23.685, derived: ["carbs-net-of-fibre"] });
+    });
+
+    it("a net smaller than the total is already without fibre: it is not taken away twice", () => {
+      expect(carbsOf({ carbs: 23.7, carbsTotal: 39.5, fibre: 15.8 })).toMatchObject({ carbs: 23.7, derived: [], confirmed: true });
+    });
+
+    it("no fibre stated: nothing is taken away, and the net is declared unknown", () => {
+      expect(carbsOf({ carbs: null, carbsTotal: 40, fibre: null })).toMatchObject({ carbs: 40, fibre: null, derived: ["carbs-net-unknown"], confirmed: true });
+    });
+
+    it("a stated 0 g of fibre is a fact, not a missing value: the total is the net, with nothing to say", () => {
+      expect(carbsOf({ carbs: null, carbsTotal: 40, fibre: 0 }, US)).toMatchObject({ carbs: 40, fibre: 0, derived: [], confirmed: true });
+      expect(carbsOf({ carbs: 40, fibre: 0 }, US)).toMatchObject({ carbs: 40, derived: [], confirmed: true });
+    });
+
+    it.each([
+      ["more fibre than total", { carbsTotal: 10, fibre: 12 }],
+      ["sugars that would not fit in what is left", { carbsTotal: 10, fibre: 6, sugars: 8 }],
+    ])("figures that do not add up are not used to subtract: %s", (_label, nutrients) => {
+      expect(carbsOf({ carbs: null, ...nutrients })).toMatchObject({ carbs: 10, derived: ["carbs-net-unknown"], confirmed: true });
+    });
+
+    it("a food that is all fibre has 0 g of net carbohydrates, and a total of 0 stays 0", () => {
+      expect(carbsOf({ carbs: null, carbsTotal: 80, fibre: 80 })).toMatchObject({ carbs: 0, derived: ["carbs-net-of-fibre"] });
+      expect(carbsOf({ carbs: null, carbsTotal: 0, fibre: null })).toMatchObject({ carbs: 0, derived: [] });
+    });
+
+    it("an unusable total is ignored when there is a net, reported when there is nothing else", () => {
+      expect(carbsOf({ carbs: 30, carbsTotal: -1, fibre: 5 })).toMatchObject({ carbs: 30, derived: [], discarded: [] });
+      expect(carbsOf({ carbs: null, carbsTotal: Number.NaN, fibre: 5 })).toMatchObject({ carbs: null, derived: [], discarded: ["carbs"] });
+      expect(carbsOf({ carbs: -3, carbsTotal: 30, fibre: 5 })).toMatchObject({ carbs: 25, derived: ["carbs-net-of-fibre"], discarded: [] });
+    });
+
+    it("an old US product (one figure, no total): the number is kept and the doubt declared, because a European label may be behind it", () => {
+      expect(carbsOf({ carbs: 74.359, fibre: 10.256 }, US)).toMatchObject({ carbs: 74.359, derived: ["carbs-may-include-fibre"], confirmed: true });
+      expect(carbsOf({ carbs: 74.359, fibre: null }, ["en:canada", "en:united-states"])).toMatchObject({ derived: ["carbs-may-include-fibre"] });
+    });
+
+    it.each([
+      ["sold in Italy too", { carbs: 70, fibre: 3 }, ["en:italy", "en:united-states"]],
+      ["countries unknown", { carbs: 70, fibre: 3 }, []],
+      ["no carbohydrates at all", { carbs: 0, fibre: null }, US],
+      ["carbohydrates not stated", { carbs: null, fibre: 3 }, US],
+    ] as const)("no doubt is raised without a reason: %s", (_label, nutrients, countries) => {
+      expect(carbsOf(nutrients, countries).derived).toEqual([]);
+    });
+
+    it("property: never negative, never above the stated figures, and net + fibre gives the total back (second route)", () => {
+      const grams = fc.integer({ min: 0, max: 1000 }).map((n) => n / 10);
+      fc.assert(fc.property(fc.option(grams), fc.option(grams), fc.option(grams), fc.option(grams), (carbs, carbsTotal, fibre, sugars) => {
+        const r = carbsOf({ carbs, carbsTotal, fibre, sugars });
+        if (carbs === null && carbsTotal === null) {
+          expect(r.carbs).toBeNull();
+          return;
+        }
+        expect(r.carbs).not.toBeNull();
+        expect(r.carbs ?? -1).toBeGreaterThanOrEqual(0);
+        expect(r.carbs ?? 0).toBeLessThanOrEqual((carbs ?? 0) > (carbsTotal ?? 0) ? (carbs ?? 0) : (carbsTotal ?? 0));
+        if (r.derived.includes("carbs-net-of-fibre")) expect(((r.carbs ?? 0) + (fibre ?? 0) - (carbsTotal ?? 0)) ** 2).toBeLessThanOrEqual(0.1005 ** 2);
+        if (fibre === null) expect(r.derived).not.toContain("carbs-net-of-fibre");
+      }), { numRuns: 1000 });
+    });
+  });
+
   it("kJ becomes kcal (kJ / 4.184, one decimal) only when kcal is missing, and says so", () => {
     const r = value(offToFoodInput(product({ nutrients: { energyKcal: null, energyKj: 1500 } }), "f1"));
     expect(r.input.per100.kcal).toBe(358.5);

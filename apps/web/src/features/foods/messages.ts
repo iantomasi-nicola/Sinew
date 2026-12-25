@@ -166,6 +166,9 @@ const it = {
   "import.banner": "Importato da Open Food Facts (codice {code}). Controlla i valori e salva: non è ancora nel tuo archivio.",
   "import.derived.kcal-from-kj": "Energia calcolata dai kJ (÷ 4,184)",
   "import.derived.salt-from-sodium": "Sale calcolato dal sodio (× 2,5)",
+  "import.derived.carbs-net-of-fibre": "Carboidrati senza fibra: quelli totali dell'etichetta meno la fibra",
+  "import.derived.carbs-net-unknown": "I carboidrati sono quelli totali, fibra compresa: quelli netti non sono noti",
+  "import.derived.carbs-may-include-fibre": "Prodotto venduto solo dove l'etichetta conta la fibra nei carboidrati: il valore può comprenderla. Controlla la confezione",
   "import.discarded": "Valori non plausibili lasciati vuoti: {list}",
   "import.missing": "Dati mancanti: {list}",
 
@@ -459,6 +462,9 @@ const en: Record<keyof typeof it, string> = {
   "import.banner": "Imported from Open Food Facts (code {code}). Check the values and save: it is not in your archive yet.",
   "import.derived.kcal-from-kj": "Energy worked out from kJ (÷ 4.184)",
   "import.derived.salt-from-sodium": "Salt worked out from sodium (× 2.5)",
+  "import.derived.carbs-net-of-fibre": "Carbohydrates without fibre: the label's total minus the fibre",
+  "import.derived.carbs-net-unknown": "These are total carbohydrates, fibre included: the net figure is not known",
+  "import.derived.carbs-may-include-fibre": "Sold only where labels count fibre as carbohydrates: this value may include it. Check the pack",
   "import.discarded": "Implausible values left empty: {list}",
   "import.missing": "Missing data: {list}",
 

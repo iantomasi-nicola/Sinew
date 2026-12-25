@@ -1,4 +1,5 @@
 import { offHttpError, removeRecord } from "@sinew/data";
+import type { OffProduct } from "@sinew/domain";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -125,6 +126,21 @@ describe("Open Food Facts preview and import", () => {
     expect(screen.getAllByText("Mancante")).toHaveLength(3);
     expect(screen.getByText(/Porzione indicata: 80 g/)).toBeTruthy();
     expect(screen.getByText("Una confezione: 500 g")).toBeTruthy();
+  });
+
+  it("a US label: carbohydrates without the fibre and where they come from; a doubt is said, never subtracted", async () => {
+    const us = (nutrients: Partial<OffProduct["nutrients"]>) => offProduct({ countries: ["en:united-states"], nutrients: { ...offProduct().nutrients, sugars: 1, ...nutrients } });
+    const carbsShown = async (product: OffProduct): Promise<string | null | undefined> => {
+      const off = fakeOff();
+      off.state.products.set(CODE, product);
+      const { unmount } = await openAt(`/foods/off/${CODE}`, await createTestRuntime(), { off });
+      const text = `${(await screen.findByText("Carboidrati")).nextSibling?.textContent ?? ""} | ${screen.queryByText(/senza fibra|quelli netti non sono noti|conta la fibra/)?.textContent ?? ""}`;
+      unmount();
+      return text;
+    };
+    expect(await carbsShown(us({ carbs: null, carbsTotal: 73, fibre: 10 }))).toBe("63 g | Carboidrati senza fibra: quelli totali dell'etichetta meno la fibra");
+    expect(await carbsShown(us({ carbs: null, carbsTotal: 73, fibre: null }))).toBe("73 g | I carboidrati sono quelli totali, fibra compresa: quelli netti non sono noti");
+    expect(await carbsShown(us({ carbs: 73, fibre: 10 }))).toMatch(/^73 g \| Prodotto venduto solo dove/);
   });
 
   it("saves the product as shown with one tap, with the same record the untouched form would write", async () => {

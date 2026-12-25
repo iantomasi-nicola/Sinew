@@ -1,5 +1,5 @@
 import type { MicroKey, NutrientKey, ReferenceDataType } from "@sinew/domain";
-import { err, MICRO_UNITS, ok, REFERENCE_DATA_TYPES, type Result } from "@sinew/domain";
+import { err, MICRO_UNITS, netCarbs, ok, REFERENCE_DATA_TYPES, type Result } from "@sinew/domain";
 import { retinolEquivalents } from "@sinew/science";
 import { MEGABYTE, readTextUpTo } from "../../../net/read-text";
 
@@ -118,7 +118,7 @@ export function per100FromNutrients(raw: unknown): { readonly per100: Partial<Re
   if (per100.carbs !== undefined) {
     if (per100.fibre === undefined) derived.push("carbs-may-include-fibre");
     else if (per100.fibre > 0) {
-      per100.carbs = round3(Math.max(0, per100.carbs - per100.fibre));
+      per100.carbs = netCarbs(per100.carbs, per100.fibre);
       derived.push("carbs-net-of-fibre");
     }
   }

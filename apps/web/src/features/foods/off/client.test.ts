@@ -41,7 +41,7 @@ describe("createFetchOffClient", () => {
     await client.search("pasta", "it");
     for (const url of calls) {
       const fields = new URL(url).searchParams.get("fields") ?? "";
-      for (const wanted of ["nutriscore_grade", "image_front_small_url", "image_front_url", "image_url"]) expect(fields.split(","), url).toContain(wanted);
+      for (const wanted of ["nutriscore_grade", "countries_tags", "image_front_small_url", "image_front_url", "image_url"]) expect(fields.split(","), url).toContain(wanted);
     }
   });
 

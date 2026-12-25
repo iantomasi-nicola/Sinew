@@ -19,6 +19,14 @@ export function scaleNutrients(amounts: NutrientAmounts, factor: number): Nutrie
   ) as NutrientAmounts;
 }
 
+/**
+ * Carbohydrates the way Sinew (and European labels) count them, from a total that has the fibre inside, as US labels and
+ * tables give it: total − fibre, never below 0, to three decimals. Both values per the same amount.
+ */
+export function netCarbs(total: number, fibre: number): number {
+  return fibre >= total ? 0 : Number((total - fibre).toFixed(3));
+}
+
 /** A total built from the parts that have the datum, with how much of the whole that covers. */
 export type NutrientTotal = Readonly<{
   /** Sum of the KNOWN parts only: a lower bound when `coverage` is below 1. */

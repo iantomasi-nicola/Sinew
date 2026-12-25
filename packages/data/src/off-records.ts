@@ -91,12 +91,20 @@ const looseCode = z.unknown().optional().transform((v): string | null => {
 const MAX_URL = 500;
 const looseUrl = looseText.transform((t) => (t === null ? null : t.slice(0, MAX_URL)));
 
+/** Country tags (`en:united-states`): a bounded list of short texts; anything else is "not stated". */
+const CountriesSchema = z.array(z.string().max(100)).max(300);
+const looseCountries = z.unknown().optional().transform((v) => {
+  const tags = CountriesSchema.safeParse(v);
+  return tags.success && tags.data.length > 0 ? tags.data : null;
+});
+
 const RawNutrimentsSchema = z.object({
   "energy-kcal_100g": loose,
   "energy-kj_100g": loose,
   energy_100g: loose,
   proteins_100g: loose,
   carbohydrates_100g: loose,
+  "carbohydrates-total_100g": loose,
   fat_100g: loose,
   fiber_100g: loose,
   sugars_100g: loose,
@@ -119,6 +127,7 @@ export const RawOffProductSchema = z.object({
   product_quantity_unit: looseText,
   quantity: looseText,
   nutriscore_grade: looseText,
+  countries_tags: looseCountries,
   image_front_small_url: looseUrl,
   image_front_url: looseUrl,
   image_url: looseUrl,
@@ -171,6 +180,7 @@ function toOffProduct(raw: RawOffProduct, fallbackCode: string | null, options: 
     energyKj: n["energy-kj_100g"] ?? n.energy_100g,
     protein: n.proteins_100g,
     carbs: n.carbohydrates_100g,
+    ...(n["carbohydrates-total_100g"] === null ? {} : { carbsTotal: n["carbohydrates-total_100g"] }),
     fat: n.fat_100g,
     fibre: n.fiber_100g,
     sugars: n.sugars_100g,
@@ -192,6 +202,7 @@ function toOffProduct(raw: RawOffProduct, fallbackCode: string | null, options: 
     packAmount,
     // Only what the product sent is carried: a product without these fields is the same value as before they existed.
     ...(raw.nutriscore_grade === null ? {} : { nutriScoreGrade: raw.nutriscore_grade.slice(0, MAX_GRADE).toLowerCase() }),
+    ...(raw.countries_tags === null ? {} : { countries: raw.countries_tags }),
     ...(hasImages ? { images: { frontSmall: raw.image_front_small_url, front: raw.image_front_url, image: raw.image_url } } : {}),
   });
 }
@@ -345,12 +356,13 @@ const OffProductDataSchema = z.object({
   brand: z.string().nullable(),
   basis: z.enum(["g", "ml"]),
   nutrients: z.object({
-    energyKcal: nullableNumber, energyKj: nullableNumber, protein: nullableNumber, carbs: nullableNumber, fat: nullableNumber,
+    energyKcal: nullableNumber, energyKj: nullableNumber, protein: nullableNumber, carbs: nullableNumber, carbsTotal: nullableNumber.optional(), fat: nullableNumber,
     fibre: nullableNumber, sugars: nullableNumber, saturated: nullableNumber, salt: nullableNumber, sodium: nullableNumber,
   }),
   servingAmount: nullableNumber,
   packAmount: nullableNumber,
   nutriScoreGrade: z.string().max(MAX_GRADE).nullish(),
+  countries: CountriesSchema.nullish(),
   images: z.object({ frontSmall: z.string().max(MAX_URL).nullable(), front: z.string().max(MAX_URL).nullable(), image: z.string().max(MAX_URL).nullable() }).nullish(),
 });
 
@@ -364,11 +376,14 @@ export const OffCacheDataSchema = z.object({
   ]),
 });
 
+const nutrientsToData = ({ carbsTotal, ...rest }: OffNutrients): Json => ({ ...rest, ...(carbsTotal === undefined || carbsTotal === null ? {} : { carbsTotal }) });
+
 const productToData = (p: OffProduct): Json => ({
   code: p.code, name: p.name, brand: p.brand, basis: p.basis,
-  nutrients: { ...p.nutrients },
+  nutrients: nutrientsToData(p.nutrients),
   servingAmount: p.servingAmount, packAmount: p.packAmount,
   ...(p.nutriScoreGrade === undefined || p.nutriScoreGrade === null ? {} : { nutriScoreGrade: p.nutriScoreGrade }),
+  ...(p.countries === undefined || p.countries === null ? {} : { countries: [...p.countries] }),
   ...(p.images === undefined || p.images === null ? {} : { images: { frontSmall: p.images.frontSmall, front: p.images.front, image: p.images.image } }),
 });
 
