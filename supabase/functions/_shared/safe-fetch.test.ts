@@ -66,7 +66,7 @@ describe("fetchPage", () => {
       const r = await fetchPage("https://a.example.com/", w);
       expect(r.ok && r.html).toBe("<p>fine</p>");
       expect(r.ok && r.finalUrl.toString()).toBe("https://b.example.com/final");
-      expect(w.resolve.mock.calls.map((c) => c[0])).toEqual(["a.example.com", "b.example.com", "b.example.com"]);
+      expect(w.resolve.mock.calls.map((c) => c[0])).toEqual(["a.example.com", "a.example.com", "b.example.com", "b.example.com", "b.example.com", "b.example.com"]); // each hop: before the request and again before the response is used
     });
 
     it.each(["http://127.0.0.1/admin", "http://169.254.169.254/latest/meta-data/", "http://10.0.0.1/", "file:///etc/passwd", "http://[::1]/", "http://user:pw@example.com/"])("a redirect to %s is not followed", async (target) => {
@@ -147,13 +147,48 @@ describe("fetchPage", () => {
     });
   });
 
-  it("DNS rebinding is NOT covered: a name that answers public to the check and private to the connection is trusted (declared in docs/SECURITY.md)", async () => {
-    let calls = 0;
-    const w = world({ "https://rebind.example.com/": () => html("<p>reached</p>") });
-    w.resolve.mockImplementation(async () => (calls++ === 0 ? ["93.184.216.34"] : ["127.0.0.1"]));
-    // The fetch re-resolves by itself in reality; here it is the point of the check that the second answer is never seen.
-    const r = await fetchPage("https://rebind.example.com/", w);
-    expect(r.ok).toBe(true);
-    expect(calls).toBe(1);
+  describe("DNS rebinding (SNW-2501)", () => {
+    /** A DNS that answers each name from a script, one answer per question, the last one repeated. */
+    function rebinding(answers: readonly (readonly string[])[]) {
+      let n = 0;
+      return vi.fn(async () => answers[Math.min(n++, answers.length - 1)] ?? []);
+    }
+
+    it("a name that turns private between the check and the answer is refused and its body never read", async () => {
+      const body = new Response("<p>segreto interno</p>", { status: 200, headers: { "content-type": "text/html" } });
+      const cancel = vi.spyOn(body.body as ReadableStream, "cancel");
+      const w = world({ "https://ricette.example.com/a": () => body });
+      const r = await fetchPage("https://ricette.example.com/a", { ...w, resolve: rebinding([["93.184.216.34"], ["10.0.0.5"]]) });
+      expect(r).toEqual({ ok: false, problem: "forbidden-host" });
+      expect(cancel).toHaveBeenCalled();
+    });
+
+    it("a name whose answers changed to another public address is refused too: the connection cannot be proven to have gone where it was checked", async () => {
+      const w = world({ "https://ricette.example.com/a": () => html() });
+      const r = await fetchPage("https://ricette.example.com/a", { ...w, resolve: rebinding([["93.184.216.34"], ["93.184.216.99"]]) });
+      expect(r).toEqual({ ok: false, problem: "forbidden-host" });
+    });
+
+    it("a name that answers the same public addresses (in any order, or fewer) is read", async () => {
+      const w = world({ "https://ricette.example.com/a": () => html("<p>ok</p>") });
+      const r = await fetchPage("https://ricette.example.com/a", { ...w, resolve: rebinding([["93.184.216.34", "93.184.216.35"], ["93.184.216.35"]]) });
+      expect(r.ok && r.html).toBe("<p>ok</p>");
+    });
+
+    it("every redirect hop is rechecked on its own", async () => {
+      const w = world({ "https://a.example.com/": () => redirect("https://b.example.com/x"), "https://b.example.com/x": () => html() });
+      const answers: Record<string, string[][]> = { "a.example.com": [["93.184.216.34"], ["93.184.216.34"]], "b.example.com": [["93.184.216.40"], ["169.254.169.254"]] };
+      const seen: Record<string, number> = {};
+      const resolve = vi.fn(async (host: string) => answers[host]?.[Math.min(seen[host] = (seen[host] ?? -1) + 1, 1)] ?? []);
+      const r = await fetchPage("https://a.example.com/", { ...w, resolve });
+      expect(r).toEqual({ ok: false, problem: "forbidden-host" });
+    });
+
+    it("a DNS that fails the second time is not an open door", async () => {
+      const w = world({ "https://ricette.example.com/a": () => html() });
+      let n = 0;
+      const resolve = vi.fn(async () => { if (n++ > 0) throw new Error("servfail"); return ["93.184.216.34"]; });
+      expect(await fetchPage("https://ricette.example.com/a", { ...w, resolve })).toEqual({ ok: false, problem: "dns-failed" });
+    });
   });
 });

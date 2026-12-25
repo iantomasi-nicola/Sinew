@@ -79,6 +79,20 @@ function decode(bytes: Uint8Array, contentType: string): string {
   }
 }
 
+/** `null` when the name still points only to addresses seen before and all public; otherwise the problem. */
+async function rebound(host: string, before: readonly string[], deps: SafeFetchDeps): Promise<"forbidden-host" | "dns-failed" | null> {
+  let after: readonly string[];
+  try {
+    after = await deps.resolve(host);
+  } catch {
+    return "dns-failed";
+  }
+  if (after.length === 0) return "dns-failed";
+  if (after.some(isForbiddenAddress)) return "forbidden-host";
+  const known = new Set(before);
+  return after.every((address) => known.has(address)) ? null : "forbidden-host";
+}
+
 export async function fetchPage(rawUrl: string, deps: SafeFetchDeps, limits: SafeFetchLimits = DEFAULT_LIMITS): Promise<PageResult> {
   const deadline = AbortSignal.timeout(limits.timeoutMs);
   let current = rawUrl;
@@ -101,6 +115,17 @@ export async function fetchPage(rawUrl: string, deps: SafeFetchDeps, limits: Saf
       response = await deps.fetch(checked.url.toString(), { method: "GET", redirect: "manual", signal: deadline, credentials: "omit", headers: REQUEST_HEADERS });
     } catch {
       return { ok: false, problem: deadline.aborted ? "timeout" : "network" };
+    }
+
+    // DNS rebinding (SNW-2501): fetch resolves the name again by itself, so a hostile DNS could have answered "public" above and
+    // "private" to the connection. The connection's own address cannot be read or pinned from here, so the name is asked once more
+    // now that the answer is in: if it points anywhere not seen before, or anywhere forbidden, the response is thrown away unread.
+    // This closes the case where the answers differ between the check and the connection; a server that answers "public" to both
+    // questions and "private" only to the connection is the residual risk (docs/SECURITY.md).
+    const verdict = await rebound(host, addresses, deps);
+    if (verdict !== null) {
+      await response.body?.cancel().catch(() => undefined);
+      return { ok: false, problem: verdict };
     }
 
     if (response.status >= 300 && response.status < 400) {
