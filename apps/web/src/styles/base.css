@@ -58,6 +58,14 @@
   p {
     max-inline-size: var(--layout-measure);
   }
+  /* At a 320 px width and 200% text a single long word is wider than its column: it breaks there instead of pushing the page sideways (WCAG 1.4.10). */
+  :where(h1, h2, h3, h4, h5, h6, p, li, label, legend, summary, dt, dd, button, a) {
+    overflow-wrap: anywhere;
+  }
+  :where(input, select, textarea, fieldset) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
   :focus-visible {
     outline: 0.125rem solid var(--color-primary);
     outline-offset: 0.125rem;

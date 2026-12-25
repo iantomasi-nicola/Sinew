@@ -9,7 +9,7 @@
     color: var(--color-on-surface-variant);
     font-size: var(--font-size-caption);
     font-weight: var(--font-weight-medium);
-    white-space: nowrap;
+    max-inline-size: 100%;
   }
   .accent {
     background: var(--color-accent-fill);

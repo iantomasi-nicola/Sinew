@@ -1,6 +1,8 @@
 @layer components {
   .card {
     display: grid;
+    /* One column that may shrink below the width of its widest child (a field, a row of chips): at 320 px and 200% text the content wraps instead of widening the card. */
+    grid-template-columns: minmax(0, 1fr);
     /* A card stretched by its row keeps its content at the top: the rows of the grid never spread apart. */
     align-content: start;
     gap: var(--space-4);

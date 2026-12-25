@@ -2,6 +2,7 @@
   /* Rows are tiles of one group: large corners on the group, a 2 px sliver of the page between rows. */
   .list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.125rem;
     margin: 0;
     padding: 0;
@@ -51,6 +52,7 @@
   .text {
     flex: 1 1 calc(var(--space-16) * 2);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.125rem;
     min-inline-size: 0;
     overflow-wrap: anywhere;
@@ -116,6 +118,7 @@
   }
   .description {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     font-size: var(--font-size-caption);
     line-height: var(--leading-snug);
     color: var(--color-on-surface-variant);
@@ -124,6 +127,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
+    min-inline-size: 0;
+    max-inline-size: 100%;
     margin-inline-start: auto;
   }
   .value {
@@ -137,7 +142,6 @@
     font-weight: var(--font-weight-medium);
     font-variant-numeric: tabular-nums;
     line-height: var(--leading-snug);
-    white-space: nowrap;
     color: var(--color-on-surface);
   }
   /* Same line height as the text column: a row with a value and a note is as tall as one without (the 64 px minimum), never a few px more. */
