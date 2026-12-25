@@ -143,6 +143,9 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
         <Link to="/settings/restore">{t("data.import")}</Link>
       </QuietRow>
       <QuietRow>
+        <Link to="/settings/keys">{t("data.keys")}</Link>
+      </QuietRow>
+      <QuietRow>
         <Link to="/settings/history">{t("data.history")}</Link>
       </QuietRow>
       {quarantine.length > 0 && (

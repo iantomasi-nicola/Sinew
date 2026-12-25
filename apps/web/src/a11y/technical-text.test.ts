@@ -22,19 +22,13 @@ function files(dir: string, test: (name: string) => boolean): string[] {
 
 /** `file:key` pairs whose placeholder holds reviewed or user-made text, each with the reason. */
 const ALLOWED = new Set([
-  "features/import/messages.ts:report.failedBody", // the import report is an expert screen that names the collection and the cause
-  "features/import/messages.ts:report.undoFailed", // same expert screen
   "features/workout/messages.ts:pick.issue", // a line of the script the person typed
-  "features/workout/messages.ts:pick.startFailed", // reviewed domain reasons of the workout player
   "features/foods/aifill/messages.ts:ask.nomatch.reason", // the model's own explanation
   "features/foods/aifill/messages.ts:review.refChosen", // the model's own explanation
   "features/pantry/common-messages.ts:problem.unreadable", // reviewed data-quality line, shown in the details of a problem
   "features/pantry/common-messages.ts:problem.stock",
   "features/pantry/common-messages.ts:problem.price",
   "features/pantry/common-messages.ts:problem.total",
-  "features/training/messages.ts:e.editRefused", // the validator's detail of the script being edited
-  "features/mealplan/messages.ts:tg.unreadable", // the schema complaint about a saved setting, with the way out
-  "features/mealplan/messages.ts:sh.unreadable",
 ]);
 
 describe("no raw technical text for the person", () => {

@@ -2,6 +2,7 @@ import { FILL_SHARE_MAX, FILL_SHARE_MIN, fillPreferencesFromData } from "@sinew/
 import { ActionBar, Button, Callout, Field, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { SupportDetail } from "../../components/SupportDetail";
 import { fill } from "../pantry/format";
 import { resetFillPreferences, saveFillPreferences } from "./actions";
 import type { Controls } from "./controls";
@@ -74,7 +75,8 @@ export function SharesSheet({ controls }: { readonly controls: Controls }) {
     >
       {fillPreferences.status === "invalid" && (
         <Callout>
-          <span role="alert">{fill(t("sh.unreadable"), { reason: fillPreferences.reason })}</span>
+          <span role="alert">{t("sh.unreadable")}</span>
+          <SupportDetail detail={fillPreferences.reason} />
         </Callout>
       )}
       <div className={styles["pair"]}>

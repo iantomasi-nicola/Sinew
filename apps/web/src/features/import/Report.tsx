@@ -8,6 +8,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { useFlow, type Phase } from "./flow";
 import styles from "./Import.module.css";
+import { SupportDetail } from "../../components/SupportDetail";
 import { fill, IMPORT_MESSAGES, labelOf } from "./messages";
 import { buildReport, familyRows, reportText } from "./report";
 import { numberFormat } from "../../i18n/intl";
@@ -48,7 +49,7 @@ function ReportBody({ phase }: { readonly phase: Exclude<Phase, { kind: "idle" }
   if (phase.kind === "failed") {
     return (
       <div className={styles["stack"]}>
-        <ErrorState title={t("report.failedTitle")}>{fill(t("report.failedBody"), { collection: phase.error.collection, reason: phase.error.reason })}</ErrorState>
+        <ErrorState title={t("report.failedTitle")}>{t("report.failedBody")}<SupportDetail detail={`${phase.error.collection}: ${phase.error.reason}`} /></ErrorState>
         <ActionBar
           primary={<Button onClick={flow.start}>{t("report.retry")}</Button>}
           tertiary={
@@ -204,7 +205,12 @@ function UndoSection() {
   }
   return (
     <Section title={t("report.undoTitle")} description={t("report.undoBody")}>
-      {undo.status === "failed" && <p className={styles["error"]} role="status">{fill(t("report.undoFailed"), { reason: undo.reason })}</p>}
+      {undo.status === "failed" && (
+        <div className={styles["stack"]}>
+          <p className={styles["error"]} role="status">{t("report.undoFailed")}</p>
+          <SupportDetail detail={undo.reason} />
+        </div>
+      )}
       {asking ? (
         <ActionBar
           primary={<Button onClick={() => { setAsking(false); undoImport(); }}>{t("report.undoConfirm")}</Button>}

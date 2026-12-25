@@ -104,7 +104,7 @@ const it = {
   "report.orphans": "Non più nel file, conservati",
   "report.quarantined": "Nuove righe in quarantena",
   "report.failedTitle": "Importazione interrotta",
-  "report.failedBody": "Non è stato possibile scrivere in {collection}: {reason}. Quanto già scritto resta; riprovare completa il resto.",
+  "report.failedBody": "La scrittura dei dati si è fermata. Quanto già scritto resta com'è; riprovare completa il resto.",
   "report.retry": "Riprova",
   "report.share": "Rapporto da condividere",
   "report.shareBody": "Contiene solo conteggi e codici: nessun nome, data, valore o chiave del tuo backup. Puoi inviarlo senza rischi.",
@@ -124,7 +124,7 @@ const it = {
   "report.undoKeep": "No, tieni i dati",
   "report.undoRunning": "Annullamento in corso…",
   "report.undoDone": "Importazione annullata: {removed} record tolti, {restored} rimessi com'erano, {quarantine} voci di quarantena sistemate.",
-  "report.undoFailed": "L'annullamento non è finito ({reason}). Riprova: ripartire è sicuro.",
+  "report.undoFailed": "L'annullamento non è finito. Riprova: ripartire è sicuro.",
 
   "flow.lost": "Per sicurezza il file non viene ricordato: scegli di nuovo il file.",
 
@@ -426,7 +426,7 @@ const en: Record<keyof typeof it, string> = {
   "report.orphans": "No longer in the file, kept",
   "report.quarantined": "New quarantined rows",
   "report.failedTitle": "Import interrupted",
-  "report.failedBody": "I could not write to {collection}: {reason}. What was already written stays; trying again completes the rest.",
+  "report.failedBody": "Writing the data stopped. What was already written stays as it is; trying again completes the rest.",
   "report.retry": "Try again",
   "report.share": "Report to share",
   "report.shareBody": "It holds only counts and codes: no name, date, value or key from your backup. You can send it safely.",
@@ -446,7 +446,7 @@ const en: Record<keyof typeof it, string> = {
   "report.undoKeep": "No, keep the data",
   "report.undoRunning": "Undoing…",
   "report.undoDone": "Import undone: {removed} records removed, {restored} put back as they were, {quarantine} quarantine entries adjusted.",
-  "report.undoFailed": "The undo did not finish ({reason}). Try again: starting over is safe.",
+  "report.undoFailed": "The undo did not finish. Try again: starting over is safe.",
 
   "flow.lost": "For safety the file is not remembered: choose the file again.",
 

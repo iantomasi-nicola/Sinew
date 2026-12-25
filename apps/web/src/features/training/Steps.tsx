@@ -1,10 +1,17 @@
 import { pathKey, printScript, type Intensity, type Step, type StepPath, type Workout, type Zone } from "@sinew/domain";
 import { ActionBar, Button, Chip, Disclosure, Field, List, ListItem, SegmentedControl } from "@sinew/ui";
 import { useState, type CSSProperties } from "react";
+import { SupportDetail } from "../../components/SupportDetail";
 import { parseClock, parseNumber, stepLine, stepOf, stepRows, type NewStep, type StepOp } from "./editor";
 import type { TrainingFormat } from "./format";
 import styles from "./Editor.module.css";
 import shared from "./Training.module.css";
+
+/** What went wrong with an edit: the sentence for the person, and the validator's own detail for support. */
+export interface StepProblem {
+  readonly text: string;
+  readonly detail?: string;
+}
 
 const ZONES: readonly Zone[] = [1, 2, 3, 4, 5, 6, 7];
 /** Past this many steps the list stops (the text is still the whole script): a hostile or huge script cannot freeze the screen. */
@@ -16,8 +23,8 @@ export interface StepsProps {
   readonly workout: Workout;
   readonly selected: StepPath | null;
   readonly onSelect: (path: StepPath | null) => void;
-  /** Applies one operation to the script; resolves to the problem, in words, or `null` when it worked. */
-  readonly onApply: (op: StepOp) => string | null;
+  /** Applies one operation to the script; resolves to the problem, in words (and, folded, its technical detail), or `null` when it worked. */
+  readonly onApply: (op: StepOp) => StepProblem | null;
   readonly format: TrainingFormat;
 }
 
@@ -29,7 +36,7 @@ export function Steps({ workout, selected, onSelect, onApply, format }: StepsPro
   const { t } = format;
   const rows = stepRows(workout);
   const current = selected === null ? undefined : rows.find((r) => pathKey(r.path) === pathKey(selected));
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<StepProblem | null>(null);
 
   const apply = (op: StepOp): boolean => {
     const problem = onApply(op);
@@ -61,9 +68,12 @@ export function Steps({ workout, selected, onSelect, onApply, format }: StepsPro
       {current !== undefined && <StepPanel key={pathKey(current.path)} row={current} apply={apply} format={format} />}
       <AddStep after={current?.path ?? null} count={workout.steps.length} apply={apply} format={format} />
       {error !== null && (
-        <p className={shared["error"]} role="alert">
-          {error}
-        </p>
+        <>
+          <p className={shared["error"]} role="alert">
+            {error.text}
+          </p>
+          {error.detail !== undefined && <SupportDetail detail={error.detail} />}
+        </>
       )}
     </div>
   );

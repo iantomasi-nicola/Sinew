@@ -32,7 +32,7 @@ Stato: **test** = provato da un test automatico eseguito; **lettura** = verifica
 | La chiave viaggia solo verso il suo servizio: nell'header per Gemini e intervals.icu, nell'indirizzo per USDA (così la documenta il servizio), con `no-store` perché l'indirizzo non resti nella cache | `apps/web/src/net/clients.test.ts` | test |
 | Nessun errore ripete la chiave, nemmeno se il servizio la cita | come sopra | test |
 | Importando da Engine, le chiavi del file non entrano nei record; nelle parti sconosciute il testo dei campi che si chiamano come un segreto è sostituito prima della quarantena | `packages/data/src/secret-names.ts` | test |
-| Esportazione delle chiavi cifrata (PBKDF2-SHA256, 600 000 iterazioni, AES-256-GCM, intestazione autenticata) | `packages/data/src/secrets.ts` | test; **non ha ancora un'interfaccia** (SNW-2003) |
+| Esportazione delle chiavi cifrata (PBKDF2-SHA256, 600 000 iterazioni, AES-256-GCM, intestazione autenticata) | `packages/data/src/secrets.ts` | test; interfaccia: Impostazioni › Dati › «Chiavi su un file protetto» (`/settings/keys`), frase segreta mai salvata |
 | Nel bundle ci sono solo l'indirizzo Supabase e la chiave *publishable*, pubblici per natura | `apps/web/.env` | lettura |
 
 ### Pagina e header
