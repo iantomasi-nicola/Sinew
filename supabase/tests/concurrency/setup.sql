@@ -26,3 +26,6 @@ end;
 $$;
 
 grant execute on procedure test_support.push_many(text, int) to authenticated;
+
+-- The stress test pushes far faster than any client: lift the rate limit for it only.
+update public.sync_limits set max_calls_per_minute = 1000000;

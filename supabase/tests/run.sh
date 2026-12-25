@@ -82,5 +82,18 @@ else
   echo "FAIL concurrency"; cat "$tmp"/pa.out "$tmp"/pb.out "$tmp"/puller.out "$tmp"/check.out | sed 's/^/     /'; failed=1
 fi
 
+# Two sessions of one account racing for the last rows of the quota: the lock keeps the total at the limit.
+"$pg_bin/createdb" -T sinew_template t_quota_race
+psql_run -d t_quota_race -c "update public.sync_limits set max_rows = 50, max_calls_per_minute = 1000000"
+psql_run -d t_quota_race -v node=qa -f "$here/concurrency/quota_pusher.sql" >"$tmp/qa.out" 2>&1 &
+quota_a=$!
+psql_run -d t_quota_race -v node=qb -f "$here/concurrency/quota_pusher.sql" >"$tmp/qb.out" 2>&1 &
+quota_b=$!
+quota_ok=1
+wait "$quota_a" || quota_ok=0
+wait "$quota_b" || quota_ok=0
+psql_run -d t_quota_race -f "$here/concurrency/quota_check.sql" >"$tmp/qcheck.out" 2>&1 || quota_ok=0
+if [[ $quota_ok == 1 ]]; then echo "ok   concurrency (row quota)"; else echo "FAIL concurrency (row quota)"; cat "$tmp"/qa.out "$tmp"/qb.out "$tmp"/qcheck.out | sed 's/^/     /'; failed=1; fi
+
 if [[ $failed == 0 ]]; then echo "all SQL tests passed"; else echo "SQL tests FAILED"; fi
 exit "$failed"
