@@ -151,7 +151,7 @@ export function LineChart({ series, label, xHeader, missingLabel, formatX = isoT
             </g>
           )}
         </svg>
-        <Readout id={inspect.readoutId} text={readout} hint={hintLabel} />
+        <Readout id={inspect.readoutId} text={readout} hint={hintLabel} tall={prepared.length > 1} />
         {prepared.length > 1 && (
           <ul className={styles["legend"]} aria-hidden="true">
             {prepared.map((s, i) => (

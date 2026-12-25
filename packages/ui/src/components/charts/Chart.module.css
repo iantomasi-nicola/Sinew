@@ -44,6 +44,9 @@
     font-variant-numeric: tabular-nums;
     color: var(--color-on-surface);
   }
+  .readoutTall {
+    min-block-size: 3em;
+  }
   .readoutHint {
     color: var(--color-on-surface-variant);
   }
