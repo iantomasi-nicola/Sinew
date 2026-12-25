@@ -114,12 +114,29 @@ describe("withOffCache", () => {
     expect(calls).toHaveLength(2);
   });
 
-  it("opens a product from a search result without a second request", async () => {
-    const { client, calls } = counting(() => json({ hits: [PASTA] }));
-    await client.search("pasta", "it");
+  it("opening a search result asks the product service once, for the fields the search lacks (SNW-6202)", async () => {
+    const full = { ...PASTA, countries_tags: ["en:united-states"], nutriments: { ...PASTA.nutriments, "carbohydrates-total_100g": 75 } };
+    const { client, calls } = counting((url) => (url.includes("/api/v2/product/") ? json({ status: 1, product: full }) : json({ hits: [PASTA] })));
+    const found = await client.search("pasta", "it");
+    expect(found.ok && found.value.data.products[0]?.countries).toBeUndefined();
     const opened = await client.product(PASTA.code, "it");
+    expect(opened.ok && opened.value.data.countries).toEqual(["en:united-states"]);
+    expect(opened.ok && opened.value.stale).toBe(false);
+    await client.product(PASTA.code, "it");
+    expect(calls.filter((u) => u.includes("/api/v2/product/"))).toHaveLength(1);
+  });
+
+  it("if the product service fails, the search result is shown as an old answer", async () => {
+    let online = true;
+    const { client } = counting((url) => {
+      if (url.includes("/api/v2/product/") && !online) throw new TypeError("Failed to fetch");
+      return json({ hits: [PASTA] });
+    });
+    await client.search("pasta", "it");
+    online = false;
+    const opened = await client.product(PASTA.code, "it");
+    expect(opened.ok && opened.value.stale).toBe(true);
     expect(opened.ok && opened.value.data.name).toBe("Pasta di semola");
-    expect(calls).toHaveLength(1);
   });
 
   it("remembers «not found» for a day and then asks again", async () => {

@@ -354,3 +354,10 @@ Per la principale. Stesso gesto del Piano (`ListItem.onSwipeAway`: solo touch/pe
 - **USDA (SNW-2904):** rotta `/foods/usda` (`reference/RereadPage.tsx`, regole in `packages/domain/src/carbreread.ts`), aperta dalla riga in cima ad Alimenti. `ReferenceClient` ha un metodo nuovo, `carbs(ids)`: chi scrive un finto client deve averlo.
 - **Proteine (SNW-2903):** solo documentazione in SCI-NU-01, nessun numero attivato.
 - Aperti: SNW-6200 … SNW-6204. La risposta reale di `/fdc/v1/foods` per id non è stata osservata (SNW-6201).
+
+## Rilettura OFF e carboidrati (claim `v1x-nutrition-5`, ramo locale `ai/v1x/nutrition-5`, 25/12/2026)
+
+- **SNW-6202:** la cache OFF non riempie più la scheda prodotto con il risultato di ricerca (non ha paesi né totale): aprirlo fa **una** richiesta al servizio prodotto; il risultato di ricerca resta solo come risposta di riserva «vecchia» se la rete cade (`fetchedAt: 0`).
+- **SNW-6204:** `/foods/usda` ora controlla anche gli alimenti da Open Food Facts (titolo «Carboidrati con la fibra»). Dominio: `mayCountFibreInOffCarbs` (età = ultima scrittura del record, prima del 25/12/2026) e `rereadOffCarbs` (usa lo stesso `offToFoodInput`). La pagina legge un prodotto per volta con l'`OffClient` e non scrive mai da sola; anteprima prima/dopo e annulla come per USDA. `CarbUndo.accessedAt` può essere `null` (OFF non ha data di lettura).
+- **Numeri che cambiano (solo con conferma):** alimenti OFF con etichetta USA salvati prima del 25/12 il cui valore salvato è il totale con fibra: carboidrati → totale − fibra (kcal invariate; cambiano i totali di giorni, piani, ricette che li usano). Nessuna formula nuova.
+- **Saltati:** SNW-4203 (serve la chiave Gemini dell'utente), SNW-4205 (scelta di prodotto: proposta in Settimana/Oggi, porzioni per giorno). Aperti: SNW-6700 … SNW-6702.

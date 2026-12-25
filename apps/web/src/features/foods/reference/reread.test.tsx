@@ -4,7 +4,7 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createTestRuntime, type TestRuntime } from "../../../test-support/runtime";
-import { food, openAt, seedFood } from "../test-support";
+import { fakeOff, food, networkDown, offProduct, openAt, seedFood, seedFoodAt } from "../test-support";
 import { fakeReference } from "./test-support";
 
 /* Invented foods with the values of two real reference records (lentils, chickpeas); the database is a fake. */
@@ -46,7 +46,7 @@ describe("carbohydrates of foods saved from USDA before the correction", () => {
     const test = await seeded(lentils, chickpeas, food({ name: "Pane" }));
     const reference = withRecords();
     const { router } = await openAt("/foods", test, { reference });
-    await userEvent.setup().click(await screen.findByRole("link", { name: "Controlla i carboidrati di 2 alimenti da USDA" }));
+    await userEvent.setup().click(await screen.findByRole("link", { name: "Controlla i carboidrati di 2 alimenti da controllare" }));
     expect(router.state.location.pathname).toBe("/foods/usda");
     await screen.findByText("52,7 g");
     expect(reference.rereads).toEqual([["172420", "173756"]]);
@@ -89,7 +89,7 @@ describe("carbohydrates of foods saved from USDA before the correction", () => {
     expect((await read(test, edited.id)).per100).toEqual(edited.per100);
     expect(await read(test, gone.id)).toEqual(gone);
     // What was not chosen and what could not be read is still proposed.
-    expect(await screen.findByRole("link", { name: "Controlla i carboidrati di 2 alimenti da USDA" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Controlla i carboidrati di 2 alimenti da controllare" })).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Annulla" }));
     await waitFor(async () => expect(await read(test, lentils.id)).toEqual(lentils));
@@ -113,7 +113,7 @@ describe("carbohydrates of foods saved from USDA before the correction", () => {
     const test = await seeded(edited);
     await openAt("/foods/usda", test, { reference: withRecords() });
     await userEvent.setup().click(await screen.findByRole("button", { name: "Ho visto" }));
-    expect(await screen.findByText("Schede USDA segnate come rilette")).toBeTruthy();
+    expect(await screen.findByText("Schede segnate come rilette")).toBeTruthy();
     expect((await read(test, edited.id)).per100).toEqual(edited.per100);
     await screen.findByRole("link", { name: "Fagioli" });
     expect(screen.queryByRole("link", { name: /Controlla i carboidrati/ })).toBeNull();
@@ -128,5 +128,80 @@ describe("carbohydrates of foods saved from USDA before the correction", () => {
     Object.assign(reference, { records: RECORDS });
     await userEvent.setup().click(screen.getByRole("button", { name: "Riprova" }));
     expect(await screen.findByText("52,7 g")).toBeTruthy();
+  });
+});
+
+describe("carbohydrates of foods saved from Open Food Facts before the correction (SNW-6204)", () => {
+  const old = Date.UTC(2026, 10, 5);
+  const cereal = food({ name: "Cereali USA", source: "open-food-facts", barcode: "8001234567897", per100: { kcal: 370, protein: 8, carbs: 75, fat: 3, fibre: 9 } });
+  const typed = food({ name: "Cereali miei", source: "open-food-facts", barcode: "8001234567910", per100: { kcal: 370, protein: 8, carbs: 70, fat: 3, fibre: 9 } });
+  const fresh = (carbsTotal: number | null = 75) => ({ energyKcal: 370, energyKj: null, protein: 8, carbs: 75, carbsTotal, fat: 3, fibre: 9, sugars: 10, saturated: 0.5, salt: 0.5, sodium: null });
+
+  function off() {
+    const fake = fakeOff();
+    fake.state.products.set("8001234567897", offProduct({ code: "8001234567897", nutrients: fresh() }));
+    fake.state.products.set("8001234567910", offProduct({ code: "8001234567910", nutrients: fresh() }));
+    return fake;
+  }
+
+  async function seeded(...foods: readonly Food[]): Promise<TestRuntime> {
+    const test = await createTestRuntime();
+    for (const one of foods) await seedFoodAt(test, one, old);
+    return test;
+  }
+
+  it("proposes it, reads each product once, shows before and after and writes only on confirm; undo gives it back", async () => {
+    const test = await seeded(cereal, typed);
+    const fake = off();
+    const user = userEvent.setup();
+    const { router } = await openAt("/foods", test, { off: fake });
+    await user.click(await screen.findByRole("link", { name: "Controlla i carboidrati di 2 alimenti da controllare" }));
+    expect(router.state.location.pathname).toBe("/foods/usda");
+    // By hand: 75 − 9 = 66.
+    expect((await screen.findByRole("checkbox", { name: /Cereali USA/ })).closest("label")?.textContent).toContain("75 g→66 g");
+    expect(fake.calls.filter((c) => c.startsWith("product:"))).toHaveLength(2);
+    expect((await read(test, cereal.id)).per100.carbs).toBe(75);
+    await user.click(screen.getByRole("button", { name: "Aggiorna" }));
+    expect(await screen.findByText("Carboidrati aggiornati in 1 alimento")).toBeTruthy();
+    const after = await read(test, cereal.id);
+    expect(after.per100).toEqual({ ...cereal.per100, carbs: 66 });
+    expect(after.reference).toBeNull();
+    expect((await read(test, typed.id)).per100.carbs).toBe(70);
+    // Written once, it is no longer proposed; the typed value was seen too.
+    expect(screen.queryByRole("link", { name: /Controlla i carboidrati/ })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect((await read(test, cereal.id)).per100.carbs).toBe(75));
+  });
+
+  it("a food saved after the correction, or a product with no total, is not a reason to ask", async () => {
+    const test = await createTestRuntime();
+    await seedFood(test, cereal);
+    const fake = off();
+    await openAt("/foods", test, { off: fake });
+    await screen.findByRole("link", { name: "Cereali USA" });
+    expect(screen.queryByRole("link", { name: /Controlla i carboidrati/ })).toBeNull();
+    cleanup();
+    const test2 = await seeded(cereal);
+    fake.state.products.set(cereal.barcode ?? "", offProduct({ nutrients: fresh(null) }));
+    await openAt("/foods/usda", test2, { off: fake });
+    expect(await screen.findByText(/Cereali USA: già senza fibra/)).toBeTruthy();
+    expect((await read(test2, cereal.id)).per100.carbs).toBe(75);
+  });
+
+  it("a product Open Food Facts no longer has is said, and a failure writes nothing and can be tried again", async () => {
+    const test = await seeded(cereal);
+    const fake = off();
+    fake.state.products.delete("8001234567897");
+    await openAt("/foods/usda", test, { off: fake });
+    expect(await screen.findByText(/Open Food Facts non ha più il prodotto/)).toBeTruthy();
+    cleanup();
+    const fake2 = off();
+    fake2.state.error = networkDown();
+    await openAt("/foods/usda", test, { off: fake2 });
+    expect(await screen.findByText("Non ho potuto rileggere le schede")).toBeTruthy();
+    expect((await read(test, cereal.id)).per100.carbs).toBe(75);
+    fake2.state.error = null;
+    await userEvent.setup().click(screen.getByRole("button", { name: "Riprova" }));
+    expect((await screen.findByRole("checkbox", { name: /Cereali USA/ })).closest("label")?.textContent).toContain("75 g→66 g");
   });
 });

@@ -1,4 +1,4 @@
-import { mayCountFibreAsCarbs, type Food } from "@sinew/domain";
+import { mayCountFibreAsCarbs, mayCountFibreInOffCarbs, type Food } from "@sinew/domain";
 import { buttonClassName, Chevron, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader, QuietRow } from "@sinew/ui";
 import { useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -80,7 +80,7 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
   const t = useCatalog(FOODS_MESSAGES);
   const shown = useMemo(() => orderFoods(loaded, query, sort, locale), [loaded, query, sort, locale]);
   const photos = useCatalog(PHOTO_MESSAGES);
-  const toReread = loaded.items.filter(mayCountFibreAsCarbs).length;
+  const toReread = loaded.items.filter((food) => mayCountFibreAsCarbs(food) || mayCountFibreInOffCarbs(food, loaded.touched.get(food.id) ?? Number.POSITIVE_INFINITY)).length;
   const hasOffPhoto = shown.some((food) => food.photo?.source === "open-food-facts");
   const warning = loaded.unreadable.length > 0 && (
     <>
