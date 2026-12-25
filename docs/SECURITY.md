@@ -68,7 +68,8 @@ Un server che scarica un indirizzo scelto da un utente può essere usato per rag
 | Reindirizzamenti seguiti a mano, al massimo 3, e **ogni salto** è riconvalidato e risolto di nuovo (un reindirizzamento verso un IP privato o un nome che lo risolve è rifiutato) | test |
 | Scadenza di 8 s su tutto (anche un corpo che non finisce mai), lettura del corpo limitata a 2 MB con il flusso annullato, solo `text/html`, `application/xhtml+xml`, `text/plain` | test |
 | La richiesta al sito non porta cookie né l'identità dell'utente; la risposta è validata con Zod prima di uscire e dal client prima di usarla | test |
-**Limiti dichiarati.** (1) *DNS rebinding*: il nome è risolto per il controllo e poi di nuovo dal `fetch` al momento di collegarsi; un DNS ostile può rispondere «pubblico» alla prima e «privato» alla seconda. Non è mitigato qui (Deno non permette di fissare l'indirizzo); riduce il rischio il fatto che la funzione restituisce **solo** testo di ricetta estratto (non il corpo grezzo) e che gira nella rete dei servizi Supabase, ma non lo elimina (SNW-2501). (2) Il limite di frequenza è per utente, non per indirizzo IP né per sito di destinazione. (3) Il testo estratto è dato non fidato: va all'AI come dato, mai come istruzione. (4) Nulla di questo è provato contro un progetto Supabase vero (vedi `docs/PRODUCTION.md` §3b).
+| DNS rebinding, mitigazione parziale: dopo la richiesta (e prima di leggere il corpo) il nome è risolto **di nuovo** a ogni salto; se ora punta a un indirizzo vietato la risposta è scartata senza leggerla (`forbidden-host`). Altri indirizzi pubblici sono accettati (le CDN ruotano) | test (`safe-fetch.test.ts`, «DNS rebinding») |
+**Limiti dichiarati.** (1) *DNS rebinding, residuo*: l'indirizzo a cui `fetch` si collega davvero non si può leggere né fissare da Deno (Deno non era disponibile in questo ambiente per verificarlo: non risulta un modo documentato di passare un indirizzo già risolto mantenendo nome e certificato). Il ricontrollo chiude il caso «risposte diverse tra controllo e connessione»; resta il DNS ostile che risponde «pubblico» a **entrambe** le domande e «privato» solo alla connessione. Riduce il rischio il fatto che la funzione restituisce **solo** testo di ricetta estratto (non il corpo grezzo) e gira nella rete dei servizi Supabase. Eliminarlo del tutto richiede un proxy in uscita con indirizzo fissato (SNW-5803). (2) Il limite di frequenza è per utente, non per indirizzo IP né per sito di destinazione. (3) Il testo estratto è dato non fidato: va all'AI come dato, mai come istruzione. (4) Nulla di questo è provato contro un progetto Supabase vero (vedi `docs/PRODUCTION.md` §3b).
 
 ### Dati in ingresso
 | Controllo | Stato |
@@ -88,6 +89,10 @@ Un server che scarica un indirizzo scelto da un utente può essere usato per rag
 | Un utente non legge, non riceve e non cancella nulla di un altro; un token senza utente o di un account cancellato non fa nulla | test SQL |
 | Limiti: 500 righe per invio, 4 MiB per record, nomi di collezione stretti, orologi oltre 60 s nel futuro rifiutati | test SQL |
 | Lo storico oltre 30 giorni di chi scrive si cancella a ogni invio; cancellare l'account cancella record e storico | test SQL |
+| Quota per account: al massimo 200 000 record (solo le chiavi nuove contano: aggiornare e cancellare funziona anche a quota piena) e 120 invii al minuto, in `push_records`; rifiuto per intero, nulla scritto, con `PT413`/`quota-rows` e `PT429`/`rate-limited` (HTTP 413/429) e un messaggio leggibile. Limiti modificabili solo dal proprietario in `sync_limits`. Il controllo sta dopo il lock per utente: due invii concorrenti non superano la quota | test SQL (`80_sync_quota.sql`) e prova di concorrenza con due sessioni (`concurrency/quota_*.sql`) |
+| Il client mostra «spazio pieno» (`quota-exceeded`) o «troppi invii» (`rate-limited`), non ritenta a raffica e **non perde nulla**: le scritture restano in coda sul dispositivo | test del pacchetto sync (trasporto ed engine) |
+| Cancellazione dell'account in un passo: funzione Edge `delete-account` (token verificato; conferma letterale richiesta; cartella dell'utente svuotata con l'API Storage, **solo** la propria, poi eliminazione dell'utente; se le foto falliscono l'utente resta, se l'utente fallisce si può ripetere). Il client chiede due conferme e la parola ELIMINA, in Impostazioni › Account | test della funzione con Storage finto, test del client, e2e con server finto (`account-delete.spec.ts`) |
+| Storico: `purge_record_history('30 days')` pianificata ogni giorno alle 03:17 UTC con pg_cron (migrazione `20261225110000`; senza pg_cron non fa nulla e lo dice) | test SQL (`90_purge_schedule.sql`: nessun pg_cron, doppia esecuzione, il comando eseguito cancella solo oltre 30 giorni) |
 | Foto: 500 MB per account e stop a 950 MB nell'intero progetto, imposti da RLS sull'inserimento; un account vede solo il proprio spazio e i propri nomi; un account con foto non si può cancellare finché la sua cartella non è vuota | test SQL (`70_photo_quota.sql`); da confermare sul progetto dev |
 | Migrazioni riapplicabili senza effetti | test SQL per l'ultima; lettura per le precedenti |
 
@@ -129,8 +134,8 @@ Come ogni sito, questi servizi vedono anche l'indirizzo IP. Google tratta ciò c
 
 | Rischio | Gravità | Seguito |
 |---|---|---|
-| Nessuna quota per account sulle righe né limite di frequenza propri: un utente autenticato può riempire il database (lo storage delle foto ha invece la sua quota) | media se le registrazioni sono aperte, bassa se chiuse | SNW-2001 |
-| Le foto non si cancellano da sole con l'account: il database rifiuta la cancellazione finché non si vuota la cartella a mano (`docs/PRODUCTION.md` §12); lo storico di chi non scrive più non scade | bassa | SNW-2002 |
+| Quote e limite di frequenza di `push_records`, cancellazione account (`delete-account`) e job pg_cron sono provati solo su Postgres locale e con server finti: i codici `PT413`/`PT429` come arrivano da PostgREST, la funzione con la chiave di servizio vera e il job in `cron.job` vanno visti sul progetto dev | bassa | SNW-5800, SNW-5801, SNW-5802 |
+| Il limite di 120 invii al minuto è una finestra fissa per account; un rifiuto per frequenza non si riprova da solo fino al ciclo di sync successivo | bassa | SNW-5804 |
 | La sessione è in `localStorage`, leggibile da codice eseguito nella pagina: la difesa è la CSP | bassa | accettato, è il modello di Supabase per le app senza server |
 | La chiave USDA è nell'indirizzo della richiesta | bassa | SNW-2004 |
 | Strumenti di sviluppo con 3 avvisi moderati | bassa | SNW-2005 |
@@ -141,7 +146,8 @@ Come ogni sito, questi servizi vedono anche l'indirizzo IP. Google tratta ciò c
 2. Supabase: password di almeno 12 caratteri, verifica delle password compromesse se disponibile, limiti di frequenza dell'accesso controllati, URL di ritorno limitati all'host di Sinew.
 3. Impostare `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` di produzione nella build: la CSP segue da sola.
 4. Applicare le migrazioni e controllare i suggerimenti di sicurezza nel pannello Supabase.
-5. Sull'host pubblicato, controllare gli header con gli strumenti del browser e aprire le schermate con la console: nessuna violazione della policy.
+5. Provare dal vivo, sul progetto **dev** prima, quanto qui sopra è provato solo con finti: `docs/PRODUCTION.md` §3c (quote, funzione `delete-account`, pg_cron).
+6. Sull'host pubblicato, controllare gli header con gli strumenti del browser e aprire le schermate con la console: nessuna violazione della policy.
 
 ## Segnalare un problema
 

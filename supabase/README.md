@@ -11,6 +11,8 @@ Qui **non** c'è niente che si colleghi ai progetti Supabase reali: le migrazion
 | `migrations/20261104120000_food_photos_storage.sql` | bucket privato `food-photos` (256 KB, WebP/JPEG) e quattro politiche RLS su `storage.objects` per `authenticated` (ADR 0009) |
 | `migrations/20261224100000_records_hardening.sql` | cancellazione a cascata con l'account, limite di 4 MiB per record e nomi di collection stretti in `push_records`, retention dello storico applicata a ogni push |
 | `migrations/20261224120000_photo_storage_quota.sql` | quota delle foto (500 MB per account, 950 MB per progetto) nella politica di inserimento, `photo_storage_status()` per il client, rifiuto di cancellare un account che ha ancora foto |
+| `migrations/20261225100000_sync_quota.sql` | `sync_limits` (200 000 record e 120 invii/minuto per account), `push_rate`, controlli in `push_records` (`PT413` `quota-rows`, `PT429` `rate-limited`) |
+| `migrations/20261225110000_purge_schedule.sql` | job pg_cron giornaliero `sinew-purge-record-history` (nessun effetto senza pg_cron) |
 | `tests/run.sh` | avvia un Postgres 16 temporaneo, applica stub e migrazioni, esegue i test, spegne e cancella |
 | `tests/support/supabase_stub.sql` | **solo test**: schema `storage` minimo (`buckets`, `objects` con RLS attiva, `foldername`), ruoli `anon`/`authenticated`/`service_role`, `auth.uid()` finto (legge `request.jwt.claim.sub`), permessi predefiniti larghi come su Supabase |
 | `tests/support/helpers.sql` | **solo test**: asserzioni in SQL semplice (`RAISE EXCEPTION`); pgTAP non è installato |
@@ -90,9 +92,9 @@ Nota sui test: UPDATE e DELETE con `WHERE` richiedono anche la visibilità della
 
 ## Limiti noti (da portare nel backlog)
 - **Pulizia dei tombstone** e regola di «resync completo» per cursori più vecchi dell'orizzonte: non implementate (i tombstone restano per sempre).
-- **Retention dello storico:** ogni push cancella lo storico scaduto (30 giorni) di chi scrive; chi smette di usare l'app conserva il proprio finché non cancella l'account o qualcuno lancia `purge_record_history` (SNW-2002).
-- **Quota per utente:** c'è un limite per record e per batch, non uno sul totale di righe o di foto di un account (SNW-2001).
-- **Foto di un account cancellato:** gli oggetti Storage non seguono la cascata: vanno rimossi dall'API Storage (SNW-2002).
+- **Retention dello storico:** ogni push cancella lo storico scaduto (30 giorni) di chi scrive; per chi non scrive più lo fa il job pg_cron giornaliero (migrazione `20261225110000`; da verificare dal vivo, SNW-5802).
+- **Quota per utente:** 200 000 record e 120 invii al minuto per account (`sync_limits`), 500 MB di foto; da confermare con PostgREST vero (SNW-5800).
+- **Foto di un account cancellato:** gli oggetti Storage non seguono la cascata: li rimuove la funzione Edge `delete-account` con l'API Storage prima di eliminare l'utente (da provare dal vivo, SNW-5801).
 - **Stub di Supabase:** `auth.uid()`, ruoli e privilegi predefiniti sono imitati; il comportamento su un progetto vero (proprietario `postgres` non superutente, PostgREST, Realtime) va confermato quando la CI applicherà le migrazioni al progetto dev.
 - **Chiave del lock:** `hashtextextended('sinew.records:' || uid)`; una collisione tra due utenti li serializzerebbe soltanto (nessun effetto sulla correttezza).
 - **Scritture amministrative:** anche `service_role` non può scrivere `records` direttamente; correzioni di dati e migrazioni passano da `push_records` (ADR 0002).

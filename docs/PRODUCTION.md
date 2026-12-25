@@ -48,6 +48,21 @@ Il codice è in `supabase/functions/` (la logica è TypeScript puro con dipenden
 4. Rollback: ridistribuire la versione precedente della funzione (`functions deploy` dal commit/tag precedente) o eliminarla (`supabase functions delete recipe-import`): l'app torna a dire «incolla il testo».
 5. Costi: sul piano Free le chiamate alle funzioni sono limitate dal piano; il limite per utente (20/ora) protegge anche quello.
 
+## 3c. Hardening del server (SNW-2001, 2002, 2110, 2401, 2501): cosa è provato e cosa resta da fare dal vivo
+**Fatto e provato in locale** (Postgres locale con `supabase/tests/run.sh`, test Node/Vitest con finti, e2e con server finto):
+- Migrazione `20261225100000_sync_quota`: tabella `sync_limits` (200 000 record e 120 invii/minuto per account, modificabili solo dal proprietario), `push_records` rifiuta per intero con `PT413` (`quota-rows`) o `PT429` (`rate-limited`). Le foto avevano già la quota (500 MB).
+- Migrazione `20261225110000_purge_schedule`: job pg_cron `sinew-purge-record-history`, ogni giorno alle 03:17 UTC; senza pg_cron non fa nulla (avviso).
+- Funzione Edge `delete-account` e schermata `/settings/delete-account` (da Account › «Elimina l'account…»), due conferme + parola.
+- `recipe-import`: ricontrollo del nome dopo la richiesta contro il DNS rebinding.
+
+**Da eseguire dal vivo (l'utente, con la sua conferma, prima sul progetto dev, poi sulla produzione):**
+1. Applicare le migrazioni (§3). Su Supabase: *Database › Extensions › pg_cron* attivo (la migrazione prova ad attivarlo da sola). Controllare: `select jobname, schedule, active from cron.job;` mostra `sinew-purge-record-history`; dopo la prima notte `cron.job_run_details` senza errori (SNW-5802).
+2. Quota e frequenza: da un account di prova (mai l'account vero) abbassare temporaneamente `update public.sync_limits set max_calls_per_minute = 3;` (come proprietario, dal SQL editor), lanciare 4 sincronizzazioni e controllare che l'app mostri «Troppi tentativi», poi **ripristinare 120**. Controllare che PostgREST risponda 429/413 con `code` `PT429`/`PT413` e che l'app non perda nulla (SNW-5800).
+3. `npx supabase@2.119.0 functions deploy delete-account --project-ref <REF>` (verifica JWT **attiva**). Nessun segreto da impostare: `SUPABASE_SERVICE_ROLE_KEY` è fornita dalla piattaforma alla funzione e non va mai copiata altrove. Prova su un account **di prova** con una foto: senza token → 401; con un corpo diverso da `{"confirm":"delete-my-account"}` → 400; con la conferma → 200, la cartella `food-photos/<uid>` è vuota, l'utente non c'è in *Authentication › Users*, i record non ci sono più (SNW-5801). Non provarla mai sull'account vero.
+4. Dopo la cancellazione di un account, gli altri dispositivi collegati restano con la copia locale e non si sincronizzano più: è nel testo dell'avviso.
+5. `recipe-import`: residuo DNS rebinding dichiarato (SNW-5803); non c'è prova dal vivo possibile senza un DNS ostile.
+6. La procedura manuale del §12 («Cancellare un account») resta valida solo se `delete-account` non è distribuita.
+
 ## 4. Dominio e deploy Cloudflare Pages di produzione
 1. Il progetto Pages `sinew` esiste già (lo staging pubblica sul ramo `staging`). La produzione è il ramo di produzione di Pages (`main` nel comando di creazione): **stesso progetto, ramo diverso**; il dominio personalizzato si assegna a quel ramo.
 2. Dominio: scegliere e acquistare (decisione dell'utente). *Pages → sinew → Custom domains → Set up a domain*; se il DNS è su Cloudflare il CNAME è automatico, altrimenti aggiungi il CNAME indicato. Attendi il certificato TLS; attiva *Always use HTTPS* e HSTS dopo la prima verifica.
@@ -68,7 +83,7 @@ Si avvia **solo a mano** (Actions › Deploy production › Run workflow, dal ra
 ## 5. Backup e retention
 - **Database Supabase**: piano Pro = backup giornalieri (7 giorni) e, opzionalmente, **Point-in-Time Recovery**. Sul piano Free non c'è un backup scaricabile affidabile: in quel caso il backup è quello dell'app (sotto) più un `pg_dump` periodico fatto dall'utente (`supabase db dump` richiede la password DB: mai in CI condivisa). Decisione dell'utente: Pro sì/no prima della 1.0.
 - **Backup dell'app**: Impostazioni → Esporta backup (file con checksum). Raccomandato prima di ogni aggiornamento maggiore e ogni mese; l'app tiene i punti di ripristino locali di ogni «Ripristina».
-- **Storico del server** (`record_history`): `purge_record_history(interval '30 days')` esiste ma **non è pianificata**. Da pianificare con `pg_cron` (una volta al giorno, ruolo `service_role`) all'attivazione della prod; finché non lo è, lo storico cresce (basso volume per un utente solo). Registrato in backlog (SNW-2110).
+- **Storico del server** (`record_history`): `purge_record_history(interval '30 days')` è pianificata ogni giorno con pg_cron dalla migrazione `20261225110000` (§3c: verificare `cron.job` dal vivo, SNW-5802). Senza pg_cron lo storico di chi scrive si pulisce comunque a ogni invio.
 - **Foto**: bucket `food-photos`; non rientrano nel backup normale dell'app, solo nel «Backup completo». Una copia periodica degli oggetti (console Storage) è una scelta dell'utente.
 - **Tombstone**: non si ripuliscono mai (limite noto in `supabase/README.md`).
 - **Prova di ripristino**: prima della 1.0, ripristinare un backup in un progetto Supabase **di prova** e in un browser pulito; annotare tempi e risultato in `docs/ACCEPTANCE.md`. Un backup mai ripristinato non è un backup.
