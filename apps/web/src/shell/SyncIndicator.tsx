@@ -11,9 +11,9 @@ function Pill({ kind }: { readonly kind: IndicatorKind }) {
   return (
     // The live region wraps the link, so a change of state is announced while the link keeps the state in its name.
     <div role="status">
-      <Link to="/account" className={styles["pill"] ?? ""} data-tone={INDICATOR_TONE[kind]}>
+      <Link to="/account" className={styles["pill"] ?? ""} data-tone={INDICATOR_TONE[kind]} title={t(`sync.${kind}`)}>
         <span className={styles["dot"]} aria-hidden="true" />
-        <span>{t(`sync.${kind}`)}</span>
+        <span className={styles["pillText"]}>{t(`sync.${kind}`)}</span>
         <VisuallyHidden>{t("sync.open")}</VisuallyHidden>
       </Link>
     </div>

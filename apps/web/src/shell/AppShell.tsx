@@ -99,6 +99,11 @@ export function AppShell({ screens }: { readonly screens: RouteObject[] }) {
   const inMore = active?.id === "more";
   const { width, toggle } = useNavWidth();
   const afterFirstScreen = useAfterFirstScreen();
+  const navRef = useRef<HTMLElement>(null);
+  /** When the capsule scrolls on its own (large text on a narrow phone) the open destination is brought into view, as the tabs do. */
+  useEffect(() => {
+    navRef.current?.querySelector("a[aria-current=page]")?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  }, [pathname]);
   const traits = useMemo(() => matchRoutes(screens, pathname)?.at(-1)?.route.handle as ScreenTraits | undefined, [screens, pathname]);
   const reading = traits?.measure === "reading";
   /*
@@ -131,7 +136,7 @@ export function AppShell({ screens }: { readonly screens: RouteObject[] }) {
       <header className={styles["top"]}>
         <Link to="/" className={styles["brand"] ?? ""}>
           <Mark />
-          <span>Sinew</span>
+          <span className={styles["brandWord"]}>Sinew</span>
         </Link>
         <div className={styles["tools"]}>
           <Suspense fallback={<span className={styles["pillRoom"]} aria-hidden="true" />}>
@@ -152,7 +157,7 @@ export function AppShell({ screens }: { readonly screens: RouteObject[] }) {
           </Link>
         </div>
       </header>
-      <nav className={styles["nav"]} aria-label={t("nav.label")}>
+      <nav ref={navRef} className={styles["nav"]} aria-label={t("nav.label")}>
         <div className={styles["navHead"]}>
           <span className={styles["navBrand"]} aria-hidden="true">
             <Mark />

@@ -25,6 +25,17 @@
     background: var(--color-fill);
     color: var(--color-on-surface);
   }
+  /* A narrow bar keeps one row: a manual check steps aside (the app still updates itself), then even the waiting update (SNW-5901 puts it in «More»). */
+  @container (inline-size < 20rem) {
+    .button:not(.ready) {
+      display: none;
+    }
+  }
+  @container (inline-size < 14rem) {
+    .button {
+      display: none;
+    }
+  }
   .ready,
   .ready:hover {
     background: var(--color-primary);

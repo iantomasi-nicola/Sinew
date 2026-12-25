@@ -19,17 +19,17 @@
     justify-self: stretch;
     inline-size: auto;
   }
-  /* One row of equal columns, however narrow: for short labels (a number of weeks). */
+  /* Equal columns while the words fit one row (short labels: a number of weeks); when large text or a narrow screen makes them too wide the row wraps to a second line, never over its neighbour. */
   .row {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-1);
     justify-self: stretch;
     inline-size: auto;
   }
   .row .segment {
-    min-inline-size: 0;
+    flex: 1 1 0;
+    min-inline-size: max-content;
     padding: var(--space-1) var(--space-2);
     justify-content: center;
   }

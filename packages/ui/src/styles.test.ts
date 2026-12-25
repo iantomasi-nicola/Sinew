@@ -63,6 +63,12 @@ describe("stylesheets use design tokens only", () => {
     expect(input).toMatch(/flex:\s*1\s+1\s+10rem/);
   });
 
+  it("a segmented row wraps instead of letting long words run into the next segment (SNW-5307)", () => {
+    const css = FILES.find((f) => f.path === "components/SegmentedControl.module.css")?.css ?? "";
+    expect(/\.row\s*\{([^}]*)\}/.exec(css)?.[1] ?? "").toMatch(/flex-wrap:\s*wrap/);
+    expect(/\.row \.segment\s*\{([^}]*)\}/.exec(css)?.[1] ?? "").toMatch(/min-inline-size:\s*max-content/);
+  });
+
   it("the quantity input does not impose its intrinsic width, so the row fits a 390 px phone", () => {
     // A text input contributes about 280 px to the minimum width of its flex row, which made the whole page scroll sideways.
     const css = FILES.find((f) => f.path === "components/QuantityField.module.css")?.css ?? "";
