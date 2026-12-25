@@ -35,7 +35,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   if (state.status === "loading") {
     return (
       <Section title={t("td.meals")}>
-        <Skeleton height="14rem" />
+        <Skeleton height="20rem" />
       </Section>
     );
   }

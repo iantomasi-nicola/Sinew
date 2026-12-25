@@ -78,11 +78,11 @@ test.describe("reduced motion", () => {
     expect(slow).toEqual([]);
   });
 
-  test("a sheet and a snackbar appear without travelling", async ({ page }) => {
+  test("the motion token itself is zero", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/style");
     await settle(page);
     const durations = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--motion-base").trim());
-    expect(durations).toBe("0ms");
+    expect(parseFloat(durations)).toBe(0);
   });
 });
