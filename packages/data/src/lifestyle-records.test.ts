@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { journalEntryFromData, journalEntryToData, sorenessDayFromData, sorenessDayToData } from "./lifestyle-records";
 import { validateRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { stamp, uuid } from "./test-support/fixtures";
 
 const rec = (collection: string, data: unknown) => ({ collection, id: uuid(1), data: data as never, hlc: stamp(1_700_000_000_000), deleted: false });

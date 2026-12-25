@@ -2,6 +2,7 @@ import { compareHlc, hlcWall, type Clock } from "./hlc";
 import { err, ok, type Result } from "@sinew/domain";
 import { validateRecord, type CollectionSchemas, type RecordKey, type StoredRecord } from "./record";
 import type { Json } from "./json";
+import { SchemasNotLoadedError } from "./lazy-schemas";
 import type { LocalStore, WriteOutcome } from "./store";
 
 /**
@@ -18,6 +19,13 @@ export interface DataContext {
   /** Cryptographically secure random bytes (salts, IVs). */
   readonly randomBytes: (length: number) => Uint8Array<ArrayBuffer>;
   readonly schemas?: CollectionSchemas;
+  /** When `schemas` arrive on demand (`createLazySchemas`): resolves once they are usable. Every entry point that validates awaits it first. */
+  readonly loadSchemas?: () => Promise<void>;
+}
+
+/** Wait until the collection schemas are usable (immediately when they were given whole). */
+export async function ensureSchemas(ctx: DataContext): Promise<void> {
+  await ctx.loadSchemas?.();
 }
 
 /**
@@ -38,6 +46,8 @@ export function checkRecord(ctx: DataContext, input: unknown): Result<StoredReco
   try {
     checked = validateRecord(input, ctx.schemas);
   } catch (cause) {
+    // A schema that was not loaded is the caller's bug, not a bad record: quarantining the row would lose good data.
+    if (cause instanceof SchemasNotLoadedError) throw cause;
     return err(`validation failed: ${cause instanceof Error ? cause.message : String(cause)}`);
   }
   if (!checked.ok) return checked;
@@ -70,6 +80,7 @@ async function writeAll(store: LocalStore, records: readonly StoredRecord[]): Pr
  * Create or replace a record. A record of a local-only collection (`store.localOnly`) is stored on this device
  * only: it never reaches the outbox. The stamp comes from the clock, so the write always wins locally. */
 export async function putRecord(ctx: DataContext, key: RecordKey, data: Json): Promise<Result<StoredRecord, WriteError>> {
+  await ensureSchemas(ctx);
   const checked = validateRecord({ ...key, data, hlc: ctx.clock.tick(), deleted: false }, ctx.schemas);
   if (!checked.ok) return err({ code: "invalid-record", reason: checked.error });
   const outcomes = await writeAll(ctx.store, [checked.value]);
@@ -83,6 +94,7 @@ export async function putRecord(ctx: DataContext, key: RecordKey, data: Json): P
  * Each record gets its own, increasing stamp. Order is kept.
  */
 export async function putRecords(ctx: DataContext, items: readonly { readonly key: RecordKey; readonly data: Json }[]): Promise<Result<StoredRecord[], WriteError>> {
+  await ensureSchemas(ctx);
   const checked: StoredRecord[] = [];
   for (const [i, item] of items.entries()) {
     const one = validateRecord({ ...item.key, data: item.data, hlc: ctx.clock.tick(), deleted: false }, ctx.schemas);

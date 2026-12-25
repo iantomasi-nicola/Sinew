@@ -8,7 +8,7 @@ import { validateRecord } from "./record";
 import { makeContext, stamp } from "./test-support/fixtures";
 import { legacyLargeBackup, legacyOldFormat } from "./test-support/legacy-large-fixture";
 import { FAKE_KEY } from "./test-support/legacy-fixture";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 
 /** A used two-year file: planned once and shared by the tests that only read it. */
 const large = legacyLargeBackup();

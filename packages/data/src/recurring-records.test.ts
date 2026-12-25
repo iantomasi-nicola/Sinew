@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createQuantity, createRecurringMeal, isIsoDate, type RecurringMeal } from "@sinew/domain";
 import { RECURRING_COLLECTION_SCHEMAS, recurringMealFromData, recurringMealToData } from "./recurring-records";
 import { validateRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { stamp, uuid } from "./test-support/fixtures";
 
 const grams = (n: number) => {

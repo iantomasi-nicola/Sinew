@@ -16,7 +16,7 @@ import { ingestRemote } from "./ingest";
 import { createMemoryStore } from "./memory-store";
 import { ATHLETE_PROFILE_ID, findAthleteProfile, PROFILE_COLLECTION, PROFILE_COLLECTION_SCHEMAS, profileFromData, profileToData } from "./profile-records";
 import { validateRecord, type StoredRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { makeContext, stamp, uuid } from "./test-support/fixtures";
 
 // Synthetic data only.

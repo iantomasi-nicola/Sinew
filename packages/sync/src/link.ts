@@ -1,4 +1,4 @@
-import { checkRecord, compareHlc, undoRestore, type LocalStore, type Snapshot, type StoredRecord } from "@sinew/data";
+import { checkRecord, ensureSchemas, compareHlc, undoRestore, type LocalStore, type Snapshot, type StoredRecord } from "@sinew/data";
 import { err, ok, type Result } from "@sinew/domain";
 import type { SyncEngine, SyncFailure, SyncReport } from "./engine";
 import type { SyncedData } from "./local";
@@ -189,6 +189,7 @@ export class LinkFlow {
     const records: StoredRecord[] = [];
     let invalid = 0;
     let cursor = 0;
+    await ensureSchemas(this.local.ctx);
     for (;;) {
       const outcome = await this.timing.withDeadline(this.transport.pull(cursor, MAX_PULL_LIMIT), this.requestTimeoutMs);
       if (!outcome.done) return err({ code: "network", message: `no answer in ${this.requestTimeoutMs} ms` });

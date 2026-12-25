@@ -15,7 +15,7 @@ import {
   scaleMeasurementFromData,
   scaleMeasurementToData,
 } from "./scale-records";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { stamp, uuid } from "./test-support/fixtures";
 
 /* Synthetic numbers only: no measurement of a real person. */

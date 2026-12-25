@@ -9,7 +9,8 @@ import type { StoredRecord } from "./record";
 import type { LocalStore } from "./store";
 import { makeContext, NOW, uuid } from "./test-support/fixtures";
 import { scaleLegacyBackup, scaleRecords } from "./test-support/scale-records";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS, mealLogFromData, weighInFromData } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
+import { mealLogFromData, weighInFromData } from "./training-records";
 
 /**
  * Scale tests for the data layer: five years of synthetic use stored as records (about 33 000 rows).

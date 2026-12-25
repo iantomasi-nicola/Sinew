@@ -24,10 +24,11 @@ function staticClosure(graph: Graph, roots: readonly string[], skip: ReadonlySet
  */
 export const START = ["routes/Today.tsx", "data/runtime.ts", "shell/SyncIndicator.tsx", "shell/StorageNotice.tsx"];
 
+
 /**
  * The files of the first visit:
  * - `main`: the shell, all that paints before a screen (React, the router, the navigation);
- * - `data-core`: the domain, the record schemas and zod, as far as four screens or more share them (what three lazy screens share is not worth a first download);
+ * - `data-core`: the domain, data and zod modules the first visit itself reads (the record schemas are not among them: `createLazySchemas`); `data-more` holds the ones four screens or more share;
  * - `ui`: the shared components more than two screens use;
  * - `start`: what Today, the local archive and the late parts of the shell (`START`) add to those.
  * Whatever only a later screen uses stays in the chunk of that screen.
@@ -46,7 +47,6 @@ export function startupChunks(root: string): Rolldown.CodeSplittingGroup[] {
     // Vite's helper for `import()` is all the boot script in index.html needs: inside `main` it would pull the whole shell before the first paint.
     { name: "boot", test: /vite\/preload-helper|\/index\.html/, priority: 4 },
     { debugName: "shell", name: (id, graph) => (startup(graph).shell.has(id) ? "main" : null), priority: 3 },
-    { name: "data-core", test: /packages\/(domain|data)\/src\/|node_modules\/\.pnpm\/zod/, minShareCount: 4, priority: 2 },
     { name: "ui", test: /packages\/ui\/src\//, minShareCount: 3, priority: 2 },
     // The workspace packages are read through an index that names every module, so being reachable says nothing about being used there.
     { debugName: "start", name: (id, graph) => (startup(graph).start.has(id) && !/packages\/(domain|data|ui)\/src\//.test(id) ? "start" : null), priority: 1 },

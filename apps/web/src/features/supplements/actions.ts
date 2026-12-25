@@ -1,5 +1,5 @@
 import {
-  checkRecord,
+  checkRecord, ensureSchemas,
   nameUuid,
   putRecord,
   removeRecord,
@@ -35,6 +35,7 @@ interface Item {
 
 /** Several records in one atomic write, through the same gate as a single one (schema check, clock stamp). */
 async function writeAll(ctx: DataContext, items: readonly Item[]): Promise<Result<true, string>> {
+  await ensureSchemas(ctx);
   const records: StoredRecord[] = [];
   for (const item of items) {
     if (item.data === null) {

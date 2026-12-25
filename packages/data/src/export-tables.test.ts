@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { EXPORT_COLLECTIONS, EXPORT_EXCLUDED_COLLECTIONS, EXPORT_TABLES, exportTables, toCsv, type Cell, type CsvOptions, type ExportOptions, type ExportTable } from "./export-tables";
 import type { StoredRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { stamp, uuid } from "./test-support/fixtures";
 
 // Synthetic data only.

@@ -15,7 +15,8 @@ import { icuRecordId, icuToRecords } from "./icu-records";
 import { personalRecordFromData, recordDismissalFromData } from "./record-records";
 import { dailyWellnessFromData } from "./wellness-records";
 import { ATHLETE_PROFILE_ID, profileFromData } from "./profile-records";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS, goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
+import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
 
 const plan = (raw: unknown = legacyBackup(), options = {}): LegacyImportPlan => {
   const p = planLegacyImport(raw, options);

@@ -1,6 +1,6 @@
 import {
   activityToData,
-  checkRecord,
+  checkRecord, ensureSchemas,
   goalToData,
   personalRecordToData,
   plannedWorkoutToData,
@@ -26,6 +26,7 @@ type WriteFailure = { readonly code: string; readonly reason?: string };
 const reason = (error: WriteFailure): string => error.reason ?? error.code;
 
 export async function commit(ctx: DataContext, changes: Changes): Promise<Result<true, string>> {
+  await ensureSchemas(ctx);
   const records: StoredRecord[] = [];
   for (const w of changes.put) {
     const checked = checkRecord(ctx, { collection: PLANNED, id: w.id, data: plannedWorkoutToData(w), hlc: ctx.clock.tick(), deleted: false });

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkRecord, seedClock, type DataContext } from "./context";
+import { checkRecord, ensureSchemas, seedClock, type DataContext } from "./context";
 import { compareHlc } from "./hlc";
 import { quarantineEntry } from "./ingest";
 import { sha256Hex } from "./hash";
@@ -171,6 +171,7 @@ export async function quarantineBackup(ctx: DataContext, text: string, failure: 
 async function readBackup(ctx: DataContext, text: string, options?: BackupOptions): Promise<Result<ReadBackup, BackupError>> {
   const rows = await parseBackup(text);
   if (!rows.ok) return err(await quarantineBackup(ctx, text, rows.error));
+  await ensureSchemas(ctx);
   const { winners, refused } = classifyRows(ctx, rows.value.records);
   if (refused.length > 0) await ctx.store.quarantine(refused.map((r) => quarantineEntry(ctx, "backup", "invalid-record", `records[${r.index}]: ${r.reason}`, r.row)));
   const wanted = new Set(wantedLocal(ctx, options));
@@ -207,6 +208,7 @@ const MAX_SAMPLES = 5;
 export async function inspectBackup(ctx: DataContext, text: string): Promise<Result<BackupInspection, FileFailure>> {
   const rows = await parseBackup(text);
   if (!rows.ok) return rows;
+  await ensureSchemas(ctx);
   const { winners, refused } = classifyRows(ctx, rows.value.records);
   const syncedRows = winners.filter((r) => !ctx.store.localOnly.has(r.collection));
   let added = 0;

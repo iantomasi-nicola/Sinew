@@ -9,7 +9,7 @@ import { createMemoryStore } from "./memory-store";
 import { NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID } from "./nutrition-targets-records";
 import { FAKE_KEY, legacyBackup } from "./test-support/legacy-fixture";
 import { makeContext, type TestContext } from "./test-support/fixtures";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 
 const plan = (raw: unknown = legacyBackup(), options: LegacyImportOptions = {}): LegacyImportPlan => {
   const p = planLegacyImport(raw, options);

@@ -66,7 +66,8 @@ import {
   WEEK,
   type World,
 } from "./test-support/v05-flow";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS, mealLogToData, weighInToData } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
+import { mealLogToData, weighInToData } from "./training-records";
 
 /**
  * SNW-284 without the interface: Open Food Facts → Foods → Recipe → meal plan → Pantry → shopping list → purchase and

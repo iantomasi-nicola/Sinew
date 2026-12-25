@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sessionEffortFromData, sessionEffortToData } from "./effort-records";
 import { validateRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 
 const ID = "5e1f0000-0000-4000-8000-000000000001";
 const rec = (data: unknown) => ({ collection: "session_efforts", id: ID, data: data as never, hlc: "000000000000001:000000:dev-a", deleted: false });

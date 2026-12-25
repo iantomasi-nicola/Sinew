@@ -1,6 +1,6 @@
 export { BACKUP_FORMAT, BACKUP_VERSION, countCollections, exportBackup, importBackup, inspectBackup, quarantineBackup, restoreBackup, undoRestore } from "./backup";
 export type { BackupError, BackupInspection, CollectionCounts, ImportSummary, RestoreSummary, UndoError } from "./backup";
-export { checkRecord, MAX_FUTURE_STAMP_MS, putRecord, putRecords, removeRecord, seedClock } from "./context";
+export { checkRecord, ensureSchemas, MAX_FUTURE_STAMP_MS, putRecord, putRecords, removeRecord, seedClock } from "./context";
 export type { DataContext, WriteError } from "./context";
 export { compareHlc, formatHlc, HlcClock, hlcWall } from "./hlc";
 export type { Clock, HlcParts } from "./hlc";
@@ -49,7 +49,6 @@ export {
   StockMovementDataSchema,
 } from "./domain-records";
 export {
-  ALL_DOMAIN_COLLECTION_SCHEMAS,
   GoalDataSchema,
   goalFromData,
   goalToData,
@@ -165,7 +164,9 @@ export { ASSISTANT_COLLECTION, ASSISTANT_COLLECTION_SCHEMAS, ASSISTANT_QUESTION_
 export { parseAssistantAnswer } from "./assistant-answer";
 export type { AssistantAnswer, AssistantProposal } from "./assistant-answer";
 export type { AssistantExchange, AssistantQuestionKind, AssistantRefusal, AssistantScreen } from "./assistant-records";
-export { APP_COLLECTION_SCHEMAS, LOCAL_ONLY_COLLECTIONS } from "./local-collections";
+export { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
+export { LOCAL_ONLY_COLLECTIONS } from "./local-collections";
+export { createLazySchemas, SchemasNotLoadedError, type LazySchemas } from "./lazy-schemas";
 export { HISTORY_COLLECTION, HistoryDataSchema, listHistories, MAX_HISTORY_VERSIONS, readHistory, restoreVersion, withHistory } from "./history";
 export type { HistoryData, HistoryVersion, RecordHistory, RestoreVersionError } from "./history";
 export { COLLECTION_NAME_PATTERN, localOnlySet } from "./store";

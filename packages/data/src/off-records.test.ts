@@ -24,7 +24,7 @@ import {
   readOffSearchResponse,
   type OffCacheEntry,
 } from "./off-records";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { validateRecord } from "./record";
 import { ALL_COLLECTION_NAMES } from "./test-support/collections";
 import { stamp } from "./test-support/fixtures";

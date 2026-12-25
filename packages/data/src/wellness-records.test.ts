@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createDailyWellness, type DailyWellness, type DailyWellnessInput } from "@sinew/domain";
 import { dailyWellnessFromData, dailyWellnessToData, WELLNESS_COLLECTION_SCHEMAS } from "./wellness-records";
 import { validateRecord } from "./record";
-import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./training-records";
+import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { stamp, uuid } from "./test-support/fixtures";
 
 const wellness = (patch: Partial<DailyWellnessInput> = {}): DailyWellness => {
