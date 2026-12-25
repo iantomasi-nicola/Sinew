@@ -9,6 +9,7 @@ import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
 import { fill, formatNumber, formatShortDay, formatSigned, parseDecimal, todayIso } from "../../checkin/format";
 import { useMealFormat } from "../../mealplan/format";
+import { MEALPLAN_CORE } from "../../mealplan/messages-core";
 import { BODY_MEASUREMENTS, saveMeasures, undoMeasures, type Saved } from "./actions";
 import styles from "./Measures.module.css";
 import { MEASURES_MESSAGES } from "./messages";
@@ -37,7 +38,7 @@ interface Notice {
 function Screen({ runtime, items, rejected }: { readonly runtime: AppRuntime; readonly items: readonly BodyMeasurement[]; readonly rejected: number }) {
   const t = useCatalog(MEASURES_MESSAGES);
   const { locale } = useLocale();
-  const { dayStrip } = useMealFormat();
+  const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const today = todayIso(runtime.data.ctx.now());
   const [day, setDay] = useState<IsoDate>(today);
   const [draft, setDraft] = useState<Readonly<Partial<Record<BodySite, string>>>>({});
