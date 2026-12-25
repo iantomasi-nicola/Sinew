@@ -466,6 +466,29 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 - **Provenance:** `derived` (dalle serie registrate).
 - **Vettore:** 100 kg, tutte le serie a 10 ripetizioni, passo 2 kg → 2 % = 2,0 kg → **102 kg**, ripetizioni 6. Con 60 kg e passo 2,5 kg → 2 % = 1,2 kg → un passo → **62,5 kg**. Con 10 kg e passo 2 kg un passo vale il 20 % → «ripeti».
 
+### Benessere (sonno e variabilità cardiaca), solo descrittivo
+
+> Due conteggi su ciò che è stato registrato. **Nessun punteggio**, nessuno stato di «recupero», nessuna diagnosi, nessun sonno stimato. Le fonti sono state cercate e lette (abstract) su PubMed il 24/12/2026.
+
+#### SCI-WE-01 — Notti sotto le sette ore
+- **Equazione:** `notti_brevi = numero di notti registrate con durata < 420 min`; si mostra sempre col denominatore `su N notti registrate`. Una notte senza durata è **ignota**: non entra né sopra né sotto.
+- **Fonti della soglia:** Walsh NP et al. *Br J Sports Med* 2021 (consensus sul sonno negli atleti). PMID 33144349 · [10.1136/bjsports-2020-102025](https://doi.org/10.1136/bjsports-2020-102025), **A**: sonno breve abituale = «<7 hours/night». Hirshkowitz M et al. *Sleep Health* 2015;1:40–3. PMID 29073412 · [10.1016/j.sleh.2014.12.010](https://doi.org/10.1016/j.sleh.2014.12.010), **A**, e il rapporto finale 2015;1:233–43. PMID 29073398 · [10.1016/j.sleh.2015.10.004](https://doi.org/10.1016/j.sleh.2015.10.004), **A**: 7–9 ore raccomandate per giovani adulti e adulti (metodo RAND/UCLA, 18 esperti), 7–8 per gli anziani.
+- **Popolazione:** adulti sani e atleti; non minorenni (8–10 ore per gli adolescenti) né chi ha un disturbo del sonno.
+- **Errore:** la soglia è esatta, la durata no. Durata **scritta a mano**: contro actigrafia correlazione 0,47 e sovrastima di 1,2 h per chi dorme 5 h e 0,4 h per chi ne dorme 7 (669 adulti; Lauderdale DS et al. *Epidemiology* 2008. PMID 18854708 · [10.1097/EDE.0b013e318187a7b0](https://doi.org/10.1097/EDE.0b013e318187a7b0), **A**), quindi le notti brevi possono essere **di più** di quelle contate. Durata **da orologio**: contro polisonnografia sensibilità ≥ 0,93 ma specificità 0,18–0,54, cioè la veglia è spesso contata come sonno, e stadi incoerenti (34 adulti, 7 dispositivi; Chinoy ED et al. *Sleep* 2021. PMID 33378539 · [10.1093/sleep/zsaa291](https://doi.org/10.1093/sleep/zsaa291), **A**).
+- **Limiti:** lo stesso consensus di Walsh avverte che 7–9 ore uguali per tutti è improbabile che sia l'ideale e chiede un approccio individuale: il conteggio è un **riferimento di popolazione**, non un giudizio sulla persona. Il confronto col periodo prima si mostra come due frazioni, senza differenza, perché i denominatori cambiano.
+- **Alternative scartate:** «debito di sonno» in ore (serve il fabbisogno individuale, che non è misurabile qui); punteggio del sonno e stadi (Chinoy); Watson NF et al. *Sleep* 2015 (PMID 26039963 · [10.5665/sleep.4716](https://doi.org/10.5665/sleep.4716)): il numero non è nell'abstract e il testo non è leggibile, quindi non è citato come fonte della soglia.
+- **Stato:** **A**. **Interruttore / versione:** v1 dal 24/12/2026, argomento `enabled` di `shortNights`, acceso in `WELLNESS_SWITCHES`. **Provenance:** `derived`.
+- **Vettore:** 419, 420, 300, 480, 510 min → **2 su 5**.
+
+#### SCI-WE-02 — Media della variabilità cardiaca (rMSSD)
+- **Equazione:** `rMSSD_medio [ms] = exp( Σ ln(rMSSD_i) / n )`, cioè la media di ln rMSSD riportata in millisecondi (media geometrica). Solo con **almeno 3 registrazioni ogni 7 giorni**, altrimenti nessun numero.
+- **Fonte:** Plews DJ et al. *Int J Sports Physiol Perform* 2014. PMID 24334285 · [10.1123/ijspp.2013-0455](https://doi.org/10.1123/ijspp.2013-0455), **A**: in triatleti allenati servono almeno 3 giorni a caso per settimana perché la media settimanale di ln rMSSD valga quella di tutti i giorni.
+- **Popolazione:** triatleti allenati, misura al risveglio.
+- **Errore e limiti:** **nessun «alta = bene»**: nella revisione di Plews DJ et al. *Sports Med* 2013. PMID 23852425 · [10.1007/s40279-013-0071-8](https://doi.org/10.1007/s40279-013-0071-8), **A**, negli atleti d'élite sia i cali sia gli aumenti accompagnano adattamenti negativi. La regola delle 3 registrazioni è verificata sulla **settimana**: per 4 e 12 settimane usiamo la stessa densità (**scelta nostra**, non dello studio). Vale solo per i valori dichiarati **rMSSD**: SDNN e «metodo non indicato» (come arrivano da intervals.icu) hanno solo la media aritmetica delle mattine registrate, in righe separate, mai convertiti né mescolati.
+- **Alternative scartate:** soglia di variazione minima e coefficiente di variazione come segnale d'allarme (nessuna regola con coefficienti letta e validata per l'uso individuale); punteggi di prontezza (vedi «Non adottate»).
+- **Stato:** **A**. **Interruttore / versione:** v1 dal 24/12/2026, argomento `enabled` di `meanRmssd`, acceso in `WELLNESS_SWITCHES`. **Provenance:** `derived`.
+- **Vettore:** 40, 50, 80 ms → ∛160000 = **54,288 ms** (la media aritmetica sarebbe 56,667).
+
 ## Non adottate / in sospeso (backlog scientifico)
 | Tema | Perché non entra ora | Per sbloccare |
 |---|---|---|
@@ -480,7 +503,14 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 | Correzione del dislivello per la corsa | SCI-EN-07 è in piano | Fonte primaria sul costo in salita/discesa (SNW-961) |
 | EPOC (consumo dopo l'esercizio) | 6–15% del netto, evidenza eterogenea, forza poco chiara (LaForgia 2006) | Revisione dedicata; oggi dichiarato come limite |
 | Fattore di attività (PAL) per il livello dichiarato del profilo | Il profilo conserva il livello solo come etichetta dichiarata; NEAT fissa per livello già scartata (SCI-EN-05) e nessuna tabella di fattori letta | Revisione dedicata (fonte primaria su PAL da acqua doppiamente marcata) prima di dare un numero al livello |
-| kcal da FC; score di sforzo/recupero | Non rivisti; gli score sono in V1.4 «solo se validati» | Revisione dedicata |
+| kcal da FC | Non rivista | Revisione dedicata |
+| Workout Score 1–100 (SNW-065…068, SNW-147) | Rivisto il 24/12/2026: nessuna fonte trovata su PubMed che validi un voto unico della seduta; i pesi sarebbero numeri inventati | Uno strumento pubblicato con equazione e validazione |
+| Level, VDOT, percentili (SNW-150…152) | Rivisto il 24/12/2026: la ricerca su PubMed della validità di VDOT non ha dato risultati; servono tabelle normative per età e sesso leggibili | Fonte primaria con popolazione e tabelle |
+| Batteria di energia | Il modello a due processi (Borbély AA et al. *J Sleep Res* 2016, PMID 26762182 · [10.1111/jsr.12371](https://doi.org/10.1111/jsr.12371), A) descrive la regolazione del sonno, non un'energia giornaliera da 0 a 100; già tolta dall'utente (decisione G3) | Non prevista |
+| Punteggi di recupero o prontezza (SNW-069) | Algoritmi proprietari e diversi tra marche: Petek BJ et al. *J Am Coll Cardiol* 2023, PMID 37438010 · [10.1016/j.jacc.2023.04.054](https://doi.org/10.1016/j.jacc.2023.04.054), A; de Jager 2026, PMID 42467418 · [10.2196/84764](https://doi.org/10.2196/84764), A. Le misure soggettive seguono il carico meglio di quelle oggettive (Saw AE et al. *Br J Sports Med* 2016, PMID 26423706 · [10.1136/bjsports-2015-094758](https://doi.org/10.1136/bjsports-2015-094758), A): si mostrano quelle, senza sommarle | Un indice aperto, con equazione, validato su esiti |
+| Rapporto carico acuto/cronico (ACWR) | Impellizzeri FM et al. *Int J Sports Physiol Perform* 2020, PMID 32502973 · [10.1123/ijspp.2019-0864](https://doi.org/10.1123/ijspp.2019-0864), A: nessuna prova a sostegno del suo uso | Non prevista |
+| Carico della seduta (sRPE), monotonia e strain di Foster (SNW-148) | Il carico sRPE è valido (Haddad M et al. *Front Neurosci* 2017, PMID 29163016 · [10.3389/fnins.2017.00612](https://doi.org/10.3389/fnins.2017.00612), A), ma **lo sforzo della seduta non si registra**; monotonia e strain poggiano su 25 atleti osservati (Foster C. *Med Sci Sports Exerc* 1998, PMID 9662690 · [10.1097/00005768-199807000-00023](https://doi.org/10.1097/00005768-199807000-00023), A) | Prima registrare lo sforzo (SNW-1091), poi il solo carico sRPE |
+| Disponibilità energetica / REDs (SNW-043) | Mountjoy M et al. (CIO) *Br J Sports Med* 2023, PMID 37752011 · [10.1136/bjsports-2023-106994](https://doi.org/10.1136/bjsports-2023-106994), A: è una valutazione clinica; servono massa magra di riferimento e un medico. Un numero qui sembrerebbe una diagnosi | Decisione dell'utente e massa magra da metodo di riferimento |
 
 ### Meteo (V1.3)
 | ID | Cosa | Metodo | Stato di verifica |
@@ -491,6 +521,7 @@ Nessun numero fisiologico dell'utente cambia con la V1.3. Temperatura percepita,
 
 ## Rendiconto «prima/dopo»
 **25/12/2026 — V1.3 Connected Athlete:** nessuna formula attiva cambia; nessun numero esistente dell'utente cambia. Nuovi, descrittivi: parziali al chilometro (interpolazione lineare su distanza e tempo del flusso), meteo, usura delle attrezzature (somma di distanze/durate delle sessioni collegate rispetto al limite dichiarato dall'utente).
+**24/12/2026 — V1.4 Insights (SCI-WE-01, SCI-WE-02):** numeri **nuovi** solo nella schermata nuova `/progress/insights` (notti sotto 7 ore sulle notti registrate; media rMSSD con almeno 3 registrazioni ogni 7 giorni; medie e totali di periodo, che sono aritmetica su dati registrati). Le finestre finiscono **ieri** (solo giorni completi), quindi possono differire di poco dalle medie di Corpo, che comprendono oggi. **Non cambia** nessun numero esistente né alcun dato salvato.
 
 **24/12/2026 — V1.1 Nutrition Intelligence (SCI-NU-04, SCI-NU-05, SCI-NU-06):** numeri **nuovi** in schermate nuove (Micronutrienti, Prima e durante lo sforzo, Integratori e prove). **Non cambia** nessun numero esistente: energia, macro, limiti, piano e proteine restano come prima.
 

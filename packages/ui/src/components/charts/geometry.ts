@@ -87,6 +87,12 @@ export function linePath(points: readonly Pt[]): string {
   return points.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)} ${fmt(p.y)}`).join(" ");
 }
 
+/** Indices at one constant step, at most `max`, always including the last: neighbours are never closer than the others (labels under bars). */
+export function steppedIndices(length: number, max: number): number[] {
+  const step = Math.max(1, Math.ceil(length / max));
+  return Array.from({ length: Math.ceil(length / step) }, (_, i) => length - 1 - i * step).reverse();
+}
+
 /** Up to `max` evenly spread indices of `length` items, always including the first and the last. */
 export function spreadIndices(length: number, max: number): number[] {
   if (length <= max) return Array.from({ length }, (_, i) => i);

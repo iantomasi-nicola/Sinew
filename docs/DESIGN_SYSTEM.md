@@ -191,3 +191,10 @@ Una rotta nuova in `routes.tsx` senza URL di esempio (`SAMPLES`) fa fallire il t
 - Un tasto a sola icona ha sempre nome accessibile e tooltip (`IconButton`); mai una fila di icone senza nome.
 - Fuori da `Icon` restano, dichiarati, i pochi glifi dentro `packages/ui` (chiudi, frecce del DayStrip, lente, caret, ✓ ✕ della revisione AI): ora con lo stesso tratto 1,75; l'unificazione completa è SNW-2230.
 **Marchio**: componente `Mark` (`apps/web/src/brand/Mark.tsx`), tre misure (`s` barra, `m` pannello, `l` schermata), colore primario della palette. Barra in alto e rail: marchio + «Sinew»; Impostazioni → Informazioni: marchio `m`, nome e versione; pagina non trovata: marchio `l`. Un solo posto grande per schermata, mai ripetuto. Dettagli in `docs/BRAND.md` §7.
+
+## Andamenti e confronti di periodo (25/12/2026)
+Misurate da `tools/e2e/tests/design-audit-insights.spec.ts` (comprese le scritte dei grafici: mai sovrapposte, mai fuori dal disegno).
+- **Una riga di confronto** = nome, giorni registrati sul totale, valore di prima; a destra il valore e sotto la differenza. La differenza si calcola **sui numeri come sono scritti** (71,6 contro 72,1 dice −0,5), sparisce sotto 3 giorni registrati su 7 («pochi giorni») e non ha un colore di giudizio.
+- **Due periodi, un solo asse**: linea piena con cerchio per adesso, tratteggio con quadrato per prima, sulle stesse date. A 28 giorni ogni punto è la media di 7 giorni, a 12 settimane la media della settimana: i giorni singoli sovrapposti non si leggono.
+- **Tabella per tutti**: `tableLabel` su `LineChart` e `BarChart` mostra la tabella in una `Disclosure` chiusa (senza, resta solo per i lettori di schermo; mai due volte).
+- **Etichette sotto le barre a passo costante** (`steppedIndices`), con l'ultima sempre presente.

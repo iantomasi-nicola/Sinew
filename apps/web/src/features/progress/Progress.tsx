@@ -115,6 +115,11 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
           lines: typeof row.note === "string" ? [row.note] : row.note,
         }))}
       />
+      <Section title={t("progress.insights")}>
+        <List label={t("progress.insights")}>
+          <ListItem title={<Link to="/progress/insights">{t("progress.insightsOpen")}</Link>} description={t("progress.insightsBody")} action={<Chevron />} />
+        </List>
+      </Section>
       <LifestyleLinks />
       <Section title={t("progress.photos")}>
         <List label={t("progress.photos")}>

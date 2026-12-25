@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmt, isoDayNumber, linePath, niceScale, runsOf, spreadIndices } from "./geometry";
+import { fmt, isoDayNumber, linePath, niceScale, runsOf, spreadIndices, steppedIndices } from "./geometry";
 
 describe("niceScale", () => {
   it("rounds the limits outwards to a 1, 2 or 5 step", () => {
@@ -79,5 +79,12 @@ describe("helpers", () => {
     expect(spreadIndices(3, 4)).toEqual([0, 1, 2]);
     expect(spreadIndices(10, 4)).toEqual([0, 3, 6, 9]);
     expect(spreadIndices(0, 4)).toEqual([]);
+  });
+
+  it("steppedIndices keeps one step and the last item: twelve weeks never get two labels side by side", () => {
+    expect(steppedIndices(12, 8)).toEqual([1, 3, 5, 7, 9, 11]);
+    expect(steppedIndices(7, 8)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(steppedIndices(30, 8)).toEqual([1, 5, 9, 13, 17, 21, 25, 29]);
+    expect(steppedIndices(0, 8)).toEqual([]);
   });
 });

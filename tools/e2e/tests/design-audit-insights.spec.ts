@@ -1,0 +1,168 @@
+import type { Json } from "@sinew/data";
+import { expect, test, type Page } from "./support/test";
+import { axeViolations } from "./support/axe";
+import { nowMs } from "./support/clock";
+import { dayAt, ids, kitchenBackup, record } from "./support/kitchen-backup";
+import { layoutProblems, rhythmProblems, unevenRows } from "./support/layout-checks";
+import { importBackup, noSidewaysScroll, smallTargets, tallRowTitles } from "./support/page-checks";
+
+/*
+  The trends (/progress/insights: summary and five areas) on SYNTHETIC data, rich, sparse and empty, at 390 / 820 / 1440, in the three palettes and
+  in English, with the measures of the other area audits. Pictures: E2E_SHOTS=<folder>.
+
+    E2E_SHOTS=/path/to/folder E2E_PORT=5300 pnpm --filter @sinew/e2e test design-audit-insights --trace off
+*/
+const DIR = process.env["E2E_SHOTS"];
+const uuid = (n: number): string => `00000000-0000-4000-8000-${(0x140000 + n).toString(16).padStart(12, "0")}`;
+const user = (value: number) => ({ value, source: "user" });
+const days = (count: number, make: (ago: number) => readonly Json[]): Json[] => Array.from({ length: count }, (_, i) => make(i)).flat();
+
+function session(ago: number): Json {
+  const start = nowMs() - ago * 86_400_000;
+  const id = uuid(5000 + ago);
+  const set = (i: number) => ({ phase: { index: i, kind: "set", label: "Squat", reps: 8, load: { kg: 60 }, setNumber: i + 1, setCount: 3 }, outcome: "done", result: { reps: 8, loadKg: 60 + (ago < 28 ? 5 : 0) }, source: "user" });
+  return record("workout_sessions", id, {
+    id, title: "Squat di prova", startedAtMs: start, finishedAtMs: start + 2_400_000, activeSeconds: 2400, totalSeconds: 2400, pausedSeconds: 0, restSeconds: 0, pauses: [], closeReason: "completed",
+    sets: [set(0), set(1), set(2)], counts: { done: 3, skipped: 0, partial: 0, notDone: 0 },
+  });
+}
+
+/** Half a year with holes in it, as real records have. */
+function richBackup(): Buffer {
+  return kitchenBackup({
+    extra: [
+      ...days(180, (i) => (i % 5 === 3 ? [] : [record("weigh_ins", uuid(i), { id: uuid(i), day: dayAt(-i), weightKg: Math.round((71.2 + i * 0.015 + ((i * 7) % 5) / 10) * 10) / 10, ...(i % 2 === 0 ? { bodyFatPercent: Math.round((14.2 + i * 0.01 + (i % 3) / 5) * 10) / 10 } : {}), source: "scale" })])),
+      ...days(180, (i) => (i % 9 === 4 ? [] : [record("meal_log", uuid(1000 + i), { id: uuid(1000 + i), day: dayAt(-i), slot: "lunch", ref: { kind: "food", foodId: ids.pasta, quantity: { amount: 2300 + ((i * 131) % 600) + (i > 30 ? 120 : 0), unit: "g" } } })])),
+      ...days(180, (i) => (i % 3 === 0 ? [record("activities", uuid(2000 + i), { id: uuid(2000 + i), source: "manual", sport: i % 6 === 0 ? "running" : "cycling", day: dayAt(-i), startMinute: 420, durationSeconds: 2400 + ((i * 97) % 40) * 60, distanceMeters: 7000 + ((i * 53) % 60) * 100 })] : [])),
+      ...days(180, (i) => (i % 7 === 2 ? [session(i)] : [])),
+      ...days(180, (i) =>
+        i % 6 === 5
+          ? []
+          : [
+              record("daily_wellness", uuid(3000 + i), {
+                id: uuid(3000 + i), day: dayAt(-i),
+                sleepMinutes: user(390 + ((i * 37) % 100)), restingHeartRate: user(48 + ((i * 5) % 6)), hrv: { value: 62 + ((i * 11) % 30), source: "user", method: i % 4 === 0 ? "unspecified" : "rmssd" },
+                waterMl: user(1800 + ((i * 13) % 9) * 100), mood: user(2 + ((i * 3) % 4)), energy: user(1 + ((i * 7) % 5)), stress: user(1 + (i % 4)), sleepQuality: user(2 + (i % 3)), doms: user((i * 3) % 8),
+              }),
+            ],
+      ),
+      ...days(60, (i) => (i % 2 === 0 ? [record("soreness_days", uuid(4000 + i), { id: uuid(4000 + i), day: dayAt(-i), groups: i % 6 === 0 ? {} : { quadriceps: 1 + (i % 3), calves: 1, ...(i % 4 === 0 ? { shoulders: 2 } : {}) } })] : [])),
+    ],
+  });
+}
+
+/** Two weigh-ins, one night and one run in the last days: every «few days» text and the chart that does not draw yet. */
+function sparseBackup(): Buffer {
+  return kitchenBackup({
+    extra: [
+      record("weigh_ins", uuid(1), { id: uuid(1), day: dayAt(-1), weightKg: 72.4, source: "manual" }),
+      record("weigh_ins", uuid(2), { id: uuid(2), day: dayAt(-30), weightKg: 73, source: "manual" }),
+      record("daily_wellness", uuid(3), { id: uuid(3), day: dayAt(-1), sleepMinutes: user(410), hrv: { value: 60, source: "user", method: "rmssd" }, mood: user(4) }),
+      record("activities", uuid(4), { id: uuid(4), source: "manual", sport: "running", day: dayAt(-2), startMinute: 420, durationSeconds: 1800, distanceMeters: 5000 }),
+      record("soreness_days", uuid(5), { id: uuid(5), day: dayAt(-1), groups: {} }),
+    ],
+  });
+}
+
+const AREAS = ["body", "food", "training", "rest", "feelings"] as const;
+const SCREENS: readonly (readonly [string, string])[] = [["summary", "/progress/insights"], ...AREAS.map((a) => [a, `/progress/insights?area=${a}`] as const)];
+
+const problems: string[] = [];
+test.beforeEach(() => {
+  problems.length = 0;
+});
+
+async function look(page: Page, mode: string, name: string): Promise<void> {
+  await page.waitForTimeout(250);
+  const project = test.info().project.name;
+  const where = `${project} ${mode} ${name}`;
+  if (!(await noSidewaysScroll(page))) problems.push(`${where}: scrolls sideways`);
+  for (const v of await axeViolations(page)) problems.push(`${where}: axe ${v}`);
+  for (const s of await smallTargets(page)) problems.push(`${where}: small target ${s}`);
+  for (const s of await tallRowTitles(page)) problems.push(`${where}: row title ${s}`);
+  for (const s of await layoutProblems(page, { noNesting: true })) problems.push(`${where}: ${s}`);
+  for (const s of await rhythmProblems(page)) problems.push(`${where}: rhythm ${s}`);
+  for (const s of await unevenRows(page)) problems.push(`${where}: uneven ${s}`);
+  for (const s of await clippedChartText(page)) problems.push(`${where}: chart ${s}`);
+  if (DIR !== undefined) await page.screenshot({ path: `${DIR}/${project}-${mode}-${name}.png`, fullPage: true });
+}
+
+/** Axis texts that leave their drawing or run over a neighbour. */
+async function clippedChartText(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const svg of Array.from(document.querySelectorAll('main svg[role="img"]'))) {
+      const frame = svg.getBoundingClientRect();
+      const boxes = Array.from(svg.querySelectorAll("text")).filter((n) => n.textContent !== "–").map((n) => ({ text: n.textContent ?? "", box: n.getBoundingClientRect() }));
+      for (const { text, box } of boxes) if (box.left < frame.left - 1 || box.right > frame.right + 1) out.push(`«${text}» leaves the drawing`);
+      boxes.forEach((a, i) => {
+        for (const b of boxes.slice(i + 1)) if (a.box.left < b.box.right - 1 && b.box.left < a.box.right - 1 && a.box.top < b.box.bottom - 1 && b.box.top < a.box.bottom - 1) out.push(`«${a.text}» over «${b.text}»`);
+      });
+    }
+    return out;
+  });
+}
+
+async function visit(page: Page, mode: string, screens = SCREENS): Promise<void> {
+  for (const [name, path] of screens) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expect(page.getByRole("radiogroup").first()).toBeVisible();
+    await look(page, mode, name);
+  }
+}
+
+test("trends, rich data", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await importBackup(page, richBackup());
+  await visit(page, "rich");
+  await visit(page, "rich", AREAS.flatMap((a) => [[`${a}-7`, `/progress/insights?area=${a}&days=7`] as const, [`${a}-84`, `/progress/insights?area=${a}&days=84`] as const]));
+  // The table every sighted person can open, and how it is calculated.
+  await page.goto("/progress/insights?area=rest");
+  await page.getByText("Dati in tabella").first().click();
+  await page.getByText("Come è calcolato").click();
+  await expect(page.getByRole("table").first()).toBeVisible();
+  await look(page, "rich", "rest-open");
+  expect(problems).toEqual([]);
+});
+
+test("trends, sparse and empty data", async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await visit(page, "empty");
+  await importBackup(page, sparseBackup());
+  await visit(page, "sparse");
+  expect(problems).toEqual([]);
+});
+
+test("trends in every palette and in English", async ({ page }) => {
+  test.setTimeout(300_000);
+  test.skip(test.info().project.name !== "phone", "the palette does not depend on the width");
+  await importBackup(page, richBackup());
+  for (const palette of ["vivid", "minimal", "forest"]) {
+    await page.evaluate((id) => localStorage.setItem("sinew.palette", id), palette);
+    await visit(page, palette, SCREENS.slice(0, 2));
+  }
+  await page.evaluate(() => localStorage.setItem("sinew.locale", "en"));
+  await visit(page, "en");
+  expect(problems).toEqual([]);
+});
+
+test("the door from Body, the choices in the address, reload and offline", async ({ page, context }) => {
+  await importBackup(page, richBackup());
+  await page.goto("/progress");
+  await page.getByRole("link", { name: "Confronta due periodi" }).click();
+  await page.getByRole("link", { name: "Dettagli: Come stai e dolori" }).click();
+  await page.getByRole("radiogroup", { name: "Grafico" }).locator("label", { hasText: "Stress" }).click();
+  await page.getByRole("radiogroup", { name: "Periodo" }).locator("label", { hasText: "7 giorni" }).click();
+  await expect(page).toHaveURL(/area=feelings/);
+  await expect(page).toHaveURL(/days=7/);
+  await expect(page).toHaveURL(/measure=stress/);
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+  await page.reload();
+  await expect(page.getByRole("img", { name: /^Stress/ })).toBeVisible();
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("img", { name: /^Stress/ })).toBeVisible();
+});

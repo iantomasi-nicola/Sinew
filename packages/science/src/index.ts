@@ -65,3 +65,4 @@ export { CRITICAL_SPEED_MAX_M, CRITICAL_SPEED_MIN_M, criticalSpeed, type Effort 
 export { microReferences, retinolEquivalents, type MicroPerson, type MicroReferenceValue, type RangeReason, type ReferenceKind } from "./micronutrients";
 export { FUEL_BEFORE_FROM_MIN, FUEL_CARBS_FROM_MIN, FUEL_LONG_FROM_MIN, FUEL_MAX_MINUTES, FUEL_SODIUM_FROM_MIN, fuelPlan, rehydration, SINGLE_CARB_LIMIT_G_H, type FuelInput, type FuelPlan } from "./fueling";
 export { CAFFEINE_DAILY_SAFE_MG, CAFFEINE_SINGLE_SAFE_MG, SUPPLEMENT_EVIDENCE_IDS, supplementDoses, type SupplementDose, type SupplementEvidenceId } from "./supplements";
+export { HRV_MIN_RECORDINGS_PER_WEEK, meanRmssd, SHORT_SLEEP_MINUTES, shortNights, type ShortNights } from "./wellness";

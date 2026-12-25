@@ -1,0 +1,48 @@
+@layer components {
+  .note {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
+  .layout,
+  .column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+    min-inline-size: 0;
+  }
+  .column:empty,
+  .layout:not(:has(> :not(:empty))) {
+    display: none;
+  }
+  @media (min-width: 68.75rem) {
+    .layout {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-6);
+    }
+  }
+  .how {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: var(--layout-content);
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface-variant);
+  }
+  .how p,
+  .how ul {
+    margin: 0;
+  }
+  .how ul {
+    padding: 0;
+    list-style: none;
+  }
+  .how a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--touch-target);
+    color: var(--color-on-surface);
+  }
+}
