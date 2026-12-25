@@ -21,6 +21,7 @@ const SettingsSchema = z.object({
   journal: ClockSchema.nullable().default(null),
   soreness: ClockSchema.nullable().default(null),
   measures: CadenceSchema,
+  health: CadenceSchema,
   photos: CadenceSchema,
   runTest: CadenceSchema,
   lastTest: DaySchema.nullable().default(null),

@@ -1,7 +1,8 @@
 import type { Food } from "@sinew/domain";
-import { Callout, Card, Disclosure, Facts, Metric, ProvenanceBadge } from "@sinew/ui";
+import { buttonClassName, Callout, Card, Disclosure, Facts, Metric, ProvenanceBadge } from "@sinew/ui";
+import { Link } from "react-router";
 import type { Fmt } from "./format";
-import type { Body, Habits, Nutrition, Spending, Training, WeekReport, WellnessMean } from "./report";
+import type { Body, Habits, Health, Nutrition, Spending, Training, WeekReport, WellnessMean } from "./report";
 import styles from "./Report.module.css";
 import { dateTimeFormat } from "../../i18n/intl";
 
@@ -149,6 +150,28 @@ export function BodyCard({ body, f }: { readonly body: Body; readonly f: Fmt }) 
           { label: t("report.body.hr"), value: wellnessValue(body.restingHeartRate, f, (v) => tf("report.body.bpm", { value: num(v, 0) })) },
         ]}
       />
+    </Card>
+  );
+}
+
+/** What was measured in the week, as typed: no mean, no comparison, no verdict. */
+export function HealthCard({ health, f }: { readonly health: Health; readonly f: Fmt }) {
+  const { t, tf, num } = f;
+  const count = (n: number): string => (n === 1 ? t("report.health.count.one") : tf("report.health.count.other", { count: n }));
+  const { pressure, glucose, labs } = health;
+  return (
+    <Card>
+      <h2 className={styles["heading"]}>{t("report.health")}</h2>
+      <Facts
+        items={[
+          ...(pressure === null ? [] : [{ label: t("report.health.pressure"), value: `${num(pressure.last.systolic, 1)}/${num(pressure.last.diastolic, 1)} mmHg`, note: `${f.day(pressure.last.day)} · ${count(pressure.count)}` }]),
+          ...(glucose === null ? [] : [{ label: t("report.health.glucose"), value: `${num(glucose.last.value, 2)} ${glucose.last.unit}`, note: `${f.day(glucose.last.day)} · ${count(glucose.count)}` }]),
+          ...(labs === null ? [] : [{ label: t("report.health.labs"), value: labs.results === 1 ? t("report.health.results.one") : tf("report.health.results.other", { count: labs.results }) }]),
+        ]}
+      />
+      <Link className={buttonClassName("text")} to="/progress/health">
+        {t("report.health.open")}
+      </Link>
     </Card>
   );
 }

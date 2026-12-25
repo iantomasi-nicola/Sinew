@@ -10,7 +10,7 @@ import { Icon } from "../../icons/Icon";
 import { fill, todayIso } from "../checkin/format";
 import { mondayOf } from "../mealplan/mealplan";
 import { shareText } from "../shopping/share";
-import { BodyCard, HabitsCard, NutritionCard, reportGaps, SpendingCard, TrainingCard } from "./Cards";
+import { BodyCard, HabitsCard, HealthCard, NutritionCard, reportGaps, SpendingCard, TrainingCard } from "./Cards";
 import { useReportData, type ReportData } from "./data";
 import { makeFmt, type Fmt } from "./format";
 import { REPORT_MESSAGES } from "./messages";
@@ -92,6 +92,7 @@ function ReportView({ today, data, sharing }: { readonly today: IsoDate; readonl
           <NutritionCard nutrition={report.nutrition} foods={data.foods} f={f} />
           <TrainingCard training={report.training} f={f} />
           <BodyCard body={report.body} f={f} />
+          {report.health !== null && <HealthCard health={report.health} f={f} />}
           <SpendingCard spending={report.spending} f={f} />
           <div className={styles["wide"]}>
             <HabitsCard habits={report.habits} f={f} />
@@ -156,6 +157,7 @@ function ShareSheet({ report, f, closeTo }: { readonly report: WeekReport; reado
       }
     >
       <pre className={styles["text"]} tabIndex={0} aria-label={t("report.shareSubtitle")}>{text}</pre>
+      {report.health !== null && <p className={styles["small"]}>{t("report.health.notShared")}</p>}
       {said !== null && (
         <div role="status">
           <Callout>{said}</Callout>

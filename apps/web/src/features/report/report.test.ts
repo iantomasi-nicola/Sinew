@@ -40,6 +40,7 @@ const base: ReportInput = {
   dismissed: [],
   movements: [],
   extraPurchases: [],
+  health: [],
 };
 
 describe("buildWeekReport", () => {

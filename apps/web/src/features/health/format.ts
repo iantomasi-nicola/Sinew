@@ -2,7 +2,7 @@ import { rangePlace, type LabResult, type ReferenceRange } from "@sinew/domain";
 import { useMemo } from "react";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
-import { dateTimeFormat } from "../../i18n/intl";
+import { dateTimeFormat, numberFormat } from "../../i18n/intl";
 import { fill, formatNumber } from "../checkin/format";
 import { HEALTH_MESSAGES, type HealthKey } from "./messages";
 
@@ -29,8 +29,10 @@ export interface HealthFormat {
   readonly locale: string;
   readonly t: (key: HealthKey) => string;
   readonly tf: (key: HealthKey, values: Readonly<Record<string, string | number>>) => string;
-  /** As many decimals as were typed (up to four): nothing the laboratory wrote is rounded away. */
+  /** With the decimals that were typed: nothing the laboratory wrote is rounded away. */
   readonly typed: (value: number) => string;
+  /** The same for a form field: no thousands separator, so reading it back gives the same number. */
+  readonly field: (value: number | undefined) => string;
   readonly num: (value: number, digits: number) => string;
   /** «1 dic 2026»: laboratory reports are months or years apart, so the year is always there. */
   readonly day: (day: string) => string;
@@ -47,7 +49,8 @@ export function useHealthFormat(): HealthFormat {
   const { locale } = useLocale();
   return useMemo<HealthFormat>(() => {
     const tf: HealthFormat["tf"] = (key, values) => fill(t(key), values);
-    const typed = (value: number): string => formatNumber(value, locale, 4);
+    const typed = (value: number): string => formatNumber(value, locale, 10);
+    const plain = numberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
     const dates = dateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     const day = (iso: string): string => dates.format(new Date(`${iso}T00:00:00Z`));
     const range = ({ low, high }: ReferenceRange): string => (low !== undefined && high !== undefined ? tf("hm.range.both", { low: typed(low), high: typed(high) }) : high !== undefined ? tf("hm.range.high", { high: typed(high) }) : tf("hm.range.low", { low: typed(low ?? 0) }));
@@ -56,6 +59,7 @@ export function useHealthFormat(): HealthFormat {
       t,
       tf,
       typed,
+      field: (value) => (value === undefined ? "" : plain.format(value)),
       num: (value, digits) => formatNumber(value, locale, digits),
       day,
       when: (m) => (m.time === undefined ? day(m.day) : `${day(m.day)} · ${m.time}`),

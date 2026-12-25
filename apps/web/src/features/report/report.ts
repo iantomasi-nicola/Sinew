@@ -5,16 +5,20 @@ import {
   daysBetween,
   dietReport,
   dismissedKeys,
+  sortHealth,
   spendBy,
   workoutRecapModel,
   type Activity,
   type DailyWellness,
   type Food,
+  type GlucoseMeasure,
+  type HealthMeasure,
   type IsoDate,
   type MealLogEntry,
   type Money,
   type NutrientAverage,
   type NutrientTarget,
+  type PressureMeasure,
   type PersonalRecord,
   type PlannedWorkout,
   type Recipe,
@@ -57,6 +61,7 @@ export interface ReportInput {
   readonly dismissed: readonly RecordDismissal[];
   readonly movements: readonly StockMovement[];
   readonly extraPurchases: readonly ExtraPurchase[];
+  readonly health: readonly HealthMeasure[];
 }
 
 export type MacroKey = "kcal" | "protein" | "carbs" | "fat";
@@ -120,6 +125,14 @@ export interface Body {
   readonly restingHeartRate: WellnessMean | null;
 }
 
+/** The health measures of the week: how many and the latest, as typed. Nothing is judged and no mean is taken. */
+export interface Health {
+  readonly pressure: { readonly count: number; readonly last: PressureMeasure } | null;
+  readonly glucose: { readonly count: number; readonly last: GlucoseMeasure } | null;
+  /** Laboratory reports of the week and the results they hold. */
+  readonly labs: { readonly count: number; readonly results: number } | null;
+}
+
 export type Spending =
   | { readonly status: "error" }
   | {
@@ -159,6 +172,8 @@ export interface WeekReport {
   readonly nutrition: Nutrition;
   readonly training: Training;
   readonly body: Body;
+  /** `null` when nothing was measured: the card is left out and it is not a gap, most weeks have none. */
+  readonly health: Health | null;
   readonly spending: Spending;
   readonly habits: Habits;
 }
@@ -243,6 +258,19 @@ function bodyOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed: num
   };
 }
 
+function healthOf(input: ReportInput, monday: IsoDate, sunday: IsoDate): Health | null {
+  const week = sortHealth(input.health.filter((m) => inRange(m.day, monday, sunday)));
+  if (week.length === 0) return null;
+  const pressure = week.filter((m) => m.kind === "pressure");
+  const glucose = week.filter((m) => m.kind === "glucose");
+  const labs = week.filter((m) => m.kind === "labs");
+  return {
+    pressure: pressure[0] === undefined ? null : { count: pressure.length, last: pressure[0] },
+    glucose: glucose[0] === undefined ? null : { count: glucose.length, last: glucose[0] },
+    labs: labs.length === 0 ? null : { count: labs.length, results: labs.reduce((sum, m) => sum + m.results.length, 0) },
+  };
+}
+
 function spendingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate): Spending {
   const stock = spendBy(input.movements, input.foods, { from: monday, to: sunday }, "week");
   if (!stock.ok) return { status: "error" };
@@ -291,6 +319,7 @@ export function buildWeekReport(input: ReportInput): WeekReport {
     nutrition: nutritionOf(input, monday, last, elapsed),
     training: trainingOf(input, monday, sunday),
     body: bodyOf(input, monday, last, elapsed),
+    health: healthOf(input, monday, sunday),
     spending: spendingOf(input, monday, sunday),
     habits: habitsOf(input, monday, input.today),
   };
@@ -299,5 +328,5 @@ export function buildWeekReport(input: ReportInput): WeekReport {
 /** True when the week has nothing recorded at all: the screen then invites to record instead of showing empty cards. */
 export function isEmptyWeek(report: WeekReport): boolean {
   const h = report.habits;
-  return h.checkins === 0 && h.mealDays === 0 && h.workoutDays === 0 && report.training.planned === 0 && report.spending.status === "ready" && report.spending.purchases === 0;
+  return h.checkins === 0 && h.mealDays === 0 && h.workoutDays === 0 && report.health === null && report.training.planned === 0 && report.spending.status === "ready" && report.spending.purchases === 0;
 }
