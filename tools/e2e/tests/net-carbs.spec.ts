@@ -154,6 +154,6 @@ test("foods saved from Open Food Facts with the fibre inside: the product is rea
   await checkScreen(page, "reread OFF");
   await page.getByRole("button", { name: "Aggiorna", exact: true }).click();
   await expect(page.getByText("Carboidrati aggiornati in 1 alimento")).toBeVisible();
-  await expect(page.getByText(/368 kcal · P 13 · C 63 · G 6/)).toBeVisible();
+  await expect(page.getByText(/368\s+kcal · P\s+13 · C\s+63 · G\s+6/)).toBeVisible();
   expect(errors).toEqual([]);
 });

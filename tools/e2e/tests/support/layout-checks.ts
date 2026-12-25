@@ -69,7 +69,9 @@ export async function offScaleText(page: Page): Promise<string[]> {
       const el = node.parentElement;
       if (el === null || (node.textContent ?? "").trim() === "" || el.closest("dialog:not([open])") !== null) continue;
       const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0 || ["SCRIPT", "STYLE"].includes(el.tagName)) continue;
+      // Text inside an SVG is sized in user units of its viewBox, not in CSS pixels, so its computed size is no measure of what is drawn:
+      // the charts have their own measure of the rendered size (ux-polish-4.spec.ts).
+      if (r.width === 0 || r.height === 0 || ["SCRIPT", "STYLE"].includes(el.tagName) || el.closest("svg") !== null) continue;
       const style = getComputedStyle(el);
       if (style.visibility === "hidden" || style.display === "none") continue;
       const px = Math.round(parseFloat(style.fontSize) * 100) / 100;

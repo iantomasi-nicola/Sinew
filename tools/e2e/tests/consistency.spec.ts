@@ -59,7 +59,8 @@ async function measure(page: Page, url: string): Promise<Measure> {
       const parent = node.parentElement;
       if (parent === null || (node.textContent ?? "").trim() === "") continue;
       const r = rect(parent);
-      if (r.width === 0 || r.height === 0) continue;
+      // Text inside an SVG is sized in user units of its viewBox, so its computed size is no measure of the type drawn (the charts have their own measure of the rendered size, ux-polish-4.spec.ts).
+      if (r.width === 0 || r.height === 0 || parent.closest("svg") !== null) continue;
       sizes.add(getComputedStyle(parent).fontSize);
     }
     const title = h1 === null || header === null ? null : { left: rect(h1).left, size: parseFloat(getComputedStyle(h1).fontSize), weight: getComputedStyle(h1).fontWeight, line: rect(h1).height, gap: rect(header).top - chromeBottom };
