@@ -79,6 +79,7 @@ const fixture = (): StoredRecord[] => [
   live("health_measurements", 70, { id: uuid(70), day: "2026-10-02", kind: "pressure", systolic: 121, diastolic: 78 }),
   live("health_measurements", 71, { id: uuid(71), day: "2026-10-02", kind: "glucose", value: 91, unit: "mg/dL", moment: "fasting" }),
   live("health_measurements", 72, { id: uuid(72), day: "2026-10-02", kind: "labs", results: [{ name: "PCR", value: 0.5, bound: "below", unit: "mg/L", range: { high: 5 } }] }),
+  live("session_efforts", 43, { id: uuid(43), rpe: 6 }),
   live("gear_items", 65, { id: uuid(65), name: "Pegasus 41", kind: "shoes", sports: ["running"], startMeters: 120000, limitMeters: 700000 }),
   live("gear_uses", 66, { id: uuid(66), activityId: uuid(67), gearId: uuid(65) }),
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),

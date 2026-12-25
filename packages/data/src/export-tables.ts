@@ -29,6 +29,7 @@ import { profileFromData } from "./profile-records";
 import { personalRecordFromData } from "./record-records";
 import { supplementFromData, supplementIntakeFromData } from "./supplement-records";
 import type { StoredRecord } from "./record";
+import { sessionEffortFromData } from "./effort-records";
 import { gearFromData, gearUseFromData } from "./gear-records";
 import { healthMeasureFromData } from "./health-records";
 import { journalEntryFromData, sorenessDayFromData } from "./lifestyle-records";
@@ -897,6 +898,14 @@ const SPECS: readonly CollectionSpec[] = [
     (u, id, labels) => ({
       gear_uses: [{ sort: [...sortText(nameOf(labels, "gear_items", u.gearId)?.value), nameOf(labels, "activities", u.activityId)?.value ?? "", id], cells: { id: text(id), gearId: text(u.gearId), gear: nameOf(labels, "gear_items", u.gearId), activityId: text(u.activityId), activity: nameOf(labels, "activities", u.activityId) } }],
     }),
+  ),
+  spec(
+    "session_efforts",
+    // The id IS the id of the session it describes: a row of `activities` or of `workout_sessions`. `activity` is empty for the second.
+    [{ name: "session_efforts", columns: [{ key: "id", id: true }, { key: "activity" }, { key: "rpe" }] }],
+    sessionEffortFromData,
+    () => null,
+    (e, id, labels) => ({ session_efforts: [{ sort: [nameOf(labels, "activities", id)?.value ?? "", id], cells: { id: text(id), activity: nameOf(labels, "activities", id), rpe: num(e.rpe) } }] }),
   ),
   spec(
     "soreness_days",

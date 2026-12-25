@@ -29,6 +29,7 @@ import { FILL_PREFERENCES_COLLECTION_SCHEMAS } from "./fill-preferences-records"
 import { NUTRITION_TARGETS_COLLECTION_SCHEMAS } from "./nutrition-targets-records";
 import { PROGRESS_PHOTO_COLLECTION_SCHEMAS } from "./progress-photo-records";
 import { SUPPLEMENT_COLLECTION_SCHEMAS } from "./supplement-records";
+import { EFFORT_COLLECTION_SCHEMAS } from "./effort-records";
 import { GEAR_COLLECTION_SCHEMAS } from "./gear-records";
 import { HEALTH_COLLECTION_SCHEMAS } from "./health-records";
 import { LIFESTYLE_COLLECTION_SCHEMAS } from "./lifestyle-records";
@@ -399,6 +400,7 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...LIFESTYLE_COLLECTION_SCHEMAS,
   ...CUSTOM_EXERCISE_COLLECTION_SCHEMAS,
   ...GEAR_COLLECTION_SCHEMAS,
+  ...EFFORT_COLLECTION_SCHEMAS,
   ...HEALTH_COLLECTION_SCHEMAS,
   ...SCALE_COLLECTION_SCHEMAS,
   ...SPENDING_SETTINGS_COLLECTION_SCHEMAS,
