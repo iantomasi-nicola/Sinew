@@ -1,0 +1,50 @@
+@layer components {
+  .layout {
+    display: grid;
+    gap: var(--space-5);
+    align-items: start;
+  }
+  @media (min-width: 52rem) {
+    .layout {
+      grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+  }
+  .preview {
+    margin: 0;
+    max-inline-size: 22rem;
+    inline-size: 100%;
+    justify-self: center;
+  }
+  .canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 9 / 16;
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container-high);
+    outline: 0.0625rem solid var(--color-hairline);
+    outline-offset: -0.0625rem;
+  }
+  .controls {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .note {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+    text-wrap: pretty;
+  }
+}

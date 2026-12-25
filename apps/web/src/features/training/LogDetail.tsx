@@ -1,13 +1,13 @@
-import { dismissedKeys, workoutRecapModel, type Activity, type SessionSet, type WorkoutSession, type WorkoutRecapModel } from "@sinew/domain";
+import { type Activity, type SessionSet, type WorkoutSession, type WorkoutRecapModel } from "@sinew/domain";
 import { buttonClassName, EmptyState, ErrorState, Facts, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
 import { Link } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
-import { todayOf } from "../pantry/kitchen";
 import { useTrainingFormat, type TrainingFormat } from "./format";
 import shared from "./Training.module.css";
+import { recapFor } from "./recap";
 import { useLog } from "./useTraining";
 
 /** `/training/log/session/:id` and `/training/log/activity/:id` — one thing that was done, in detail. */
@@ -29,9 +29,8 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
   const state = useLog(runtime);
   if (state.status === "loading") return <Skeleton />;
   if (state.status === "failed") return <ErrorState title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
-  const session = kind === "session" ? state.sessions.find((s) => s.id === id) : undefined;
-  const activity = kind === "activity" ? state.activities.find((a) => a.id === id) : undefined;
-  if (session === undefined && activity === undefined) {
+  const subject = recapFor(state, kind, id, ["title", "date", "duration", "sets", "volume", "distance", "pace", "heartRate", "elevation", "records"], locale);
+  if (subject === null) {
     return (
       <>
         <PageHeader title={format.t("log.missing")} back={back(format)} />
@@ -39,16 +38,20 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
       </>
     );
   }
-  const style = { decimals: 1, decimalSeparator: locale === "it" ? ("," as const) : ("." as const) };
-  const day = activity?.day ?? (session === undefined ? undefined : todayOf(session.startedAtMs));
-  const recap = workoutRecapModel(
-    { ...(session === undefined ? {} : { session }), ...(activity === undefined ? {} : { activity }) },
-    { ...style, include: ["title", "date", "duration", "sets", "volume", "distance", "pace", "heartRate", "elevation", "records"], ...(day === undefined ? {} : { day }), records: state.records, dismissed: dismissedKeys(state.dismissed) },
-  );
+  const { session, activity, day, recap } = subject;
   const title = session !== undefined ? (session.title ?? format.t("log.session")) : format.sport(activity?.sport ?? "");
   return (
     <>
-      <PageHeader title={title} subtitle={day === undefined ? undefined : format.dateTime(day, activity?.startMinute)} back={back(format)} />
+      <PageHeader
+        title={title}
+        subtitle={day === undefined ? undefined : format.dateTime(day, activity?.startMinute)}
+        back={back(format)}
+        action={
+          <Link className={buttonClassName("tonal")} to={`/training/log/${kind}/${id}/share`}>
+            {format.t("story.share")}
+          </Link>
+        }
+      />
       {!recap.ok ? <ErrorState title={format.t("log.recapFailed")}>{format.t("log.recapFailedBody")}</ErrorState> : <Body recap={recap.value} session={session} activity={activity} format={format} />}
     </>
   );
