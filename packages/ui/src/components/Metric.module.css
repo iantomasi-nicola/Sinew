@@ -83,8 +83,13 @@
   .grid > .wide {
     grid-column: 1 / -1;
   }
-  /* On the two columns of a phone the odd one out takes the row: no hole beside it, and no need to ask. */
-  .grid > .metric:last-child:nth-child(odd) {
+  /*
+   * On the two columns of a phone the odd one out takes the row: no hole beside it, and no need to ask. A wide tile fills a row by itself,
+   * so it does not count: without one the last tile is the odd one when its place is odd, after a leading wide tile when its place is even
+   * (a weight over two impedances keeps the two side by side).
+   */
+  .grid:not(:has(> .wide)) > .metric:last-child:nth-child(odd),
+  .grid > .wide:first-child ~ .metric:last-child:nth-child(even) {
     grid-column: 1 / -1;
   }
   .facts {

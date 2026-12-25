@@ -21,8 +21,10 @@
   /* Phone: the buttons of the main group share the width, so they line up with the fields above them. A label keeps its own line
      (the row wraps instead); only a label wider than the screen wraps inside its button (Button caps it at 100%). */
   .main > * {
-    flex: 1 1 0;
-    min-inline-size: max-content;
+    /* The basis is the label's own width, so the row wraps before a label is squeezed; the cap keeps a single long label inside
+       the screen (a min size of max-content would beat the cap and push it out of the right edge at 320 px with 200% text). */
+    flex: 1 1 max-content;
+    min-inline-size: 0;
     max-inline-size: 100%;
   }
   /* Phone: a glass tray that stays above the navigation while the form it belongs to is on screen. */
