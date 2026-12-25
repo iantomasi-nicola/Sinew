@@ -50,14 +50,16 @@ export function useShoppingActions(runtime: AppRuntime, kitchen: Kitchen, data: 
   };
 
   const buyExtraItem = async (extra: ExtraItem): Promise<void> => {
-    const previous = kitchen.extraLast.get(extra.id);
-    const bought = await buyExtra(ctx, extra, kitchen.today);
+    const last = kitchen.extraLast.get(extra.id);
+    // Only today's own record is rewritten (and restored by Undo); an older purchase stays in the history.
+    const previous = last?.day === kitchen.today ? last : undefined;
+    const bought = await buyExtra(ctx, extra, kitchen.today, previous);
     if (!bought.ok) return failed(bought.error);
     setDone({ kind: "extra", extra, previous });
   };
 
   const undoExtra = async (extra: ExtraItem, previous: ExtraPurchase | undefined): Promise<void> => {
-    const undone = await undoBuyExtra(ctx, extra, previous);
+    const undone = await undoBuyExtra(ctx, extra, previous, kitchen.today);
     if (!undone.ok) return failed(undone.error);
     say(fill(t("shop.undone"), { name: extra.name }));
   };

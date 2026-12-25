@@ -289,7 +289,12 @@ export function computeKitchen(data: KitchenData, today: IsoDate, days: number):
     missingPrice.push(...built.value.missingPrice);
   }
 
-  const extraLast = new Map((data.extraPurchases ?? []).map((purchase) => [purchase.extraId, purchase]));
+  const extraLast = new Map<string, ExtraPurchase>();
+  for (const purchase of data.extraPurchases ?? []) {
+    const held = extraLast.get(purchase.extraId);
+    // The newest day wins; on the same day the smaller id, so the answer never depends on the order of the records.
+    if (held === undefined || purchase.day > held.day || (purchase.day === held.day && purchase.id < held.id)) extraLast.set(purchase.extraId, purchase);
+  }
   const dueNow = dueExtras(data.extras, new Map([...extraLast].map(([id, purchase]) => [id, purchase.day])), today);
 
   const list: ShoppingList = { rows, coveredByHome: covered, missingPrice };

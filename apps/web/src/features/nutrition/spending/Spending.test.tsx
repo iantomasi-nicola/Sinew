@@ -1,5 +1,6 @@
-import { spendBudgetToData } from "@sinew/data";
-import { createSpendBudget, type StockMovement } from "@sinew/domain";
+import { extraPurchaseIdFor } from "../../pantry/actions";
+import { extraPurchaseToData, shoppingExtraToData, spendBudgetToData } from "@sinew/data";
+import { createExtraItem, createSpendBudget, type StockMovement } from "@sinew/domain";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -147,5 +148,77 @@ describe("Prices", () => {
   it("an unknown address under /meals is «not found», not a blank page", async () => {
     await open("/meals/nope", test);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/non/i);
+  });
+});
+
+/*
+  Worked by hand (SNW-2516). Today Monday 2/11/2026; foods this week: pasta 1.20 (eggs without a price).
+    Extra «Sacchetti» (expected price 2.50) ticked today: paid 2.50, source expected   -> total 1.20 + 2.50 = 3.70, «includes 1 extra at its expected price»
+    The person types 2.10 for it: source typed                                          -> total 1.20 + 2.10 = 3.30, no estimate note
+    Last week: «Detersivo» paid 1.00 typed on 28/10                                      -> 5.50 + 1.00 = 6.50
+*/
+describe("Spending: what was paid for extras", () => {
+  const sacchetti = must(createExtraItem({ id: uuid(700), name: "Sacchetti", expectedPrice: eur(250) }));
+  const detersivo = must(createExtraItem({ id: uuid(701), name: "Detersivo" }));
+  const buyExtra = (extraId: string, on: string, cents: number, paidSource: "typed" | "expected") => {
+    const id = extraPurchaseIdFor(extraId, on);
+    return put(test, "extra_purchases", id, extraPurchaseToData({ id, extraId, day: day(on), paid: eur(cents), paidSource }));
+  };
+  beforeEach(async () => {
+    for (const e of [sacchetti, detersivo]) await put(test, "shopping_extras", e.id, shoppingExtraToData(e));
+    await buyExtra(sacchetti.id, "2026-11-02", 250, "expected");
+    await buyExtra(detersivo.id, "2026-10-28", 100, "typed");
+  });
+
+  it("joins the total, says that part of it is an estimate, and lists the purchase with its source", async () => {
+    await open("/meals/spending", test);
+    await screen.findByText("Dove vanno i soldi");
+    expect(body()).toContain("3,70 €");
+    expect(body()).toContain("almeno: 1 acquisto senza prezzo · include 1 extra al prezzo previsto");
+    await user.click(screen.getByText("Extra comprati"));
+    const row = screen.getByRole("link", { name: "Sacchetti" }).closest("li") as HTMLElement;
+    expect((row.textContent ?? "").replace(/\u00a0/g, " ")).toMatch(/previsto \(stima\).*2,50 €/);
+    // The foods list and the plan comparison are about foods only: pasta alone.
+    expect(body()).not.toContain("Differenza3");
+  });
+
+  it("typing what was really paid replaces the estimate, marks it as typed, and Undo puts the estimate back", async () => {
+    await open("/meals/spending", test);
+    await user.click(await screen.findByText("Extra comprati"));
+    await user.click(screen.getByRole("link", { name: "Sacchetti" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    const field = sheet.getByLabelText("Pagato per Sacchetti");
+    await user.clear(field);
+    await user.type(field, "2,10");
+    await user.click(sheet.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Importo salvato");
+    await waitFor(() => expect(body()).toContain("3,30 €"));
+    expect(body()).not.toContain("include 1 extra al prezzo previsto");
+    const id = extraPurchaseIdFor(sacchetti.id, "2026-11-02");
+    const stored = async () => (await test.runtime.data.store.list("extra_purchases")).find((r) => r.id === id)?.data;
+    expect(await stored()).toMatchObject({ paid: { minor: 210, currency: "EUR" }, paidSource: "typed" });
+    await user.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(() => expect(body()).toContain("3,70 €"));
+    expect(await stored()).toMatchObject({ paid: { minor: 250, currency: "EUR" }, paidSource: "expected" });
+  });
+
+  it("an empty amount takes it away: the purchase stays and counts as without a price; a wrong one is refused", async () => {
+    await open(`/meals/spending?sheet=extra-${extraPurchaseIdFor(sacchetti.id, "2026-11-02")}`, test);
+    const sheet = within(await screen.findByRole("dialog"));
+    const field = sheet.getByLabelText("Pagato per Sacchetti");
+    await user.clear(field);
+    await user.type(field, "abc");
+    await user.click(sheet.getByRole("button", { name: "Salva" }));
+    expect(await sheet.findByText(/Scrivi un importo con al massimo due decimali/)).toBeTruthy();
+    await user.clear(field);
+    await user.click(sheet.getByRole("button", { name: "Salva" }));
+    await waitFor(() => expect(body()).toContain("almeno: 2 acquisti senza prezzo"));
+    expect(body()).toContain("1,20 €");
+  });
+
+  it("last week's extra is in last week's total", async () => {
+    await open("/meals/spending", test);
+    await user.click(await screen.findByRole("button", { name: "Periodo precedente" }));
+    await waitFor(() => expect(body()).toContain("6,50 €"));
   });
 });

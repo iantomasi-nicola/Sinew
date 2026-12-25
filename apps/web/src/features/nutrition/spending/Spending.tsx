@@ -1,4 +1,4 @@
-import { findSpendBudget, SPENDING_SETTINGS_COLLECTION } from "@sinew/data";
+import { extraPurchaseToData, findSpendBudget, putRecord, SPENDING_SETTINGS_COLLECTION, type ExtraPurchase } from "@sinew/data";
 import { addDays, isBudgetPeriod, isIsoDate, minorUnitsPerMajor, type BudgetPeriod, type BudgetState, type IsoDate, type Money, type SpendBudget } from "@sinew/domain";
 import { BarChart, Card, Chevron, Disclosure, EmptyState, ErrorState, Facts, IconButton, List, ListItem, Metric, PageHeader, QuietRow, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
 import { useMemo } from "react";
@@ -18,6 +18,7 @@ import { useKitchen } from "../../pantry/useKitchen";
 import styles from "../Nutrition.module.css";
 import { NoticeBar, useNotice } from "../Notice";
 import { BudgetSheet, writeBudget } from "./BudgetSheet";
+import { ExtraPaidSheet } from "./ExtraPaidSheet";
 import { SPENDING_MESSAGES } from "./messages";
 import { spendingView, TREND, type GroupRow } from "./spending";
 
@@ -85,7 +86,9 @@ function Screen({ runtime, kitchen, data, budget, unreadableBudget }: ScreenProp
   const { period, report } = view;
   const purchases = (n: number): string => (n === 1 ? t("spend.purchases.one") : fill(t("spend.purchases.other"), { count: String(n) }));
   const label = every === "week" ? `${format.day(period.from)} – ${format.day(period.to)}` : monthName(locale, period.from);
-  const spentNote = report.total === null ? (report.unpriced.count > 0 ? t("spend.none") : t("spend.nothing")) : report.unpriced.count === 1 ? t("spend.lower.one") : report.unpriced.count > 1 ? fill(t("spend.lower"), { count: String(report.unpriced.count) }) : undefined;
+  const lowerNote = report.unpriced.count === 1 ? t("spend.lower.one") : report.unpriced.count > 1 ? fill(t("spend.lower"), { count: String(report.unpriced.count) }) : undefined;
+  const estimateNote = view.extrasExpected === 1 ? t("spend.expectedNote.one") : view.extrasExpected > 1 ? fill(t("spend.expectedNote"), { count: String(view.extrasExpected) }) : undefined;
+  const spentNote = report.total === null ? (report.unpriced.count > 0 ? t("spend.none") : t("spend.nothing")) : [lowerNote, estimateNote].filter((n) => n !== undefined).join(" · ") || undefined;
 
   const budgetLine = (state: BudgetState): string => {
     const whole = format.money(state.budget.amount);
@@ -95,6 +98,12 @@ function Screen({ runtime, kitchen, data, budget, unreadableBudget }: ScreenProp
     const key = state.daysLeft === 0 ? "spend.left" : state.daysLeft === 1 ? "spend.leftDay" : "spend.leftDays";
     return fill(t(key), { amount, budget: whole, days: String(state.daysLeft) });
   };
+
+  const restoreExtra = (previous: ExtraPurchase) => async (): Promise<void> => {
+    const written = await putRecord(ctx, { collection: "extra_purchases", id: previous.id }, extraPurchaseToData(previous));
+    setNotice(written.ok ? { text: t("spend.undone") } : { text: t("spend.writeFailed"), error: true });
+  };
+  const sheetRow = view.extraRows.find((row) => params.get("sheet") === `extra-${row.purchase.id}`);
 
   const restore = (previous: SpendBudget | null) => async (): Promise<void> => {
     const failed = await writeBudget(ctx, previous);
@@ -142,9 +151,9 @@ function Screen({ runtime, kitchen, data, budget, unreadableBudget }: ScreenProp
     <>
       {header}
       <Split aside={aside}>
-        {rows.length === 0 ? (
+        {rows.length === 0 && view.extraRows.length === 0 ? (
           <EmptyState title={report.unpriced.count > 0 ? t("spend.none") : t("spend.nothing")}>{t("spend.unpricedBody")}</EmptyState>
-        ) : (
+        ) : rows.length === 0 ? null : (
           <Section title={t("spend.where")}>
             <SegmentedControl
               label={t("spend.by")}
@@ -200,11 +209,26 @@ function Screen({ runtime, kitchen, data, budget, unreadableBudget }: ScreenProp
           <ListItem title={<Link to="/meals/prices">{t("spend.prices")}</Link>} description={t("spend.pricesBody")} action={<Chevron />} />
         </List>
 
-        {report.unpriced.count > 0 && (
-          <Disclosure title={t("spend.unpriced")} meta={String(report.unpriced.count)}>
+        {view.extraRows.length > 0 && (
+          <Disclosure title={t("spend.extras")} meta={String(view.extraRows.length)}>
+            <p className={styles["note"]}>{t("spend.extrasNote")}</p>
+            <List label={t("spend.extras")}>
+              {view.extraRows.map(({ purchase, name }) => (
+                <ListItem
+                  key={purchase.id}
+                  title={<Link to={search({ sheet: `extra-${purchase.id}` })}>{name ?? t("spend.extraDeleted")}</Link>}
+                  description={`${format.day(purchase.day)} · ${purchase.paid === undefined ? t("spend.extraNoAmount") : purchase.paidSource === "expected" ? t("spend.extraExpected") : t("spend.extraTyped")}`}
+                  {...(purchase.paid === undefined ? {} : { value: format.money(purchase.paid) })}
+                />
+              ))}
+            </List>
+          </Disclosure>
+        )}
+        {view.foodReport.unpriced.count > 0 && (
+          <Disclosure title={t("spend.unpriced")} meta={String(view.foodReport.unpriced.count)}>
             <p className={styles["note"]}>{t("spend.unpricedBody")}</p>
             <List>
-              {report.unpriced.foodIds.map((id) => (
+              {view.foodReport.unpriced.foodIds.map((id) => (
                 <ListItem key={id} title={kitchen.foods.get(id)?.name ?? t("spend.deletedFood")} />
               ))}
             </List>
@@ -229,6 +253,9 @@ function Screen({ runtime, kitchen, data, budget, unreadableBudget }: ScreenProp
 
       {params.get("sheet") === "budget" && (
         <BudgetSheet ctx={ctx} budget={budget} every={every} onClose={() => void navigate(search({ sheet: null }), { replace: true })} onDone={(text, previous) => setNotice({ text, undo: restore(previous) })} />
+      )}
+      {sheetRow !== undefined && (
+        <ExtraPaidSheet ctx={ctx} purchase={sheetRow.purchase} name={sheetRow.name ?? t("spend.extraDeleted")} onClose={() => void navigate(search({ sheet: null }), { replace: true })} onDone={(text, previous) => setNotice({ text, undo: restoreExtra(previous) })} />
       )}
       <NoticeBar notice={notice} undoLabel={t("spend.undo")} />
     </>

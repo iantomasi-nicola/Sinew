@@ -1,5 +1,6 @@
 import type { ExtraPurchase } from "@sinew/data";
 import {
+  addExtraSpend,
   addMoney,
   budgetPeriodOf,
   budgetState,
@@ -40,9 +41,22 @@ export interface GroupRow {
   readonly purchases: number;
 }
 
+/** One purchase of an extra in the period, with its name (`null` when the extra was deleted: it still cost money). */
+export interface ExtraRow {
+  readonly purchase: ExtraPurchase;
+  readonly name: string | null;
+}
+
 export interface SpendingView {
   readonly period: SpendPeriod;
+  /** Foods and extras together: the total, and what has no price (food purchases and extras without an amount). */
   readonly report: SpendReport;
+  /** Only the food purchases: what the plan is compared with, and the list of foods without a price. */
+  readonly foodReport: SpendReport;
+  /** The extras bought in the period, newest first. */
+  readonly extraRows: readonly ExtraRow[];
+  /** Of the paid ones, how many are at the extra's expected price (an estimate). */
+  readonly extrasExpected: number;
   /** Paid in the period: a real zero when nothing was bought, `null` when things were bought and none has a price. */
   readonly spent: Money | null;
   readonly budget: BudgetState | null;
@@ -66,8 +80,10 @@ function byAisle(rows: readonly GroupRow[]): readonly GroupRow[] {
   return [...groups.values()].sort((a, b) => b.spent.minor - a.spent.minor || (a.key < b.key ? -1 : 1));
 }
 
-function lastDays(purchases: readonly ExtraPurchase[]): ReadonlyMap<string, readonly IsoDate[]> {
-  return new Map(purchases.map((p) => [p.extraId, [p.day]]));
+function purchaseDays(purchases: readonly ExtraPurchase[]): ReadonlyMap<string, readonly IsoDate[]> {
+  const days = new Map<string, IsoDate[]>();
+  for (const p of purchases) days.set(p.extraId, [...(days.get(p.extraId) ?? []), p.day]);
+  return days;
 }
 
 export interface SpendingInput {
@@ -85,9 +101,18 @@ export function spendingView({ data, prices, today, budget, every, day }: Spendi
   const foods = new Map(data.foods.map((f) => [f.id, f]));
   const movements = sanitizeLedger(data.movements).movements;
   const period = budgetPeriodOf(every, day);
-  const report = spendBy(movements, foods, period, "food");
-  if (!report.ok) return report.error;
-  const rows = report.value.groups.map((g): GroupRow => {
+  const foodReport = spendBy(movements, foods, period, "food");
+  if (!foodReport.ok) return foodReport.error;
+  const extraPurchases = data.extraPurchases ?? [];
+  const joined = addExtraSpend(foodReport.value, extraPurchases);
+  if (!joined.ok) return joined.error;
+  const report = joined.value.report;
+  const names = new Map(data.extras.map((e) => [e.id, e.name]));
+  const extraRows = extraPurchases
+    .filter((p) => p.day >= period.from && p.day <= period.to)
+    .sort((a, b) => (a.day === b.day ? (a.id < b.id ? -1 : 1) : a.day < b.day ? 1 : -1))
+    .map((purchase): ExtraRow => ({ purchase, name: names.get(purchase.extraId) ?? null }));
+  const rows = foodReport.value.groups.map((g): GroupRow => {
     const food = foods.get(g.key ?? "") ?? null;
     return { key: g.key ?? "none", food, aisle: food?.aisle ?? null, spent: g.spent, purchases: g.purchases };
   });
@@ -95,18 +120,20 @@ export function spendingView({ data, prices, today, budget, every, day }: Spendi
   const trend = Array.from({ length: TREND }, (_, i) => {
     const past = shiftPeriod(every, period, i + 1 - TREND);
     const r = spendBy(movements, foods, past, "food");
-    return { from: past.from, total: !r.ok ? null : r.value.total !== null ? r.value.total.minor : r.value.unpriced.count > 0 ? null : 0 };
+    const withExtras = r.ok ? addExtraSpend(r.value, extraPurchases) : r;
+    const all = withExtras.ok ? withExtras.value.report : null;
+    return { from: past.from, total: all === null ? null : all.total !== null ? all.total.minor : all.unpriced.count > 0 ? null : 0 };
   });
 
-  const state = budget !== null && budget.every === every ? budgetState(budget, report.value, today) : null;
+  const state = budget !== null && budget.every === every ? budgetState(budget, report, today) : null;
   let plan: PlanVsSpend | null = null;
   if (every === "week") {
     const week = weekTotals(data.plan, period.from, foods, new Map(data.recipes.map((r) => [r.id, r])), prices);
-    const compared = week.ok ? planCostVsSpend(week.value, report.value) : null;
+    const compared = week.ok ? planCostVsSpend(week.value, foodReport.value) : null;
     if (compared !== null && compared.ok) plan = compared.value;
   }
   const zero = createMoney(0, CURRENCY);
-  const spent = report.value.total ?? (report.value.unpriced.count === 0 && zero.ok ? zero.value : null);
-  const recurring = recurringExtras(data.extras, lastDays(data.extraPurchases ?? []));
-  return { period, report: report.value, spent, budget: state !== null && state.ok ? state.value : null, foods: rows, aisles: byAisle(rows), trend, plan, recurring: recurring.ok ? recurring.value : [] };
+  const spent = report.total ?? (report.unpriced.count === 0 && zero.ok ? zero.value : null);
+  const recurring = recurringExtras(data.extras, purchaseDays(data.extraPurchases ?? []));
+  return { period, report: report, foodReport: foodReport.value, extraRows, extrasExpected: joined.value.expected, spent, budget: state !== null && state.ok ? state.value : null, foods: rows, aisles: byAisle(rows), trend, plan, recurring: recurring.ok ? recurring.value : [] };
 }

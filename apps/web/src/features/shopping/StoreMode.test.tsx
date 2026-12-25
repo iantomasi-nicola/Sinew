@@ -101,7 +101,7 @@ describe("Recurring extras", () => {
     await seed(test);
     for (const e of [extra(90, "Detersivo", 7), extra(91, "Sapone", 30), extra(92, "Sacchetti")]) await put(test, "shopping_extras", e.id, shoppingExtraToData(e));
     for (const [n, dayText] of bought) {
-      const id = extraPurchaseIdFor(uuid(n));
+      const id = extraPurchaseIdFor(uuid(n), dayText);
       await put(test, "extra_purchases", id, extraPurchaseToData({ id, extraId: uuid(n), day: day(dayText) }));
     }
   }
@@ -117,28 +117,31 @@ describe("Recurring extras", () => {
     expect(screen.queryByText("Sapone")).toBeNull();
   });
 
-  it("ticking keeps the extra and remembers the day; undo brings back the previous last purchase; a never-bought one is forgotten again", async () => {
+  it("ticking keeps the extra and writes the purchase of the day beside the older ones; undo removes only today's; a never-bought one is forgotten again", async () => {
     const test = await createTestRuntime();
     await seedExtras(test, [[90, "2026-10-25"]]);
     await open("/shopping", test);
 
     await userEvent.click(await screen.findByRole("button", { name: "Comprato: Detersivo" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Comprato: Detersivo" })).toBeNull());
-    const record = async () => (await test.runtime.data.store.list("extra_purchases")).find((r) => r.id === extraPurchaseIdFor(uuid(90)));
-    expect((await record())?.data).toMatchObject({ extraId: uuid(90), day: "2026-11-02" });
+    const record = async (dayText: string) => (await test.runtime.data.store.list("extra_purchases")).find((r) => r.id === extraPurchaseIdFor(uuid(90), dayText) && !r.deleted);
+    expect((await record("2026-11-02"))?.data).toMatchObject({ extraId: uuid(90), day: "2026-11-02" });
+    // The purchase of 25 Oct is still there: the history is kept.
+    expect((await record("2026-10-25"))?.data).toMatchObject({ day: "2026-10-25" });
     // The extra itself is still there (not deleted).
     expect((await test.runtime.data.store.list("shopping_extras")).filter((r) => !r.deleted)).toHaveLength(3);
 
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Comprato: Detersivo" })).toBeTruthy());
-    expect((await record())?.data).toMatchObject({ day: "2026-10-25" });
+    expect(await record("2026-11-02")).toBeUndefined();
+    expect((await record("2026-10-25"))?.data).toMatchObject({ day: "2026-10-25" });
 
     // Never bought: ticking writes the record, undo removes it.
     await userEvent.click(screen.getByRole("button", { name: "Comprato: Sacchetti" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Comprato: Sacchetti" })).toBeNull());
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Comprato: Sacchetti" })).toBeTruthy());
-    expect((await test.runtime.data.store.list("extra_purchases")).find((r) => r.id === extraPurchaseIdFor(uuid(92)) && !r.deleted)).toBeUndefined();
+    expect((await test.runtime.data.store.list("extra_purchases")).find((r) => r.id === extraPurchaseIdFor(uuid(92), "2026-11-02") && !r.deleted)).toBeUndefined();
   });
 
   it("a repeat interval can be given when the extra is added", async () => {

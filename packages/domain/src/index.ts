@@ -63,8 +63,8 @@ export { FILL_OTHER_SHARE, FILL_RECIPE_PORTION, FILL_ROLE_PORTIONS, FILL_ROUNDIN
 export type { FillCandidate, FillCandidateOptions, FillCandidates, FillDay, FillLimitsError, FillLimitsInput, FillLimitsResult, FillRef, FillShare, FillShort, FillSkipReason, FillWhy } from "./fillplan";
 export { activeMovements } from "./ledger";
 export type { PlainMovement } from "./ledger";
-export { MAX_MEDIAN_WINDOW, MAX_SPEND_PERIOD_DAYS, SPEND_GROUPS, observedPrices, planCostVsSpend, priceViews, recurringExtras, spendBy } from "./spending";
-export type { FoodPriceHistory, ObservedPrice, PlanVsSpend, PriceViews, RecurringExtra, SpendError, SpendGroup, SpendGroupBy, SpendPeriod, SpendReport } from "./spending";
+export { addExtraSpend, MAX_MEDIAN_WINDOW, MAX_SPEND_PERIOD_DAYS, SPEND_GROUPS, observedPrices, planCostVsSpend, priceViews, recurringExtras, spendBy } from "./spending";
+export type { ExtraSpend, FoodPriceHistory, ObservedPrice, PlanVsSpend, PriceViews, RecurringExtra, SpendError, SpendGroup, SpendGroupBy, SpendPeriod, SpendReport } from "./spending";
 export { BODY_SITES, MAX_CIRCUMFERENCE_CM, MAX_MEASUREMENT_NOTE, createBodyMeasurement, isBodySite, measurementAverage, measurementChange, measurementChangeBetween, measurementSeries } from "./bodymeasure";
 export type { BodyMeasureError, BodyMeasurement, BodyMeasurementInput, BodySite, MeasurementChange, MeasurementPoint } from "./bodymeasure";
 export { PROFILE_FIELDS, RECAP_SECTIONS, profileShareModel, profileShareText, workoutRecapModel, workoutRecapText } from "./workoutrecap";
