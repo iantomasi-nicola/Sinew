@@ -162,3 +162,15 @@ test("in every palette and in English", async ({ page, context }) => {
   await expect(page.getByRole("link", { name: "Add an AI key" })).toBeVisible();
   await audit(page, "en-review-nokey");
 });
+
+test("the four kinds of question never leave one alone on a row", async ({ page }) => {
+  await page.goto("/assistant");
+  const group = page.getByRole("radiogroup", { name: "Cosa vuoi sapere" });
+  await expect(group).toBeVisible();
+  const rows = (await group.locator("label").all()).map(async (l) => Math.round((await l.boundingBox())?.y ?? -1));
+  const ys = await Promise.all(rows);
+  const perRow = ys.reduce<Record<number, number>>((n, y) => ({ ...n, [y]: (n[y] ?? 0) + 1 }), {});
+  // Four in one row (tablet, desktop) or two rows of two (phone): never three and one.
+  const counts = Object.values(perRow);
+  expect(counts.length === 1 || (counts.length === 2 && counts.every((c) => c === 2)), `per row: ${counts.join("+")}`).toBe(true);
+});

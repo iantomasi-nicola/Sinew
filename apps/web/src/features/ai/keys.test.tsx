@@ -29,7 +29,7 @@ describe("Settings › AI keys", () => {
     await user.click(summary);
     expect(await screen.findByText(/La chiave resta solo su questo dispositivo/)).toBeTruthy();
     expect(screen.getAllByText("Nessuna chiave salvata.")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: /^Ottieni una chiave$/ }).getAttribute("href")).toBe("https://aistudio.google.com/apikey");
+    expect(screen.getByRole("link", { name: /^Ottieni una chiave Gemini$/ }).getAttribute("href")).toBe("https://aistudio.google.com/apikey");
   });
 
   it("opens by itself when reached from the Photo button (the address ends in #ai-keys)", async () => {
@@ -95,7 +95,7 @@ describe("Settings › AI keys", () => {
     const user = userEvent.setup();
     await user.click(await screen.findByText("Chiavi AI", { selector: "summary" }));
     expect(screen.getByText(/Senza, Sinew usa la chiave di prova condivisa, che permette 30 richieste all'ora e 50 al giorno/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ottieni una chiave gratuita" }).getAttribute("href")).toBe("https://fdc.nal.usda.gov/api-key.html");
+    expect(screen.getByRole("link", { name: "Ottieni una chiave USDA gratuita" }).getAttribute("href")).toBe("https://fdc.nal.usda.gov/api-key.html");
     await user.click(screen.getByLabelText("Chiave USDA"));
     await user.paste("usda-key-not-real-0123456789");
     await user.click(screen.getByRole("button", { name: "Memorizza la chiave USDA" }));

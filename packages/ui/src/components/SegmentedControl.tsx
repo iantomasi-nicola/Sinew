@@ -26,7 +26,7 @@ export interface SegmentedControlProps<T extends string> {
 export function SegmentedControl<T extends string>({ label, options, value, onChange, layout = "fit" }: SegmentedControlProps<T>) {
   const name = useId();
   return (
-    <div className={cx(styles["track"], layout === "fill" && styles["fill"], layout === "row" && styles["row"])} role="radiogroup" aria-label={label}>
+    <div className={cx(styles["track"], layout === "fill" && styles["fill"], layout === "row" && styles["row"])} role="radiogroup" aria-label={label} data-count={layout === "fill" ? options.length : undefined}>
       {options.map((option) => (
         <label key={option.value} className={styles["segment"]}>
           <input className={styles["radio"]} type="radio" name={name} value={option.value} checked={value === option.value} onChange={() => onChange(option.value)} />

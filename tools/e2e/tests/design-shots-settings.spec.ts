@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { FakeCloud } from "../../../apps/web/src/test-support/fake-cloud";
 import { backupWith, note } from "./support/backup-file";
+import { addKey } from "./support/fake-capture";
 import { ACCOUNT, installFakeSupabase } from "./support/fake-supabase";
 import { legacyBackupWithSettings } from "./support/legacy-backup";
 import { ATHLETE, fakeIcu, KEY } from "./support/fake-icu";
@@ -113,7 +114,7 @@ test("settings opened: no filled button competes, the key links stand on the tex
     return Array.from(document.querySelectorAll<HTMLElement>("main button, main a")).filter((el) => el.className.includes("filled") && alpha(el) > 0).map((el) => (el.textContent ?? "").trim());
   });
   expect(filled.length, `filled buttons: ${filled.join(", ")}`).toBeLessThanOrEqual(1);
-  const link = page.getByRole("link", { name: "Ottieni una chiave", exact: true });
+  const link = page.getByRole("link", { name: "Ottieni una chiave Gemini", exact: true });
   const note = page.getByText("Nessuna chiave salvata.").first();
   const linkBox = await link.boundingBox();
   const noteBox = await note.boundingBox();
@@ -164,4 +165,13 @@ test("the top bar fits every width after an update check: the result word never 
     return out;
   });
   expect(problems).toEqual([]);
+});
+
+test("the saved key's «Elimina» stays one word on one line at the text edge", async ({ page }) => {
+  await addKey(page);
+  const remove = page.getByRole("button", { name: "Elimina", exact: true }).first();
+  await expect(remove).toBeVisible();
+  const box = await remove.boundingBox();
+  // One line of label: a button split into «Elimi / na» is two lines tall.
+  expect(box?.height ?? 999, "one line").toBeLessThanOrEqual(48);
 });

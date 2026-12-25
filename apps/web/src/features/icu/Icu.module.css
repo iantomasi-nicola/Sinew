@@ -47,6 +47,7 @@
   }
   /* A text button has room around its word; pull it back so the word sits on the text edge of its panel. */
   .flush {
+    flex: none;
     margin-inline-start: calc(-1 * var(--space-3));
   }
 }

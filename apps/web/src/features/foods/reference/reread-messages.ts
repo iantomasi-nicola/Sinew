@@ -27,7 +27,7 @@ const it = {
   "same.goneOff": "Open Food Facts non ha più il prodotto: confronta con l'etichetta",
   mark: "Ho visto",
   emptyTitle: "Niente da controllare",
-  emptyBody: "Tutti gli alimenti da USDA e da Open Food Facts hanno i carboidrati senza fibra, oppure la scheda non dà la fibra.",
+  emptyBody: "Nessun alimento di USDA o di Open Food Facts ha bisogno di una verifica: i carboidrati sono già senza fibra, oppure la scheda non indica la fibra.",
   saveFailed: "Non ho salvato niente: gli alimenti sono cambiati o la memoria è piena. Riprova.",
 } as const;
 
@@ -57,7 +57,7 @@ const en: Record<keyof typeof it, string> = {
   "same.goneOff": "Open Food Facts no longer has the product: compare with the label",
   mark: "Got it",
   emptyTitle: "Nothing to check",
-  emptyBody: "Every food from USDA and Open Food Facts has carbohydrates without fibre, or its record gives no fibre.",
+  emptyBody: "No food from USDA or Open Food Facts needs a check: its carbohydrates are already net of fibre, or its record gives no fibre.",
   saveFailed: "Nothing was saved: the foods have changed or the storage is full. Try again.",
 };
 

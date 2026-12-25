@@ -9,6 +9,9 @@
   .destructive {
     order: -1;
     display: flex;
+    /* Never squeezed by the main group: a label breaks between words or the main group takes the next line, it does not split a word. */
+    flex: none;
+    max-inline-size: 100%;
     margin-inline-end: auto;
   }
   .main {
