@@ -140,6 +140,27 @@ Stesso stato delle righe sopra: `su staging, da collaudare`. Provale dopo A–G;
 76. **P, I, C**: in Check-in, nei campi del benessere, premi ↑ / ↓ (sonno ±15 min, battito, HRV, DOMS ±1, acqua ±250 ml); l'acqua ha anche i tasti − / +. Risultato: i valori cambiano a passi; un campo vuoto non diventa un numero (tranne l'acqua, che parte da zero).
 77. **P, I, C**: apri Impostazioni › «Gesti e scorciatoie» (o cercala con Ctrl K). Risultato: l'elenco di tutti i gesti e i tasti, ciascuno con l'alternativa; sul telefono, la prima volta, sotto la lista di Alimenti compare una riga «Puoi far scorrere le righe…» che non torna dopo averla aperta o chiusa.
 
+## I. Collaudo manuale su Firefox, Brave e Safari iPad (SNW-4501)
+
+La matrice automatica (`docs/CI.md`) copre Firefox 155 e WebKit 26 (motore di Safari) sui tre widths, ma **non può provare** ciò che segue: vanno guardati a mano, una volta per release. Segna `ok` / `no` + una frase. Nessun risultato è già stato osservato qui: la colonna è vuota finché non lo provi tu.
+
+| # | Dove | Azione | Atteso | Esito |
+|---|---|---|---|---|
+| I1 | iPad (Safari, PWA installata) | Apri l'app, metti l'iPad in modalità aereo, chiudi e riapri la PWA | si apre su Oggi con i dati; nessun errore (WebKit non permette di simularlo in automatico) | |
+| I2 | iPad | Rotazione verticale ↔ orizzontale su Oggi, Piano, Spesa | layout senza scroll laterale né barra sovrapposta | |
+| I3 | iPad | Barra in basso e fogli con la barra home di iOS (safe-area) | niente testo coperto | |
+| I4 | iPad | Esporta un backup (File System / condivisione) e reimportalo | file salvato in «File»; reimport riuscito | |
+| I5 | iPad | Condividi la lista della spesa (Web Share) | si apre il foglio di condivisione di iOS | |
+| I6 | iPad | Campi data e ora (check-in, piano) | il selettore nativo funziona, il valore resta dopo il salvataggio | |
+| I7 | iPad | Dopo 7 giorni senza aprire la PWA | i dati ci sono ancora (Safari può cancellare lo storage dei siti non usati: fai prima un backup) | |
+| I8 | PC (Firefox) | Oggi, Cibo, Spesa, Corpo, Allenati, Impostazioni | nessun errore in console, nessun layout rotto | |
+| I9 | PC (Firefox) | Ricarica con la rete spenta (Strumenti → Lavora offline) | l'app si apre; nessun errore tranne i fetch di rete rifiutati | |
+| I10 | PC (Firefox) | Esporta/importa backup; campo data e ora | stesso risultato di Chrome | |
+| I11 | PC (Brave) | Scudi attivi: accesso, sync, Open Food Facts, intervals.icu | funzionano, o l'errore dice quale host è bloccato | |
+| I12 | PC (Brave) | Foto da file e da fotocamera | l'anteprima compare e il salvataggio riesce | |
+
+Non provabile nemmeno a mano su iPad: Web Bluetooth (la bilancia S400 funziona solo sul Pixel con Chrome) e le notifiche push, assenti in Safari fuori dalla PWA installata.
+
 ## Stato per area (18/11/2026)
 
 | Area | Stato | Dispositivi da provare | Note |
