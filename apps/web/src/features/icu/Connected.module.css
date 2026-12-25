@@ -81,13 +81,15 @@
     border-radius: var(--radius-l);
     background: var(--color-surface-container-low);
   }
+  .mapBox {
+    display: block;
+  }
   .mapSvg {
     display: block;
     inline-size: 100%;
     max-inline-size: 26rem;
     margin-inline: auto;
     block-size: auto;
-    aspect-ratio: 1;
   }
   .track {
     fill: none;
@@ -103,10 +105,17 @@
   .endMark {
     fill: var(--color-secondary);
   }
+  .startGlyph {
+    color: var(--color-tertiary);
+  }
+  .endGlyph {
+    color: var(--color-secondary);
+  }
   .linkRow {
     display: flex;
   }
   .legend {
+    margin: 0;
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);

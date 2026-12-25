@@ -50,6 +50,7 @@ function Compare({ chosen, all }: { readonly chosen: Activity; readonly all: rea
   const chart = (name: string, points: readonly { x: string; y: number | null }[], formatY: (v: number) => string) => {
     const known = points.filter((p) => p.y !== null).length;
     return (
+      <Section title={name}>
       <LineChart
         label={fill(c("sm.chart.label"), { name, count: String(known) })}
         xHeader={c("sm.chart.x")}
@@ -61,6 +62,7 @@ function Compare({ chosen, all }: { readonly chosen: Activity; readonly all: rea
         formatY={formatY}
         series={[{ id: "s", label: name, connectGaps: true, points: known < 2 ? [] : points }]}
       />
+      </Section>
     );
   };
 
