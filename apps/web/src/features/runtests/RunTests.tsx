@@ -1,5 +1,5 @@
 import { RUN_TEST_KINDS, type IsoDate, type RunTest, type RunTestKind } from "@sinew/domain";
-import { Button, Card, DayStrip, ErrorState, Field, PageHeader, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
+import { Button, Card, DayStrip, EmptyState, ErrorState, Field, PageHeader, Section, SegmentedControl, Skeleton, Snackbar } from "@sinew/ui";
 import { useState } from "react";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
@@ -134,12 +134,11 @@ function Screen({ runtime, tests, unreadable }: { readonly runtime: AppRuntime; 
           </Card>
         </div>
         <div className={styles["column"]}>
-          <Card>
-            <div className={styles["form"]}>
-              <p className={styles["heading"]}>{t("rt.history")}</p>
-              {tests.length === 0 ? (
-                <p className={styles["note"]}>{t("rt.empty")}</p>
-              ) : (
+          <Section title={t("rt.history")}>
+            {tests.length === 0 ? (
+              <EmptyState title={t("rt.emptyTitle")}>{t("rt.empty")}</EmptyState>
+            ) : (
+              <Card>
                 <ul className={styles["rows"]} aria-label={t("rt.history")}>
                   {tests.map((test) => (
                     <li key={test.id} className={styles["row"]}>
@@ -157,9 +156,9 @@ function Screen({ runtime, tests, unreadable }: { readonly runtime: AppRuntime; 
                     </li>
                   ))}
                 </ul>
-              )}
-            </div>
-          </Card>
+              </Card>
+            )}
+          </Section>
           {unreadable > 0 && <p className={styles["note"]}>{fill(t("rt.rejected"), { count: unreadable })}</p>}
         </div>
       </div>

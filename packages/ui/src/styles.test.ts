@@ -101,3 +101,15 @@ describe("stylesheets use design tokens only", () => {
     }
   });
 });
+
+describe("Chip", () => {
+  const chip = FILES.find((f) => f.path === "components/Chip.module.css")?.css ?? "";
+  it("marks the selected state with a check that is not colour, and never taller than the chip's own line (SNW-6400)", () => {
+    const rule = /\.selected::before\s*\{([^}]*)\}/.exec(chip)?.[1] ?? "";
+    expect(rule).toContain('content: ""');
+    expect(rule).toMatch(/border-width:\s*0 [\d.]+rem [\d.]+rem 0/);
+    // The check sits in the chip's flex line: it cannot push the minimum height (the touch target) up.
+    expect(rule).toMatch(/block-size:\s*0\.\d+rem/);
+    expect(rule).not.toMatch(/margin-block-start|position:/);
+  });
+});

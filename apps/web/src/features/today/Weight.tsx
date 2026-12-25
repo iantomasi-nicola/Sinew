@@ -58,7 +58,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
       <div ref={reserved.ref}>
       <Card>
         {latest === null ? (
-          <EmptyState title={t("td.noWeight")}>{t("td.noWeightBody")}</EmptyState>
+          <EmptyState bare title={t("td.noWeight")}>{t("td.noWeightBody")}</EmptyState>
         ) : (
           <div className={styles["hero"]} role="group" aria-label={t("td.weight")}>
             <Metric

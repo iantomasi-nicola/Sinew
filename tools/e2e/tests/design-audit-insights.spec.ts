@@ -3,7 +3,7 @@ import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { nowMs } from "./support/clock";
 import { dayAt, ids, kitchenBackup, record } from "./support/kitchen-backup";
-import { layoutProblems, rhythmProblems, unevenRows } from "./support/layout-checks";
+import { columnBottoms, columnHoles, layoutProblems, rhythmProblems, unevenRows } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll, smallTargets, tallRowTitles } from "./support/page-checks";
 
 /*
@@ -66,6 +66,16 @@ function sparseBackup(): Buffer {
   });
 }
 
+/** Body, sleep and mood only: no meals, no training. The summary has one short area on one side and two on the other (SNW-6900). */
+function fewAreasBackup(): Buffer {
+  return kitchenBackup({
+    extra: [
+      ...days(60, (i) => [record("weigh_ins", uuid(7000 + i), { id: uuid(7000 + i), day: dayAt(-i), weightKg: Math.round((71.2 + i * 0.02) * 10) / 10, source: "scale" })]),
+      ...days(60, (i) => [record("daily_wellness", uuid(7100 + i), { id: uuid(7100 + i), day: dayAt(-i), sleepMinutes: user(400 + ((i * 37) % 60)), restingHeartRate: user(50 + (i % 4)), mood: user(2 + (i % 3)), energy: user(1 + (i % 4)) })]),
+    ],
+  });
+}
+
 const AREAS = ["body", "food", "training", "rest", "feelings"] as const;
 const SCREENS: readonly (readonly [string, string])[] = [["summary", "/progress/insights"], ...AREAS.map((a) => [a, `/progress/insights?area=${a}`] as const)];
 
@@ -85,6 +95,8 @@ async function look(page: Page, mode: string, name: string): Promise<void> {
   for (const s of await layoutProblems(page, { noNesting: true })) problems.push(`${where}: ${s}`);
   for (const s of await rhythmProblems(page)) problems.push(`${where}: rhythm ${s}`);
   for (const s of await unevenRows(page)) problems.push(`${where}: uneven ${s}`);
+  // The summary is the only screen here that flows areas in columns; the areas keep their figures-beside-charts layout.
+  if (name.startsWith("summary")) for (const s of [...(await columnHoles(page)), ...(await columnBottoms(page))]) problems.push(`${where}: hole ${s}`);
   for (const s of await clippedChartText(page)) problems.push(`${where}: chart ${s}`);
   if (DIR !== undefined) await page.screenshot({ path: `${DIR}/${project}-${mode}-${name}.png`, fullPage: true });
 }
@@ -126,6 +138,13 @@ test("trends, rich data", async ({ page }) => {
   await page.getByText("Come è calcolato").click();
   await expect(page.getByRole("table").first()).toBeVisible();
   await look(page, "rich", "rest-open");
+  expect(problems).toEqual([]);
+});
+
+test("trends summary with few areas leaves no hole beside the tall column", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await importBackup(page, fewAreasBackup());
+  await visit(page, "few", [["summary-few", "/progress/insights"]]);
   expect(problems).toEqual([]);
 });
 

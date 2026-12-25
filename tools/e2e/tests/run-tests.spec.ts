@@ -26,7 +26,7 @@ async function look(page: Page, name: string): Promise<string[]> {
 test("log a test with and without an outcome, keep it after a reload, and the layout is clean", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/progress/runtests");
-  await expect(page.getByText("Nessun test registrato.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nessun test" })).toBeVisible();
   expect(await look(page, "empty")).toEqual([]);
 
   await page.getByRole("radio", { name: "10 km" }).check({ force: true });
@@ -89,4 +89,10 @@ test("edit a saved test: the form fills, the row changes, Undo puts the old one 
   await page.getByRole("button", { name: "Annulla" }).click();
   await expect(list.getByText("21:30")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("the empty register is a titled empty state inside the history section (SNW-6901)", async ({ page }) => {
+  await page.goto("/progress/runtests");
+  const section = page.getByRole("region", { name: "Storico" });
+  await expect(section.getByRole("heading", { name: "Nessun test" })).toBeVisible();
 });

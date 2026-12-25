@@ -46,7 +46,7 @@ describe("Health: pressure", () => {
     await userEvent.click(screen.getByRole("link", { name: "Aggiungi" }));
     await userEvent.type(field("Massima (mmHg)"), "121");
     await userEvent.type(field("Minima (mmHg)"), "78");
-    await userEvent.type(field("Polso (bpm)"), "58");
+    await userEvent.type(field("Battito (bpm)"), "58");
     await userEvent.click(screen.getByRole("button", { name: "Salva" }));
     await screen.findByText("Misura salvata");
     expect(await list(test)).toEqual([expect.objectContaining({ day: "2026-11-02", kind: "pressure", systolic: 121, diastolic: 78, pulse: 58 })]);
@@ -137,7 +137,7 @@ describe("Health: blood tests", () => {
     await userEvent.click(tests.getByRole("link", { name: "Ferritina" }));
     await waitFor(() => expect(tests.getByRole("link", { name: "Ferritina" }).getAttribute("aria-current")).toBe("true"));
     // The one in the chart: its comparison is by the chart, not said twice.
-    expect(row("Ferritina")).toBe("Ferritina1 nov 2026Nel graficong/mL");
+    expect(row("Ferritina")).toBe("Ferritina1 nov 2026Mostrato nel graficong/mL");
     expect(screen.getByText("Fuori dall'intervallo che hai indicato: sopra (30–400)")).toBeTruthy();
     expect(row("PCR")).toContain("Dentro l'intervallo che hai indicato (fino a 5)");
     expect(row("PCR")).toContain("< 0,5");

@@ -29,7 +29,7 @@ export async function leftEdges(page: Page): Promise<Edges> {
       for (let up = el.parentElement; up !== null && up !== main; up = up.parentElement) {
         const style = getComputedStyle(up);
         // A column of a two-column layout (the side panel of a Split, the editor's right column) has its own edge.
-        if (style.display === "grid" && style.gridTemplateColumns.split(" ").length > 1) return true;
+        if ((style.display === "grid" && style.gridTemplateColumns.split(" ").length > 1) || style.columnCount !== "auto") return true;
         if (style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") return true;
       }
       return false;
@@ -40,7 +40,7 @@ export async function leftEdges(page: Page): Promise<Edges> {
       for (let up = el.parentElement; up !== null && up !== main; up = up.parentElement) {
         const style = getComputedStyle(up);
         // A column of a two-column layout (the side panel of a Split, the editor's right column) has its own edge.
-        if (style.display === "grid" && style.gridTemplateColumns.split(" ").length > 1) return true;
+        if ((style.display === "grid" && style.gridTemplateColumns.split(" ").length > 1) || style.columnCount !== "auto") return true;
         if (style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") return true;
       }
       return false;
@@ -717,4 +717,26 @@ export async function emptyTail(page: Page): Promise<number> {
     const last = main?.lastElementChild?.getBoundingClientRect();
     return last === undefined ? 0 : Math.max(0, window.innerHeight - last.bottom);
   });
+}
+
+/** Newspaper columns (CSS `columns`): the bottom of the last block of each column; they must end within MAX_COLUMN_HOLE px of each other, or the short side is a hole (SNW-6900). */
+export async function columnBottoms(page: Page): Promise<string[]> {
+  return page.evaluate((max) => {
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>("main *"))) {
+      if (getComputedStyle(el).columnCount === "auto") continue;
+      const kids = Array.from(el.children).filter((c) => c.getBoundingClientRect().height > 0);
+      const bottoms = new Map<number, number>();
+      for (const c of kids) {
+        const r = c.getBoundingClientRect();
+        const key = Math.round(r.left);
+        bottoms.set(key, Math.max(bottoms.get(key) ?? 0, r.bottom));
+      }
+      if (bottoms.size < 2) continue;
+      const values = [...bottoms.values()];
+      const diff = Math.max(...values) - Math.min(...values);
+      if (diff > max) out.push(`${el.className.toString().split(" ")[0] ?? el.tagName}: columns end ${Math.round(diff)} px apart`);
+    }
+    return out;
+  }, MAX_COLUMN_HOLE);
 }

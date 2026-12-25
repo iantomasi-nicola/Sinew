@@ -39,3 +39,12 @@ test("record tape measures, see the change, keep reload, no defects at 390/820/1
   }
   expect(errors).toEqual([]);
 });
+
+test("the empty trend is a section with a titled empty state, spaced like its sister screens (SNW-6901)", async ({ page }) => {
+  await page.goto("/progress/measures");
+  const section = page.getByRole("region", { name: "Andamento" });
+  await expect(section.getByRole("heading", { name: "Nessuna misura" })).toBeVisible();
+  const [title, lead] = await Promise.all([section.getByRole("heading", { name: "Andamento" }).boundingBox(), section.getByText("Ultima misura e differenza dalla precedente.").boundingBox()]);
+  expect((lead?.y ?? 0) - ((title?.y ?? 0) + (title?.height ?? 0))).toBeGreaterThanOrEqual(2);
+  expect(await noSidewaysScroll(page)).toBe(true);
+});

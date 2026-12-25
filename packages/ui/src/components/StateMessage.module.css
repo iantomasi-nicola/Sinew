@@ -7,6 +7,10 @@
     border-radius: var(--radius-l);
     background: var(--color-surface-container-low);
   }
+  .bare {
+    padding: 0;
+    background: none;
+  }
   .title {
     display: flex;
     align-items: center;

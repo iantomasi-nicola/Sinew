@@ -27,4 +27,16 @@
     font-weight: var(--font-weight-strong);
     box-shadow: inset 0 0 0 0.125rem var(--color-primary);
   }
+  /* A check before the label, drawn with borders (no icon asset): the state also reads without colour, and it adds width only, never height. */
+  .selected::before {
+    content: "";
+    flex: none;
+    inline-size: 0.3125rem;
+    block-size: 0.625rem;
+    margin-block-end: 0.125rem;
+    border-style: solid;
+    border-color: currentcolor;
+    border-width: 0 0.125rem 0.125rem 0;
+    transform: rotate(45deg);
+  }
 }

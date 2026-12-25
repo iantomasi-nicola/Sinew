@@ -9,6 +9,8 @@ export interface StateMessageProps {
   readonly children?: ReactNode;
   /** What the user can do next, usually a Button. */
   readonly action?: ReactNode;
+  /** Inside a surface that already has its padding (a Card): no panel of its own, so the title shares the left edge of what follows. */
+  readonly bare?: boolean;
 }
 
 export interface ErrorStateProps extends StateMessageProps {
@@ -17,9 +19,9 @@ export interface ErrorStateProps extends StateMessageProps {
 }
 
 /** Nothing to show yet: a quiet panel that says why and what to do. */
-export function EmptyState({ title, children, action }: StateMessageProps) {
+export function EmptyState({ title, children, action, bare = false }: StateMessageProps) {
   return (
-    <div className={styles["state"]}>
+    <div className={cx(styles["state"], bare && styles["bare"])}>
       <h2 className={styles["title"]}>{title}</h2>
       {children !== undefined && <p className={styles["body"]}>{children}</p>}
       {action !== undefined && <div className={styles["action"]}>{action}</div>}

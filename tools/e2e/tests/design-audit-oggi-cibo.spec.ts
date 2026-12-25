@@ -130,3 +130,14 @@ test("area audit on empty data", async ({ page }) => {
   await visit(page, "empty");
   report();
 });
+
+test("Today without a weight: the empty title and the field label share the card's left edge (SNW-6800)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const title = page.getByRole("heading", { name: "Nessuna pesata" });
+  await expect(title).toBeVisible();
+  const label = page.getByText("Peso di oggi (kg)").first();
+  await expect(label).toBeVisible();
+  const [a, b] = await Promise.all([title.boundingBox(), label.boundingBox()]);
+  expect(Math.abs((a?.x ?? -1) - (b?.x ?? -2))).toBeLessThanOrEqual(1);
+});
