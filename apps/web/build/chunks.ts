@@ -17,8 +17,12 @@ function staticClosure(graph: Graph, roots: readonly string[], skip: ReadonlySet
   return found;
 }
 
-/** What the first visit opens: the Today screen, the local archive, and the parts of the shell that arrive right after its first paint. */
-export const START = ["routes/Today.tsx", "data/runtime.ts", "shell/SyncIndicator.tsx", "shell/StorageNotice.tsx", "pwa/UpdateControl.tsx"];
+/**
+ * What the first visit opens: the Today screen, the local archive, and the parts of the shell that arrive right after its first paint.
+ * Not the update button: its module starts the service worker (which downloads the whole app for offline use) as soon as it is evaluated,
+ * so it is a chunk of its own, loaded when the first screen has had its time (`AFTER_FIRST_SCREEN_MS`).
+ */
+export const START = ["routes/Today.tsx", "data/runtime.ts", "shell/SyncIndicator.tsx", "shell/StorageNotice.tsx"];
 
 /**
  * The files of the first visit:

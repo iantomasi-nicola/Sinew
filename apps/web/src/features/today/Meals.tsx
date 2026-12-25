@@ -14,6 +14,7 @@ import { buildDay } from "../mealplan/mealplan";
 import { useMealPlan } from "../mealplan/useMealPlan";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
+import { useReserved } from "./reserved";
 import { nextMeal, slotAt, type NextMeal } from "./today";
 import styles from "./Today.module.css";
 
@@ -35,12 +36,16 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   const ctx = runtime.data.ctx;
+  const reserved = useReserved("meals");
 
+  // The whole column keeps its room (the meals, the next meal to mark, the recurring ones): whatever the data adds below the meals would push the parts under them.
   if (state.status === "loading") {
     return (
-      <Section title={t("td.meals")}>
-        <Skeleton height="20rem" />
-      </Section>
+      <div className={`${styles["room"]} ${styles["reserving"]}`} style={reserved.room}>
+        <Section title={t("td.meals")}>
+          <Skeleton height="calc(var(--room) - 2.5rem)" />
+        </Section>
+      </div>
     );
   }
   if (state.status === "failed") {
@@ -86,7 +91,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   const undoable = notice?.undo;
 
   return (
-    <>
+    <div ref={reserved.ref} className={styles["room"]}>
       <Section
         title={t("td.meals")}
         action={
@@ -198,6 +203,6 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
           {notice.text}
         </Snackbar>
       )}
-    </>
+    </div>
   );
 }

@@ -48,6 +48,15 @@
     gap: var(--space-1);
     margin-inline-start: auto;
   }
+  /* The room of the «data safe» pill while its file arrives (its shortest wording is this wide), so the buttons beside it do not move. */
+  .pillRoom {
+    flex: none;
+    inline-size: 6.25rem;
+  }
+  .buttonRoom {
+    flex: none;
+    inline-size: var(--touch-target);
+  }
   .search {
     display: inline-flex;
     align-items: center;

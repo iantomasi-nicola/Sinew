@@ -2,6 +2,7 @@ import { StrictMode, startTransition } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { DataProvider } from "./data/AppData";
+import { AFTER_FIRST_SCREEN_MS } from "./startup-delay";
 import { LocaleProvider } from "./i18n/LocaleProvider";
 import { AppRoutes } from "./routes";
 import { applyPalette, PaletteProvider, readStoredPalette } from "./theme/PaletteProvider";
@@ -25,11 +26,13 @@ const bootData = () =>
 const booted = bootData();
 booted.catch(() => undefined);
 
-/* The service worker registers once the page has loaded, so its download and start never compete with the first content; an update can then be offered on any screen. */
+/* The service worker registers once the page has loaded and the first screen has had its time, so its download and start never compete with the first content; an update can then be offered on any screen. */
 const afterLoad = (): void => {
-  void import("./pwa/browser");
-  /* The message for a screen that cannot be downloaded has to be here before the network drops. */
-  import("./routes/RouteError").catch(() => undefined);
+  setTimeout(() => {
+    void import("./pwa/browser").then((browser) => browser.updateStore.start());
+    /* The message for a screen that cannot be downloaded has to be here before the network drops. */
+    import("./routes/RouteError").catch(() => undefined);
+  }, AFTER_FIRST_SCREEN_MS);
 };
 if (document.readyState === "complete") afterLoad();
 else window.addEventListener("load", afterLoad, { once: true });

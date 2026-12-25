@@ -9,6 +9,7 @@ import { fill } from "../pantry/format";
 import { buildLog, doneOf } from "../training/log";
 import { useLog, usePlanned } from "../training/useTraining";
 import { TODAY_MESSAGES } from "./messages";
+import { useReserved } from "./reserved";
 import { canStart, workoutSeconds, workoutsToday } from "./today";
 import styles from "./Today.module.css";
 
@@ -24,12 +25,13 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
   const format = useFormat(ICU_CORE);
   const state = usePlanned(runtime);
   const log = useLog(runtime);
+  const reserved = useReserved("workout");
 
   const planner = <Link className={buttonClassName("text")} to={PLANNER_HREF}>{t("td.planner")}</Link>;
   if (state.status === "loading") {
     return (
       <Section title={t("td.workout")}>
-        <Skeleton height="9.25rem" />
+        <Skeleton height={reserved.height} />
       </Section>
     );
   }
@@ -48,6 +50,7 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
   const open = workouts.find((workout) => done.get(workout.id) === undefined);
   return (
     <Section title={t("td.workout")} action={planner}>
+      <div ref={reserved.ref}>
       {workouts.length === 0 ? (
         <EmptyState title={t("td.noWorkout")} action={
             <div className={styles["actions"]}>
@@ -91,6 +94,7 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
           })}
         </List>
       )}
+      </div>
       {state.unreadable.length > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(state.unreadable.length) })}</p>}
     </Section>
   );

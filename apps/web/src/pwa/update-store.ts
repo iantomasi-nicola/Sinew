@@ -11,6 +11,8 @@ export interface UpdateHooks {
 export type Register = (hooks: UpdateHooks) => (reloadPage?: boolean) => Promise<void>;
 
 export interface UpdateStore {
+  /** Registers the service worker (which downloads the whole app for offline use): once, and only when asked, never by importing the module. */
+  readonly start: () => void;
   readonly getSnapshot: () => UpdateState;
   readonly subscribe: (listener: () => void) => () => void;
   /** Ask the browser for a newer version; the state moves to `ready` if one is waiting. */
@@ -34,19 +36,22 @@ export function createUpdateStore(register: Register): UpdateStore {
     listeners.forEach((listener) => listener());
   };
 
-  const applyUpdate = register({
-    onNeedRefresh: () => {
-      waiting = true;
-      clearTimeout(timer);
-      set("ready");
-    },
-    onRegisteredSW: (_url, reg) => {
-      registration = reg;
-    },
-    onRegisterError: () => set("error"),
-  });
+  let applyUpdate: ((reloadPage?: boolean) => Promise<void>) | undefined;
+  const start = (): ((reloadPage?: boolean) => Promise<void>) =>
+    (applyUpdate ??= register({
+      onNeedRefresh: () => {
+        waiting = true;
+        clearTimeout(timer);
+        set("ready");
+      },
+      onRegisteredSW: (_url, reg) => {
+        registration = reg;
+      },
+      onRegisterError: () => set("error"),
+    }));
 
   return {
+    start: () => void start(),
     getSnapshot: () => state,
     subscribe: (listener) => {
       listeners.add(listener);
@@ -67,6 +72,6 @@ export function createUpdateStore(register: Register): UpdateStore {
         if (state === "uptodate") set("idle");
       }, UPTODATE_SHOWN_MS);
     },
-    apply: () => applyUpdate(true),
+    apply: () => start()(true),
   };
 }

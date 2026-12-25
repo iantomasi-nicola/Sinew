@@ -12,6 +12,7 @@ import { useFormat } from "../icu/format";
 import { ICU_CORE } from "../icu/messages-core";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
+import { useReserved } from "./reserved";
 import { weightSummary } from "./today";
 import styles from "./Today.module.css";
 
@@ -25,6 +26,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
   const { locale } = useLocale();
   const format = useFormat(ICU_CORE);
   const state = useCollection(runtime, WEIGH_INS);
+  const reserved = useReserved("weight");
   // Once a weight was typed here the part stays, closed, to say it is saved and to take it back.
   const [typed, setTyped] = useState(false);
   const read = useMemo(() => (state.status === "ready" ? readWeighIns(state.records) : null), [state]);
@@ -40,7 +42,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
   if (read === null || summary === null) {
     return (
       <Section title={t("td.weight")}>
-        <Skeleton height="10.375rem" />
+        <Skeleton height={reserved.height} />
       </Section>
     );
   }
@@ -51,6 +53,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
   const checkin = <Link className={buttonClassName("text")} to={CHECKIN_HREF}>{t("td.checkin")}</Link>;
   return (
     <Section title={t("td.weight")} action={checkin}>
+      <div ref={reserved.ref}>
       <Card>
         {latest === null ? (
           <EmptyState title={t("td.noWeight")}>{t("td.noWeightBody")}</EmptyState>
@@ -97,6 +100,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
           </Suspense>
         )}
       </Card>
+      </div>
       {read.rejected > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(read.rejected) })}</p>}
     </Section>
   );
