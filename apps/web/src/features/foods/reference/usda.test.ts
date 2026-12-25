@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import sample from "./fixtures/search-greek-yogurt.json";
-import { candidatesFromSearch, createFdcClient, densityFromPortions, microsFromNutrients, per100FromNutrients, referenceErrorKey, FDC_SECRET } from "./usda";
+import { candidatesFromSearch, carbsFromRecords, createFdcClient, densityFromPortions, microsFromNutrients, per100FromNutrients, referenceErrorKey, FDC_SECRET } from "./usda";
 
 /*
   The fixture is a reduced copy of a REAL answer of FoodData Central (5/11/2026, query «greek yogurt plain nonfat»).
@@ -72,6 +72,42 @@ describe("energy", () => {
   });
   it("sodium in grams or a negative or textual value is ignored", () => {
     expect(per100FromNutrients([n("307", "G", 0.036), n("203", "G", -1), { nutrientNumber: "204", unitName: "G", value: "2" }]).per100).toEqual({});
+  });
+});
+
+describe("carbohydrates of records read by id", () => {
+  // The shapes are the ones of the official specification (fdc_api.yaml 1.0.0); the values of 171312 are those of the real search fixture.
+  const short = { fdcId: 171312, foodNutrients: [{ number: "205", name: "Carbohydrate, by difference", amount: 3.43, unitName: "G" }, { number: 291, amount: 0.2, unitName: "G" }] };
+  const full = { fdcId: 171312, foodNutrients: [{ amount: 3.43, nutrient: { id: 1005, number: "205", unitName: "g" } }, { amount: 0.2, nutrient: { number: "291", unitName: "g" } }] };
+
+  it("reads the short and the full form alike, fibre still inside the total", () => {
+    for (const record of [short, full]) expect(carbsFromRecords([record])).toEqual(new Map([["171312", { total: 3.43, fibre: 0.2 }]]));
+  });
+
+  it("a record without fibre has it unknown, never 0; junk is left out", () => {
+    expect(carbsFromRecords([{ fdcId: 5, foodNutrients: [{ number: "205", amount: 60, unitName: "G" }, { number: "291", unitName: "G" }] }, null, { fdcId: "6" }, 3])).toEqual(new Map([["5", { total: 60, fibre: null }]]));
+    expect(carbsFromRecords({ error: "x" }).size).toBe(0);
+  });
+
+  it("asks for twenty records at a time, each once, only the two nutrients; ids that are not ids are never sent", async () => {
+    const asked: URL[] = [];
+    const client = createFdcClient({ fetch: async (url) => { asked.push(new URL(String(url))); return new Response(JSON.stringify([short]), { status: 200 }); }, readSecrets: async () => ({}) });
+    const ids = [...Array.from({ length: 21 }, (_, i) => String(i + 1)), "1", "../evil", "1&x=2"];
+    const answer = await client.carbs(ids);
+    expect(answer.ok && [...answer.value.keys()]).toEqual(["171312"]);
+    expect(asked.map((u) => u.searchParams.get("fdcIds")?.split(",").length)).toEqual([20, 1]);
+    expect(asked[0]?.pathname).toBe("/fdc/v1/foods");
+    expect(asked[0]?.searchParams.get("nutrients")).toBe("205,291");
+    expect(asked.map(String).join()).not.toContain("evil");
+  });
+
+  it("the first failure stops the reading; an answer that is not a list is invalid", async () => {
+    let calls = 0;
+    const limited = createFdcClient({ fetch: async () => { calls += 1; return new Response("{}", { status: 429 }); }, readSecrets: async () => ({}) });
+    expect(await limited.carbs(Array.from({ length: 50 }, (_, i) => String(i + 1)))).toEqual({ ok: false, error: { kind: "rate-limited", demoKey: true } });
+    expect(calls).toBe(1);
+    const odd = createFdcClient({ fetch: reply(200, { foods: [] }), readSecrets: async () => ({}) });
+    expect(await odd.carbs(["1"])).toMatchObject({ ok: false, error: { kind: "invalid" } });
   });
 });
 

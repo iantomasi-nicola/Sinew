@@ -6,6 +6,7 @@ import { OffPreviewPage } from "./off/OffPreviewPage";
 import { OffSearchPage } from "./off/OffSearchPage";
 import { PhotoPage } from "./capture/PhotoPage";
 import { ReviewPage } from "./capture/ReviewPage";
+import { RereadPage } from "./reference/RereadPage";
 import { RecipeEditPage } from "./RecipeEditPage";
 import { ImportPage } from "./recipeimport/ImportPage";
 import { ImportReviewPage } from "./recipeimport/ReviewPage";
@@ -23,7 +24,7 @@ function Back() {
 }
 
 /**
- * `/foods`, `/foods/new`, `/foods/off`, `/foods/off/:code`, `/foods/photo`, `/foods/photo/review`, `/foods/dish` (a plate from a photo), `/foods/:id` (with `#ai-fill` the AI sheet is open over it),
+ * `/foods`, `/foods/new`, `/foods/off`, `/foods/off/:code`, `/foods/photo`, `/foods/photo/review`, `/foods/dish` (a plate from a photo), `/foods/usda` (carbohydrates of old USDA records), `/foods/:id` (with `#ai-fill` the AI sheet is open over it),
  * `/recipes`, `/recipes/new`, `/recipes/import`, `/recipes/import/review`, `/recipes/:id`.
  */
 export function FoodsRouter() {
@@ -40,6 +41,7 @@ export function FoodsRouter() {
     if (first === "scan") return <Navigate to="/foods/photo" replace />;
     if (first === "photo") return <PhotoPage />;
     if (first === "dish") return <DishPage />;
+    if (first === "usda") return <RereadPage />;
     return <FoodEditPage id={first === "new" ? null : first} />;
   }
   if (first === "off") return <OffPreviewPage code={second} />;

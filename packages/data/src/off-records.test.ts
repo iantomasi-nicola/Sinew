@@ -125,6 +125,25 @@ describe("parseOffProduct", () => {
     expect(imported.derived).toEqual(["salt-from-sodium"]);
   });
 
+  // The shape of a US product as read from the public API on 25/12/2026, with an invented name and rounded values.
+  const US = { status: 1, product: { code: "8000000000019", product_name: "US test cereal", countries_tags: ["en:united-states"], nutriments: { "energy-kcal_100g": 368, proteins_100g: 13, "carbohydrates-total_100g": 73, fat_100g: 6, fiber_100g: 10 } } };
+
+  it("a US label with only the total carbohydrates: read as a total, and the food gets them without fibre", () => {
+    const product = value(parseOffProduct(US));
+    expect(product.nutrients.carbs).toBeNull();
+    expect(product.nutrients.carbsTotal).toBe(73);
+    expect(product.countries).toEqual(["en:united-states"]);
+    const imported = value(importOffProduct(product, "id-1"));
+    expect(imported.food.per100.carbs).toBe(63);
+    expect(imported.derived).toEqual(["carbs-net-of-fibre"]);
+  });
+
+  it("a product without the total or the countries does not carry them, and countries that are not a list of texts are not stated", () => {
+    const plain = value(parseOffProduct(PASTA));
+    expect("carbsTotal" in plain.nutrients || "countries" in plain).toBe(false);
+    for (const countries_tags of ["en:italy", 3, null, [], [1], [{ a: 1 }]]) expect(value(parseOffProduct({ ...US, product: { ...US.product, countries_tags } })).countries).toBeUndefined();
+  });
+
   it("keeps hostile text as text and does not pollute prototypes", () => {
     const text = '{"status":1,"product":{"code":"1","product_name":"<img src=x onerror=alert(1)>","__proto__":{"polluted":true},"nutriments":{"__proto__":{"x":1}}}}';
     const p = value(parseOffProduct(value(parseOffJson(text))));
@@ -206,7 +225,7 @@ describe("hostile payloads (property)", () => {
   const RUNS = { numRuns: 400 };
   const oneLineMsg = (m: string) => !/[\n\r]/.test(m) && m.length <= 200;
   const check = (r: Result<unknown, { message: string }>) => { if (!r.ok) expect(oneLineMsg(r.error.message)).toBe(true); };
-  const finiteOrNull = (v: number | null) => v === null || Number.isFinite(v);
+  const finiteOrNull = (v: number | null | undefined) => v === null || Number.isFinite(v);
 
   it("any JSON never throws and always gives a value or a one-line error", () => {
     fc.assert(fc.property(fc.jsonValue(), (raw) => {
@@ -225,7 +244,7 @@ describe("hostile payloads (property)", () => {
   it("a product with any junk in its fields gives finite numbers or null, bounded texts and a bounded pack", () => {
     const junk = fc.oneof(fc.string(), fc.double(), fc.integer(), fc.boolean(), fc.constant(null), fc.array(fc.string(), { maxLength: 2 }), fc.dictionary(fc.string({ maxLength: 4 }), fc.string({ maxLength: 4 }), { maxKeys: 2 }));
     const keys = ["code", "product_name", "product_name_it", "product_name_en", "brands", "serving_quantity", "product_quantity", "product_quantity_unit", "quantity"] as const;
-    const nutriKeys = ["energy-kcal_100g", "energy_100g", "energy-kj_100g", "proteins_100g", "carbohydrates_100g", "fat_100g", "fiber_100g", "sugars_100g", "saturated-fat_100g", "salt_100g", "sodium_100g"] as const;
+    const nutriKeys = ["energy-kcal_100g", "energy_100g", "energy-kj_100g", "proteins_100g", "carbohydrates_100g", "carbohydrates-total_100g", "fat_100g", "fiber_100g", "sugars_100g", "saturated-fat_100g", "salt_100g", "sodium_100g"] as const;
     fc.assert(fc.property(
       fc.record(Object.fromEntries(keys.map((k) => [k, junk])) as Record<(typeof keys)[number], fc.Arbitrary<unknown>>, { requiredKeys: [] }),
       fc.record(Object.fromEntries(nutriKeys.map((k) => [k, junk])) as Record<(typeof nutriKeys)[number], fc.Arbitrary<unknown>>, { requiredKeys: [] }),
@@ -341,6 +360,7 @@ describe("cache records", () => {
     { key: "product:8000000000019", fetchedAt: 1_700_000_000_000, value: { kind: "product", product } },
     { key: "product:8000000000026", fetchedAt: 5, value: { kind: "not-found" } },
     { key: "search:pasta", fetchedAt: 6, value: { kind: "search", products: [product, { ...product, code: "2", name: null }] } },
+    { key: "product:8000000000033", fetchedAt: 7, value: { kind: "product", product: { ...product, nutrients: { ...product.nutrients, carbsTotal: 73 }, countries: ["en:united-states"] } } },
   ];
 
   it("round-trips every kind of entry through its JSON", () => {
