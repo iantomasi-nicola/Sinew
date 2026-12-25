@@ -152,6 +152,15 @@ describe("Insights", () => {
     expect((screen.getByRole("radio", { name: "28 giorni" }) as HTMLInputElement).checked).toBe(true);
   });
 
+  it("for a period over 182 days says the comparison is the same dates a year earlier, and that the log does not cover them", async () => {
+    const test = await createTestRuntime();
+    for (const n of [1, 2, 3]) await weigh(test, n, 70);
+    await open("/progress/insights?area=body&from=2026-04-15&to=2026-11-01", test);
+    expect(await screen.findByText(/a confronto con le stesse date di un anno prima, /)).toBeTruthy();
+    expect(screen.getAllByText("Un anno prima: il registro non copre quel periodo").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^Prima/)).toBeNull();
+  });
+
   it("reads a value of the chart from the keyboard, as text", async () => {
     const test = await createTestRuntime();
     for (const [n, kg] of [[1, 70], [2, 71], [3, 72]] as const) await weigh(test, n, kg);

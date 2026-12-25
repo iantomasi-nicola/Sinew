@@ -291,6 +291,8 @@ export interface StrengthInsight {
   readonly current: StrengthStats;
   /** `null` when the live sessions did not cover the whole period before. */
   readonly previous: StrengthStats | null;
+  /** The same dates a year earlier (52 weeks): `null` when the live sessions did not reach back that far, or when the period is too long to show it (`yearEarlierFits`). */
+  readonly lastYear: StrengthStats | null;
 }
 
 /** Strength sets of the period and of the one before, from the live sessions. `endMs` is the last instant of the period's last day. `null` without any set in the two periods. */
@@ -301,7 +303,9 @@ export function strengthInsight(data: BodyData, days: number, endMs: number): St
   if (current.sets === 0 && previous.sets === 0) return null;
   // `exerciseSets` lists the oldest session first.
   const firstMs = sets[0]?.atMs ?? endMs;
-  return { current, previous: firstMs <= endMs - (compareShift(days) + days - 1) * DAY_MS ? previous : null };
+  const reaches = (shift: number): boolean => firstMs <= endMs - (shift + days - 1) * DAY_MS;
+  const lastYear = yearEarlierFits(days) && reaches(YEAR_SHIFT) ? strengthStats(sets, days / 7, endMs - YEAR_SHIFT * DAY_MS) : null;
+  return { current, previous: reaches(compareShift(days)) ? previous : null, lastYear };
 }
 
 export interface SoreRow {

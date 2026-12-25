@@ -89,15 +89,18 @@ describe("addMonths", () => {
     expect(addMonths("2026-12-25" as IsoDate, 12)).toBe("2027-12-25");
     expect(addMonths("2024-02-29" as IsoDate, -12)).toBe("2023-02-28");
   });
-  it("agrees with an independent calculation through UTC dates over every day of two years", () => {
+  it("lands in the right month on the right day, the last one of a shorter month, checked by counting the days of that month between its own first days", () => {
+    const pad = (n: number): string => String(n).padStart(2, "0");
     for (let n = toDayNumber("2023-01-01" as IsoDate); n < toDayNumber("2025-01-01" as IsoDate); n += 1) {
       const day = fromDayNumber(n);
       for (const by of [-12, -1, 1, 12]) {
-        const d = new Date(`${day}T00:00:00Z`);
-        const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + by, 1));
-        const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-        target.setUTCDate(Math.min(d.getUTCDate(), last));
-        expect(addMonths(day, by)).toBe(target.toISOString().slice(0, 10));
+        const index = Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1 + by;
+        const [year, month] = [(index - (index % 12)) / 12, (index % 12) + 1] as [number, number];
+        const first = `${year}-${pad(month)}-01` as IsoDate;
+        const next = `${month === 12 ? year + 1 : year}-${pad(month === 12 ? 1 : month + 1)}-01` as IsoDate;
+        const length = daysBetween(first, next);
+        const wanted = Number(day.slice(8, 10));
+        expect(addMonths(day, by)).toBe(`${year}-${pad(month)}-${pad(wanted < length ? wanted : length)}`);
       }
     }
   });

@@ -195,8 +195,8 @@ export function TrainingFigures({ area, insight, data, endMs, title = area.f.t("
         {current.meters !== null && (
           <TotalRow area={area} title={f.t("in.t.distance")} now={current.meters} before={previous?.meters ?? null} year={lastYear === null ? undefined : lastYear.meters} covered={previous !== null} write={km} change={(a, b) => f.change(a / 1000, b / 1000, 1, "in.u.km")} />
         )}
-        {strength !== null && <TotalRow area={area} title={f.t("in.t.sets")} now={strength.current.sets} before={strength.previous?.sets ?? null} covered={strength.previous !== null} write={count} change={plain} />}
-        {volume !== null && <TotalRow area={area} title={f.t("in.t.volume")} note={f.t("in.t.volumeNote")} now={volume} before={strength?.previous?.volumeKg ?? null} covered={strength !== null && strength.previous !== null} write={kg} change={(a, b) => f.change(a, b, 0, "in.u.kg")} />}
+        {strength !== null && <TotalRow area={area} title={f.t("in.t.sets")} now={strength.current.sets} before={strength.previous?.sets ?? null} year={strength.lastYear?.sets} covered={strength.previous !== null} write={count} change={plain} />}
+        {volume !== null && <TotalRow area={area} title={f.t("in.t.volume")} note={f.t("in.t.volumeNote")} now={volume} before={strength?.previous?.volumeKg ?? null} year={strength === null || strength.lastYear === null ? undefined : strength.lastYear.volumeKg} covered={strength !== null && strength.previous !== null} write={kg} change={(a, b) => f.change(a, b, 0, "in.u.kg")} />}
       </List>
     </Section>
   );
