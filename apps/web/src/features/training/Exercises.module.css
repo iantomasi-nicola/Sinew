@@ -6,3 +6,36 @@
     max-inline-size: 40rem;
   }
 }
+
+@layer components {
+  .form {
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: 40rem;
+  }
+  .group {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+  .legend {
+    padding: 0;
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface-variant);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+}

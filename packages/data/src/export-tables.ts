@@ -30,6 +30,7 @@ import { personalRecordFromData } from "./record-records";
 import { supplementFromData, supplementIntakeFromData } from "./supplement-records";
 import type { StoredRecord } from "./record";
 import { journalEntryFromData, sorenessDayFromData } from "./lifestyle-records";
+import { customExerciseFromData } from "./custom-exercise-records";
 import { SORENESS_GROUPS } from "@sinew/domain";
 import { weekTemplateFromData } from "./template-records";
 import { dailyWellnessFromData } from "./wellness-records";
@@ -816,6 +817,15 @@ const SPECS: readonly CollectionSpec[] = [
           },
         },
       ],
+    }),
+  ),
+  spec(
+    "custom_exercises",
+    [{ name: "custom_exercises", columns: [{ key: "id", id: true }, { key: "name" }, { key: "equipment" }, { key: "muscles" }, { key: "note" }] }],
+    customExerciseFromData,
+    () => null,
+    (e, id) => ({
+      custom_exercises: [{ sort: [...sortText(e.name), id], cells: { id: text(id), name: text(e.name), equipment: text(e.equipment), muscles: text(e.muscles.length === 0 ? null : e.muscles.join(" ")), note: text(e.note) } }],
     }),
   ),
   spec(

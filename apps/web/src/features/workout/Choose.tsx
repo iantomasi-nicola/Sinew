@@ -6,6 +6,7 @@ import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useTrainingFormat } from "../training/format";
+import { NextTime } from "../training/NextTime";
 import { fill } from "./messages";
 import { formatClock, isClosed, startSession } from "./model";
 import { phaseDetail, phaseName, phasePosition } from "./phaseText";
@@ -155,6 +156,7 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
   return (
     <Split asideStart aside={chooser}>
       <Preview text={text} workout={workout} title={title} built={built !== null && built.ok ? built.value.phases : null} bars={bars} duration={duration} />
+      <NextTime runtime={runtime} workout={workout} format={words} />
       {workout !== null && hasUnrestedStrength(workout) && (
         <Section title={t("pick.rest.label")}>
           <SegmentedControl
@@ -285,7 +287,7 @@ function Preview({ text, workout, title, built, bars, duration }: PreviewProps) 
           ]}
         />
       </Section>
-      <Disclosure flush title={t("pick.phases")} meta={built.length}>
+      <Disclosure flush title={t("pick.phases")}>
         <List label={t("pick.phases")}>
           {built.slice(0, 200).map((phase) => (
             <ListItem key={phase.index} title={phaseName(phase, words)} description={phasePosition(phase, words) === phaseName(phase, words) ? undefined : phasePosition(phase, words)} value={phaseDetail(phase, words) ?? undefined} />

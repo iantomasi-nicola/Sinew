@@ -3,7 +3,7 @@ import type { Catalog } from "../../i18n/catalog";
 /** Texts of Workout Live (the choice screen and the session). They load with the screens (lazy routes), not with the app. */
 const it = {
   // choice
-  "pick.title": "Allenati",
+  "pick.title": "Sessione",
   "pick.lead": "Avvia una sessione con timer e recuperi",
   "pick.running.title": "Hai un allenamento in corso",
   "pick.running.body": "«{title}» è ancora aperto su questo dispositivo: non si perde se chiudi la pagina.",
@@ -191,7 +191,7 @@ const it = {
 export type WorkoutKey = keyof typeof it;
 
 const en: Record<WorkoutKey, string> = {
-  "pick.title": "Train now",
+  "pick.title": "Session",
   "pick.lead": "Start a session with a timer and rest periods",
   "pick.running.title": "A workout is in progress",
   "pick.running.body": "“{title}” is still open on this device: it is not lost if you close the page.",

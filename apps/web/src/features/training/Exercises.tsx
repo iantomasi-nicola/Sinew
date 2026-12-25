@@ -1,6 +1,6 @@
-import { exerciseBests, exerciseLibrary, exerciseSessions, exerciseSets, isValidRule, suggestProgression, type ExerciseSet, type ExerciseSession, type ProgressionRule, type Suggestion, DEFAULT_PROGRESSION } from "@sinew/domain";
-import { buttonClassName, EmptyState, ErrorState, Field, List, ListItem, PageHeader, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
-import { useMemo } from "react";
+import { exerciseKey as keyOf, exerciseBests, exerciseLibrary, exerciseSessions, exerciseSets, isValidRule, suggestProgression, type ExerciseSet, type ExerciseSession, type CustomExercise, type ProgressionRule, type Suggestion, DEFAULT_PROGRESSION } from "@sinew/domain";
+import { buttonClassName, EmptyState, ErrorState, Field, List, ListItem, PageHeader, ProvenanceBadge, Section, Skeleton, Snackbar, Button } from "@sinew/ui";
+import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -11,7 +11,10 @@ import { useTrainingFormat, type TrainingFormat } from "./format";
 import styles from "./Exercises.module.css";
 import shared from "./Training.module.css";
 import type { TrainingKey } from "./messages";
-import { useLog } from "./useTraining";
+import { deleteCustomExercise, saveCustomExercise } from "./customExercises";
+import { ExerciseForm } from "./ExerciseForm";
+import { describeSuggestion } from "./suggestion";
+import { useCustomExercises, useLog } from "./useTraining";
 
 /** `/training/exercises` — every exercise ever done, and `/training/exercises/:key` — its history, bests and what to do next time. */
 export function Exercises({ exerciseKey }: { readonly exerciseKey: string | null }) {
@@ -24,10 +27,15 @@ const HISTORY = 12;
 function Screen({ runtime, exerciseKey }: { readonly runtime: AppRuntime; readonly exerciseKey: string | null }) {
   const format = useTrainingFormat();
   const state = useLog(runtime);
+  const customState = useCustomExercises(runtime);
   const sets = useMemo(() => (state.status === "ready" ? exerciseSets(state.sessions) : []), [state]);
-  if (state.status === "loading") return <Skeleton />;
-  if (state.status === "failed") return <ErrorState title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
-  return exerciseKey === null ? <Library sets={sets} format={format} /> : <Detail sets={sets} exerciseKey={exerciseKey} format={format} />;
+  if (state.status === "loading" || customState.status === "loading") return <Skeleton />;
+  if (state.status === "failed" || customState.status === "failed") {
+    const message = state.status === "failed" ? state.message : customState.status === "failed" ? customState.message : "";
+    return <ErrorState title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message })}</ErrorState>;
+  }
+  const custom = customState.items;
+  return exerciseKey === null ? <Library runtime={runtime} sets={sets} custom={custom} format={format} /> : <Detail sets={sets} custom={custom} exerciseKey={exerciseKey} format={format} />;
 }
 
 const back = (format: TrainingFormat, to: string, label: TrainingKey) => (
@@ -36,12 +44,69 @@ const back = (format: TrainingFormat, to: string, label: TrainingKey) => (
   </Link>
 );
 
-function Library({ sets, format }: { readonly sets: readonly ExerciseSet[]; readonly format: TrainingFormat }) {
+type Notice = { readonly text: string; readonly undo?: () => Promise<void> };
+
+function Library({ runtime, sets, custom, format }: { readonly runtime: AppRuntime; readonly sets: readonly ExerciseSet[]; readonly custom: readonly CustomExercise[]; readonly format: TrainingFormat }) {
   const { t, tf, fmt } = format;
-  const library = exerciseLibrary(sets);
+  const ctx = runtime.data.ctx;
+  const [params, setParams] = useSearchParams();
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const library = exerciseLibrary(sets, custom);
+  /** `?edit=new` opens the form empty, `?edit=<id>` opens it on that custom exercise: the address holds what is open. */
+  const edit = params.get("edit");
+  const editing = edit === null || edit === "new" ? null : (custom.find((c) => c.id === edit) ?? null);
+  const open = edit === "new" || editing !== null;
+  const close = (): void =>
+    setParams((p) => {
+      const next = new URLSearchParams(p);
+      next.delete("edit");
+      return next;
+    }, { replace: true });
+  const openForm = (value: string): string => `/training/exercises?edit=${value}`;
   return (
     <>
-      <PageHeader title={t("ex.title")} subtitle={t("ex.lead")} back={back(format, "/training/log", "log.back")} />
+      <PageHeader
+        title={t("ex.title")}
+        subtitle={t("ex.lead")}
+        back={back(format, "/training/log", "log.back")}
+        action={
+          <Link className={buttonClassName("filled")} to={openForm("new")}>
+            {t("ex.new")}
+          </Link>
+        }
+      />
+      {open && (
+        <Section title={editing === null ? t("ex.new") : t("ex.edit")}>
+          <ExerciseForm
+            key={editing?.id ?? "new"}
+            format={format}
+            editing={editing}
+            onCancel={close}
+            onSave={async (value) => {
+              const id = editing?.id ?? ctx.newId();
+              const done = await saveCustomExercise(ctx, { id, name: value.name, ...(value.equipment === undefined ? {} : { equipment: value.equipment }), muscles: value.muscles, note: value.note }, custom);
+              if (!done.ok) return done.error;
+              setNotice({ text: t("ex.form.saved") });
+              close();
+              return null;
+            }}
+            onDelete={() => {
+              if (editing === null) return;
+              void deleteCustomExercise(ctx, editing.id).then((gone) => {
+                if (!gone.ok) return setNotice({ text: t("ex.form.failed") });
+                setNotice({
+                  text: t("ex.form.deleted"),
+                  undo: async () => {
+                    await saveCustomExercise(ctx, { id: editing.id, name: editing.name, ...(editing.equipment === undefined ? {} : { equipment: editing.equipment }), muscles: editing.muscles, ...(editing.note === undefined ? {} : { note: editing.note }) }, []);
+                    setNotice(null);
+                  },
+                });
+                close();
+              });
+            }}
+          />
+        </Section>
+      )}
       {library.length === 0 ? (
         <EmptyState title={t("ex.empty")}>{t("ex.emptyBody")}</EmptyState>
       ) : (
@@ -51,12 +116,25 @@ function Library({ sets, format }: { readonly sets: readonly ExerciseSet[]; read
               <ListItem
                 key={e.key}
                 title={<Link to={`/training/exercises/${encodeURIComponent(e.key)}`}>{e.name}</Link>}
-                description={tf(e.sessions === 1 ? "ex.counts.one" : "ex.counts.other", { sessions: String(e.sessions), sets: String(e.sets) })}
-                value={fmt.day(todayOf(e.lastAtMs))}
+                description={e.sessions === 0 ? t("ex.never") : tf(e.sessions === 1 ? "ex.counts.one" : "ex.counts.other", { sessions: String(e.sessions), sets: String(e.sets) })}
+                value={e.lastAtMs === null ? undefined : fmt.day(todayOf(e.lastAtMs))}
               />
             ))}
           </List>
         </Section>
+      )}
+      {notice !== null && (
+        <Snackbar
+          action={
+            notice.undo === undefined ? undefined : (
+              <Button variant="text" onClick={() => void notice.undo?.()}>
+                {t("ex.form.undo")}
+              </Button>
+            )
+          }
+        >
+          {notice.text}
+        </Snackbar>
       )}
     </>
   );
@@ -69,13 +147,23 @@ function ruleFrom(params: URLSearchParams): { readonly rule: ProgressionRule; re
   return { rule, valid: isValidRule(rule) };
 }
 
-function Detail({ sets, exerciseKey, format }: { readonly sets: readonly ExerciseSet[]; readonly exerciseKey: string; readonly format: TrainingFormat }) {
+function Detail({ sets, custom, exerciseKey, format }: { readonly sets: readonly ExerciseSet[]; readonly custom: readonly CustomExercise[]; readonly exerciseKey: string; readonly format: TrainingFormat }) {
   const { t, tf, fmt } = format;
   const [params, setParams] = useSearchParams();
   const sessions = exerciseSessions(sets, exerciseKey);
   const bests = exerciseBests(sets, exerciseKey);
   const { rule, valid } = ruleFrom(params);
   const name = sessions[0]?.top.name ?? exerciseKey;
+  const mine = custom.find((c) => keyOf(c.name) === exerciseKey);
+  if (sessions.length === 0 && mine !== undefined) {
+    return (
+      <>
+        <PageHeader title={mine.name} subtitle={t("ex.custom")} back={back(format, "/training/exercises", "ex.back")} />
+        <CustomDetails exercise={mine} format={format} />
+        <EmptyState title={t("ex.never")}>{t("ex.neverBody")}</EmptyState>
+      </>
+    );
+  }
   if (sessions.length === 0) {
     return (
       <>
@@ -100,6 +188,7 @@ function Detail({ sets, exerciseKey, format }: { readonly sets: readonly Exercis
   return (
     <>
       <PageHeader title={name} subtitle={tf(sessions.length === 1 ? "ex.counts.one" : "ex.counts.other", { sessions: String(sessions.length), sets: String(sessions.reduce((n, s) => n + s.sets.length, 0)) })} back={back(format, "/training/exercises", "ex.back")} />
+      {mine !== undefined && <CustomDetails exercise={mine} format={format} />}
       <Section title={t("ex.bests")}>
         <List label={t("ex.bests")}>
           {bests.heaviest !== null && <ListItem title={t("ex.best.heaviest")} description={fmt.day(todayOf(bests.heaviest.atMs))} value={setText(bests.heaviest)} valueNote={badge} />}
@@ -127,30 +216,9 @@ function Detail({ sets, exerciseKey, format }: { readonly sets: readonly Exercis
 }
 
 function SuggestionText({ suggestion, format }: { readonly suggestion: Suggestion; readonly format: TrainingFormat }) {
-  const { t, tf, fmt } = format;
-  const kg = (value: number | null): string => (value === null ? "" : ` · ${fmt.number(value, 1)} kg`);
-  let title: string;
-  let body: string;
-  switch (suggestion.kind) {
-    case "no-data":
-      title = t("ex.s.none");
-      body = t("ex.s.noneBody");
-      break;
-    case "increase-load":
-      title = tf("ex.s.increase", { from: fmt.number(suggestion.fromKg, 1), to: fmt.number(suggestion.toKg, 1) });
-      body = tf("ex.s.increaseBody", { reps: String(suggestion.reps) });
-      break;
-    case "add-reps":
-      title = tf("ex.s.reps", { reps: String(suggestion.reps) }) + kg(suggestion.loadKg);
-      body = t("ex.s.repsBody");
-      break;
-    case "repeat":
-      title = tf("ex.s.repeat", { reps: String(suggestion.reps) }) + kg(suggestion.loadKg);
-      body = t(suggestion.reason === "limit-set" ? "ex.s.limitBody" : "ex.s.stepBody");
-      break;
-  }
+  const { title, body } = describeSuggestion(suggestion, format);
   return (
-    <List label={t("ex.next")}>
+    <List label={format.t("ex.next")}>
       <ListItem title={title} description={body} />
     </List>
   );
@@ -164,5 +232,20 @@ function HistoryRow({ session, format, setText }: { readonly session: ExerciseSe
       description={session.sets.map(setText).join(" · ")}
       value={session.volumeKg === null ? undefined : `${fmt.number(session.volumeKg, 0)} kg`}
     />
+  );
+}
+
+/** What the person said about an exercise they added: equipment, muscles, note, and the way to edit it. */
+function CustomDetails({ exercise, format }: { readonly exercise: CustomExercise; readonly format: TrainingFormat }) {
+  const { t } = format;
+  const muscles = exercise.muscles.map((m) => t(`ex.mu.${m}`)).join(", ");
+  return (
+    <Section title={t("ex.details")} action={<Link className={buttonClassName("text")} to={`/training/exercises?edit=${exercise.id}`}>{t("ex.edit")}</Link>}>
+      <List label={t("ex.details")}>
+        {exercise.equipment !== undefined && <ListItem title={t("ex.form.equipment")} value={t(`ex.eq.${exercise.equipment}`)} />}
+        {muscles !== "" && <ListItem title={t("ex.form.muscles")} value={muscles} />}
+        {exercise.note !== undefined && <ListItem title={t("ex.form.note")} description={exercise.note} />}
+      </List>
+    </Section>
   );
 }

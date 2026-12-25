@@ -13,7 +13,7 @@ import { removeFrom, saveActivity } from "./actions";
 import { parseNumber } from "./editor";
 import { useTrainingFormat, type TrainingFormat } from "./format";
 import { buildLog, weekSummary, type Entry } from "./log";
-import { StrengthStats } from "./StrengthStats";
+import { TrainingStats } from "./Stats";
 import shared from "./Training.module.css";
 import styles from "./Log.module.css";
 import { SPORTS } from "./training";
@@ -49,7 +49,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
   return (
     <>
       <PageHeader
-        title={t("title")}
+        title={t("log.title")}
         subtitle={t("log.lead")}
         action={
           <Link className={buttonClassName("filled")} to="/training/log?sheet=add">
@@ -62,10 +62,10 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <MetricGrid label={t("log.thisWeek")}>
           <Metric label={t("log.sessions")} value={String(week.sessions)} />
           <Metric label={t("log.time")} value={week.sessions === 0 ? null : format.duration(week.seconds)} />
-          <Metric label={t("log.distance")} value={week.meters === null ? null : format.distance(week.meters)} />
+          <Metric label={t("log.distance")} value={week.meters === null ? null : format.distance(week.meters)} wide />
         </MetricGrid>
       </Section>
-      <StrengthStats sessions={state.sessions} nowMs={Date.now()} format={format} />
+      <TrainingStats sessions={state.sessions} activities={model.kept} nowMs={Date.now()} today={today} format={format} />
       {model.entries.length === 0 ? (
         <EmptyState title={t("log.empty")}>{t("log.emptyBody")}</EmptyState>
       ) : (
@@ -135,7 +135,7 @@ function EntryRow({ entry, format }: { readonly entry: Entry; readonly format: T
       }
       description={[format.dateTime(entry.day, entry.minute < 0 ? undefined : entry.minute), t(`log.source.${entry.source}`)].join(" · ")}
       value={format.duration(entry.seconds)}
-      valueNote={entry.meters === undefined ? undefined : format.distance(entry.meters)}
+      valueNote={entry.meters === undefined ? t("log.noDistance") : format.distance(entry.meters)}
     />
   );
 }

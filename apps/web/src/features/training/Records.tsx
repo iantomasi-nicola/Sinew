@@ -38,7 +38,7 @@ function RecordsScreen({ runtime }: { readonly runtime: AppRuntime }) {
   return (
     <>
       <PageHeader
-        title={t("title")}
+        title={t("rec.page")}
         subtitle={t("rec.lead")}
         action={
           <Link className={buttonClassName("filled")} to="/training/records?sheet=add">

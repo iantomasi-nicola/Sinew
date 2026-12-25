@@ -29,6 +29,7 @@ import { NUTRITION_TARGETS_COLLECTION_SCHEMAS } from "./nutrition-targets-record
 import { PROGRESS_PHOTO_COLLECTION_SCHEMAS } from "./progress-photo-records";
 import { SUPPLEMENT_COLLECTION_SCHEMAS } from "./supplement-records";
 import { LIFESTYLE_COLLECTION_SCHEMAS } from "./lifestyle-records";
+import { CUSTOM_EXERCISE_COLLECTION_SCHEMAS } from "./custom-exercise-records";
 import { PROFILE_COLLECTION_SCHEMAS } from "./profile-records";
 import { SCALE_COLLECTION_SCHEMAS } from "./scale-records";
 import { DOMAIN_COLLECTION_SCHEMAS, fail, freeIntakeInputFrom, FreeIntakeDataSchema, freeIntakeToData, IdSchema, parseWith, PlanItemDataSchema, planItemFromData, planItemToData, viaFactory } from "./domain-records";
@@ -392,6 +393,7 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...PROGRESS_PHOTO_COLLECTION_SCHEMAS,
   ...SUPPLEMENT_COLLECTION_SCHEMAS,
   ...LIFESTYLE_COLLECTION_SCHEMAS,
+  ...CUSTOM_EXERCISE_COLLECTION_SCHEMAS,
   ...SCALE_COLLECTION_SCHEMAS,
   ...SPENDING_SETTINGS_COLLECTION_SCHEMAS,
   ...FOOD_MICROS_COLLECTION_SCHEMAS,

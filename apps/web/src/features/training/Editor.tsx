@@ -18,6 +18,7 @@ import { ReferencesForm } from "./ReferencesForm";
 import { Steps } from "./Steps";
 import { changesBetween, isKnownSport, isStrengthSport, newWorkout, SPORTS, updateWorkout, type EditorValues } from "./training";
 import { usePlanned } from "./useTraining";
+import { NextTime } from "./NextTime";
 import { WorkoutPreview } from "./WorkoutPreview";
 
 /** `/training/new` and `/training/:id` — the script editor: text, graphic preview, what the script says, and structured edits. */
@@ -295,6 +296,7 @@ function EditorForm({ runtime, workout, plan, initial, format }: FormProps) {
             </Section>
           )}
 
+          <NextTime runtime={runtime} workout={analysis.kind === "ok" ? analysis.workout : null} format={format} />
           {analysis.kind === "ok" && <Explanation workout={analysis.workout} explanation={analysis.explanation} format={format} referencesHint={refs.distancePaceSecondsPerKm === undefined && refs.secondsPerRep === undefined && refs.defaultRestSeconds === undefined} />}
 
           <ReferencesForm

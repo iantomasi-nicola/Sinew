@@ -1,12 +1,13 @@
 import {
   activityFromData,
+  customExerciseFromData,
   goalFromData,
   personalRecordFromData,
   plannedWorkoutFromData,
   recordDismissalFromData,
   workoutSessionFromData,
 } from "@sinew/data";
-import type { Activity, Goal, PersonalRecord, PlannedWorkout, RecordDismissal, WorkoutSession } from "@sinew/domain";
+import { exerciseSets, type Activity, type CustomExercise, type ExerciseSet, type Goal, type PersonalRecord, type PlannedWorkout, type RecordDismissal, type WorkoutSession } from "@sinew/domain";
 import { useMemo } from "react";
 import type { AppRuntime } from "../../data/types";
 import { useCollection, type CollectionState } from "../../data/useCollection";
@@ -74,4 +75,30 @@ export function useRecords(runtime: AppRuntime): RecordsState {
     const g = readRows("goals", goals.records, goalFromData);
     return { status: "ready", records: r.items, goals: g.items, unreadable: [...r.unreadable, ...g.unreadable] };
   }, [records, goals]);
+}
+
+export type CustomExercisesState = Loaded<{ readonly items: readonly CustomExercise[] }>;
+
+/** The exercises the person added to the library, live. Rows the bridge refuses are set aside and reported. */
+export function useCustomExercises(runtime: AppRuntime): CustomExercisesState {
+  const state = useCollection(runtime, "custom_exercises");
+  return useMemo<CustomExercisesState>(() => {
+    if (state.status === "failed") return { status: "failed", message: state.message };
+    if (state.status !== "ready") return { status: "loading" };
+    const rows = readRows("custom_exercises", state.records, customExerciseFromData);
+    return { status: "ready", items: rows.items, unreadable: rows.unreadable };
+  }, [state]);
+}
+
+export type ExerciseSetsState = Loaded<{ readonly sets: readonly ExerciseSet[] }>;
+
+/** Every done set of every exercise, live, from the finished live sessions (the history the progression reads). */
+export function useExerciseSets(runtime: AppRuntime): ExerciseSetsState {
+  const sessions = useCollection(runtime, "workout_sessions");
+  return useMemo<ExerciseSetsState>(() => {
+    if (sessions.status === "failed") return { status: "failed", message: sessions.message };
+    if (sessions.status !== "ready") return { status: "loading" };
+    const rows = readRows("workout_sessions", sessions.records, workoutSessionFromData);
+    return { status: "ready", sets: exerciseSets(rows.items), unreadable: rows.unreadable };
+  }, [sessions]);
 }
