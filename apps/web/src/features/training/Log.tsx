@@ -72,7 +72,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <MetricGrid label={t("log.thisWeek")}>
           <Metric label={t("log.sessions")} value={String(week.sessions)} />
           <Metric label={t("log.time")} value={week.sessions === 0 ? null : format.duration(week.seconds)} />
-          <Metric label={t("log.distance")} value={week.meters === null ? null : format.distance(week.meters)} wide />
+          <Metric label={t("log.distance")} value={week.meters === null ? null : format.distance(week.meters)} />
         </MetricGrid>
       </Section>
       {loads !== null && <LoadSection sessions={loads} today={today} format={format} />}

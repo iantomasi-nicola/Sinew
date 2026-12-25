@@ -101,7 +101,7 @@ function Form({ runtime, gear, uses, activities }: { readonly runtime: AppRuntim
         <MetricGrid>
           <Metric label={f.t("gf.used")} value={f.km(usage.meters)} unit={f.t("gr.unit.km")} />
           <Metric label={f.t("gf.time")} value={f.hours(usage.seconds)} unit={f.t("gr.unit.h")} />
-          <Metric label={f.t("gf.count")} value={String(usage.sessions)} wide />
+          <Metric label={f.t("gf.count")} value={String(usage.sessions)} />
         </MetricGrid>
       )}
       {usage !== null && usage.withoutDistance > 0 && <p className={styles["note"]}>{fill(f.t("gf.withoutDistance"), { count: String(usage.withoutDistance) })}</p>}
