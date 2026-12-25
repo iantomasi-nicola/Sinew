@@ -1,5 +1,12 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+/** The data table of a chart sits in a closed «Dati in tabella» section: open it (once) before reading the table. */
+export async function openChartTable(section: Locator): Promise<void> {
+  const title = section.getByText("Dati in tabella");
+  const details = title.locator("xpath=ancestor::details[1]");
+  if (!(await details.evaluate((el) => el.hasAttribute("open")))) await title.click();
+}
+
 /** Console and page errors, collected for the whole test and compared with `[]` at the end. */
 export function watchErrors(page: Page): string[] {
   const errors: string[] = [];

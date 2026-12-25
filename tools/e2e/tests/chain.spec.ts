@@ -3,7 +3,7 @@ import { pickDay } from "./support/pick-day";
 import { axeViolations } from "./support/axe";
 import { ATHLETE, dayAt, GRANA, installFakeIcu, installFakeOff, KEY, PASTA, SUGO, type OffProduct } from "./support/chain-fakes";
 import { ids, kitchenBackup } from "./support/kitchen-backup";
-import { importBackup, noSidewaysScroll, shot, watchErrors } from "./support/page-checks";
+import { importBackup, openChartTable, noSidewaysScroll, shot, watchErrors } from "./support/page-checks";
 import { weekdayIndex as todayWeekdayIndex } from "./support/clock";
 
 /*
@@ -502,8 +502,10 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await expectEaten(page);
     const weight = page.getByRole("heading", { name: "Peso", exact: true }).locator("xpath=ancestor::section[1]");
     // Today's row of the daily table: the typed 72,2.
+    await openChartTable(weight);
     await expect(weight.getByRole("table", { name: /Peso e media di 7 giorni/ }).locator("tbody tr").last().locator("td").first()).toHaveText("72,2");
     await weight.getByRole("radio", { name: "Settimana", exact: true }).click();
+    await openChartTable(weight);
     await expect(weight.getByRole("table", { name: /Variazione del peso settimana per settimana/ }).locator("tbody tr").last().locator("td")).toHaveText("−0,55");
     await weight.getByRole("radio", { name: "Giorno", exact: true }).click();
 

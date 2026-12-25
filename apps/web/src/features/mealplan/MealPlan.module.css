@@ -424,6 +424,10 @@
     display: grid;
     gap: var(--space-1);
   }
+  /* Two short sentences: balanced lines never leave a lone word on the last one. */
+  .invite > .muted {
+    text-wrap: balance;
+  }
   .inviteTitle {
     margin: 0;
     font-size: var(--font-size-title-s);
