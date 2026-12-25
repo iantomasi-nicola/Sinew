@@ -2,7 +2,7 @@ task: Carico interno dell'allenamento (sRPE, SCI-TR-07): sforzo della seduta, ca
 owner: sub-agente ai/v1x/training-load
 branch: ai/v1x/training-load (SOLO LOCALE, non pushato)
 paths: packages/science/src/training-load.ts, packages/domain/src/sessioneffort.ts, packages/data/src/effort-records.ts, apps/web/src/features/training (Log, LogDetail, load, Effort), docs/SCIENTIFIC_METHODS.md (SCI-TR-07), tools/e2e/tests/training-load.spec.ts
-status: in-progress
-progress: 65%
+status: review
+progress: 100%
 updated: 2026-12-25
 notes: raccolta nuova session_efforts (la sync di intervals.icu riscrive le attività: lo sforzo non può stare lì). Niente ACWR, soglie o avvisi. E2E_PORT 5600-5609
