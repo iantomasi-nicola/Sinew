@@ -34,7 +34,6 @@ export function slotAt(hour: number): Slot {
 }
 
 const OVERLOADED = new Set(["server", "rate-limited", "timeout", "network"]);
-const SLOW_AFTER_S = 6;
 
 /**
  * `/foods/dish` — a plate from a photo. The photo is reduced on the device and kept only in memory; the AI (the person's own key) proposes

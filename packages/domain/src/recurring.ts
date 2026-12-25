@@ -109,7 +109,7 @@ function groupsOf(template: WeekTemplate): readonly { readonly slot: string; rea
     group.weekdays.push(meal.offset);
     groups.set(key, group);
   }
-  return [...groups.values()].sort((a, b) => Math.min(...a.weekdays) - Math.min(...b.weekdays) || a.slot.localeCompare(b.slot));
+  return [...groups.values()].sort((a, b) => (a.weekdays[0] ?? 0) - (b.weekdays[0] ?? 0) || a.slot.localeCompare(b.slot));
 }
 
 export const recurringIdsNeeded = (template: WeekTemplate): number => groupsOf(template).length;

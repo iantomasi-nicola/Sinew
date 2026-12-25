@@ -99,8 +99,10 @@ export function dishWithout(estimate: DishEstimate, index: number): Result<DishE
 /** What is saved when the person confirms: free energy, ALWAYS `estimated`, with the dish's name. Energy and macros are rounded to whole units. */
 export function dishFreeIntake(estimate: DishEstimate, name: string = estimate.name): Result<FreeIntakeInput, DishError> {
   const totals = dishTotals(estimate.items);
-  const round = (v: number | null): number | null => (v === null ? null : Math.round(v));
-  const input: FreeIntakeInput = { kcal: Math.round(totals.kcal), protein: round(totals.protein), carbs: round(totals.carbs), fat: round(totals.fat), source: "estimated", label: name.trim() === "" ? estimate.name : name };
+  // Half up, without Math (the domain has none): the values are never negative.
+  const half = (v: number): number => v + 0.5 - ((v + 0.5) % 1);
+  const round = (v: number | null): number | null => (v === null ? null : half(v));
+  const input: FreeIntakeInput = { kcal: half(totals.kcal), protein: round(totals.protein), carbs: round(totals.carbs), fat: round(totals.fat), source: "estimated", label: name.trim() === "" ? estimate.name : name };
   const checked = createFreeIntake(input);
   return checked.ok ? ok(input) : err("invalid-energy");
 }

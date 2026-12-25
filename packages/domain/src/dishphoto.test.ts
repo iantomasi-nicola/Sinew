@@ -62,7 +62,8 @@ describe("dishWithGrams / dishWithout", () => {
 describe("dishFreeIntake", () => {
   it("is always an ESTIMATED entry with the dish's label, rounded", () => {
     const free = value(dishFreeIntake(value(dishWithGrams(estimate(), 0, 155))));
-    expect(free).toEqual({ kcal: Math.round(300 * (155 / 200) + 60), protein: Math.round(10 * (155 / 200) + 2), carbs: Math.round(60 * (155 / 200) + 8), fat: Math.round(2 * (155 / 200) + 3), source: "estimated", label: "Pasta al pomodoro" });
+    // 155 g of pasta (300 kcal per 200 g) + the sauce: 232.5 + 60 = 292.5 kcal, half up.
+    expect(free).toEqual({ kcal: 293, protein: 10, carbs: 55, fat: 5, source: "estimated", label: "Pasta al pomodoro" });
   });
   it("uses the name the person typed, and leaves a macro unknown as null", () => {
     const e = value(createDishEstimate({ name: "x", items: [{ ...pasta, protein: null }], confidence: "low", reason: "" }));
