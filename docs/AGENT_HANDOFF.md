@@ -296,3 +296,10 @@ Per la principale. Stesso gesto del Piano (`ListItem.onSwipeAway`: solo touch/pe
 - **App:** `data/background.ts` avvia intervals.icu, foto e promemoria; `public/notification-click.js` è importato dal service worker. `/settings/gestures|restore|import/quarantine` stanno ora in `routes/SettingsRouter.tsx`: ha ridotto il JS iniziale sotto il valore di partenza.
 - **Design:** `Split` limita la colonna laterale al 45% (testo al 200%).
 - **Non fatto:** SNW-2510…2517, SNW-300, SNW-2502 (deploy di `recipe-import`), SNW-1011/1012/1101.
+
+## V1.4 Insights (claim `v1-4-insights`, ramo locale `ai/v1x/insights`, 25/12/2026)
+- **Rotta:** `/progress/insights` (`?area=body|food|training|rest|feelings`, `?days=7|28|84`, `?measure=`), dentro `/progress/:screen` ma in un chunk proprio. Porta da Corpo › Progressi.
+- **Codice:** `apps/web/src/features/insights/` (`model.ts` puro, `format.ts`, `Areas.tsx`, `parts.tsx`). Riusa `useBodyData`, `useWellnessDays`, `useSoreness`, `buildLog`, `observedEnergy`, `strengthStats`. Dominio: `wellness-trend.ts` ora ha `compareDays`/`meanOfDays`/`enoughRecorded` su serie qualsiasi (`comparePeriods` ci passa sopra).
+- **Scienza:** `packages/science/src/wellness.ts` (SCI-WE-01, SCI-WE-02), interruttori in `WELLNESS_SWITCHES`. Score, Level, batteria, recupero, ACWR, REDs: respinti nel registro.
+- **Regole:** le finestre finiscono ieri; allenamento confrontato solo se il registro copre tutto il periodo prima; `null` non è mai 0.
+- **Non fatto:** SNW-3501…3504.
