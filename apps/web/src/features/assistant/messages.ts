@@ -6,7 +6,7 @@ const it = {
   "as.lead": "Domande sui tuoi dati, con la tua chiave AI. Legge un riepilogo che scegli tu e non modifica niente.",
   "as.back": "Altro",
   "as.failed": "Non riesco a leggere i dati",
-  "as.failedBody": "I tuoi dati sono ancora qui. Ricarica la pagina.",
+  "as.failedBody": "I tuoi dati sono ancora qui.",
   "as.medicalTitle": "Non è un medico",
   "as.medical": "Può sbagliare e non dà diagnosi, cure o dosi. Per un dolore che non passa o un malessere, parla con un medico.",
 
@@ -160,7 +160,7 @@ const en: Readonly<Record<AssistantKey, string>> = {
   "as.lead": "Questions about your data, with your own AI key. It reads a summary you choose and changes nothing.",
   "as.back": "More",
   "as.failed": "I can't read the data",
-  "as.failedBody": "Your data is still here. Reload the page.",
+  "as.failedBody": "Your data is still here.",
   "as.medicalTitle": "Not a doctor",
   "as.medical": "It can be wrong and gives no diagnosis, treatment or doses. For pain that lasts or if you feel unwell, talk to a doctor.",
 

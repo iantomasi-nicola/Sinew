@@ -15,7 +15,7 @@ const it = {
   "sup.day": "Giorno",
   "sup.close": "Chiudi",
   "sup.failed": "Non riesco a leggere gli integratori",
-  "sup.failedBody": "I dati sul dispositivo non si leggono. Ricarica la pagina.",
+  "sup.failedBody": "I dati sul dispositivo non si leggono.",
   "sup.unreadable": "Righe non leggibili lasciate fuori dal calcolo: {count}.",
 
   "sup.empty": "Nessun integratore",
@@ -132,7 +132,7 @@ const en: Record<SupplementKey, string> = {
   "sup.day": "Day",
   "sup.close": "Close",
   "sup.failed": "Cannot read the supplements",
-  "sup.failedBody": "The data on this device cannot be read. Reload the page.",
+  "sup.failedBody": "The data on this device cannot be read.",
   "sup.unreadable": "Unreadable rows left out of the calculation: {count}.",
 
   "sup.empty": "No supplements",

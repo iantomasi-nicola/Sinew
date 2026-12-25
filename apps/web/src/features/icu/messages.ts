@@ -46,7 +46,7 @@ const it = {
   "icu.error.merge": "Non riesco a unire gli allenamenti letti con quelli già presenti: non ho cambiato niente.",
   "icu.error.write": "Non riesco a salvare i dati letti: non ho cambiato niente.",
   "icu.failedLoad": "Non riesco a leggere i dati salvati",
-  "icu.failedLoadBody": "I dati di questo dispositivo non si aprono. Ricarica la pagina.",
+  "icu.failedLoadBody": "I dati di questo dispositivo non si aprono.",
 
   "connect.title": "Collegamento",
   "connect.where": "Dove trovo ID e chiave",
@@ -195,7 +195,7 @@ const en: Record<keyof typeof it, string> = {
   "icu.error.merge": "I cannot merge the workouts read with the ones already here: nothing was changed.",
   "icu.error.write": "I cannot save the data read: nothing was changed.",
   "icu.failedLoad": "I cannot read the saved data",
-  "icu.failedLoadBody": "The data of this device does not open. Reload the page.",
+  "icu.failedLoadBody": "The data of this device does not open.",
 
   "connect.title": "Connection",
   "connect.where": "Where to find the ID and the key",

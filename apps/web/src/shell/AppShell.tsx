@@ -1,4 +1,5 @@
-import { startTransition, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { startTransition, Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { RetryProvider } from "@sinew/ui";
 import { Link, matchRoutes, Outlet, useLocation, useNavigate, type RouteObject } from "react-router";
 import { useT } from "../i18n/LocaleProvider";
 import { Mark } from "../brand/Mark";
@@ -85,6 +86,10 @@ export function AppShell({ screens }: { readonly screens: RouteObject[] }) {
     once. A Suspense fallback would do the same but React holds back what follows one for up to 300 ms.
   */
   const [opened, setOpened] = useState(false);
+  /** «Retry» on a failed read: the screen mounts again and asks its data again. A new visit starts from the first attempt. */
+  const [attempt, setAttempt] = useState({ visit: key, count: 0 });
+  const tries = attempt.visit === key ? attempt.count : 0;
+  const retry = useMemo(() => ({ label: t("state.retry"), onRetry: () => setAttempt({ visit: key, count: tries + 1 }) }), [t, key, tries]);
   useEffect(() => startTransition(() => setOpened(true)), []);
 
   /** Ctrl/Cmd+K opens the search-and-go screen from anywhere. */
@@ -164,7 +169,11 @@ export function AppShell({ screens }: { readonly screens: RouteObject[] }) {
         {opened ? (
           <Main reading={reading}>
             <ScreenBoundary visit={key}>
-              <Outlet />
+              <RetryProvider value={retry}>
+                <Fragment key={tries}>
+                  <Outlet />
+                </Fragment>
+              </RetryProvider>
             </ScreenBoundary>
           </Main>
         ) : (

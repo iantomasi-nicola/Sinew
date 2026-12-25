@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { cx } from "../cx";
+import { Button } from "./Button";
 import styles from "./StateMessage.module.css";
 
 export interface StateMessageProps {
@@ -20,8 +21,20 @@ export function EmptyState({ title, children, action }: StateMessageProps) {
   );
 }
 
-/** Something failed: announced right away, with a way forward. The mark and the title carry the error colour, not the panel. */
+export interface Retry {
+  readonly label: string;
+  readonly onRetry: () => void;
+}
+
+const RetryContext = createContext<Retry | null>(null);
+
+/** Where a failed read can be tried again (the shell remounts the screen): every ErrorState inside gets the button without being told. */
+export const RetryProvider = RetryContext.Provider;
+
+/** Something failed: announced right away, with a way forward (its own `action`, `null` for none, else «Retry» from the surrounding RetryProvider). The mark and the title carry the error colour, not the panel. */
 export function ErrorState({ title, children, action }: StateMessageProps) {
+  const retry = useContext(RetryContext);
+  const next = action !== undefined ? action : retry === null ? null : <Button variant="tonal" onClick={retry.onRetry}>{retry.label}</Button>;
   return (
     <div className={cx(styles["state"], styles["error"])} role="alert">
       <h2 className={styles["title"]}>
@@ -31,7 +44,7 @@ export function ErrorState({ title, children, action }: StateMessageProps) {
         {title}
       </h2>
       {children !== undefined && <p className={styles["body"]}>{children}</p>}
-      {action !== undefined && <div className={styles["action"]}>{action}</div>}
+      {next !== null && <div className={styles["action"]}>{next}</div>}
     </div>
   );
 }

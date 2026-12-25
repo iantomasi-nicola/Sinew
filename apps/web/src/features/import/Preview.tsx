@@ -1,5 +1,5 @@
 import { LEGACY_TARGET_COLLECTIONS, type LegacyImportPlan } from "@sinew/data";
-import { ActionBar, buttonClassName, Chip, Disclosure, EmptyState, Facts, List, ListItem, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
+import { ActionBar, buttonClassName, Chip, Disclosure, EmptyState, ErrorState, Facts, List, ListItem, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
 import { Link, Navigate } from "react-router";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -234,7 +234,7 @@ function HereFacts({ check }: { readonly check: Check }) {
   const t = useCatalog(IMPORT_MESSAGES);
   const { locale } = useLocale();
   if (check.status === "loading") return <Skeleton />;
-  if (check.status === "failed") return <p className={styles["error"]}>{t("preview.checkFailed")}</p>;
+  if (check.status === "failed") return <ErrorState title={t("preview.checkFailed")} action={null}>{t("preview.checkFailedBody")}</ErrorState>;
   const number = numberFormat(locale);
   const s = check.summary;
   const items: readonly (readonly [ImportKey, number])[] = [

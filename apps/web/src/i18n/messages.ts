@@ -29,6 +29,7 @@ const it = {
   "nav.settings": "Impostazioni",
   "nav.account": "Account",
   "nav.search": "Cerca",
+  "state.retry": "Riprova",
   "nav.menu": "Menu laterale con le etichette",
 
   "settings.language.it": "Italiano",
@@ -70,6 +71,7 @@ const en: Record<MessageKey, string> = {
   "nav.settings": "Settings",
   "nav.account": "Account",
   "nav.search": "Search",
+  "state.retry": "Try again",
   "nav.menu": "Side menu with labels",
 
   "settings.language.it": "Italiano",

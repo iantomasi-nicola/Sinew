@@ -48,7 +48,7 @@ const it = {
   "rc.weekdays": "Lun,Mar,Mer,Gio,Ven,Sab,Dom",
   "rc.ask": "Fatti riassumere il mese dall'assistente",
   "rc.failed": "Non riesco a leggere i dati",
-  "rc.failedBody": "I dati sul dispositivo non si leggono. Ricarica la pagina.",
+  "rc.failedBody": "I dati sul dispositivo non si leggono.",
   "rc.note": "Le medie contano solo i giorni segnati, mai i giorni vuoti come zero. Per lo stress il valore più alto non è il migliore.",
 } as const;
 export type RecapKey = keyof typeof it;
@@ -99,7 +99,7 @@ const en: Readonly<Record<RecapKey, string>> = {
   "rc.weekdays": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
   "rc.ask": "Have the assistant sum up the month",
   "rc.failed": "I can't read the data",
-  "rc.failedBody": "The data on the device can't be read. Reload the page.",
+  "rc.failedBody": "The data on the device can't be read.",
   "rc.note": "Means count recorded days only, never empty days as zero. For stress the highest value is not the best.",
 };
 export const RECAP_MESSAGES: Catalog<RecapKey> = { it, en };

@@ -1,5 +1,5 @@
 import { CAFFEINE_DAILY_SAFE_MG, CAFFEINE_SINGLE_SAFE_MG, supplementDoses, type SupplementDose } from "@sinew/science";
-import { Callout, Card, Field, List, ListItem, PageHeader, Section, Skeleton, Split } from "@sinew/ui";
+import { Callout, Card, ErrorState, Field, List, ListItem, PageHeader, Section, Skeleton, Split } from "@sinew/ui";
 import { useState } from "react";
 import { BackLink } from "../../../components/BackLink";
 import { WithRuntime } from "../../../data/Ready";
@@ -25,7 +25,9 @@ export function Evidence() {
 }
 
 function Loader({ runtime }: { readonly runtime: AppRuntime }) {
+  const t = useCatalog(EVIDENCE_MESSAGES);
   const last = useLastWeight(runtime);
+  if (last === "failed") return <ErrorState title={t("ev.failed")}>{t("ev.failedBody")}</ErrorState>;
   return last === undefined ? <Skeleton height="12rem" /> : <Screen last={last} />;
 }
 

@@ -1,7 +1,7 @@
 import { plannedWorkoutFromData } from "@sinew/data";
 import type { PlannedWorkout } from "@sinew/domain";
 import { fuelPlan, rehydration, type FuelPlan } from "@sinew/science";
-import { Callout, Card, Chip, EmptyState, Facts, Field, Metric, MetricGrid, PageHeader, Section, Skeleton, Split, Switch } from "@sinew/ui";
+import { Callout, Card, Chip, EmptyState, ErrorState, Facts, Field, Metric, MetricGrid, PageHeader, Section, Skeleton, Split, Switch } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { BackLink } from "../../../components/BackLink";
@@ -36,6 +36,7 @@ export function Fueling() {
 }
 
 function Loader({ runtime }: { readonly runtime: AppRuntime }) {
+  const t = useCatalog(FUEL_MESSAGES);
   const last = useLastWeight(runtime);
   const planned = useCollection(runtime, "planned_workouts");
   const today = useToday(runtime);
@@ -49,6 +50,7 @@ function Loader({ runtime }: { readonly runtime: AppRuntime }) {
             .slice(0, PLANNED),
     [planned, today],
   );
+  if (last === "failed" || planned.status === "failed") return <ErrorState title={t("fuel.failed")}>{t("fuel.failedBody")}</ErrorState>;
   if (last === undefined || planned.status === "loading") return <Skeleton height="12rem" />;
   return <Screen last={last} planned={next} />;
 }

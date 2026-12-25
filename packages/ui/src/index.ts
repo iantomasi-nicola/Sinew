@@ -31,7 +31,7 @@ export { Sheet, type SheetProps } from "./components/Sheet";
 export { Split, type SplitProps } from "./components/Split";
 export { Skeleton, type SkeletonProps } from "./components/Skeleton";
 export { Snackbar, type SnackbarProps } from "./components/Snackbar";
-export { EmptyState, ErrorState, type StateMessageProps } from "./components/StateMessage";
+export { EmptyState, ErrorState, RetryProvider, type Retry, type StateMessageProps } from "./components/StateMessage";
 export { TimeField, parseTime, type TimeFieldProps } from "./components/TimeField";
 export { Switch, type SwitchProps } from "./components/Switch";
 export { VisuallyHidden } from "./components/VisuallyHidden";
