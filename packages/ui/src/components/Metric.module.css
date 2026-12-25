@@ -121,9 +121,10 @@
     color: var(--color-on-surface-variant);
   }
 
+  /* Wide screens: up to four tiles in a row, as many as the panel itself can hold at 8.5 rem each (a narrow side panel keeps two). */
   @media (min-width: 37.5rem) {
     .grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(max(8.5rem, calc(25% - 0.125rem)), 1fr));
     }
   }
 
