@@ -84,6 +84,9 @@ async function connect(page: Page): Promise<void> {
   await page.getByLabel("ID atleta").fill(ATHLETE);
   await page.getByLabel("Chiave API").fill(KEY);
   await page.getByRole("button", { name: "Salva e collega" }).click();
+  // Saving leads straight to the Intervals home, so the saved key is only on screen for a moment: wait for the arrival, then check the key is kept.
+  await expect(page).toHaveURL(/\/intervals$/);
+  await page.goto("/intervals/connect");
   await expect(page.getByText("Chiave salvata")).toBeVisible();
 }
 

@@ -125,14 +125,14 @@
     color: var(--color-on-surface-variant);
   }
 
-  /* From a tablet up the tiles share the row up to four, and a short row (two or three tiles) stretches to the edge: no hole at its end. */
+  /* From a tablet up the tiles share the row: up to four, as many as the panel holds at 8.5 rem each (a narrow side panel keeps two), and a short row stretches to the edge, so it leaves no hole at its end. */
   @media (min-width: 37.5rem) {
     .grid {
       display: flex;
       flex-wrap: wrap;
     }
     .grid > .metric {
-      flex: 1 1 calc(25% - 0.125rem);
+      flex: 1 1 max(8.5rem, calc(25% - 0.125rem));
     }
     .grid > .wide {
       flex-basis: 100%;
