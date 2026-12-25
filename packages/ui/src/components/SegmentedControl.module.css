@@ -19,10 +19,10 @@
     justify-self: stretch;
     inline-size: auto;
   }
-  /* Four equal columns do not fit a phone: two rows of two, never three and one left alone. */
+  /* Four equal columns do not fit a phone: two rows of two, never three and one left alone. A column is at least 45% wide (so three never fit) and at least as wide as the longest word at the current text size (rem follows the enlarged text, a media query does not): with large text on a narrow phone it becomes one column. */
   @media (max-width: 37.49rem) {
     .fill[data-count="4"] {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(max(5.25rem, 45%), 1fr));
     }
   }
   /* Equal columns while the words fit one row (short labels: a number of weeks); when large text or a narrow screen makes them too wide the row wraps to a second line, never over its neighbour. */
