@@ -33,4 +33,4 @@ Guardate le schermate a 390 px con testo al 200 % dopo le correzioni (barra in a
 - Esperienza con switch/controllo vocale.
 
 ## Residui in backlog
-SNW-2800 (shortcut PWA solo in italiano), SNW-2801 (testi tecnici rivisti ma ancora grezzi: import, script allenamento, problemi dispensa), SNW-3800 (320 px e testo al 200 % insieme: ~15 rotte scorrono ancora di lato; più severo di WCAG 1.4.4 e 1.4.10 singoli), SNW-2803 (formati data/numero/unità: verifica per lingua nei test di schermata).
+SNW-5700 (ex SNW-2800: shortcut PWA solo in italiano, limite del manifest), SNW-5701 (ex SNW-2801: restano problemi dispensa e righe dello script, per scelta), SNW-3800 (320 px e testo al 200 % insieme: ~15 rotte scorrono ancora di lato; più severo di WCAG 1.4.4 e 1.4.10 singoli). Fatti: SNW-2801 (dettaglio tecnico in sezione ripiegata «Dettaglio per l'assistenza»), SNW-2803 (`formats-by-language.spec.ts`: date, numeri, euro e unità in it/en; correzione di `en` → en-GB in `i18n/intl.ts`).
