@@ -161,7 +161,7 @@ export { HISTORY_COLLECTION, HistoryDataSchema, listHistories, MAX_HISTORY_VERSI
 export type { HistoryData, HistoryVersion, RecordHistory, RestoreVersionError } from "./history";
 export { COLLECTION_NAME_PATTERN, localOnlySet } from "./store";
 export type { BackupOptions } from "./backup";
-export { exportFullBackup, FULL_BACKUP_FORMAT, FULL_BACKUP_VERSION, imageRefs, MAX_FULL_BACKUP_IMAGES, previewFullBackup, restoreFullBackup, sniffImage } from "./full-backup";
+export { exportFullBackup, FULL_BACKUP_FORMAT, FULL_BACKUP_VERSION, imageRefs, inspectFullBackup, MAX_FULL_BACKUP_IMAGES, previewFullBackup, restoreFullBackup, sniffImage } from "./full-backup";
 export type { FullBackupPreview, FullExport, FullRestoreSummary, ImageBytes, ImageMime, ImageRefusal, ImagesSummary, ImageStorePort, RefusedImage } from "./full-backup";
 export { withoutMetadata } from "./image-metadata";
 export { sha256Hex } from "./hash";

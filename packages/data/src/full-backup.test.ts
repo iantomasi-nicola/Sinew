@@ -2,7 +2,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { putRecord } from "./context";
-import { exportFullBackup, FULL_BACKUP_FORMAT, imageRefs, MAX_FULL_BACKUP_IMAGES, previewFullBackup, restoreFullBackup, sniffImage, type ImageBytes, type ImageStorePort } from "./full-backup";
+import { exportFullBackup, FULL_BACKUP_FORMAT, imageRefs, inspectFullBackup, MAX_FULL_BACKUP_IMAGES, previewFullBackup, restoreFullBackup, sniffImage, type ImageBytes, type ImageStorePort } from "./full-backup";
 import { createMemoryStore } from "./memory-store";
 import { makeContext, uuid } from "./test-support/fixtures";
 
@@ -71,7 +71,7 @@ describe("full backup: round trip", () => {
   it("exports the records and the pictures, and a replace on an empty device brings both back identical", async () => {
     const source = await seeded();
     const exported = await exportFullBackup(source.ctx, source.images);
-    expect(exported).toMatchObject({ images: 2, missing: 0, imageBytes: 70 });
+    expect(exported).toMatchObject({ images: 2, missing: 0, imageBytes: 70, records: 3 });
 
     const target = { ctx: makeContext(createMemoryStore({}), { node: "dev-b" }), images: memoryImages() };
     const preview = await previewFullBackup(target.ctx, exported.text);
@@ -89,6 +89,15 @@ describe("full backup: round trip", () => {
       { path: FOOD_PATH, mime: "image/webp", bytes: webp(7), updatedAt: 1_000 },
       { path: PROGRESS_PATH, mime: "image/jpeg", bytes: jpeg(9), updatedAt: 2_000 },
     ]);
+  });
+
+  it("inspecting a file writes nothing, not even the quarantine, whether the file is sound or not", async () => {
+    const source = await seeded();
+    const { text } = await exportFullBackup(source.ctx, source.images);
+    const before = (await source.ctx.store.listQuarantine()).length;
+    expect((await inspectFullBackup(text)).ok).toBe(true);
+    expect(await inspectFullBackup(text.replace("sinew-full-backup", "other"))).toMatchObject({ ok: false, error: { code: "invalid-structure" } });
+    expect((await source.ctx.store.listQuarantine()).length).toBe(before);
   });
 
   it("counts the pictures this device does not hold instead of failing, and the file stays valid", async () => {

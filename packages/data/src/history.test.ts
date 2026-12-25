@@ -1,7 +1,10 @@
+import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { putRecord, removeRecord } from "./context";
 import { HISTORY_COLLECTION, listHistories, MAX_HISTORY_VERSIONS, readHistory, restoreVersion, withHistory } from "./history";
+import { openIndexedDbStore } from "./idb-store";
 import { createMemoryStore } from "./memory-store";
 import { makeContext, NOW, record, stamp, uuid } from "./test-support/fixtures";
 
@@ -99,9 +102,6 @@ describe("change history", () => {
 
 describe("change history on IndexedDB", () => {
   it("works over the real store: versions saved, history kept out of the outbox and emptied by erase", async () => {
-    await import("fake-indexeddb/auto");
-    const { IDBFactory } = await import("fake-indexeddb");
-    const { openIndexedDbStore } = await import("./idb-store");
     globalThis.indexedDB = new IDBFactory();
     const store = await openIndexedDbStore("history-test", { localOnly: [HISTORY_COLLECTION] });
     const ctx = makeContext(withHistory(store, () => NOW));
