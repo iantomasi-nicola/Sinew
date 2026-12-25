@@ -1,4 +1,4 @@
-import { AFTER_FIRST_SCREEN_MS } from "../startup-delay";
+import { AFTER_FIRST_SCREEN_MS, startLater } from "../startup-delay";
 import type { AppRuntime } from "./types";
 
 /**
@@ -8,11 +8,11 @@ import type { AppRuntime } from "./types";
  * to the other devices, and the reminders the person turned on ring at their time.
  */
 export function startBackground(runtime: AppRuntime): void {
-  void import("../security/ai-host").then((guard) => guard.guardAiHosts(runtime));
+  void startLater(() => import("../security/ai-host"), (guard) => guard.guardAiHosts(runtime));
   setTimeout(() => {
-    void import("../features/icu/autosync").then((icu) => icu.startIcuAutoSync(runtime));
-    void import("../features/foods/photo/autosync").then((photos) => photos.startPhotoSync(runtime));
-    void import("../features/nutrition/reminders/runner").then((reminders) => reminders.startReminders(runtime));
-    void import("../features/workout/effort-reminder").then((effort) => effort.startEffortReminder(runtime));
+    void startLater(() => import("../features/icu/autosync"), (icu) => icu.startIcuAutoSync(runtime));
+    void startLater(() => import("../features/foods/photo/autosync"), (photos) => photos.startPhotoSync(runtime));
+    void startLater(() => import("../features/nutrition/reminders/runner"), (reminders) => reminders.startReminders(runtime));
+    void startLater(() => import("../features/workout/effort-reminder"), (effort) => effort.startEffortReminder(runtime));
   }, AFTER_FIRST_SCREEN_MS);
 }

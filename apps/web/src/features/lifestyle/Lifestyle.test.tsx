@@ -162,7 +162,7 @@ describe("Journal", () => {
     await waitFor(async () => expect((await list(test, "journal_entries")).map((e) => e["text"]).sort()).toEqual(["Gambe ok", "Giornata di riposo"]));
     await userEvent.click(screen.getByRole("button", { name: /^Elimina nota/ }));
     await waitFor(async () => expect(await list(test, "journal_entries")).toHaveLength(1));
-    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
     await waitFor(async () => expect(await list(test, "journal_entries")).toHaveLength(2));
   });
 

@@ -70,6 +70,9 @@ describe("Meal plan — plan a treat (SNW-643)", () => {
 
 describe("Meal plan — save a meal as a recipe (SNW-860)", () => {
   it("opens a new recipe whose ingredients are the foods of the meal, and writes nothing until it is saved", async () => {
+    // The recipe editor is a screen of its own (a lazy chunk with a long tree of modules): vitest transforms it on first use, which on a loaded machine takes longer
+    // than any wait on screen. Loaded here, it is part of the test's own time limit and the navigation below finds it ready.
+    await import("../foods/FoodsRouter");
     const test = await createTestRuntime();
     await seed(test);
     const router = await open(`/meals?view=day&sheet=item&item=${ID.monLunch}`, test);

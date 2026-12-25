@@ -2,7 +2,7 @@ import { StrictMode, startTransition } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { DataProvider } from "./data/AppData";
-import { AFTER_FIRST_SCREEN_MS } from "./startup-delay";
+import { AFTER_FIRST_SCREEN_MS, startLater } from "./startup-delay";
 import { LocaleProvider } from "./i18n/LocaleProvider";
 import { AppRoutes } from "./routes";
 import { applyPalette, PaletteProvider, readStoredPalette } from "./theme/PaletteProvider";
@@ -14,7 +14,7 @@ const bootData = () =>
     .then((runtime) => runtime.startBrowserRuntime(import.meta.env))
     .then((runtime) => {
       /* Sync of intervals.icu and photos, and the reminders: their own chunks, after the first paint. */
-      void import("./data/background").then((background) => background.startBackground(runtime));
+      void startLater(() => import("./data/background"), (background) => background.startBackground(runtime));
       return runtime;
     });
 
@@ -29,7 +29,7 @@ booted.catch(() => undefined);
 /* The service worker registers once the page has loaded and the first screen has had its time, so its download and start never compete with the first content; an update can then be offered on any screen. */
 const afterLoad = (): void => {
   setTimeout(() => {
-    void import("./pwa/browser").then((browser) => browser.updateStore.start());
+    void startLater(() => import("./pwa/browser"), (browser) => browser.updateStore.start());
     /* The message for a screen that cannot be downloaded has to be here before the network drops. */
     import("./routes/RouteError").catch(() => undefined);
   }, AFTER_FIRST_SCREEN_MS);
