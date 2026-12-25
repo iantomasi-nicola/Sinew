@@ -60,7 +60,7 @@ export function clearLegacyLastTest(): boolean {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(SETTINGS) ?? "null");
     if (typeof stored !== "object" || stored === null) return true;
-    const { lastTest: _gone, ...rest } = stored as Record<string, unknown>;
+    const rest = Object.fromEntries(Object.entries(stored).filter(([key]) => key !== "lastTest"));
     return write(SETTINGS, rest);
   } catch {
     return false;

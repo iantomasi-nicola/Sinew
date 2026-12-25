@@ -13,6 +13,9 @@ const insights = screen(() => import("../insights/Insights").then((m) => m.Insig
 /** Tape measures are typed now and then: a chunk of their own, kept out of the first visit. */
 const measures = screen(() => import("./measures/Measures").then((m) => m.Measures));
 
+/** Running tests are logged now and then: a chunk of their own too. */
+const runTests = screen(() => import("../runtests/RunTests").then((m) => m.RunTests));
+
 /** Measured health is opened now and then: a chunk of its own too. */
 const health = screen(() => import("../health/Health").then((m) => m.Health));
 
@@ -32,6 +35,8 @@ export function SubScreen() {
       return <Wellbeing />;
     case "soreness":
       return <Soreness />;
+    case "runtests":
+      return runTests;
     case "health":
       return health;
     case "insights":
