@@ -111,7 +111,7 @@ export function estimateTokens(text: string): number {
     if (/\p{L}/u.test(ch)) letters += 1;
     else others += 1;
   }
-  return Math.ceil(letters / 4) + others;
+  return (letters + ((4 - (letters % 4)) % 4)) / 4 + others;
 }
 
 export type AssistantTextError = "unsourced-number" | "unknown-reference";

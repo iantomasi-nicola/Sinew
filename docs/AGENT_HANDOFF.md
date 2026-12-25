@@ -318,3 +318,12 @@ Per la principale. Stesso gesto del Piano (`ListItem.onSwipeAway`: solo touch/pe
 - **Scienza:** `packages/science/src/wellness.ts` (SCI-WE-01, SCI-WE-02), interruttori in `WELLNESS_SWITCHES`. Score, Level, batteria, recupero, ACWR, REDs: respinti nel registro.
 - **Regole:** le finestre finiscono ieri; allenamento confrontato solo se il registro copre tutto il periodo prima; `null` non è mai 0.
 - **Non fatto:** SNW-3501…3504.
+
+## V2.0 Assistente (claim `v2-0-assistant`, ramo locale `ai/v2/assistant`, 25/12/2026)
+- **Rotte:** `/assistant` (`?ask=week|month|screen|free`, `m`, `days`, `screen`; anteprima a `#review`) e `/assistant/:id`. Porte: Altro, Cerca, Riepilogo › mese.
+- **Codice:** dominio `assistant.ts` (contesto esatto, stima dei token, controllo dei numeri); dati `assistant-records.ts` (scambio, collezione solo locale `assistant_exchanges`) e `assistant-answer.ts` (lettura della risposta, separata perché serve solo a questa schermata); UI `features/assistant/`. I numeri riusano `features/insights/model.ts` e `format.ts`.
+- **Regole:** il modello non scrive mai cifre, cita `{{N1}}` e il numero lo mette l'app; una cifra sua fa mettere da parte la risposta. Un consenso = una richiesta. Le note del Diario si spuntano ogni volta.
+- **Runtime:** ora usa `LOCAL_ONLY_COLLECTIONS` e `APP_COLLECTION_SCHEMAS`. Backup: `data/assistant-backup.ts` (spento di default); il ripristino rilegge sempre gli scambi se il file li contiene.
+- **Host AI:** `security/ai-host.ts` (vedi `docs/SECURITY.md`). Salvare la prima chiave ricarica la pagina.
+- **Build:** in `build/chunks.ts` `data-core` raccoglie i moduli usati da almeno 4 schermate (prima 3): con 3 l'Assistente portava la prima visita a 258,9 KB, ora 252,3.
+- **Non fatto:** SNW-4301…4308; nessuna prova con una chiave reale.

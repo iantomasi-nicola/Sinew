@@ -218,9 +218,16 @@ function History({ runtime, onRemove }: { readonly runtime: AppRuntime; readonly
   if (exchanges.status === "loading") return <Skeleton height="8rem" />;
   if (exchanges.status === "failed") return <ErrorState title={t("as.failed")}>{t("as.failedBody")}</ErrorState>;
   const { items, unreadable } = exchanges;
+  if (items.length === 0 && unreadable === 0) {
+    return (
+      <Section title={t("as.history")}>
+        <p className={styles["note"]}>{t("as.historyEmpty")}</p>
+      </Section>
+    );
+  }
   const when = dateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   return (
-    <Section title={t("as.history")} {...(items.length === 0 ? { description: t("as.historyEmpty") } : {})}>
+    <Section title={t("as.history")}>
       <div className={styles["column"]}>
         {items.length > 0 && (
           <List label={t("as.history")}>
@@ -253,7 +260,9 @@ function History({ runtime, onRemove }: { readonly runtime: AppRuntime; readonly
               </Switch>
               <p className={styles["note"]}>{t("as.backupHint")}</p>
             </div>
-            <ConfirmAction label={t("as.clear")} prompt={t("as.clearPrompt")} confirmLabel={t("as.delete")} cancelLabel={t("as.cancel")} onConfirm={() => onRemove(items)} />
+            <div>
+              <ConfirmAction label={t("as.clear")} prompt={t("as.clearPrompt")} confirmLabel={t("as.delete")} cancelLabel={t("as.cancel")} onConfirm={() => onRemove(items)} />
+            </div>
           </Card>
         )}
       </div>

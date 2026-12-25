@@ -65,7 +65,7 @@ Rispetto alla tabella del prompt iniziale: aggiunta una fase **V0 Foundation** (
 | V1.7 — Salute misurata | Misure inserite a mano (pressione, glicemia, esami del sangue) solo come andamenti e promemoria, senza giudizi clinici; impedenza della bilancia solo con metodo dichiarato. |
 | V1.8 — Allenamento avanzato | Confronto tra sessioni analoghe, tempi sui giri e segmenti, mappa GPS, allenamenti strutturati; periodizzazione solo con scheda scientifica letta. |
 | V1.9 — Cibo senza fatica | Pasti ricorrenti, più basi dati per etichette e codici a barre, piatto da foto con la tua chiave AI (stima sempre dichiarata). |
-| V2.0 — Advanced Athlete | Assistente AI con la tua chiave sul dispositivo, condivisione in sola lettura con allenatore o nutrizionista, app per smartwatch: le tre voci richiedono una tua decisione di prodotto prima di partire. Il modulo gara resta scartato (24/12/2026). |
+| V2.0 — Advanced Athlete | Assistente AI con la tua chiave sul dispositivo, condivisione in sola lettura con allenatore o nutrizionista, app per smartwatch: le tre voci richiedono una tua decisione di prodotto prima di partire. Il modulo gara resta scartato (24/12/2026). **Assistente: nucleo fatto sul ramo `ai/v2/assistant` (25/12/2026), da integrare e da provare con una chiave reale (SNW-4300, SNW-4303); condivisione e orologio non iniziati, attendono le risposte alle domande in SNW-4301 e SNW-4302.** |
 
 ### Milestone di V0 + V1.0 (dipendenze, taglia, criteri di accettazione)
 Taglie: S ≤ ½ g · M ≈ 1–2 g · L ≈ 3–5 g · XL > 1 sett. (di lavoro agente+revisione; **non sono date**: la qualità prevale sul calendario).

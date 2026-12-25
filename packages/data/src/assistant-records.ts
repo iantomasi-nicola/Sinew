@@ -1,12 +1,10 @@
 import { z } from "zod";
-import { ASSISTANT_CATEGORIES, err, ok, PROVENANCE, readAssistantText, type AssistantContext, type AssistantSegment, type AssistantTextError, type Result } from "@sinew/domain";
-import { findJsonObjects } from "./ai-records";
+import { ASSISTANT_CATEGORIES, PROVENANCE, type AssistantTextError, type Result } from "@sinew/domain";
 import { IdSchema, parseWith } from "./domain-records";
 import type { CollectionSchemas } from "./record";
 
 /**
- * The assistant's side of the data layer: the answer of the model read as untrusted DATA, and the record of one exchange (a question, the
- * exact text that left the device, what came back). The exchanges are a LOCAL-ONLY collection: never in the outbox, never sent to the cloud,
+ * The record of one exchange with the assistant: a question, the exact text that left the device, what came back (assistant-answer.ts reads it). The exchanges are a LOCAL-ONLY collection: never in the outbox, never sent to the cloud,
  * in a backup only when the person asks for it (`BackupOptions.includeLocal`).
  */
 export const ASSISTANT_COLLECTION = "assistant_exchanges";
@@ -18,64 +16,12 @@ export type AssistantScreen = (typeof ASSISTANT_SCREENS)[number];
 export const ASSISTANT_QUESTION_KINDS = ["week", "month", "screen", "free"] as const;
 export type AssistantQuestionKind = (typeof ASSISTANT_QUESTION_KINDS)[number];
 
-const MAX_PARAGRAPHS = 8;
-const MAX_PARAGRAPH = 1200;
-const MAX_PROPOSALS = 3;
 /** What is kept of an answer that was put aside. */
 const MAX_RAW = 4000;
-
-// ---------------------------------------------------------------- the answer
-
-const AnswerSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("answer"),
-    paragraphs: z.array(z.string().trim().min(1).max(MAX_PARAGRAPH)).min(1).max(MAX_PARAGRAPHS),
-    proposals: z.array(z.object({ screen: z.enum(ASSISTANT_SCREENS), text: z.string().trim().min(1).max(MAX_PARAGRAPH) })).max(MAX_PROPOSALS).nullish().transform((v) => v ?? []),
-  }),
-  // The app says these two with its own words: whatever text comes along is not shown.
-  z.object({ kind: z.literal("no-data") }),
-  z.object({ kind: z.literal("medical") }),
-]);
-
-export interface AssistantProposal {
-  readonly screen: AssistantScreen;
-  readonly text: readonly AssistantSegment[];
-}
-
-export type AssistantAnswer =
-  | { readonly status: "answered"; readonly paragraphs: readonly (readonly AssistantSegment[])[]; readonly proposals: readonly AssistantProposal[] }
-  | { readonly status: "no-data" }
-  | { readonly status: "medical" };
 
 /** Why an answer was put aside whole instead of shown. */
 export const ASSISTANT_REFUSALS = ["empty", "unreadable", "wrong-shape", "unsourced-number", "unknown-reference"] as const satisfies readonly ("empty" | "unreadable" | "wrong-shape" | AssistantTextError)[];
 export type AssistantRefusal = (typeof ASSISTANT_REFUSALS)[number];
-
-/** Reads the model's text against the context it was given. One bad figure refuses the whole answer: a text with a hole in it could mean the opposite. */
-export function parseAssistantAnswer(text: string, context: Pick<AssistantContext, "facts" | "literals">): Result<AssistantAnswer, AssistantRefusal> {
-  const objects = findJsonObjects(text);
-  if (!objects.ok) return err(objects.error.kind === "empty" ? "empty" : "unreadable");
-  const shaped = objects.value.map((o) => AnswerSchema.safeParse(o)).find((r) => r.success);
-  if (shaped?.data === undefined) return err("wrong-shape");
-  const answer = shaped.data;
-  if (answer.kind !== "answer") return ok({ status: answer.kind });
-  const refs = new Set(context.facts.map((f) => f.ref));
-  const paragraphs: (readonly AssistantSegment[])[] = [];
-  for (const paragraph of answer.paragraphs) {
-    const read = readAssistantText(paragraph, refs, context.literals);
-    if (!read.ok) return read;
-    paragraphs.push(read.value);
-  }
-  const proposals: AssistantProposal[] = [];
-  for (const proposal of answer.proposals) {
-    const read = readAssistantText(proposal.text, refs, context.literals);
-    if (!read.ok) return read;
-    proposals.push({ screen: proposal.screen, text: read.value });
-  }
-  return ok({ status: "answered", paragraphs, proposals });
-}
-
-// ---------------------------------------------------------------- the record
 
 const SegmentSchema = z.union([z.object({ ref: z.string().regex(/^N\d+$/) }), z.object({ text: z.string() })]);
 const TextSchema = z.array(SegmentSchema);

@@ -49,6 +49,10 @@ Scelte: **COEP non è adottato**, perché bloccherebbe le immagini di Open Food 
 
 **Ricetta da link (SNW-169):** il browser non legge altri siti (la policy lo vieta, e così resta): la pagina la scarica la funzione Edge `recipe-import` sul server, con le protezioni descritte in «Funzione `recipe-import`». Senza account, offline o in modalità solo locale l'app lo dice e propone di incollare il testo. `connect-src` **non** si apre al web.
 
+**Host del servizio AI (V2.0):** `_headers` è un file statico uguale per tutti, quindi elenca sempre l'host di Gemini. La pagina lo richiude da sola finché sul dispositivo non c'è una chiave: `src/security/ai-host.ts` aggiunge una seconda policy in un `<meta>` con gli stessi host meno quello (due policy si sommano solo per restringere). Dopo il salvataggio della chiave la pagina riparte, dopo l'eliminazione si richiude subito. Prove: `ai-host.test.ts` e `tools/e2e/tests/assistant.spec.ts`.
+
+**Assistente (V2.0):** parte solo il testo mostrato nell'anteprima, una richiesta per ogni consenso, mai foto; le note del Diario solo se spuntate per quella domanda. La risposta passa da Zod e dal controllo dei numeri (`readAssistantText`): una cifra che non viene dal contesto fa mettere da parte tutta la risposta. L'AI non scrive nell'archivio. Domande e risposte stanno in `assistant_exchanges`, collezione solo locale: mai in coda di sync, nei backup solo se scelto.
+
 **Open Prices (SNW-223):** `connect-src` ammette anche `https://prices.openfoodfacts.org` (lettura pubblica, nessuna chiave). La richiesta parte solo quando si tocca «Cerca su Open Prices» e contiene il solo codice a barre; la risposta passa da uno schema Zod e un prezzo adottato resta «non confermato».
 
 **Notifiche:** locali, spente finché l'utente non le accende; nessun server e nessun segreto. Preferenze solo su questo dispositivo (`localStorage`, fuori da backup e sync). Il file `.ics` può omettere i nomi degli integratori, perché un calendario può essere condiviso.

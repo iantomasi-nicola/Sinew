@@ -1,6 +1,7 @@
 import type { ReferencedFact } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
-import { ASSISTANT_COLLECTION, assistantExchangeFromData, parseAssistantAnswer, refusedResult, type AssistantExchange } from "./assistant-records";
+import { parseAssistantAnswer } from "./assistant-answer";
+import { ASSISTANT_COLLECTION, assistantExchangeFromData, refusedResult, type AssistantExchange } from "./assistant-records";
 import { exportBackup, restoreBackup } from "./backup";
 import { putRecord } from "./context";
 import { exportFullBackup, previewFullBackup, restoreFullBackup } from "./full-backup";

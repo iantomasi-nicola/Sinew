@@ -71,7 +71,9 @@ export function Exchange({ runtime, onRemove }: { readonly runtime: AppRuntime; 
               <pre className={styles["exact"]}>{item.sent}</pre>
             </div>
           </Disclosure>
-          <ConfirmAction label={t("as.delete")} prompt={t("as.deletePrompt")} confirmLabel={t("as.delete")} cancelLabel={t("as.cancel")} onConfirm={() => onRemove(item)} />
+          <div>
+            <ConfirmAction label={t("as.delete")} prompt={t("as.deletePrompt")} confirmLabel={t("as.delete")} cancelLabel={t("as.cancel")} onConfirm={() => onRemove(item)} />
+          </div>
         </div>
       </div>
     </>

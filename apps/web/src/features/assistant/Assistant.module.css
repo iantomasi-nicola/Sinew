@@ -8,6 +8,7 @@
     min-inline-size: 0;
   }
   .layout {
+    align-items: start;
     gap: var(--space-6);
   }
   .column {
@@ -33,6 +34,13 @@
     flex-wrap: wrap;
     gap: var(--space-2);
   }
+  /* Phone: four kinds of data in two even rows, never one alone on its line. */
+  @media (max-width: 37.4375rem) {
+    .chips {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
   .note,
   .problem {
     margin: 0;
@@ -48,6 +56,9 @@
     grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: var(--space-3);
+  }
+  .monthNav button {
+    min-inline-size: var(--touch-target);
   }
   .monthName {
     margin: 0;
