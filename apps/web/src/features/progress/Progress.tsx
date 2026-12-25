@@ -162,8 +162,10 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
   }
 
   return (
-    <Card>
+    <Card className={styles["weight"]}>
       <h2 className={styles["heading"]}>{t("progress.weight")}</h2>
+      <div className={styles["weightBody"]}>
+      <div className={styles["weightFigures"]}>
       <Metric
         size="display"
         label={t("progress.average")}
@@ -183,6 +185,8 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
           ...(skipped > 0 ? [{ label: t("progress.skipped"), value: fill(t("progress.skippedValue"), { count: skipped }) }] : []),
         ]}
       />
+      </div>
+      <div className={styles["weightChart"]}>
       {trend.daysWithWeight < 2 ? (
         <>
           <Callout flat title={t("progress.chartOne")}>{t("progress.chartOneBody")}</Callout>
@@ -234,6 +238,8 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
       )}
         </>
       )}
+      </div>
+      </div>
       <Disclosure flush title={t("progress.how")}>
         <p className={styles["small"]}>{t("progress.howMean")}</p>
         <p className={styles["small"]}>{fill(t("progress.howWeek"), { min: WEEKLY_MIN_SAMPLES })}</p>

@@ -200,6 +200,14 @@
     color: var(--color-on-surface-variant);
   }
 
+  /* A day of rest is one thin row from a tablet up: the name, then the word, side by side (SNW-4906). */
+  @media (min-width: 40rem) {
+    .weekDay[data-empty] {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-3);
+    }
+  }
   @media (min-width: 64rem) {
     .weekDay {
       grid-template-columns: 11rem minmax(0, 1fr);

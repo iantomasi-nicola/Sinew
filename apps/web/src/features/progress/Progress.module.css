@@ -136,9 +136,25 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+  .weightBody,
+  .weightFigures,
+  .weightChart {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    min-inline-size: 0;
+  }
   @media (min-width: 1100px) {
     .cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* The weight takes the whole row with its figures beside the chart: next to a short goals card it left a hole of 640 px (SNW-4905). */
+    .weight {
+      grid-column: 1 / -1;
+    }
+    .weightBody {
+      grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
+      gap: var(--space-6);
     }
   }
 }
