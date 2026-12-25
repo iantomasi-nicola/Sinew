@@ -51,6 +51,9 @@ Trovate dal client di sincronizzazione (R4b). **Annunciate prima di cambiare i c
 ## V1.7 Salute misurata (25/12/2026, ramo locale `ai/v1x/health-measures`)
 Nuova collezione `health_measurements` (un record per misura o per referto, `kind` pressure/glucose/labs), schermata `/progress/health`, promemoria `health`, scheda nel Report. Nessuna soglia nostra: il confronto usa solo l'intervallo scritto dall'utente. Il testo condiviso del Report **non** contiene le misure di salute. Formule: SCI-UN-01. Aperti: SNW-4000…4006.
 
+## Carico della seduta, sRPE (25/12/2026, ramo locale `ai/v1x/training-load`, SNW-5600)
+Scheda SCI-TR-07 (sforzo 1–10 × minuti, UA, `estimated`), funzioni `sessionLoad`/`weeklyLoad` in `packages/science/src/training-load.ts`, interruttore `TRAINING_LOAD_SWITCHES` in `features/training/load.ts`. Nuova collezione `session_efforts` con **lo stesso id della seduta**: sta a parte perché la lettura di intervals.icu riscrive le `activities`. Sforzo assente = carico assente, mai 0; settimane parziali dichiarate e fuori dalla media. ACWR, soglie e avvisi di infortunio respinti nel registro: non aggiungerli. Aperti: SNW-5601…5604.
+
 ## V0.5 Alpha (utente, 28/10/2026) — priorità sopra la Beta
 **Leggi `docs/V05_BRIEF.md`: contiene tutto ciò che l'utente ha chiesto (due prompt + integrazione).**
 Perimetro, Must Have (Shopping+Pantry, Open Food Facts, intervals.icu in lettura, oltre a Foods/Recipes/Plan/Check-in/Energy/Progress) e percorso critico: `docs/ROADMAP.md` «V0.5 Alpha»; regola Smart Legacy Reuse in `CLAUDE.md`; inventario in `docs/LEGACY_REUSE.md`. Backlog SNW-281..285. **Sessione secondaria** (domain/data, in corso): `offmap`+`off-records`, `intervalsicu`+`icu-records`, importatore R12 (`legacy-import`), inventario di riuso. **Principale** (da fare): schermate Foods→Recipes→Plan→Pantry/Shopping→Check-in/Progress, scanner barcode, Energy da `packages/science`, collegamento rete di OFF/intervals.icu, e2e SNW-284.
@@ -326,7 +329,7 @@ Per la principale. Stesso gesto del Piano (`ListItem.onSwipeAway`: solo touch/pe
 - **Codice:** `apps/web/src/features/insights/` (`model.ts` puro, `format.ts`, `Areas.tsx`, `parts.tsx`). Riusa `useBodyData`, `useWellnessDays`, `useSoreness`, `buildLog`, `observedEnergy`, `strengthStats`. Dominio: `wellness-trend.ts` ora ha `compareDays`/`meanOfDays`/`enoughRecorded` su serie qualsiasi (`comparePeriods` ci passa sopra).
 - **Scienza:** `packages/science/src/wellness.ts` (SCI-WE-01, SCI-WE-02), interruttori in `WELLNESS_SWITCHES`. Score, Level, batteria, recupero, ACWR, REDs: respinti nel registro.
 - **Regole:** le finestre finiscono ieri; allenamento confrontato solo se il registro copre tutto il periodo prima; `null` non è mai 0.
-- **Non fatto:** SNW-3501 (carico sRPE, dopo SNW-1091).
+- **Non fatto:** ~~carico sRPE~~ **fatto il 25/12/2026 come SNW-5600** (qui era citato con l'ID sbagliato SNW-3501, che nel backlog è il metodo della HRV importata).
 - **Andamenti 2 (claim `v1x-insights-2`, ramo locale `ai/v1x/insights-2`, 25/12/2026):** SNW-3502 `?from=&to=` (Zod in `period.ts`: date vere, in ordine, fino a ieri, ≤180 giorni, dal 2000; altrimenti si torna ai 28 giorni con un avviso, mai pagina bianca) con il confronto col periodo prima e con le stesse date 52 settimane prima (`YEAR_SHIFT`, solo dove il diario arriva); selettore «Date» con due campi. SNW-3503 `packages/ui/.../charts/useInspect.ts`: tocco, mouse, frecce/Home/End/Esc, riga `aria-live` sotto il disegno. SNW-3504 `tableLabel` e `hintLabel` obbligatori su `LineChart`/`BarChart`, passati in tutte le schermate. Dominio: `strengthStats` accetta qualsiasi numero di settimane (nessuna formula nuova). Aperti: SNW-4400…4404.
 - **Non fatto:** SNW-3501…3504.
 
