@@ -1,10 +1,11 @@
 import { IcuEventSchema, plannedWorkoutFromData, plannedWorkoutToData, putRecords } from "@sinew/data";
-import { buildIcuUpdate, markSent, pendingSend, type IcuEvent, type IcuUpdate, type IcuUpdateError, type PlannedWorkout } from "@sinew/domain";
+import { markSent, pendingSend, type IcuEvent, type IcuUpdate, type IcuUpdateError, type PlannedWorkout } from "@sinew/domain";
+import { buildIcuUpdate } from "@sinew/domain/intervals-icu";
 import { z } from "zod";
 import type { AppRuntime } from "../../data/types";
 import type { IcuClient, IcuFetchErrorKind } from "./client";
 import type { IcuCredentials } from "./credentials";
-import { PLANNED } from "./sync";
+import { PLANNED } from "./collections";
 
 /*
   «Send to intervals.icu»: the ONLY path that writes there. Two steps, both explicit:

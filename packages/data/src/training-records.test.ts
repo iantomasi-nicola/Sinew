@@ -22,6 +22,7 @@ import { ALL_COLLECTION_NAMES } from "./test-support/collections";
 import { makeContext, stamp, uuid } from "./test-support/fixtures";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { goalFromData, goalToData, MAX_SCRIPT_LENGTH, mealLogFromData, mealLogToData, plannedWorkoutFromData, plannedWorkoutToData, TRAINING_COLLECTION_SCHEMAS, weighInFromData, weighInToData } from "./training-records";
+import { WORKOUT_SESSION_COLLECTION_SCHEMAS } from "./workout-session-records";
 
 const RUNS = { numRuns: 250 };
 const DAY0 = Date.UTC(2020, 0, 1);
@@ -360,8 +361,9 @@ describe("integration with validateRecord and ingestRemote", () => {
     planned_workouts: asObject(plannedWorkoutToData(workout())),
   };
 
-  it("registers exactly the five collections, and the union keeps the existing five", () => {
-    expect(Object.keys(TRAINING_COLLECTION_SCHEMAS).sort()).toEqual(["goals", "meal_log", "planned_workouts", "weigh_ins", "workout_sessions"]);
+  it("registers exactly the four collections (the finished live sessions have their own registry), and the union keeps the existing five", () => {
+    expect(Object.keys(TRAINING_COLLECTION_SCHEMAS).sort()).toEqual(["goals", "meal_log", "planned_workouts", "weigh_ins"]);
+    expect(Object.keys(WORKOUT_SESSION_COLLECTION_SCHEMAS)).toEqual(["workout_sessions"]);
     expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS).sort()).toEqual(ALL_COLLECTION_NAMES);
     expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS).sort()).toEqual(ALL_COLLECTION_NAMES);
     expect(Object.keys(DOMAIN_COLLECTION_SCHEMAS)).toHaveLength(5);

@@ -1,41 +1,8 @@
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import {
-  addDays,
-  adherence,
-  createActivity,
-  createFood,
-  createMealLogEntry,
-  createPlanItem,
-  createRecipe,
-  createWeighIn,
-  dayTotals,
-  dietReport,
-  findDuplicates,
-  habitFrequencies,
-  icuKey,
-  importOffProduct,
-  movingAverage,
-  oneSourcePerSession,
-  purchaseMovement,
-  recipeCost,
-  recipeNutrients,
-  reversalMovement,
-  shoppingTotal,
-  stockLevel,
-  targetDeltas,
-  weeklyChange,
-  weeklyVolume,
-  weightSeries,
-  type Food,
-  type IsoDate,
-  type MealLogEntry,
-  type ShoppingList,
-  type ShoppingRow,
-  type StockMovement,
-  stockSpecOf,
-} from "@sinew/domain";
+import { addDays, adherence, createActivity, createFood, createMealLogEntry, createPlanItem, createRecipe, createWeighIn, dayTotals, dietReport, findDuplicates, habitFrequencies, importOffProduct, movingAverage, oneSourcePerSession, purchaseMovement, recipeCost, recipeNutrients, reversalMovement, shoppingTotal, stockLevel, targetDeltas, weeklyChange, weeklyVolume, weightSeries, type Food, type IsoDate, type MealLogEntry, type ShoppingList, type ShoppingRow, type StockMovement, stockSpecOf } from "@sinew/domain";
+import { icuKey } from "@sinew/domain/intervals-icu";
 import { exportBackup, restoreBackup } from "./backup";
 import { removeRecord, seedClock } from "./context";
 import { foodToData, movementToData, planItemToData, recipeToData } from "./domain-records";

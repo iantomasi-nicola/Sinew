@@ -17,6 +17,7 @@ import {
 import { addDays, type Activity, type DailyWellness, type PlannedWorkout, type WeighIn } from "@sinew/domain";
 import type { AppRuntime } from "../../data/types";
 import type { IcuClient } from "./client";
+import { ACTIVITIES, PLANNED, STEPS, WEIGH_INS, WELLNESS } from "./collections";
 import { readCredentials } from "./credentials";
 import { todayIso } from "./dates";
 import { getIcuStatus, setSyncing, updateIcuState, type Summary, type SyncErrorKind } from "./state";
@@ -26,12 +27,6 @@ import { getIcuStatus, setSyncing, updateIcuState, type Summary, type SyncErrorK
   data layer's Zod gate (bad items go to the quarantine with a one-line reason), the domain conversion, and ONE atomic
   write of what is new or different. Nothing is ever sent to intervals.icu. A second read of the same data writes nothing.
 */
-
-export const PLANNED = "planned_workouts";
-export const ACTIVITIES = "activities";
-export const STEPS = "daily_steps";
-export const WEIGH_INS = "weigh_ins";
-export const WELLNESS = "daily_wellness";
 
 /** How far the reads reach: workouts from two weeks back to four weeks ahead, activities and wellness three months back. */
 export const EVENTS_BACK_DAYS = 14;

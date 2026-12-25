@@ -21,6 +21,7 @@ import { SPENDING_SETTINGS_COLLECTION_SCHEMAS } from "./spending-settings-record
 import { FOOD_MICROS_COLLECTION_SCHEMAS } from "./food-micros-records";
 import { DOMAIN_COLLECTION_SCHEMAS } from "./domain-records";
 import { TRAINING_COLLECTION_SCHEMAS } from "./training-records";
+import { WORKOUT_SESSION_COLLECTION_SCHEMAS } from "./workout-session-records";
 import { ASSISTANT_COLLECTION_SCHEMAS } from "./assistant-records";
 import { OFF_COLLECTION_SCHEMAS } from "./off-records";
 import { HISTORY_COLLECTION_SCHEMAS } from "./history";
@@ -30,6 +31,7 @@ import type { CollectionSchemas } from "./record";
 export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...DOMAIN_COLLECTION_SCHEMAS,
   ...TRAINING_COLLECTION_SCHEMAS,
+  ...WORKOUT_SESSION_COLLECTION_SCHEMAS,
   ...ACTIVITY_COLLECTION_SCHEMAS,
   ...PRICE_COLLECTION_SCHEMAS,
   ...TEMPLATE_COLLECTION_SCHEMAS,

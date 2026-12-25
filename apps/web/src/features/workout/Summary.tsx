@@ -1,5 +1,6 @@
 import { putRecord, removeRecord, workoutSessionToData } from "@sinew/data";
-import { toSavedSession, type SessionSet, type WorkoutSession } from "@sinew/domain";
+import { type SessionSet, type WorkoutSession } from "@sinew/domain";
+import { toSavedSession } from "@sinew/domain/live-workout";
 import { ActionBar, Button, Card, Facts, List, ListItem, Metric, PageHeader, Section } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import type { AppRuntime } from "../../data/types";

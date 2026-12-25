@@ -50,7 +50,7 @@ export default tseslint.config(
         "error",
         {
           patterns: [
-            { group: ["@sinew/domain/*", "**/packages/domain/**"], message: "Import from @sinew/domain, not its internals." },
+            { group: ["@sinew/domain/*", "!@sinew/domain/live-workout", "!@sinew/domain/intervals-icu", "**/packages/domain/**"], message: "Import from @sinew/domain (or one of its declared subpaths: live-workout, intervals-icu), not its internals." },
             { group: ["**/spikes/**"], message: "Spikes are throwaway code." },
           ],
         },

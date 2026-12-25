@@ -63,10 +63,8 @@ export {
   WeighInDataSchema,
   weighInFromData,
   weighInToData,
-  WorkoutSessionDataSchema,
-  workoutSessionFromData,
-  workoutSessionToData,
 } from "./training-records";
+export { WORKOUT_SESSION_COLLECTION_SCHEMAS, WorkoutSessionDataSchema, workoutSessionFromData, workoutSessionToData } from "./workout-session-records";
 export {
   cacheLookup,
   cachePut,

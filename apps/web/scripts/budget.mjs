@@ -6,7 +6,7 @@ import { join } from "node:path";
 const LIMITS = { js: 110 * 1024, css: 10 * 1024 };
 // The whole first visit (shell, Today, local archive): how many scripts and how many KB. It was 60 small files once, and on a slow network
 // the rounds of requests cost more than a second of the largest paint (docs/PERFORMANCE.md, SNW-2701).
-const START_LIMITS = { files: 10, js: 220 * 1024 };
+const START_LIMITS = { files: 10, js: 208 * 1024 };
 const assets = join(import.meta.dirname, "..", "dist", "assets");
 // Initial bundle: what the first screen needs to paint: the files index.html loads (a small boot script, stylesheet), the app chunk
 // that script starts once the launch screen has painted (`main`), and everything those import statically. Lazy route chunks are not counted.

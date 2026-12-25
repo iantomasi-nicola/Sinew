@@ -3,7 +3,7 @@ import type { AppRuntime } from "../../data/types";
 import { readCredentials, type IcuCredentials } from "./credentials";
 import { useIcuClient } from "./IcuClientContext";
 import { getIcuStatus, subscribeIcuStatus, type IcuStatus } from "./state";
-import { runIcuSync, type IcuSyncOutcome } from "./sync";
+import type { IcuSyncOutcome } from "./sync";
 
 export function useIcuStatus(): IcuStatus {
   return useSyncExternalStore(subscribeIcuStatus, getIcuStatus);
@@ -12,7 +12,7 @@ export function useIcuStatus(): IcuStatus {
 /** Reads intervals.icu now (joining a read already running). */
 export function useSyncNow(runtime: AppRuntime): () => Promise<IcuSyncOutcome> {
   const client = useIcuClient();
-  return useCallback(() => runIcuSync({ runtime, client, now: () => runtime.data.ctx.now(), online: () => navigator.onLine !== false }), [runtime, client]);
+  return useCallback(async () => (await import("./sync")).runIcuSync({ runtime, client, now: () => runtime.data.ctx.now(), online: () => navigator.onLine !== false }), [runtime, client]);
 }
 
 export type CredentialsState = { readonly phase: "loading" } | { readonly phase: "unreadable" } | { readonly phase: "ready"; readonly credentials: IcuCredentials | null };

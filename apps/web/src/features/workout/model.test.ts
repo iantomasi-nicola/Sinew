@@ -1,4 +1,5 @@
-import { cuesFor, parseScript, settle, type Workout } from "@sinew/domain";
+import { parseScript, type Workout } from "@sinew/domain";
+import { cuesFor, settle } from "@sinew/domain/live-workout";
 import { describe, expect, it } from "vitest";
 import { canUndo, formatClock, instantFor, liveView, nudge, numberText, parseKg, parseReps, setDefaults, speechFor, startSession, step, undoLast, UNDO_DEPTH, type Session, type SpeechWords } from "./model";
 

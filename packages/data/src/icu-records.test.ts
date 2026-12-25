@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { createDailyWellness, createWeighIn, icuKey, moveWorkout, type IsoDate, type PlannedWorkout, type WeighIn } from "@sinew/domain";
+import { createDailyWellness, createWeighIn, moveWorkout, type IsoDate, type PlannedWorkout, type WeighIn } from "@sinew/domain";
+import { icuKey } from "@sinew/domain/intervals-icu";
 import { icuRecordId, icuToRecords, type IcuRecords, type IcuRecordsOptions } from "./icu-records";
 import { createMemoryStore } from "./memory-store";
 import { putRecord } from "./context";

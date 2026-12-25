@@ -1,17 +1,5 @@
-import {
-  createActivity,
-  createPersonalRecord,
-  createRecordDismissal,
-  icuKey,
-  icuSport,
-  suggestRecords,
-  type ActivityError,
-  type ActivityInput,
-  type IsoDate,
-  type PersonalRecord,
-  type RecordKind,
-  type RecordUnit,
-} from "@sinew/domain";
+import { createActivity, createPersonalRecord, createRecordDismissal, suggestRecords, type ActivityError, type ActivityInput, type IsoDate, type PersonalRecord, type RecordKind, type RecordUnit } from "@sinew/domain";
+import { icuKey, icuSport } from "@sinew/domain/intervals-icu";
 import { activityToData } from "./activity-records";
 import { icuRecordId } from "./icu-records";
 import { dayOf, field, isLegacyId, isObj, listOf, numberOf, textOf, type Obj } from "./legacy-read";

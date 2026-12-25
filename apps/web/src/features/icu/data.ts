@@ -10,7 +10,7 @@ import type { Activity, DailySteps, DailyWellness, PlannedWorkout, Result, Weigh
 import { useMemo } from "react";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
-import { ACTIVITIES, PLANNED, STEPS, WEIGH_INS, WELLNESS } from "./sync";
+import { ACTIVITIES, PLANNED, STEPS, WEIGH_INS, WELLNESS } from "./collections";
 
 /** What intervals.icu brought, read back from the local records. Rows that do not pass the bridges are counted, never dropped silently. */
 export interface IcuData {

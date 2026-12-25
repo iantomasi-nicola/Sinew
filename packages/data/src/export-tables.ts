@@ -39,7 +39,8 @@ import { SORENESS_GROUPS } from "@sinew/domain";
 import { recurringMealFromData } from "./recurring-records";
 import { weekTemplateFromData } from "./template-records";
 import { dailyWellnessFromData } from "./wellness-records";
-import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData, workoutSessionFromData } from "./training-records";
+import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
+import { workoutSessionFromData } from "./workout-session-records";
 
 /**
  * Export to tables, to open the data in a spreadsheet. Pure: no clock, no network, no libraries.

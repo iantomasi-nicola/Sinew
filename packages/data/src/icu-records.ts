@@ -1,24 +1,6 @@
 import { z } from "zod";
-import {
-  createPlannedWorkout,
-  err,
-  fromIntervals,
-  icuKey,
-  mergeRemote,
-  ok,
-  type DailySteps,
-  type DailyWellness,
-  type IcuActivity,
-  type IcuActivityImport,
-  type IcuEvent,
-  type IcuUntranslated,
-  type IcuWellness,
-  type IsoDate,
-  type MergeConflict,
-  type PlannedWorkout,
-  type Result,
-  type WeighIn,
-} from "@sinew/domain";
+import { createPlannedWorkout, err, mergeRemote, ok, type DailySteps, type DailyWellness, type IcuActivity, type IcuActivityImport, type IcuEvent, type IcuUntranslated, type IcuWellness, type IsoDate, type MergeConflict, type PlannedWorkout, type Result, type WeighIn } from "@sinew/domain";
+import { fromIntervals, icuKey } from "@sinew/domain/intervals-icu";
 import { canonicalJson, toJson, type Json } from "./json";
 import { INTERVALS_NAMESPACE, nameUuid } from "./name-uuid";
 import { describeIssues, type RecordKey } from "./record";

@@ -1,4 +1,5 @@
-import { apply, createActivity, isIsoDate, parseScript, start, toSavedSession, type Activity, type IsoDate, type WorkoutSession } from "@sinew/domain";
+import { createActivity, isIsoDate, parseScript, type Activity, type IsoDate, type WorkoutSession } from "@sinew/domain";
+import { apply, start, toSavedSession } from "@sinew/domain/live-workout";
 import { describe, expect, it } from "vitest";
 import { buildLog, weekSummary } from "./log";
 

@@ -1,22 +1,5 @@
-import {
-  apply,
-  currentPhase,
-  elapsedSeconds,
-  ok,
-  phaseRemainingSeconds,
-  settle,
-  start,
-  LIVE_LIMITS,
-  type Cue,
-  type LiveError,
-  type LiveEvent,
-  type LiveState,
-  type LiveStatus,
-  type Phase,
-  type PhaseRecord,
-  type Result,
-  type Workout,
-} from "@sinew/domain";
+import { ok, type Cue, type LiveError, type LiveEvent, type LiveState, type LiveStatus, type Phase, type PhaseRecord, type Result, type Workout } from "@sinew/domain";
+import { apply, currentPhase, elapsedSeconds, phaseRemainingSeconds, settle, start, LIVE_LIMITS } from "@sinew/domain/live-workout";
 
 /*
   The pure side of Workout Live in the app: a session is the state machine of the domain plus what the screen adds to

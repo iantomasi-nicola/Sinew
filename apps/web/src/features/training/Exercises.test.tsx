@@ -1,5 +1,6 @@
 import { workoutSessionToData } from "@sinew/data";
-import { apply, parseScript, start, toSavedSession, type WorkoutSession } from "@sinew/domain";
+import { parseScript, type WorkoutSession } from "@sinew/domain";
+import { apply, start, toSavedSession } from "@sinew/domain/live-workout";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

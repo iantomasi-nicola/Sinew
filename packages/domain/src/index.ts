@@ -31,8 +31,9 @@ export { MAX_PREVIEW_BARS, SCRIPT_LIMITS, parseScript, previewBars, printScript,
 export type { CircuitStep, IntensityTarget, IntervalDuration, IntervalStep, ParseIssue, PreviewBar, RepeatStep, RestStep, ScriptTimeOptions, Step, StrengthLoad, StrengthStep, TimedBlockStep, Workout, WorkoutDuration, Zone } from "./script";
 export { IMPEDANCE_SENSOR_RANGE_OHM, METRIC_KEYS, NON_STANDARD_REASONS, createScaleMeasurement, formatDecimal, impedanceRatio, protocolCheck, rawMean, rawSeries, shareCardModel, shareText, toWeighIn } from "./scalemeasurement";
 export type { MetricKey, NonStandardReason, ProtocolOptions, ProtocolWarning, RawPoint, RawSeries, RawSeriesOptions, ScaleError, ScaleMeasurement, ScaleMeasurementInput, ShareCardMetric, ShareCardModel, ShareInput, ShareLabels } from "./scalemeasurement";
-export { LIVE_LIMITS, apply, createWorkoutSession, currentPhase, cuesFor, elapsedSeconds, phaseRemainingSeconds, settle, start, toSavedSession } from "./liveworkout";
 export type { SessionError, CloseReason, Cue, CueId, LiveError, LiveEvent, LiveOptions, LiveResult, LiveState, LiveStatus, PauseSpan, Phase, PhaseKind, PhaseOutcome, PhaseRecord, ResultSource, SessionSet, SetOutcome, WorkoutSession } from "./liveworkout";
+export { createDailySteps } from "./dailysteps";
+export type { DailySteps, DailyStepsError } from "./dailysteps";
 export { ACTIVITY_SOURCES, createActivity, oneSourcePerSession, volumeByWeek, weeklyKmHistory, weeklyKmProgress, weeklyVolume } from "./activities";
 export type { Activity, ActivityError, ActivityInput, ActivitySource, DuplicateActivity, KmGoalChange, KmHistoryWeek, KmProgress, OneSourceOptions, SessionMerge, SportVolume, WeekVolume } from "./activities";
 export { RECORD_KINDS, acceptSuggestion, bestBySubject, createPersonalRecord, dismissSuggestion, suggestRecords, suggestionKey } from "./records";
@@ -43,8 +44,7 @@ export { OFF_DERIVED, findDuplicates, importOffProduct, normalizeBarcode, normal
 export { mayCountFibreAsCarbs, mayCountFibreInOffCarbs, rereadCarbs, rereadOffCarbs } from "./carbreread";
 export type { CarbReread, CarbsOfRecord } from "./carbreread";
 export type { BarcodeError, DuplicateCandidate, DuplicateMatch, DuplicateReason, ImportedFood, OffDerived, OffIgnored, OffImages, OffImport, OffMapError, OffNutrients, OffProduct } from "./offmap";
-export { buildIcuUpdate, createDailySteps, fromIntervals, icuDescriptionToWorkout, icuEventToRemote, icuKey, icuSport, icuTypeOf, workoutToIcuDescription } from "./intervalsicu";
-export type { DailySteps, DailyStepsError, IcuActivity, IcuActivityImport, IcuEvent, IcuEventBody, IcuImport, IcuImportOptions, IcuItemKind, IcuPayload, IcuSport, IcuUntranslated, IcuUntranslatedReason, IcuUpdate, IcuUpdateError, IcuUpdateErrorCode, IcuWellness, IcuWorkoutConversion, ScriptGap } from "./intervalsicu";
+export type { IcuActivity, IcuActivityImport, IcuEvent, IcuEventBody, IcuImport, IcuImportOptions, IcuItemKind, IcuPayload, IcuSport, IcuUntranslated, IcuUntranslatedReason, IcuUpdate, IcuUpdateError, IcuUpdateErrorCode, IcuWellness, IcuWorkoutConversion, ScriptGap } from "./intervalsicu";
 export { aes128Block, bytesFromHex, ccmDecrypt, ccmEncrypt, decodeBodyObject, groupWeighings, weighingToMeasurementInput, hexFromBytes, parseBindKey, parseMac, parseS400Frame, readingToMeasurementInput } from "./s400";
 export type { S400Context, S400Error, S400Frame, S400Object, S400Reading, S400Secrets, TimedReading, Weighing } from "./s400";
 export { AI_CONFIDENCES, CHEAT_MEAL_KEYS, FOOD_FILL_FIELDS, MAX_ESTIMATED_PRICE_MINOR, MAX_MEAL_GRAMS, MAX_MEAL_KCAL, acceptPriceProposal, acceptProposals, createAiOrigin, foodAiContext, isAiConfidence, isAiEligibleField, oneLineText, proposeCheatMeal, proposeFoodFill, proposeFoodFromLabel, proposeFoodFromText, proposePrice, validateCheatMeal, validateFoodEstimate, validateFoodFillAnswer, validatePriceEstimate } from "./proposal";

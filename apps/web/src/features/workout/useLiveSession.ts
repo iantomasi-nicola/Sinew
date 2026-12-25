@@ -1,4 +1,5 @@
-import { cuesFor, settle, type LiveError, type LiveEvent } from "@sinew/domain";
+import { type LiveError, type LiveEvent } from "@sinew/domain";
+import { cuesFor, settle } from "@sinew/domain/live-workout";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createCuePlayer, type CuePlayer } from "./cues";
 import { CUE_MAX_LAG_MS, instantFor, isActive, liveView, speechFor, step, undoLast, type LiveView, type Session, type SpeechWords } from "./model";

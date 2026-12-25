@@ -1,4 +1,5 @@
-import { parseScript, previewBars, start, workoutDuration, type Phase, type PlannedWorkout, type PreviewBar, type Workout } from "@sinew/domain";
+import { parseScript, previewBars, workoutDuration, type Phase, type PlannedWorkout, type PreviewBar, type Workout } from "@sinew/domain";
+import { start } from "@sinew/domain/live-workout";
 import { ActionBar, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, Facts, List, ListItem, PageHeader, SegmentedControl, Section, Skeleton, Split } from "@sinew/ui";
 import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";

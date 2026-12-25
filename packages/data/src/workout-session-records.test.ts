@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { apply, parseScript, start, toSavedSession, type LiveEvent, type LiveState, type WorkoutSession } from "@sinew/domain";
+import { parseScript, type LiveEvent, type LiveState, type WorkoutSession } from "@sinew/domain";
+import { apply, start, toSavedSession } from "@sinew/domain/live-workout";
 import { ingestRemote } from "./ingest";
 import { createMemoryStore } from "./memory-store";
 import { makeContext, stamp, uuid } from "./test-support/fixtures";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
-import { workoutSessionFromData, workoutSessionToData } from "./training-records";
+import { workoutSessionFromData, workoutSessionToData } from "./workout-session-records";
 
 const T0 = 1_700_000_000_000;
 const sec = (n: number): number => n * 1000;
