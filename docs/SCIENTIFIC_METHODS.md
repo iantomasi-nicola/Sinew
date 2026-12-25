@@ -466,6 +466,12 @@ Accesso alle fonti in questa passata: connettore PubMed (abstract e testi integr
 - **Provenance:** `derived` (dalle serie registrate).
 - **Vettore:** 100 kg, tutte le serie a 10 ripetizioni, passo 2 kg → 2 % = 2,0 kg → **102 kg**, ripetizioni 6. Con 60 kg e passo 2,5 kg → 2 % = 1,2 kg → un passo → **62,5 kg**. Con 10 kg e passo 2 kg un passo vale il 20 % → «ripeti».
 
+#### SCI-TR-06 — Periodizzazione e mesocicli (V1.8, letta 25/12/2026): **nessuna regola automatica entra**
+- **Fonti (PubMed, abstract letti, stato A):** Moesgaard 2022, meta-analisi di 35 studi a volume equiparato (PMID 35044672, [10.1007/s40279-021-01636-1](https://doi.org/10.1007/s40279-021-01636-1)): forza 1RM a favore del periodizzato (ES 0,31; IC 95% 0,04–0,57), ipertrofia senza differenza (ES 0,13; IC −0,10–0,36); ondulato meglio del lineare per la forza solo negli allenati (ES 0,61; IC 0,00–1,22, al limite). Williams 2017 (PMID 28497285, [10.1007/s40279-017-0734-y](https://doi.org/10.1007/s40279-017-0734-y)): ES 0,43 su 18 studi. Mølmen 2019, periodizzazione a blocchi nella resistenza (PMID 31802956, [10.2147/OAJSM.S180408](https://doi.org/10.2147/OAJSM.S180408)): effetti piccoli su VO₂max (SMD 0,40; IC 0,02–0,79) e Wmax (0,28; 0,01–0,54), **qualità metodologica bassa (PEDro medio 3,7/10)**. Casado 2022, fondisti d'élite (PMID 35418513, [10.1123/ijspp.2021-0435](https://doi.org/10.1123/ijspp.2021-0435)): descrive ciò che fanno gli atleti, non dimostra che sia meglio.
+- **Cosa si può dire:** per la forza, variare volume e intensità sembra aiutare un poco; per l'ipertrofia no; per la resistenza l'evidenza sui blocchi è debole. Nessuna fonte letta dà una durata ottimale dei mesocicli né una sequenza valida per un atleta ibrido.
+- **Decisione:** **respinti** generazione automatica di blocchi, durate, carichi per fase, «fase consigliata», punteggi di forma. **Ammissibile (non fatto in V1.8, backlog SNW-4104):** solo blocchi *descrittivi* con nome e date scelti dall'utente (nessun numero derivato, nessun consiglio), come nota di pianificazione.
+- **Limiti:** abstract soltanto; studi per lo più su non atleti o gruppi omogenei; nessun dato su atleti ibridi.
+
 ### Benessere (sonno e variabilità cardiaca), solo descrittivo
 
 > Due conteggi su ciò che è stato registrato. **Nessun punteggio**, nessuno stato di «recupero», nessuna diagnosi, nessun sonno stimato. Le fonti sono state cercate e lette (abstract) su PubMed il 24/12/2026.
