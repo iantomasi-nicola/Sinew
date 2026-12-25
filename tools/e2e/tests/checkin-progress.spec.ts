@@ -1,5 +1,5 @@
 import { loadAxe } from "./support/axe";
-import { smallTargets } from "./support/page-checks";
+import { openChartTable, smallTargets } from "./support/page-checks";
 import { pickDay } from "./support/pick-day";
 import { expect, test, type Page } from "./support/test";
 import { dayAt } from "./support/clock";
@@ -88,11 +88,13 @@ test("weigh-ins typed one by one persist after a reload and the trend is the han
   await expect(weight.locator("dt", { hasText: "Sulla settimana prima" }).locator("+ dd")).toHaveText("−0,6 kg");
   await expect(weight.locator("dt", { hasText: "Giorni con una pesata" }).locator("+ dd")).toHaveText("7 su 30");
   await expect(weight.locator("svg[role='img']")).toBeVisible();
+  await openChartTable(weight);
   const tableRows = weight.getByRole("table", { name: /Peso e media di 7 giorni/ }).locator("tbody tr");
   await expect(tableRows.last().locator("td")).toHaveText(["72,2", "72,2"]);
   await shot(page, "progress-daily", info);
 
   await weight.getByRole("radio", { name: "Settimana", exact: true }).click();
+  await openChartTable(weight);
   await expect(weight.getByRole("table", { name: /Variazione del peso settimana per settimana/ }).locator("tbody tr").last().locator("td")).toHaveText("−0,6");
   await shot(page, "progress-weekly", info);
 
