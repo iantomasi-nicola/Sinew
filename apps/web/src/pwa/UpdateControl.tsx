@@ -9,3 +9,11 @@ export default function UpdateControl() {
   }, []);
   return <UpdateButton store={updateStore} />;
 }
+
+/** The same control as a row of «More» (SNW-5900): drawn at any width, with its words. */
+export function UpdatePageControl() {
+  useEffect(() => {
+    updateStore.start();
+  }, []);
+  return <UpdateButton store={updateStore} inPage />;
+}

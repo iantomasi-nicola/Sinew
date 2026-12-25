@@ -136,6 +136,11 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+  .weightLayout {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
   .weightBody,
   .weightFigures,
   .weightChart {
@@ -152,9 +157,31 @@
     .weight {
       grid-column: 1 / -1;
     }
-    .weightBody {
+    /* Figures and «How they are calculated» stack in the left column beside the tall chart: nothing is left hanging under the figures (SNW-5301). */
+    .weightLayout {
       grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr);
-      gap: var(--space-6);
+      grid-template-areas:
+        "title title"
+        "figures chart"
+        "how chart";
+      grid-template-rows: auto auto 1fr;
+      align-items: start;
+      column-gap: var(--space-6);
+    }
+    .weightLayout > .heading {
+      grid-area: title;
+    }
+    .weightBody {
+      display: contents;
+    }
+    .weightFigures {
+      grid-area: figures;
+    }
+    .weightChart {
+      grid-area: chart;
+    }
+    .weightHow {
+      grid-area: how;
     }
   }
 }

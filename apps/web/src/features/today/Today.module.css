@@ -36,7 +36,12 @@
   }
   /* The meals panel keeps at least the height of its empty state, so what is below it does not jump when the data arrives. */
   .mealsBody {
-    min-block-size: 14rem;
+    display: grid;
+    min-block-size: 10.5rem;
+  }
+  /* Its one child (the empty state or the card) takes the whole room: no void is left under a shorter one (SNW-5501). */
+  .mealsBody > * {
+    block-size: 100%;
   }
   /* A line of explanation under a figure or a list: quiet, never a panel. */
   .note {

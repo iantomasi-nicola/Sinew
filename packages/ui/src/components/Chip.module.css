@@ -19,10 +19,12 @@
   .chip:hover {
     color: var(--color-on-surface);
   }
-  /* Selected changes both tone and weight, so the state never rests on hue alone. */
-  .selected {
-    background: var(--color-accent-fill);
-    color: var(--color-primary);
+  /* Selected changes tone, weight and adds a ring, so the state never rests on hue alone and stays legible on the grey chips. */
+  .selected,
+  .selected:hover {
+    background: var(--color-primary-container);
+    color: var(--color-on-primary-container);
     font-weight: var(--font-weight-strong);
+    box-shadow: inset 0 0 0 0.125rem var(--color-primary);
   }
 }

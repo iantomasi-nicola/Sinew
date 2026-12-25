@@ -5,8 +5,8 @@ import { UPDATE_MESSAGES } from "./update-messages";
 import styles from "./UpdateButton.module.css";
 import type { UpdateStore } from "./update-store";
 
-/** A refresh button. It checks for a new version; when one is waiting it expands to "Update" in the accent colour. */
-export function UpdateButton({ store }: { readonly store: UpdateStore }) {
+/** A refresh button (`inPage`: the one in «More», always drawn with its words, whatever the width). It checks for a new version; when one is waiting it expands to "Update" in the accent colour. */
+export function UpdateButton({ store, inPage = false }: { readonly store: UpdateStore; readonly inPage?: boolean }) {
   const t = useCatalog(UPDATE_MESSAGES);
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const ready = state === "ready";
@@ -14,7 +14,7 @@ export function UpdateButton({ store }: { readonly store: UpdateStore }) {
   return (
     <button
       type="button"
-      className={ready ? `${styles["button"]} ${styles["ready"]}` : styles["button"]}
+      className={[styles["button"], ready ? styles["ready"] : "", inPage ? styles["page"] : ""].filter(Boolean).join(" ")}
       aria-label={label ?? t("update.check")}
       aria-busy={state === "checking"}
       onClick={() => void (ready ? store.apply() : store.check())}

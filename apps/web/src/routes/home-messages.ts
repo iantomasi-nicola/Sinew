@@ -19,6 +19,9 @@ export type HomeKey =
   | "more.groupData"
   | "more.groupSources"
   | "more.groupTools"
+  | "more.groupApp"
+  | "more.updatesTitle"
+  | "more.updates"
   | "more.groupNutrition"
   | "more.spendingTitle"
   | "more.spending"
@@ -52,6 +55,9 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
     "more.groupData": "Dispositivo e dati",
     "more.groupSources": "Fonti collegate",
     "more.groupTools": "Strumenti",
+    "more.groupApp": "Applicazione",
+    "more.updatesTitle": "Aggiornamenti",
+    "more.updates": "Controlla se c'è una nuova versione e installala",
     "more.groupNutrition": "Nutrizione",
     "more.spendingTitle": "Spese",
     "more.spending": "Quanto paghi per il cibo, il budget e i prezzi",
@@ -84,6 +90,9 @@ export const HOME_MESSAGES: Catalog<HomeKey> = {
     "more.groupData": "Device and data",
     "more.groupSources": "Connected sources",
     "more.groupTools": "Tools",
+    "more.groupApp": "Application",
+    "more.updatesTitle": "Updates",
+    "more.updates": "Check for a new version and install it",
     "more.groupNutrition": "Nutrition",
     "more.spendingTitle": "Spending",
     "more.spending": "What you pay for food, the budget and the prices",

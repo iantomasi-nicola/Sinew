@@ -52,7 +52,7 @@ describe("numbers", () => {
     expect(formatAmount(1234.5, "it", 1)).toBe("1234,5");
     expect(formatAmount(1234.5, "en", 1)).toBe("1,234.5");
     expect(formatMoney(230, "EUR", "en")).toBe("€2.30");
-    expect(nutritionLine({ kcal: 350, protein: null, carbs: 72 }, "it", "?")).toBe("350 kcal · P ? · C 72 · G ?");
+    expect(nutritionLine({ kcal: 350, protein: null, carbs: 72 }, "it", "?")).toBe("350\u00a0kcal · P\u00a0? · C\u00a072 · G\u00a0?");
     expect(localIsoDate(new Date(2026, 9, 28, 23, 59).getTime())).toBe("2026-10-28");
   });
 });

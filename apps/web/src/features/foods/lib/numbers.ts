@@ -64,5 +64,7 @@ export function localIsoDate(epochMs: number): string {
 /** One line of nutrition: an unknown value is a question mark, never 0. */
 export function nutritionLine(p: Partial<Record<NutrientKey, number | null>>, locale: string, unknown: string): string {
   const show = (value: number | null | undefined): string => (value === null || value === undefined ? unknown : formatAmount(value, locale));
-  return `${show(p.kcal)} kcal · P ${show(p.protein)} · C ${show(p.carbs)} · G ${show(p.fat)}`;
+  // Non-breaking spaces keep each letter with its number when the line wraps.
+  const nbsp = "\u00a0";
+  return `${show(p.kcal)}${nbsp}kcal · P${nbsp}${show(p.protein)} · C${nbsp}${show(p.carbs)} · G${nbsp}${show(p.fat)}`;
 }
