@@ -947,3 +947,8 @@ SNW-4401,NEW,"Grafici: Sparkline, ZoneBar e Ring senza lettura del valore al toc
 SNW-4402,NEW,"Andamenti › Allenamento: «Il registro non copre tutto il periodo prima» ripetuto su ogni riga dei Totali e dello sport: una sola nota sopra la lista",S,V1.4,"visto negli screenshot 25/12/2026 (apps/web features/insights Areas.tsx)",n/a
 SNW-4403,NEW,"Andamenti: scorciatoie del periodo a mano (mese scorso, quest'anno, dall'ultima gara) e memoria dell'ultimo periodo scelto; le date mostrano il formato del browser (gg/mm o mm/gg)",K,V1.5,"features/insights; insights-2 25/12/2026",n/a
 SNW-4404,NEW,"Andamenti: serie «un anno prima» e confronto per periodi di oltre 180 giorni (oggi rifiutati con avviso) o con gli anni in cui il diario è più fitto",K,V1.5,"features/insights; insights-2 25/12/2026",n/a
+SNW-4900,NEW,"Layout propri per tablet (820) e desktop (1440): griglia, misura del testo, Split tiles/tablet, List wide, test di misura wide-layouts",K,V1.5,claim ux-wide-layouts; docs/DESIGN_SYSTEM.md «Tablet e desktop»,n/a
+SNW-4905,NEW,"Progressi a 1440: scheda Obiettivi molto più bassa del grafico del peso (buco ~230 px); riequilibrare le colonne",K,V1.5,wide-layouts.spec PENDING_HOLES,n/a
+SNW-4906,NEW,"Allenati › Settimana a 820/1440: sette righe con una parola su tutta la larghezza; due colonne o riga compatta",K,V1.5,screenshot 25/12,n/a
+SNW-4907,NEW,"Master/detail su desktop (Alimenti e Ricette: lista a sinistra, dettaglio a destra, una rotta ciascuno)",K,V1.6,richiede rotte annidate,n/a
+SNW-4908,NEW,"Piano › Settimana a 820: misurare e rifinire le tessere dei pasti",K,V1.5,wide-layouts.spec,n/a

@@ -146,7 +146,7 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
         </EmptyState>
       ) : (
         <>
-          <List>
+          <List wide>
             {shown.map((food) => (
               <FoodRow key={food.id} food={food} locale={locale} />
             ))}

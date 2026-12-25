@@ -111,7 +111,7 @@ function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recip
       {shown.length === 0 ? (
         <EmptyState title={t("foods.noMatchTitle")}>{t("recipes.noMatchBody")}</EmptyState>
       ) : (
-        <List>
+        <List wide>
           {shown.map((recipe) => (
             <ListItem
               key={recipe.id}

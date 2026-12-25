@@ -79,7 +79,7 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <p className={styles["note"]}>{fill(t("pantry.noMatch"), { text: search.trim() })}</p>
       )
     ) : (
-      <List>
+      <List wide>
         {shown.map((s) => (
           <ListItem
             key={s.food.id}
