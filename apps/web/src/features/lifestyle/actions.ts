@@ -15,7 +15,7 @@ import {
   type WellnessField,
 } from "@sinew/domain";
 import { carry, readWellness, WELLNESS } from "../checkin/wellness";
-import { JOURNAL, SORENESS } from "./data";
+import { JOURNAL, readSorenessDays, SORENESS } from "./data";
 
 /** Namespace of the ids derived here. Fixed forever: changing it would change every id. */
 export const LIFESTYLE_NAMESPACE = "c7d2e9a4-3b15-4f86-9a0d-61e8b4f27c35";
@@ -40,17 +40,45 @@ export async function deleteJournal(ctx: DataContext, id: string): Promise<Resul
   return gone.ok ? ok(true) : err(reason(gone.error));
 }
 
-/** Write the soreness of a day (`{}` = not sore anywhere). With `null` the answer is taken back: the day becomes «not recorded» again. */
-export async function saveSoreness(ctx: DataContext, day: IsoDate, groups: SorenessDay["groups"] | null): Promise<Result<true, string>> {
-  const id = sorenessIdFor(day);
-  if (groups === null) {
+type SorenessWrite = Readonly<{ groups: SorenessDay["groups"]; groupsKnown: boolean; overall?: number }>;
+
+/** The day's record as it is now, or `undefined`: what a write must keep (the id, the old overall reading) when it changes only one part. */
+async function sorenessOf(ctx: DataContext, day: IsoDate): Promise<SorenessDay | undefined> {
+  return readSorenessDays((await ctx.store.list(SORENESS)).filter((r) => !r.deleted)).days.get(day);
+}
+
+async function writeSoreness(ctx: DataContext, day: IsoDate, before: SorenessDay | undefined, next: SorenessWrite | null): Promise<Result<true, string>> {
+  const id = before?.id ?? sorenessIdFor(day);
+  if (next === null) {
+    if (before === undefined) return ok(true);
     const gone = await removeRecord(ctx, { collection: SORENESS, id });
     return gone.ok ? ok(true) : err(reason(gone.error));
   }
-  const made = createSorenessDay({ id, day, groups });
+  const made = createSorenessDay({ id, day, groups: next.groups, groupsKnown: next.groupsKnown, ...(next.overall === undefined ? {} : { overall: next.overall }) });
   if (!made.ok) return err(made.error);
   const written = await putRecord(ctx, { collection: SORENESS, id }, sorenessDayToData(made.value));
   return written.ok ? ok(true) : err(reason(written.error));
+}
+
+/**
+ * Write the soreness of a day (`{}` = not sore anywhere). With `null` the answer by group is taken back: the day becomes «not recorded» again,
+ * except that an old overall reading moved here from the Check-in (SNW-2806) is never dropped by this: the day then goes back to holding only it.
+ */
+export async function saveSoreness(ctx: DataContext, day: IsoDate, groups: SorenessDay["groups"] | null): Promise<Result<true, string>> {
+  const before = await sorenessOf(ctx, day);
+  const overall = before?.overall;
+  if (groups === null) return writeSoreness(ctx, day, before, overall === undefined ? null : { groups: {}, groupsKnown: false, overall });
+  return writeSoreness(ctx, day, before, { groups, groupsKnown: true, ...(overall === undefined ? {} : { overall }) });
+}
+
+/** Set (or clear with `null`) the old overall reading of a day, leaving the groups as they are. Used only by the move from the Check-in and its way back. */
+export async function setOverallSoreness(ctx: DataContext, day: IsoDate, overall: number | null): Promise<Result<true, string>> {
+  const before = await sorenessOf(ctx, day);
+  if (overall === null) {
+    if (before === undefined || before.overall === undefined) return ok(true);
+    return writeSoreness(ctx, day, before, before.groupsKnown ? { groups: before.groups, groupsKnown: true } : null);
+  }
+  return writeSoreness(ctx, day, before, { groups: before?.groups ?? {}, groupsKnown: before?.groupsKnown ?? false, overall });
 }
 
 /**

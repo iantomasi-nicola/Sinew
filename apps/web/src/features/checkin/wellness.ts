@@ -17,13 +17,16 @@ import { formatNumber, parseDecimal } from "./format";
 export const WELLNESS = "daily_wellness";
 export const STEPS = "daily_steps";
 
-/** The fields the check-in lets a person type, in screen order. Sleep is typed in hours, the record keeps whole minutes. */
-export const TYPED_FIELDS = ["sleepMinutes", "restingHeartRate", "hrv", "waterMl", "doms"] as const satisfies readonly WellnessField[];
+/**
+ * The fields the check-in lets a person type, in screen order. Sleep is typed in hours, the record keeps whole minutes. The old overall soreness
+ * (`doms`) is not typed here any more: it lives with the soreness by group (SNW-2806) and is carried over untouched until it is moved.
+ */
+export const TYPED_FIELDS = ["sleepMinutes", "restingHeartRate", "hrv", "waterMl"] as const satisfies readonly WellnessField[];
 export type TypedField = (typeof TYPED_FIELDS)[number];
 
 /** What the wellness fields hold, as typed. Empty means «not recorded», never 0. */
 export type WellnessValues = Readonly<Record<TypedField, string>>;
-export const EMPTY_WELLNESS: WellnessValues = { sleepMinutes: "", restingHeartRate: "", hrv: "", waterMl: "", doms: "" };
+export const EMPTY_WELLNESS: WellnessValues = { sleepMinutes: "", restingHeartRate: "", hrv: "", waterMl: "" };
 
 /** One record per day is the rule: the latest write of a day wins. Unreadable records are counted, not hidden. */
 export function readWellness(records: readonly StoredRecord[]): { readonly byDay: ReadonlyMap<IsoDate, DailyWellness>; readonly rejected: number } {
@@ -145,7 +148,7 @@ export function buildWellness(id: string, day: IsoDate, values: WellnessValues, 
 }
 
 /** How far one arrow key (or one tap on the water stepper) moves each field, in the unit it is typed in (sleep in hours). */
-export const WELLNESS_STEP: Readonly<Record<TypedField, number>> = { sleepMinutes: 0.25, restingHeartRate: 1, hrv: 1, waterMl: 250, doms: 1 };
+export const WELLNESS_STEP: Readonly<Record<TypedField, number>> = { sleepMinutes: 0.25, restingHeartRate: 1, hrv: 1, waterMl: 250 };
 
 /**
  * The text of a field after one step up or down, or `null` when there is nothing to step from or the result is not acceptable. A field

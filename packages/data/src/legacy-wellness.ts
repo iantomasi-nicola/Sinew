@@ -93,7 +93,7 @@ export function importWellness(b: LegacyPlanBuilder, path: string, day: IsoDate,
     }
     if (field(jr, "f") !== undefined && field(jr, "f") !== null) b.quarantined(`${at}.jr.f`, "training feel: Sinew has no field for it yet", field(jr, "f"));
     const sore = field(jr, "d");
-    if (Array.isArray(sore) && sore.length > 0) b.quarantined(`${at}.jr.d`, "soreness by body area (levels 1-3): Sinew's DOMS is one 0-10 number per day, areas are not summed or guessed", sore);
+    if (Array.isArray(sore) && sore.length > 0) b.quarantined(`${at}.jr.d`, "soreness by body area (levels 1-3): Engine's areas are not mapped to Sinew's muscle groups yet (SNW-3606), so none is guessed", sore);
   }
 
   if (Object.keys(given).length === 0 && note === undefined) return;

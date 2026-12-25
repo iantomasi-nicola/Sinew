@@ -691,7 +691,7 @@ describe("planLegacyImport: daily wellness", () => {
   it("an invalid journal value is not shown by the old Engine and is not imported; soreness by area and training feel wait in quarantine", () => {
     expect(byPath(p, "daily_wellness", day)).toBeDefined();
     expect(JSON.stringify(record?.data)).not.toContain("productivity");
-    expect(reasonOf(p, `${day}.jr.d`)).toContain("DOMS");
+    expect(reasonOf(p, `${day}.jr.d`)).toContain("soreness by body area");
     expect(reasonOf(p, `${day}.jr.f`)).toContain("training feel");
     expect(p.unmapped.filter((u) => u.part === "logm.jr")).toEqual([]);
   });

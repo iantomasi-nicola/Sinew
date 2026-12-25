@@ -133,10 +133,12 @@
     gap: var(--space-2);
     margin-block-start: var(--space-2);
   }
+  /* A text button keeps its own side padding (space-3) so the tap target is wide: pull the row back by it so the labels start where the note starts. */
   .entryActions {
     display: flex;
     gap: var(--space-1);
     margin-block-start: var(--space-2);
+    margin-inline-start: calc(-1 * var(--space-3));
   }
   .dayHeading {
     display: block;
@@ -270,8 +272,177 @@
     gap: var(--space-2);
   }
   .figure {
+    margin: 0;
     font-size: var(--font-size-title);
     font-weight: var(--font-weight-strong);
     font-variant-numeric: tabular-nums;
+  }
+  .periodNav {
+    display: grid;
+    grid-template-columns: var(--touch-target) minmax(0, 1fr) var(--touch-target);
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .periodNav > button {
+    min-inline-size: var(--touch-target);
+    padding-inline: 0;
+    font-size: var(--font-size-figure);
+  }
+  .periodName {
+    margin: 0;
+    text-align: center;
+    font-size: var(--font-size-title);
+    font-weight: var(--font-weight-strong);
+    text-transform: capitalize;
+  }
+  .facts {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-label);
+  }
+  /* Heatmap: intensity steps of the accent in five levels, never blue; the number and the dashed outline say the same without colour. */
+  .heat,
+  .yearHeat {
+    inline-size: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0.125rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .heat th {
+    padding: 0 0 var(--space-1);
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-on-surface-variant);
+    text-align: center;
+  }
+  .heat td {
+    position: relative;
+    block-size: 3.25rem;
+    padding: var(--space-1);
+    border-radius: var(--radius-xs);
+    background: var(--color-surface-container);
+    overflow: hidden;
+    vertical-align: top;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+  .heatDay {
+    display: block;
+    font-size: var(--font-size-eyebrow);
+    line-height: 1;
+  }
+  .heatValue {
+    display: block;
+    margin-block-start: var(--space-1);
+    text-align: center;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-strong);
+    color: var(--color-on-surface);
+  }
+  .heat td[data-empty="true"] {
+    background: transparent;
+  }
+  .heat td[data-level="0"],
+  .yearHeat td[data-level="0"] {
+    background: transparent;
+    outline: 0.0625rem dashed var(--color-outline-variant);
+    outline-offset: -0.0625rem;
+  }
+  .heat td[data-level="future"] {
+    background: transparent;
+    outline: 0.0625rem solid var(--color-hairline);
+    outline-offset: -0.0625rem;
+  }
+  .yearHeat td[data-level="future"] {
+    background: var(--color-surface-container);
+  }
+  /* The level of a month cell is also the height of a bar at its foot (and the number is written): the text always sits on the plain surface, in any palette. */
+  .heat td[data-level="1"]::after,
+  .heat td[data-level="2"]::after,
+  .heat td[data-level="3"]::after,
+  .heat td[data-level="4"]::after,
+  .heat td[data-level="5"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    background: var(--color-primary);
+  }
+  .heat td[data-level="1"]::after {
+    block-size: 0.125rem;
+  }
+  .heat td[data-level="2"]::after {
+    block-size: 0.25rem;
+  }
+  .heat td[data-level="3"]::after {
+    block-size: 0.375rem;
+  }
+  .heat td[data-level="4"]::after {
+    block-size: 0.5rem;
+  }
+  .heat td[data-level="5"]::after {
+    block-size: 0.625rem;
+  }
+  .yearHeat td[data-level="1"] {
+    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  }
+  .yearHeat td[data-level="2"] {
+    background: color-mix(in srgb, var(--color-primary) 28%, transparent);
+  }
+  .yearHeat td[data-level="3"] {
+    background: color-mix(in srgb, var(--color-primary) 46%, transparent);
+  }
+  .yearHeat td[data-level="4"] {
+    background: color-mix(in srgb, var(--color-primary) 66%, transparent);
+  }
+  .yearHeat td[data-level="5"] {
+    background: color-mix(in srgb, var(--color-primary) 88%, transparent);
+  }
+  .yearHeat th {
+    inline-size: 2.25rem;
+    padding: 0;
+    font-size: var(--font-size-eyebrow);
+    font-weight: var(--font-weight-regular);
+    color: var(--color-on-surface-variant);
+    text-align: start;
+    text-transform: capitalize;
+  }
+  .yearHeat td {
+    block-size: 0.75rem;
+    padding: 0;
+    border-radius: var(--radius-xs);
+  }
+  .yearHeat td[data-empty="true"] {
+    background: transparent;
+    outline: 0;
+  }
+  .plainTable {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-label);
+    font-variant-numeric: tabular-nums;
+  }
+  .plainTable th,
+  .plainTable td {
+    padding: var(--space-2) 0;
+    text-align: start;
+    font-weight: var(--font-weight-regular);
+  }
+  .plainTable thead th {
+    font-size: var(--font-size-eyebrow);
+    letter-spacing: var(--tracking-eyebrow);
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+  }
+  .plainTable tbody th {
+    text-transform: capitalize;
+  }
+  .plainTable td:not(:first-of-type),
+  .plainTable thead th:last-child {
+    text-align: end;
   }
 }

@@ -17,6 +17,9 @@ const CadenceSchema = z.object({ everyDays: z.number().int().min(1).max(365), cl
 const SettingsSchema = z.object({
   supplements: z.boolean(),
   checkin: ClockSchema.nullable(),
+  /** `journal` and `soreness` are absent in what a device saved before they existed: off, like everything else by default. */
+  journal: ClockSchema.nullable().default(null),
+  soreness: ClockSchema.nullable().default(null),
   measures: CadenceSchema,
   photos: CadenceSchema,
   runTest: CadenceSchema,
