@@ -1,11 +1,12 @@
 import { type FillPreferencesLookup, type NutritionLimits } from "@sinew/data";
 import type { DataContext } from "@sinew/data";
-import type { IsoDate, MealLogEntry, PlanItem, PlanRef, Result, TemplateError, WeekTemplate } from "@sinew/domain";
+import type { IsoDate, MealLogEntry, PlanItem, PlanRef, RecurringMeal, RecurringProposal, Result, TemplateError, WeekTemplate } from "@sinew/domain";
 import type { OtherMeal } from "./actions";
 import type { Clip, DayClip, MealPlace } from "./clipboard";
 import type { MealFormat } from "./format";
 import type { Action, Data, Line } from "./mealplan";
 import type { Place } from "./url";
+import type { Recurring } from "./useRecurring";
 import type { Templates } from "./useTemplates";
 
 /** Everything a view or a sheet of the Meal Plan needs, handed down once so no screen reads the store or the URL on its own. */
@@ -47,6 +48,15 @@ export interface Controls {
   readonly templates: Templates;
   /** Deletes a saved week and says so with an «Annulla» that puts it back. */
   readonly deleteTemplate: (template: WeekTemplate) => Promise<void>;
+  /** The recurring meals: rules that only PROPOSE, never write the plan by themselves. */
+  readonly recurring: Recurring;
+  /** Saves a recurring meal (new or changed) and says `done`. Resolves to whether it worked. */
+  readonly saveRecurring: (rule: RecurringMeal, done: string) => Promise<boolean>;
+  readonly deleteRecurring: (rule: RecurringMeal) => Promise<boolean>;
+  /** The person confirmed these proposals: their meals go into the plan in ONE undoable step. Resolves to whether it worked. */
+  readonly acceptRecurring: (proposals: readonly RecurringProposal[]) => Promise<boolean>;
+  /** «Not this time»: the rule is not proposed again for that day. */
+  readonly skipRecurring: (proposal: RecurringProposal) => Promise<void>;
   readonly newId: () => string;
   /** Leaves the open sheet (a link target for «Chiudi»). */
   readonly closeHref: string;

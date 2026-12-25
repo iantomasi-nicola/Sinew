@@ -148,7 +148,7 @@ export interface OffPlanLine {
  * The name of a food or recipe, or the label of a treat; `""` when there is none (an unlabelled treat, a food that is gone):
  * the screen says what to call it, because the model has no language.
  */
-function nameOfRef(ref: PlanRef, data: Data): string {
+export function nameOfRef(ref: PlanRef, data: Data): string {
   if (ref.kind === "free") return ref.free.label ?? "";
   return (ref.kind === "food" ? data.foods.get(ref.foodId)?.name : data.recipes.get(ref.recipeId)?.name) ?? "";
 }

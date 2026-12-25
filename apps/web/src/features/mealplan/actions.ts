@@ -1,5 +1,5 @@
-import { checkRecord, type DataContext, FILL_PREFERENCES_COLLECTION, FILL_PREFERENCES_ID, fillPreferencesToData, type FillPreferences, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, removeRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord, weekTemplateToData } from "@sinew/data";
-import { consumptionFromLog, createMealLogEntry, createWeekTemplate, err, ok, reversalMovement, type FreeIntakeInput, type MealLogEntry, type PlanItem, type PlanRef, type IsoDate, type Recipe, type Result, type StockMovement, type WeekTemplate } from "@sinew/domain";
+import { checkRecord, type DataContext, FILL_PREFERENCES_COLLECTION, FILL_PREFERENCES_ID, fillPreferencesToData, type FillPreferences, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, recurringMealToData, removeRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord, weekTemplateToData } from "@sinew/data";
+import { consumptionFromLog, createMealLogEntry, createWeekTemplate, err, ok, reversalMovement, type FreeIntakeInput, type MealLogEntry, type PlanItem, type PlanRef, type IsoDate, type Recipe, type RecurringMeal, type Result, type StockMovement, type WeekTemplate } from "@sinew/domain";
 import { consumptionIdFor, reversalIdFor } from "../pantry/actions";
 import type { Changes } from "./mealplan";
 
@@ -168,5 +168,20 @@ export async function renameTemplate(ctx: DataContext, template: WeekTemplate, n
 /** Deletes a template (a tombstone, so other devices learn of it). Undo is `saveTemplate` of the same template again. */
 export async function deleteTemplate(ctx: DataContext, id: string): Promise<Result<true, string>> {
   const removed = await removeRecord(ctx, { collection: TEMPLATES_COLLECTION, id });
+  return removed.ok ? ok(true) : err(writeError(removed.error));
+}
+
+/** The collection of the recurring meals. */
+export const RECURRING_COLLECTION = "recurring_meals";
+
+/** Saves a recurring meal (new, changed, paused or with a skipped day): one record, checked by the bridge. */
+export async function saveRecurring(ctx: DataContext, rule: RecurringMeal): Promise<Result<true, string>> {
+  const written = await putRecord(ctx, { collection: RECURRING_COLLECTION, id: rule.id }, recurringMealToData(rule));
+  return written.ok ? ok(true) : err(writeError(written.error));
+}
+
+/** Deletes a recurring meal (a tombstone, so other devices learn of it). The plan items it once produced stay: they are the person's. */
+export async function deleteRecurring(ctx: DataContext, id: string): Promise<Result<true, string>> {
+  const removed = await removeRecord(ctx, { collection: RECURRING_COLLECTION, id });
   return removed.ok ? ok(true) : err(writeError(removed.error));
 }

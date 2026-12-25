@@ -11,6 +11,7 @@ import { LimitsInvite } from "./LimitsInvite";
 import { buildDay, type Line, type OffPlanLine } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { mealKey } from "./planKeys";
+import { Proposals } from "./Proposals";
 import { QuietLink } from "./QuietLink";
 
 /** One day: the meals with their foods and quantities, and a panel that sets what is planned against what was eaten and the limits. */
@@ -86,6 +87,7 @@ export function DayView({ controls }: { readonly controls: Controls }) {
 
   return (
     <Split aside={summary}>
+      <Proposals controls={controls} />
       {model.slots.map((slot) => {
         const addLabel = fill(t("mp.addTo"), { slot: format.slot(slot.slot) });
         const addHref = controls.href({ sheet: "add", slot: slot.slot });

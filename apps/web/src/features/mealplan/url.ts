@@ -6,7 +6,7 @@ import { isIsoDate, type IsoDate } from "@sinew/domain";
 */
 
 export type ViewKind = "day" | "week";
-export type SheetKind = "add" | "item" | "day" | "targets" | "fill" | "other" | "eat" | "templates" | "template" | "keys" | "shares" | "meal";
+export type SheetKind = "add" | "item" | "day" | "targets" | "fill" | "other" | "eat" | "templates" | "template" | "keys" | "shares" | "meal" | "recurring";
 
 export interface Place {
   readonly view: ViewKind;
@@ -33,7 +33,7 @@ export type FillFrom = "habits" | "limits";
 /** The proposals are numbered from 1; a bad number is the first, and none goes past this (a typo is not a seed). */
 export const MAX_SEED = 1_000_000;
 
-const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets", "fill", "other", "eat", "templates", "template", "keys", "shares", "meal"];
+const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets", "fill", "other", "eat", "templates", "template", "keys", "shares", "meal", "recurring"];
 
 /** `wide` is the default view when none is chosen: the week on a desktop, one day on a phone or tablet. */
 export function parsePlace(params: URLSearchParams, today: IsoDate, wide: boolean): Place {
