@@ -69,6 +69,22 @@ describe("stylesheets use design tokens only", () => {
     expect(/\.row \.segment\s*\{([^}]*)\}/.exec(css)?.[1] ?? "").toMatch(/min-inline-size:\s*max-content/);
   });
 
+  it("an action bar button keeps its label on one line without outgrowing the screen (a min size beats a max size: 320 px at 200% text)", () => {
+    const css = FILES.find((f) => f.path === "components/ActionBar.module.css")?.css ?? "";
+    const button = /\.main\s*>\s*\*\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    // min-inline-size: max-content would win over max-inline-size: 100% and push a long label past the right edge.
+    expect(button).not.toMatch(/min-inline-size:\s*max-content/);
+    expect(button).toMatch(/flex:\s*1\s+1\s+max-content/);
+    expect(button).toMatch(/max-inline-size:\s*100%/);
+  });
+
+  it("the odd tile of a metric grid takes the row only when no wide tile before it has already taken one (bia-reference: two impedances stay side by side)", () => {
+    const css = FILES.find((f) => f.path === "components/Metric.module.css")?.css ?? "";
+    expect(css).not.toMatch(/\n\s*\.grid > \.metric:last-child:nth-child\(odd\)/);
+    expect(css).toMatch(/\.grid:not\(:has\(> \.wide\)\) > \.metric:last-child:nth-child\(odd\)/);
+    expect(css).toMatch(/\.grid > \.wide:first-child ~ \.metric:last-child:nth-child\(even\)/);
+  });
+
   it("the quantity input does not impose its intrinsic width, so the row fits a 390 px phone", () => {
     // A text input contributes about 280 px to the minimum width of its flex row, which made the whole page scroll sideways.
     const css = FILES.find((f) => f.path === "components/QuantityField.module.css")?.css ?? "";
