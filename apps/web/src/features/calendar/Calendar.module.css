@@ -4,13 +4,15 @@
     display: grid;
     gap: var(--space-3);
   }
+  /* At 200% text the period wraps under the arrows instead of pushing the page sideways. */
   .nav {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
   }
   .label {
-    flex: 1;
+    flex: 1 1 6rem;
     min-inline-size: 0;
     margin: 0;
     font-size: var(--font-size-title-s);

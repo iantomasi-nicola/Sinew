@@ -12,9 +12,6 @@ import { importBackup, noSidewaysScroll } from "./support/page-checks";
 */
 const ROUTES = ["/", "/more", "/settings", "/account", "/pantry", "/shopping", "/shopping/store", "/meals", "/meals/spending", "/meals/prices", "/meals/micros", "/meals/fueling", "/meals/supplements", "/meals/reminders", "/meals/optimize", "/checkin", "/checkin/supplements", "/progress", "/progress/photos", "/progress/health", "/energy", "/report", "/energy/profile", "/foods", "/foods/recipes", "/training", "/training/race", "/calendar", "/intervals", "/settings/scale", "/workout", "/style", "/no-such-page"];
 
-/** Screens that still scroll sideways at 200% text, with the evidence in the backlog (SNW-2802): the measure stays on for everything else. */
-const KNOWN_WIDE_AT_200 = new Set(["phone /checkin", "phone /foods", "phone /calendar", "desktop /", "desktop /checkin", "desktop /workout"]);
-
 async function ready(page: Page): Promise<void> {
   await expect(page.locator("#main:not([aria-busy])")).toBeVisible();
   await page.waitForTimeout(250);
@@ -84,7 +81,7 @@ test("every screen: one h1, landmarks, language, focus rings, text at 200%", asy
     // Text at 200%: everything is in rem, so the root size is the zoom.
     await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
     await page.waitForTimeout(100);
-    if (!KNOWN_WIDE_AT_200.has(label) && !(await noSidewaysScroll(page))) problems.push(`${label}: scrolls sideways at 200% text: ${(await wideElements(page)).join(" | ")}`);
+    if (!(await noSidewaysScroll(page))) problems.push(`${label}: scrolls sideways at 200% text: ${(await wideElements(page)).join(" | ")}`);
     const clipped = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>("button, a[href], h1, h2, label, summary")).filter((el) => {
         const r = el.getBoundingClientRect();

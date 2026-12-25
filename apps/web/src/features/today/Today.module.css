@@ -33,7 +33,7 @@
   /* Figures of one panel side by side, sharing the width however wide the panel is. */
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
     gap: var(--space-4) var(--space-5);
   }
   /* One key figure with its trend, and under it a quiet line for what it rests on. */

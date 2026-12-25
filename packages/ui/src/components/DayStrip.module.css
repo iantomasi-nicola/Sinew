@@ -28,10 +28,10 @@
     font-variant-numeric: tabular-nums;
     color: var(--color-on-surface);
   }
-  /* Seven equal columns: the week always fits, whatever the width. */
+  /* Seven equal columns while they fit; at 200% text a column is as wide as its words (rem), so the week wraps to a second row instead of spilling sideways. */
   .days {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(2.25rem, 1fr));
     gap: var(--space-1);
   }
   .day {
