@@ -483,7 +483,7 @@ const it = {
   "story.preview": "Anteprima della story",
   "story.show": "Cosa mostrare",
   "story.showLead": "Solo ciò che scegli finisce sull'immagine.",
-  "story.privacy": "L'immagine non lascia il dispositivo: nessun server la vede. Esce solo se la condividi o la scarichi tu.",
+  "story.privacy": "L'immagine non lascia il dispositivo: nessun server la vede. Esce solo se tu la condividi o la scarichi.",
   "story.nothing": "Con queste scelte l'immagine è vuota: aggiungi una voce.",
   "story.shared": "Condivisa",
   "story.downloaded": "Immagine scaricata",

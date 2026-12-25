@@ -501,10 +501,10 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await expectProgress(page, { average: "72,25 kg", change: "−0,55 kg", days: "9 su 30" });
     await expectEaten(page);
     const weight = page.getByRole("heading", { name: "Peso", exact: true }).locator("xpath=ancestor::section[1]");
-    // Today's row of the daily table: the typed 72,2.
-    await expect(weight.getByRole("table", { name: /Peso e media di 7 giorni/ }).locator("tbody tr").last().locator("td").first()).toHaveText("72,2");
+    // Today's row of the daily table (folded under «Dati in tabella»): the typed 72,2.
+    await expect(weight.getByRole("table", { name: /Peso e media di 7 giorni/, includeHidden: true }).locator("tbody tr").last().locator("td").first()).toHaveText("72,2");
     await weight.getByRole("radio", { name: "Settimana", exact: true }).click();
-    await expect(weight.getByRole("table", { name: /Variazione del peso settimana per settimana/ }).locator("tbody tr").last().locator("td")).toHaveText("−0,55");
+    await expect(weight.getByRole("table", { name: /Variazione del peso settimana per settimana/, includeHidden: true }).locator("tbody tr").last().locator("td")).toHaveText("−0,55");
     await weight.getByRole("radio", { name: "Giorno", exact: true }).click();
 
     // The pantry, the plan and the weights from the whole chain are all still there after a reload.

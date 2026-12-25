@@ -197,6 +197,8 @@ test("7 put a wrong figure right: yesterday's weight, a meal marked by mistake",
   await expect(page.getByText("Pesata corretta.")).toBeVisible();
   await walk.done();
 
+  // The plan opens on the week on a desktop, where a mark is changed from the sheet of the meal: the declared count is the phone's day view.
+  if ((page.viewportSize()?.width ?? 0) >= 1200) return;
   await page.goto("/");
   await page.getByRole("button", { name: "Segna mangiato: Colazione" }).click();
   await expect(part(page, "Prossimo pasto")).toContainText("Pranzo");
