@@ -142,7 +142,7 @@ test("foods saved from Open Food Facts with the fibre inside: the product is rea
     await route.fulfill({ status: 200, headers: CORS, body: JSON.stringify({ status: 1, code: US_CEREAL.code, product: { ...US_CEREAL, nutriments: { ...US_CEREAL.nutriments, carbohydrates_100g: 73 } } }) });
   });
   // Saved before the correction: the record keeps its old moment of writing, as a synced one does.
-  const old = { ...record("foods", id(70), { id: id(70), name: "Cereali americani finti", brand: "Marca Finta", basis: "g", per100: { kcal: 368, protein: 13, carbs: 73, fat: 6, fibre: 10 }, barcode: US_CEREAL.code, source: "open-food-facts", confirmed: true }), hlc: "001790000000000:000000:e2e" };
+  const old = { ...(record("foods", id(70), { id: id(70), name: "Cereali americani finti", brand: "Marca Finta", basis: "g", per100: { kcal: 368, protein: 13, carbs: 73, fat: 6, fibre: 10 }, barcode: US_CEREAL.code, source: "open-food-facts", confirmed: true }) as Record<string, unknown>), hlc: "001790000000000:000000:e2e" };
   await importBackup(page, kitchenBackup({ withPlan: false, withPrices: false, extra: [old] }));
   await page.goto("/foods");
   await page.getByRole("link", { name: "Controlla i carboidrati di 1 alimento da controllare" }).click();
