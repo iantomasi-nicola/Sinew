@@ -4,6 +4,7 @@ import { QuarantineScreen } from "../features/import/QuarantineScreen";
 import { Gestures } from "../features/gestures/Gestures";
 import { HistoryDetail, HistoryList } from "../features/history/History";
 import { Restore } from "./Restore";
+import { SecretsBackup } from "../features/secrets/SecretsBackup";
 
 /** The screens under `/settings/`: one lazy entry in the route table (like Foods), so the first download does not grow with each screen. Every screen has its own URL. */
 export function SettingsRouter() {
@@ -11,6 +12,7 @@ export function SettingsRouter() {
     <Routes>
       <Route path="import/quarantine" element={<QuarantineScreen />} />
       <Route path="gestures" element={<Gestures />} />
+      <Route path="keys" element={<SecretsBackup />} />
       <Route path="restore" element={<Restore />} />
       <Route path="history" element={<HistoryList />} />
       <Route path="history/:collection/:id" element={<HistoryDetail />} />
