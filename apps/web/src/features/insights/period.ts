@@ -1,4 +1,4 @@
-import { addDays, isIsoDate, toDayNumber, type IsoDate } from "@sinew/domain";
+import { addDays, isIsoDate, monthOf, monthRange, shiftMonth, toDayNumber, type IsoDate } from "@sinew/domain";
 import { z } from "zod";
 import { PERIODS, type Period } from "./model";
 
@@ -58,4 +58,52 @@ export function parsePeriod(params: URLSearchParams, yesterday: IsoDate): Parsed
   const from = parsed.data.from as IsoDate;
   const to = parsed.data.to as IsoDate;
   return { choice: { days: toDayNumber(to) - toDayNumber(from) + 1, to, from, preset: null }, rejected: false };
+}
+
+/** Ready-made dates for a period chosen by hand. */
+export const SHORTCUTS = ["lastMonth", "monthToDate", "yearToDate"] as const;
+export type Shortcut = (typeof SHORTCUTS)[number];
+
+/**
+ * The two dates of a shortcut, or `null` when they cannot be a period today: the 1st of a month has no «this month so far» (today is not over),
+ * and «this year so far» is longer than `MAX_CUSTOM_DAYS` from the end of June, so it is not offered rather than quietly cut.
+ */
+export function shortcutRange(shortcut: Shortcut, yesterday: IsoDate): { readonly from: IsoDate; readonly to: IsoDate } | null {
+  const today = addDays(yesterday, 1);
+  const range = ((): { readonly from: IsoDate; readonly to: IsoDate } => {
+    switch (shortcut) {
+      case "lastMonth":
+        return monthRange(shiftMonth(monthOf(today), -1));
+      case "monthToDate":
+        return { from: monthRange(monthOf(today)).from, to: yesterday };
+      case "yearToDate":
+        return { from: `${today.slice(0, 4)}-01-01` as IsoDate, to: yesterday };
+    }
+  })();
+  return rangeProblem(range.from, range.to, yesterday) === null ? range : null;
+}
+
+const MEMORY_KEY = "sinew.insights.period";
+
+/** The address of the last period chosen on this device, or `null`: nothing saved, or storage blocked. It is read through `parsePeriod`, so a stale or edited value falls back to the preset. */
+export function rememberedPeriod(): URLSearchParams | null {
+  try {
+    const raw = localStorage.getItem(MEMORY_KEY);
+    return raw === null ? null : new URLSearchParams(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function rememberPeriod(choice: PeriodChoice): void {
+  try {
+    localStorage.setItem(MEMORY_KEY, periodQuery(choice));
+  } catch {
+    // Storage blocked: the period is simply not remembered.
+  }
+}
+
+/** The address when it names a period; otherwise the one remembered on this device (an area or a measure in the address does not name one). */
+export function periodParams(params: URLSearchParams): URLSearchParams {
+  return params.has("days") || params.has("from") || params.has("to") ? params : (rememberedPeriod() ?? params);
 }

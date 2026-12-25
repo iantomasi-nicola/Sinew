@@ -1,6 +1,6 @@
 import type { IsoDate } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
-import { MAX_CUSTOM_DAYS, parsePeriod, periodQuery, rangeProblem } from "./period";
+import { MAX_CUSTOM_DAYS, parsePeriod, periodParams, periodQuery, rangeProblem, rememberPeriod, shortcutRange } from "./period";
 
 const d = (s: string): IsoDate => s as IsoDate;
 const yesterday = d("2026-12-24");
@@ -57,5 +57,39 @@ describe("periodQuery", () => {
   it("writes the address a period came from, so moving between pages keeps it", () => {
     expect(periodQuery(parse("days=84").choice)).toBe("days=84");
     expect(periodQuery(parse("from=2026-12-01&to=2026-12-14").choice)).toBe("from=2026-12-01&to=2026-12-14");
+  });
+});
+
+describe("shortcutRange", () => {
+  it("gives last month, the month so far and the year so far, each ending no later than yesterday", () => {
+    expect(shortcutRange("lastMonth", d("2026-12-24"))).toEqual({ from: "2026-11-01", to: "2026-11-30" });
+    expect(shortcutRange("monthToDate", d("2026-12-24"))).toEqual({ from: "2026-12-01", to: "2026-12-24" });
+    // January: last month is December of the year before.
+    expect(shortcutRange("lastMonth", d("2027-01-14"))).toEqual({ from: "2026-12-01", to: "2026-12-31" });
+    expect(shortcutRange("yearToDate", d("2027-03-10"))).toEqual({ from: "2027-01-01", to: "2027-03-10" });
+  });
+  it("is not offered when today has no complete day of it, or when it is longer than a period can be", () => {
+    // Yesterday was the last day of November: today is 1 December, so there is no month so far.
+    expect(shortcutRange("monthToDate", d("2026-11-30"))).toBeNull();
+    // 1 January: yesterday is in the year before.
+    expect(shortcutRange("yearToDate", d("2026-12-31"))).toBeNull();
+    // 1 Jan – 24 Dec is 358 days.
+    expect(shortcutRange("yearToDate", d("2026-12-24"))).toBeNull();
+    // 180 days exactly (1 Jan – 29 Jun 2027 is 180 days): offered; one day more is not.
+    expect(shortcutRange("yearToDate", d("2027-06-29"))).toEqual({ from: "2027-01-01", to: "2027-06-29" });
+    expect(shortcutRange("yearToDate", d("2027-06-30"))).toBeNull();
+  });
+});
+
+describe("remembered period", () => {
+  it("is used only when the address names no period, and read back through the same checks", () => {
+    localStorage.clear();
+    expect(periodParams(new URLSearchParams("area=body")).get("days")).toBeNull();
+    rememberPeriod(parse("from=2026-12-01&to=2026-12-14").choice);
+    expect(periodParams(new URLSearchParams("area=body")).get("from")).toBe("2026-12-01");
+    expect(periodParams(new URLSearchParams("days=7&area=body")).get("from")).toBeNull();
+    localStorage.setItem("sinew.insights.period", "from=nonsense&to=2026-12-14");
+    expect(parsePeriod(periodParams(new URLSearchParams("")), yesterday).choice.days).toBe(28);
+    localStorage.clear();
   });
 });

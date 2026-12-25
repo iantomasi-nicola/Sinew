@@ -61,23 +61,61 @@ function How({ area, lines, sources = [] }: { readonly area: AreaProps; readonly
 
 const present = (measures: readonly Measure[], area: AreaProps): readonly Measure[] => measures.filter((m) => hasData(m, area));
 
+/** The figures of an area are shared with the printable recap: one place writes every number. */
+export function BodyFigures({ area, title = area.f.t("in.averages") }: { readonly area: AreaProps; /** The recap puts every area on one page, so each needs its own name. */ readonly title?: string }) {
+  const measures = present(["weight", "bodyFat"], area);
+  if (measures.length === 0) return null;
+  return (
+    <Section title={title}>
+      <List label={title}>
+        {measures.map((m) => (
+          <MeasureRow key={m} measure={m} area={area} />
+        ))}
+      </List>
+    </Section>
+  );
+}
+
 export function BodyArea({ area, chosen, onChoose }: ScreenProps) {
   const measures = present(["weight", "bodyFat"], area);
   if (measures.length === 0) return null;
   return (
     <Layout
-      figures={
-        <Section title={area.f.t("in.averages")}>
-          <List label={area.f.t("in.averages")}>
-            {measures.map((m) => (
-              <MeasureRow key={m} measure={m} area={area} />
-            ))}
-          </List>
-        </Section>
-      }
+      figures={<BodyFigures area={area} />}
       charts={<ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />}
       how={<How area={area} lines={["in.how.mean", "in.how.compare", "in.how.bodyFat"]} />}
     />
+  );
+}
+
+export function FoodFigures({ area, data, title = area.f.t("in.averages") }: { readonly area: AreaProps; readonly data: BodyData; readonly title?: string }) {
+  const { f, to, days } = area;
+  const measures = present(["kcal", "protein", "carbs", "fat", "water"], area);
+  if (measures.length === 0) return null;
+  const need = observedNeeds(data, to, days);
+  return (
+    <Section title={title}>
+      <List label={title}>
+        {measures.map((m) => (
+          <MeasureRow key={m} measure={m} area={area} />
+        ))}
+        {need.current !== null && (
+          <FigureRow
+            title={
+              <>
+                {f.t("in.need")} <ProvenanceBadge provenance={need.current.provenance} label={f.t(`in.prov.${need.current.provenance}`)} />
+              </>
+            }
+            lines={[
+              f.tf("in.needNote", { days: need.current.windowDays, sigma: need.current.sigma === null ? "?" : f.number(need.current.sigma, 0) }),
+              ...(need.previous === null ? [] : [f.tf("in.needBefore", { value: f.measure("kcal").text(need.previous.kcal) })]),
+            ]}
+            value={f.measure("kcal").text(need.current.kcal)}
+            change={need.previous === null ? undefined : f.measure("kcal").change(need.current.kcal, need.previous.kcal)}
+          />
+        )}
+      </List>
+    </Section>
   );
 }
 
@@ -85,36 +123,12 @@ export function FoodArea({ area, chosen, onChoose, data }: ScreenProps & { reado
   const { f, values, to, days } = area;
   const measures = present(["kcal", "protein", "carbs", "fat", "water"], area);
   if (measures.length === 0) return null;
-  const need = observedNeeds(data, to, days);
   const weekdays = weekdayMeans(values.kcal, to, days);
   // 5 January 1970 was a Monday.
   const weekday = (i: number): string => dateTimeFormat(f.locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(1970, 0, 5 + i)));
   return (
     <Layout
-      figures={
-        <Section title={f.t("in.averages")}>
-          <List label={f.t("in.averages")}>
-            {measures.map((m) => (
-              <MeasureRow key={m} measure={m} area={area} />
-            ))}
-            {need.current !== null && (
-              <FigureRow
-                title={
-                  <>
-                    {f.t("in.need")} <ProvenanceBadge provenance={need.current.provenance} label={f.t(`in.prov.${need.current.provenance}`)} />
-                  </>
-                }
-                lines={[
-                  f.tf("in.needNote", { days: need.current.windowDays, sigma: need.current.sigma === null ? "?" : f.number(need.current.sigma, 0) }),
-                  ...(need.previous === null ? [] : [f.tf("in.needBefore", { value: f.measure("kcal").text(need.previous.kcal) })]),
-                ]}
-                value={f.measure("kcal").text(need.current.kcal)}
-                change={need.previous === null ? undefined : f.measure("kcal").change(need.current.kcal, need.previous.kcal)}
-              />
-            )}
-          </List>
-        </Section>
-      }
+      figures={<FoodFigures area={area} data={data} />}
       charts={
         <>
           <ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />
@@ -143,28 +157,28 @@ export function FoodArea({ area, chosen, onChoose, data }: ScreenProps & { reado
 /** A total next to the one of the period before; the change only when the log covers that whole period. */
 function TotalRow({ area, title, note, now, before, year, covered, write, change }: { readonly area: AreaProps; readonly title: string; readonly note?: string; readonly now: number; /** `null`: not recorded in that period. */ readonly before: number | null; /** The same dates a year earlier; `undefined` when the log does not reach back that far (nothing is said). */ readonly year?: number | null | undefined; /** Whether the log covers the whole period before. */ readonly covered: boolean; readonly write: (v: number) => string; readonly change: (now: number, before: number) => string }) {
   const { f } = area;
-  const line = !covered ? f.t("in.t.uncovered") : before === null ? f.t("in.beforeNone") : f.tf("in.t.before", { value: write(before) });
+  // A log that does not reach back over the period before is said once above the list, not on every row.
+  const line = !covered ? [] : [before === null ? f.t("in.beforeNone") : f.tf("in.t.before", { value: write(before) })];
   const yearLine = year === undefined ? [] : [year === null ? f.t("in.yearAgoNone") : f.tf("in.t.year", { value: write(year) })];
-  return <FigureRow title={title} lines={[...(note === undefined ? [] : [note]), line, ...yearLine]} value={write(now)} change={!covered || before === null ? undefined : change(now, before)} />;
+  return <FigureRow title={title} lines={[...(note === undefined ? [] : [note]), ...line, ...yearLine]} value={write(now)} change={!covered || before === null ? undefined : change(now, before)} />;
 }
 
-export function TimeRow({ area, title, now, before, year }: { readonly area: AreaProps; readonly title: string; readonly now: TrainingTotals; readonly before: TrainingTotals | null; readonly year?: TrainingTotals | null | undefined }) {
+export function TimeRow({ area, title, now, before, year, quiet = false }: { readonly area: AreaProps; readonly title: string; readonly now: TrainingTotals; readonly before: TrainingTotals | null; readonly year?: TrainingTotals | null | undefined; /** The log not covering the period before is said once above the list. */ readonly quiet?: boolean }) {
   const { f } = area;
   const sessions = (n: number): string => (n === 1 ? f.t("in.t.sessionsOne") : f.tf("in.t.sessionsMany", { n }));
   return (
     <FigureRow
       title={title}
-      lines={[sessions(now.sessions), before === null ? f.t("in.t.uncovered") : f.tf("in.t.before", { value: `${f.time(before.seconds)}, ${sessions(before.sessions)}` }), ...(year == null ? [] : [f.tf("in.t.year", { value: `${f.time(year.seconds)}, ${sessions(year.sessions)}` })])]}
+      lines={[sessions(now.sessions), ...(before === null ? (quiet ? [] : [f.t("in.t.uncovered")]) : [f.tf("in.t.before", { value: `${f.time(before.seconds)}, ${sessions(before.sessions)}` })]), ...(year == null ? [] : [f.tf("in.t.year", { value: `${f.time(year.seconds)}, ${sessions(year.sessions)}` })])]}
       value={f.time(now.seconds)}
       change={before === null ? undefined : f.timeChange(now.seconds, before.seconds)}
     />
   );
 }
 
-export function TrainingArea({ area, insight, data, endMs }: { readonly area: AreaProps; readonly insight: TrainingInsight | null; readonly data: BodyData; readonly endMs: number }) {
+/** The totals of the period; when the log does not reach back over the period before, that is said once under the title, not on every row. */
+export function TrainingFigures({ area, insight, data, endMs, title = area.f.t("in.t.totals") }: { readonly area: AreaProps; readonly insight: TrainingInsight; readonly data: BodyData; readonly endMs: number; readonly title?: string }) {
   const { f, days } = area;
-  const { sport } = useTrainingFormat();
-  if (insight === null) return null;
   const strength = strengthInsight(data, days, endMs);
   const { current, previous, lastYear } = insight;
   const km = (v: number): string => f.tf("in.u.km", { v: formatNumber(v / 1000, f.locale, 1, 1) });
@@ -172,22 +186,44 @@ export function TrainingArea({ area, insight, data, endMs }: { readonly area: Ar
   const kg = (v: number): string => f.tf("in.u.kg", { v: f.number(v, 0) });
   const plain = (a: number, b: number): string => f.change(a, b, 0, "in.u.plain");
   const volume = strength?.current.volumeKg ?? null;
+  return (
+    <Section title={title} {...(previous === null ? { description: f.t("in.t.uncovered") } : {})}>
+      <List label={title}>
+        <TotalRow area={area} title={f.t("in.t.time")} now={current.seconds} before={previous?.seconds ?? null} year={lastYear?.seconds} covered={previous !== null} write={f.time} change={f.timeChange} />
+        <TotalRow area={area} title={f.t("in.t.sessions")} now={current.sessions} before={previous?.sessions ?? null} year={lastYear?.sessions} covered={previous !== null} write={count} change={plain} />
+        {current.meters !== null && (
+          <TotalRow area={area} title={f.t("in.t.distance")} now={current.meters} before={previous?.meters ?? null} year={lastYear === null ? undefined : lastYear.meters} covered={previous !== null} write={km} change={(a, b) => f.change(a / 1000, b / 1000, 1, "in.u.km")} />
+        )}
+        {strength !== null && <TotalRow area={area} title={f.t("in.t.sets")} now={strength.current.sets} before={strength.previous?.sets ?? null} covered={strength.previous !== null} write={count} change={plain} />}
+        {volume !== null && <TotalRow area={area} title={f.t("in.t.volume")} note={f.t("in.t.volumeNote")} now={volume} before={strength?.previous?.volumeKg ?? null} covered={strength !== null && strength.previous !== null} write={kg} change={(a, b) => f.change(a, b, 0, "in.u.kg")} />}
+      </List>
+    </Section>
+  );
+}
+
+/** Time by sport; the note about the log not covering the period before sits once above the totals. */
+export function SportList({ area, insight }: { readonly area: AreaProps; readonly insight: TrainingInsight }) {
+  const { f } = area;
+  const { sport } = useTrainingFormat();
+  if (insight.sports.length === 0) return null;
+  return (
+    <Section title={f.t("in.t.sport")}>
+      <List label={f.t("in.t.sport")}>
+        {insight.sports.map((row) => (
+          <TimeRow key={row.sport ?? ""} area={area} quiet title={row.sport === null ? f.t("in.t.live") : sport(row.sport)} now={row.current} before={row.previous} />
+        ))}
+      </List>
+    </Section>
+  );
+}
+
+export function TrainingArea({ area, insight, data, endMs }: { readonly area: AreaProps; readonly insight: TrainingInsight | null; readonly data: BodyData; readonly endMs: number }) {
+  const { f, days } = area;
+  if (insight === null) return null;
   const daily = chartMode(days) === "day";
   return (
     <Layout
-      figures={
-          <Section title={f.t("in.t.totals")}>
-            <List label={f.t("in.t.totals")}>
-              <TotalRow area={area} title={f.t("in.t.time")} now={current.seconds} before={previous?.seconds ?? null} year={lastYear?.seconds} covered={previous !== null} write={f.time} change={f.timeChange} />
-              <TotalRow area={area} title={f.t("in.t.sessions")} now={current.sessions} before={previous?.sessions ?? null} year={lastYear?.sessions} covered={previous !== null} write={count} change={plain} />
-              {current.meters !== null && (
-                <TotalRow area={area} title={f.t("in.t.distance")} now={current.meters} before={previous?.meters ?? null} year={lastYear === null ? undefined : lastYear.meters} covered={previous !== null} write={km} change={(a, b) => f.change(a / 1000, b / 1000, 1, "in.u.km")} />
-              )}
-              {strength !== null && <TotalRow area={area} title={f.t("in.t.sets")} now={strength.current.sets} before={strength.previous?.sets ?? null} covered={strength.previous !== null} write={count} change={plain} />}
-              {volume !== null && <TotalRow area={area} title={f.t("in.t.volume")} note={f.t("in.t.volumeNote")} now={volume} before={strength?.previous?.volumeKg ?? null} covered={strength !== null && strength.previous !== null} write={kg} change={(a, b) => f.change(a, b, 0, "in.u.kg")} />}
-            </List>
-          </Section>
-      }
+      figures={<TrainingFigures area={area} insight={insight} data={data} endMs={endMs} />}
       charts={
         <>
           <Section title={f.t("in.t.time")}>
@@ -203,15 +239,7 @@ export function TrainingArea({ area, insight, data, endMs }: { readonly area: Ar
               formatValue={(v) => f.number(v, 0)}
             />
           </Section>
-          {insight.sports.length > 0 && (
-            <Section title={f.t("in.t.sport")}>
-              <List label={f.t("in.t.sport")}>
-                {insight.sports.map((row) => (
-                  <TimeRow key={row.sport ?? ""} area={area} title={row.sport === null ? f.t("in.t.live") : sport(row.sport)} now={row.current} before={row.previous} />
-                ))}
-              </List>
-            </Section>
-          )}
+          <SportList area={area} insight={insight} />
         </>
       }
       how={<How area={area} lines={["in.how.training", "in.t.hidden"]} />}
@@ -219,75 +247,91 @@ export function TrainingArea({ area, insight, data, endMs }: { readonly area: Ar
   );
 }
 
-export function RestArea({ area, chosen, onChoose }: ScreenProps) {
+export function RestFigures({ area, title = area.f.t("in.averages") }: { readonly area: AreaProps; /** The recap puts every area on one page, so each needs its own name. */ readonly title?: string }) {
   const { f, values, to, days } = area;
   const measures = present(["sleep", "restingHeartRate", "hrvRmssd", "hrvSdnn", "hrvUnspecified"], area);
   if (measures.length === 0) return null;
   const nights = shortNightsIn(values.sleep, to, days);
   return (
+    <Section title={title}>
+      <List label={title}>
+        {measures.map((m) => (
+          <MeasureRow key={m} measure={m} area={area} />
+        ))}
+        {nights.current !== null && (
+          <FigureRow
+            title={f.t("in.s.short")}
+            lines={[f.t("in.s.shortNote"), nights.previous === null ? f.t("in.beforeNone") : f.tf("in.s.shortBefore", { n: nights.previous.short, total: nights.previous.recorded })]}
+            value={f.tf("in.s.of", { n: nights.current.short, total: nights.current.recorded })}
+          />
+        )}
+      </List>
+    </Section>
+  );
+}
+
+export function RestArea({ area, chosen, onChoose }: ScreenProps) {
+  const measures = present(["sleep", "restingHeartRate", "hrvRmssd", "hrvSdnn", "hrvUnspecified"], area);
+  if (measures.length === 0) return null;
+  return (
     <Layout
-      figures={
-        <Section title={f.t("in.averages")}>
-          <List label={f.t("in.averages")}>
-            {measures.map((m) => (
-              <MeasureRow key={m} measure={m} area={area} />
-            ))}
-            {nights.current !== null && (
-              <FigureRow
-                title={f.t("in.s.short")}
-                lines={[f.t("in.s.shortNote"), nights.previous === null ? f.t("in.beforeNone") : f.tf("in.s.shortBefore", { n: nights.previous.short, total: nights.previous.recorded })]}
-                value={f.tf("in.s.of", { n: nights.current.short, total: nights.current.recorded })}
-              />
-            )}
-          </List>
-        </Section>
-      }
+      figures={<RestFigures area={area} />}
       charts={<ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />}
       how={<How area={area} lines={["in.how.mean", "in.how.compare", "in.how.sleep", "in.how.hrv"]} sources={SOURCES} />}
     />
   );
 }
 
-export function FeelingsArea({ area, chosen, onChoose, soreness }: ScreenProps & { readonly soreness: readonly SorenessDay[] }) {
+export function FeelingsFigures({ area, title = area.f.t("in.averages") }: { readonly area: AreaProps; /** The recap puts every area on one page, so each needs its own name. */ readonly title?: string }) {
+  const measures = present(["mood", "energy", "stress", "sleepQuality", "doms"], area);
+  if (measures.length === 0) return null;
+  return (
+    <Section title={title}>
+      <List label={title}>
+        {measures.map((m) => (
+          <MeasureRow key={m} measure={m} area={area} />
+        ))}
+      </List>
+    </Section>
+  );
+}
+
+export function SorenessSection({ area, soreness }: { readonly area: AreaProps; readonly soreness: readonly SorenessDay[] }) {
   const { f, to, days } = area;
   const names = useCatalog(LIFESTYLE_MESSAGES);
-  const measures = present(["mood", "energy", "stress", "sleepQuality", "doms"], area);
   const sore = sorenessInsight(soreness, to, days);
-  if (measures.length === 0 && sore === null) return null;
+  if (sore === null) return null;
+  return (
+    <Section title={f.t("in.sore")} description={f.t("in.soreNote")}>
+      {sore.rows.length === 0 ? (
+        <p className={styles["note"]}>{f.tf("in.soreNone", { n: sore.recordedDays })}</p>
+      ) : (
+        <List label={f.t("in.sore")}>
+          {sore.rows.map((r) => (
+            <FigureRow
+              key={r.group}
+              title={names(`sr.group.${r.group}`)}
+              lines={[sore.previousRecordedDays === 0 ? f.t("in.beforeNone") : f.tf("in.s.shortBefore", { n: r.previous, total: sore.previousRecordedDays })]}
+              value={f.tf("in.s.of", { n: r.current, total: sore.recordedDays })}
+            />
+          ))}
+        </List>
+      )}
+    </Section>
+  );
+}
+
+export function FeelingsArea({ area, chosen, onChoose, soreness }: ScreenProps & { readonly soreness: readonly SorenessDay[] }) {
+  const { to, days } = area;
+  const measures = present(["mood", "energy", "stress", "sleepQuality", "doms"], area);
+  if (measures.length === 0 && sorenessInsight(soreness, to, days) === null) return null;
   return (
     <Layout
-      figures={
-        measures.length > 0 && (
-          <Section title={f.t("in.averages")}>
-            <List label={f.t("in.averages")}>
-              {measures.map((m) => (
-                <MeasureRow key={m} measure={m} area={area} />
-              ))}
-            </List>
-          </Section>
-        )
-      }
+      figures={<FeelingsFigures area={area} />}
       charts={
         <>
           <ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />
-          {sore !== null && (
-            <Section title={f.t("in.sore")} description={f.t("in.soreNote")}>
-              {sore.rows.length === 0 ? (
-                <p className={styles["note"]}>{f.tf("in.soreNone", { n: sore.recordedDays })}</p>
-              ) : (
-                <List label={f.t("in.sore")}>
-                  {sore.rows.map((r) => (
-                    <FigureRow
-                      key={r.group}
-                      title={names(`sr.group.${r.group}`)}
-                      lines={[sore.previousRecordedDays === 0 ? f.t("in.beforeNone") : f.tf("in.s.shortBefore", { n: r.previous, total: sore.previousRecordedDays })]}
-                      value={f.tf("in.s.of", { n: r.current, total: sore.recordedDays })}
-                    />
-                  ))}
-                </List>
-              )}
-            </Section>
-          )}
+          <SorenessSection area={area} soreness={soreness} />
         </>
       }
       how={<How area={area} lines={["in.how.mean", "in.how.compare", "in.how.feelings"]} />}

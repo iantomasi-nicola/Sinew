@@ -1,3 +1,5 @@
+import { activityToData, putRecord } from "@sinew/data";
+import { createActivity } from "@sinew/domain";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +13,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.useRealTimers();
 });
 
@@ -139,5 +142,58 @@ describe("Insights", () => {
     expect(chart.getAttribute("tabindex")).toBe("0");
     fireEvent.keyDown(chart, { key: "ArrowLeft" });
     expect(document.getElementById(chart.getAttribute("aria-describedby") ?? "")?.textContent).toContain("1 nov");
+  });
+
+  it("says once that the log does not cover the period before, not on every row", async () => {
+    const test = await createTestRuntime();
+    for (const [n, sport] of [[1, "running"], [2, "strength"]] as const) {
+      const made = createActivity({ id: uuid(800 + n), source: "watch", sport, day: dayBefore(n) as never, startMinute: 600, durationSeconds: 1800 });
+      if (!made.ok) throw new Error("fixture");
+      const put = await putRecord(test.runtime.data.ctx, { collection: "activities", id: uuid(800 + n) }, activityToData(made.value));
+      if (!put.ok) throw new Error(put.error.code);
+    }
+    await open("/progress/insights?area=training&days=7", test);
+    await screen.findByRole("list", { name: "Totali" });
+    expect(screen.getAllByText("Il registro non copre tutto il periodo prima")).toHaveLength(1);
+    // Two sessions of 30 minutes: 1 h.
+    expect(within(screen.getByRole("list", { name: "Totali" })).getAllByRole("listitem")[0]?.textContent).toContain("1 h");
+  });
+
+  it("offers ready-made periods and remembers the last period for the next visit", async () => {
+    const test = await createTestRuntime();
+    await weigh(test, 1, 70);
+    await open("/progress/insights?from=2026-10-23&to=2026-11-01", test);
+    // Today is 2 Nov 2026: last month is October, this month so far is the 1st only, this year so far is 1 Jan – 1 Nov (305 days: too long, not offered).
+    await userEvent.click(await screen.findByRole("button", { name: "Mese scorso" }));
+    expect(await screen.findByText(/^1 ott – 31 ott, a confronto/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Quest’anno" })).toBeNull();
+    expect(localStorage.getItem("sinew.insights.period")).toBe("from=2026-10-01&to=2026-10-31");
+    cleanup();
+    await open("/progress/insights", test);
+    expect(((await screen.findByRole("radio", { name: "Date" })) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Dal") as HTMLInputElement).value).toBe("2026-10-01");
+  });
+
+  it("prints the same numbers as Insights on one sheet, with where they come from and the non-medical notice, and nothing personal in free text", async () => {
+    const test = await createTestRuntime();
+    for (const [n, kg] of [[1, 70], [3, 71], [5, 72], [8, 73], [9, 74], [10, 75]] as const) await weigh(test, n, kg);
+    await open("/progress/insights/recap?days=7", test);
+    const list = await screen.findByRole("list", { name: "Peso e composizione" });
+    const row = within(list).getByRole("listitem").textContent;
+    // The same hand-worked figures as the summary: 70, 71, 72 → 71; 73, 74, 75 → 74.
+    expect(row).toContain("71,0 kg");
+    expect(row).toContain("−3 kg");
+    expect(row).toContain("Prima 74,0 kg");
+    expect(screen.getByRole("button", { name: "Stampa / Salva PDF" })).toBeTruthy();
+    expect(screen.getByText(/Non è una valutazione medica/)).toBeTruthy();
+    expect(screen.getByText(/Contiene solo numeri: nessuna foto e nessuna nota/)).toBeTruthy();
+    expect(screen.getByText("Da dove vengono i numeri")).toBeTruthy();
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("keeps every other second part of a Body address «not found»", async () => {
+    const test = await createTestRuntime();
+    await open("/progress/photos/recap", test);
+    expect(await screen.findByRole("heading", { name: "Pagina non trovata" })).toBeTruthy();
   });
 });

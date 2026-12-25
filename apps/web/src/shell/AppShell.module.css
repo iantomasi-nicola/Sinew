@@ -440,4 +440,24 @@
       margin-inline: 0;
     }
   }
+
+  /* On paper only the screen itself: no bars, navigation or tabs, and the content takes the whole sheet. */
+  @media print {
+    .skip,
+    .top,
+    .nav,
+    .tabs {
+      display: none;
+    }
+    .shell {
+      display: block;
+      min-block-size: 0;
+    }
+    .main {
+      padding: 0;
+    }
+    .content {
+      max-inline-size: none;
+    }
+  }
 }
