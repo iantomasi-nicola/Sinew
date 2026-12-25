@@ -275,4 +275,15 @@ describe("Today", () => {
     // The 555 kcal of the session are not read here, so they cannot be counted twice with the steps.
     expect(activity.textContent).not.toMatch(/555/);
   });
+  it("a part still waiting for its data keeps its reserved room and says it is busy (never an empty, unnamed box)", async () => {
+    const test = await createTestRuntime();
+    const list = test.runtime.data.store.list.bind(test.runtime.data.store);
+    vi.spyOn(test.runtime.data.store, "list").mockImplementation((collection) => (collection === "planned_workouts" || collection === "weigh_ins" ? new Promise(() => undefined) : list(collection)));
+    await open("/", test);
+    for (const name of ["Allenamento", "Peso"]) {
+      const room = (await sectionOf(name)).querySelector("[aria-busy='true']");
+      expect(room, name).not.toBeNull();
+      expect(room?.querySelector("[aria-hidden='true']"), name).not.toBeNull();
+    }
+  });
 });

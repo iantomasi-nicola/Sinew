@@ -34,6 +34,17 @@ export function deviceNode(kv: KeyValue): string {
   return fresh;
 }
 
+/** Runs `job` after the page has loaded and the browser has a free moment (at most 1,5 s after the load), or at once where there is no page to wait for. */
+function warmWhenIdle(job: () => void): void {
+  if (typeof window === "undefined" || typeof document === "undefined") return job();
+  const later = (): void => {
+    if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(job, { timeout: 1500 });
+    else window.setTimeout(job, 200);
+  };
+  if (document.readyState === "complete") later();
+  else window.addEventListener("load", later, { once: true });
+}
+
 /** Wire the synced data and the sync service over a store and an account gateway. Everything the browser provides arrives in `deps`. */
 export async function createRuntime(deps: RuntimeDeps): Promise<AppRuntime> {
   // The record schemas are a chunk of their own: not in the first download, fetched before the first write, pull or import (the data layer awaits `loadSchemas`).
@@ -47,8 +58,8 @@ export async function createRuntime(deps: RuntimeDeps): Promise<AppRuntime> {
     schemas: lazy.schemas,
     loadSchemas: lazy.load,
   });
-  // Warm the chunk as soon as the data is open, without waiting for it: a person who goes offline a moment after opening the app must still be able to write. A failure here is not an error (the first write asks again).
-  void lazy.load().catch(() => undefined);
+  // Warm the chunk once the first screen is drawn (the page has loaded and the browser is idle, in a couple of seconds at most), so it does not compete with it for the network. Every write awaits `loadSchemas` anyway, so this is only for a person who goes offline soon after opening the app. A failure here is not an error (the first write asks again).
+  warmWhenIdle(() => void lazy.load().catch(() => undefined));
   const sync = createSyncService({ data, gateway: deps.gateway, timing: browserTiming, kv: deps.kv, ...(deps.writeDebounceMs === undefined ? {} : { writeDebounceMs: deps.writeDebounceMs }), ...(deps.policy === undefined ? {} : { policy: deps.policy }) });
   return { data, durable: deps.durable, storage: deps.storage, sync };
 }

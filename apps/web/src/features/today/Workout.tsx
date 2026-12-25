@@ -50,7 +50,7 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
   if (state.status === "loading") {
     return (
       <Section title={t("td.workout")}>
-        <div className={styles["workoutRoom"]} style={reserved.room}>
+        <div className={styles["workoutRoom"]} style={reserved.room} aria-busy="true">
           <Skeleton height="100%" />
         </div>
       </Section>
