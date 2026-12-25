@@ -97,7 +97,7 @@ describe("Insights", () => {
     expect(row).toContain("Media, giorni registrati 5 su 10");
     expect(row).toContain("Prima 74,0 kg, registrati 5 su 10");
     expect(row).toContain("Un anno prima 75,0 kg (−5 kg), registrati 5 su 10");
-    expect(screen.getByText(/^23 ott – 1 nov, a confronto con 13 ott – 22 ott e con 24 ott – 2 nov un anno prima/)).toBeTruthy();
+    expect(screen.getByText(/^23 ott – 1 nov, a confronto con 13 ott – 22 ott e con 24 ott 2025 – 2 nov 2025 un anno prima/)).toBeTruthy();
     expect((screen.getByRole("radio", { name: "Date" }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByLabelText("Dal") as HTMLInputElement).value).toBe("2026-10-23");
   });
