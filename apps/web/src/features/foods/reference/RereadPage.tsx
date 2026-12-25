@@ -1,4 +1,5 @@
-import { mayCountFibreAsCarbs, type CarbsOfRecord, type Food } from "@sinew/domain";
+import { mayCountFibreAsCarbs, mayCountFibreInOffCarbs, type CarbsOfRecord, type Food, type OffProduct } from "@sinew/domain";
+import type { OffError } from "@sinew/data";
 import { ActionBar, Button, buttonClassName, Disclosure, EmptyState, ErrorState, PageHeader, Skeleton, VisuallyHidden } from "@sinew/ui";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -12,17 +13,20 @@ import { FillReview, type FillItem } from "../aifill/FillReview";
 import { CollectionGate } from "../components/controls";
 import styles from "../Foods.module.css";
 import type { Flash } from "../lib/flash";
+import { FOODS_MESSAGES } from "../messages";
+import { useOffClient } from "../off/OffClientContext";
+import { ERROR_KEY } from "../off/OffSearchPage";
 import { formatAmount, localIsoDate, pluralOf } from "../lib/numbers";
 import { readFoods } from "../lib/records";
 import { REFERENCE_MESSAGES } from "./messages";
 import { useReferenceClient } from "./ReferenceClientContext";
-import { applyReread, compareWithRecords, type Reread } from "./reread";
+import { applyReread, compareWithOff, compareWithRecords, type Reread } from "./reread";
 import { REREAD_MESSAGES } from "./reread-messages";
 import { referenceErrorDetail, referenceErrorKey, type ReferenceError } from "./usda";
 
 /**
- * `/foods/usda`: the foods saved from USDA when the fibre was still counted in the carbohydrates (SNW-2904). Their records are read again when the
- * page opens, the page shows before and after, and only the foods the person leaves selected are written.
+ * `/foods/usda`: the foods saved from USDA or Open Food Facts when the fibre was still counted in the carbohydrates (SNW-2904, SNW-6204). Their records
+ * are read again when the page opens (reading only), the page shows before and after, and only the foods the person leaves selected are written.
  */
 export function RereadPage() {
   const t = useCatalog(REREAD_MESSAGES);
@@ -36,30 +40,58 @@ export function RereadPage() {
 
 function RereadFoods({ runtime }: { readonly runtime: AppRuntime }) {
   const state = useCollection(runtime, "foods");
-  return <CollectionGate state={state}>{(records) => <RereadBody runtime={runtime} foods={readFoods(records).items.filter(mayCountFibreAsCarbs)} />}</CollectionGate>;
+  return (
+    <CollectionGate state={state}>
+      {(records) => {
+        const loaded = readFoods(records);
+        return <RereadBody runtime={runtime} foods={loaded.items.filter((food) => mayCountFibreAsCarbs(food) || mayCountFibreInOffCarbs(food, loaded.touched.get(food.id) ?? Number.POSITIVE_INFINITY))} />;
+      }}
+    </CollectionGate>
+  );
 }
 
-type Reading = { readonly status: "loading" } | { readonly status: "failed"; readonly error: ReferenceError } | { readonly status: "ready"; readonly asked: readonly string[]; readonly records: ReadonlyMap<string, CarbsOfRecord> };
+type Reading =
+  | { readonly status: "loading" }
+  | { readonly status: "failed"; readonly error: { readonly from: "usda"; readonly error: ReferenceError } | { readonly from: "off"; readonly error: OffError } }
+  | { readonly status: "ready"; readonly asked: readonly string[]; readonly records: ReadonlyMap<string, CarbsOfRecord>; readonly products: ReadonlyMap<string, OffProduct> };
+
+const isOff = (food: Food): boolean => food.reference === null;
 
 function RereadBody({ runtime, foods }: { readonly runtime: AppRuntime; readonly foods: readonly Food[] }) {
   const t = useCatalog(REREAD_MESSAGES);
+  const foodsT = useCatalog(FOODS_MESSAGES);
   const reference = useCatalog(REFERENCE_MESSAGES);
   const client = useReferenceClient(runtime);
+  const off = useOffClient();
+  const { locale } = useLocale();
   const [reading, setReading] = useState<Reading>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const ids = [...new Set(foods.map((food) => food.reference?.id ?? ""))].sort().join(",");
+  const usdaIds = [...new Set(foods.filter((food) => !isOff(food)).map((food) => food.reference?.id ?? ""))].sort();
+  const codes = [...new Set(foods.filter(isOff).map((food) => food.barcode ?? ""))].sort();
+  const wantedKey = [...usdaIds.map((id) => `u:${id}`), ...codes.map((code) => `o:${code}`)].join(",");
 
   useEffect(() => {
-    const wanted = ids === "" ? [] : ids.split(",");
+    const wanted = wantedKey === "" ? [] : wantedKey.split(",");
     // Writing makes the list shorter: what has been read already is not asked for again.
-    if (wanted.every((id) => reading.status === "ready" && reading.asked.includes(id))) return;
+    if (wanted.length === 0 || wanted.every((key) => reading.status === "ready" && reading.asked.includes(key))) return;
     const stop = new AbortController();
     setReading({ status: "loading" });
-    void client.carbs(wanted, stop.signal).then((answer) => {
-      if (!stop.signal.aborted) setReading(answer.ok ? { status: "ready", asked: wanted, records: answer.value } : { status: "failed", error: answer.error });
-    });
+    void (async () => {
+      const records = usdaIds.length === 0 ? null : await client.carbs(usdaIds, stop.signal);
+      if (stop.signal.aborted) return;
+      if (records !== null && !records.ok) return setReading({ status: "failed", error: { from: "usda", error: records.error } });
+      // One request for each product, one after the other: the service asks for no more than a few a second.
+      const products = new Map<string, OffProduct>();
+      for (const code of codes) {
+        const answer = await off.product(code, locale);
+        if (stop.signal.aborted) return;
+        if (answer.ok) products.set(code, answer.value.data);
+        else if (answer.error.kind !== "not-found") return setReading({ status: "failed", error: { from: "off", error: answer.error } });
+      }
+      setReading({ status: "ready", asked: wanted, records: records?.value ?? new Map(), products });
+    })();
     return () => stop.abort();
-  }, [client, ids, attempt]);
+  }, [client, off, locale, wantedKey, attempt]);
 
   if (foods.length === 0) {
     return (
@@ -69,10 +101,11 @@ function RereadBody({ runtime, foods }: { readonly runtime: AppRuntime; readonly
     );
   }
   if (reading.status === "failed") {
-    const detail = referenceErrorDetail(reading.error);
+    const failure = reading.error;
+    const detail = failure.from === "usda" ? referenceErrorDetail(failure.error) : null;
     return (
       <ErrorState title={t("failed")} action={<Button onClick={() => setAttempt((n) => n + 1)}>{t("retry")}</Button>}>
-        {reference(referenceErrorKey(reading.error))}
+        {failure.from === "usda" ? reference(referenceErrorKey(failure.error)) : foodsT(ERROR_KEY[failure.error.kind])}
         {detail !== null && ` (${detail})`}
       </ErrorState>
     );
@@ -87,7 +120,7 @@ function RereadBody({ runtime, foods }: { readonly runtime: AppRuntime; readonly
           <VisuallyHidden>{t("loading")}</VisuallyHidden>
         </div>
       ) : (
-        <Proposal runtime={runtime} rereads={compareWithRecords(foods, reading.records)} />
+        <Proposal runtime={runtime} rereads={[...compareWithRecords(foods.filter((food) => !isOff(food)), reading.records), ...compareWithOff(foods.filter(isOff), reading.products)]} />
       )}
     </div>
   );
@@ -100,11 +133,11 @@ function Proposal({ runtime, rereads }: { readonly runtime: AppRuntime; readonly
   const [failed, setFailed] = useState(false);
   const grams = (value: number): string => `${formatAmount(value, locale, 2)} g`;
   const items: FillItem[] = [];
-  const kept: { readonly id: string; readonly name: string; readonly why: "net" | "edited" | "no-fibre" | "gone" }[] = [];
+  const kept: { readonly id: string; readonly name: string; readonly why: "net" | "edited" | "no-fibre" | "gone" | "goneOff" }[] = [];
   for (const { food, outcome } of rereads) {
     if (outcome.kind === "change") {
-      items.push({ id: food.id, field: food.name, kind: "correct", kindLabel: null, current: grams(outcome.before), proposed: grams(outcome.after), confidence: t("fibre").replace("{fibre}", grams(outcome.before - outcome.after)), reason: null, provenance: "derived", provenanceLabel: t("source"), warning: null });
-    } else kept.push({ id: food.id, name: food.name, why: outcome.kind === "gone" ? "gone" : outcome.why });
+      items.push({ id: food.id, field: food.name, kind: "correct", kindLabel: null, current: grams(outcome.before), proposed: grams(outcome.after), confidence: t("fibre").replace("{fibre}", grams(outcome.before - outcome.after)), reason: null, provenance: "derived", provenanceLabel: t(isOff(food) ? "sourceOff" : "source"), warning: null });
+    } else kept.push({ id: food.id, name: food.name, why: outcome.kind === "gone" ? (isOff(food) ? "goneOff" : "gone") : outcome.why });
   }
   items.sort((a, b) => a.field.localeCompare(b.field, locale));
 
@@ -152,7 +185,7 @@ function Proposal({ runtime, rereads }: { readonly runtime: AppRuntime; readonly
           onCancel={() => void navigate("/foods")}
         />
       ) : (
-        kept.some((food) => food.why !== "gone") && <ActionBar primary={<Button onClick={() => void confirm([])}>{t("mark")}</Button>} />
+        kept.some((food) => food.why !== "gone" && food.why !== "goneOff") && <ActionBar primary={<Button onClick={() => void confirm([])}>{t("mark")}</Button>} />
       )}
     </>
   );

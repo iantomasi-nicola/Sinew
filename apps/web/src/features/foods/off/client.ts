@@ -169,10 +169,11 @@ export function withOffCache(inner: OffClient, deps: OffCacheDeps): OffClient {
       if (answer.ok) {
         const at = deps.now();
         remember(language, { key, fetchedAt: at, value: { kind: "search", products: answer.value.data.products } });
-        // A search result carries the same fields as a product lookup, so opening one needs no second request.
+        // The search service does not give the countries nor the total carbohydrates, so a result is kept only as an old answer
+        // (epoch 0 is always expired): opening it asks the product service once, and shows this one only if that fails.
         for (const product of answer.value.data.products) {
           const productKey = offProductKey(product.code);
-          if (productKey.ok) remember(language, { key: productKey.value, fetchedAt: at, value: { kind: "product", product } });
+          if (productKey.ok) remember(language, { key: productKey.value, fetchedAt: 0, value: { kind: "product", product } });
         }
         return answer;
       }

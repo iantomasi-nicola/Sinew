@@ -13,7 +13,7 @@ const RestoreSchema = z.object({ collection: z.enum(["foods", "recipes", "food_p
 export type Restore = z.infer<typeof RestoreSchema>;
 
 /** What is needed to give one food back the carbohydrates it had: `after` says whether the food still holds what was written. */
-export const CarbUndoSchema = z.object({ id: z.string(), before: z.number(), after: z.number(), accessedAt: z.string().refine(isIsoDate) });
+export const CarbUndoSchema = z.object({ id: z.string(), before: z.number(), after: z.number(), accessedAt: z.string().refine(isIsoDate).nullable() });
 export type CarbUndo = z.infer<typeof CarbUndoSchema>;
 
 export const FlashSchema = z.discriminatedUnion("kind", [

@@ -40,7 +40,7 @@ export type { Dismissed, PersonalRecord, PersonalRecordInput, RecordCandidate, R
 export { habitFrequencies, habitsForSlot, lastDays } from "./habits";
 export type { HabitError, HabitFrequency, HabitSuggestion, HabitWindow } from "./habits";
 export { OFF_DERIVED, findDuplicates, importOffProduct, normalizeBarcode, normalizeName, offToFoodInput } from "./offmap";
-export { mayCountFibreAsCarbs, rereadCarbs } from "./carbreread";
+export { mayCountFibreAsCarbs, mayCountFibreInOffCarbs, rereadCarbs, rereadOffCarbs } from "./carbreread";
 export type { CarbReread, CarbsOfRecord } from "./carbreread";
 export type { BarcodeError, DuplicateCandidate, DuplicateMatch, DuplicateReason, ImportedFood, OffDerived, OffIgnored, OffImages, OffImport, OffMapError, OffNutrients, OffProduct } from "./offmap";
 export { buildIcuUpdate, createDailySteps, fromIntervals, icuDescriptionToWorkout, icuEventToRemote, icuKey, icuSport, icuTypeOf, workoutToIcuDescription } from "./intervalsicu";

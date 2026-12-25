@@ -80,7 +80,7 @@ test("foods saved from USDA with the fibre inside: checked with one tap, written
   }));
 
   await page.goto("/foods");
-  const proposal = page.getByRole("link", { name: "Controlla i carboidrati di 3 alimenti da USDA" });
+  const proposal = page.getByRole("link", { name: "Controlla i carboidrati di 3 alimenti da controllare" });
   await expect(proposal).toBeVisible();
   await shot(page, "netcarbs-list");
   await checkScreen(page, "list");
@@ -132,4 +132,28 @@ test("when USDA does not answer, the page says why and nothing changes", async (
   usda.status = 200;
   await page.getByRole("button", { name: "Riprova" }).click();
   await expect(page.getByText("52,7 g")).toBeVisible();
+});
+
+test("foods saved from Open Food Facts with the fibre inside: the product is read again, shown before and after, written only when confirmed (SNW-6204)", async ({ page, context }) => {
+  const errors = watchErrors(page);
+  const asked: string[] = [];
+  await context.route(/^https:\/\/world\.openfoodfacts\.org\//, async (route) => {
+    asked.push(route.request().url());
+    await route.fulfill({ status: 200, headers: CORS, body: JSON.stringify({ status: 1, code: US_CEREAL.code, product: { ...US_CEREAL, nutriments: { ...US_CEREAL.nutriments, carbohydrates_100g: 73 } } }) });
+  });
+  // Saved before the correction: the record keeps its old moment of writing, as a synced one does.
+  const old = { ...record("foods", id(70), { id: id(70), name: "Cereali americani finti", brand: "Marca Finta", basis: "g", per100: { kcal: 368, protein: 13, carbs: 73, fat: 6, fibre: 10 }, barcode: US_CEREAL.code, source: "open-food-facts", confirmed: true }), hlc: "001790000000000:000000:e2e" };
+  await importBackup(page, kitchenBackup({ withPlan: false, withPrices: false, extra: [old] }));
+  await page.goto("/foods");
+  await page.getByRole("link", { name: "Controlla i carboidrati di 1 alimento da controllare" }).click();
+  await expect(page).toHaveURL(/\/foods\/usda$/);
+  await expect(page.getByText("73 g")).toBeVisible();
+  await expect(page.getByText("63 g")).toBeVisible();
+  expect(asked).toHaveLength(1);
+  await shot(page, "netcarbs-reread-off");
+  await checkScreen(page, "reread OFF");
+  await page.getByRole("button", { name: "Aggiorna", exact: true }).click();
+  await expect(page.getByText("Carboidrati aggiornati in 1 alimento")).toBeVisible();
+  await expect(page.getByText(/368 kcal · P 13 · C 63 · G 6/)).toBeVisible();
+  expect(errors).toEqual([]);
 });

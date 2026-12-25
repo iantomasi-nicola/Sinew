@@ -1,7 +1,8 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isIsoDate } from "./calendar";
-import { mayCountFibreAsCarbs, rereadCarbs } from "./carbreread";
+import { mayCountFibreAsCarbs, mayCountFibreInOffCarbs, rereadCarbs, rereadOffCarbs } from "./carbreread";
+import type { OffProduct } from "./offmap";
 import { createFood, type Food, type FoodInput } from "./food";
 
 /** An invented food whose values were taken from a record read on `day`. */
@@ -57,5 +58,53 @@ describe("rereadCarbs", () => {
       expect(first.after).toBeGreaterThanOrEqual(0);
       expect(rereadCarbs(first.after, { total, fibre })).toEqual({ kind: "same", why: "net" });
     }), { numRuns: 1000 });
+  });
+});
+
+const off = (nutrients: Partial<OffProduct["nutrients"]>, countries: readonly string[] = ["en:united-states"]): OffProduct => ({
+  code: "8001234567897",
+  name: "Cereali finti",
+  brand: null,
+  basis: "g",
+  nutrients: { energyKcal: 370, energyKj: null, protein: 8, carbs: null, fat: 3, fibre: null, sugars: 10, saturated: 0.5, salt: 0.5, sodium: null, ...nutrients },
+  servingAmount: null,
+  packAmount: null,
+  countries,
+});
+
+describe("mayCountFibreInOffCarbs", () => {
+  const base = { basis: "g" as const, source: "open-food-facts" as const, barcode: "8001234567897", per100: { carbs: 60, fibre: 8 } };
+  const before = 1798156740000;
+  it("an Open Food Facts food with carbohydrates and fibre, not written since the correction", () => {
+    expect(mayCountFibreInOffCarbs(base, before)).toBe(true);
+    expect(mayCountFibreInOffCarbs(base, 1798156800000)).toBe(false);
+  });
+  it.each([
+    ["another source", { source: "user" as const }],
+    ["no barcode", { barcode: null }],
+    ["per 100 ml", { basis: "ml" as const }],
+    ["fibre 0", { per100: { carbs: 60, fibre: 0 } }],
+    ["fibre unknown", { per100: { carbs: 60 } }],
+    ["carbohydrates unknown", { per100: { fibre: 8 } }],
+  ])("nothing to propose: %s", (_label, over) => {
+    expect(mayCountFibreInOffCarbs({ ...base, ...over }, before)).toBe(false);
+  });
+});
+
+describe("rereadOffCarbs", () => {
+  it("a US label total stored with the fibre inside becomes the net (by hand: 75 − 9 = 66)", () => {
+    expect(rereadOffCarbs(75, off({ carbs: 75, carbsTotal: 75, fibre: 9 }))).toEqual({ kind: "change", before: 75, after: 66 });
+  });
+  it("a value already net or typed by the person is left alone", () => {
+    expect(rereadOffCarbs(66, off({ carbs: 66, carbsTotal: 75, fibre: 9 }))).toEqual({ kind: "same", why: "net" });
+    expect(rereadOffCarbs(70, off({ carbs: 66, carbsTotal: 75, fibre: 9 }))).toEqual({ kind: "same", why: "edited" });
+  });
+  it("a product that still has no total gives nothing to correct, and neither does one whose numbers do not add up", () => {
+    expect(rereadOffCarbs(75, off({ carbs: 75, fibre: 9 }))).toEqual({ kind: "same", why: "no-fibre" });
+    expect(rereadOffCarbs(75, off({ carbs: 75, carbsTotal: 75, fibre: null }))).toEqual({ kind: "same", why: "no-fibre" });
+    expect(rereadOffCarbs(75, off({ carbs: 75, carbsTotal: 75, fibre: 9, sugars: 70 }))).toEqual({ kind: "same", why: "no-fibre" });
+  });
+  it("a European product whose figure is the stored one is simply net", () => {
+    expect(rereadOffCarbs(60, off({ carbs: 60, fibre: 8 }, ["en:italy"]))).toEqual({ kind: "same", why: "net" });
   });
 });
