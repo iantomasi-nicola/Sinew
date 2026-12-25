@@ -6,6 +6,7 @@ import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useTrainingFormat } from "../training/format";
+import { SorenessNote } from "./SorenessNote";
 import { fill } from "./messages";
 import { formatClock, isClosed, startSession } from "./model";
 import { phaseDetail, phaseName, phasePosition } from "./phaseText";
@@ -154,6 +155,7 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
 
   return (
     <Split asideStart aside={chooser}>
+      <SorenessNote runtime={runtime} />
       <Preview text={text} workout={workout} title={title} built={built !== null && built.ok ? built.value.phases : null} bars={bars} duration={duration} />
       {workout !== null && hasUnrestedStrength(workout) && (
         <Section title={t("pick.rest.label")}>
