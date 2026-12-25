@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { Activity } from "./activities";
+import { isIsoDate, type IsoDate } from "./calendar";
 import { enduranceStats } from "./endurancestats";
 
+const d = (text: string): IsoDate => {
+  if (!isIsoDate(text)) throw new Error(text);
+  return text;
+};
 const run = (id: string, day: string, durationSeconds: number, distanceMeters?: number, sport = "running"): Activity =>
-  ({ id, source: "watch", sport, day, durationSeconds, ...(distanceMeters === undefined ? {} : { distanceMeters }) }) as Activity;
+  ({ id, source: "watch", sport, day: d(day), durationSeconds, ...(distanceMeters === undefined ? {} : { distanceMeters }) }) as Activity;
 
 describe("enduranceStats", () => {
-  const today = "2026-12-24";
+  const today = d("2026-12-24");
   it("pace is total time over total distance (a long run weighs more), (by hand)", () => {
     // 5100 s over 15 km = 340 s/km; the mean of the two paces (360, 300) would be 330: not the same.
     const stats = enduranceStats([run("a", "2026-12-20", 3600, 10_000), run("b", "2026-12-22", 1500, 5_000)], 1, today);
