@@ -93,7 +93,7 @@ function Library({ runtime, sets, custom, format }: { readonly runtime: AppRunti
             onDelete={() => {
               if (editing === null) return;
               void deleteCustomExercise(ctx, editing.id).then((gone) => {
-                if (!gone.ok) return setNotice({ text: tf("ex.form.failed", { reason: gone.error }) });
+                if (!gone.ok) return setNotice({ text: t("ex.form.failed") });
                 setNotice({
                   text: t("ex.form.deleted"),
                   undo: async () => {

@@ -19,7 +19,7 @@ export type ExerciseFormProps = Readonly<{
 
 /** The form of a custom exercise: a name, the equipment and the muscles (everything but the name is optional: unknown is not a default). */
 export function ExerciseForm({ format, editing, onSave, onDelete, onCancel }: ExerciseFormProps) {
-  const { t, tf } = format;
+  const { t } = format;
   const [name, setName] = useState(editing?.name ?? "");
   const [equipment, setEquipment] = useState<ExerciseEquipment | undefined>(editing?.equipment);
   const [muscles, setMuscles] = useState<readonly SorenessGroup[]>(editing?.muscles ?? []);
@@ -34,7 +34,7 @@ export function ExerciseForm({ format, editing, onSave, onDelete, onCancel }: Ex
     setError(result);
   };
   const key = (code: string): TrainingKey | null => (["invalid-name", "taken", "invalid-note"].includes(code) ? (`ex.err.${code}` as TrainingKey) : null);
-  const failed = error === null ? undefined : key(error) !== null ? t(key(error) as TrainingKey) : tf("ex.form.failed", { reason: error });
+  const failed = error === null ? undefined : key(error) !== null ? t(key(error) as TrainingKey) : t("ex.form.failed");
   const nameError = error === "invalid-name" || error === "taken" ? failed : undefined;
 
   return (
