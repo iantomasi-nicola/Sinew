@@ -43,7 +43,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
     return (
       <div className={`${styles["room"]} ${styles["reserving"]}`} style={reserved.room}>
         <Section title={t("td.meals")}>
-          <Skeleton height="calc(var(--room) - 2.5rem)" />
+          <Skeleton height="calc(var(--room, 16.5rem) - 2.5rem)" />
         </Section>
       </div>
     );

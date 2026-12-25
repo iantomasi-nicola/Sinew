@@ -5,8 +5,34 @@
     gap: var(--space-5);
   }
   .reserving {
-    min-block-size: var(--room);
+    min-block-size: var(--room, 16.5rem);
     align-content: start;
+  }
+  /*
+    The room of the workout and weight placeholders: the height the part had last time (`--room`), else the height of its empty state,
+    measured at 390, 820 and 1440 px (the phone stacks the buttons, a desktop puts them on a row and widens the facts).
+  */
+  .workoutRoom {
+    block-size: var(--room, 12.5rem);
+  }
+  .weightRoom {
+    block-size: var(--room, 13.875rem);
+  }
+  @media (min-width: 37.5rem) and (max-width: 68.6875rem) {
+    .workoutRoom {
+      block-size: var(--room, 13.75rem);
+    }
+    .weightRoom {
+      block-size: var(--room, 14.3rem);
+    }
+  }
+  @media (min-width: 68.75rem) {
+    .workoutRoom {
+      block-size: var(--room, 9.25rem);
+    }
+    .weightRoom {
+      block-size: var(--room, 13.1rem);
+    }
   }
   /* The meals panel keeps at least the height of its empty state, so what is below it does not jump when the data arrives. */
   .mealsBody {

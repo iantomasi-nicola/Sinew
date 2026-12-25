@@ -31,7 +31,9 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
   if (state.status === "loading") {
     return (
       <Section title={t("td.workout")}>
-        <Skeleton height={reserved.height} />
+        <div className={styles["workoutRoom"]} style={reserved.room}>
+          <Skeleton height="100%" />
+        </div>
       </Section>
     );
   }

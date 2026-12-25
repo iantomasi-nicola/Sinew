@@ -7,6 +7,7 @@ import { Activity } from "../features/today/Activity";
 import { Meals } from "../features/today/Meals";
 import { TODAY_MESSAGES } from "../features/today/messages";
 import { Shopping } from "../features/today/Shopping";
+import styles from "../features/today/Today.module.css";
 import { useReserved } from "../features/today/reserved";
 import { Weight } from "../features/today/Weight";
 import { useToday } from "../features/pantry/useKitchen";
@@ -45,7 +46,9 @@ function Parts({ runtime }: { readonly runtime: AppRuntime }) {
       <Suspense
         fallback={
           <Section title={t("td.workout")}>
-            <Skeleton height={workoutRoom.height} />
+            <div className={styles["workoutRoom"]} style={workoutRoom.room}>
+              <Skeleton height="100%" />
+            </div>
           </Section>
         }
       >
