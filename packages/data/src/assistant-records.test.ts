@@ -12,7 +12,7 @@ const fact: ReferencedFact = { ref: "N1", category: "nutrition", label: "Energia
 const context = { facts: [fact], literals: [] };
 const ID = "00000000-0000-4000-8000-0000000000c1";
 const exchange: AssistantExchange = {
-  id: ID, askedAtMs: 1_700_000_000_000, kind: "week", question: "Com'è andata?", period: "1 – 7 dic", sent: "Domanda: Com'è andata?", model: "finto-1", tokens: 812, facts: [fact],
+  id: ID, askedAtMs: 1_700_000_000_000, kind: "week", question: "Com'è andata?", period: "1 – 7 dic", screen: null, sent: "Domanda: Com'è andata?", model: "finto-1", tokens: 812, facts: [fact],
   result: { status: "answered", paragraphs: [[{ text: "In media " }, { ref: "N1" }]], proposals: [{ screen: "checkin", text: [{ text: "Segna il sonno" }] }] },
 };
 

@@ -40,6 +40,7 @@ const GROUPS: readonly { readonly title: HomeKey; readonly rows: readonly Row[] 
   {
     title: "more.groupTools",
     rows: [
+      { to: "/assistant", title: "more.assistantTitle", body: "more.assistant", icon: "sparkle" },
       { to: "/progress/journal", title: "more.lifestyleTitle", body: "more.lifestyle", icon: "trend" },
       { to: "/style", title: "nav.styleGuide", body: "more.style", icon: "style" },
       { to: "/go", title: "nav.search", body: "more.search", icon: "search" },

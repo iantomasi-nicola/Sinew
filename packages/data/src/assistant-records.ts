@@ -96,6 +96,8 @@ export const AssistantExchangeSchema = z
     kind: z.enum(ASSISTANT_QUESTION_KINDS),
     question: z.string().min(1),
     period: z.string().nullable(),
+    /** The name of the screen asked about, `null` for a question about the data. */
+    screen: z.string().nullable(),
     /** The exact text that left the device. */
     sent: z.string().min(1),
     model: z.string(),
