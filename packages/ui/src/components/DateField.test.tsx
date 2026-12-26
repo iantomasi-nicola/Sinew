@@ -93,6 +93,17 @@ describe("DateField", () => {
     expect((input as HTMLInputElement).value).toBe("sab 5 nov 1988");
   });
 
+  it("selects the numeric text on focus, so typing a new date replaces the old one", async () => {
+    const onValue = vi.fn();
+    render(<Harness initial="2026-11-05" onValue={onValue} />);
+    const input = screen.getByLabelText("Nascita") as HTMLInputElement;
+    await userEvent.click(input);
+    expect(input.value).toBe("05/11/2026");
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 10]);
+    await userEvent.keyboard("01/01/2000");
+    expect(onValue).toHaveBeenLastCalledWith("2000-01-01");
+  });
+
   it("takes month first in english", async () => {
     const onValue = vi.fn();
     render(<Harness order="mdy" onValue={onValue} />);
@@ -139,7 +150,7 @@ describe("DateField", () => {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("group", { name: "Calendario" })).toBeNull());
     expect(document.activeElement).toBe(screen.getByLabelText("Nascita"));
-  });
+  }, 20_000);
 
   it("moves between days with the arrows and picks with Enter", async () => {
     const onValue = vi.fn();

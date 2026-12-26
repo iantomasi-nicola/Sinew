@@ -1,4 +1,5 @@
 import { isIsoDate, type IsoDate } from "@sinew/domain";
+import { flushSync } from "react-dom";
 import { lazy, Suspense, useId, useRef, useState } from "react";
 import { Field, type FieldProps } from "./Field";
 import { IconButton } from "./Button";
@@ -128,8 +129,12 @@ export function DateField({ value, onChange, format, today, min, max, label, err
             <CalendarIcon />
           </IconButton>
         }
-        onFocus={() => {
-          if (day !== null) setEditing(format.typed(day));
+        onFocus={(event) => {
+          if (day === null) return;
+          const element = event.currentTarget;
+          // The numeric text is on screen before the focus settles, and selected, so what is typed or pasted replaces it.
+          flushSync(() => setEditing(format.typed(day)));
+          element.select();
         }}
         onChange={(event) => {
           const next = event.target.value;
