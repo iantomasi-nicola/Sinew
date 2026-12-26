@@ -34,5 +34,6 @@ describe("place in the URL", () => {
     expect(parsePlace(new URLSearchParams("sheet=fill&from=limits&seed=3"), TODAY, true).seed).toBe(3);
     for (const bad of ["0", "-2", "1.5", "abc", "99999999", ""]) expect(parsePlace(new URLSearchParams(`seed=${bad}`), TODAY, true).seed).toBe(1);
     expect(parsePlace(new URLSearchParams("sheet=shares"), TODAY, true).sheet).toBe("shares");
+    expect(parsePlace(new URLSearchParams("sheet=swap&item=abc"), TODAY, true)).toMatchObject({ sheet: "swap", item: "abc" });
   });
 });

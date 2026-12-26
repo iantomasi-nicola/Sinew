@@ -1,7 +1,7 @@
 import { moveItem, type IsoDate, type PlanRef, type Quantity } from "@sinew/domain";
-import { ActionBar, Badge, Button, Callout, ConfirmAction, Disclosure, Facts, Field, QuantityField, Section, Sheet, Switch, DayStrip } from "@sinew/ui";
+import { ActionBar, Badge, Button, buttonClassName, Callout, ConfirmAction, Disclosure, Facts, Field, QuantityField, Section, Sheet, Switch, DayStrip } from "@sinew/ui";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
 import { unitsFor } from "../pantry/units";
@@ -117,6 +117,13 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
       }
     >
       {facts.length > 0 && <Facts layout="grid" items={facts} />}
+      {ref.kind !== "free" && (
+        <div>
+          <Link className={buttonClassName("tonal")} to={controls.href({ sheet: "swap", item: item.id })}>
+            {t("swap.open")}
+          </Link>
+        </div>
+      )}
       <Section title={t("item.quantity")}>
         <div className={styles["stack"]}>
           {ref.kind === "food" && food !== undefined && (

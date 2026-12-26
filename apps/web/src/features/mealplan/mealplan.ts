@@ -327,6 +327,7 @@ export type Action =
   | { readonly kind: "add"; readonly name: string }
   | { readonly kind: "remove"; readonly name: string }
   | { readonly kind: "quantity"; readonly name: string }
+  | { readonly kind: "swap"; readonly name: string }
   | { readonly kind: "move-item"; readonly name: string; readonly day: IsoDate; readonly slot: string };
 
 /** One ingredient of a recipe made from a meal. */
