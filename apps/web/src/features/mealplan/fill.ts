@@ -1,4 +1,4 @@
-import { addDays, autoPlan, fillShares, fillTowardLimits, type AutoPlanError, type FillLimitsError, type FillLimitsInput, type FillLimitsResult, type FillShare, type IsoDate, type NutrientKey, type NutrientTarget, type PlanItem, type Result, err, ok } from "@sinew/domain";
+import { addDays, autoPlan, stockLevel, type PlanRef, fillShares, fillTowardLimits, type AutoPlanError, type FillLimitsError, type FillLimitsInput, type FillLimitsResult, type FillShare, type IsoDate, type NutrientKey, type NutrientTarget, type PlanItem, type Result, err, ok } from "@sinew/domain";
 import { stockSpec } from "../pantry/kitchen";
 import { TARGET_OPTIONS, mondayOf, slotsOf, type Data } from "./mealplan";
 import type { ViewKind } from "./url";
@@ -66,6 +66,23 @@ export function fillDays(view: ViewKind, date: IsoDate): readonly IsoDate[] {
   return view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(mondayOf(date), i)) : [date];
 }
 
+/** Whether a plan reference is made of something that is in the pantry today (a food in stock; a recipe with at least one ingredient in stock). */
+export function fromPantry(data: Data, today: IsoDate): (ref: PlanRef) => boolean {
+  const movements = data.movements ?? [];
+  const inStock = new Set<string>();
+  if (movements.length > 0) {
+    for (const food of data.foods.values()) {
+      const level = stockLevel(movements, stockSpec(food), today);
+      if (level.ok && level.value.available.amount > 0) inStock.add(food.id);
+    }
+  }
+  return (ref) => {
+    if (ref.kind === "food") return inStock.has(ref.foodId);
+    if (ref.kind === "recipe") return data.recipes.get(ref.recipeId)?.ingredients.some((i) => inStock.has(i.foodId)) === true;
+    return false;
+  };
+}
+
 /** How far back the plan is read for the share of each meal (4 weeks). */
 export const SHARE_DAYS = 28;
 /** Parts of the largest meal the domain fills (lunch and dinner: protein, carb, vegetable, fat). */
@@ -77,10 +94,12 @@ export interface LimitsChoices {
   readonly seed: number;
   /** The share of the day (percent) chosen for some meals, by label; the others follow the plan and the defaults. */
   readonly shares: Readonly<Record<string, number>>;
+  /** True: what is in the pantry is not preferred (the person's choice, SNW-1012). */
+  readonly ignorePantry?: boolean;
 }
 
 /** What the domain needs to fill `days` (today and later) towards the limits, but the seed. `null` when no day is ahead. The meal optimiser asks the same question many times. */
-export function limitsFillInput(days: readonly IsoDate[], data: Data, limits: Partial<Record<NutrientKey, NutrientTarget>>, today: IsoDate, newId: () => string, shares: LimitsChoices["shares"]): Omit<FillLimitsInput, "seed"> | null {
+export function limitsFillInput(days: readonly IsoDate[], data: Data, limits: Partial<Record<NutrientKey, NutrientTarget>>, today: IsoDate, newId: () => string, shares: LimitsChoices["shares"], options: { readonly ignorePantry?: boolean } = {}): Omit<FillLimitsInput, "seed"> | null {
   const ahead = days.filter((d) => d >= today);
   const first = ahead[0];
   const last = ahead[ahead.length - 1];
@@ -97,9 +116,22 @@ export function limitsFillInput(days: readonly IsoDate[], data: Data, limits: Pa
     newIds: Array.from({ length: meals * PARTS_PER_MEAL * (meals + 1) }, () => newId()),
     customShares: shares,
     // What is at home is preferred when two foods fit the same part; nothing is required of it.
-    ...(data.movements === undefined || data.movements.length === 0 ? {} : { pantry: { today, specs: [...data.foods.values()].map(stockSpec), movements: data.movements } }),
+    ...(options.ignorePantry === true || data.movements === undefined || data.movements.length === 0 ? {} : { pantry: { today, specs: [...data.foods.values()].map(stockSpec), movements: data.movements } }),
+    ...marksInput(data),
     shareWindow: { from: addDays(first, -SHARE_DAYS), to: last },
     habits: { log: data.log, window: { from: addDays(today, -HABIT_DAYS), to: today } },
+  };
+}
+
+/** The favourites and exclusions the person marked, as the domain takes them (only the sets that have something). */
+function marksInput(data: Data): Pick<FillLimitsInput, "excludedFoods" | "excludedRecipes" | "favouriteFoods" | "favouriteRecipes"> {
+  const m = data.marks;
+  if (m === undefined) return {};
+  return {
+    ...(m.excludedFoods.size === 0 ? {} : { excludedFoods: [...m.excludedFoods] }),
+    ...(m.excludedRecipes.size === 0 ? {} : { excludedRecipes: [...m.excludedRecipes] }),
+    ...(m.favouriteFoods.size === 0 ? {} : { favouriteFoods: [...m.favouriteFoods] }),
+    ...(m.favouriteRecipes.size === 0 ? {} : { favouriteRecipes: [...m.favouriteRecipes] }),
   };
 }
 
@@ -116,7 +148,7 @@ export function proposeFillToLimits(
   newId: () => string,
   choices: LimitsChoices,
 ): Result<FillLimitsResult | null, FillLimitsError> {
-  const input = limitsFillInput(days, data, limits, today, newId, choices.shares);
+  const input = limitsFillInput(days, data, limits, today, newId, choices.shares, { ignorePantry: choices.ignorePantry === true });
   return input === null ? ok(null) : fillTowardLimits({ ...input, seed: choices.seed });
 }
 

@@ -1,4 +1,4 @@
-import { type FillPreferencesLookup, type NutritionLimits } from "@sinew/data";
+import { type FillPreferencesLookup, type FoodMark, type NutritionLimits } from "@sinew/data";
 import type { DataContext } from "@sinew/data";
 import type { IsoDate, MealLogEntry, PlanItem, PlanRef, RecurringMeal, RecurringProposal, Result, TemplateError, WeekTemplate } from "@sinew/domain";
 import type { OtherMeal } from "./actions";
@@ -64,6 +64,10 @@ export interface Controls {
   readonly acceptRecurring: (proposals: readonly RecurringProposal[]) => Promise<boolean>;
   /** «Not this time»: the rule is not proposed again for that day. */
   readonly skipRecurring: (proposal: RecurringProposal) => Promise<void>;
+  /** Marks a food or recipe as favourite or excluded, or takes the mark away (`null`). A toggle that is its own undo: the mark is shown where it is set. Resolves to whether it worked. */
+  readonly mark: (kind: FoodMark["kind"], id: string, mark: FoodMark["mark"] | null) => Promise<boolean>;
+  /** Prefers or ignores what is in the pantry when filling (a toggle that is its own undo). Resolves to whether it worked. */
+  readonly setIgnorePantry: (ignore: boolean) => Promise<boolean>;
   readonly newId: () => string;
   /** Leaves the open sheet (a link target for «Chiudi»). */
   readonly closeHref: string;

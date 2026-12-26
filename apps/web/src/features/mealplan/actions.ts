@@ -1,4 +1,4 @@
-import { checkRecord, ensureSchemas, type DataContext, FILL_PREFERENCES_COLLECTION, FILL_PREFERENCES_ID, fillPreferencesToData, type FillPreferences, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, recurringMealToData, removeRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord, weekTemplateToData } from "@sinew/data";
+import { checkRecord, ensureSchemas, type DataContext, FILL_PREFERENCES_COLLECTION, FILL_PREFERENCES_ID, FOOD_MARKS_COLLECTION, foodMarkToData, type FoodMark, fillPreferencesToData, type FillPreferences, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, recurringMealToData, removeRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord, weekTemplateToData } from "@sinew/data";
 import { consumptionFromLog, createMealLogEntry, createWeekTemplate, err, ok, reversalMovement, type FreeIntakeInput, type MealLogEntry, type PlanItem, type PlanRef, type IsoDate, type Recipe, type RecurringMeal, type Result, type StockMovement, type WeekTemplate } from "@sinew/domain";
 import { commitChanges } from "../../history/commitChanges";
 import { consumptionIdFor, reversalIdFor } from "../pantry/actions";
@@ -144,8 +144,14 @@ export async function saveFillPreferences(ctx: DataContext, preferences: FillPre
   return err(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
 }
 
-/** Back to the plan's and the default shares: the record is deleted, nothing else is kept. */
-export async function resetFillPreferences(ctx: DataContext): Promise<Result<true, string>> {
+/** Saves the preferences, or deletes the record when nothing is chosen any more (no share, pantry not ignored). */
+export async function writeFillPreferences(ctx: DataContext, preferences: FillPreferences): Promise<Result<true, string>> {
+  return Object.keys(preferences.shares).length === 0 && preferences.ignorePantry !== true ? resetFillPreferences(ctx) : saveFillPreferences(ctx, preferences);
+}
+
+/** Back to the plan's and the default shares. The record is deleted, unless the person also chose to ignore the pantry: that choice is kept. */
+export async function resetFillPreferences(ctx: DataContext, keep: Pick<FillPreferences, "ignorePantry"> = {}): Promise<Result<true, string>> {
+  if (keep.ignorePantry === true) return saveFillPreferences(ctx, { shares: {}, ignorePantry: true });
   const removed = await removeRecord(ctx, { collection: FILL_PREFERENCES_COLLECTION, id: FILL_PREFERENCES_ID });
   return removed.ok ? ok(true) : err(writeError(removed.error));
 }
@@ -202,4 +208,14 @@ export async function saveRecurring(ctx: DataContext, rule: RecurringMeal): Prom
 export async function deleteRecurring(ctx: DataContext, id: string): Promise<Result<true, string>> {
   const removed = await removeRecord(ctx, { collection: RECURRING_COLLECTION, id });
   return removed.ok ? ok(true) : err(writeError(removed.error));
+}
+
+/** Marks a food or a recipe as favourite or excluded (`mark`), or takes the mark away (`null`): one record under the id of the food or recipe. */
+export async function setFoodMark(ctx: DataContext, kind: FoodMark["kind"], id: string, mark: FoodMark["mark"] | null): Promise<Result<true, string>> {
+  if (mark === null) {
+    const removed = await removeRecord(ctx, { collection: FOOD_MARKS_COLLECTION, id });
+    return removed.ok ? ok(true) : err(writeError(removed.error));
+  }
+  const written = await putRecord(ctx, { collection: FOOD_MARKS_COLLECTION, id }, foodMarkToData({ kind, mark }));
+  return written.ok ? ok(true) : err(writeError(written.error));
 }

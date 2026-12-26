@@ -12,7 +12,7 @@ import { Problems } from "../pantry/Problems";
 import type { Problem } from "../pantry/kitchen";
 import { useToday } from "../pantry/useKitchen";
 import { clipOf, dayClipOf, dayClipSize, pasteClip, pasteDayClip, type Clip, type DayClip, type MealPlace } from "./clipboard";
-import { commit, correctEaten, deleteRecurring as removeRecurringRecord, deleteTemplate, logOther, saveRecurring as saveRecurringRecord, markEaten, resetFillPreferences, saveFillPreferences, saveTemplate, unmarkEaten, type OtherMeal } from "./actions";
+import { commit, correctEaten, setFoodMark, deleteRecurring as removeRecurringRecord, deleteTemplate, logOther, saveRecurring as saveRecurringRecord, markEaten, resetFillPreferences, saveFillPreferences, writeFillPreferences, saveTemplate, unmarkEaten, type OtherMeal } from "./actions";
 import type { Controls } from "./controls";
 import { DayView } from "./DayView";
 import { useMealFormat } from "./format";
@@ -308,12 +308,12 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   /** Back to the plan's and the default shares; with a choice to give up, the snackbar offers «Annulla», which writes it again. Resolves to whether it worked, and whether there is an «Annulla» to reach. */
   const resetShares = async (): Promise<"undoable" | "plain" | false> => {
     const previous = state.status === "ready" && state.fillPreferences.status === "ok" ? state.fillPreferences.preferences : null;
-    const removed = await resetFillPreferences(ctx);
+    const removed = await resetFillPreferences(ctx, previous ?? {});
     if (!removed.ok) {
       say(fill(t("mp.failed"), { reason: removed.error }), true);
       return false;
     }
-    if (previous === null) {
+    if (previous === null || Object.keys(previous.shares).length === 0) {
       say(t("sh.resetDone"));
       return "plain";
     }
@@ -449,8 +449,21 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     }
   };
 
+  const mark: Controls["mark"] = async (kind, id, value) => {
+    const written = await setFoodMark(ctx, kind, id, value);
+    if (!written.ok) say(fill(t("mp.failed"), { reason: written.error }), true);
+    return written.ok;
+  };
+
+  const setIgnorePantry: Controls["setIgnorePantry"] = async (ignore) => {
+    const current = state.fillPreferences.status === "ok" ? state.fillPreferences.preferences : { shares: {} };
+    const written = await writeFillPreferences(ctx, ignore ? { shares: current.shares, ignorePantry: true } : { shares: current.shares });
+    if (!written.ok) say(fill(t("mp.failed"), { reason: written.error }), true);
+    return written.ok;
+  };
+
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, updateTemplate, resetShares, recurring, saveRecurring: saveRule, deleteRecurring: deleteRule, acceptRecurring, skipRecurring, eatAs, correctEaten: correctEatenLine, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
+  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, updateTemplate, resetShares, recurring, saveRecurring: saveRule, deleteRecurring: deleteRule, acceptRecurring, skipRecurring, eatAs, correctEaten: correctEatenLine, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, mark, setIgnorePantry, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;

@@ -17,6 +17,17 @@ import { stamp } from "./test-support/fixtures";
 const rec = (data: unknown, deleted = false): StoredRecord => ({ collection: FILL_PREFERENCES_COLLECTION, id: FILL_PREFERENCES_ID, data: data as StoredRecord["data"], hlc: stamp(1), deleted });
 const json = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 
+describe("fill_preferences: ignore the pantry (SNW-1012)", () => {
+  it("round trips and an absent flag reads as «use the pantry»", () => {
+    expect(fillPreferencesFromData(json(fillPreferencesToData({ shares: {}, ignorePantry: true })))).toEqual({ ok: true, value: { shares: {}, ignorePantry: true } });
+    expect(fillPreferencesFromData({ shares: { Pranzo: 40 } })).toEqual({ ok: true, value: { shares: { Pranzo: 40 } } });
+    expect(fillPreferencesToData({ shares: {}, ignorePantry: false })).toEqual({ shares: {} });
+  });
+  it("refuses a flag that is not a boolean", () => {
+    expect(fillPreferencesFromData({ ignorePantry: "yes" }).ok).toBe(false);
+  });
+});
+
 describe("fill_preferences: the shares of the day the person chose", () => {
   it("round trips, with the meal labels as the plan writes them", () => {
     const preferences = { shares: { Colazione: 30, Pranzo: 40, lunch: 33.5 } };

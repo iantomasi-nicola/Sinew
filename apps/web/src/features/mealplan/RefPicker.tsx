@@ -20,6 +20,8 @@ export interface PickerState {
 }
 
 const SUGGESTIONS = 6;
+/** How many hits are read before the favourites are picked out of them. */
+const WIDE_SEARCH = 200;
 
 /**
  * Search a food or a recipe (the domain's search, usual ones first) and choose how much of it. Shared by «add to the plan» and
@@ -42,11 +44,27 @@ export function RefPicker({ controls, onChange, ingredientsChoice = false }: { r
   const [start, setStart] = useState<{ readonly quantity: Quantity; readonly turn: number } | null>(null);
   const [asIngredients, setAsIngredients] = useState(false);
   const [servings, setServings] = useState("1");
+  const [onlyFavourites, setOnlyFavourites] = useState(false);
+  const marks = data.marks;
 
   const index = useMemo(() => buildFoodIndex([...data.foods.values()]), [data.foods]);
   const habits = useMemo(() => habitsOf(data.plan, data.log), [data.plan, data.log]);
-  const foodHits = useMemo(() => searchFoods(index, query, { limit: SUGGESTIONS, habits }).hits, [index, query, habits]);
-  const recipeHits = useMemo(() => searchRecipes([...data.recipes.values()], query, { limit: SUGGESTIONS, foodsById: data.foods }).hits, [data.recipes, data.foods, query]);
+  // Favourites come first among the hits; «only favourites» keeps nothing else.
+  const foodHits = useMemo(() => {
+    const hits = searchFoods(index, query, { limit: onlyFavourites ? WIDE_SEARCH : SUGGESTIONS, habits }).hits;
+    const fav = marks?.favouriteFoods;
+    if (fav === undefined) return hits;
+    return onlyFavourites ? hits.filter((h) => fav.has(h.food.id)).slice(0, SUGGESTIONS * 2) : [...hits.filter((h) => fav.has(h.food.id)), ...hits.filter((h) => !fav.has(h.food.id))];
+  }, [index, query, habits, onlyFavourites, marks]);
+  const recipeHits = useMemo(() => {
+    const hits = searchRecipes([...data.recipes.values()], query, { limit: onlyFavourites ? WIDE_SEARCH : SUGGESTIONS, foodsById: data.foods }).hits;
+    const fav = marks?.favouriteRecipes;
+    if (fav === undefined) return hits;
+    return onlyFavourites ? hits.filter((h) => fav.has(h.recipe.id)).slice(0, SUGGESTIONS * 2) : [...hits.filter((h) => fav.has(h.recipe.id)), ...hits.filter((h) => !fav.has(h.recipe.id))];
+  }, [data.recipes, data.foods, query, onlyFavourites, marks]);
+  const pickedKind = picked?.kind;
+  const pickedId = picked === null ? null : picked.kind === "food" ? picked.food.id : picked.recipe.id;
+  const pickedMark = pickedKind === undefined || pickedId === null ? null : pickedKind === "food" ? (marks?.favouriteFoods.has(pickedId) === true ? "favourite" : marks?.excludedFoods.has(pickedId) === true ? "excluded" : null) : marks?.favouriteRecipes.has(pickedId) === true ? "favourite" : marks?.excludedRecipes.has(pickedId) === true ? "excluded" : null;
 
   useEffect(() => {
     const count = Number(servings.replace(",", "."));
@@ -68,7 +86,12 @@ export function RefPicker({ controls, onChange, ingredientsChoice = false }: { r
           setPicked(null);
         }}
       />
-      {foodHits.length === 0 && recipeHits.length === 0 && <p className={styles["muted"]}>{t("add.none")}</p>}
+      <div className={styles["choices"]}>
+        <Chip selected={onlyFavourites} onToggle={setOnlyFavourites}>
+          {t("mark.only")}
+        </Chip>
+      </div>
+      {foodHits.length === 0 && recipeHits.length === 0 && <p className={styles["muted"]}>{onlyFavourites ? t("mark.noneYet") : t("add.none")}</p>}
       <div className={styles["choices"]} role="group" aria-label={t("add.food")}>
         {foodHits.map((hit) => (
           <Chip
@@ -90,6 +113,16 @@ export function RefPicker({ controls, onChange, ingredientsChoice = false }: { r
               {hit.recipe.name}
             </Chip>
           ))}
+        </div>
+      )}
+      {pickedKind !== undefined && pickedId !== null && (
+        <div className={styles["choices"]} role="group" aria-label={t("mark.group")}>
+          <Chip selected={pickedMark === "favourite"} onToggle={(on) => void controls.mark(pickedKind, pickedId, on ? "favourite" : null)}>
+            {t("mark.favourite")}
+          </Chip>
+          <Chip selected={pickedMark === "excluded"} onToggle={(on) => void controls.mark(pickedKind, pickedId, on ? "excluded" : null)}>
+            {t("mark.exclude")}
+          </Chip>
         </div>
       )}
       {picked?.kind === "food" && (

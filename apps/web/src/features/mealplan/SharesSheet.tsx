@@ -40,9 +40,10 @@ export function SharesSheet({ controls }: { readonly controls: Controls }) {
       if (value === "bad") return setError(fill(t("sh.invalid"), { min: fmt.number(FILL_SHARE_MIN), max: fmt.number(FILL_SHARE_MAX) }));
       if (value !== undefined) shares[slot] = value;
     }
-    const checked = fillPreferencesFromData({ shares });
+    const keepPantry = fillPreferences.status === "ok" && fillPreferences.preferences.ignorePantry === true;
+    const checked = fillPreferencesFromData({ shares, ...(keepPantry ? { ignorePantry: true } : {}) });
     if (!checked.ok) return setError(fill(t("sh.invalid"), { min: fmt.number(FILL_SHARE_MIN), max: fmt.number(FILL_SHARE_MAX) }));
-    const written = Object.keys(checked.value.shares).length === 0 ? await resetFillPreferences(controls.ctx) : await saveFillPreferences(controls.ctx, checked.value);
+    const written = Object.keys(checked.value.shares).length === 0 ? await resetFillPreferences(controls.ctx, checked.value) : await saveFillPreferences(controls.ctx, checked.value);
     if (!written.ok) return setError(fill(t("mp.failed"), { reason: written.error }));
     controls.say(t("sh.saved"));
     void navigate(back, { replace: true });

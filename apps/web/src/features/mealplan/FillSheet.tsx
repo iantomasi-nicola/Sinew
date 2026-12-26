@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { FillWhy } from "./FillWhy";
-import { fillDays, proposeFill, proposeFillToLimits } from "./fill";
+import { fillDays, fromPantry, proposeFill, proposeFillToLimits } from "./fill";
 import { addItems } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import type { FillFrom } from "./url";
@@ -54,6 +54,8 @@ export function FillSheet({ controls }: { readonly controls: Controls }) {
     if (ref.kind === "free") return ref.free.label ?? t("treat.name");
     return (ref.kind === "food" ? data.foods.get(ref.foodId)?.name : data.recipes.get(ref.recipeId)?.name) ?? t("mp.unknownFood");
   };
+  const atHome = useMemo(() => fromPantry(data, controls.today), [data, controls.today]);
+  const pantryOn = !(controls.fillPreferences.status === "ok" && controls.fillPreferences.preferences.ignorePantry === true);
   const max = controls.targets.kcal?.max;
   const energyAfter = (day: IsoDate): string => {
     const totals = dayTotals([...data.plan, ...chosen], day, data.foods, data.recipes);
@@ -109,7 +111,7 @@ export function FillSheet({ controls }: { readonly controls: Controls }) {
               <ListItem
                 key={entry.id}
                 title={name(entry.ref)}
-                description={`${format.meal({ day: entry.day, slot: entry.slot }, true)} · ${format.quantity(entry.ref)}`}
+                description={`${format.meal({ day: entry.day, slot: entry.slot }, true)} · ${format.quantity(entry.ref)}${place.fillFrom === "limits" && pantryOn && atHome(entry.ref) ? ` · ${t("fill.fromPantry")}` : ""}`}
                 action={
                   <Switch checked={!leftIds.has(entry.id)} onChange={(selected) => toggle(entry.id, selected)}>
                     <span className={styles["srOnly"]}>{`${format.meal({ day: entry.day, slot: entry.slot }, true)}: ${name(entry.ref)}`}</span>
@@ -147,6 +149,7 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
   const againHref = controls.href({ sheet: "fill", fillFrom: "limits", seed: seed + 1 });
   const backHref = controls.href({ sheet: "fill", fillFrom: "limits", seed: seed - 1 });
   const shares = fillPreferences.status === "ok" ? fillPreferences.preferences.shares : NO_SHARES;
+  const ignorePantry = fillPreferences.status === "ok" && fillPreferences.preferences.ignorePantry === true;
   return useMemo((): Proposed => {
     const { t } = format;
     if (from === "habits") {
@@ -175,7 +178,7 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
         <Callout>{t("fill.noLimits")}</Callout>,
       );
     }
-    const made = proposeFillToLimits(days, data, targets, today, () => ctx.newId(), { seed, shares });
+    const made = proposeFillToLimits(days, data, targets, today, () => ctx.newId(), { seed, shares, ignorePantry });
     if (!made.ok) return made;
     const result = made.value;
     if (result === null) return only(<Callout>{t("fill.limitsNothing")}</Callout>);
@@ -219,7 +222,38 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
         {assumed.length > 0 && <p className={styles["muted"]}>{fill(t("fill.assumed"), { names: assumed.join(", ") })}</p>}
         {candidates.withoutRole > 0 && <p className={styles["muted"]}>{fill(t("fill.withoutRole"), { count: String(candidates.withoutRole) })}</p>}
         {missing > 0 && <p className={styles["muted"]}>{fill(t("fill.missingData"), { count: String(missing) })}</p>}
-        {some && (data.movements?.length ?? 0) > 0 && <p className={styles["muted"]}>{t("fill.pantry")}</p>}
+        {(data.movements?.length ?? 0) > 0 && (
+          <Section title={t("fill.pantryRow")}>
+            <List label={t("fill.pantryRow")}>
+              <ListItem
+                title={t("fill.pantryPrefer")}
+                description={ignorePantry ? t("fill.pantryIgnored") : t("fill.pantry")}
+                action={
+                  <Switch checked={!ignorePantry} onChange={(prefer) => void controls.setIgnorePantry(!prefer)}>
+                    <span className={styles["srOnly"]}>{t("fill.pantryPrefer")}</span>
+                  </Switch>
+                }
+              />
+            </List>
+          </Section>
+        )}
+        {candidates.excluded.length > 0 && (
+          <Section title={t("fill.excludedRow")} meta={String(candidates.excluded.length)}>
+            <List label={t("fill.excludedRow")}>
+              {candidates.excluded.map((c) => (
+                <ListItem
+                  key={`${c.kind}:${c.id}`}
+                  title={name(c)}
+                  action={
+                    <Button variant="text" onClick={() => void controls.mark(c.kind, c.id, null)}>
+                      {t("fill.readmit")}
+                    </Button>
+                  }
+                />
+              ))}
+            </List>
+          </Section>
+        )}
         {candidates.used.length > 0 && (
           <Section title={t("fill.sharesRow")}>
             <List label={t("fill.sharesRow")}>
@@ -233,7 +267,7 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
     );
     const filledDays = result.days.filter((d) => d.status === "filled").map((d) => d.day);
     return { ok: true, value: { entries: result.entries, days: filledDays, before, after } };
-  }, [from, days, data, today, ctx, targets, limitsSet, format, sharesHref, againHref, backHref, seed, shares]);
+  }, [from, days, data, today, ctx, targets, limitsSet, format, sharesHref, againHref, backHref, seed, shares, ignorePantry]);
 }
 
 const NO_SHARES: Readonly<Record<string, number>> = Object.freeze({});

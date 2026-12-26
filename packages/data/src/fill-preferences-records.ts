@@ -27,10 +27,13 @@ const LABEL_MAX = 40;
 export type FillPreferences = Readonly<{
   /** Percent of the day by meal label; absent meals keep the shares of the plan and the defaults. */
   shares: Readonly<Record<string, number>>;
+  /** True: the filling does not prefer what is in the pantry. Absent (never false): the pantry is preferred. */
+  ignorePantry?: true;
 }>;
 
 export const FillPreferencesDataSchema = z.object({
   shares: z.record(z.string(), z.number()).optional(),
+  ignorePantry: z.boolean().optional(),
 });
 
 /** Reads and checks preferences from record data or from what a form collected: the same schema guards both directions. */
@@ -47,12 +50,12 @@ export function fillPreferencesFromData(data: unknown): Result<FillPreferences, 
     if (Object.hasOwn(shares, name)) return err(`shares.${name}: duplicate meal`);
     shares[name] = share;
   }
-  return ok({ shares });
+  return ok(parsed.value.ignorePantry === true ? { shares, ignorePantry: true } : { shares });
 }
 
 /** The data of the record: only the meals that have a share (an unset meal is absent, never 0). */
 export function fillPreferencesToData(preferences: FillPreferences): Json {
-  return { shares: { ...preferences.shares } };
+  return { shares: { ...preferences.shares }, ...(preferences.ignorePantry === true ? { ignorePantry: true } : {}) };
 }
 
 export type FillPreferencesLookup =

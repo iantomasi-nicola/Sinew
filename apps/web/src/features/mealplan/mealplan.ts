@@ -1,4 +1,4 @@
-import { NUTRITION_TARGET_KEYS, type NutritionLimits, type NutritionTargetKey } from "@sinew/data";
+import { NUTRITION_TARGET_KEYS, type FoodMarkSets, type NutritionLimits, type NutritionTargetKey } from "@sinew/data";
 import {
   addDays,
   mondayOf,
@@ -58,6 +58,8 @@ export interface Data {
   readonly prices: ReadonlyMap<string, Price>;
   /** The stock movements, so that the filling can prefer what is at home. Absent: nothing is known about the pantry. */
   readonly movements?: readonly StockMovement[];
+  /** The foods and recipes the person marked as favourite or excluded. Absent: none is marked. */
+  readonly marks?: FoodMarkSets;
 }
 
 /**
