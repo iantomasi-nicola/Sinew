@@ -47,7 +47,7 @@ export function Shopping({ runtime }: { readonly runtime: AppRuntime }) {
             <Metric
               label={t("td.toBuy")}
               value={format.number(summary.items)}
-              unit={t("td.items")}
+              unit={t(summary.items === 1 ? "td.item" : "td.items")}
               note={summary.items === 0 ? fill(t("td.allCovered"), { days }) : fill(t("td.nextDays"), { days })}
             />
             <Metric

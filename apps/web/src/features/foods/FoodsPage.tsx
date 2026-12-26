@@ -14,7 +14,7 @@ import { GestureHint } from "../gestures/Hint";
 import { CollectionGate } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
-import { nutritionLine, pluralOf } from "./lib/numbers";
+import { kcalFigure, macrosLine, pluralOf } from "./lib/numbers";
 import { readFoods, type Loaded } from "./lib/records";
 import { orderFoods, type Sort } from "./lib/search";
 import { FOODS_MESSAGES } from "./messages";
@@ -178,14 +178,14 @@ function FoodRow({ food, locale }: { readonly food: Food; readonly locale: strin
       onSwipeAway={() => void navigate(addToPlanHref({ kind: "food", id: food.id }))}
       leading={<FoodThumb photo={food.photo} />}
       title={<Link to={`/foods/${food.id}`}>{food.name}</Link>}
-      {...(food.nutriScore === null ? {} : { value: <FoodNutriBadge food={food} /> })}
+      value={kcalFigure(food.per100, locale, "?")}
       description={
         <>
           {food.brand !== null && <span>{food.brand}</span>}
-          <span className={styles["numbers"]}>{food.basis === "ml" ? `${nutritionLine(food.per100, locale, "?")} · ${t("basis.ml")}` : nutritionLine(food.per100, locale, "?")}</span>
+          <span className={styles["numbers"]}>{food.basis === "ml" ? `${macrosLine(food.per100, locale, "?")} · ${t("basis.ml")}` : macrosLine(food.per100, locale, "?")}</span>
         </>
       }
-      {...(food.confirmed ? {} : { valueNote: <span className={styles["tag"]}>{t("foods.unverified")}</span> })}
+      {...(food.nutriScore === null && food.confirmed ? {} : { valueNote: <>{food.nutriScore !== null && <FoodNutriBadge food={food} />}{!food.confirmed && <span className={styles["tag"]}>{t("foods.unverified")}</span>}</> })}
       action={<Chevron />}
     />
   );

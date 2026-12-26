@@ -60,9 +60,11 @@
     border-radius: inherit;
     background: var(--color-primary);
   }
+  /* A text button carries its own side padding: pulled back so its word starts on the card's edge. */
   .meter > a {
     grid-column: 1 / -1;
     justify-self: start;
+    margin-inline-start: calc(var(--space-3) * -1);
   }
   .metrics {
     display: grid;
