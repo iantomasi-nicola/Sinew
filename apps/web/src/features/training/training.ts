@@ -35,6 +35,7 @@ export type Action =
   | { readonly kind: "move"; readonly name: string; readonly to: IsoDate }
   | { readonly kind: "copy"; readonly name: string; readonly to: IsoDate }
   | { readonly kind: "remove"; readonly name: string }
+  | { readonly kind: "lock" | "unlock"; readonly name: string }
   | { readonly kind: "move-day"; readonly from: IsoDate; readonly to: IsoDate }
   | { readonly kind: "copy-day"; readonly from: IsoDate; readonly to: IsoDate }
   | { readonly kind: "swap-days"; readonly a: IsoDate; readonly b: IsoDate };
