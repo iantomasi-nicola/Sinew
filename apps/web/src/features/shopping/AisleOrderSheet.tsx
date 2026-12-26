@@ -4,6 +4,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { fill, type Format } from "../pantry/format";
 import { moveAisle } from "./aisle-order";
 import { SHOPPING_MESSAGES } from "./messages";
+import styles from "./Shopping.module.css";
 
 interface Props {
   readonly order: readonly Aisle[];
@@ -40,14 +41,14 @@ export function AisleOrderSheet({ order, format, onChange, onClose }: Props) {
             key={aisle}
             title={format.aisle(aisle)}
             action={
-              <>
+              <span className={styles["pair"]}>
                 <Button variant="tonal" disabled={index === 0} aria-label={fill(t("aisles.up"), { name: format.aisle(aisle) })} onClick={() => onChange(moveAisle(order, aisle, -1))}>
                   {t("aisles.upShort")}
                 </Button>
                 <Button variant="tonal" disabled={index === order.length - 1} aria-label={fill(t("aisles.down"), { name: format.aisle(aisle) })} onClick={() => onChange(moveAisle(order, aisle, 1))}>
                   {t("aisles.downShort")}
                 </Button>
-              </>
+              </span>
             }
           />
         ))}
