@@ -5,13 +5,13 @@ import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
-import { markEaten, RECURRING_COLLECTION, unmarkEaten } from "../mealplan/actions";
+import { logOthers, markEaten, RECURRING_COLLECTION, unmarkEaten } from "../mealplan/actions";
 import { diaryBars } from "../mealplan/diary";
 import { DIARY_MESSAGES } from "../mealplan/diary-messages";
 import { MacroBars } from "../mealplan/MacroBars";
 import { useMealFormat } from "../mealplan/format";
 import { MEALPLAN_CORE } from "../mealplan/messages-core";
-import { buildDay, verdictOf } from "../mealplan/mealplan";
+import { buildDay, sameMealYesterday, verdictOf } from "../mealplan/mealplan";
 import { useMealPlan } from "../mealplan/useMealPlan";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
@@ -68,7 +68,10 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   const later = laterMeals(day);
   const eaten = day.consumed;
   // «I ate something else» opens on the meal of this hour: the usual case has nothing to change there.
-  const otherHref = `${OTHER_HREF}${slotAt(new Date(ctx.now()).getHours())}`;
+  const hereSlot = slotAt(new Date(ctx.now()).getHours());
+  const otherHref = `${OTHER_HREF}${hereSlot}`;
+  // «As yesterday»: only while this meal has nothing logged today, so the one tap can never double a meal.
+  const yesterday = data.log.some((e) => e.day === today && e.slot === hereSlot) ? [] : sameMealYesterday(data.log, data, today, hereSlot);
 
   const mark = async (meal: NextMeal): Promise<void> => {
     setBusy(true);
@@ -85,6 +88,14 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
     setBusy(false);
     if (failure !== null) setNotice({ text: fill(format.t("mp.failed"), { reason: failure }), error: true });
     else setNotice({ text: fill(format.t("eat.done"), { name: format.slot(meal.slot) }), undo: { entries, meal: format.slot(meal.slot) } });
+  };
+
+  const asYesterday = async (): Promise<void> => {
+    setBusy(true);
+    const logged = await logOthers(ctx, { day: today, slot: hereSlot, meals: yesterday }, data.recipes);
+    setBusy(false);
+    if (!logged.ok) setNotice({ text: fill(format.t("mp.failed"), { reason: logged.error }), error: true });
+    else setNotice({ text: fill(t("td.asYesterdayDone"), { slot: format.slot(hereSlot) }), undo: { entries: logged.value, meal: format.slot(hereSlot) } });
   };
 
   const undo = async (undone: Undo): Promise<void> => {
@@ -149,6 +160,13 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
               <QuietRow>
                 <Link to={otherHref}>{format.t("other.open")}</Link>
               </QuietRow>
+              {yesterday.length > 0 && (
+                <QuietRow>
+                  <button type="button" disabled={busy} onClick={() => void asYesterday()}>
+                    {fill(t("td.asYesterday"), { slot: format.slot(hereSlot) })}
+                  </button>
+                </QuietRow>
+              )}
             </Card>
           )}
         </div>

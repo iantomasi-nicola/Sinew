@@ -1,6 +1,6 @@
 import type { Json } from "@sinew/data";
 import { expect, test, type Locator, type Page } from "./support/test";
-import { dayAt } from "./support/clock";
+import { dayAt, today } from "./support/clock";
 import { ids, record } from "./support/kitchen-backup";
 import { importBackup, watchErrors } from "./support/page-checks";
 import { todayBackup } from "./support/today-backup";
@@ -13,6 +13,8 @@ import { Walk } from "./support/walk";
 */
 
 const MAX = {
+  "U2a fuori piano: l'alimento di solito": 2,
+  "U2b fuori piano: come ieri": 1,
   "U3a spesa: aggiungi un alimento già comprato": 4,
   "U3b spesa: aggiungi un alimento cercandolo": 5,
   "U3c spesa: aggiungi un prodotto non alimentare": 4,
@@ -33,6 +35,18 @@ const BOUGHT: readonly Json[] = [
   record("stock_movements", uuid(901), { id: uuid(901), foodId: ids.milk, day: dayAt(-1), kind: "purchase", quantity: { amount: 1, unit: "l" } }),
   record("stock_movements", uuid(902), { id: uuid(902), foodId: ids.milk, day: dayAt(-8), kind: "purchase", quantity: { amount: 1, unit: "l" } }),
 ];
+
+/** The milk at lunch, 250 ml, on three days (a habit) and yesterday: what the app reads as «the usual» of this hour and as «as yesterday». */
+const MILK_AT_LUNCH: readonly Json[] = [-1, -3, -5, -7].map((offset, i) =>
+  record("meal_log", uuid(910 + i), { id: uuid(910 + i), day: dayAt(offset), slot: "lunch", ref: { kind: "food", foodId: ids.milk, quantity: { amount: 250, unit: "ml" } } }),
+);
+
+/** The meal of «this hour» is part of what these flows prove, so the browser's clock stands at noon of the suite's day (lunch) whatever time the test runs. */
+async function atNoon(page: Page): Promise<void> {
+  const noon = today();
+  noon.setHours(12, 0, 0, 0);
+  await page.clock.setFixedTime(noon);
+}
 
 async function openToday(page: Page, extra: readonly Json[] = BOUGHT): Promise<string[]> {
   const errors = watchErrors(page);
@@ -150,4 +164,34 @@ test("U7 search and go from the keyboard", async ({ page }) => {
   await again.press("Enter", "Invio");
   await expect(dialog(page)).toBeVisible();
   await again.done();
+});
+
+test("U2a a food eaten off the plan that is the usual of this hour: open the sheet, tap it", async ({ page }) => {
+  await atNoon(page);
+  const errors = await openToday(page, MILK_AT_LUNCH);
+  const walk = new Walk(page, "U2a fuori piano: l'alimento di solito", MAX["U2a fuori piano: l'alimento di solito"]);
+  await walk.tap(page.getByRole("link", { name: "Ho mangiato altro" }), "Ho mangiato altro");
+  // The first choice is already there, in the usual amount: one tap logs it. Nothing to search, no amount, no «Registra» to find.
+  await expect(dialog(page).getByText("4 volte negli ultimi 60 giorni")).toBeVisible();
+  await walk.tap(dialog(page).getByRole("button", { name: /^Registra Latte di prova in / }), "Registra il solito");
+  await expect(page.getByText(/^Registrato fuori piano/)).toBeVisible();
+  await expect(dialog(page)).toHaveCount(0);
+  await walk.done();
+  await page.getByRole("status").getByRole("button", { name: "Annulla" }).click();
+  await expect(page.getByText("Tolto dal mangiato.")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("U2b the meal of this hour as yesterday: one tap on Today, with undo", async ({ page }) => {
+  await atNoon(page);
+  const errors = await openToday(page, MILK_AT_LUNCH);
+  const walk = new Walk(page, "U2b fuori piano: come ieri", MAX["U2b fuori piano: come ieri"]);
+  await walk.tap(page.getByRole("button", { name: "Pranzo come ieri" }), "Pranzo come ieri");
+  await expect(page.getByText("Pranzo: registrato come ieri.")).toBeVisible();
+  // It cannot be done twice by mistake: the meal now has something logged, so the row is gone.
+  await expect(page.getByRole("button", { name: "Pranzo come ieri" })).toHaveCount(0);
+  await walk.done();
+  await page.getByRole("status").getByRole("button", { name: "Annulla" }).click();
+  await expect(page.getByRole("button", { name: "Pranzo come ieri" })).toBeVisible();
+  expect(errors).toEqual([]);
 });
