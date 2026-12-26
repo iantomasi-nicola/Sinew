@@ -131,3 +131,41 @@ export function weekSummary(model: LogModel, monday: IsoDate): WeekSummary {
   }
   return { sessions: count, seconds, meters: withDistance > 0 ? meters : null };
 }
+
+export interface LogFilter {
+  /** `null` = every sport; `"live"` = the guided sessions of Sinew; otherwise the sport of an activity. */
+  readonly sport: string | null;
+  /** The oldest day shown; `null` = no limit. */
+  readonly since: IsoDate | null;
+}
+
+/** The sports that exist in the list, to offer only choices that return something. */
+export function sportsOf(entries: readonly Entry[]): { readonly activities: readonly string[]; readonly live: boolean } {
+  const sports = new Set<string>();
+  let live = false;
+  for (const e of entries) {
+    if (e.kind === "session") live = true;
+    else sports.add(e.sport);
+  }
+  return { activities: [...sports].sort(), live };
+}
+
+export function filterEntries(entries: readonly Entry[], filter: LogFilter): readonly Entry[] {
+  return entries.filter((e) => {
+    if (filter.since !== null && e.day < filter.since) return false;
+    if (filter.sport === null) return true;
+    return filter.sport === "live" ? e.kind === "session" : e.kind === "activity" && e.sport === filter.sport;
+  });
+}
+
+const csvCell = (text: string): string => (/[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
+
+/** The entries as CSV, in the order given. A distance the entry does not have is an empty cell (unknown is not 0). */
+export function entriesCsv(entries: readonly Entry[]): string {
+  const rows = entries.map((e) =>
+    e.kind === "session"
+      ? [e.day, "session", e.title ?? "", "app", String(e.seconds), ""]
+      : [e.day, "activity", e.sport, e.source, String(e.seconds), e.meters === undefined ? "" : String(e.meters)],
+  );
+  return [["day", "kind", "sport_or_title", "source", "seconds", "meters"], ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
+}
