@@ -1,4 +1,4 @@
-import { AISLES, nextDueDay, type Aisle, type ExtraItem, type Food, type ShoppingRow } from "@sinew/domain";
+import { nextDueDay, type Aisle, type ExtraItem, type Food, type ShoppingRow } from "@sinew/domain";
 import { Badge, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, IconButton, List, ListItem, Metric, PageHeader, ProvenanceBadge, QuietRow, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
 import { swipeOf } from "../gestures/swipeOf";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -13,6 +13,7 @@ import { useKitchen } from "../pantry/useKitchen";
 import { proposedPurchase, type ActualPurchase } from "./purchase";
 import { listAsText, shareText } from "./share";
 import { AddSheet } from "./AddSheet";
+import { useAisleOrder } from "./aisle-order";
 import { ExtraSheet } from "./ExtraSheet";
 import { supplementExtraIdFor } from "./actions";
 import { useLowSupplements } from "./useLowSupplements";
@@ -77,7 +78,8 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
     if (food === undefined) continue;
     groups.set(food.aisle, [...(groups.get(food.aisle) ?? []), { row, food }]);
   }
-  const order: (Aisle | null)[] = [...AISLES, null];
+  const [aisleOrder] = useAisleOrder();
+  const order: (Aisle | null)[] = [...aisleOrder, null];
 
   const share = async (): Promise<void> => {
     const groupsOfText = order.flatMap((aisle) => {
