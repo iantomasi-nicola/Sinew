@@ -75,10 +75,27 @@ export type OtherMeal =
  * food, so it takes nothing out of any stock. It touches no plan item.
  */
 export async function logOther(ctx: DataContext, input: { readonly day: IsoDate; readonly slot: string; readonly meal: OtherMeal }, recipes: ReadonlyMap<string, Recipe>): Promise<Result<MealLogEntry, string>> {
-  const base = { id: ctx.newId(), day: input.day, slot: input.slot };
-  const entry = createMealLogEntry(input.meal.kind === "ref" ? { ...base, ref: input.meal.ref } : { ...base, free: input.meal.free });
-  if (!entry.ok) return err(entry.error);
-  return writeEntry(ctx, entry.value, recipes);
+  const logged = await logOthers(ctx, { day: input.day, slot: input.slot, meals: [input.meal] }, recipes);
+  const entry = logged.ok ? logged.value[0] : undefined;
+  return logged.ok ? (entry === undefined ? err("empty") : ok(entry)) : logged;
+}
+
+/** Several things eaten off the plan in one meal («as yesterday»): every entry and every consumption in ONE atomic write, so a half-logged meal never exists. */
+export async function logOthers(ctx: DataContext, input: { readonly day: IsoDate; readonly slot: string; readonly meals: readonly OtherMeal[] }, recipes: ReadonlyMap<string, Recipe>): Promise<Result<readonly MealLogEntry[], string>> {
+  const entries: MealLogEntry[] = [];
+  const records: StoredRecord[] = [];
+  for (const meal of input.meals) {
+    const base = { id: ctx.newId(), day: input.day, slot: input.slot };
+    const entry = createMealLogEntry(meal.kind === "ref" ? { ...base, ref: meal.ref } : { ...base, free: meal.free });
+    if (!entry.ok) return err(entry.error);
+    const written = await entryRecords(ctx, entry.value, recipes);
+    if (!written.ok) return err(written.error);
+    entries.push(entry.value);
+    records.push(...written.value);
+  }
+  if (records.length === 0) return err("empty");
+  const done = await writeAll(ctx, records);
+  return done.ok ? ok(entries) : done;
 }
 
 /** The records that take back «eaten» for some entries: a tombstone for each log entry and a reversal for each consumption it wrote. */

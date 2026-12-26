@@ -16,7 +16,8 @@ import { useMealPlan } from "../mealplan/useMealPlan";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
 import { useReserved } from "./reserved";
-import { laterMeals, nextMeal, slotAt, type NextMeal } from "./today";
+import { slotAt } from "../mealplan/slotAt";
+import { laterMeals, nextMeal, type NextMeal } from "./today";
 import styles from "./Today.module.css";
 
 /** Today is always the day view of the plan. */

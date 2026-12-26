@@ -47,6 +47,8 @@ export interface Controls {
   readonly correctEaten: (line: Line, eaten: PlanRef) => Promise<boolean>;
   /** Records something eaten off the plan, one atomic write; says so with an undo. Resolves to whether it worked. */
   readonly logOther: (input: { readonly day: IsoDate; readonly slot: string; readonly meal: OtherMeal }) => Promise<boolean>;
+  /** Records several things eaten off the plan in one meal («as yesterday»), one atomic write; says so with an undo that takes all of them back. Resolves to whether it worked. */
+  readonly logOthers: (input: { readonly day: IsoDate; readonly slot: string; readonly meals: readonly OtherMeal[] }) => Promise<boolean>;
   /** Takes back a thing eaten off the plan. */
   readonly takeBack: (entry: MealLogEntry) => Promise<void>;
   /** The saved weeks. */
