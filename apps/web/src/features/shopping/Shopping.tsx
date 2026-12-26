@@ -176,7 +176,7 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
             <Section key={aisle ?? "none"} title={format.aisle(aisle)} meta={format.number(sorted.length)}>
               <List label={format.aisle(aisle)}>
                 {sorted.map(({ row, food }) => (
-                  <RowItem key={row.foodId} row={row} food={food} kitchen={kitchen} format={format} href={href({ sheet: "row", food: food.id })} onBuy={(actual) => buy(row, food, actual)} />
+                  <RowItem key={row.foodId} row={row} food={food} kitchen={kitchen} format={format} href={href({ sheet: "row", food: food.id })} onBuy={(actual) => buy(row, food, actual)} onRemove={() => void actions.removeFromList(food, kitchen.openWishes.get(food.id) ?? [])} />
                 ))}
               </List>
             </Section>
@@ -303,13 +303,15 @@ interface RowProps {
   /** Where the row's sheet opens (what was really bought, the price). */
   readonly href: string;
   readonly onBuy: (actual: ActualPurchase) => Promise<string | null>;
+  /** Delete: take the row off the list (only what was added by hand; a row of the plan says where it comes off). */
+  readonly onRemove: () => void;
 }
 
 /**
  * A row of the list: the name opens its sheet; what to buy is the figure in front (packs when the food has them), the cost under it;
  * the tick registers the purchase exactly as the list proposes it, in one tap.
  */
-function RowItem({ row, food, kitchen, format, href, onBuy }: RowProps) {
+function RowItem({ row, food, kitchen, format, href, onBuy, onRemove }: RowProps) {
   const t = useCatalog(SHOPPING_MESSAGES);
   const wishes = kitchen.openWishes.get(food.id) ?? [];
   const packs = row.purchase.packs;
@@ -321,7 +323,22 @@ function RowItem({ row, food, kitchen, format, href, onBuy }: RowProps) {
       {...swipeOf("shop.buy")}
       title={
         <>
-          <Link to={href}>{food.name}</Link>
+          <Link
+            to={href}
+            onKeyDown={(event) => {
+              if (event.repeat) return;
+              // Space ticks the row (the same purchase as the tick button); Delete (Backspace on a Mac) takes it off the list.
+              if (event.key === " ") {
+                event.preventDefault();
+                void onBuy(proposedPurchase(row));
+              } else if (event.key === "Delete" || event.key === "Backspace") {
+                event.preventDefault();
+                onRemove();
+              }
+            }}
+          >
+            {food.name}
+          </Link>
           <FoodNutriBadge food={food} />
           {wishes.length > 0 && <Badge>{t("shop.manual")}</Badge>}
         </>

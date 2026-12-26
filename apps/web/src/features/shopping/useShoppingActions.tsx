@@ -1,5 +1,5 @@
 import { planItemToData, plannedToData, type ExtraPurchase } from "@sinew/data";
-import type { ExtraItem, Food, ShoppingRow } from "@sinew/domain";
+import type { ExtraItem, Food, PlannedConsumption, ShoppingRow } from "@sinew/domain";
 import { Button, Snackbar } from "@sinew/ui";
 import { useState, type ReactNode } from "react";
 import type { AppRuntime } from "../../data/types";
@@ -7,7 +7,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { putRecords, undoMovement, type Item } from "../pantry/actions";
 import { fill } from "../pantry/format";
 import type { Kitchen, KitchenData } from "../pantry/kitchen";
-import { buyExtra, buyRow, undoBuyExtra } from "./actions";
+import { buyExtra, buyRow, removeWishes, undoBuyExtra } from "./actions";
 import { SHOPPING_MESSAGES } from "./messages";
 import { rewritten, type Scope } from "./substitute";
 import type { ActualPurchase } from "./purchase";
@@ -17,6 +17,7 @@ export type Done =
   | { readonly kind: "purchase"; readonly purchaseId: string; readonly foodId: string; readonly name: string; readonly partial: boolean }
   | { readonly kind: "extra"; readonly extra: ExtraItem; readonly previous: ExtraPurchase | undefined }
   | { readonly kind: "substitute"; readonly from: string; readonly to: string; readonly restore: readonly Item[] }
+  | { readonly kind: "removed"; readonly name: string; readonly restore: readonly Item[] }
   | { readonly kind: "text"; readonly text: string; readonly error?: boolean };
 
 /**
@@ -90,7 +91,22 @@ export function useShoppingActions(runtime: AppRuntime, kitchen: Kitchen, data: 
     say(fill(t("shop.undone"), { name: from }));
   };
 
-  return { done, setDone, say, failed, buy, undoPurchase, buyExtraItem, undoExtra, substitute, undoSubstitute };
+  /** Takes a row that was added by hand off the list (its wishes are removed); «Annulla» writes them back with the same ids. */
+  const removeFromList = async (food: Food, wishes: readonly PlannedConsumption[]): Promise<void> => {
+    if (wishes.length === 0) return say(t("shop.removeFromPlan"));
+    const restore = wishes.map((w) => ({ collection: "planned_consumption", id: w.id, data: plannedToData(w) }));
+    const removed = await removeWishes(ctx, wishes);
+    if (!removed.ok) return failed(removed.error);
+    setDone({ kind: "removed", name: food.name, restore });
+  };
+
+  const undoRemoval = async (restore: readonly Item[], name: string): Promise<void> => {
+    const restored = await putRecords(ctx, restore);
+    if (!restored.ok) return failed(restored.error);
+    say(fill(t("shop.undone"), { name }));
+  };
+
+  return { done, setDone, say, failed, removeFromList, undoRemoval, buy, undoPurchase, buyExtraItem, undoExtra, substitute, undoSubstitute };
 }
 
 /** The one snackbar of a shopping screen: what just happened, with «Annulla» when it can be taken back. */
@@ -112,11 +128,14 @@ export function ShoppingSnackbar({ actions }: { readonly actions: ReturnType<typ
           ? { action: undo(() => void actions.undoExtra(done.extra, done.previous)) }
           : done.kind === "substitute"
             ? { action: undo(() => void actions.undoSubstitute(done.restore, done.from)) }
-            : {})}
+            : done.kind === "removed"
+              ? { action: undo(() => void actions.undoRemoval(done.restore, done.name)) }
+              : {})}
     >
       {done.kind === "purchase" && fill(t(done.partial ? "shop.boughtPartial" : "shop.boughtDone"), { name: done.name })}
       {done.kind === "extra" && fill(t("shop.extraBought"), { name: done.extra.name })}
       {done.kind === "substitute" && fill(t("sub.done"), { from: done.from, to: done.to })}
+      {done.kind === "removed" && fill(t("shop.removedNamed"), { name: done.name })}
       {done.kind === "text" && done.text}
     </Snackbar>
   );

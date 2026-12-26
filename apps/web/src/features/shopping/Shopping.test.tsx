@@ -1,4 +1,4 @@
-import { planItemToData, removeRecord } from "@sinew/data";
+import { planItemToData, plannedToData, removeRecord } from "@sinew/data";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -297,6 +297,31 @@ describe("Shopping list", () => {
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     await waitFor(() => expect(hasRow("Latte di prova")).toBe(true));
     expect(rowOf("Latte di prova").textContent).toMatch(/(?=.*2\sconfezioni)(?=.*2\sl)/);
+  });
+
+  it("keys on a row: Space ticks it, Delete takes off what was added by hand (with Annulla) and says where a row of the plan comes off (SNW-1601)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    const wishId = uuid(99);
+    await put(test, "planned_consumption", wishId, plannedToData({ id: wishId, foodId: ID.milk, day: MON, quantity: qty(2000, "ml") }));
+    await open("/shopping", test);
+    await waitFor(() => rowOf("Latte di prova"));
+
+    // A row that comes from the plan is not removed from here: the screen says where.
+    within(rowOf("Pasta di prova")).getByRole("link", { name: "Pasta di prova" }).focus();
+    await userEvent.keyboard("{Delete}");
+    expect(await screen.findByText(/dal piano/)).toBeTruthy();
+    expect(hasRow("Pasta di prova")).toBe(true);
+
+    within(rowOf("Latte di prova")).getByRole("link", { name: "Latte di prova" }).focus();
+    await userEvent.keyboard("{Delete}");
+    await waitFor(() => expect(hasRow("Latte di prova")).toBe(false));
+    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(() => expect(hasRow("Latte di prova")).toBe(true));
+
+    within(rowOf("Latte di prova")).getByRole("link", { name: "Latte di prova" }).focus();
+    await userEvent.keyboard(" ");
+    await waitFor(() => expect(hasRow("Latte di prova")).toBe(false));
   });
 
   it("sets a price for a food and the cost follows", async () => {
