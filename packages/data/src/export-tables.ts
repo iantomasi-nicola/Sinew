@@ -23,6 +23,7 @@ import { extraPurchaseFromData, foodPriceFromData, shoppingExtraFromData } from 
 import { foodMicrosFromData } from "./food-micros-records";
 import { spendBudgetFromData } from "./spending-settings-records";
 import { fillPreferencesFromData } from "./fill-preferences-records";
+import { foodMarkFromData } from "./food-marks-records";
 import { scriptReferencesFromData, SCRIPT_REFERENCE_KEYS } from "./script-references-records";
 import { bodyCompositionSettingsFromData, bodyCompositionReferenceFromData, scaleMeasurementFromData } from "./scale-records";
 import { nutritionTargetsFromData } from "./nutrition-targets-records";
@@ -999,11 +1000,28 @@ const SPECS: readonly CollectionSpec[] = [
   ),
   spec(
     "fill_preferences",
-    [{ name: "fill_preferences", columns: [{ key: "meal" }, { key: "sharePercent", unit: "%" }] }],
+    [
+      { name: "fill_preferences", columns: [{ key: "meal" }, { key: "sharePercent", unit: "%" }] },
+      { name: "fill_preference_settings", columns: [{ key: "setting" }, { key: "value" }] },
+    ],
     fillPreferencesFromData,
     () => null,
     (preferences) => ({
       fill_preferences: Object.entries(preferences.shares).map(([meal, share]) => ({ sort: [...sortText(meal)], cells: { meal: text(meal), sharePercent: num(share) } })),
+      fill_preference_settings: [
+        ...(preferences.ignorePantry === true ? [["ignorePantry", "true"] as const] : []),
+        ...(preferences.maxConsecutiveDays === undefined ? [] : [["maxConsecutiveDays", String(preferences.maxConsecutiveDays)] as const]),
+        ...(preferences.skippedMeals ?? []).map((meal) => ["skippedMeal", meal] as const),
+      ].map(([setting, value]) => ({ sort: [...sortText(setting), ...sortText(value)], cells: { setting: text(setting), value: text(value) } })),
+    }),
+  ),
+  spec(
+    "food_marks",
+    [{ name: "food_marks", columns: [{ key: "refId", id: true }, { key: "item" }, { key: "kind" }, { key: "mark" }] }],
+    foodMarkFromData,
+    () => null,
+    (m, id, labels) => ({
+      food_marks: [{ sort: [m.kind, m.mark, id], cells: { refId: text(id), item: text(labels.get(id)), kind: text(m.kind), mark: text(m.mark) } }],
     }),
   ),
   spec(

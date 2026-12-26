@@ -1,9 +1,10 @@
 import { buildFoodIndex, searchFoods, searchRecipes } from "@sinew/domain";
-import { Field } from "@sinew/ui";
+import { Chip, Field } from "@sinew/ui";
 import { useMemo, useState, type DragEvent } from "react";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
-import { LIBRARY_TYPE, pickText, type Pick } from "./library";
+import { inPantryToday } from "./fill";
+import { filterPicks, LIBRARY_TYPE, pickText, type Pick } from "./library";
 import { habitsOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { QuietLink } from "./QuietLink";
@@ -21,8 +22,16 @@ export function Library({ controls, onDragging }: { readonly controls: Controls;
   const [query, setQuery] = useState("");
   const index = useMemo(() => buildFoodIndex([...data.foods.values()]), [data.foods]);
   const habits = useMemo(() => habitsOf(data.plan, data.log), [data.plan, data.log]);
-  const foods = useMemo(() => searchFoods(index, query, { limit: FOODS, habits }).hits.map((h) => h.food), [index, query, habits]);
-  const recipes = useMemo(() => searchRecipes([...data.recipes.values()], query, { limit: RECIPES, foodsById: data.foods }).hits.map((h) => h.recipe), [data.recipes, data.foods, query]);
+  const [onlyFavourites, setOnlyFavourites] = useState(false);
+  const [onlyPantry, setOnlyPantry] = useState(false);
+  const filters = useMemo(() => ({ favourites: onlyFavourites, pantry: onlyPantry }), [onlyFavourites, onlyPantry]);
+  const inPantry = useMemo(() => {
+    const has = inPantryToday(data, controls.today);
+    return (pick: Pick): boolean => has(pick.kind, pick.id);
+  }, [data, controls.today]);
+  // The filters apply to the whole library first and the list is cut after, so a favourite is found even when it is far down the alphabet.
+  const foods = useMemo(() => filterPicks(searchFoods(index, query, { limit: data.foods.size, habits }).hits.map((h) => h.food), "food", filters, data, inPantry).slice(0, FOODS), [index, query, habits, filters, data, inPantry]);
+  const recipes = useMemo(() => filterPicks(searchRecipes([...data.recipes.values()], query, { limit: data.recipes.size, foodsById: data.foods }).hits.map((h) => h.recipe), "recipe", filters, data, inPantry).slice(0, RECIPES), [data, query, filters, inPantry]);
 
   const row = (pick: Pick, name: string) => {
     const label = fill(t("lib.add"), { name });
@@ -48,6 +57,14 @@ export function Library({ controls, onDragging }: { readonly controls: Controls;
     <aside className={styles["library"]} aria-label={t("lib.title")}>
       <h2 className={styles["libTitle"]}>{t("lib.title")}</h2>
       <Field label={t("lib.search")} type="search" value={query} autoComplete="off" onChange={(event) => setQuery(event.target.value)} />
+      <div className={styles["choices"]} role="group" aria-label={t("lib.filters")}>
+        <Chip selected={onlyFavourites} onToggle={() => setOnlyFavourites((on) => !on)}>
+          {t("mark.only")}
+        </Chip>
+        <Chip selected={onlyPantry} onToggle={() => setOnlyPantry((on) => !on)}>
+          {t("lib.pantry")}
+        </Chip>
+      </div>
       <p className={styles["muted"]}>{t("lib.hint")}</p>
       {foods.length === 0 && recipes.length === 0 && <p className={styles["muted"]}>{t("add.none")}</p>}
       {foods.length > 0 && (

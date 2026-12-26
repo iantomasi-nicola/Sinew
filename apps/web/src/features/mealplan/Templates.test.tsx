@@ -153,6 +153,28 @@ describe("Week templates", () => {
     expect(((await test.runtime.data.store.list("week_templates"))[0]?.data as { name: string }).name).toBe("Scarico");
   });
 
+  it("updates a template with the week on screen (same id and name) with an undo, and duplicates it under a new name", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await withTemplate(test);
+    await open(`/meals?view=week&sheet=template&template=${TEMPLATE_ID}`, test);
+    const entriesOf = async (id: string) => ((await test.runtime.data.store.list("week_templates")).find((r) => r.id === id && !r.deleted)?.data as { name: string; entries: unknown[] } | undefined);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Aggiorna con la settimana corrente" }));
+    await waitFor(async () => expect((await entriesOf(TEMPLATE_ID))?.entries).toHaveLength(5));
+    expect((await entriesOf(TEMPLATE_ID))?.name).toBe("Settimana tipo");
+    await userEvent.click(undoButton(/^Annulla$/));
+    await waitFor(async () => expect((await entriesOf(TEMPLATE_ID))?.entries).toHaveLength(2));
+
+    // The sheet left with the update (so the «Annulla» is within reach); the copy is made from the sheet again.
+    cleanup();
+    await open(`/meals?view=week&sheet=template&template=${TEMPLATE_ID}`, test);
+    await userEvent.click(await screen.findByRole("button", { name: "Duplica" }));
+    await waitFor(async () => expect((await test.runtime.data.store.list("week_templates")).filter((r) => !r.deleted)).toHaveLength(2));
+    const names = (await test.runtime.data.store.list("week_templates")).map((r) => (r.data as { name: string }).name).sort();
+    expect(names).toEqual(["Settimana tipo", "Settimana tipo (copia)"]);
+  });
+
   it("a template that does not exist says so and leads back to the list", async () => {
     const test = await createTestRuntime();
     await seed(test);

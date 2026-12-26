@@ -10,6 +10,7 @@ import { MealSheet } from "./MealSheet";
 import { OtherSheet } from "./OtherSheet";
 import { RecurringSheet } from "./RecurringSheet";
 import { SharesSheet } from "./SharesSheet";
+import { SwapSheet } from "./SwapSheet";
 import { TargetsSheet } from "./TargetsSheet";
 import { TemplateSheet } from "./TemplateSheet";
 import { TemplatesSheet } from "./TemplatesSheet";
@@ -44,6 +45,8 @@ export function OpenSheet({ controls, targetsRead }: { readonly controls: Contro
       return <MealSheet controls={controls} />;
     case "recurring":
       return <RecurringSheet controls={controls} />;
+    case "swap":
+      return <SwapSheet controls={controls} />;
     case null:
       return null;
   }

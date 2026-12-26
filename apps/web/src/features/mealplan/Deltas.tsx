@@ -1,11 +1,12 @@
 import type { NutritionTargetKey } from "@sinew/data";
 import type { TargetDelta } from "@sinew/domain";
 import { VisuallyHidden } from "@sinew/ui";
+import { Icon, type IconName } from "../../icons/Icon";
 import type { MealFormat } from "./format";
 import { deltaList, sameGap, verdictOf, type DayModel, type ShownStatus } from "./mealplan";
 import styles from "./MealPlan.module.css";
 
-const MARKS: Readonly<Record<ShownStatus, string>> = { over: "▲", under: "▼", ok: "✓", unknown: "?", pending: "…" };
+const MARKS: Readonly<Record<ShownStatus, IconName>> = { over: "up", under: "down", ok: "check", unknown: "unknown", pending: "pending" };
 
 export interface DeltasProps {
   readonly deltas: Partial<Record<NutritionTargetKey, TargetDelta>>;
@@ -22,14 +23,16 @@ export interface DeltasProps {
   readonly label?: string;
   /** Only the limits, under a plain caption: the verdict was already said by the block above. */
   readonly bare?: boolean;
+  /** What the gap is of: a day (default) or a whole week, whose pending verdict says «Settimana in corso». */
+  readonly period?: "day" | "week";
 }
 
 /**
- * How far a day is from the person's limits, in three ways at once so that colour is never the only one: a MARK (▲ ▼ ✓ ? …) with the
+ * How far a day is from the person's limits, in three ways at once so that colour is never the only one: a MARK (an icon: up, down, check, question, clock) with the
  * colour of the state, the WORD («Sopra i limiti») and the NUMBER with its sign («+230 kcal»). The one-line verdict leads; the list under
  * it gives each limit. A nutrient with too little data says «dato mancante», with how much is known, and is never «ok».
  */
-export function Deltas({ deltas, coverage = {}, format, compact = false, open = false, caption, label, bare = false }: DeltasProps) {
+export function Deltas({ deltas, coverage = {}, format, compact = false, open = false, caption, label, bare = false, period = "day" }: DeltasProps) {
   const list = deltaList(deltas, open);
   const verdict = verdictOf(deltas, open);
   if (verdict === null) return null;
@@ -41,10 +44,10 @@ export function Deltas({ deltas, coverage = {}, format, compact = false, open = 
       ) : (
         <p className={styles["verdict"]} data-status={verdict}>
           <span aria-hidden="true" className={styles["mark"]}>
-            {MARKS[verdict]}
+            <Icon name={MARKS[verdict]} size={16} />
           </span>
           {caption !== undefined && <span className={styles["verdictCaption"]}>{caption}</span>}
-          <strong>{format.verdictWord(verdict)}</strong>
+          <strong>{verdict === "pending" && period === "week" ? format.t("v.pendingWeek") : format.verdictWord(verdict)}</strong>
         </p>
       )}
       {shown.length > 0 && (
@@ -52,7 +55,7 @@ export function Deltas({ deltas, coverage = {}, format, compact = false, open = 
           {shown.map(({ key, delta }) => (
             <li key={key} className={styles["delta"]} data-status={delta.status} data-key={key}>
               <span aria-hidden="true" className={styles["mark"]}>
-                {MARKS[delta.status]}
+                <Icon name={MARKS[delta.status]} size={16} />
               </span>
               <span className={styles["deltaName"]}>{compact ? format.t(`n.short.${key}`) : format.t(`n.${key}`)}</span>
               {delta.status === "unknown" || delta.status === "ok" ? (

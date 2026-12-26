@@ -52,6 +52,19 @@ describe("Recurring meals", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Aggiungi al piano: Cena fissa" })).toBeNull());
   });
 
+  it("proposes in the week view too, one row per day, and one tap adds them all in one step", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await withRule(test); // Monday and Wednesday dinner
+    await open("/meals?view=week", test);
+    expect(await screen.findByRole("button", { name: "Aggiungi al piano: Cena fissa · lun 2 nov" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Aggiungi al piano: Cena fissa · mer 4 nov" })).toBeTruthy();
+    const before = await planCount(test);
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi tutti (2)" }));
+    await waitFor(async () => expect(await planCount(test)).toBe(before + 2));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Aggiungi al piano: Cena fissa/ })).toBeNull());
+  });
+
   it("proposes nothing on a day that is not one of its days, when paused, or for a meal that already has something", async () => {
     const test = await createTestRuntime();
     await seed(test);

@@ -10,10 +10,11 @@ import type { Controls } from "./controls";
 import { Library } from "./Library";
 import { LIBRARY_TYPE, parsePick, refsOfPick } from "./library";
 import { addRefs } from "./clipboard";
-import { Gaps } from "./Deltas";
-import { buildWeek, type DayModel, type SlotModel } from "./mealplan";
+import { Deltas, Gaps } from "./Deltas";
+import { buildWeek, weekGap, type DayModel, type SlotModel } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { mealKey, parseMeal } from "./planKeys";
+import { Proposals } from "./Proposals";
 import { QuietLink } from "./QuietLink";
 
 const DAY_TYPE = "application/x-sinew-day";
@@ -98,9 +99,13 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
     void controls.perform({ kind: "move-item", name: line.name, day, slot }, (items) => moveItem(items, id, day, slot), fill(t("item.done"), { name: line.name }));
   };
 
+  const weekTotal = weekGap(week, controls.targets);
   const accepts = (event: DragEvent, type: string): boolean => event.dataTransfer.types.includes(type);
 
   return (
+    <>
+    <Proposals controls={controls} days={week.map((d) => d.day)} />
+    {weekTotal !== null && <Deltas deltas={weekTotal.deltas} coverage={weekTotal.coverage} format={format} compact period="week" caption={t("gap.week")} label={t("gap.weekAria")} open={(week[6]?.day ?? "") >= controls.today} />}
     <div className={styles["weekLayout"]} data-library={place.library || undefined}>
     <div className={styles["week"]}>
       {week.map((day) => {
@@ -163,6 +168,11 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
                       {t("mp.cost")} {format.cost(day.cost)}
                     </p>
                   )}
+                  {day.treat !== null && (
+                    <p className={styles["dayEaten"]} data-testid="week-treat">
+                      {fill(t("treat.weekMark"), { kcal: format.fmt.number(Math.round(day.treat.kcal)) })}
+                    </p>
+                  )}
                   {day.consumed !== null && (
                     <p className={styles["dayEaten"]}>
                       {t("mp.eaten")} {format.figure(day.consumed.kcal)} kcal
@@ -199,6 +209,7 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
     </div>
     {place.library && <Library controls={controls} onDragging={(active) => setDragging(active ? "item" : null)} />}
     </div>
+    </>
   );
 }
 

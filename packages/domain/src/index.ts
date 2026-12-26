@@ -65,6 +65,8 @@ export { MAX_RECURRING_NAME, MAX_RECURRING_REFS, MAX_SKIPS, SKIP_KEEP_DAYS, crea
 export type { RecurringError, RecurringInput, RecurringMeal, RecurringProposal } from "./recurring";
 export { AUTOPLAN_DEFAULTS, autoPlan } from "./autoplan";
 export type { AutoPlanCandidate, AutoPlanDayReport, AutoPlanError, AutoPlanFoodCandidate, AutoPlanInput, AutoPlanPart, AutoPlanPreferences, AutoPlanRecipeCandidate, AutoPlanReport, AutoPlanResult, AutoPlanSlot, AutoPlanSolverOptions, AutoPlanVariety, AutoPlanWeights, UnreachableReason } from "./autoplan";
+export { EQUIVALENT_TOLERANCE, equivalentsFor } from "./equivalents";
+export type { Equivalent, EquivalentsInput } from "./equivalents";
 export { FILL_OTHER_SHARE, FILL_RECIPE_PORTION, FILL_ROLE_PORTIONS, FILL_ROUNDING_STEP, FILL_SERVINGS_STEP, FILL_SHORT_TOLERANCE, FILL_SLOT_SHARES, fillCandidates, fillDefaultShare, fillShares, fillTowardLimits } from "./fillplan";
 export type { FillCandidate, FillCandidateOptions, FillCandidates, FillDay, FillLimitsError, FillLimitsInput, FillLimitsResult, FillRef, FillShare, FillShort, FillSkipReason, FillWhy } from "./fillplan";
 export { activeMovements } from "./ledger";
