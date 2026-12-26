@@ -103,7 +103,7 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
   function begin(): void {
     if (workout === null) return;
     const id = runtime.data.ctx.newId();
-    const made = startSession({ ...workout, title: title ?? t("pick.titleFallback") }, Date.now(), { sessionId: id, ...(defaultRest > 0 ? { defaultRestSeconds: defaultRest } : {}) });
+    const made = startSession({ ...workout, title: title ?? t("pick.titleFallback") }, Date.now(), { sessionId: id, ...(defaultRest > 0 ? { defaultRestSeconds: defaultRest } : {}), ...(source === "planned" && selected !== undefined ? { sport: selected.sport } : {}) });
     if (!made.ok) {
       setStartError({ text: t("pick.startFailed"), detail: made.error.code });
       return;

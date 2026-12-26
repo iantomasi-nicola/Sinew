@@ -19,12 +19,12 @@ function dayOf(ms: number): string {
 }
 
 /** A backup file holding one planned workout for today (the way a person would bring it in; the checksum is the one the data layer verifies). */
-function plannedBackup(day: string, title: string, script: string): Buffer {
+function plannedBackup(day: string, title: string, script: string, sport = "Run"): Buffer {
   const records: Json[] = [
     {
       collection: "planned_workouts",
       id: "00000000-0000-4000-8000-0000000000a1",
-      data: { id: "00000000-0000-4000-8000-0000000000a1", day, title, sport: "Run", script, source: "local", sync: "local-only" },
+      data: { id: "00000000-0000-4000-8000-0000000000a1", day, title, sport, script, source: "local", sync: "local-only" },
       hlc: `${String(Date.now() - 60_000).padStart(15, "0")}:000000:e2e`,
       deleted: false,
     },
@@ -95,6 +95,7 @@ async function begin(page: Page, script: string): Promise<void> {
 /** The finished sessions in the log of this device, read from IndexedDB like the data layer wrote them. */
 interface StoredSession {
   readonly id: string;
+  readonly sport?: string;
   readonly activeSeconds: number;
   readonly restSeconds: number;
   readonly closeReason: string;
@@ -197,6 +198,7 @@ test("a strength session from script to the log, with pause, rests and an early 
   await expect(page.getByRole("heading", { level: 1, name: "Allenamento salvato" })).toBeVisible();
   const [saved, ...others] = await storedSessions(page);
   expect(others).toEqual([]);
+  expect(saved).not.toHaveProperty("sport"); // a script written by hand has no sport: its energy is not guessed
   expect(saved).toMatchObject({ activeSeconds: 260, restSeconds: 180, closeReason: "stopped-early", counts: { done: 2, skipped: 0, partial: 1, notDone: 0 } });
   expect(saved?.sets[0]?.result).toMatchObject({ reps: 7, loadKg: 12.5 });
   expect(saved?.sets[1]?.result).toMatchObject({ reps: 8, loadKg: 12.5 });
@@ -273,6 +275,23 @@ test("a planned workout of today is already chosen, and «undo the last» takes 
   await page.getByRole("button", { name: "Annulla l'ultima" }).click();
   // The skip never happened: the first interval is current again, 30 s into its 20 minutes.
   await expect(hero(page)).toHaveText("19:30");
+  expect(errors).toEqual([]);
+});
+
+test("a session started from a planned workout keeps its sport, and one written by hand has none (SNW-1090)", async ({ page }) => {
+  const errors = watchErrors(page);
+  const day = dayOf(Date.now());
+  const clock = await openOnClock(page, "/workout", () => importBackup(page, plannedBackup(day, "Forza A", "# Forza A\n3x8 squat 60kg", "strength")));
+  await page.getByRole("button", { name: "Avvia", exact: true }).click();
+  await page.getByRole("button", { name: "Inizia", exact: true }).click();
+  await clock.run(30_000);
+  await page.getByRole("button", { name: "Termina", exact: true }).click();
+  await page.getByRole("button", { name: "Sì, termina" }).click();
+  await page.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Allenamento salvato" })).toBeVisible();
+  const [saved, ...others] = await storedSessions(page);
+  expect(others).toEqual([]);
+  expect(saved?.sport).toBe("strength");
   expect(errors).toEqual([]);
 });
 
