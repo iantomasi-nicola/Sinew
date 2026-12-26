@@ -66,8 +66,8 @@ export function fillDays(view: ViewKind, date: IsoDate): readonly IsoDate[] {
   return view === "week" ? Array.from({ length: 7 }, (_, i) => addDays(mondayOf(date), i)) : [date];
 }
 
-/** Whether a plan reference is made of something that is in the pantry today (a food in stock; a recipe with at least one ingredient in stock). */
-export function fromPantry(data: Data, today: IsoDate): (ref: PlanRef) => boolean {
+/** Whether a food or a recipe is made of something that is in the pantry today (a food in stock; a recipe with at least one ingredient in stock). */
+export function inPantryToday(data: Data, today: IsoDate): (kind: "food" | "recipe", id: string) => boolean {
   const movements = data.movements ?? [];
   const inStock = new Set<string>();
   if (movements.length > 0) {
@@ -76,11 +76,13 @@ export function fromPantry(data: Data, today: IsoDate): (ref: PlanRef) => boolea
       if (level.ok && level.value.available.amount > 0) inStock.add(food.id);
     }
   }
-  return (ref) => {
-    if (ref.kind === "food") return inStock.has(ref.foodId);
-    if (ref.kind === "recipe") return data.recipes.get(ref.recipeId)?.ingredients.some((i) => inStock.has(i.foodId)) === true;
-    return false;
-  };
+  return (kind, id) => (kind === "food" ? inStock.has(id) : data.recipes.get(id)?.ingredients.some((i) => inStock.has(i.foodId)) === true);
+}
+
+/** The same, for a plan reference (free energy is never in the pantry). */
+export function fromPantry(data: Data, today: IsoDate): (ref: PlanRef) => boolean {
+  const has = inPantryToday(data, today);
+  return (ref) => (ref.kind === "food" ? has("food", ref.foodId) : ref.kind === "recipe" ? has("recipe", ref.recipeId) : false);
 }
 
 /** How far back the plan is read for the share of each meal (4 weeks). */

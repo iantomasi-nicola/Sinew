@@ -160,3 +160,25 @@ test("the E key on an entry with the focus marks it eaten, and again takes it ba
   await expect(page.getByRole("button", { name: "Segna mangiato" }).first()).toBeVisible();
   expect(errors.filter((e) => e.includes("pageerror"))).toEqual([]);
 });
+
+test("the library beside the week is narrowed to the favourites and to the pantry (SNW-602)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await page.goto("/meals?view=week");
+  await page.getByRole("button", { name: "Libreria" }).click();
+  const library = page.getByRole("complementary", { name: /Libreria/ });
+  await expect(library.getByRole("listitem").first()).toBeVisible();
+  const all = await library.getByRole("listitem").count();
+  expect(all).toBeGreaterThan(0);
+  await library.getByRole("button", { name: "Solo preferiti" }).click();
+  await expect(library.getByRole("listitem")).toHaveCount(0);
+  await library.getByRole("button", { name: "Solo preferiti" }).click();
+  await library.getByRole("button", { name: "In dispensa" }).click();
+  await expect(library.getByRole("button", { name: "In dispensa" })).toHaveAttribute("aria-pressed", "true");
+  expect(await library.getByRole("listitem").count()).toBeLessThanOrEqual(all);
+  expect(await noSidewaysScroll(page)).toBe(true);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await shot(page, "week-library-filters");
+  expect(errors.filter((e) => e.includes("pageerror"))).toEqual([]);
+});

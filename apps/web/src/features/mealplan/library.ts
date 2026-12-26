@@ -46,3 +46,15 @@ export function refsOfPick(pick: Pick, data: Data): Result<readonly PlanRef[], P
   return ok(refs);
 }
 
+
+/** What narrows the library beside the week: only the favourites, only what is in the pantry today (SNW-602). Both together keep what is both. */
+export interface LibraryFilters {
+  readonly favourites: boolean;
+  readonly pantry: boolean;
+}
+
+/** Keeps the picks the filters allow; with no filter on, everything stays and the order is untouched. */
+export function filterPicks<T extends { readonly id: string }>(items: readonly T[], kind: Pick["kind"], filters: LibraryFilters, data: Data, inPantry: (pick: Pick) => boolean): readonly T[] {
+  const favourites = kind === "food" ? data.marks?.favouriteFoods : data.marks?.favouriteRecipes;
+  return items.filter((item) => (!filters.favourites || favourites?.has(item.id) === true) && (!filters.pantry || inPantry({ kind, id: item.id })));
+}
