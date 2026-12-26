@@ -7,6 +7,7 @@ import {
   dismissedKeys,
   sortHealth,
   spendBy,
+  targetDeltas,
   workoutRecapModel,
   type Activity,
   type DailyWellness,
@@ -27,7 +28,7 @@ import {
   type WeighIn,
   type WorkoutSession,
 } from "@sinew/domain";
-import { mondayOf } from "../mealplan/mealplan";
+import { mondayOf, TARGET_OPTIONS } from "../mealplan/mealplan";
 import { todayOf } from "../pantry/kitchen";
 import { buildLog } from "../training/log";
 import { weightTrend } from "../progress/trend";
@@ -67,6 +68,23 @@ export interface ReportInput {
 export type MacroKey = "kcal" | "protein" | "carbs" | "fat";
 export const MACROS: readonly MacroKey[] = ["kcal", "protein", "carbs", "fat"];
 
+/** One day of the week for the chart: `kcal` is `null` when the day was not logged (a day not recorded is not a day of zero). */
+export interface IntakeDayFigure {
+  readonly day: IsoDate;
+  readonly future: boolean;
+  readonly logged: boolean;
+  readonly kcal: number | null;
+  /** The day against the energy limit by the domain's verdict; `null` without a limit, an unlogged day or too little data. */
+  readonly inLimit: boolean | null;
+}
+
+/** The mean of the week before, for the comparison; `null` when it had no logged day. */
+export interface PreviousWeek {
+  readonly kcal: number | null;
+  readonly protein: number | null;
+  readonly loggedDays: number;
+}
+
 export interface MacroRow extends NutrientAverage {
   readonly key: MacroKey;
   readonly limit: NutrientTarget | null;
@@ -85,6 +103,11 @@ export type Nutrition =
       /** Days that have passed with nothing logged and no declaration. */
       readonly missedDays: number;
       readonly rows: readonly MacroRow[];
+      /** The seven days of the week, Monday first. */
+      readonly days: readonly IntakeDayFigure[];
+      /** Logged days whose energy is inside the limit, over the logged days that can be judged; `null` without an energy limit. */
+      readonly daysInLimit: { readonly count: number; readonly of: number } | null;
+      readonly previous: PreviousWeek;
       /** Entries logged, and the ones that do not come from the plan (they are counted in the figures). */
       readonly entries: number;
       readonly offPlanEntries: number;
@@ -187,6 +210,24 @@ function nutritionOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed
   const week = report.value;
   const declared = week.days.filter((d) => !d.logged && input.skippedDays.has(d.day)).length;
   const inWeek = input.meals.filter((e) => inRange(e.day, monday, last));
+  const kcalLimit = input.limits?.kcal;
+  const byDay = new Map(week.days.map((d) => [d.day, d]));
+  const days: IntakeDayFigure[] = Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(monday, i);
+    const found = byDay.get(day);
+    const totals = found?.totals ?? null;
+    let inLimit: boolean | null = null;
+    if (totals !== null && kcalLimit !== undefined) {
+      const status = targetDeltas(totals.nutrients, { kcal: kcalLimit }, TARGET_OPTIONS).kcal?.status;
+      inLimit = status === undefined || status === "unknown" ? null : status === "ok";
+    }
+    return { day, future: day > input.today, logged: totals !== null, kcal: totals === null || totals.nutrients.kcal.coverage === 0 ? null : totals.nutrients.kcal.total, inLimit };
+  });
+  const judged = days.filter((d) => d.inLimit !== null);
+  const before = dietReport([], input.meals, addDays(monday, -7), addDays(monday, -1), input.foods, input.recipes, undefined, { minimumCoverage: MIN_COVERAGE });
+  const previous: PreviousWeek = before.ok
+    ? { kcal: before.value.averages.kcal.perDay, protein: before.value.averages.protein.perDay, loggedDays: before.value.loggedDays }
+    : { kcal: null, protein: null, loggedDays: 0 };
   return {
     status: "ready",
     elapsedDays: elapsed,
@@ -194,6 +235,9 @@ function nutritionOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed
     skippedDays: declared,
     missedDays: elapsed - week.loggedDays - declared,
     rows: MACROS.map((key) => ({ key, ...week.averages[key], limit: input.limits?.[key] ?? null })),
+    days,
+    daysInLimit: kcalLimit === undefined ? null : { count: judged.filter((d) => d.inLimit === true).length, of: judged.length },
+    previous,
     entries: inWeek.length,
     offPlanEntries: inWeek.filter((e) => e.plannedItemId === undefined).length,
     topFoods: week.topByFrequency.map((f) => ({ foodId: f.foodId, days: f.days })),

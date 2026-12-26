@@ -1,0 +1,84 @@
+@layer components {
+  .bars {
+    display: grid;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  .macros {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .energy,
+  .macro {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: var(--space-2);
+  }
+  .name {
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+  .figure {
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface);
+  }
+  .energy .name {
+    font-size: var(--font-size-label);
+    color: var(--color-on-surface);
+  }
+  .energy .figure {
+    font-size: var(--font-size-figure);
+  }
+  .track {
+    --tone: var(--color-primary);
+    block-size: var(--space-2);
+    border-radius: var(--radius-xs);
+    background: var(--color-surface-container-highest);
+    overflow: hidden;
+  }
+  .energy .track {
+    block-size: var(--space-3);
+  }
+  .track::after {
+    content: "";
+    display: block;
+    block-size: 100%;
+    inline-size: calc(var(--share) * 100%);
+    border-radius: inherit;
+    background: var(--tone);
+    transition: inline-size var(--motion-base) var(--easing-standard);
+  }
+  /* Three tints that tell the macros apart without blue; the words and numbers carry the meaning, the tint only helps. */
+  [data-key="carbs"] .track {
+    --tone: var(--color-tertiary);
+  }
+  [data-key="protein"] .track {
+    --tone: var(--color-primary);
+  }
+  [data-key="fat"] .track {
+    --tone: var(--color-secondary);
+  }
+  [data-state="over"] .track {
+    --tone: var(--color-error);
+  }
+  [data-state="over"] .words {
+    color: var(--color-error);
+  }
+  .words {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,7 +1,7 @@
 import { createFood, createMealLogEntry, type Food, type MealLogEntry } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { day, must, qty, uuid } from "../../test-support/kitchen";
-import { anyOver, detailFigures, diaryBars, goalOf } from "./diary";
+import { anyOver, detailFigures, diaryBars, eatenInSlot, goalOf } from "./diary";
 import { buildDay, type Data } from "./mealplan";
 
 /* Rice 350 kcal, 7 P, 78 C, 1 F, 2 fibre, 40 sugars per 100 g. Mystery: 100 kcal, everything else unknown. */
@@ -63,5 +63,15 @@ describe("detailFigures", () => {
   });
   it("is empty when nothing was logged", () => {
     expect(detailFigures(MON, data([]))).toEqual([]);
+  });
+});
+
+describe("eatenInSlot", () => {
+  it("adds up only the entries of that meal and says null for a meal with nothing logged", () => {
+    const snack = must(createMealLogEntry({ id: uuid(11), day: MON, slot: "snack", ref: { kind: "food", foodId: RICE.id, quantity: qty(100, "g") } }));
+    const log = [eat(10, RICE.id, 200), snack];
+    expect(eatenInSlot(MON, "lunch", data(log))?.kcal).toEqual({ amount: 700, partial: false });
+    expect(eatenInSlot(MON, "snack", data(log))?.carbs).toEqual({ amount: 78, partial: false });
+    expect(eatenInSlot(MON, "dinner", data(log))).toBeNull();
   });
 });

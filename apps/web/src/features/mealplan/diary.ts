@@ -1,6 +1,6 @@
 import type { NutritionLimits, NutritionTargetKey } from "@sinew/data";
 import { logDayTotals, type IsoDate, type NutrientKey } from "@sinew/domain";
-import type { Data, DayModel, Figure } from "./mealplan";
+import type { Data, DayModel, Figure, Figures } from "./mealplan";
 
 /*
   The diary of one day: what the person ATE (the log, never the plan) against the daily limits they set. PURE: the verdicts
@@ -80,4 +80,17 @@ export function detailFigures(day: IsoDate, data: Pick<Data, "foods" | "recipes"
     const total = totals.value.nutrients[key];
     return { key, eaten: total.coverage === 0 ? null : { amount: total.total, partial: total.coverage < 1 } };
   });
+}
+
+/** What was eaten in one meal of the day (the log entries of that slot), like the day's own consumed figures; `null` when nothing was logged in it. */
+export function eatenInSlot(day: IsoDate, slot: string, data: Pick<Data, "foods" | "recipes" | "log">): Figures | null {
+  const logged = data.log.filter((entry) => entry.day === day && entry.slot === slot);
+  if (logged.length === 0) return null;
+  const totals = logDayTotals(logged, day, data.foods, data.recipes);
+  if (!totals.ok) return null;
+  const of = (key: NutritionTargetKey): Figure | null => {
+    const total = totals.value.nutrients[key];
+    return total.coverage === 0 ? null : { amount: total.total, partial: total.coverage < 1 };
+  };
+  return { kcal: of("kcal"), protein: of("protein"), carbs: of("carbs"), fat: of("fat") };
 }

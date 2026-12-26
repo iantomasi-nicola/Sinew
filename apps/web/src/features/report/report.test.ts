@@ -134,3 +134,24 @@ describe("buildWeekReport", () => {
     expect(isEmptyWeek(buildWeekReport({ ...base, meals: [ate(D(2), "rice", 100)] }))).toBe(false);
   });
 });
+
+describe("buildWeekReport: days, limit and previous week", () => {
+  it("gives one figure per day (null for a day not logged), the days inside the energy limit and the week before", () => {
+    // Previous week (26 Oct - 1 Nov): 100 g rice on Mon 26 Oct = 400 kcal. This week: Mon 800 kcal (over 700), Tue 600 kcal (inside).
+    const meals = [ate("2026-10-26" as IsoDate, "rice", 100), ate(D(2), "rice", 200), ate(D(3), "rice", 150)];
+    const r = buildWeekReport({ ...base, meals, limits: { kcal: { max: 700 } } });
+    if (r.nutrition.status !== "ready") throw new Error(r.nutrition.status);
+    expect(r.nutrition.days.map((d) => d.kcal)).toEqual([800, 600, null, null, null, null, null]);
+    expect(r.nutrition.days.map((d) => d.future)).toEqual([false, false, false, false, true, true, true]);
+    expect(r.nutrition.days.map((d) => d.inLimit)).toEqual([false, true, null, null, null, null, null]);
+    expect(r.nutrition.daysInLimit).toEqual({ count: 1, of: 2 });
+    expect(r.nutrition.previous).toMatchObject({ kcal: 400, loggedDays: 1 });
+  });
+
+  it("has no day count without an energy limit, and no previous mean without a logged day", () => {
+    const r = buildWeekReport({ ...base, meals: [ate(D(2), "rice", 100)] });
+    if (r.nutrition.status !== "ready") throw new Error(r.nutrition.status);
+    expect(r.nutrition.daysInLimit).toBeNull();
+    expect(r.nutrition.previous).toEqual({ kcal: null, protein: null, loggedDays: 0 });
+  });
+});
