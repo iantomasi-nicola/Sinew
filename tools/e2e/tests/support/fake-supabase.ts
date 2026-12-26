@@ -1,5 +1,5 @@
 import { expect, type BrowserContext, type Page, type Route } from "@playwright/test";
-import { nowMs } from "./clock";
+import { liveNowMs, nowMs } from "./clock";
 import { FakeCloud } from "../../../../apps/web/src/test-support/fake-cloud";
 
 /*
@@ -66,7 +66,7 @@ function filePart(body: Buffer, contentTypeHeader: string): StoredObject | null 
 }
 
 /** Answer every Supabase request of this browser context from memory. A second device passes the `cloud` and the `objects` of the first. */
-export async function installFakeSupabase(context: BrowserContext, cloud: FakeCloud = new FakeCloud(), objects: Map<string, StoredObject> = new Map()): Promise<FakeSupabase> {
+export async function installFakeSupabase(context: BrowserContext, cloud: FakeCloud = new FakeCloud(liveNowMs), objects: Map<string, StoredObject> = new Map()): Promise<FakeSupabase> {
   const answered: string[] = [];
   const fake: FakeSupabase = { cloud, offline: false, answered, objects, signed: [], quotaBytes: 500_000_000, recipeImport: null, recipeImportCalls: [], deleteAccount: null, deleteAccountCalls: [] };
 

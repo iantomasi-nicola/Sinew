@@ -43,6 +43,8 @@ const SCREENS: readonly (readonly [string, string])[] = [
 
 async function settle(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1 }).or(page.getByRole("dialog")).first()).toBeVisible();
+  // A box still loading (a skeleton in its reserved room) is not a rhythm defect: wait for it, as a slow machine would otherwise be read as a gap.
+  await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
   await page.waitForTimeout(350);
 }
 

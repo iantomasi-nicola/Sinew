@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "./support/test";
+import { expect, newDeviceContext, test, type Browser, type BrowserContext, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { ACCOUNT, installFakeSupabase, signInAndLink, type FakeSupabase } from "./support/fake-supabase";
 import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
@@ -35,7 +35,7 @@ async function addProgressPhoto(page: Page, colour: string): Promise<void> {
 }
 
 async function secondDevice(browser: Browser, first: FakeSupabase, page: Page): Promise<{ context: BrowserContext; page: Page; fake: FakeSupabase }> {
-  const context = await browser.newContext({ viewport: page.viewportSize() });
+  const context = await newDeviceContext(browser, { viewport: page.viewportSize() });
   const fake = await installFakeSupabase(context, first.cloud, first.objects);
   return { context, page: await context.newPage(), fake };
 }

@@ -32,3 +32,7 @@ export function dayAt(offset: number): string {
 
 /** 0 = Monday ... 6 = Sunday, for today. */
 export const weekdayIndex = (): number => (today().getDay() + 6) % 7;
+
+const STARTED_AT = Date.now();
+/** The suite's clock as a running one: the fixed day's noon plus the real time elapsed since the suite started (what a fake server answers as «now», next to a browser clock that also keeps flowing). */
+export const liveNowMs = (): number => (FIXED === undefined ? Date.now() : today().getTime() + (Date.now() - STARTED_AT));
