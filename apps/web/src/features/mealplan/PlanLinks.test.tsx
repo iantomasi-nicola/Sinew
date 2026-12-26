@@ -36,6 +36,9 @@ describe("Meal plan — plan a treat (SNW-643)", () => {
     expect(declared.textContent).toMatch(/non conosci tutte le macro/);
     // 480 + 800 = 1.280 kcal against a limit of 1.000: over, and said with the number.
     expect(document.body.textContent).toMatch(/\+280\skcal/);
+    // The sign of the gap is an icon of the set, not a text glyph (SNW-823): the word and the number stay.
+    expect(document.querySelector('[data-key="kcal"] svg')).not.toBeNull();
+    expect(document.body.textContent).not.toMatch(/[▲▼✓]/);
     // A treat reserves nothing from the pantry.
     expect((await test.runtime.data.store.list("stock_movements")).filter((r) => (r.data as { kind: string }).kind === "consumption")).toHaveLength(0);
   });
