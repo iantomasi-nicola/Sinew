@@ -11,6 +11,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { Icon } from "../../icons/Icon";
 import { useMealFormat } from "../mealplan/format";
 import { MEALPLAN_CORE } from "../mealplan/messages-core";
+import { WeightField } from "./WeightField";
 import { SupplementsRow } from "../supplements/Row";
 import { LifestyleRow } from "../lifestyle/Links";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
@@ -351,14 +352,6 @@ function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, reject
     );
   };
 
-  /** One tap moves the weight by a tenth of a kilo, from what is typed or else from the last weigh-in. */
-  function stepWeight(direction: 1 | -1): void {
-    const base = parseDecimal(form.values.weight) ?? latestRow(rows)?.weighIn.weightKg;
-    if (base === undefined) return;
-    const next = Math.min(WEIGHT_MAX_KG, Math.max(WEIGHT_MIN_KG, Math.round((base + direction * 0.1) * 10) / 10));
-    edit({ weight: formatNumber(next, locale, 1) });
-  }
-
   const recent = history.slice(0, RECENT);
   const older = history.slice(RECENT);
 
@@ -390,30 +383,15 @@ function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, reject
           </p>
         )}
         <DayStrip format={dayStrip} label={t("checkin.day")} anchor={day ?? today} value={day} max={today} onChange={changeDay} />
-        <Field
+        <WeightField
           label={t("checkin.weight")}
+          lessLabel={t("checkin.weightLess")}
+          moreLabel={t("checkin.weightMore")}
           name="weight"
-          inputMode="decimal"
-          autoComplete="off"
-          className={styles["weight"]}
           value={form.values.weight}
-          onChange={(event) => edit({ weight: event.target.value })}
-          // Arrow keys step the weight like the buttons do, so the keyboard keeps its short path (weight, fat, note, save).
-          onKeyDown={(event) => {
-            if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-            event.preventDefault();
-            stepWeight(event.key === "ArrowUp" ? 1 : -1);
-          }}
-          action={
-            <div className={styles["steps"]}>
-              <IconButton label={t("checkin.weightLess")} variant="tonal" tabIndex={-1} onClick={() => stepWeight(-1)}>
-                <Icon name="minus" />
-              </IconButton>
-              <IconButton label={t("checkin.weightMore")} variant="tonal" tabIndex={-1} onClick={() => stepWeight(1)}>
-                <Icon name="plus" />
-              </IconButton>
-            </div>
-          }
+          onChange={(weight) => edit({ weight })}
+          locale={locale}
+          fallbackKg={latestRow(rows)?.weighIn.weightKg ?? null}
           {...(errors.weight !== undefined ? { error: message(errors.weight) ?? "" } : form.prefilled ? { hint: t("checkin.prefilled") } : {})}
         />
         <div className={styles["pair"]}>

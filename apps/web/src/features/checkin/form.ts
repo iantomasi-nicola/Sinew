@@ -104,3 +104,17 @@ export function valuesFor(
     prefilled: last !== undefined,
   };
 }
+
+/** The step of the weight buttons and arrow keys, kg. */
+export const WEIGHT_STEP_KG = 0.1;
+
+/**
+ * One step of the weight field: from what is typed, else from `fallbackKg` (the last weigh-in); `null` when there is nothing to step from.
+ * The result stays inside the typo guards and has one decimal, so ten steps from 79,0 are 80,0 and not 79,99999.
+ */
+export function stepWeightText(text: string, direction: 1 | -1, locale: string, fallbackKg: number | null): string | null {
+  const base = parseDecimal(text) ?? fallbackKg;
+  if (base === null) return null;
+  const next = Math.min(WEIGHT_MAX_KG, Math.max(WEIGHT_MIN_KG, Math.round((base + direction * WEIGHT_STEP_KG) * 10) / 10));
+  return formatNumber(next, locale, 1, 1);
+}
