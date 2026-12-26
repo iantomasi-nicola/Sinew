@@ -4,5 +4,5 @@ branch: ai/triage/backlog (SOLO LOCALE, non pushato)
 paths: docs/BACKLOG_OPEN.md
 status: in-progress
 updated: 2026-12-26
-progress: 45%
+progress: 60%
 notes: nessuna modifica a codice né a LEGACY_MAP.csv
