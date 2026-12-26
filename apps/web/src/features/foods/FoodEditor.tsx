@@ -1,11 +1,12 @@
 import { foodPriceToData, foodToData, putRecords, removeRecord, type FoodPrice } from "@sinew/data";
-import { findDuplicates, nutriScoreIsStale, type Food, type NutrientKey } from "@sinew/domain";
+import { findDuplicates, NUTRI_SCORE_GRADES, nutriScoreIsStale, type Food, type NutriScoreGrade, type NutrientKey } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, Card } from "@sinew/ui";
 import { useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
+import { SelectField } from "./components/controls";
 import { DuplicateList } from "./components/DuplicateList";
 import { FoodForm, type SizeField } from "./FoodForm";
 import styles from "./Foods.module.css";
@@ -82,7 +83,14 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
   const sheetOpen = location.hash === AI_FILL_HASH;
   const { form, origin } = draft;
   // A food being made from an Open Food Facts product carries that product's letter and picture until it is saved.
-  const kept = useMemo(() => (id === null ? keptFromOrigin(origin) : storedKept), [id, origin, storedKept]);
+  const carried = useMemo(() => (id === null ? keptFromOrigin(origin) : storedKept), [id, origin, storedKept]);
+  // The letter can be typed or taken off by hand (it is then the person's, never Open Food Facts'); untouched, it is carried over as it was (SNW-495).
+  const [chosenGrade, setChosenGrade] = useState<NutriScoreGrade | "" | null>(null);
+  const kept = useMemo<KeptFields>(() => {
+    if (chosenGrade === null) return carried;
+    if (chosenGrade === "") return { ...carried, nutriScore: null };
+    return { ...carried, nutriScore: carried.nutriScore?.grade === chosenGrade ? carried.nutriScore : { grade: chosenGrade, source: "user" } };
+  }, [carried, chosenGrade]);
   const [problems, setProblems] = useState<readonly FormProblem[]>([]);
   const [invalidQuantities, setInvalidQuantities] = useState<ReadonlySet<SizeField>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -238,6 +246,14 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
         strip={<CaptureStrip mode={id === null ? "new" : "edit"} onPhoto={capture.photo} onAiFill={capture.aiFill} />}
         staleLetter={staleLetter}
         letter={withLetter === null ? null : <FoodNutriBadge food={withLetter} size="m" titled />}
+        letterField={
+          <SelectField
+            label={t("form.nutriScore")}
+            value={kept.nutriScore?.grade ?? ""}
+            options={[{ value: "", label: t("form.nutriScoreNone") }, ...NUTRI_SCORE_GRADES.map((grade) => ({ value: grade, label: grade.toUpperCase() }))]}
+            onChange={(value) => setChosenGrade(NUTRI_SCORE_GRADES.find((grade): grade is NutriScoreGrade => grade === value) ?? "")}
+          />
+        }
         photoSlot={<PhotoField current={kept.photo} edit={photoEdit} onEdit={setPhotoEdit} barcode={form.barcode.trim()} />}
         footer={
           <div className={styles["editorFooter"]}>

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
@@ -258,6 +258,25 @@ describe("Food editor", () => {
     const saved = (await stored(test, "foods"))[0]?.data as { portion: { min: { unit: string; amount: number }; max: { amount: number } } };
     expect(saved.portion.min).toEqual({ amount: 1, unit: "piece" });
     expect(saved.portion.max.amount).toBe(2);
+  });
+
+  it("types the Nutri-Score letter by hand, as the person's own, and takes it off again (SNW-495)", async () => {
+    const test = await createTestRuntime();
+    const pane = food({ name: "Pane" });
+    await seedFood(test, pane);
+    const user = userEvent.setup();
+    const first = await openAt(`/foods/${pane.id}`, test);
+    await user.selectOptions(await screen.findByLabelText("Nutri-Score (dall'etichetta)"), "b");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Pane»");
+    expect(((await stored(test, "foods"))[0]?.data as { nutriScore: { grade: string; source: string } }).nutriScore).toMatchObject({ grade: "b", source: "user" });
+    first.unmount();
+    await openAt(`/foods/${pane.id}`, test);
+    const select = (await screen.findByLabelText("Nutri-Score (dall'etichetta)")) as HTMLSelectElement;
+    expect(select.value).toBe("b");
+    await user.selectOptions(select, "");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await waitFor(async () => expect(((await stored(test, "foods"))[0]?.data as { nutriScore?: unknown }).nutriScore ?? null).toBeNull());
   });
 
   it("ignores a draft that is not valid instead of breaking the screen", async () => {

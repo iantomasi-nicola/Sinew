@@ -36,6 +36,8 @@ export interface FoodFormProps {
   readonly staleLetter?: NutriScoreSource | null;
   /** The Nutri-Score badge of the food, shown with the values it describes. */
   readonly letter?: ReactNode;
+  /** The control to type the letter by hand or take it off (the editor owns what happens to it). */
+  readonly letterField?: ReactNode;
   /** The photo block (picture, source, buttons): the editor owns what happens to it. Shown at the top of the side column. */
   readonly photoSlot?: ReactNode;
   /** What closes the screen: its messages and the action bar. It is part of the layout (the last stop of the keyboard, the bottom right on a desktop). */
@@ -51,7 +53,7 @@ const NUTRIENT_UNIT: Readonly<Record<NutrientKey, string>> = { kcal: "kcal", pro
  * The fields of a food, all in view and close together: identity, the values per 100 g/ml, and pack and price. It holds no
  * state of its own: the editor owns the form, the draft and the saving.
  */
-export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onPhoto, onLabelPhoto, appliedFields = [], strip, staleLetter = null, letter = null, photoSlot, footer }: FoodFormProps) {
+export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onPhoto, onLabelPhoto, appliedFields = [], strip, staleLetter = null, letter = null, letterField, photoSlot, footer }: FoodFormProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const separator = locale === "it" ? "," : ".";
   const massOrVolume: readonly [Unit, ...Unit[]] = form.basis === "g" ? ["g", "kg"] : ["ml", "l"];
@@ -199,6 +201,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
               </div>
             )}
             {letter !== null && <div className={`${styles["fieldHint"]} ${styles["wide"]}`}>{letter}</div>}
+            {letterField !== undefined && <div className={styles["wide"]}>{letterField}</div>}
             {staleLetter !== null && (
               <p className={`${styles["fieldHint"]} ${styles["wide"]}`} role="status">
                 {t(`form.nutriScoreStale.${staleLetter}`)}
