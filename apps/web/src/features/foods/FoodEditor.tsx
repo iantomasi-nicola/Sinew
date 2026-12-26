@@ -1,8 +1,8 @@
 import { foodPriceToData, foodToData, putRecords, removeRecord, type FoodPrice } from "@sinew/data";
 import { findDuplicates, nutriScoreIsStale, type Food, type NutrientKey } from "@sinew/domain";
-import { ActionBar, Button, Card } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card } from "@sinew/ui";
 import { useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -261,6 +261,9 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
                   {recipesUsing > 0 && `${t("edit.usedIn").replace("{n}", String(recipesUsing))} `}
                   {t("edit.deleteHint")}
                 </p>
+                <Link to={`/foods/${id}/merge`} className={buttonClassName("tonal")}>
+                  {t("edit.merge")}
+                </Link>
                 <Button variant="danger" busy={busy} onClick={() => void remove()}>
                   {t("edit.delete")}
                 </Button>

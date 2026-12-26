@@ -2,6 +2,7 @@ import { Navigate, useLocation } from "react-router";
 import { DishPage } from "./dish/DishPage";
 import { FoodEditPage } from "./FoodEditPage";
 import { FoodsPage } from "./FoodsPage";
+import { MergePage } from "./MergePage";
 import { OffPreviewPage } from "./off/OffPreviewPage";
 import { OffSearchPage } from "./off/OffSearchPage";
 import { PhotoPage } from "./capture/PhotoPage";
@@ -24,7 +25,7 @@ function Back() {
 }
 
 /**
- * `/foods`, `/foods/new`, `/foods/off`, `/foods/off/:code`, `/foods/photo`, `/foods/photo/review`, `/foods/dish` (a plate from a photo), `/foods/usda` (carbohydrates of old USDA records), `/foods/:id` (with `#ai-fill` the AI sheet is open over it),
+ * `/foods`, `/foods/new`, `/foods/off`, `/foods/off/:code`, `/foods/photo`, `/foods/photo/review`, `/foods/dish` (a plate from a photo), `/foods/usda` (carbohydrates of old USDA records), `/foods/:id/merge` (merge a duplicate into it), `/foods/:id` (with `#ai-fill` the AI sheet is open over it),
  * `/recipes`, `/recipes/new`, `/recipes/import`, `/recipes/import/review`, `/recipes/:id`.
  */
 export function FoodsRouter() {
@@ -45,5 +46,6 @@ export function FoodsRouter() {
     return <FoodEditPage id={first === "new" ? null : first} />;
   }
   if (first === "off") return <OffPreviewPage code={second} />;
+  if (second === "merge") return <MergePage id={first} />;
   return first === "photo" && second === "review" ? <ReviewPage /> : <Back />;
 }

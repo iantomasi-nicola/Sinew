@@ -68,6 +68,7 @@ const it = {
   "foods.count.one": "{n} alimento",
   "foods.count.other": "{n} alimenti",
   "foods.more": "Mostra altri {n}",
+  "flash.merged": "Doppione unito in",
   "foods.sort": "Ordine",
   "foods.filter": "Filtri",
   "foods.filterAisle": "Corsia",
@@ -97,6 +98,7 @@ const it = {
   "flash.dismiss": "Chiudi",
 
   "edit.title": "Alimento",
+  "edit.merge": "Unisci un doppione…",
   "edit.titleNew": "Nuovo alimento",
   "edit.save": "Salva",
   "edit.back": "Torna all'elenco",
@@ -377,6 +379,7 @@ const en: Record<keyof typeof it, string> = {
   "foods.count.one": "{n} food",
   "foods.count.other": "{n} foods",
   "foods.more": "Show {n} more",
+  "flash.merged": "Duplicate merged into",
   "foods.sort": "Order",
   "foods.filter": "Filters",
   "foods.filterAisle": "Aisle",
@@ -406,6 +409,7 @@ const en: Record<keyof typeof it, string> = {
   "flash.dismiss": "Dismiss",
 
   "edit.title": "Food",
+  "edit.merge": "Merge a duplicate…",
   "edit.titleNew": "New food",
   "edit.save": "Save",
   "edit.back": "Back to the list",

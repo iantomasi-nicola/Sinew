@@ -1,0 +1,56 @@
+import type { Catalog } from "../../i18n/catalog";
+
+/** Texts of `/foods/:id/merge`. They load with the page. */
+const it = {
+  title: "Unisci un doppione",
+  back: "Alimento",
+  lead: "Scegli il doppione: resta «{name}», il doppione sparisce e tutto ciò che lo usava passa a «{name}». Non è mai automatico.",
+  suggested: "Possibili doppioni",
+  search: "Cerca un alimento da unire",
+  noCandidates: "Nessun possibile doppione. Cerca per nome.",
+  none: "Nessun alimento corrisponde.",
+  previewTitle: "Cosa succede",
+  stays: "Resta: {name}",
+  goes: "Sparisce: {name}",
+  moves: "Passano a «{name}»:",
+  nothing: "Nessun piano, registro o ricetta usa il doppione.",
+  "moved.planned_consumption": "{n} nel piano",
+  "moved.meal_log": "{n} nel registro dei pasti",
+  "moved.stock_movements": "{n} movimenti della dispensa",
+  "moved.recipes": "{n} nelle ricette",
+  "moved.other": "{n} in altre voci (modelli, pasti ricorrenti, extra)",
+  keepsPrice: "«{name}» ha già un prezzo e dei micronutrienti propri: quelli del doppione non si portano.",
+  undoHint: "Subito dopo puoi annullare: tutto torna com'era.",
+  confirm: "Unisci",
+  cancel: "Scegli un altro",
+  failed: "Non ho unito gli alimenti: nulla è stato cambiato. Riprova.",
+  loading: "Controllo cosa usa il doppione",
+};
+
+const en: typeof it = {
+  title: "Merge a duplicate",
+  back: "Food",
+  lead: "Pick the duplicate: «{name}» stays, the duplicate goes and everything that used it moves to «{name}». It is never automatic.",
+  suggested: "Possible duplicates",
+  search: "Search for a food to merge",
+  noCandidates: "No likely duplicates. Search by name.",
+  none: "No food matches.",
+  previewTitle: "What happens",
+  stays: "Stays: {name}",
+  goes: "Goes: {name}",
+  moves: "Moved to «{name}»:",
+  nothing: "No plan, log or recipe uses the duplicate.",
+  "moved.planned_consumption": "{n} in the plan",
+  "moved.meal_log": "{n} in the meal log",
+  "moved.stock_movements": "{n} pantry movements",
+  "moved.recipes": "{n} in recipes",
+  "moved.other": "{n} in other items (templates, recurring meals, extras)",
+  keepsPrice: "«{name}» already has its own price and micronutrients: the duplicate's are not carried over.",
+  undoHint: "You can undo it right after: everything goes back as it was.",
+  confirm: "Merge",
+  cancel: "Pick another",
+  failed: "The foods were not merged: nothing was changed. Try again.",
+  loading: "Checking what the duplicate is used by",
+};
+
+export const MERGE_MESSAGES: Catalog<keyof typeof it> = { it, en };
