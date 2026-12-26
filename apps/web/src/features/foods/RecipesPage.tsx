@@ -3,6 +3,7 @@ import type { Food, Recipe } from "@sinew/domain";
 import { buttonClassName, Chevron, Chip, Disclosure, EmptyState, ListBar, ListItem, PageHeader, WindowedList } from "@sinew/ui";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { useRowAddKey } from "./lib/row-keys";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
@@ -62,6 +63,7 @@ function RecipeList({ recipeRecords, foodRecords, locale }: { readonly recipeRec
   const recipes = useMemo(() => readRecipes(recipeRecords), [recipeRecords]);
   const foods = useMemo(() => new Map(readFoods(foodRecords).items.map((f) => [f.id, f])), [foodRecords]);
   const navigate = useNavigate();
+  useRowAddKey();
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<RecipeOrder>("name");
   const [filter, setFilter] = useState<RecipeFilter>("all");

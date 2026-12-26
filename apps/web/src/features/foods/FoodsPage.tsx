@@ -16,6 +16,7 @@ import { CollectionGate } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
 import { kcalFigure, macrosLine, pluralOf } from "./lib/numbers";
+import { useRowAddKey } from "./lib/row-keys";
 import { useTypedQuery } from "./lib/use-typed";
 import { readFoods } from "./lib/records";
 import { filterFoods, orderFoods, type FoodFilter, type Sort } from "./lib/search";
@@ -54,6 +55,7 @@ function FoodsBody({ runtime }: { readonly runtime: AppRuntime }) {
   const query = params.get("q") ?? "";
   const sort: Sort = params.get("sort") === "recent" ? "recent" : "name";
   const state = useCollection(runtime, "foods");
+  useRowAddKey();
   const aisleParam = params.get("aisle") ?? "";
   const roleParam = params.get("role") ?? "";
   const filter: FoodFilter = {

@@ -41,6 +41,21 @@ describe("Foods list", () => {
     expect(kcal.className).not.toMatch(/applied/);
   });
 
+  it("«A» on a focused row goes to the plan with that food chosen, and does nothing while typing (SNW-3105)", async () => {
+    const test = await createTestRuntime();
+    const riso = food({ name: "Pasta" });
+    await seedFood(test, riso);
+    const user = userEvent.setup();
+    const { router } = await openAt("/foods", test);
+    const link = await screen.findByRole("link", { name: /Pasta/ });
+    await user.type(screen.getByLabelText("Cerca per nome, marca o codice a barre"), "a");
+    expect(router.state.location.pathname).toBe("/foods");
+    link.focus();
+    await user.keyboard("a");
+    expect(router.state.location.pathname).toBe("/meals");
+    expect(router.state.location.search).toContain(encodeURIComponent(`food:${riso.id}`).slice(0, 6));
+  });
+
   it("says there are no foods yet, with a way to create one, instead of a blank page", async () => {
     await openAt("/foods", await createTestRuntime());
     expect(await screen.findByText("Nessun alimento")).toBeTruthy();

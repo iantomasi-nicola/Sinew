@@ -44,7 +44,7 @@ export function swipeById(id: SwipeId): SwipeGesture {
   return found;
 }
 
-export type GlobalKeyId = "search" | "searchAgain" | "listSearch" | "undo" | "redo" | "fieldStep";
+export type GlobalKeyId = "search" | "searchAgain" | "listSearch" | "undo" | "redo" | "fieldStep" | "rowAdd";
 
 export interface GlobalKey {
   readonly id: GlobalKeyId;
@@ -60,4 +60,5 @@ export const GLOBAL_KEYS: readonly GlobalKey[] = [
   { id: "undo", keycaps: ["Mod", "Z"] },
   { id: "redo", keycaps: ["Mod", "Shift", "Z"] },
   { id: "fieldStep", keycaps: ["↑", "↓"] },
+  { id: "rowAdd", keycaps: ["A"] },
 ];
