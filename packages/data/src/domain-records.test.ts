@@ -206,6 +206,15 @@ describe("round trip through the domain factories", () => {
     );
   });
 
+  it("a lot expiry survives the round trip on an addition and is refused on a removal or a bad day", () => {
+    const base = { id: "6f2b8c1e-4a7d-4d39-9b52-1e0a3c7d9f84", foodId: "6f2b8c1e-4a7d-4d39-9b52-1e0a3c7d9f85", day: "2026-12-01", kind: "purchase", quantity: { amount: 500, unit: "g" }, expiresOn: "2026-12-20" };
+    const read = movementFromData(base);
+    expect(read.ok && read.value.kind === "purchase" ? read.value.expiresOn : null).toBe("2026-12-20");
+    if (read.ok) expect(movementFromData(viaWire(movementToData(read.value)))).toEqual(read);
+    expect(movementFromData({ ...base, kind: "consumption" }).ok).toBe(false);
+    expect(movementFromData({ ...base, expiresOn: "2026-02-31" }).ok).toBe(false);
+  });
+
   it("planned consumption, with and without fulfilledBy: fromData(toData(x)) equals x", () => {
     fc.assert(
       fc.property(plannedArb, (planned) => {

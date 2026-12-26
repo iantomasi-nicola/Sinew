@@ -1,5 +1,5 @@
-import type { Food, Quantity, StockMovement } from "@sinew/domain";
-import { ActionBar, Button, Facts, QuantityField, Sheet } from "@sinew/ui";
+import { isIsoDate, type Food, type IsoDate, type Quantity, type StockMovement } from "@sinew/domain";
+import { ActionBar, Button, Facts, Field, QuantityField, Sheet } from "@sinew/ui";
 import type { DataContext } from "@sinew/data";
 import { useState } from "react";
 import { useCatalog } from "../../i18n/catalog";
@@ -33,13 +33,15 @@ export function EntrySheet({ ctx, food, state, mode, today, onClose, onSaved }: 
   const [typed, setTyped] = useState<Quantity | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [expires, setExpires] = useState("");
 
   const save = async (): Promise<void> => {
     if (typed === null) {
       setError(t("entry.needQuantity"));
       return;
     }
-    const movement = movementForEntry(mode, food, state.available, typed, ctx.newId(), today);
+    const expiresOn: IsoDate | undefined = mode === "bought" && isIsoDate(expires) ? expires : undefined;
+    const movement = movementForEntry(mode, food, state.available, typed, ctx.newId(), today, expiresOn);
     if (!movement.ok) {
       const reason: EntryError = movement.error;
       setError(t(`entry.${reason}`));
@@ -89,6 +91,7 @@ export function EntrySheet({ ctx, food, state, mode, today, onClose, onSaved }: 
           hint={t(`entry.${mode}Hint`)}
           onChange={(value) => setTyped(value)}
         />
+        {mode === "bought" && <Field label={t("entry.expires")} hint={t("entry.expiresHint")} type="date" value={expires} onChange={(event) => setExpires(event.target.value)} />}
         {error !== null && (
           <p className={styles["error"]} role="alert">
             {error}

@@ -1,13 +1,14 @@
 import { Badge, Button, Chevron, Chip, EmptyState, ErrorState, Field, List, ListBar, ListItem, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
 import { useState } from "react";
-import { daysBetween, isIsoDate, type StockMovement } from "@sinew/domain";
+import { daysBetween, isIsoDate, type StockMovement, type UseFirst } from "@sinew/domain";
 import { Link, useSearchParams } from "react-router";
 import { FoodNutriBadge } from "../foods/photo/FoodNutriBadge";
 import { swipeOf } from "../gestures/swipeOf";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
-import { finishStock, undoMovement } from "./actions";
+import { discardExpiring, finishStock, undoMovement } from "./actions";
+import { Expiring } from "./Expiring";
 import { fill, useFormat } from "./format";
 import { DEFAULT_DAYS, endsOn, type FoodState } from "./kitchen";
 import { PANTRY_MESSAGES } from "./messages";
@@ -56,6 +57,11 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const finish = async (s: FoodState): Promise<void> => {
     const written = await finishStock(ctx, s.food, s.available, kitchen.today);
     setDone(written.ok ? { text: fill(t("pantry.finished"), { name: s.food.name }), undo: written.value } : { text: fill(t("pantry.finishFailed"), { reason: written.error }), error: true });
+  };
+  const discard = async (advice: UseFirst): Promise<void> => {
+    const written = await discardExpiring(ctx, advice, kitchen.today);
+    const name = kitchen.foods.get(advice.foodId)?.name ?? advice.foodId;
+    setDone(written.ok ? { text: fill(t("expiry.discarded"), { name }), undo: written.value } : { text: t("expiry.discardFailed"), error: true });
   };
   const undoFinish = async (movement: StockMovement): Promise<void> => {
     const undone = await undoMovement(ctx, data.movements, movement, kitchen.today);
@@ -154,6 +160,7 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
           </Button>
         )}
       </div>
+      <Expiring advice={kitchen.useFirst} names={new Map([...kitchen.foods].map(([id, f]) => [id, f.name]))} today={kitchen.today} onDiscard={(a) => void discard(a)} />
       <ListBar
         search={{ label: t("pantry.search"), value: search, onChange: setSearch }}
         filters={{

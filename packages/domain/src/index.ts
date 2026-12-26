@@ -159,3 +159,5 @@ export { changedFields, recordLabel } from "./recorddiff";
 
 export { createRunTest, MAX_RUN_TEST_METERS, MAX_RUN_TEST_NOTE, MAX_RUN_TEST_SECONDS, RUN_TEST_KINDS } from "./runtest";
 export type { RunTest, RunTestError, RunTestInput, RunTestKind } from "./runtest";
+export { EXPIRING_SOON_DAYS, expiringLots, expiryStatus, stockLots, useFirst } from "./expiry";
+export type { ExpiryState, ExpiryStatus, StockLot, UseFirst } from "./expiry";
