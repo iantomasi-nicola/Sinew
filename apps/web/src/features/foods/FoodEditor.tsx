@@ -1,4 +1,4 @@
-import { foodPriceToData, foodToData, putRecord, removeRecord, type FoodPrice } from "@sinew/data";
+import { foodPriceToData, foodToData, putRecords, removeRecord, type FoodPrice } from "@sinew/data";
 import { findDuplicates, nutriScoreIsStale, type Food, type NutrientKey } from "@sinew/domain";
 import { ActionBar, Button, Card } from "@sinew/ui";
 import { useMemo, useState } from "react";
@@ -148,13 +148,13 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
     };
     // The thumbnail is kept on the device (and queued for the cloud) before the record says it exists.
     await commitPhoto(photos, plan);
-    const written = await putRecord(ctx, { collection: "foods", id: foodId }, foodToData(food.value));
+    // The food and its price are one write: if the price cannot be stored the food is not saved either (SNW-335).
+    const foodKey = { collection: "foods", id: foodId };
+    const priceId = existingPrice?.id ?? ctx.newId();
+    const writes = [{ key: foodKey, data: foodToData(food.value) }, ...(price.value === null ? [] : [{ key: { collection: "food_prices", id: priceId }, data: foodPriceToData({ id: priceId, foodId, price: price.value }) }])];
+    const written = await putRecords(ctx, writes);
     if (!written.ok) return failWith(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
-    if (price.value !== null) {
-      const priceId = existingPrice?.id ?? ctx.newId();
-      const stored = await putRecord(ctx, { collection: "food_prices", id: priceId }, foodPriceToData({ id: priceId, foodId, price: price.value }));
-      if (!stored.ok) return failWith(stored.error.code === "invalid-record" ? stored.error.reason : stored.error.code);
-    } else if (existingPrice !== undefined) {
+    if (price.value === null && existingPrice !== undefined) {
       const removed = await removeRecord(ctx, { collection: "food_prices", id: existingPrice.id });
       if (!removed.ok && removed.error.code !== "not-found") return failWith(removed.error.code);
     }

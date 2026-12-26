@@ -197,6 +197,23 @@ describe("Food editor", () => {
     expect(localStorage.getItem("sinew.draft./foods/new")).toBeNull();
   });
 
+  it("writes a food and its price together: if the price cannot be stored the food is not saved either (SNW-335)", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    await openAt("/foods/new", test);
+    await user.type(await screen.findByLabelText("Nome"), "Mela");
+    await user.type(field("Prezzo (EUR)"), "2,30");
+    const write = test.runtime.data.store.write.bind(test.runtime.data.store);
+    vi.spyOn(test.runtime.data.store, "write").mockImplementation(async (records) => {
+      if (records.some((r) => r.collection === "food_prices")) throw Object.assign(new Error("full"), { name: "StorageFullError" });
+      return write(records);
+    });
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByRole("alert");
+    expect(await stored(test, "foods")).toHaveLength(0);
+    expect(await stored(test, "food_prices")).toHaveLength(0);
+  });
+
   it("ignores a draft that is not valid instead of breaking the screen", async () => {
     localStorage.setItem("sinew.draft./foods/new", "{not json");
     const first = await openAt("/foods/new", await createTestRuntime());
