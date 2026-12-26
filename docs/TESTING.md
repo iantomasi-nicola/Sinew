@@ -15,3 +15,8 @@ Un test deve dare lo stesso risultato **a qualsiasi giorno e ora**: lunedì o do
 - Un test che dipende dal tempo usa `vi.useFakeTimers()` / `vi.setSystemTime(...)` con una data scelta (e la ripristina con `vi.useRealTimers()`), oppure passa la data come parametro. Mai attese su «oggi» reale.
 - Ricorda che `packages/domain` è puro: la data si inietta.
 - Controllo periodico: eseguire i pacchetti con `TZ=Pacific/Auckland`, `TZ=America/Los_Angeles`, `TZ=Europe/Rome` e con l'orologio spostato (es. weekend, 1 gennaio, 2028-02-29, 2027-03-28 e 2026-10-25 per l'ora legale in Europe/Rome).
+
+### Limiti noti
+- `E2E_TODAY` non può essere anteriore al 2026-12-25: il dominio ha una data di taglio reale (`LAST_DAY_WITH_FIBRE` in `packages/domain/src/carbreread.ts`) e `net-carbs.spec.ts` la attraversa; una data prima del taglio non è un «oggi» possibile.
+- Con la macchina molto carica (load ≫ numero di core, es. più agenti insieme) i test e2e e alcuni vitest (`keys.test.tsx` USDA) possono fallire per tempo; si rilancia a macchina scarica prima di indagare sulle date.
+- Un test sull'ora legale o sul cambio di fuso non cambia `TZ` a metà: usa `vi.setSystemTime` con l'istante esplicito (`new Date("2026-11-02T00:30:00+13:00")`) e, se serve, `process.env.TZ` ripristinata nel `finally`.
