@@ -108,6 +108,19 @@ describe("weightSeries", () => {
     expect(s.map((p) => p.day)).toEqual(["2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04"]);
   });
 
+  it("a weigh-in marked out of protocol stays a record but leaves the series; one with no mark counts (SCI-BC-02, SNW-314)", () => {
+    const out = value(createWeighIn({ id: "out", day: day("2026-03-03"), weightKg: 80.9, source: "manual", outOfProtocol: true }));
+    expect(out.outOfProtocol).toBe(true);
+    expect(weigh("plain", "2026-03-03", 80).outOfProtocol).toBeUndefined();
+    const on = (list: readonly WeighIn[]): (number | null)[] => value(weightSeries(list, day("2026-03-03"), day("2026-03-03"))).map((p) => p.weightKg);
+    expect(on([out])).toEqual([null]);
+    expect(on([weigh("plain", "2026-03-03", 80)])).toEqual([80]);
+    // An in-protocol weigh-in of the day wins over an out-of-protocol one, whatever the order.
+    expect(on([weigh("plain", "2026-03-03", 80), out])).toEqual([80]);
+    expect(on([out, weigh("plain", "2026-03-03", 80)])).toEqual([80]);
+    expect(errorOf(createWeighIn({ id: "x", day: day("2026-03-03"), weightKg: 80, source: "manual", outOfProtocol: false as true }))).toBe("invalid-protocol");
+  });
+
   it("a weigh-in read from intervals.icu never sits on top of one typed or taken on the scale, whatever the order", () => {
     const fromIcu = value(createWeighIn({ id: "icu", day: day("2026-03-03"), weightKg: 79.4, source: "intervals" }));
     const typed = weigh("typed", "2026-03-03", 78.9);

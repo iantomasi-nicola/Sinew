@@ -56,7 +56,7 @@ const weighIn = (patch: Partial<Parameters<typeof createWeighIn>[0]> = {}): Weig
 
 describe("weigh_ins: round trip through createWeighIn", () => {
   it("with and without the optional fields", () => {
-    for (const w of [weighIn(), weighIn({ bodyFatPercent: 14.2, note: "after run", source: "scale" })]) {
+    for (const w of [weighIn(), weighIn({ bodyFatPercent: 14.2, note: "after run", source: "scale" }), weighIn({ outOfProtocol: true })]) {
       expect(weighInFromData(viaJson(weighInToData(w)))).toEqual({ ok: true, value: w });
     }
   });

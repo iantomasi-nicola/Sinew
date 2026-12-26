@@ -18,6 +18,7 @@ export type CheckinError =
   | "invalid-weight"
   | "invalid-body-fat"
   | "invalid-source"
+  | "invalid-protocol"
   | "invalid-note"
   | "invalid-planned-item"
   | "invalid-free-intake"
@@ -72,6 +73,8 @@ export type WeighIn = Readonly<{
   /** Where the number comes from: always present, a reading is never anonymous. */
   source: WeighInSource;
   note?: string;
+  /** Set only by the person, when the weigh-in was not taken under the protocol (morning, fasted: SCI-BC-02). Absent means «not said», which counts as in protocol. */
+  outOfProtocol?: true;
 }>;
 
 export type WeighInInput = Readonly<{
@@ -81,6 +84,7 @@ export type WeighInInput = Readonly<{
   bodyFatPercent?: number;
   source: WeighInSource;
   note?: string;
+  outOfProtocol?: true;
 }>;
 
 export function createWeighIn(input: WeighInInput): Result<WeighIn, CheckinError> {
@@ -92,6 +96,7 @@ export function createWeighIn(input: WeighInInput): Result<WeighIn, CheckinError
   }
   if (!(WEIGH_IN_SOURCES as readonly unknown[]).includes(input.source)) return err("invalid-source");
   if (input.note !== undefined && typeof input.note !== "string") return err("invalid-note");
+  if (input.outOfProtocol !== undefined && input.outOfProtocol !== true) return err("invalid-protocol");
   return ok(Object.freeze({
     id: input.id,
     day: input.day,
@@ -99,6 +104,7 @@ export function createWeighIn(input: WeighInInput): Result<WeighIn, CheckinError
     ...(input.bodyFatPercent === undefined ? {} : { bodyFatPercent: input.bodyFatPercent }),
     source: input.source,
     ...(input.note === undefined ? {} : { note: input.note }),
+    ...(input.outOfProtocol === undefined ? {} : { outOfProtocol: true as const }),
   }));
 }
 
@@ -114,7 +120,9 @@ export function weightSeries(weighIns: readonly WeighIn[], from: IsoDate, to: Is
   const days = daysOf(from, to);
   if (!days.ok) return days;
   const byDay = new Map<IsoDate, WeighIn>();
+  // SCI-BC-02: a weigh-in the person marked out of protocol stays a record, but it is not part of the series (trend, calibration).
   for (const w of weighIns) {
+    if (w.outOfProtocol === true) continue;
     const kept = byDay.get(w.day);
     if (kept === undefined || w.source !== "intervals" || kept.source === "intervals") byDay.set(w.day, w);
   }

@@ -1,6 +1,6 @@
 import { dailyStepsToData, dailyWellnessToData, putRecord, removeRecord, weighInToData, type Json } from "@sinew/data";
 import { createDailyWellness, createWeighIn, isIsoDate, type DailySteps, type DailyWellness, type IsoDate, type WeighInSource } from "@sinew/domain";
-import { ActionBar, Button, Card, DayStrip, Disclosure, ErrorState, Field, IconButton, List, ListItem, PageHeader, ProvenanceBadge, QuietRow, Section, Skeleton, Snackbar, Split } from "@sinew/ui";
+import { ActionBar, Button, Card, DayStrip, Disclosure, ErrorState, Field, IconButton, List, ListItem, PageHeader, ProvenanceBadge, QuietRow, Section, Skeleton, Snackbar, Split, Switch } from "@sinew/ui";
 import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -187,6 +187,7 @@ function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, reject
         source,
         ...(c.bodyFatPercent === undefined ? {} : { bodyFatPercent: c.bodyFatPercent }),
         ...(c.note === undefined ? {} : { note: c.note }),
+        ...(c.outOfProtocol === undefined ? {} : { outOfProtocol: c.outOfProtocol }),
       });
       const written = made.ok ? await putRecord(ctx, { collection: WEIGH_INS, id }, weighInToData(made.value)) : null;
       if (written === null || !written.ok) failed = true;
@@ -434,6 +435,10 @@ function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, reject
             {...(errors.note !== undefined ? { error: message(errors.note) ?? "" } : {})}
           />
         </div>
+        <Switch checked={form.values.outOfProtocol} onChange={(outOfProtocol) => edit({ outOfProtocol })}>
+          {t("checkin.outOfProtocol")}
+        </Switch>
+        {form.values.outOfProtocol && <p className={styles["hint"]}>{t("checkin.outOfProtocolHint")}</p>}
         {target !== undefined && form.touched && <p className={styles["hint"]}>{t("checkin.existsHint")}</p>}
         {intervalsOnly && <p className={styles["hint"]}>{t("checkin.intervalsHint")}</p>}
         <Disclosure flush title={t("checkin.wellness")} meta={wellFilled > 0 ? String(wellFilled) : undefined} open={wellFilled > 0}>
@@ -598,6 +603,7 @@ function HistoryList({
                   {w.bodyFatPercent !== undefined && ` · ${fill(t("checkin.fat"), { value: formatNumber(w.bodyFatPercent, locale, 1) })}`}
                 </span>
                 {replaced.has(w.id) && <span>{t("checkin.replaced")}</span>}
+                {w.outOfProtocol === true && <span>{t("checkin.outOfProtocolRow")}</span>}
                 {w.note !== undefined && <span>{w.note}</span>}
               </>
             }

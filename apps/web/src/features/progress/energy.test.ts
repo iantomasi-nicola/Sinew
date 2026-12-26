@@ -108,6 +108,13 @@ describe("observedEnergy (SCI-EN-06, intake-balance identity)", () => {
     expect(o.meanIntakeKcal).toBeCloseTo(2800, 9);
   });
 
+  it("calibrates without the weigh-ins marked out of protocol (SCI-BC-02, SNW-314)", () => {
+    const flagged = weights.map((w, i) => (i < 5 ? { ...w, outOfProtocol: true as const } : w));
+    const o = observedEnergy(flagged, meals, FOODS, new Map(), TODAY);
+    if (o.status !== "insufficient") throw new Error(o.status);
+    expect(o.counts.weighIns).toBe(weights.length - 5);
+  });
+
   it("is insufficient, not zero, with no diary at all", () => {
     const o = observedEnergy(weights, [], FOODS, new Map(), TODAY);
     if (o.status !== "insufficient") throw new Error(o.status);

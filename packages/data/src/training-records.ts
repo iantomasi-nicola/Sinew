@@ -25,6 +25,7 @@ export const WeighInDataSchema = z.object({
   bodyFatPercent: z.number().optional(),
   source: z.enum(WEIGH_IN_SOURCES),
   note: z.string().optional(),
+  outOfProtocol: z.literal(true).optional(),
 });
 
 export function weighInToData(w: WeighIn): Json {
@@ -35,6 +36,7 @@ export function weighInToData(w: WeighIn): Json {
     ...(w.bodyFatPercent === undefined ? {} : { bodyFatPercent: w.bodyFatPercent }),
     source: w.source,
     ...(w.note === undefined ? {} : { note: w.note }),
+    ...(w.outOfProtocol === undefined ? {} : { outOfProtocol: true }),
   };
 }
 
@@ -51,6 +53,7 @@ export function weighInFromData(data: unknown): Result<WeighIn, string> {
     ...(raw.bodyFatPercent === undefined ? {} : { bodyFatPercent: raw.bodyFatPercent }),
     source: raw.source,
     ...(raw.note === undefined ? {} : { note: raw.note }),
+    ...(raw.outOfProtocol === undefined ? {} : { outOfProtocol: true as const }),
   });
   return made.ok ? made : fail("weigh-in", made.error);
 }

@@ -15,6 +15,8 @@ export interface FormValues {
   readonly bodyFat: string;
   readonly note: string;
   readonly wellness: WellnessValues;
+  /** The person says this weigh-in was not taken under the protocol (SCI-BC-02); left off, nothing is said. */
+  readonly outOfProtocol: boolean;
 }
 
 export type FieldError = "errDay" | "errWeight" | "errWeightRange" | "errBodyFat" | "errNote";
@@ -25,6 +27,7 @@ export interface Checked {
   readonly weightKg?: number;
   readonly bodyFatPercent?: number;
   readonly note?: string;
+  readonly outOfProtocol?: true;
 }
 
 export type Validation =
@@ -56,6 +59,7 @@ export function validate(values: FormValues, today: IsoDate): Validation {
       ...(weightKg === undefined ? {} : { weightKg }),
       ...(bodyFatPercent === undefined ? {} : { bodyFatPercent }),
       ...(note === "" ? {} : { note }),
+      ...(values.outOfProtocol && weightKg !== undefined ? { outOfProtocol: true as const } : {}),
     },
   };
 }
@@ -89,13 +93,14 @@ export function valuesFor(
         bodyFat: w.bodyFatPercent === undefined ? "" : formatNumber(w.bodyFatPercent, locale, 1),
         note: w.note ?? "",
         wellness,
+        outOfProtocol: w.outOfProtocol === true,
       },
       prefilled: false,
     };
   }
   const last = latestRow(rows);
   return {
-    values: { day, weight: last === undefined ? "" : weightText(last.weighIn.weightKg, locale), bodyFat: "", note: "", wellness },
+    values: { day, weight: last === undefined ? "" : weightText(last.weighIn.weightKg, locale), bodyFat: "", note: "", wellness, outOfProtocol: false },
     prefilled: last !== undefined,
   };
 }
