@@ -139,7 +139,7 @@ function Preview({ runtime, keep, drop }: { readonly runtime: AppRuntime; readon
   }
   const { plan, keepsOwn } = reading;
   const other = Object.entries(plan.moved).filter(([collection]) => !(NAMED as readonly string[]).includes(collection)).reduce((sum, [, n]) => sum + n, 0);
-  const lines = [...NAMED.map((c) => [`moved.${c}`, plan.moved[c] ?? 0] as const), ["moved.other", other] as const].filter(([, n]) => n > 0);
+  const lines = [...NAMED.map((c) => [`moved.${c}`, plan.moved[c] ?? 0] as const), ["moved.rest", other] as const].filter(([, n]) => n > 0);
   return (
     <div className={`${styles["stack"]} ${styles["column"]}`}>
       <Card aria-label={t("previewTitle")}>
