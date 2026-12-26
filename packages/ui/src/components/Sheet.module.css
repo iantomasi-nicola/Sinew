@@ -115,7 +115,7 @@
    * fields and the actions are all in view. Safari does not shrink the layout, only the visual viewport, hence its own height and top.
    */
   :global(html[data-keyboard="open"]) .sheet {
-    inset-block: var(--visual-viewport-top, 0px) auto;
+    inset-block: var(--visual-viewport-top, 0) auto;
     block-size: var(--visual-viewport-height, 100dvh);
     max-block-size: 100dvh;
     margin-block: 0;
