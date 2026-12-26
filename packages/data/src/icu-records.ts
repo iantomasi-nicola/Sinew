@@ -150,6 +150,8 @@ export type IcuRecordsOptions = Readonly<{
   weighIns: readonly WeighIn[];
   /** The daily wellness already stored: intervals.icu never overwrites a value typed there (the new one is kept as an alternative). */
   wellness?: readonly DailyWellness[];
+  /** Ids of planned workouts the person deleted here (tombstones): an intervals.icu event with such an id is not written back. Nothing is deleted on intervals.icu. */
+  deletedPlannedIds?: ReadonlySet<string>;
   /** The date range the events were read for: local workouts missing remotely are reported only inside it. */
   window?: Readonly<{ from: IsoDate; to: IsoDate }>;
 }>;
@@ -221,6 +223,7 @@ export function icuToRecords(input: IcuRecordsInput, options: IcuRecordsOptions)
         refuse("planned_workouts", plannedWorkoutToData(w), keyed.error);
         continue;
       }
+      if (options.deletedPlannedIds?.has(keyed.value.id) === true) continue;
       emit("planned_workouts", keyed.value.id, plannedWorkoutToData(keyed.value), before.get(keyed.value.id));
     }
   }
