@@ -12,7 +12,7 @@ import { Problems } from "../pantry/Problems";
 import type { Problem } from "../pantry/kitchen";
 import { useToday } from "../pantry/useKitchen";
 import { clipOf, dayClipOf, dayClipSize, pasteClip, pasteDayClip, type Clip, type DayClip, type MealPlace } from "./clipboard";
-import { commit, deleteRecurring as removeRecurringRecord, deleteTemplate, logOther, saveRecurring as saveRecurringRecord, markEaten, resetFillPreferences, saveFillPreferences, saveTemplate, unmarkEaten, type OtherMeal } from "./actions";
+import { commit, correctEaten, deleteRecurring as removeRecurringRecord, deleteTemplate, logOther, saveRecurring as saveRecurringRecord, markEaten, resetFillPreferences, saveFillPreferences, saveTemplate, unmarkEaten, type OtherMeal } from "./actions";
 import type { Controls } from "./controls";
 import { DayView } from "./DayView";
 import { useMealFormat } from "./format";
@@ -53,7 +53,7 @@ function useWide(): boolean {
 }
 
 /** `undoable`: the last plan step can be undone; `takeBack`: the entry that was just logged can be taken back. */
-type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean; readonly takeBack?: MealLogEntry; readonly relog?: MealLogEntry; readonly restore?: WeekTemplate; readonly restoreShares?: FillPreferences };
+type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean; readonly takeBack?: MealLogEntry; readonly relog?: MealLogEntry; readonly restore?: WeekTemplate; readonly restoreShares?: FillPreferences; readonly recorrect?: { readonly line: Line; readonly ref: PlanRef } };
 
 function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const format = useMealFormat(MEALPLAN_MESSAGES);
@@ -241,6 +241,19 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     return true;
   };
 
+  const correctEatenLine = async (line: Line, eaten: PlanRef, undoable = true): Promise<boolean> => {
+    const entries = data.log.filter((e) => e.plannedItemId === line.item.id);
+    const corrected = await correctEaten(ctx, line.item, entries, eaten, data.recipes, today);
+    if (!corrected.ok) {
+      say(fill(t("mp.failed"), { reason: corrected.error }), true);
+      return false;
+    }
+    // «Annulla» corrects it back to what it was (what was really eaten, else the plan).
+    if (undoable) setNotice({ text: fill(t("eatas.corrected"), { name: line.name }), recorrect: { line, ref: line.eatenAs ?? line.ref } });
+    else say(fill(t("eatas.corrected"), { name: line.name }));
+    return true;
+  };
+
   const logOtherMeal = async (input: { readonly day: IsoDate; readonly slot: string; readonly meal: OtherMeal }): Promise<boolean> => {
     const logged = await logOther(ctx, input, data.recipes);
     if (!logged.ok) {
@@ -424,7 +437,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, resetShares, recurring, saveRecurring: saveRule, deleteRecurring: deleteRule, acceptRecurring, skipRecurring, eatAs, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
+  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, resetShares, recurring, saveRecurring: saveRule, deleteRecurring: deleteRule, acceptRecurring, skipRecurring, eatAs, correctEaten: correctEatenLine, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;
@@ -550,7 +563,11 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <Snackbar
           {...(notice.error ? { error: true } : {})}
           action={
-            notice.restoreShares !== undefined ? (
+            notice.recorrect !== undefined ? (
+              <Button variant="text" onClick={() => void correctEatenLine((notice.recorrect as { line: Line }).line, (notice.recorrect as { ref: PlanRef }).ref, false)}>
+                {t("mp.undo")}
+              </Button>
+            ) : notice.restoreShares !== undefined ? (
               <Button variant="text" onClick={() => void restoreShares(notice.restoreShares as FillPreferences)}>
                 {t("mp.undo")}
               </Button>

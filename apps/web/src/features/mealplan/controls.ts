@@ -41,6 +41,8 @@ export interface Controls {
   readonly toggleEaten: (line: Line) => Promise<void>;
   /** Marks a plan item eaten with the quantity really eaten (`eaten`), one atomic write; says so with an undo. Resolves to whether it worked. */
   readonly eatAs: (line: Line, eaten: PlanRef) => Promise<boolean>;
+  /** Changes the quantity of an item already eaten (it stays ticked), one atomic write; says so with an undo. Resolves to whether it worked. */
+  readonly correctEaten: (line: Line, eaten: PlanRef) => Promise<boolean>;
   /** Records something eaten off the plan, one atomic write; says so with an undo. Resolves to whether it worked. */
   readonly logOther: (input: { readonly day: IsoDate; readonly slot: string; readonly meal: OtherMeal }) => Promise<boolean>;
   /** Takes back a thing eaten off the plan. */

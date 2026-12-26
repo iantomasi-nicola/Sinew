@@ -26,7 +26,7 @@ async function writeAll(ctx: DataContext, records: readonly StoredRecord[]): Pro
 }
 
 /** The log entry and the consumptions it takes out of the pantry, as the records of ONE atomic write. */
-async function writeEntry(ctx: DataContext, entry: MealLogEntry, recipes: ReadonlyMap<string, Recipe>): Promise<Result<MealLogEntry, string>> {
+async function entryRecords(ctx: DataContext, entry: MealLogEntry, recipes: ReadonlyMap<string, Recipe>): Promise<Result<readonly StoredRecord[], string>> {
   const consumptions = consumptionsOf(entry, recipes);
   if (!consumptions.ok) return err(consumptions.error);
   await ensureSchemas(ctx);
@@ -39,7 +39,13 @@ async function writeEntry(ctx: DataContext, entry: MealLogEntry, recipes: Readon
     if (!checked.ok) return err(`stock_movements/${movement.id}: ${checked.error}`);
     records.push(checked.value);
   }
-  const written = await writeAll(ctx, records);
+  return ok(records);
+}
+
+async function writeEntry(ctx: DataContext, entry: MealLogEntry, recipes: ReadonlyMap<string, Recipe>): Promise<Result<MealLogEntry, string>> {
+  const records = await entryRecords(ctx, entry, recipes);
+  if (!records.ok) return err(records.error);
+  const written = await writeAll(ctx, records.value);
   return written.ok ? ok(entry) : written;
 }
 
@@ -75,11 +81,8 @@ export async function logOther(ctx: DataContext, input: { readonly day: IsoDate;
   return writeEntry(ctx, entry.value, recipes);
 }
 
-/**
- * Takes back «eaten»: the entries that point at the item are deleted (tombstones) and each consumption they wrote is undone by
- * a movement that points at it (the ledger is never edited). Putting them back is `markEaten` again, which is a new entry.
- */
-export async function unmarkEaten(ctx: DataContext, entries: readonly MealLogEntry[], recipes: ReadonlyMap<string, Recipe>, today: IsoDate): Promise<Result<true, string>> {
+/** The records that take back «eaten» for some entries: a tombstone for each log entry and a reversal for each consumption it wrote. */
+async function takeBackRecords(ctx: DataContext, entries: readonly MealLogEntry[], recipes: ReadonlyMap<string, Recipe>, today: IsoDate): Promise<Result<readonly StoredRecord[], string>> {
   await ensureSchemas(ctx);
   const records: StoredRecord[] = [];
   for (const entry of entries) {
@@ -96,8 +99,35 @@ export async function unmarkEaten(ctx: DataContext, entries: readonly MealLogEnt
       records.push(checked.value);
     }
   }
-  if (records.length === 0) return ok(true);
-  return writeAll(ctx, records);
+  return ok(records);
+}
+
+/**
+ * Takes back «eaten»: the entries that point at the item are deleted (tombstones) and each consumption they wrote is undone by
+ * a movement that points at it (the ledger is never edited). Putting them back is `markEaten` again, which is a new entry.
+ */
+export async function unmarkEaten(ctx: DataContext, entries: readonly MealLogEntry[], recipes: ReadonlyMap<string, Recipe>, today: IsoDate): Promise<Result<true, string>> {
+  const records = await takeBackRecords(ctx, entries, recipes, today);
+  if (!records.ok) return err(records.error);
+  if (records.value.length === 0) return ok(true);
+  return writeAll(ctx, records.value);
+}
+
+/**
+ * Changes the quantity of an item that is ALREADY eaten, without unticking it: the entries that point at it are taken back (tombstone
+ * and reversals) and a new entry with the corrected amount is written with its own consumptions, ALL in one atomic write, so the log and
+ * the pantry never disagree and a half-corrected meal never exists. The ledger is only ever added to.
+ */
+export async function correctEaten(ctx: DataContext, item: PlanItem, entries: readonly MealLogEntry[], eaten: PlanRef, recipes: ReadonlyMap<string, Recipe>, today: IsoDate): Promise<Result<MealLogEntry, string>> {
+  const what = eaten.kind === "free" ? { free: eaten.free } : { ref: eaten };
+  const entry = createMealLogEntry({ id: ctx.newId(), day: item.day, slot: item.slot, ...what, plannedItemId: item.id });
+  if (!entry.ok) return err(entry.error);
+  const back = await takeBackRecords(ctx, entries, recipes, today);
+  if (!back.ok) return err(back.error);
+  const added = await entryRecords(ctx, entry.value, recipes);
+  if (!added.ok) return err(added.error);
+  const written = await writeAll(ctx, [...back.value, ...added.value]);
+  return written.ok ? ok(entry.value) : written;
 }
 
 /** Writes the person's limits: the one record every screen reads (the Meal Plan, Today, Progress). */

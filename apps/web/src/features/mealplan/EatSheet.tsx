@@ -1,5 +1,5 @@
 import { createQuantity, type PlanRef, type Quantity } from "@sinew/domain";
-import { ActionBar, Button, Callout, Chip, Facts, Field, QuantityField, Section, Sheet } from "@sinew/ui";
+import { ActionBar, Button, Chip, Facts, Field, QuantityField, Section, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -20,10 +20,12 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
   const navigate = useNavigate();
   const line = buildDay(place.date, data, controls.targets).slots.flatMap((s) => s.lines).find((l) => l.item.id === place.item);
   const planned = line?.ref;
+  // An item already eaten starts from what was really eaten, and the sheet corrects it instead of marking it.
+  const current = line?.eatenAs ?? planned;
   const [quantity, setQuantity] = useState<Quantity | null>(null);
   const [chosen, setChosen] = useState<Quantity | null>(null);
   const [turn, setTurn] = useState(0);
-  const [servings, setServings] = useState(planned?.kind === "recipe" ? String(planned.servings) : "1");
+  const [servings, setServings] = useState(current?.kind === "recipe" ? String(current.servings) : "1");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const close = (): void => void navigate(controls.closeHref);
@@ -37,18 +39,11 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
   }
   const food = planned.kind === "food" ? data.foods.get(planned.foodId) : undefined;
   const name = format.entryName(line.name, planned);
-  if (line.eaten) {
-    return (
-      <Sheet title={name} subtitle={format.meal({ day: line.item.day, slot: line.item.slot }, true)} closeLabel={t("mp.close")} onClose={close}>
-        <Callout>{t("eatas.already")}</Callout>
-      </Sheet>
-    );
-  }
 
   const eat = async (): Promise<void> => {
     const count = Number(servings.replace(",", "."));
     let eaten: PlanRef | null = null;
-    if (planned.kind === "food") eaten = { kind: "food", foodId: planned.foodId, quantity: quantity ?? planned.quantity };
+    if (planned.kind === "food") eaten = { kind: "food", foodId: planned.foodId, quantity: quantity ?? (current?.kind === "food" ? current.quantity : planned.quantity) };
     else if (planned.kind === "free") eaten = planned;
     else if (Number.isFinite(count) && count > 0) eaten = { kind: "recipe", recipeId: planned.recipeId, servings: count };
     if (eaten === null) {
@@ -56,7 +51,7 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
       return;
     }
     setSaving(true);
-    const done = await controls.eatAs(line, eaten);
+    const done = await (line.eaten ? controls.correctEaten(line, eaten) : controls.eatAs(line, eaten));
     setSaving(false);
     if (done) close();
   };
@@ -67,7 +62,7 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
     setTurn((n) => n + 1);
   };
   const half = (): void => {
-    const base = quantity ?? (planned.kind === "food" ? planned.quantity : null);
+    const base = quantity ?? (current?.kind === "food" ? current.quantity : null);
     if (base === null) return;
     const made = createQuantity(base.amount / 2, base.unit);
     if (made.ok) choose(made.value);
@@ -84,7 +79,7 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
           label={fill(t("eatas.title"), { name })}
           primary={
             <Button busy={saving} onClick={() => void eat()}>
-              {t("eat.mark")}
+              {t(line.eaten ? "eatas.fix" : "eat.mark")}
             </Button>
           }
         />
@@ -103,7 +98,7 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
                 unitName={(u) => fmt.unit(u)}
                 messages={{ negative: t("q.negative"), notANumber: t("q.notANumber"), incompatible: t("q.incompatible") }}
                 decimalSeparator={locale === "it" ? "," : "."}
-                defaultValue={chosen ?? planned.quantity}
+                defaultValue={chosen ?? (current?.kind === "food" ? current.quantity : planned.quantity)}
                 onChange={(value) => setQuantity(value)}
               />
               <div className={styles["choices"]}>

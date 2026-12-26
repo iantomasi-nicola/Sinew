@@ -146,7 +146,7 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
     line.fat === null ? null : `${format.t("n.short.fat")} ${format.fmt.number(Math.round(line.fat))} g`,
   ].filter((x) => x !== null);
   const quantity = line.eatenAs === null ? format.quantity(line.ref) : fill(t("eatas.instead"), { eaten: format.quantity(line.eatenAs), planned: format.quantity(line.ref) });
-  const more = !line.eaten && line.problem === null && line.ref.kind !== "free";
+  const more = line.problem === null && line.ref.kind !== "free";
   // Two levels, never a sentence broken over three lines: name, then the quantity; then the macros. Energy and cost sit at the end.
   return (
     <ListItem
@@ -172,7 +172,7 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
       action={
         <>
           <EatToggle eaten={line.eaten} label={line.eaten ? t("eat.marked") : t("eat.mark")} onToggle={() => void controls.toggleEaten(line)} />
-          {more ? <QuietLink icon="more" label={fill(t("eatas.openAria"), { name: format.entryName(line.name, line.ref) })} to={controls.href({ sheet: "eat", item: line.item.id })} /> : <span className={styles["iconSlot"]} aria-hidden="true" />}
+          {more ? <QuietLink icon="more" label={fill(t(line.eaten ? "eatas.fixAria" : "eatas.openAria"), { name: format.entryName(line.name, line.ref) })} to={controls.href({ sheet: "eat", item: line.item.id })} /> : <span className={styles["iconSlot"]} aria-hidden="true" />}
         </>
       }
     />

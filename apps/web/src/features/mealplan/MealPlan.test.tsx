@@ -272,6 +272,36 @@ describe("Meal plan — day", () => {
     expect(within(row).getByRole("button", { name: "Mangiato" }).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("corrects the quantity of an entry already eaten without unticking it: log and pantry change in one write, and the correction can be undone", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day", test);
+    const breakfast = (await screen.findByRole("heading", { name: "Colazione" })).closest("section") as HTMLElement;
+    await userEvent.click(within(breakfast).getByRole("link", { name: /^Segna mangiato con un'altra dose: Uova di prova/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Metà" }));
+    await userEvent.click(within(screen.getByRole("group", { name: /^Mangiato: Uova di prova/ })).getByRole("button", { name: "Segna mangiato" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("meal_log")).toHaveLength(1));
+    // Now ticked: the same sheet corrects it.
+    const row = (await screen.findByRole("heading", { name: "Colazione" })).closest("section") as HTMLElement;
+    await userEvent.click(within(row).getByRole("link", { name: /^Correggi la quantità mangiata: Uova di prova/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Come da piano" }));
+    await userEvent.click(within(screen.getByRole("group", { name: /^Mangiato: Uova di prova/ })).getByRole("button", { name: "Correggi" }));
+    const live = async () => (await test.runtime.data.store.list("meal_log")).filter((r) => !r.deleted);
+    await waitFor(async () => expect((await live())[0]?.data).toMatchObject({ plannedItemId: ID.monBreakfast, ref: { quantity: { amount: 2, unit: "piece" } } }));
+    expect(await live()).toHaveLength(1);
+    // What is left taken out of the pantry: the consumptions no reversal cancels.
+    const net = async (): Promise<number> => {
+      const all = (await test.runtime.data.store.list("stock_movements")).filter((r) => !r.deleted).map((r) => ({ id: r.id, ...(r.data as { kind: string; reverses?: string; quantity?: { amount: number } }) }));
+      const reversed = new Set(all.flatMap((m) => (m.reverses === undefined ? [] : [m.reverses])));
+      return all.filter((m) => m.kind === "consumption" && !reversed.has(m.id)).reduce((sum, m) => sum + (m.quantity?.amount ?? 0), 0);
+    };
+    expect(await net()).toBe(2);
+    await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect((await live())[0]?.data).toMatchObject({ ref: { quantity: { amount: 1, unit: "piece" } } }));
+    expect(await live()).toHaveLength(1);
+    expect(await net()).toBe(1);
+  });
+
   it("adds a food found by search, with a suggested quantity, and undoes and redoes it again and again", async () => {
     const test = await createTestRuntime();
     await seed(test, { foods: FOODS, recipes: [RECIPE], plan: PLAN });
