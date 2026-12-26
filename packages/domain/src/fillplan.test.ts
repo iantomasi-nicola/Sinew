@@ -196,7 +196,7 @@ describe("recipes as candidates", () => {
   const withRole = (id: string, extra: Partial<RecipeInput> = {}): Recipe => makeRecipe(id, { role: "P", ...extra });
 
   it("need a role: a recipe without one is counted and never used", () => {
-    const recipes = new Map([["plain", makeRecipe("plain")], ["main", withRole("main")]]);
+    const recipes = new Map([["plain", makeRecipe("plain", { ingredients: [{ foodId: "pasta", quantity: qty(160) }] })], ["main", withRole("main")]]);
     const c = fillCandidates(FOODS, ["kcal"], { recipes });
     expect(c.used.filter((x) => x.kind === "recipe").map((x) => x.id)).toEqual(["main"]);
     expect(c.withoutRole).toBe(2);
@@ -230,6 +230,40 @@ describe("recipes as candidates", () => {
       if (e.ref.kind === "recipe") expect([1, 1.5, 2]).toContain(e.ref.servings);
     }
     expect(totalOn(result.entries, MONDAY, "kcal", foods, recipes)).toBeLessThanOrEqual(2000);
+  });
+});
+
+describe("a recipe that is a whole meal (SNW-1010)", () => {
+  // Pasta (carbohydrate) and broccoli (vegetable) and no role of its own: it covers both parts of a meal.
+  const whole = makeRecipe("whole", { ingredients: [{ foodId: "pasta", quantity: qty(160) }, { foodId: "broccoli", quantity: qty(200) }] });
+  const withWhole = new Map([[whole.id, whole]]);
+
+  it("takes the roles of its ingredients when it has none declared, and a recipe with a role keeps it", () => {
+    const c = fillCandidates(FOODS, ["kcal"], { recipes: withWhole });
+    expect(c.used.find((u) => u.id === "whole")?.roles).toEqual(["C", "V"]);
+    const declared = fillCandidates(FOODS, ["kcal"], { recipes: new Map([["whole", makeRecipe("whole", { role: "P", ingredients: [{ foodId: "pasta", quantity: qty(160) }, { foodId: "broccoli", quantity: qty(200) }] })]]) });
+    expect(declared.used.find((u) => u.id === "whole")?.roles).toEqual(["P"]);
+  });
+
+  it("a recipe of one role of ingredients and no declared role is still counted as without a role", () => {
+    const single = makeRecipe("one", { ingredients: [{ foodId: "pasta", quantity: qty(160) }] });
+    const base = fillCandidates(FOODS, ["kcal"]).withoutRole;
+    expect(fillCandidates(FOODS, ["kcal"], { recipes: new Map([["one", single]]) }).withoutRole).toBe(base + 1);
+  });
+
+  it("is never added on top of other foods for the parts it covers", () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const r = run(input({ days: WEEK, seed, recipes: withWhole, slots: ["lunch", "dinner"], limits: { kcal: { max: 2400 } } }));
+      for (const d of WEEK) {
+        for (const slot of ["lunch", "dinner"]) {
+          const meal = r.entries.filter((e) => e.day === d && e.slot === slot);
+          if (!meal.some((e) => e.ref.kind === "recipe")) continue;
+          const roles = meal.flatMap((e) => (e.ref.kind === "food" ? [FOODS.get(e.ref.foodId)?.role] : []));
+          expect(roles).not.toContain("C");
+          expect(roles).not.toContain("V");
+        }
+      }
+    }
   });
 });
 
@@ -467,7 +501,8 @@ describe("properties of the filling", () => {
           recipesPlanned += 1;
           const recipe = i.recipes.get(e.ref.recipeId) as Recipe;
           const stated = recipe.portion ?? FILL_RECIPE_PORTION;
-          expect(recipe.role).toBeDefined();
+          // A role of its own, or (a whole meal) at least two roles among its ingredients.
+          expect(recipe.role !== undefined || new Set(recipe.ingredients.flatMap((x) => { const r = i.foods.get(x.foodId)?.role; return r === null || r === undefined ? [] : [r]; })).size >= 2).toBe(true);
           expect(e.ref.servings).toBeGreaterThanOrEqual(stated.min);
           expect(e.ref.servings).toBeLessThanOrEqual(stated.max);
           expect((e.ref.servings * 2) % 1).toBe(0);

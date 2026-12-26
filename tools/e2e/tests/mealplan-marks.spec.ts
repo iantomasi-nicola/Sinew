@@ -1,7 +1,7 @@
 import { expect, test } from "./support/test";
 import { axeViolations } from "./support/axe";
-import { EXTRA, ignorable } from "./support/fill-limits-data";
-import { kitchenBackup } from "./support/kitchen-backup";
+import { EXTRA, ignorable, uuid } from "./support/fill-limits-data";
+import { kitchenBackup, record } from "./support/kitchen-backup";
 import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
 
 /*
@@ -46,6 +46,15 @@ test("a food marked as excluded is left out of the filling and can be allowed ag
   await shot(page, "marks-fill");
   await fillDialog.getByRole("button", { name: "Riammetti" }).click();
   await expect(fillDialog.getByRole("list", { name: "Esclusi dal riempimento" })).toHaveCount(0);
+  expect(errors.filter((e) => !ignorable(e))).toEqual([]);
+});
+
+test("a recipe with no role made of foods with two roles is a whole meal and the sheet says so (SNW-1010)", async ({ page }) => {
+  const errors = watchErrors(page);
+  const whole = record("recipes", uuid(230), { id: uuid(230), name: "Riso e zucchine di prova", servings: 2, ingredients: [{ foodId: uuid(201), quantity: { amount: 160, unit: "g" } }, { foodId: uuid(202), quantity: { amount: 200, unit: "g" } }] });
+  await importBackup(page, kitchenBackup({ extra: [...EXTRA, whole] }));
+  await page.goto("/meals?view=day&sheet=fill&from=limits");
+  await expect(page.getByRole("dialog").getByText("Ricette «pasto intero»: Riso e zucchine di prova")).toBeVisible();
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);
 });
 

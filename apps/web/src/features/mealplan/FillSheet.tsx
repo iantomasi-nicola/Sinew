@@ -187,6 +187,7 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
     const { candidates } = result;
     const name = (c: { readonly kind: "food" | "recipe"; readonly id: string }): string => (c.kind === "food" ? data.foods.get(c.id)?.name : data.recipes.get(c.id)?.name) ?? t("mp.unknownFood");
     const assumed = candidates.used.filter((c) => c.portion === "assumed").map(name);
+    const wholeMeals = candidates.used.filter((c) => c.kind === "recipe" && c.roles.length > 1).map(name);
     const missing = candidates.skipped.filter((s) => s.reason === "missing-data").length;
     const notFilled = result.days.filter((d) => d.status === "missing-data").map((d) => format.dayLabel(d.day));
     const empty = result.days.flatMap((d) => (d.status === "missing-data" ? [] : d.empty.map((slot) => format.meal({ day: d.day, slot }, true))));
@@ -222,6 +223,7 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
         )}
         {notFilled.length > 0 && <p className={styles["muted"]}>{fill(t("fill.dayMissing"), { days: notFilled.join(", ") })}</p>}
         {assumed.length > 0 && <p className={styles["muted"]}>{fill(t("fill.assumed"), { names: assumed.join(", ") })}</p>}
+        {wholeMeals.length > 0 && <p className={styles["muted"]}>{fill(t("fill.wholeMeal"), { names: wholeMeals.join(", ") })}</p>}
         {candidates.withoutRole > 0 && <p className={styles["muted"]}>{fill(t("fill.withoutRole"), { count: String(candidates.withoutRole) })}</p>}
         {missing > 0 && <p className={styles["muted"]}>{fill(t("fill.missingData"), { count: String(missing) })}</p>}
         {(data.movements?.length ?? 0) > 0 && (
