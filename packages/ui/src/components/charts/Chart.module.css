@@ -11,6 +11,15 @@
   .compact {
     max-inline-size: 12rem;
   }
+  /* The small trend of a card fills the card: the dots and the line are proportions of the viewBox, so they grow with it. */
+  .wide {
+    max-inline-size: none;
+  }
+  /* The raw readings behind a smoothed line: quiet, so the line is what is read. */
+  .scatter {
+    fill: var(--color-on-surface-variant);
+    opacity: 0.7;
+  }
   .svg {
     display: block;
     inline-size: 100%;
