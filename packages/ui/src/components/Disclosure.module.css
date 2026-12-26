@@ -50,11 +50,7 @@
     margin-inline-start: auto;
     inline-size: var(--space-5);
     block-size: var(--space-5);
-    fill: none;
-    stroke: var(--color-on-surface-variant);
-    stroke-width: 2.1;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    color: var(--color-on-surface-variant);
     transition: transform var(--motion-fast) var(--easing-standard);
   }
   .meta + .chevron {

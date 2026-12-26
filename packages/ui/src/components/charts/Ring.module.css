@@ -33,7 +33,7 @@
     }
   }
   .over {
-    stroke: var(--color-tertiary);
+    stroke: var(--color-warning);
   }
   .centre {
     position: absolute;

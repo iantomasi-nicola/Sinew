@@ -201,9 +201,9 @@ describe("palette", () => {
 });
 
 describe("static colours", () => {
-  it("theme-color and manifest colours match the default palette surface", async () => {
+  it("theme-color and manifest colours match the page of the default palette", async () => {
     const css = readFileSync(resolve(process.cwd(), "../../packages/tokens/tokens.css"), "utf8");
-    const surface = /--color-surface: (#[0-9a-f]{6});/.exec(css)?.[1];
+    const surface = /--color-surface-container-lowest: (#[0-9a-f]{6});/.exec(css)?.[1];
     expect(surface).toBeDefined();
     const html = readFileSync(resolve(process.cwd(), "index.html"), "utf8");
     const config = readFileSync(resolve(process.cwd(), "vite.config.ts"), "utf8");

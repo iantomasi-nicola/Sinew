@@ -21,6 +21,7 @@ export const SHOWN_ROLES = [
   "secondary", "secondary-container", "tertiary", "error", "error-container",
   "surface", "surface-container-low", "surface-container", "surface-container-high", "surface-container-highest",
   "on-surface", "on-surface-variant", "outline", "outline-variant",
+  "success", "warning", "macro-protein", "macro-carbs", "macro-fat",
 ] as const;
 
 /** Synthetic samples are written by hand, so a failure here is a mistake in this file, not a runtime condition. */
@@ -179,7 +180,7 @@ function ChartsDemo() {
   return (
     <>
       <Sub title={t("style.chSpark")}>
-        <Card>
+        <Card level="container">
           <Sparkline
             {...text}
             label={t("style.chSparkLabel")}
@@ -191,7 +192,7 @@ function ChartsDemo() {
         </Card>
       </Sub>
       <Sub title={t("style.chLine")}>
-        <Card>
+        <Card level="container">
           <LineChart
             {...inspectable}
             label={t("style.chLineLabel")}
@@ -207,7 +208,7 @@ function ChartsDemo() {
         </Card>
       </Sub>
       <Sub title={t("style.chBar")}>
-        <Card>
+        <Card level="container">
           <BarChart
             {...inspectable}
             label={t("style.chBarLabel")}
@@ -219,7 +220,7 @@ function ChartsDemo() {
         </Card>
       </Sub>
       <Sub title={t("style.chRing")}>
-        <Card>
+        <Card level="container">
           <div className={styles["row"]}>
             {rings.map((ring) => (
               <Ring
@@ -238,7 +239,7 @@ function ChartsDemo() {
         </Card>
       </Sub>
       <Sub title={t("style.chZone")}>
-        <Card>
+        <Card level="container">
           <ZoneBar
             {...text}
             label={t("style.chZoneLabel")}
@@ -248,10 +249,10 @@ function ChartsDemo() {
         </Card>
       </Sub>
       <Sub title={t("style.states")}>
-        <Card>
+        <Card level="container">
           <LineChart {...inspectable} status="loading" label={t("style.chLineLabel")} xHeader={t("style.chDate")} missingLabel={missing} series={[]} />
         </Card>
-        <Card>
+        <Card level="container">
           <BarChart {...inspectable} label={t("style.chBarLabel")} headers={{ category: t("style.chDate"), value: "kcal" }} missingLabel={missing} bars={[]} />
         </Card>
       </Sub>
@@ -469,7 +470,7 @@ export function StyleGuide() {
       </Disclosure>
 
       <Disclosure title={t("style.states")}>
-        <Card>
+        <Card level="container">
           <p className={styles["muted"]}>{t("style.loading")}</p>
           <Skeleton width="60%" height="1rem" />
           <Skeleton height="1rem" />
@@ -479,7 +480,7 @@ export function StyleGuide() {
             {t("style.emptyBody")}
           </EmptyState>
         </Card>
-        <Card>
+        <Card level="container">
           <ErrorState title={t("style.errorTitle")} action={<Button variant="tonal">{t("style.errorAction")}</Button>}>
             {t("style.errorBody")}
           </ErrorState>

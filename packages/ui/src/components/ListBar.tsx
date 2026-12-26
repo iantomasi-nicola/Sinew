@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { Glyph } from "./Glyph";
 import { Select } from "./Select";
 import { VisuallyHidden } from "./VisuallyHidden";
 import styles from "./ListBar.module.css";
@@ -38,9 +39,7 @@ export function ListBar({ search, filters, sort, status }: ListBarProps) {
     <div className={styles["bar"]}>
       <label className={styles["search"]}>
         <VisuallyHidden>{search.label}</VisuallyHidden>
-        <svg className={styles["glass"]} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M10.8 17.6a6.8 6.8 0 1 0 0-13.6 6.8 6.8 0 0 0 0 13.6ZM15.6 15.6 20 20" />
-        </svg>
+        <Glyph name="search" className={styles["glass"]} />
         <input
           className={styles["input"]}
           type="search"

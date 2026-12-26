@@ -34,7 +34,7 @@
     background: var(--color-primary);
   }
   .fill[data-reached] {
-    background: var(--color-tertiary);
+    background: var(--color-warning);
   }
   .rowBody {
     display: grid;

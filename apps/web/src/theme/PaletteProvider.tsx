@@ -17,11 +17,11 @@ export function readStoredPalette(): PaletteId | null {
   }
 }
 
-/** Applies the palette to the document and keeps the browser UI colour in step with the surface. */
+/** Applies the palette to the document and keeps the browser UI colour in step with the page, which is the lowest surface. */
 export function applyPalette(id: PaletteId): void {
   document.documentElement.dataset["palette"] = id;
-  const surface = getComputedStyle(document.documentElement).getPropertyValue("--color-surface").trim();
-  if (surface !== "") document.querySelector('meta[name="theme-color"]')?.setAttribute("content", surface);
+  const page = getComputedStyle(document.documentElement).getPropertyValue("--color-surface-container-lowest").trim();
+  if (page !== "") document.querySelector('meta[name="theme-color"]')?.setAttribute("content", page);
 }
 
 interface PaletteContextValue {

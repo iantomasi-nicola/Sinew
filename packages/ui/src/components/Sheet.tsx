@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { IconButton } from "./Button";
+import { Glyph } from "./Glyph";
 import styles from "./Sheet.module.css";
 
 export interface SheetProps {
@@ -86,9 +87,7 @@ export function Sheet({ title, subtitle, meta, closeLabel, onClose, actions, chi
             {meta !== undefined && <div className={styles["meta"]}>{meta}</div>}
           </div>
           <IconButton label={closeLabel} onClick={onClose}>
-            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-              <path d="M5 5l10 10M15 5L5 15" />
-            </svg>
+            <Glyph name="close" />
           </IconButton>
         </header>
         <div ref={body} className={styles["body"]} {...(scrollsAlone ? { tabIndex: 0 } : {})}>
