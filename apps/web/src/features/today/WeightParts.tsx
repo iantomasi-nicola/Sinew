@@ -1,8 +1,8 @@
 import type { WeighInSource } from "@sinew/domain";
-import { Facts, ProvenanceBadge, Sparkline } from "@sinew/ui";
+import { Facts, ProvenanceBadge } from "@sinew/ui";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
-import { formatNumber, formatShortDay, formatSigned } from "../checkin/format";
+import { formatNumber, formatSigned } from "../checkin/format";
 import { useFormat } from "../icu/format";
 import { ICU_CORE } from "../icu/messages-core";
 import { fill } from "../pantry/format";
@@ -68,30 +68,6 @@ export function WeightFigures({ summary }: { readonly summary: WeightSummary }) 
           ? []
           : [{ label: t("td.change"), value: `${formatSigned(summary.weeklyChangeKg, locale, 1)} kg`, note: <span>{t("td.changeNote")}</span> }]),
       ]}
-    />
-  );
-}
-
-/** The last 30 days: the 7-day mean as the line, the weigh-ins as quiet dots, the same data as a table for who cannot see it. */
-export function WeightTrend({ chart }: { readonly chart: NonNullable<WeightSummary["chart"]> }) {
-  const t = useCatalog(TODAY_MESSAGES);
-  const { locale } = useLocale();
-  const means = chart.points.flatMap((p) => (p.average === null ? [] : [p.average]));
-  const kg = (value: number): string => formatNumber(value, locale, 1);
-  const from = means[0];
-  const to = means.at(-1);
-  const label = from === undefined || to === undefined ? t("td.chartEmpty") : fill(t("td.chartLabel"), { from: kg(from), to: kg(to) });
-  return (
-    <Sparkline
-      wide
-      label={label}
-      headers={{ point: t("td.chartDay"), value: t("td.chartAverage") }}
-      missingLabel={t("td.chartMissing")}
-      loadingLabel={t("td.chartLoading")}
-      emptyLabel={t("td.chartEmpty")}
-      formatValue={kg}
-      points={chart.points.map((p) => ({ label: formatShortDay(p.day, locale), value: p.average }))}
-      scatter={{ header: t("td.chartRaw"), points: chart.points.map((p) => ({ label: formatShortDay(p.day, locale), value: p.raw })) }}
     />
   );
 }

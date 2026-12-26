@@ -126,6 +126,10 @@
       justify-self: start;
     }
   }
+  /* While the trend loads it keeps the height it will have (the drawing is 240 x 56 units, the card as wide as its panel). */
+  .trendRoom {
+    aspect-ratio: 240 / 56;
+  }
   /* Today's weight once it is there: the figure, and «Annulla» at the far end for as long as it can be taken back. */
   .weightDone {
     display: flex;

@@ -1,7 +1,6 @@
-import { putRecord, removeRecord, weighInToData } from "@sinew/data";
-import { createWeighIn, type IsoDate } from "@sinew/domain";
+import type { IsoDate } from "@sinew/domain";
 import { Button, buttonClassName, Card, ErrorState, Metric, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
@@ -10,22 +9,19 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { WEIGHT_MAX_KG, WEIGHT_MIN_KG } from "../checkin/form";
 import { formatNumber, parseDecimal } from "../checkin/format";
 import { readWeighIns, WEIGH_INS } from "../checkin/records";
-import { CHECKIN_SKIPS, readSkips, skipToData } from "../checkin/skips";
 import { WeightField } from "../checkin/WeightField";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
 import { useReserved } from "./reserved";
 import { WEIGHT_STALE_DAYS, weightSummary } from "./today";
-import { SOURCE_KEY, submitLabel, WeighCaption, WeightFigures, WeightTrend } from "./WeightParts";
+import type { SavedWeighIn } from "./weight-save";
+import { SOURCE_KEY, submitLabel, WeighCaption, WeightFigures } from "./WeightParts";
 import styles from "./Today.module.css";
 
 const CHECKIN_HREF = "/checkin";
 
-/** What one «Annulla» puts back: the weigh-in just written, and the «I record nothing today» it took away. */
-interface Saved {
-  readonly id: string;
-  readonly skip: string | null;
-}
+/** The trend loads after the card: it is drawn only with enough readings, and its place is kept meanwhile. */
+const WeightTrend = lazy(() => import("./WeightTrend"));
 
 /**
  * The weight of the morning, as one field: filled in with the last weight, moved with − and +, saved with the one button under it (which says
@@ -41,11 +37,10 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
   const [typed, setTyped] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [saved, setSaved] = useState<Saved | null>(null);
+  const [saved, setSaved] = useState<SavedWeighIn | null>(null);
   const [failed, setFailed] = useState(false);
   const read = useMemo(() => (state.status === "ready" ? readWeighIns(state.records) : null), [state]);
   const summary = useMemo(() => (read === null ? null : weightSummary(read.rows.map((row) => row.weighIn), today)), [read, today]);
-  const ctx = runtime.data.ctx;
 
   if (state.status === "failed") {
     return (
@@ -78,26 +73,17 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
     if (parsed < WEIGHT_MIN_KG || parsed > WEIGHT_MAX_KG) return setError(fill(t("td.errWeightRange"), range));
     setBusy(true);
     setFailed(false);
-    const id = ctx.newId();
-    const made = createWeighIn({ id, day: today, weightKg: parsed, source: "manual" });
-    const written = made.ok ? await putRecord(ctx, { collection: WEIGH_INS, id }, weighInToData(made.value)) : null;
-    if (written === null || !written.ok) {
-      setBusy(false);
-      setFailed(true);
-      return;
-    }
-    // A day with something recorded is no longer a skipped day (the Check-in does the same).
-    const skip = readSkips(await ctx.store.list(CHECKIN_SKIPS)).skips.get(today)?.id ?? null;
-    if (skip !== null) await removeRecord(ctx, { collection: CHECKIN_SKIPS, id: skip });
+    const { saveWeighIn } = await import("./weight-save");
+    const written = await saveWeighIn(runtime, today, parsed);
     setBusy(false);
-    setSaved({ id, skip });
+    if (written === null) return setFailed(true);
+    setSaved(written);
     setTyped(null);
   };
 
-  const undo = async (last: Saved): Promise<void> => {
-    const removed = await removeRecord(ctx, { collection: WEIGH_INS, id: last.id });
-    if (!removed.ok) return setFailed(true);
-    if (last.skip !== null) await putRecord(ctx, { collection: CHECKIN_SKIPS, id: last.skip }, skipToData(today));
+  const undo = async (last: SavedWeighIn): Promise<void> => {
+    const { undoWeighIn } = await import("./weight-save");
+    if (!(await undoWeighIn(runtime, today, last))) return setFailed(true);
     setSaved(null);
     setFailed(false);
   };
@@ -161,7 +147,11 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
               </p>
             )}
             <WeightFigures summary={summary} />
-            {summary.chart !== null && <WeightTrend chart={summary.chart} />}
+            {summary.chart !== null && (
+              <Suspense fallback={<div className={styles["trendRoom"]} aria-hidden="true" />}>
+                <WeightTrend chart={summary.chart} />
+              </Suspense>
+            )}
           </div>
         </Card>
       </div>
