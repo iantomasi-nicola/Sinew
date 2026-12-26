@@ -49,12 +49,12 @@ describe("Today", () => {
 
     const meals = await sectionOf("Alimentazione");
     // 600 kcal eaten against a maximum of 400 (420 with the 5 % tolerance): +200.
-    const eaten = await within(meals).findByRole("list", { name: "Scarto del mangiato" });
-    expect(eaten.textContent).toMatch(/\+200 kcal.*sopra/);
+    const energy = await within(meals).findByRole("meter", { name: /^Energia: Oltre l'obiettivo di 200 kcal/ });
+    expect(energy.getAttribute("aria-valuetext")).toMatch(/600 \/ 400 kcal/);
     // Protein is known for 500 of the 600 kcal (coverage 0.83 >= 0.8): a verdict. 25 g of 30 on a day not over: still to reach.
-    expect(eaten.textContent).toMatch(/−5 g.*da raggiungere/);
-    // The plan keeps its own list, named apart.
-    expect(within(meals).getByRole("list", { name: "Scarto" })).toBeTruthy();
+    expect(within(meals).getByRole("meter", { name: /^Proteine: Mancano 5 g/ })).toBeTruthy();
+    // The plan stays a reference line apart from the bars.
+    expect(within(meals).getByText(/Pianificato 480 kcal · Sopra i limiti/)).toBeTruthy();
   });
 
   it("free kcal eaten off the plan count in the eaten energy (also on a day with no plan), unknown macros stay unknown, and the way to log is one link", async () => {
@@ -79,10 +79,10 @@ describe("Today", () => {
 
     const meals = await sectionOf("Alimentazione");
     // Nothing eaten yet: not a zero, a plain «not logged», and the plan is said once.
-    await within(meals).findByText(/Non ancora registrato · 480 kcal pianificate/);
-    expect(within(meals).getByRole("list", { name: "Scarto" }).textContent).toMatch(/\+80 kcal.*sopra/);
-    // Nothing logged yet: the eaten amount is 0, written as such (the planned 24 g stays beside it).
-    expect(meals.textContent).toMatch(/0 \/ 24 g/);
+    await within(meals).findByText(/Pianificato 480 kcal · Sopra i limiti/);
+    // Nothing logged yet: said once in words, never four zeros; the bars measure the goal (the plan is only the reference line).
+    expect(within(meals).getAllByText("Niente registrato")).toHaveLength(1);
+    expect(within(meals).getByRole("meter", { name: /^Energia: Niente registrato/ })).toBeTruthy();
 
     const next = await sectionOf("Prossimo pasto");
     expect(next.textContent).toMatch(/Colazione/);
@@ -119,8 +119,8 @@ describe("Today", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Segna mangiato: Colazione" }));
     const meals = await sectionOf("Alimentazione");
-    await waitFor(() => expect(meals.textContent).toMatch(/Mangiato120 kcalsu 480 kcal pianificate/));
-    expect(meals.textContent).toMatch(/6 \/ 24 g/);
+    await waitFor(() => expect(meals.textContent).toMatch(/120 \/ 400 kcal/));
+    expect(meals.textContent).toMatch(/Proteine6 g/);
     // The next meal is now lunch, and the pantry has the eggs taken out.
     expect((await sectionOf("Prossimo pasto")).textContent).toMatch(/Pranzo/);
     const log = await test.runtime.data.store.list("meal_log");
@@ -258,7 +258,7 @@ describe("Today", () => {
     await open("/", test);
     const meals = await sectionOf("Alimentazione");
     await within(meals).findByText(/Righe non leggibili lasciate fuori dal calcolo: 1\./);
-    expect(meals.textContent).toMatch(/480 kcal pianificate/);
+    expect(meals.textContent).toMatch(/Pianificato 480 kcal/);
     expect(await sectionOf("Allenamento")).toBeTruthy();
   });
 

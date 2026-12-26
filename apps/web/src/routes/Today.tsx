@@ -18,6 +18,8 @@ import { dateTimeFormat } from "../i18n/intl";
 
 /** The workout reads the whole log to know what is done: it is a chunk of its own, below the food, with its room kept while it arrives. */
 const Workout = lazy(async () => ({ default: (await import("../features/today/Workout")).Workout }));
+/** The week at a glance (chart and sentences) is a chunk of its own, last in the column, so it never pushes what comes before it. */
+const Week = lazy(async () => ({ default: (await import("../features/today/Week")).Week }));
 
 /**
  * Today: the screen that is opened and nothing else. Food first (what was eaten, the next meal, one tap to mark it), then the
@@ -58,6 +60,9 @@ function Parts({ runtime }: { readonly runtime: AppRuntime }) {
       <SupplementsRow runtime={runtime} quiet />
       <Shopping runtime={runtime} />
       <Activity runtime={runtime} today={today} />
+      <Suspense fallback={null}>
+        <Week runtime={runtime} today={today} />
+      </Suspense>
       </Split>
       {/* After the content, not before it: it is decided once the device has read its last change, and a line that arrives above the meals pushes them down. */}
       <BackupReminder runtime={runtime} />

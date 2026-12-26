@@ -56,6 +56,16 @@
     stroke: var(--color-outline-variant);
     stroke-width: 0.5;
   }
+  .reference {
+    stroke: var(--color-tertiary);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 3;
+  }
+  .referenceLabel {
+    fill: var(--color-tertiary);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-eyebrow);
+  }
   .baseline {
     stroke: var(--color-outline);
     stroke-width: 1;
@@ -72,18 +82,21 @@
   */
   @container (inline-size > 24rem) {
     .tick,
+    .referenceLabel,
     .missing {
       font-size: calc(var(--font-size-eyebrow) * 0.85);
     }
   }
   @container (inline-size > 32rem) {
     .tick,
+    .referenceLabel,
     .missing {
       font-size: calc(var(--font-size-eyebrow) * 0.7);
     }
   }
   @container (inline-size > 40rem) {
     .tick,
+    .referenceLabel,
     .missing {
       font-size: calc(var(--font-size-eyebrow) * 0.6);
     }

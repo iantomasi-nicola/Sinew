@@ -1,16 +1,17 @@
-import { NUTRITION_TARGET_KEYS } from "@sinew/data";
 import type { IsoDate, MealLogEntry } from "@sinew/domain";
-import { Button, buttonClassName, Card, EmptyState, ErrorState, List, ListItem, Metric, QuietRow, Section, Skeleton, Snackbar } from "@sinew/ui";
-import { lazy, Suspense, useState, type CSSProperties } from "react";
+import { Button, buttonClassName, Card, EmptyState, ErrorState, List, ListItem, QuietRow, Section, Skeleton, Snackbar } from "@sinew/ui";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { markEaten, RECURRING_COLLECTION, unmarkEaten } from "../mealplan/actions";
-import { Gaps } from "../mealplan/Deltas";
+import { diaryBars } from "../mealplan/diary";
+import { DIARY_MESSAGES } from "../mealplan/diary-messages";
+import { MacroBars } from "../mealplan/MacroBars";
 import { useMealFormat } from "../mealplan/format";
 import { MEALPLAN_CORE } from "../mealplan/messages-core";
-import { buildDay } from "../mealplan/mealplan";
+import { buildDay, verdictOf } from "../mealplan/mealplan";
 import { useMealPlan } from "../mealplan/useMealPlan";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
@@ -20,6 +21,7 @@ import styles from "./Today.module.css";
 
 /** Today is always the day view of the plan. */
 const PLAN_HREF = "/meals?view=day";
+const LIMITS_HREF = "/meals?view=day&sheet=targets";
 const OTHER_HREF = "/meals?view=day&sheet=other&slot=";
 
 const Recurring = lazy(async () => ({ default: (await import("./Recurring")).Recurring }));
@@ -30,6 +32,7 @@ type Notice = { readonly text: string; readonly error?: boolean; readonly undo?:
 /** What was eaten against what is planned and the limits, the next meal, and the one tap that marks it eaten (with undo). */
 export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readonly today: IsoDate }) {
   const t = useCatalog(TODAY_MESSAGES);
+  const d = useCatalog(DIARY_MESSAGES);
   const format = useMealFormat(MEALPLAN_CORE);
   const state = useMealPlan(runtime);
   const recurring = useCollection(runtime, RECURRING_COLLECTION);
@@ -57,15 +60,14 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   }
 
   const { data } = state;
-  const limitsSet = state.targets.status === "ok";
   const targets = state.targets.status === "ok" ? state.targets.targets : {};
   const day = buildDay(today, data, targets);
+  const planVerdict = verdictOf(day.deltas);
   const next = nextMeal(day);
   const later = laterMeals(day);
   const eaten = day.consumed;
   // «I ate something else» opens on the meal of this hour: the usual case has nothing to change there.
   const otherHref = `${OTHER_HREF}${slotAt(new Date(ctx.now()).getHours())}`;
-  const unit = (key: (typeof NUTRITION_TARGET_KEYS)[number]): string => format.unit(key);
 
   const mark = async (meal: NextMeal): Promise<void> => {
     setBusy(true);
@@ -116,40 +118,8 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
             </EmptyState>
           ) : (
             <Card>
-              <Metric
-                size="display"
-                label={format.t("mp.eaten")}
-                value={eaten === null ? "0" : eaten.kcal === null ? null : format.figure(eaten.kcal)}
-                unit="kcal"
-                {...(day.items === 0 ? {} : { note: fill(t(eaten === null ? "td.notLoggedOf" : "td.eatenOf"), { value: format.figure(day.planned.kcal) }) })}
-              />
-              <dl className={styles["macros"]}>
-                {NUTRITION_TARGET_KEYS.filter((key) => key !== "kcal").map((key) => {
-                  const done = eaten === null ? null : eaten[key];
-                  const planned = day.planned[key];
-                  const share = day.items === 0 || planned === null || planned.amount <= 0 || done === null ? 0 : Math.min(1, done.amount / planned.amount);
-                  // Nothing logged is 0; a macro that was logged without data stays «–» (unknown), never 0.
-                  const eatenText = eaten === null ? "0" : format.figure(done);
-                  return (
-                    <div key={key} className={styles["macro"]}>
-                      <dt>{format.t(`n.${key}`)}</dt>
-                      <dd>
-                        {day.items === 0
-                          ? fill(t("td.macroEaten"), { eaten: eatenText, unit: unit(key) })
-                          : fill(t("td.macroOf"), { eaten: eatenText, planned: format.figure(planned), unit: unit(key) })}
-                      </dd>
-                      <span className={styles["bar"]} aria-hidden="true" style={{ "--share": share } as CSSProperties} />
-                    </div>
-                  );
-                })}
-              </dl>
-              {/* Without limits the invitation to set them lives once, on the plan (where they are used): Today does not repeat it. */}
-              {limitsSet && (
-                <div className={styles["block"]}>
-                  <p className={styles["caption"]}>{t("td.vsLimits")}</p>
-                  <Gaps model={day} format={format} compact open />
-                </div>
-              )}
+              <MacroBars bars={diaryBars(day, targets)} format={format} open limitsHref={LIMITS_HREF} />
+              {day.items > 0 && day.planned.kcal !== null && <p className={styles["note"]}>{fill(d("dy.planned"), { value: format.figure(day.planned.kcal) })}{planVerdict !== null && planVerdict !== "ok" && ` · ${format.verdictWord(planVerdict)}`}</p>}
               <QuietRow>
                 <Link to={otherHref}>{format.t("other.open")}</Link>
               </QuietRow>

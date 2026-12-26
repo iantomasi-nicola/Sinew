@@ -25,6 +25,9 @@ const it = {
   "td.macroOf": "{eaten} / {planned} {unit}",
   "td.macroEaten": "{eaten} {unit}",
 
+  "td.week": "Questa settimana",
+  "td.weekOpen": "Report",
+
   "td.workout": "Allenamento",
   "td.planner": "Programma",
   "td.start": "Avvia",
@@ -103,6 +106,9 @@ const en: Record<TodayKey, string> = {
   "td.planMeals": "Plan your meals",
   "td.macroOf": "{eaten} / {planned} {unit}",
   "td.macroEaten": "{eaten} {unit}",
+
+  "td.week": "This week",
+  "td.weekOpen": "Report",
 
   "td.workout": "Workout",
   "td.planner": "Program",
