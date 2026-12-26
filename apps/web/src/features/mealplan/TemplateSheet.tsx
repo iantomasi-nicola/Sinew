@@ -7,7 +7,10 @@ import { renameTemplate, saveTemplate } from "./actions";
 import type { Controls } from "./controls";
 import { mondayOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
-import { changesByDay, planTemplate, templateDays, type TemplateMode } from "./templates";
+import { changesByDay, idsNeeded, MAX_WEEKS, planTemplateWeeks, templateDays, type TemplateMode } from "./templates";
+
+/** How many weeks one application may reach: this one, the next two or the next four (a month). */
+const WEEK_CHOICES = [1, 2, 4] as const;
 
 /** One saved week: what it holds, how to apply it to a week (with a preview of what changes), its name, and its removal. */
 export function TemplateSheet({ controls }: { readonly controls: Controls }) {
@@ -38,14 +41,17 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
   const [target, setTarget] = useState<IsoDate>(place.date);
   // Merging is the safe default when the week already has meals; on an empty week both do the same, and replacing is the usual intent.
   const [mode, setMode] = useState<TemplateMode>(() => (emptyWeek(mondayOf(place.date)) ? "replace" : "add"));
+  const [weeks, setWeeks] = useState(1);
   const [name, setName] = useState(template.name);
   const [renameError, setRenameError] = useState<string | null>(null);
   const monday = mondayOf(target);
   // Ids are fixed for the life of the sheet, so the preview and the applied result are the same plan.
-  const ids = useMemo(() => template.entries.map(() => ctx.newId()), [template, ctx]);
+  const ids = useMemo(() => Array.from({ length: idsNeeded(template) * MAX_WEEKS }, () => ctx.newId()), [template, ctx]);
   const eatenIds = useMemo(() => new Set(data.log.flatMap((entry) => (entry.plannedItemId === undefined ? [] : [entry.plannedItemId]))), [data.log]);
-  const outcome = useMemo(() => planTemplate(template, data.plan, monday, eatenIds, mode, ids), [template, data.plan, monday, eatenIds, mode, ids]);
-  const changes = outcome.ok ? changesByDay(outcome.value, monday) : [];
+  const outcome = useMemo(() => planTemplateWeeks(template, data.plan, monday, weeks, eatenIds, mode, ids), [template, data.plan, monday, weeks, eatenIds, mode, ids]);
+  const first = outcome.ok ? outcome.value.weeks[0] : undefined;
+  const changes = first === undefined ? [] : changesByDay(first.outcome, monday);
+  const byWeek = outcome.ok ? outcome.value.weeks.map((w) => ({ monday: w.monday, added: w.outcome.created.length, removed: w.outcome.removed.length })) : [];
   const day = fmt.day(monday);
 
   /** The meals of this week as recurring meals: they only propose, the plan is not touched. */
@@ -65,10 +71,10 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
     const done = await controls.perform(
       { kind: "template", name: template.name },
       (items) => {
-        const result = planTemplate(template, items, monday, eatenIds, mode, ids);
+        const result = planTemplateWeeks(template, items, monday, weeks, eatenIds, mode, ids);
         return result.ok ? ok(result.value.items) : err(result.error);
       },
-      fill(t("tpl.applied"), { name: template.name, day }),
+      weeks === 1 ? fill(t("tpl.applied"), { name: template.name, day }) : fill(t("tpl.appliedWeeks"), { name: template.name, count: String(weeks), day }),
     );
     if (done) void navigate(controls.href({ date: monday, view: "week", sheet: null, slot: null, item: null, pick: null, template: null }), { replace: true });
   };
@@ -110,8 +116,8 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
     controls.say(fill(t("tpl.duplicated"), { name: copy.value.name }));
   };
 
-  const primary = fill(t(mode === "replace" ? "tpl.applyReplace" : "tpl.applyAdd"), { day });
-  const nothing = outcome.ok && changes.length === 0;
+  const primary = weeks === 1 ? fill(t(mode === "replace" ? "tpl.applyReplace" : "tpl.applyAdd"), { day }) : fill(t(mode === "replace" ? "tpl.applyReplaceWeeks" : "tpl.applyAddWeeks"), { count: String(weeks), day });
+  const nothing = outcome.ok && byWeek.every((w) => w.added + w.removed === 0);
   return (
     <Sheet
       title={template.name}
@@ -151,6 +157,14 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
             onChange={setMode}
           />
           <p className={styles["muted"]}>{t(mode === "replace" ? "tpl.replaceHint" : "tpl.addHint")}</p>
+          <p className={styles["muted"]}>{t("tpl.weeksHint")}</p>
+          <SegmentedControl<string>
+            layout="fill"
+            label={t("tpl.weeks")}
+            value={String(weeks)}
+            options={WEEK_CHOICES.map((n) => ({ value: String(n), label: String(n) }))}
+            onChange={(n) => setWeeks(Number(n))}
+          />
         </div>
       </Section>
       <Section title={t("tpl.preview")}>
@@ -164,9 +178,9 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
               <Callout>{t("tpl.noChange")}</Callout>
             ) : (
               <List label={t("tpl.preview")}>
-                {changes.map((change) => (
-                  <ListItem key={change.day} title={format.dayLabel(change.day)} description={fill(t("tpl.dayChange"), { added: String(change.added), removed: String(change.removed) })} />
-                ))}
+                {weeks === 1
+                  ? changes.map((change) => <ListItem key={change.day} title={format.dayLabel(change.day)} description={fill(t("tpl.dayChange"), { added: String(change.added), removed: String(change.removed) })} />)
+                  : byWeek.map((w) => <ListItem key={w.monday} title={fill(t("tpl.weekOf"), { day: fmt.day(w.monday) })} description={fill(t("tpl.dayChange"), { added: String(w.added), removed: String(w.removed) })} />)}
               </List>
             )}
             {outcome.value.skipped > 0 && <Callout>{fill(t("tpl.skipped"), { count: String(outcome.value.skipped) })}</Callout>}

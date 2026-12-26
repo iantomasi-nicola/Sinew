@@ -1,7 +1,8 @@
 import { createPlanItem, createWeekTemplate, type PlanItem } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { day, must, qty, uuid } from "../../test-support/kitchen";
-import { changesByDay, planTemplate } from "./templates";
+import { addDays } from "@sinew/domain";
+import { changesByDay, planTemplate, planTemplateWeeks } from "./templates";
 
 /*
   Synthetic week: Monday 2 Nov 2026. The template has 3 entries: Mon lunch, Mon dinner, Wed lunch.
@@ -56,5 +57,38 @@ describe("planTemplate", () => {
       { day: MON, added: 1, removed: 1 },
       { day: WED, added: 1, removed: 1 },
     ]);
+  });
+});
+
+describe("planTemplateWeeks (several weeks in one go, SNW-821)", () => {
+  const ids = (n: number): string[] => Array.from({ length: n }, (_, i) => uuid(300 + i));
+
+  it("applies the template to each week in turn: the entries of week N land N weeks later, one outcome per week", () => {
+    const out = must(planTemplateWeeks(TEMPLATE, [], MON, 3, new Set(), "add", ids(9)));
+    expect(out.weeks.map((w) => w.monday)).toEqual([MON, addDays(MON, 7), addDays(MON, 14)]);
+    expect(out.weeks.map((w) => w.outcome.created.length)).toEqual([3, 3, 3]);
+    expect(out.items).toHaveLength(9);
+    expect(new Set(out.items.map((i) => i.id)).size).toBe(9);
+    expect(out.items.filter((i) => i.day >= addDays(MON, 14)).map((i) => `${i.day}/${i.slot}`).sort()).toEqual(["2026-11-16/dinner", "2026-11-16/lunch", "2026-11-18/lunch"]);
+  });
+
+  it("one week gives the same plan as planTemplate", () => {
+    const one = must(planTemplateWeeks(TEMPLATE, PLAN, MON, 1, EATEN, "replace", ids(3)));
+    const plain = must(planTemplate(TEMPLATE, PLAN, MON, EATEN, "replace", ids(3)));
+    expect(one.items).toEqual(plain.items);
+    expect(one.skipped).toBe(plain.skipped);
+  });
+
+  it("replace keeps what is eaten or locked in every week, and counts what was skipped", () => {
+    const later = item(9, addDays(MON, 7), "lunch", true);
+    const out = must(planTemplateWeeks(TEMPLATE, [...PLAN, later], MON, 2, EATEN, "replace", ids(6)));
+    expect(out.items.some((i) => i.id === later.id)).toBe(true);
+    expect(out.skipped).toBe(2);
+  });
+
+  it("refuses a number of weeks that is not 1 to 4 and a day that is not a Monday", () => {
+    expect(planTemplateWeeks(TEMPLATE, PLAN, MON, 0, EATEN, "add", ids(3)).ok).toBe(false);
+    expect(planTemplateWeeks(TEMPLATE, PLAN, MON, 5, EATEN, "add", ids(15)).ok).toBe(false);
+    expect(planTemplateWeeks(TEMPLATE, PLAN, TUE, 2, EATEN, "add", ids(6)).ok).toBe(false);
   });
 });

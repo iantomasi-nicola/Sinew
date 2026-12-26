@@ -528,11 +528,11 @@
     font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }
-  /* An empty day: the four «+ meal» links share one line; the sentence «niente in programma» is for screen readers only. */
+  /* An empty day: the four «+ meal» links, two by two on a phone (four in a line broke «Colazione» in two) and in one line from 40 rem; the sentence «niente in programma» is for screen readers only. */
   .quickAdd {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: center;
     min-inline-size: 0;
   }
@@ -549,8 +549,8 @@
     align-items: center;
     gap: var(--space-1);
     min-block-size: var(--touch-target);
-    justify-content: center;
-    padding-inline: var(--space-1);
+    justify-content: flex-start;
+    padding-inline: var(--space-3);
     border-radius: var(--radius-m);
     font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
@@ -767,6 +767,9 @@
   }
 
   @media (min-width: 40rem) {
+    .quickAdd {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
     .cells {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

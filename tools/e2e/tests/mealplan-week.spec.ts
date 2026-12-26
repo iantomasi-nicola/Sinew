@@ -1,5 +1,6 @@
 import { expect, test } from "./support/test";
 import { axeViolations } from "./support/axe";
+import { dayAt } from "./support/clock";
 import { ids as foodIds, kitchenBackup, record } from "./support/kitchen-backup";
 import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
 import { uuid } from "./support/fill-limits-data";
@@ -30,5 +31,65 @@ test("the recurring meals are proposed for the days of the week, all added in on
   await expect(page.getByRole("list", { name: "Ricorrenti della settimana" })).toHaveCount(0);
   await page.getByRole("button", { name: "Annulla", exact: true }).first().click();
   await expect(page.getByRole("list", { name: "Ricorrenti della settimana" }).getByRole("listitem")).toHaveCount(n);
+  expect(errors.filter((e) => e.includes("pageerror"))).toEqual([]);
+});
+
+const TEMPLATE = record("week_templates", uuid(701), {
+  id: uuid(701),
+  name: "Settimana tipo",
+  entries: [
+    { offset: 0, slot: "lunch", ref: { kind: "food", foodId: foodIds.pasta, quantity: { amount: 90, unit: "g" } } },
+    { offset: 2, slot: "dinner", ref: { kind: "food", foodId: foodIds.eggs, quantity: { amount: 2, unit: "piece" } } },
+  ],
+});
+
+test("a template is applied to the next four weeks in one go, with the preview by week and a single undo (SNW-821)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup({ extra: [TEMPLATE] }));
+  // Two weeks on is empty whatever today is (the synthetic plan reaches two days ahead).
+  await page.goto(`/meals?view=week&date=${dayAt(14)}&sheet=template&template=${uuid(701)}`);
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radiogroup", { name: "Settimane" }).getByRole("radio", { name: "4", exact: true }).check({ force: true });
+  const preview = dialog.getByRole("list", { name: "Cosa cambia" });
+  await expect(preview.getByRole("listitem")).toHaveCount(4);
+  await expect(preview.getByRole("listitem").first()).toContainText("aggiunge 2");
+  expect(await noSidewaysScroll(page)).toBe(true);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await shot(page, "template-weeks");
+  await dialog.getByRole("button", { name: /^Sostituisci 4 settimane da / }).click();
+  await expect(page.getByText(/applicato a 4 settimane/)).toBeVisible();
+
+  // The fourth week holds its meals too (moved with the arrows of the screen, so the history of the plan is kept).
+  const next = page.getByRole("button", { name: "Successivo" });
+  for (let i = 0; i < 3; i += 1) await next.click();
+  await expect(page.getByRole("link", { name: "Pasta di prova" }).first()).toBeVisible();
+  // One undo takes all four weeks back.
+  await page.getByRole("button", { name: /^Annulla: / }).click();
+  await expect(page.getByRole("link", { name: "Pasta di prova" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Pasta di prova" })).toHaveCount(0);
+  expect(errors.filter((e) => e.includes("pageerror"))).toEqual([]);
+});
+
+test("a meal of the week has the same «more actions» menu as in the day view, with the names of the actions, and an empty day's links fit at 390 (SNW-1080)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await page.goto("/meals?view=week");
+  // Today's lunch is filled in the synthetic week: hover its cell (the glyph shows with a pointer that hovers) and open the menu.
+  const cell = page.getByRole("region", { name: /Pranzo$/ }).filter({ hasText: "Pasta al sugo di prova" }).first();
+  await cell.hover();
+  await cell.getByRole("link", { name: /^Altre azioni: Pranzo/ }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: /^Copia: / })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^Incolla in: / })).toBeDisabled();
+  await expect(dialog.getByRole("link", { name: "Scambia con un altro pasto" })).toBeVisible();
+  expect(await axeViolations(page)).toEqual([]);
+  await page.getByRole("button", { name: "Chiudi" }).click();
+
+  // The empty days show their four «+ meal» links whole: no word is broken in two.
+  const broken = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>("a[class*='quickLink'] span")).filter((el) => el.getClientRects().length > 1 || el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent));
+  expect(broken).toEqual([]);
+  await shot(page, "week-empty-days");
   expect(errors.filter((e) => e.includes("pageerror"))).toEqual([]);
 });
