@@ -98,9 +98,10 @@
     flex: none;
   }
 
+  /* Day and time side by side; when the date field with its calendar button no longer fits in half the width (200 % text), they stack. */
   .pair {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
     gap: var(--space-3);
   }
   .selectRow {
