@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
 import { cx } from "../cx";
 import styles from "./Field.module.css";
 
@@ -14,6 +14,8 @@ export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   readonly action?: ReactNode;
   /** The label stays the field's name for assistive technology but is not drawn: the field sits under a heading that already says it (a column of a table of limits). */
   readonly hideLabel?: boolean;
+  /** To move the focus onto the input (React 19 hands `ref` to the component as a prop). */
+  readonly ref?: Ref<HTMLInputElement>;
 }
 
 export function Field({ label, hint, error, action, hideLabel = false, className, ...rest }: FieldProps) {

@@ -33,6 +33,7 @@ export { Skeleton, type SkeletonProps } from "./components/Skeleton";
 export { Snackbar, type SnackbarProps } from "./components/Snackbar";
 export { RetryProvider, type Retry } from "./retry";
 export { EmptyState, ErrorState, type ErrorStateProps, type StateMessageProps } from "./components/StateMessage";
+export { DateField, parseDateText, type DateFieldFormat, type DateFieldProps, type DateOrder } from "./components/DateField";
 export { TimeField, parseTime, type TimeFieldProps } from "./components/TimeField";
 export { Select, type SelectProps } from "./components/Select";
 export { Switch, type SwitchProps } from "./components/Switch";
