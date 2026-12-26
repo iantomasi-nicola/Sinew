@@ -275,3 +275,23 @@ test("skip the day, wellness without a weight, and a body goal persist after a r
   await shot(page, "progress-goals", info);
   expect(errors).toEqual([]);
 });
+
+test("steps can be typed in the check-in, persist after a reload (SNW-660)", async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await page.goto("/checkin");
+  await page.getByText("Benessere del giorno").click();
+  await page.getByLabel("Passi del giorno").fill("1,5");
+  await page.getByLabel("Peso (kg)").fill("72,2");
+  await page.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(page.getByText("Digita un numero intero di passi")).toBeVisible();
+  await page.getByLabel("Passi del giorno").fill("8.123");
+  await page.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(page.getByText("Pesata salvata.")).toBeVisible();
+  await page.reload();
+  await page.getByText("Benessere del giorno").click();
+  await expect(page.getByLabel("Passi del giorno")).toHaveValue("8.123");
+  await noSidewaysScroll(page);
+  await expectTouchTargets(page);
+  await shot(page, "checkin-steps", info);
+  expect(errors).toEqual([]);
+});

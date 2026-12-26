@@ -1,5 +1,5 @@
-import { dailyWellnessToData, putRecord, removeRecord, weighInToData, type Json } from "@sinew/data";
-import { createDailyWellness, createWeighIn, isIsoDate, type DailyWellness, type IsoDate, type WeighInSource } from "@sinew/domain";
+import { dailyStepsToData, dailyWellnessToData, putRecord, removeRecord, weighInToData, type Json } from "@sinew/data";
+import { createDailyWellness, createWeighIn, isIsoDate, type DailySteps, type DailyWellness, type IsoDate, type WeighInSource } from "@sinew/domain";
 import { ActionBar, Button, Card, DayStrip, Disclosure, ErrorState, Field, IconButton, List, ListItem, PageHeader, ProvenanceBadge, QuietRow, Section, Skeleton, Snackbar, Split } from "@sinew/ui";
 import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -19,7 +19,7 @@ import { fill, formatDay, formatNumber, parseDecimal, todayIso } from "./format"
 import { CHECKIN_MESSAGES } from "./messages";
 import { editableOn, readWeighIns, replacedIds, WEIGH_INS, type WeighInRow } from "./records";
 import { CHECKIN_SKIPS, readSkips, skipToData, type SkippedDay } from "./skips";
-import { buildWellness, readSteps, readWellness, STEPS, stepWellness, wellnessValuesFor, WELLNESS, type TypedField, type WellnessErrors } from "./wellness";
+import { buildWellness, planSteps, readSteps, readWellness, STEPS, stepWellness, wellnessValuesFor, WELLNESS, type TypedField, type WellnessErrors } from "./wellness";
 import styles from "./Checkin.module.css";
 
 /** Rows shown before the rest folds into a closed section. */
@@ -33,7 +33,7 @@ interface UndoStep {
 }
 type Undo = readonly UndoStep[];
 type Notice = "saved" | "corrected" | "deleted" | "undone" | "failed" | "wellnessOnly" | "skipSaved" | "skipUndone";
-type Errors = Readonly<Partial<Record<"day" | "weight" | "bodyFat" | "note", FieldError>>> & WellnessErrors;
+type Errors = Readonly<Partial<Record<"day" | "weight" | "bodyFat" | "note", FieldError>>> & WellnessErrors & Readonly<{ steps?: "errSteps" }>;
 
 /** Check-in: the weight of a day and what goes with it, in one tap when nothing changed since the last time. */
 export function Checkin() {
@@ -86,14 +86,14 @@ interface FormProps {
   readonly runtime: AppRuntime;
   readonly rows: readonly WeighInRow[];
   readonly wellness: ReadonlyMap<IsoDate, DailyWellness>;
-  readonly steps: ReadonlyMap<IsoDate, number>;
+  readonly steps: ReadonlyMap<IsoDate, DailySteps>;
   readonly skips: ReadonlyMap<IsoDate, SkippedDay>;
   /** The day the form opens on (from `?date=`), when it is not today. */
   readonly startDay?: IsoDate;
   readonly rejected: number;
 }
 
-function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay }: FormProps) {
+function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, rejected, startDay }: FormProps) {
   const t = useCatalog(CHECKIN_MESSAGES);
   const { locale } = useLocale();
   const { dayStrip } = useMealFormat(MEALPLAN_CORE);
@@ -106,7 +106,7 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
     const draft = first === null ? loadDraft() : null;
     if (draft !== null) return { values: draft, prefilled: false, touched: true };
     const opened = first ?? today;
-    return { ...valuesFor(opened, rows, locale, wellnessValuesFor(wellness.get(opened), locale)), touched: false };
+    return { ...valuesFor(opened, rows, locale, wellnessValuesFor(wellness.get(opened), locale, knownSteps.get(opened))), touched: false };
   });
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -131,8 +131,8 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
     else clearDraft();
   }
 
-  function reset(forDay: IsoDate, from: readonly WeighInRow[], w: ReadonlyMap<IsoDate, DailyWellness> = wellness): void {
-    setForm({ ...valuesFor(forDay, from, locale, wellnessValuesFor(w.get(forDay), locale)), touched: false });
+  function reset(forDay: IsoDate, from: readonly WeighInRow[], w: ReadonlyMap<IsoDate, DailyWellness> = wellness, st: ReadonlyMap<IsoDate, DailySteps> = knownSteps): void {
+    setForm({ ...valuesFor(forDay, from, locale, wellnessValuesFor(w.get(forDay), locale, st.get(forDay))), touched: false });
     setErrors({});
   }
 
@@ -142,7 +142,7 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
     setForm({ values: { ...form.values, ...patch }, prefilled: false, touched: true });
   }
 
-  function editWellness(field: TypedField, value: string): void {
+  function editWellness(field: TypedField | "steps", value: string): void {
     edit({ wellness: { ...form.values.wellness, [field]: value } });
   }
 
@@ -166,6 +166,11 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
     const built = buildWellness(wellnessId, c.day, form.values.wellness, before);
     if (!built.ok) {
       setErrors(built.errors);
+      return;
+    }
+    const stepsPlan = planSteps(c.day, form.values.wellness.steps, knownSteps.get(c.day), ctx.newId);
+    if (stepsPlan.kind === "bad") {
+      setErrors({ steps: "errSteps" });
       return;
     }
     const steps: UndoStep[] = [];
@@ -200,6 +205,13 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
         if (written === null || !written.ok) failed = true;
         else steps.push({ collection: WELLNESS, id: wellnessId, data: before === undefined ? null : dailyWellnessToData(before) });
       }
+    }
+    if (!failed && stepsPlan.kind !== "none") {
+      const key = { collection: STEPS, id: stepsPlan.kind === "put" ? stepsPlan.data.id : stepsPlan.before.id };
+      const before = knownSteps.get(c.day);
+      const written = stepsPlan.kind === "put" ? await putRecord(ctx, key, dailyStepsToData(stepsPlan.data)) : await removeRecord(ctx, key);
+      if (!written.ok) failed = true;
+      else steps.push({ ...key, data: before?.source === "user" ? dailyStepsToData(before) : null });
     }
     // A day with something recorded is no longer a skipped day.
     const skipped = skips.get(c.day);
@@ -248,7 +260,7 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
     setNotice("undone");
     if (day !== null) {
       const store = runtime.data.store;
-      reset(day, readWeighIns(await store.list(WEIGH_INS)).rows, readWellness(await store.list(WELLNESS)).byDay);
+      reset(day, readWeighIns(await store.list(WEIGH_INS)).rows, readWellness(await store.list(WELLNESS)).byDay, readSteps(await store.list(STEPS)));
     }
   }
 
@@ -275,13 +287,14 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
     queueMicrotask(() => formRef.current?.querySelector<HTMLInputElement>('input[name="weight"]')?.focus());
   }
 
-  const message = (key: FieldError | "errWellness" | undefined): string | undefined => {
+  const message = (key: FieldError | "errWellness" | "errSteps" | undefined): string | undefined => {
     if (key === undefined) return undefined;
     return fill(t(`checkin.${key}`), { min: WEIGHT_MIN_KG, max: key === "errNote" ? NOTE_MAX : WEIGHT_MAX_KG });
   };
 
   const dayWellness = day === null ? undefined : wellness.get(day);
-  const wellFilled = (["sleepMinutes", "restingHeartRate", "hrv", "waterMl"] as const).filter((f) => form.values.wellness[f].trim() !== "").length;
+  const deviceSteps = day === null ? undefined : knownSteps.get(day)?.source === "intervals" ? knownSteps.get(day) : undefined;
+  const wellFilled = (["sleepMinutes", "restingHeartRate", "hrv", "waterMl", "steps"] as const).filter((f) => form.values.wellness[f].trim() !== "").length;
   const moreFilled = (["hrv", "waterMl"] as const).filter((f) => form.values.wellness[f].trim() !== "").length;
   /** Where a stored reading comes from, and what a device said when the person's own number differs. */
   const sourceHint = (field: TypedField): string | undefined => {
@@ -436,7 +449,19 @@ function CheckinForm({ runtime, rows, wellness, steps, skips, rejected, startDay
                 {wellnessField("waterMl", "checkin.water")}
               </div>
             </Disclosure>
-            {day !== null && steps.has(day) && <p className={styles["hint"]}>{fill(t("checkin.steps"), { steps: formatNumber(steps.get(day) ?? 0, locale, 0) })}</p>}
+            {day !== null && deviceSteps !== undefined ? (
+              <p className={styles["hint"]}>{fill(t("checkin.steps"), { steps: formatNumber(deviceSteps.steps, locale, 0) })}</p>
+            ) : (
+              <Field
+                label={t("checkin.stepsField")}
+                name="steps"
+                inputMode="numeric"
+                autoComplete="off"
+                value={form.values.wellness.steps}
+                onChange={(event) => editWellness("steps", event.target.value)}
+                {...(errors.steps !== undefined ? { error: message(errors.steps) ?? "" } : { hint: t("checkin.stepsHint") })}
+              />
+            )}
           </div>
         </Disclosure>
         <ActionBar

@@ -134,6 +134,7 @@ describe("Progress", () => {
     });
     await openRoute("/progress", test);
     expect(await screen.findByText("Non riesco a leggere i pasti")).toBeTruthy();
+    expect(await screen.findByText(/Giorni non leggibili: 1/)).toBeTruthy();
     expect(await card("Peso")).toBeTruthy();
   });
 

@@ -73,7 +73,7 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
   // What cannot be shown yet is one quiet list at the end, each row saying what is missing and where to fix it: not a card of its own.
   const waiting: WaitingRow[] = [];
   if (average !== null && bmi === null) waiting.push({ title: t("progress.bmi"), note: t("progress.bmiNeedHeight"), to: "/energy/profile" });
-  if (summary.ok && summary.value.loggedDays === 0) waiting.push({ title: t("progress.nutrition"), note: [t("progress.nutritionEmpty"), t("progress.nutritionEmptyBody")], to: "/meals" });
+  if (summary.ok && summary.value.loggedDays === 0 && summary.value.unreadableDays === 0) waiting.push({ title: t("progress.nutrition"), note: [t("progress.nutritionEmpty"), t("progress.nutritionEmptyBody")], to: "/meals" });
   if (balance !== null && balance.status !== "ok") {
     waiting.push({
       title: t("progress.balance"),
@@ -100,7 +100,11 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
         {trend.ok && <WeightCard trend={trend.value} skipped={skipped} locale={locale} />}
         {bmi !== null && <BmiCard bmi={bmi} locale={locale} />}
         {summary.ok ? (
-          summary.value.loggedDays > 0 && <NutritionCard report={summary.value} target={target} days={range} locale={locale} />
+          summary.value.loggedDays > 0 ? (
+            <NutritionCard report={summary.value} target={target} days={range} locale={locale} />
+          ) : (
+            summary.value.unreadableDays > 0 && <ErrorState title={t("progress.nutritionBlocked")}>{fill(t("progress.unreadableDays"), { count: summary.value.unreadableDays })}</ErrorState>
+          )
         ) : (
           <ErrorState title={t("progress.nutritionBlocked")}>{t("progress.nutritionBlockedBody")}</ErrorState>
         )}

@@ -175,7 +175,10 @@ describe("factorialEnergy (SCI-EN-06 factorial, SCI-EN-04/05/07)", () => {
     expect(factorialEnergy({ ...scenario, switches: { factorial: false, runningModel: true, compendium: true } }).status).toBe("disabled");
     expect(factorialEnergy({ ...scenario, rmrKcalPerDay: null }).status).toBe("no-rmr");
     expect(factorialEnergy({ ...scenario, steps: [steps(TODAY, 5000)] }).status).toBe("no-steps");
-    expect(factorialEnergy({ ...scenario, meals: [ate(DAY_B, 100)], foods: new Map() }).status).toBe("unreadable");
+  });
+
+  it("keeps the day when its meal points to a food that is gone: only the thermic effect of food is left unknown (SNW-316)", () => {
+    expect(factorialEnergy({ ...scenario, meals: [ate(DAY_B, 100)], foods: new Map() }).status).toBe("ok");
   });
 
   it("maps sports to the kinds of the registry", () => {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ACTIVITY_SOURCES, createActivity, createDailySteps, isIsoDate, ok, type Activity, type DailySteps, type Result } from "@sinew/domain";
+import { ACTIVITY_SOURCES, DAILY_STEPS_SOURCES, createActivity, createDailySteps, isIsoDate, ok, type Activity, type DailySteps, type Result } from "@sinew/domain";
 import { fail, IdSchema, parseWith, viaFactory } from "./domain-records";
 import type { Json } from "./json";
 import type { CollectionSchemas } from "./record";
@@ -71,10 +71,12 @@ export const DailyStepsDataSchema = z.object({
   id: IdSchema,
   day: z.string(),
   steps: z.number(),
+  /** Absent in records written before typed steps existed: those came from intervals.icu. */
+  source: z.enum(DAILY_STEPS_SOURCES).optional(),
 });
 
 export function dailyStepsToData(s: DailySteps): Json {
-  return { id: s.id, day: s.day, steps: s.steps };
+  return { id: s.id, day: s.day, steps: s.steps, source: s.source };
 }
 
 export function dailyStepsFromData(data: unknown): Result<DailySteps, string> {
@@ -82,7 +84,7 @@ export function dailyStepsFromData(data: unknown): Result<DailySteps, string> {
   if (!parsed.ok) return parsed;
   const raw = parsed.value;
   if (!isIsoDate(raw.day)) return fail("day", "not a real calendar date (YYYY-MM-DD)");
-  const made = createDailySteps({ id: raw.id, day: raw.day, steps: raw.steps });
+  const made = createDailySteps({ id: raw.id, day: raw.day, steps: raw.steps, ...(raw.source === undefined ? {} : { source: raw.source }) });
   return made.ok ? ok(made.value) : fail("daily steps", made.error);
 }
 

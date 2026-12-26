@@ -36,7 +36,7 @@ export function validate(values: FormValues, today: IsoDate): Validation {
   const day = isIsoDate(values.day) && values.day <= today ? values.day : null;
   if (day === null) errors.day = "errDay";
   // A day may record only wellness data: the weight can then stay empty (and so must the body fat, which belongs to a weigh-in).
-  const wellnessOnly = values.weight.trim() === "" && values.bodyFat.trim() === "" && TYPED_FIELDS.some((f) => values.wellness[f].trim() !== "");
+  const wellnessOnly = values.weight.trim() === "" && values.bodyFat.trim() === "" && (TYPED_FIELDS.some((f) => values.wellness[f].trim() !== "") || values.wellness.steps.trim() !== "");
   const weightKg = wellnessOnly ? undefined : parseDecimal(values.weight);
   if (weightKg === null) errors.weight = "errWeight";
   else if (weightKg !== undefined && (weightKg < WEIGHT_MIN_KG || weightKg > WEIGHT_MAX_KG)) errors.weight = "errWeightRange";

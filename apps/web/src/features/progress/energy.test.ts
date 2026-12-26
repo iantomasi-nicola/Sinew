@@ -114,9 +114,11 @@ describe("observedEnergy (SCI-EN-06, intake-balance identity)", () => {
     expect(o.counts.diaryDays).toBe(0);
   });
 
-  it("reports an unreadable diary (a meal whose food is gone) instead of a number", () => {
+  it("leaves out a day whose meal points to a food that is gone, instead of failing the whole balance (SNW-316)", () => {
     const o = observedEnergy(weights, [...meals, ate(TODAY, "gone", 100)], FOODS, new Map(), TODAY);
-    expect(o.status).toBe("unreadable");
+    if (o.status !== "ok") throw new Error(o.status);
+    expect(o.counts.diaryDays).toBe(13);
+    expect(o.meanIntakeKcal).toBeCloseTo(2800, 9);
   });
 });
 
