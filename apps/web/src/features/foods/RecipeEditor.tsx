@@ -14,7 +14,7 @@ import { deleteRecords } from "./lib/flash";
 import { parseDecimal } from "./lib/numbers";
 import { buildRecipe, previewRecipe, RecipeDraftSchema, sameRecipeForm, unitsFor, type RecipeDraft, type RecipeForm, type RecipeProblem } from "./lib/recipe-form";
 import { summarizeRecipe } from "./lib/recipe-totals";
-import { moveItem, scaleRecipeForm } from "./lib/recipe-tools";
+import { mainRole, moveItem, scaleRecipeForm } from "./lib/recipe-tools";
 import { matchesFood } from "./lib/search";
 import { useDraft } from "./lib/use-draft";
 import { FoodNutriBadge } from "./photo/FoodNutriBadge";
@@ -68,6 +68,7 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, recipes, ro
     const wanted = normalizeName(form.name);
     return wanted === "" ? [] : recipes.filter((r) => r.id !== id && normalizeName(r.name) === wanted);
   }, [recipes, form.name, id]);
+  const mainFoodRole = useMemo(() => mainRole(form.ingredients, foodById), [form.ingredients, foodById]);
   const uncounted = form.ingredients.length - (preview?.ingredients.length ?? 0);
 
   const change = (patch: Partial<RecipeForm>): void => setDraft((current) => ({ form: { ...current.form, ...patch } }));
@@ -314,6 +315,11 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, recipes, ro
             options={[{ value: "", label: t("form.roleNone") }, ...FOOD_ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))]}
             onChange={(value) => change({ role: FOOD_ROLES.find((role): role is FoodRole => role === value) ?? "" })}
           />
+          {mainFoodRole !== null && mainFoodRole !== form.role && (
+            <Button variant="tonal" onClick={() => change({ role: mainFoodRole })}>
+              {t("recipe.roleCopy").replace("{role}", t(`role.${mainFoodRole}`))}
+            </Button>
+          )}
           <p className={styles["fieldHint"]}>{t("recipe.roleHint")}</p>
           {(form.role !== "" || form.portionMin.trim() !== "" || form.portionMax.trim() !== "") && (
             <div className={styles["rangePair"]}>

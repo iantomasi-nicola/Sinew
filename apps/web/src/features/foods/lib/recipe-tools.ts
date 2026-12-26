@@ -1,4 +1,4 @@
-import { normalizeName, recipeNutrients, type Food, type Recipe } from "@sinew/domain";
+import { normalizeName, recipeNutrients, type Food, type FoodRole, type Recipe } from "@sinew/domain";
 import { parseDecimal } from "./numbers";
 import type { RecipeForm } from "./recipe-form";
 
@@ -108,4 +108,19 @@ export function moveItem<T>(items: T[], index: number, delta: -1 | 1): T[] {
   const [row] = next.splice(index, 1);
   next.splice(target, 0, row as T);
   return next;
+}
+
+const WEIGHT_IN_BASE: Readonly<Record<string, number>> = { g: 1, kg: 1000, ml: 1, l: 1000 };
+
+/** The role of the heaviest ingredient (by g or ml) whose food has one: what «copy the role from the main food» proposes. Pieces and packs are not compared. */
+export function mainRole(ingredients: RecipeForm["ingredients"], foods: ReadonlyMap<string, Food>): FoodRole | null {
+  let best: { readonly weight: number; readonly role: FoodRole } | null = null;
+  for (const row of ingredients) {
+    const role = foods.get(row.foodId)?.role ?? null;
+    const factor = row.quantity === null ? undefined : WEIGHT_IN_BASE[row.quantity.unit];
+    if (role === null || row.quantity === null || factor === undefined) continue;
+    const weight = row.quantity.amount * factor;
+    if (best === null || weight > best.weight) best = { weight, role };
+  }
+  return best === null ? null : best.role;
 }

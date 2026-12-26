@@ -322,3 +322,18 @@ describe("Reordering ingredients (SNW-1458)", () => {
     expect(stored.ingredients.map((i) => i.foodId)).toEqual([OLIO.id, PASTA.id]);
   });
 });
+
+describe("Role of a recipe (SNW-1015)", () => {
+  it("offers the role of the main food and applies it on one tap", async () => {
+    const test = await createTestRuntime();
+    const riso = food({ name: "Riso finto", role: "C" });
+    await seedFood(test, riso);
+    const saved = await seedRecipe(test, "Riso bianco", 1, [{ foodId: riso.id, quantity: quantity(100, "g") }], 9);
+    const user = userEvent.setup();
+    await openAt(`/recipes/${saved.id}`, test);
+    await user.click(await screen.findByText("Tempo, procedimento e ruolo nel piano"));
+    await user.click(screen.getByRole("button", { name: /Usa il ruolo dell'alimento principale: Carboidrati/ }));
+    expect((screen.getByLabelText("Ruolo nel piano") as HTMLSelectElement).value).toBe("C");
+    expect(screen.queryByRole("button", { name: /Usa il ruolo dell'alimento principale/ })).toBeNull();
+  });
+});
