@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../tests/support/test";
 import type { Json } from "@sinew/data";
+import { nowMs } from "../tests/support/clock";
 import { backupWith } from "../tests/support/backup-file";
 import { dayAt } from "../tests/support/kitchen-backup";
 import { noSidewaysScroll, watchErrors } from "../tests/support/page-checks";
@@ -18,7 +19,7 @@ const uuid = (n: number): string => `00000000-0000-4000-8000-${n.toString(16).pa
 let sequence = 0;
 const rec = (collection: string, id: string, data: Json): Json => {
   sequence += 1;
-  return { collection, id, data, hlc: `${String(Date.now() - 3_600_000 + sequence).padStart(15, "0")}:000000:e2e`, deleted: false };
+  return { collection, id, data, hlc: `${String(nowMs() - 3_600_000 + sequence).padStart(15, "0")}:000000:e2e`, deleted: false };
 };
 
 const FOODS = 200;
@@ -73,9 +74,9 @@ test.describe("two years of data", () => {
     const errors = watchErrors(page);
     const times: Record<string, number> = {};
     const timed = async (label: string, work: () => Promise<void>): Promise<void> => {
-      const start = Date.now();
+      const start = performance.now();
       await work();
-      times[label] = Date.now() - start;
+      times[label] = performance.now() - start;
     };
     const file = twoYears();
     const SCREENS = [["meals", "/meals"], ["shopping", "/shopping"], ["pantry", "/pantry"], ["progress", "/progress"], ["foods", "/foods"]] as const;

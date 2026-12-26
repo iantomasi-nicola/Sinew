@@ -57,4 +57,24 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // tools/e2e: tests never read the real clock; every date comes from support/clock.ts (today, dayAt, nowMs), so the suite gives the same result on any day and hour (docs/TESTING.md).
+    files: ["tools/e2e/**/*.ts"],
+    ignores: ["tools/e2e/tests/support/clock.ts", "tools/e2e/tests/support/test.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        { selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']", message: "Do not read the real clock in e2e: use nowMs() from support/clock.ts (performance.now() for durations)." },
+        { selector: "CallExpression[callee.property.name='newContext']", message: "Open another device with newDeviceContext() from support/test: a bare context runs on the real day, not on E2E_TODAY." },
+        { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: "Do not read the real clock in e2e: use today() from support/clock.ts." },
+      ],
+    },
+  },
+  {
+    // A spec takes `test` from support/test (it moves the browser's clock to E2E_TODAY); the bare Playwright one would leave the app on the real day while the fixtures use the fixed one.
+    files: ["tools/e2e/tests/*.spec.ts", "tools/e2e/matrix/*.spec.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [{ name: "@playwright/test", message: "Import test and expect from support/test: it applies E2E_TODAY to the browser clock." }] }],
+    },
+  },
 );
