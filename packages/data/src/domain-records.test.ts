@@ -630,12 +630,12 @@ describe("foods: Nutri-Score and photo", () => {
     if (!read.ok) throw new Error(read.error);
     const data = viaWire(foodToData(read.value)) as { nutriScore: unknown; photo: unknown };
     expect(data.nutriScore).toMatchObject({ grade: "c", source: "open-food-facts", readFrom: { basis: "g", per100: { kcal: 360, fibre: null } } });
-    expect(data.photo).toEqual({ source: "open-food-facts", url: IMG, attribution: "Foto: Open Food Facts contributors, CC BY-SA" });
+    expect(data.photo).toEqual({ source: "open-food-facts", url: IMG, attribution: "Foto: Open Food Facts contributors, CC BY-SA 3.0" });
   });
 
   it("the attribution comes from the domain: a stored one is ignored", () => {
     const read = foodFromData({ ...validFoodData(), photo: { source: "open-food-facts", url: IMG, attribution: "Photo by someone else" } });
-    expect(read.ok && read.value.photo).toMatchObject({ attribution: "Foto: Open Food Facts contributors, CC BY-SA" });
+    expect(read.ok && read.value.photo).toMatchObject({ attribution: "Foto: Open Food Facts contributors, CC BY-SA 3.0" });
   });
 
   it("a letter typed by the person has no stored fingerprint and takes the values the food has when read", () => {

@@ -98,10 +98,11 @@ export const MAX_PHOTO_PATH_LENGTH = 200;
 /** A thumbnail taken by the person: 256 KB at most (decision of the user: they are kept in the cloud too). */
 export const MAX_PHOTO_BYTES = 262_144;
 /**
- * The credit that goes with every Open Food Facts picture. The licence version is left out on purpose: the
- * pictures are CC BY-SA, but the version could not be checked from here.
+ * The credit that goes with every Open Food Facts picture. Checked at the source on 26/12/2026: the terms of use
+ * (world.openfoodfacts.org/terms-of-use) say the pictures are under Creative Commons Attribution ShareAlike and link
+ * the 3.0 deed (creativecommons.org/licenses/by-sa/3.0).
  */
-export const OFF_PHOTO_ATTRIBUTION = "Foto: Open Food Facts contributors, CC BY-SA";
+export const OFF_PHOTO_ATTRIBUTION = "Foto: Open Food Facts contributors, CC BY-SA 3.0";
 
 export type FoodPhoto =
   | Readonly<{
