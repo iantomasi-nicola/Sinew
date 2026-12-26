@@ -91,7 +91,7 @@ describe("Fill in with AI: asking", () => {
     const { user } = await openEditor({ ai });
     await toAsk(user);
     expect(await screen.findByText("Serve una chiave AI")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Aggiungi la chiave nelle Impostazioni" }).getAttribute("href")).toBe("/settings#ai-keys");
+    expect(screen.getByRole("link", { name: "Aggiungi la chiave nelle Impostazioni" }).getAttribute("href")).toBe("/settings/ai");
     expect(ai.requests).toHaveLength(0);
   });
 

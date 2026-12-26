@@ -11,7 +11,8 @@ import { useCatalog } from "../../../i18n/catalog";
 import { askHedged, photoReaders } from "../../ai/ask";
 import { useAiClient } from "../../ai/AiClientContext";
 import { aiErrorKey, AI_MESSAGES } from "../../ai/messages";
-import { AI_KEYS_PATH } from "../../ai/AiKeys";
+import { AI_KEYS_PATH } from "../../ai/keys-paths";
+import { KeyFixLink } from "../../ai/KeyFixLink";
 import { localIsoDate, pluralOf } from "../lib/numbers";
 import styles from "./Capture.module.css";
 import { CameraView } from "./CameraView";
@@ -60,7 +61,7 @@ type Phase =
   | { readonly kind: "collect" }
   | { readonly kind: "sending" }
   | { readonly kind: "waiting"; readonly kept: boolean }
-  | { readonly kind: "failed"; readonly text: string };
+  | { readonly kind: "failed"; readonly text: string; readonly fix?: true };
 
 type Key = "checking" | "yes" | "no";
 
@@ -130,7 +131,7 @@ function PhotoFlow({ runtime, entry, initialMode }: { readonly runtime: AppRunti
         void env.pending.save(entry.from, photosRef.current).then((kept) => setPhase({ kind: "waiting", kept }));
         return;
       }
-      setPhase({ kind: "failed", text: OVERLOADED.has(failure.error.kind) ? t("photo.overloaded") : ta(aiErrorKey(failure.error)) });
+      setPhase({ kind: "failed", text: OVERLOADED.has(failure.error.kind) ? t("photo.overloaded") : ta(aiErrorKey(failure.error)), ...(failure.error.kind === "auth" ? { fix: true as const } : {}) });
     },
     [env, entry.from, t, ta],
   );
@@ -309,7 +310,7 @@ function PhotoFlow({ runtime, entry, initialMode }: { readonly runtime: AppRunti
   if (phase.kind === "failed") {
     return (
       <>
-        <ErrorState title={t("photo.failedTitle")}>{phase.text}</ErrorState>
+        <ErrorState title={t("photo.failedTitle")} {...(phase.fix === undefined ? {} : { action: <KeyFixLink to={AI_KEYS_PATH} /> })}>{phase.text}</ErrorState>
         <Thumbs photos={photos} onRemove={null} />
         <ActionBar
           sticky

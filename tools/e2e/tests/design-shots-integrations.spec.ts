@@ -99,7 +99,7 @@ test("design screenshots of the integrated screens", async ({ page, context }, i
     await page.getByRole("button", { name: "Leggi l'etichetta con l'AI" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Controlla cosa ho letto" })).toBeVisible();
     await look(page, "review", palette, project);
-    await shoot("settings", "/settings#ai-keys");
+    await shoot("settings", "/settings/ai");
   }
   expect(ai.bodies.length).toBeGreaterThan(0);
 });

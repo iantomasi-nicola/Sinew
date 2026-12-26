@@ -2,7 +2,7 @@ import { ActionBar, Button, buttonClassName, EmptyState } from "@sinew/ui";
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router";
 import { useCatalog } from "../../../i18n/catalog";
-import { AI_KEYS_PATH } from "../../ai/AiKeys";
+import { AI_KEYS_PATH } from "../../ai/keys-paths";
 import { useOffProduct } from "../off/hooks";
 import styles from "./Capture.module.css";
 import { CAPTURE_MESSAGES } from "./messages";

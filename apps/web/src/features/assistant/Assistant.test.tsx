@@ -112,7 +112,7 @@ describe("Asking", () => {
   it("without a key shows the preview and the way to the keys, and sends nothing", async () => {
     const ai = fakeAi({ key: false });
     await openCapture("/assistant?ask=screen&screen=insights#review", await seeded(), { ai });
-    expect((await screen.findByRole("link", { name: "Aggiungi una chiave AI" })).getAttribute("href")).toBe("/settings#ai-keys");
+    expect((await screen.findByRole("link", { name: "Aggiungi una chiave AI" })).getAttribute("href")).toBe("/settings/ai");
     expect(screen.queryByRole("button", { name: "Acconsento e invia" })).toBeNull();
     // A screen is explained with the app's texts alone.
     const exact = screen.getByTestId("exact-text").textContent;
