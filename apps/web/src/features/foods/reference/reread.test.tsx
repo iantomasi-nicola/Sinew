@@ -2,10 +2,17 @@ import { foodFromData, foodToData, putRecord } from "@sinew/data";
 import { isIsoDate, type CarbsOfRecord, type Food, type FoodInput } from "@sinew/domain";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestRuntime, type TestRuntime } from "../../../test-support/runtime";
 import { fakeOff, food, networkDown, offProduct, openAt, seedFood, seedFoodAt } from "../test-support";
 import { fakeReference } from "./test-support";
+
+// The day «today» is for these tests: after the last day with fibre counted in carbohydrates (24/12/2026), whatever the real day is.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2027, 0, 5, 12, 0, 0));
+});
+afterEach(() => vi.useRealTimers());
 
 /* Invented foods with the values of two real reference records (lentils, chickpeas); the database is a fake. */
 

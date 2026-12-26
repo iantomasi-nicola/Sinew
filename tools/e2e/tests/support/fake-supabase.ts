@@ -1,4 +1,5 @@
 import { expect, type BrowserContext, type Page, type Route } from "@playwright/test";
+import { liveNowMs, nowMs } from "./clock";
 import { FakeCloud } from "../../../../apps/web/src/test-support/fake-cloud";
 
 /*
@@ -12,7 +13,7 @@ export const ACCOUNT = { id: "22222222-2222-4222-8222-222222222222", email: "atl
 const base64url = (value: unknown): string => Buffer.from(JSON.stringify(value)).toString("base64url");
 
 function session() {
-  const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+  const expiresAt = Math.floor(nowMs() / 1000) + 3600;
   const token = `${base64url({ alg: "HS256", typ: "JWT" })}.${base64url({ sub: ACCOUNT.id, exp: expiresAt, role: "authenticated" })}.signature`;
   const user = { id: ACCOUNT.id, aud: "authenticated", role: "authenticated", email: ACCOUNT.email, app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
   return { access_token: token, token_type: "bearer", expires_in: 3600, expires_at: expiresAt, refresh_token: "refresh-placeholder", user };
@@ -65,7 +66,7 @@ function filePart(body: Buffer, contentTypeHeader: string): StoredObject | null 
 }
 
 /** Answer every Supabase request of this browser context from memory. A second device passes the `cloud` and the `objects` of the first. */
-export async function installFakeSupabase(context: BrowserContext, cloud: FakeCloud = new FakeCloud(), objects: Map<string, StoredObject> = new Map()): Promise<FakeSupabase> {
+export async function installFakeSupabase(context: BrowserContext, cloud: FakeCloud = new FakeCloud(liveNowMs), objects: Map<string, StoredObject> = new Map()): Promise<FakeSupabase> {
   const answered: string[] = [];
   const fake: FakeSupabase = { cloud, offline: false, answered, objects, signed: [], quotaBytes: 500_000_000, recipeImport: null, recipeImportCalls: [], deleteAccount: null, deleteAccountCalls: [] };
 

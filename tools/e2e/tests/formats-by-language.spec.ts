@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./support/test";
+import { nowMs } from "./support/clock";
 import { importBackup, watchErrors } from "./support/page-checks";
 import { todayBackup } from "./support/today-backup";
 
@@ -27,18 +28,18 @@ for (const lang of LANGUAGES) {
     const main = page.locator("main");
     for (const word of lang.words) await expect(main).toContainText(word);
     // The date line is the browser's own formatting in that language: weekday, month name and day, today.
-    const expected = await page.evaluate((l) => new Intl.DateTimeFormat(l === "en" ? "en-GB" : l, { weekday: "long", month: "long", day: "numeric" }).format(new Date()), lang.locale);
+    const expected = await page.evaluate(([l, ms]) => new Intl.DateTimeFormat(l === "en" ? "en-GB" : l, { weekday: "long", month: "long", day: "numeric" }).format(new Date(ms)), [lang.locale, nowMs()] as const);
     await expect(main.getByText(expected, { exact: true })).toBeVisible();
     // Number with the decimal mark of the language, with its unit; and never the other mark.
     await expect(main).toContainText(lang.weight);
     await expect(main).toContainText(lang.total);
     expect(await main.innerText()).not.toMatch(lang.wrongDecimal);
     // The short date of the last weigh-in, like «gio 24 dic» / «Thu 24 Dec».
-    const yesterday = await page.evaluate((l) => {
-      const d = new Date();
+    const yesterday = await page.evaluate(([l, ms]) => {
+      const d = new Date(ms);
       d.setDate(d.getDate() - 1);
       return new Intl.DateTimeFormat(l === "en" ? "en-GB" : l, { weekday: "short", day: "numeric", month: "short" }).format(d).replace(/[.,]/g, "");
-    }, lang.locale);
+    }, [lang.locale, nowMs()] as const);
     expect((await main.innerText()).replace(/[.,]/g, "")).toContain(yesterday);
 
     await page.goto("/shopping");

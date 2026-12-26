@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "./support/test";
+import { expect, newDeviceContext, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { layoutProblems } from "./support/layout-checks";
 import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
@@ -64,7 +64,7 @@ test("keys leave encrypted, come back on another device with the passphrase, and
   await look(page, "keys-saved");
 
   // Another device: nothing there; the wrong passphrase changes nothing; the right one brings the key.
-  const other = await browser.newContext({ locale: "it-IT", viewport: page.viewportSize() });
+  const other = await newDeviceContext(browser, { locale: "it-IT", viewport: page.viewportSize() });
   const second = await other.newPage();
   await second.goto("/settings/keys");
   await expect(second.getByText("Non ci sono chiavi da salvare su questo dispositivo.")).toBeVisible();

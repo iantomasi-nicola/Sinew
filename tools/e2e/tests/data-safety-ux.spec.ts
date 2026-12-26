@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
+import { nowMs } from "./support/clock";
 import { axeViolations } from "./support/axe";
 import { layoutProblems } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
@@ -110,7 +111,7 @@ test("the backup reminder on Today is quiet, one tap away, and goes away for goo
   await expect(page.getByText("Nessun backup fatto finora")).toHaveCount(0);
 
   // An old backup: the age in days, then one tap.
-  await page.evaluate((old) => localStorage.setItem("sinew.backup", JSON.stringify({ lastBackupAt: old, snoozedUntil: null })), Date.now() - 20 * DAY);
+  await page.evaluate((old) => localStorage.setItem("sinew.backup", JSON.stringify({ lastBackupAt: old, snoozedUntil: null })), nowMs() - 20 * DAY);
   await page.goto("/");
   await expect(page.getByText("Ultimo backup: 20 giorni fa")).toBeVisible();
   await look(page, "backup-stale", "forest");

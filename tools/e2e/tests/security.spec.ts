@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { backupWith, note } from "./support/backup-file";
 
 /** Every breach of the security policy the browser reports while the page runs. */
