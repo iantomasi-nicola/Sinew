@@ -1,8 +1,9 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createFood } from "@sinew/domain";
-import { FOODS, ID, ledger, NOON, open, PANTRY, put, seed, uuid } from "../../test-support/kitchen";
+import { planItemToData } from "@sinew/data";
+import { createFood, createPlanItem } from "@sinew/domain";
+import { day, FOODS, ID, ledger, must, NOON, open, PANTRY, put, qty, seed, uuid } from "../../test-support/kitchen";
 import { createTestRuntime } from "../../test-support/runtime";
 
 /*
@@ -82,6 +83,27 @@ describe("Pantry", () => {
     expect(await screen.findByText(/Latte di prova: finito/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     await waitFor(async () => expect((await ledger(test)).length).toBe(start + 2));
+  });
+
+  it("projects the stock to a day the person chooses, beyond the week, and says when each food runs out (SNW-622)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    // 500 ml of milk: the plan takes 250 on 3 Nov, then 250 on 14 Nov and 250 on 15 Nov. It runs out on the 15th, well past the 7-day window.
+    for (const [n, d] of [[61, "2026-11-14"], [62, "2026-11-15"]] as const) {
+      const item = must(createPlanItem({ id: uuid(n), day: day(d), slot: "snack", ref: { kind: "food", foodId: ID.milk, quantity: qty(250, "ml") } }));
+      await put(test, "plan_items", item.id, planItemToData(item));
+    }
+    await open("/pantry", test);
+    await waitFor(() => rowOf("Latte di prova"));
+    expect(rowOf("Latte di prova").textContent).not.toMatch(/finisce/);
+
+    const field = screen.getByLabelText("Proiezione al giorno");
+    await userEvent.type(field, "2026-11-20");
+    await waitFor(() => expect(rowOf("Latte di prova").textContent).toMatch(/Secondo il piano finisce il 15 nov/));
+    expect(screen.getByText(/prossimi 19 giorni/)).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Torna a 7 giorni" }));
+    await waitFor(() => expect(rowOf("Latte di prova").textContent).not.toMatch(/finisce/));
   });
 
   it("explains an empty pantry and a search without results", async () => {
