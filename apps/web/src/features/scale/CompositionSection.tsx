@@ -18,14 +18,15 @@ import {
 } from "@sinew/data";
 import type { IsoDate, ScaleMeasurement } from "@sinew/domain";
 import type { Quantity } from "@sinew/science";
-import { Button, buttonClassName, Disclosure, ErrorState, Field, Metric, MetricGrid, ProvenanceBadge, Section, SegmentedControl, Skeleton, Switch } from "@sinew/ui";
+import { DateField, Button, buttonClassName, Disclosure, ErrorState, Field, Metric, MetricGrid, ProvenanceBadge, Section, SegmentedControl, Skeleton, Switch } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
-import { fill, formatDay, formatNumber } from "../checkin/format";
+import { fill, formatDay, formatNumber, todayIso } from "../checkin/format";
 import { PROFILE_COLLECTION, readProfile } from "../progress/profile";
 import { compositionView, type CompositionView, type ReferenceStatus, type ReferenceView } from "./composition";
 import { SCALE_MESSAGES, type ScaleKey } from "./messages";
@@ -261,6 +262,8 @@ function ReferencePanel({
   const t = useCatalog(SCALE_MESSAGES);
   const { locale } = useLocale();
   const [day, setDay] = useState<string>("");
+  const [today] = useState(() => todayIso(Date.now()));
+  const dateFormat = useDateFieldFormat();
   const [fat, setFat] = useState<string>("");
   const [source, setSource] = useState<ReferenceSource>("dxa");
   const [error, setError] = useState<{ readonly field: "day" | "fat"; readonly key: ScaleKey } | null>(null);
@@ -317,7 +320,7 @@ function ReferencePanel({
         <p className={styles["note"]}>{fill(t("scale.bc.ref.full"), { n: MAX_REFERENCES })}</p>
       ) : (
         <>
-          <Field label={t("scale.bc.ref.day")} type="date" value={day} onChange={(event) => setDay(event.target.value)} {...(error?.field === "day" ? { error: t(error.key) } : {})} />
+          <DateField label={t("scale.bc.ref.day")} format={dateFormat} today={today} max={today} value={day} onChange={setDay} {...(error?.field === "day" ? { error: t(error.key) } : {})} />
           <Field label={t("scale.bc.ref.fat")} inputMode="decimal" value={fat} onChange={(event) => setFat(event.target.value)} {...(error?.field === "fat" ? { error: t(error.key) } : {})} />
           <SegmentedControl
             label={t("scale.bc.ref.source")}

@@ -1,5 +1,6 @@
 import { bestBySubject, createPersonalRecord, isIsoDate, RECORD_KINDS, type IsoDate, type PersonalRecord, type RecordKind, type SubjectRecords } from "@sinew/domain";
-import { ActionBar, Badge, Button, buttonClassName, ConfirmAction, EmptyState, Facts, Field, List, ListItem, ProvenanceBadge, Section, Select, Sheet } from "@sinew/ui";
+import { DateField, ActionBar, Badge, Button, buttonClassName, ConfirmAction, EmptyState, Facts, Field, List, ListItem, ProvenanceBadge, Section, Select, Sheet } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -157,6 +158,7 @@ function RecordForm({ runtime, today, format, say, existing }: { readonly runtim
   const [kind, setKind] = useState<RecordKind>(existing?.kind ?? "max-reps");
   const [subject, setSubject] = useState(existing?.subject ?? "");
   const [value, setValue] = useState(existing === undefined ? "" : isTimeKind(existing.kind) ? clock(existing.value) : String(existing.value));
+  const dateFormat = useDateFieldFormat();
   const [day, setDay] = useState<string>(existing?.day ?? today);
   const [context, setContext] = useState(existing?.context ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -213,7 +215,7 @@ function RecordForm({ runtime, today, format, say, existing }: { readonly runtim
         {existing === undefined && <Field label={t("rec.subject")} value={subject} hint={t("rec.subjectHint")} onChange={(event) => setSubject(event.target.value)} />}
         <div className={shared["pair"]}>
           <Field label={t(`rec.value.${kind}`)} value={value} inputMode={isTimeKind(kind) ? "text" : "decimal"} {...(isTimeKind(kind) ? { hint: t("s.lengthHint") } : {})} onChange={(event) => setValue(event.target.value)} />
-          <Field label={t("f.day")} type="date" value={day} max={today} onChange={(event) => setDay(event.target.value)} />
+          <DateField label={t("f.day")} format={dateFormat} today={today} value={day} max={today} onChange={setDay} />
         </div>
         <Field label={t("rec.context")} value={context} hint={t("log.optional")} onChange={(event) => setContext(event.target.value)} />
         {error !== null && (

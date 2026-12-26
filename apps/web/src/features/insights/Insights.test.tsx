@@ -26,7 +26,15 @@ async function sleep(test: TestRuntime, n: number, minutes: number): Promise<voi
 }
 
 /** The name of the day chosen on a week strip («lun 26 ott»). */
-const chosenDay = (strip: string): string => within(screen.getByRole("radiogroup", { name: strip })).getAllByRole("radio").find((r) => (r as HTMLInputElement).checked)?.getAttribute("aria-label") ?? "";
+const chosenDay = (field: string): string => (screen.getByLabelText(field) as HTMLInputElement).value;
+/** Writes a date into a field the way a person does: day first, in Italian. */
+async function typeDay(field: string, text: string): Promise<void> {
+  const input = screen.getByLabelText(field);
+  await userEvent.click(input);
+  await userEvent.clear(input);
+  await userEvent.type(input, text);
+  await userEvent.tab();
+}
 
 describe("Insights", () => {
   it("compares the last complete week with the one before and leaves today out", async () => {
@@ -109,7 +117,7 @@ describe("Insights", () => {
     expect((screen.getByRole("radio", { name: "Date" }) as HTMLInputElement).checked).toBe(true);
     expect(chosenDay("Dal")).toContain("23 ott");
     expect(chosenDay("Al")).toContain("1 nov");
-    // No native date field: the days are on the app's own strips, in the app's language.
+    // No native date field: the days are in the app's own fields, in the app's language.
     expect(document.querySelector('input[type="date"]')).toBeNull();
   });
 
@@ -124,22 +132,19 @@ describe("Insights", () => {
     const test = await createTestRuntime();
     for (const n of [1, 2, 3, 4, 5]) await weigh(test, n, 70);
     await open("/progress/insights?from=2026-10-23&to=2026-11-01", test);
-    await screen.findByRole("radiogroup", { name: "Dal" });
+    await screen.findByLabelText("Dal");
     // «Al» moved before «Dal»: «Dal» follows, the order is never wrong.
-    // The second strip is «Al»: back one week to reach 22 Oct.
-    await userEvent.click(screen.getAllByRole("button", { name: "Settimana precedente" })[1] as HTMLElement);
-    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Al" })).getByRole("radio", { name: /22 ott/ }));
+    await typeDay("Al", "22/10/2026");
     expect(await screen.findByText(/^22 ott – 22 ott, a confronto/)).toBeTruthy();
     expect(chosenDay("Dal")).toContain("22 ott");
     cleanup();
     // 3 Nov 2025 – 1 Nov 2026 is 364 days, the longest. One day more is explained and the period stays.
     await open("/progress/insights?from=2025-11-03&to=2026-11-01", test);
-    await screen.findByRole("radiogroup", { name: "Dal" });
+    await screen.findByLabelText("Dal");
     expect(screen.getByText(/^3 nov 2025 – 1 nov 2026, a confronto con le stesse date di un anno prima, 4 nov 2024 – 2 nov 2025\./)).toBeTruthy();
     expect(screen.queryByText(/^Un anno prima \d/)).toBeNull();
-    await userEvent.click(screen.getAllByRole("button", { name: "Settimana precedente" })[0] as HTMLElement);
-    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Dal" })).getByRole("radio", { name: /2 nov/ }));
-    expect(screen.getByRole("alert").textContent).toContain("Al massimo 364 giorni (52 settimane)");
+    await typeDay("Dal", "02/11/2025");
+    expect(screen.getAllByRole("alert").map((a) => a.textContent).join("|")).toContain("Al massimo 364 giorni (52 settimane)");
     expect(screen.getByText(/^3 nov 2025 – 1 nov 2026, a confronto/)).toBeTruthy();
   });
 

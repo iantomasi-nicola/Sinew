@@ -1,5 +1,6 @@
 import { isIsoDate, movedPath, previewSegmentAt, type IsoDate, type PlannedWorkout, type StepPath } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, Field, Metric, PageHeader, Section, Select, Skeleton, Split } from "@sinew/ui";
+import { DateField, TimeField, ActionBar, Button, buttonClassName, EmptyState, ErrorState, Field, Metric, PageHeader, Section, Select, Skeleton, Split } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
@@ -74,6 +75,8 @@ function EditorForm({ runtime, workout, plan, initial, initialRefs, format }: Fo
   const { t, tf } = format;
   const navigate = useNavigate();
   const ctx = runtime.data.ctx;
+  const dateFormat = useDateFieldFormat();
+  const today = useToday(runtime);
   const key = draftKey(workout?.id);
   // The draft is read once, when the screen opens; whether it was picked up is told once too.
   const [restored, setRestored] = useState<Draft | null>(() => {
@@ -250,9 +253,9 @@ function EditorForm({ runtime, workout, plan, initial, initialRefs, format }: Fo
                 ))}
               </Select>
             </label>
-            <Field label={t("f.day")} type="date" value={values.day} disabled={locked} onChange={(event) => set("day", event.target.value)} />
+            <DateField label={t("f.day")} format={dateFormat} today={today} value={values.day} disabled={locked} onChange={(day) => set("day", day)} />
           </div>
-          <Field label={t("sheet.time")} type="time" value={values.startTime} disabled={locked} onChange={(event) => set("startTime", event.target.value)} />
+          <TimeField label={t("sheet.time")} invalid={t("sheet.timeInvalid")} value={values.startTime} disabled={locked} onChange={(startTime) => set("startTime", startTime)} />
 
           <div className={styles["scriptBlock"]}>
             <label className={styles["scriptLabel"]} htmlFor="training-script">
