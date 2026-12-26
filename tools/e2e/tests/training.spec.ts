@@ -306,12 +306,18 @@ test("records, critical pace and goals: measured values with their provenance, a
 
   await expect(page.getByText("Nessun obiettivo di allenamento")).toBeVisible();
   await page.getByRole("link", { name: "Nuovo obiettivo" }).click();
-  await page.getByRole("textbox", { name: "Da", exact: true }).fill("50");
-  await page.getByRole("textbox", { name: "A", exact: true }).fill("45");
+  await page.getByRole("combobox", { name: "Tipo" }).selectOption("time");
+  await page.getByRole("textbox", { name: "Da", exact: true }).fill("25");
+  await page.getByRole("textbox", { name: "A", exact: true }).fill("18");
   await page.getByRole("textbox", { name: /Unità/ }).fill("min");
+  // Without the exercise or the distance a goal cannot be measured: the form asks for it.
   await page.getByRole("button", { name: "Salva" }).click();
-  await expect(page.getByRole("list", { name: "Obiettivi" })).toContainText("≤ 45 min");
-  await expect(page.getByText(/Avanzamento: non disponibile/)).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("a quale esercizio o distanza");
+  await page.getByRole("textbox", { name: /Esercizio o distanza/ }).fill("5 km");
+  await page.getByRole("button", { name: "Salva" }).click();
+  await expect(page.getByRole("list", { name: "Obiettivi" })).toContainText("≤ 18 min");
+  // The best 5 km (20:00) was before the goal started: 20 min is where it stands, (20 - 25) / (18 - 25) = 71 %.
+  await expect(page.getByRole("list", { name: "Obiettivi" })).toContainText("ora 20 min (71%)");
   await shot(page, "training-goals");
   await checks(page);
   expect(noise(errors)).toEqual([]);

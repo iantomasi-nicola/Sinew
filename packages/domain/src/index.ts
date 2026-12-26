@@ -36,8 +36,8 @@ export { DAILY_STEPS_SOURCES, createDailySteps, preferredSteps } from "./dailyst
 export type { DailySteps, DailyStepsError, DailyStepsSource } from "./dailysteps";
 export { ACTIVITY_SOURCES, createActivity, oneSourcePerSession, volumeByWeek, weeklyKmHistory, weeklyKmProgress, weeklyVolume } from "./activities";
 export type { Activity, ActivityError, ActivityInput, ActivitySource, DuplicateActivity, KmGoalChange, KmHistoryWeek, KmProgress, OneSourceOptions, SessionMerge, SportVolume, WeekVolume } from "./activities";
-export { RECORD_KINDS, acceptSuggestion, bestBySubject, createPersonalRecord, dismissSuggestion, suggestRecords, suggestionKey } from "./records";
-export type { Dismissed, PersonalRecord, PersonalRecordInput, RecordCandidate, RecordError, RecordKind, RecordSuggestion, RecordUnit, SessionResult, SubjectRecords } from "./records";
+export { RECORD_KINDS, acceptSuggestion, bestBySubject, createPersonalRecord, dismissSuggestion, goalMeasure, goalValuesFromRecords, suggestRecords, suggestionKey } from "./records";
+export type { Dismissed, PersonalRecord, PersonalRecordInput, RecordCandidate, RecordError, RecordKind, RecordSuggestion, RecordUnit, GoalMeasure, SessionResult, SubjectRecords } from "./records";
 export { habitFrequencies, habitsForSlot, lastDays } from "./habits";
 export type { HabitError, HabitFrequency, HabitSuggestion, HabitWindow } from "./habits";
 export { OFF_DERIVED, findDuplicates, importOffProduct, normalizeBarcode, normalizeName, offToFoodInput } from "./offmap";
