@@ -48,13 +48,13 @@ test("U3a add a food bought before to the list", async ({ page }) => {
   const errors = await openToday(page);
   const walk = new Walk(page, "U3a spesa: aggiungi un alimento già comprato", MAX["U3a spesa: aggiungi un alimento già comprato"]);
   await walk.tap(nav(page, "Spesa"), "Spesa");
-  await walk.tap(page.getByRole("link", { name: "Aggiungi", exact: true }), "Aggiungi");
+  await walk.tap(page.getByRole("link", { name: "Aggiungi alla lista", exact: true }), "Aggiungi");
   // The sheet already offers what was bought before, with the usual quantity: no search, no amount to type.
   await walk.tap(dialog(page).getByRole("button", { name: "Latte di prova" }), "il Latte (comprato di recente)");
   await expect(dialog(page).getByLabel("Quantità")).toHaveValue("1");
   await walk.tap(dialog(page).getByRole("button", { name: /^Aggiungi Latte di prova/ }), "Aggiungi");
   await expect(dialog(page)).toHaveCount(0);
-  await expect(page.getByText(/Latte di prova/).first()).toBeVisible();
+  await expect(page.getByText("Aggiunto: Latte di prova.")).toBeVisible();
   await walk.done();
   expect(errors).toEqual([]);
 });
@@ -63,7 +63,7 @@ test("U3b add a food found by search", async ({ page }) => {
   await openToday(page);
   const walk = new Walk(page, "U3b spesa: aggiungi un alimento cercandolo", MAX["U3b spesa: aggiungi un alimento cercandolo"]);
   await walk.tap(nav(page, "Spesa"), "Spesa");
-  await walk.tap(page.getByRole("link", { name: "Aggiungi", exact: true }), "Aggiungi");
+  await walk.tap(page.getByRole("link", { name: "Aggiungi alla lista", exact: true }), "Aggiungi");
   await walk.type(dialog(page).getByLabel("Cerca un alimento"), "sug", "la ricerca");
   await walk.tap(dialog(page).getByRole("button", { name: "Sugo di prova" }), "il Sugo");
   // A pack is the natural amount of something that is sold in packs: it comes filled in.
@@ -77,7 +77,7 @@ test("U3c add something that is not food", async ({ page }) => {
   await openToday(page);
   const walk = new Walk(page, "U3c spesa: aggiungi un prodotto non alimentare", MAX["U3c spesa: aggiungi un prodotto non alimentare"]);
   await walk.tap(nav(page, "Spesa"), "Spesa");
-  await walk.tap(page.getByRole("link", { name: "Aggiungi", exact: true }), "Aggiungi");
+  await walk.tap(page.getByRole("link", { name: "Aggiungi alla lista", exact: true }), "Aggiungi");
   await walk.type(dialog(page).getByLabel("Cerca un alimento"), "Spugne", "il nome");
   await walk.tap(dialog(page).getByRole("button", { name: /^Aggiungi «Spugne» come prodotto/ }), "Aggiungi come prodotto");
   await expect(dialog(page)).toHaveCount(0);
@@ -132,6 +132,7 @@ test("U7 search and go from the keyboard", async ({ page }) => {
   await walk.done();
 
   await page.goto("/");
+  await expect(part(page, "Prossimo pasto")).toContainText("Colazione");
   const action = new Walk(page, "U7b cerca e vai: un'azione da tastiera", MAX["U7b cerca e vai: un'azione da tastiera"]);
   await action.press("Control+k", "Ctrl K");
   await action.type(page.getByRole("combobox"), "aggiungi alla spesa", "l'azione");
@@ -142,6 +143,7 @@ test("U7 search and go from the keyboard", async ({ page }) => {
 
   // The thing opened last time is the first choice the next time: Ctrl K, Enter.
   await page.goto("/");
+  await expect(part(page, "Prossimo pasto")).toContainText("Colazione");
   const again = new Walk(page, "U7c cerca e vai: ultimo usato", MAX["U7c cerca e vai: ultimo usato"]);
   await again.press("Control+k", "Ctrl K");
   await expect(page.getByRole("option").first()).toContainText(/aggiungi alla spesa/i);

@@ -5,6 +5,9 @@ import { PALETTE_IDS } from "@sinew/tokens/palettes";
 import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
 import { GO_MESSAGES } from "./go-messages";
+import { useLibrary } from "./go-library";
+import { matches, rank, readRecents, remember } from "./go-search";
+import { slotAt } from "../features/today/today";
 import { HOME_MESSAGES, type HomeKey } from "./home-messages";
 import { LOCALES, type MessageKey } from "../i18n/messages";
 import { DESTINATIONS, MORE, type Page } from "../shell/destinations";
@@ -24,12 +27,17 @@ const NUTRITION: readonly (readonly [string, HomeKey])[] = [
   ["/meals/reminders", "more.remindersTitle"],
 ];
 
-const GROUPS = ["go.screens", "go.actions"] as const;
+/** In the order they are shown: what was chosen before, the gestures of the day, the screens, the library, then the settings. */
+const GROUPS = ["go.recent", "go.quick", "go.screens", "go.foods", "go.recipes", "go.actions"] as const;
+/** Foods and recipes are only looked for once something is typed, and no more than this many of each. */
+const LIBRARY_MAX = 6;
 
 interface Command {
   readonly id: string;
-  readonly group: "go.screens" | "go.actions";
+  readonly group: (typeof GROUPS)[number];
   readonly label: string;
+  /** Where it goes, when it is a place: it is remembered for the next time. Settings (palette, language) have none. */
+  readonly to?: string;
   readonly run: () => void;
 }
 
@@ -42,9 +50,22 @@ export function Go() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  const library = useLibrary();
+  const [recents] = useState(() => readRecents(window.localStorage));
 
   const commands = useMemo<readonly Command[]>(() => {
-    const screen = (to: string, label: string): Command => ({ id: `screen:${to}`, group: "go.screens", label, run: () => void navigate(to, { replace: true }) });
+    const go = (id: string, group: Command["group"], label: string, to: string): Command => ({
+      id,
+      group,
+      label,
+      to,
+      run: () => {
+        remember(window.localStorage, { id, label, to });
+        void navigate(to, { replace: true });
+      },
+    });
+    const screen = (to: string, label: string): Command => go(`screen:${to}`, "go.screens", label, to);
+    const quick = (id: string, label: string, to: string): Command => go(`quick:${id}`, "go.quick", label, to);
     const screens: Command[] = [
       ...SCREENS.map((s) => screen(s.to, t(s.label))),
       ...NUTRITION.map(([to, label]) => screen(to, th(label))),
@@ -74,11 +95,29 @@ export function Go() {
         void navigate(-1);
       },
     }));
-    return [...screens, ...palettes, ...languages];
-  }, [t, tg, th, navigate, setPalette, setLocale]);
+    const gestures: Command[] = [
+      quick("shopping", tg("go.addShopping"), "/shopping?sheet=add"),
+      quick("eat", tg("go.eatOther"), `/meals?view=day&sheet=other&slot=${slotAt(new Date().getHours())}`),
+      quick("weight", tg("go.weighIn"), "/checkin"),
+      quick("log", tg("go.logWorkout"), "/training/log?sheet=add"),
+      quick("scan", tg("go.scan"), "/foods/photo"),
+    ];
+    const items = (group: "go.foods" | "go.recipes", list: typeof library.foods, base: string): Command[] =>
+      list.map((item) => go(`${group}:${item.id}`, group, item.brand === null || item.brand === "" ? item.name : `${item.name} · ${item.brand}`, `${base}/${item.id}`));
+    const lookedFor: Command[] = [...items("go.foods", library.foods, "/foods"), ...items("go.recipes", library.recipes, "/recipes")];
+    // What was chosen before comes first, under its own id so that it does not clash with the same thing listed again below.
+    const again: Command[] = recents.map((r) => ({ id: `recent:${r.id}`, group: "go.recent", label: r.label, to: r.to, run: () => go(r.id, "go.recent", r.label, r.to).run() }));
+    return [...again, ...gestures, ...screens, ...lookedFor, ...palettes, ...languages];
+  }, [t, tg, th, navigate, setPalette, setLocale, library, recents]);
 
-  const needle = query.trim().toLowerCase();
-  const shown = commands.filter((c) => c.label.toLowerCase().includes(needle));
+  const needle = query.trim();
+  const found = commands.filter((c) => (c.group === "go.recent" ? needle === "" : c.group !== "go.foods" && c.group !== "go.recipes" ? matches(c.label, needle) : needle !== "" && matches(c.label, needle)));
+  const shown = GROUPS.flatMap((group) => {
+    const rows = found.filter((c) => c.group === group);
+    // The best matches first inside a group (stable: the order of the map is kept between equals); the library is cut to a few.
+    const ordered = [...rows].sort((a, b) => rank(a.label, needle) - rank(b.label, needle));
+    return group === "go.foods" || group === "go.recipes" ? ordered.slice(0, LIBRARY_MAX) : ordered;
+  });
   const current = shown[Math.min(active, shown.length - 1)];
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
@@ -105,6 +144,7 @@ export function Go() {
         hint={tg("go.hint")}
         autoFocus
         autoComplete="off"
+        enterKeyHint="go"
         role="combobox"
         aria-expanded="true"
         aria-controls="go-list"
