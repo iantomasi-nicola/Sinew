@@ -61,7 +61,7 @@ type Slot = "Colazione" | "Pranzo" | "Cena" | "Spuntino";
 async function addToPlan(page: Page, what: { readonly offset: number; readonly slot: Slot; readonly name: string; readonly grams?: string; readonly servings?: string }): Promise<void> {
   await page.goto(`/meals?view=day&date=${dayAt(what.offset)}`);
   await expect(page.getByRole("heading", { level: 1, name: "Piano pasti" })).toBeVisible();
-  await page.getByRole("link", { name: `Aggiungi a ${what.slot}` }).click();
+  await page.getByRole("link", { name: `Aggiungi alimento a ${what.slot}` }).click();
   await page.getByRole("searchbox", { name: "Cerca un alimento o una ricetta" }).fill(what.name);
   await page.getByRole("button", { name: what.name, exact: true }).click();
   if (what.grams !== undefined) await page.getByLabel("Quantità").fill(what.grams);

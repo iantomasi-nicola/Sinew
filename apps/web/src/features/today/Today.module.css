@@ -227,9 +227,9 @@
   .macro:nth-child(3) {
     --macro: var(--color-macro-fat);
   }
-  /* The room of the week card while its data arrives: the height of a chart and a few sentences. */
+  /* The room of the week card while its data arrives: the height it had last time (`--room`), else that of a card with a sentence or two (the chart comes with a week of meals). */
   .weekRoom {
-    block-size: 22rem;
+    block-size: var(--room, 4.5rem);
   }
   .brief {
     display: grid;

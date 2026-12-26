@@ -14,7 +14,7 @@ const MAX_REM = 60;
 const HeightsSchema = z.record(z.string(), z.number().min(MIN_REM).max(MAX_REM));
 
 /** The parts of Today that are drawn after their data. Their height on a first visit (an empty state, which depends on the width) is in Today.module.css. */
-export type ReservedPart = "meals" | "workout" | "weight";
+export type ReservedPart = "meals" | "workout" | "weight" | "week";
 
 function readAll(): Record<string, number> {
   try {

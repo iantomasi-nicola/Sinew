@@ -48,7 +48,7 @@ function Parts({ runtime }: { readonly runtime: AppRuntime }) {
       <Suspense
         fallback={
           <Section title={t("td.workout")}>
-            <div className={styles["workoutRoom"]} style={workoutRoom.room}>
+            <div className={styles["workoutRoom"]} style={workoutRoom.room} aria-busy="true">
               <Skeleton height="100%" />
             </div>
           </Section>

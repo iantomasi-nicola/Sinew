@@ -41,7 +41,7 @@ test("the day shows quantities, kcal and macros and the gap from the limits as n
   await shot(page, "mealplan-day");
 
   // Adding at dinner: search, one tap on the food, the quantity is already there (the last one planned), Add.
-  await page.getByRole("link", { name: "Aggiungi a Cena" }).click();
+  await page.getByRole("link", { name: "Aggiungi alimento a Cena" }).click();
   await page.getByRole("searchbox", { name: "Cerca un alimento o una ricetta" }).fill("latte");
   await page.getByRole("button", { name: "Latte di prova" }).click();
   await shot(page, "mealplan-add");
@@ -183,7 +183,7 @@ test("an empty day of the week is one thin row, and the add and day actions are 
   const box = (await menu.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(43.5);
   expect(box.height).toBeGreaterThanOrEqual(43.5);
-  await expect(empty.getByRole("link", { name: /Aggiungi a Colazione/ })).toBeVisible();
+  await expect(empty.getByRole("link", { name: /Aggiungi alimento a Colazione/ })).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await smallTargets(page)).toEqual([]);
   expect(await axeViolations(page)).toEqual([]);

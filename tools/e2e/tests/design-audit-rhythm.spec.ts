@@ -106,15 +106,15 @@ test("the day summary is compact: one big figure, three macro columns, one statu
     await page.getByRole("button", { name: "Segna mangiato" }).first().click();
     await expect(page.getByRole("button", { name: "Segna mangiato" })).toHaveCount(left - 1);
   }
-  const card = page.getByRole("region", { name: "Pianificato" });
-  // What was eaten is said under the one big figure and under each macro, not in a second table.
-  await expect(card.getByText(/^Mangiato \d/).first()).toBeVisible();
+  const card = page.getByRole("region", { name: "Obiettivi del giorno" });
+  // What was eaten is said once, as «eaten / goal» on the one big energy figure and on each macro: no second table.
+  await expect(card.locator('[data-key="kcal"]')).toContainText(/\d+ \/ 400 kcal/);
   await expect(page.getByRole("heading", { level: 1, name: "Piano pasti" })).toBeVisible();
   await page.waitForTimeout(300);
   // The status is said once: one verdict for the plan and what was eaten, which read the same.
   await expect(page.getByText("Sopra i limiti")).toHaveCount(1);
   // The three macros share the card's width evenly, side by side.
-  const columns = await card.locator("dl").last().locator("dd").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+  const columns = await card.locator('[data-key="carbs"], [data-key="protein"], [data-key="fat"]').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
   expect(columns).toHaveLength(3);
   expect(Math.max(...columns) - Math.min(...columns)).toBeLessThanOrEqual(1);
   expect(await rhythmProblems(page)).toEqual([]);
