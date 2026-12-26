@@ -65,8 +65,8 @@ export function WeightFigures({ summary }: { readonly summary: WeightSummary }) 
           <span>{fill(t("samples"), { count: String(summary.samples) })}</span>
           <ProvenanceBadge provenance="derived" label={t("averageDerived")} />
         </span>
-        {summary.weeklyChangeKg !== null && <span>{t("changeNote")}</span>}
       </p>
+      {summary.weeklyChangeKg !== null && <p className={styles["note"]}>{t("changeNote")}</p>}
     </div>
   );
 }

@@ -215,7 +215,7 @@ describe("Today", () => {
       expect(weight.textContent).toMatch(/Media 7 giorni/);
       expect(weight.textContent).toMatch(/3 pesate/);
       expect(weight.textContent).toMatch(/Variazione−1 kg/);
-      expect(weight.textContent).toMatch(/rispetto alla settimana prima/);
+      expect(weight.textContent).toMatch(/Rispetto alla settimana prima/);
       const chart = await within(weight).findByRole("img", { name: /ultimi 30 giorni/ });
       expect(chart.getAttribute("aria-label")).toMatch(/da 81 a 80 kg/);
       // The same data as a table for everyone who cannot read the drawing: the day, the mean and the reading.

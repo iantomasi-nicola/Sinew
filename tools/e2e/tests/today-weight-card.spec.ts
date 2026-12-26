@@ -32,11 +32,13 @@ const STATES: readonly (readonly [string, readonly (readonly [number, number])[]
 ];
 
 async function palettesOf(page: Page, name: string): Promise<void> {
+  const ready = name === "trend" || name === "today" ? part(page).getByRole("img", { name: /ultimi 30 giorni/ }) : part(page).getByText(/Ultima pesata|Scrivi la prima/);
   const palettes = (process.env["E2E_PALETTES"] ?? "").split(",").filter((p) => p !== "");
   for (const palette of palettes) {
     await page.evaluate((p) => localStorage.setItem("sinew.palette", p), palette);
     await page.goto("/");
-    await expect(part(page)).toBeVisible();
+    await expect(ready).toBeVisible();
+    await page.waitForTimeout(600);
     await shot(page, `weight-${name}-${palette}`);
   }
   await page.evaluate(() => localStorage.removeItem("sinew.palette"));
