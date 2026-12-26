@@ -17,7 +17,7 @@ describe("the order of the aisles (SNW-843)", () => {
   });
 
   it("is kept, and read back by every screen", () => {
-    const order = moveAisle(AISLES, "drinks", -3);
+    const order = moveAisle(moveAisle(moveAisle(AISLES, "drinks", -1), "drinks", -1), "drinks", -1);
     saveAisleOrder(order);
     expect(loadAisleOrder()).toEqual(order);
   });
