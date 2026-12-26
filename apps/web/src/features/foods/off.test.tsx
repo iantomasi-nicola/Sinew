@@ -164,6 +164,21 @@ describe("Open Food Facts preview and import", () => {
     expect(await saveFrom(["Modifica", "Salva"])).toEqual(direct);
   });
 
+  it("shows the NOVA group and the additives as Open Food Facts gives them, with no verdict (SNW-498)", async () => {
+    const off = fakeOff();
+    off.state.products.set(CODE, offProduct({ novaGroup: 4, additives: ["en:e330", "en:sorbic-acid"] }));
+    await openAt(`/foods/off/${CODE}`, await createTestRuntime(), { off });
+    expect(await screen.findByText(/Gruppo NOVA 4: alimenti ultra-trasformati/)).toBeTruthy();
+    expect(screen.getByText(/non la qualità nutrizionale/)).toBeTruthy();
+    expect(screen.getByText(/Additivi dichiarati \(2\): E330, sorbic acid/)).toBeTruthy();
+    cleanup();
+    const plain = fakeOff();
+    plain.state.products.set(CODE, offProduct());
+    await openAt(`/foods/off/${CODE}`, await createTestRuntime(), { off: plain });
+    await screen.findByText(/Pasta di semola/);
+    expect(screen.queryByText("Secondo Open Food Facts")).toBeNull();
+  });
+
   it("offers the serving as the size of one piece, only when the person turns it on (SNW-333)", async () => {
     const test = await createTestRuntime();
     const user = userEvent.setup();

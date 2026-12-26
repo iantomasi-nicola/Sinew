@@ -128,6 +128,8 @@ export const RawOffProductSchema = z.object({
   product_quantity_unit: looseText,
   quantity: looseText,
   nutriscore_grade: looseText,
+  nova_group: z.unknown().optional().transform((v) => (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 4 ? v : null)),
+  additives_tags: looseCountries,
   countries_tags: looseCountries,
   image_front_small_url: looseUrl,
   image_front_url: looseUrl,
@@ -203,6 +205,8 @@ function toOffProduct(raw: RawOffProduct, fallbackCode: string | null, options: 
     packAmount,
     // Only what the product sent is carried: a product without these fields is the same value as before they existed.
     ...(raw.nutriscore_grade === null ? {} : { nutriScoreGrade: raw.nutriscore_grade.slice(0, MAX_GRADE).toLowerCase() }),
+    ...(raw.nova_group === null ? {} : { novaGroup: raw.nova_group as 1 | 2 | 3 | 4 }),
+    ...(raw.additives_tags === null ? {} : { additives: raw.additives_tags }),
     ...(raw.countries_tags === null ? {} : { countries: raw.countries_tags }),
     ...(hasImages ? { images: { frontSmall: raw.image_front_small_url, front: raw.image_front_url, image: raw.image_url } } : {}),
   });
@@ -364,6 +368,8 @@ const OffProductDataSchema = z.object({
   packAmount: nullableNumber,
   nutriScoreGrade: z.string().max(MAX_GRADE).nullish(),
   countries: CountriesSchema.nullish(),
+  novaGroup: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]).nullish(),
+  additives: CountriesSchema.nullish(),
   images: z.object({ frontSmall: z.string().max(MAX_URL).nullable(), front: z.string().max(MAX_URL).nullable(), image: z.string().max(MAX_URL).nullable() }).nullish(),
 });
 
@@ -385,6 +391,8 @@ const productToData = (p: OffProduct): Json => ({
   servingAmount: p.servingAmount, packAmount: p.packAmount,
   ...(p.nutriScoreGrade === undefined || p.nutriScoreGrade === null ? {} : { nutriScoreGrade: p.nutriScoreGrade }),
   ...(p.countries === undefined || p.countries === null ? {} : { countries: [...p.countries] }),
+  ...(p.novaGroup === undefined || p.novaGroup === null ? {} : { novaGroup: p.novaGroup }),
+  ...(p.additives === undefined || p.additives === null ? {} : { additives: [...p.additives] }),
   ...(p.images === undefined || p.images === null ? {} : { images: { frontSmall: p.images.frontSmall, front: p.images.front, image: p.images.image } }),
 });
 

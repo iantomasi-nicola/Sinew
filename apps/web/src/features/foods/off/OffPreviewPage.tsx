@@ -22,6 +22,7 @@ import { FoodThumb } from "../photo/FoodThumb";
 import { PHOTO_MESSAGES } from "../photo/messages";
 import photoStyles from "../photo/Photo.module.css";
 import { useOffProduct } from "./hooks";
+import { additiveNames } from "./quality";
 import { ERROR_KEY, OffAttribution } from "./OffSearchPage";
 
 /**
@@ -186,6 +187,21 @@ function ProductPreview({ runtime, product, stale, code, foodsState }: { readonl
               {input.nutriScore != null && <NutriScoreBadge size="m" grade={input.nutriScore.grade} label={photos("nutri.label").replace("{grade}", input.nutriScore.grade.toUpperCase())} />}
               {input.photo?.source === "open-food-facts" && <p className={photoStyles["small"]}>{photos("photo.off")}</p>}
             </div>
+          </div>
+        )}
+        {(product.novaGroup != null || (product.additives != null && product.additives.length > 0)) && (
+          <div className={styles["stack"]}>
+            <h3 className={styles["sectionTitle"]}>{t("preview.quality")}</h3>
+            {product.novaGroup != null && (
+              <p className={styles["lead"]}>
+                {t("preview.nova").replace("{n}", String(product.novaGroup)).replace("{label}", t(`preview.nova.${product.novaGroup}`))}. {t("preview.novaNote")}
+              </p>
+            )}
+            {product.additives != null && product.additives.length > 0 && (
+              <p className={styles["lead"]}>
+                {t("preview.additives").replace("{n}", String(additiveNames(product.additives).length)).replace("{list}", additiveNames(product.additives).join(", "))}. {t("preview.additivesNote")}
+              </p>
+            )}
           </div>
         )}
         {imported.ignored.includes("nutri-score") && <p className={styles["lead"]}>{photos("preview.ignoredLetter")}</p>}
