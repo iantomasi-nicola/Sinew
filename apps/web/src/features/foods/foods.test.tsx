@@ -11,6 +11,23 @@ const stored = async (test: Awaited<ReturnType<typeof createTestRuntime>>, colle
 const field = (label: string): HTMLInputElement => screen.getByLabelText(label) as HTMLInputElement;
 
 describe("Foods list", () => {
+  it("narrows the list by aisle and by role, and finds the foods without either (SNW-337)", async () => {
+    const test = await createTestRuntime();
+    await seedFood(test, food({ name: "Yogurt", aisle: "dairy", role: "D" }));
+    await seedFood(test, food({ name: "Pollo", aisle: "meat", role: "P" }));
+    await seedFood(test, food({ name: "Sale" }));
+    const user = userEvent.setup();
+    await openAt("/foods", test);
+    await screen.findByText("3 alimenti");
+    await user.selectOptions(screen.getByLabelText("Corsia"), "meat");
+    expect(await screen.findByText("1 alimento")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Pollo/ })).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText("Corsia"), "");
+    await user.selectOptions(screen.getByLabelText("Ruolo nel pasto"), "none");
+    expect(await screen.findByText("1 alimento")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Sale/ })).toBeTruthy();
+  });
+
   it("says there are no foods yet, with a way to create one, instead of a blank page", async () => {
     await openAt("/foods", await createTestRuntime());
     expect(await screen.findByText("Nessun alimento")).toBeTruthy();

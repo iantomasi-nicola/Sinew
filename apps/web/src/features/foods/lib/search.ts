@@ -1,4 +1,4 @@
-import { normalizeName, type Food } from "@sinew/domain";
+import { normalizeName, type Aisle, type Food, type FoodRole } from "@sinew/domain";
 import type { Loaded } from "./records";
 
 export type Sort = "name" | "recent";
@@ -65,4 +65,18 @@ export function orderFoods(loaded: Loaded<Food>, query: string, sort: Sort, loca
     rest.sort(byRecent);
   }
   return [...first, ...rest].map((e) => e.food);
+}
+
+/** The aisle and role asked for: empty is «any», `none` is «not set». Read from the address by the page. */
+export interface FoodFilter {
+  readonly aisle: Aisle | "none" | "";
+  readonly role: FoodRole | "none" | "";
+}
+
+/** The foods of an already ordered list that have the aisle and the role asked for, in the same order. */
+export function filterFoods(foods: readonly Food[], filter: FoodFilter): readonly Food[] {
+  if (filter.aisle === "" && filter.role === "") return foods;
+  const fits = (food: Food): boolean =>
+    (filter.aisle === "" || (filter.aisle === "none" ? food.aisle === null : food.aisle === filter.aisle)) && (filter.role === "" || (filter.role === "none" ? food.role === null : food.role === filter.role));
+  return foods.filter(fits);
 }

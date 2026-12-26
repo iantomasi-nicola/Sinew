@@ -1,6 +1,6 @@
-import { mayCountFibreAsCarbs, mayCountFibreInOffCarbs, type Food } from "@sinew/domain";
+import { AISLES, FOOD_ROLES, mayCountFibreAsCarbs, mayCountFibreInOffCarbs, type Food } from "@sinew/domain";
 import type { StoredRecord } from "@sinew/data";
-import { buttonClassName, Chevron, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader, QuietRow, WindowedList } from "@sinew/ui";
+import { buttonClassName, Chevron, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader, QuietRow, Select, WindowedList } from "@sinew/ui";
 import { memo, useDeferredValue, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useCollection } from "../../data/useCollection";
@@ -18,7 +18,7 @@ import styles from "./Foods.module.css";
 import { kcalFigure, macrosLine, pluralOf } from "./lib/numbers";
 import { useTypedQuery } from "./lib/use-typed";
 import { readFoods } from "./lib/records";
-import { orderFoods, type Sort } from "./lib/search";
+import { filterFoods, orderFoods, type FoodFilter, type Sort } from "./lib/search";
 import { FOODS_MESSAGES } from "./messages";
 import { FoodNutriBadge } from "./photo/FoodNutriBadge";
 import { FoodThumb } from "./photo/FoodThumb";
@@ -54,9 +54,20 @@ function FoodsBody({ runtime }: { readonly runtime: AppRuntime }) {
   const query = params.get("q") ?? "";
   const sort: Sort = params.get("sort") === "recent" ? "recent" : "name";
   const state = useCollection(runtime, "foods");
+  const aisleParam = params.get("aisle") ?? "";
+  const roleParam = params.get("role") ?? "";
+  const filter: FoodFilter = {
+    aisle: aisleParam === "none" || (AISLES as readonly string[]).includes(aisleParam) ? (aisleParam as FoodFilter["aisle"]) : "",
+    role: roleParam === "none" || (FOOD_ROLES as readonly string[]).includes(roleParam) ? (roleParam as FoodFilter["role"]) : "",
+  };
 
-  const update = (next: { q?: string; sort?: Sort }): void => {
+  const update = (next: { q?: string; sort?: Sort; aisle?: string; role?: string }): void => {
     const merged = new URLSearchParams(params);
+    for (const key of ["aisle", "role"] as const) {
+      const value = next[key];
+      if (value === "") merged.delete(key);
+      else if (value !== undefined) merged.set(key, value);
+    }
     if (next.q === "") merged.delete("q");
     else if (next.q !== undefined) merged.set("q", next.q);
     if (next.sort === "name") merged.delete("sort");
@@ -68,20 +79,21 @@ function FoodsBody({ runtime }: { readonly runtime: AppRuntime }) {
     <PhotoScope runtime={runtime}>
       <FlashBar runtime={runtime} />
       <CollectionGate state={state}>
-        {(records) => <FoodList records={records} query={query} sort={sort} locale={locale} onQuery={(q) => update({ q })} onSort={(s) => update({ sort: s })} />}
+        {(records) => <FoodList records={records} query={query} sort={sort} filter={filter} locale={locale} onQuery={(q) => update({ q })} onSort={(s) => update({ sort: s })} onFilter={(next) => update(next)} />}
       </CollectionGate>
     </PhotoScope>
   );
 }
 
-function FoodList({ records, query, sort, locale, onQuery, onSort }: { readonly records: readonly StoredRecord[]; readonly query: string; readonly sort: Sort; readonly locale: string; readonly onQuery: (q: string) => void; readonly onSort: (s: Sort) => void }) {
+function FoodList({ records, query, sort, filter, locale, onQuery, onSort, onFilter }: { readonly records: readonly StoredRecord[]; readonly query: string; readonly sort: Sort; readonly filter: FoodFilter; readonly locale: string; readonly onQuery: (q: string) => void; readonly onSort: (s: Sort) => void; readonly onFilter: (next: { aisle?: string; role?: string }) => void }) {
   const t = useCatalog(FOODS_MESSAGES);
   // Reading 5 000 records through Zod happens when the records change, not on every key.
   const loaded = useMemo(() => readFoods(records), [records]);
   // The field answers at once (its own state); the list follows when the thread is free, and the address is written without blocking.
   const [text, typed] = useTypedQuery(query, onQuery);
   const wanted = useDeferredValue(text);
-  const shown = useMemo(() => orderFoods(loaded, wanted, sort, locale), [loaded, wanted, sort, locale]);
+  const ordered = useMemo(() => orderFoods(loaded, wanted, sort, locale), [loaded, wanted, sort, locale]);
+  const shown = useMemo(() => filterFoods(ordered, filter), [ordered, filter]);
   const off = wanted.trim() === "" ? "/foods/off" : `/foods/off?q=${encodeURIComponent(wanted.trim())}`;
   const photos = useCatalog(PHOTO_MESSAGES);
   const toReread = useMemo(() => loaded.items.filter((food) => mayCountFibreAsCarbs(food) || mayCountFibreInOffCarbs(food, loaded.touched.get(food.id) ?? Number.POSITIVE_INFINITY)).length, [loaded]);
@@ -132,6 +144,31 @@ function FoodList({ records, query, sort, locale, onQuery, onSort }: { readonly 
       )}
       <ListBar
         search={{ label: t("foods.search"), name: "q", value: text, onChange: typed }}
+        filters={{
+          label: t("foods.filter"),
+          children: (
+            <>
+              <Select variant="quiet" fit aria-label={t("foods.filterAisle")} value={filter.aisle} onChange={(event) => onFilter({ aisle: event.target.value })}>
+                <option value="">{t("foods.filterAisleAny")}</option>
+                {AISLES.map((aisle) => (
+                  <option key={aisle} value={aisle}>
+                    {t(`aisle.${aisle}`)}
+                  </option>
+                ))}
+                <option value="none">{t("foods.filterNone")}</option>
+              </Select>
+              <Select variant="quiet" fit aria-label={t("foods.filterRole")} value={filter.role} onChange={(event) => onFilter({ role: event.target.value })}>
+                <option value="">{t("foods.filterRoleAny")}</option>
+                {FOOD_ROLES.map((role) => (
+                  <option key={role} value={role}>
+                    {t(`role.${role}`)}
+                  </option>
+                ))}
+                <option value="none">{t("foods.filterNone")}</option>
+              </Select>
+            </>
+          ),
+        }}
         status={t(`foods.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}
         sort={{
           label: t("foods.sort"),
@@ -156,7 +193,7 @@ function FoodList({ records, query, sort, locale, onQuery, onSort }: { readonly 
         </EmptyState>
       ) : (
         <>
-          <WindowedList wide items={shown} itemKey={(food) => food.id} resetKey={`${wanted}|${sort}`} moreLabel={(n) => t("foods.more").replace("{n}", String(n))}>
+          <WindowedList wide items={shown} itemKey={(food) => food.id} resetKey={`${wanted}|${sort}|${filter.aisle}|${filter.role}`} moreLabel={(n) => t("foods.more").replace("{n}", String(n))}>
             {(food) => <FoodRow food={food} locale={locale} />}
           </WindowedList>
           <GestureHint />
