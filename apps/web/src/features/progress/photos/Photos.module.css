@@ -153,4 +153,52 @@
     max-inline-size: calc(var(--space-16) * 4);
     margin-inline: auto;
   }
+
+  /* Overlay comparison (SNW-930): the later picture is clipped from the right, at the position of the slider. */
+  .overlay {
+    display: grid;
+    gap: var(--space-3);
+    max-inline-size: calc(var(--space-16) * 7);
+    margin-inline: auto;
+    inline-size: 100%;
+  }
+  .stack {
+    position: relative;
+    border-radius: var(--radius-m);
+    overflow: hidden;
+  }
+  .top {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+  }
+  .handle {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--cut);
+    inline-size: var(--space-1);
+    translate: -50% 0;
+    background: var(--color-primary);
+  }
+  .grid3 {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, transparent calc(33.333% - 1px), color-mix(in srgb, var(--color-on-surface) 55%, transparent) calc(33.333% - 1px) 33.333%, transparent 33.333%),
+      linear-gradient(to right, transparent calc(66.666% - 1px), color-mix(in srgb, var(--color-on-surface) 55%, transparent) calc(66.666% - 1px) 66.666%, transparent 66.666%),
+      linear-gradient(to bottom, transparent calc(33.333% - 1px), color-mix(in srgb, var(--color-on-surface) 55%, transparent) calc(33.333% - 1px) 33.333%, transparent 33.333%),
+      linear-gradient(to bottom, transparent calc(66.666% - 1px), color-mix(in srgb, var(--color-on-surface) 55%, transparent) calc(66.666% - 1px) 66.666%, transparent 66.666%);
+  }
+  .sliderRow {
+    display: grid;
+    gap: var(--space-1);
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+  }
+  .slider {
+    inline-size: 100%;
+    min-block-size: var(--touch-target);
+    accent-color: var(--color-primary);
+  }
 }

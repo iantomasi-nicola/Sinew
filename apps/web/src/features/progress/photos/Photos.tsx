@@ -1,5 +1,5 @@
-import type { PhotoView, ProgressPhoto } from "@sinew/domain";
-import { Button, buttonClassName, Callout, Card, EmptyState, ErrorState, PageHeader, Select, Skeleton, Snackbar } from "@sinew/ui";
+import type { IsoDate, PhotoView, ProgressPhoto } from "@sinew/domain";
+import { Button, buttonClassName, Callout, Card, EmptyState, ErrorState, PageHeader, SegmentedControl, Select, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { BackLink } from "../../../components/BackLink";
@@ -15,8 +15,9 @@ import { AddSheet } from "./AddSheet";
 import { DetailSheet } from "./DetailSheet";
 import { defaultPair, daysBetween, groupByMonth, PHOTOS_PATH, PROGRESS_PHOTOS, readPhotos, type Pair } from "./group";
 import { PHOTOS_MESSAGES } from "./messages";
+import { Overlay } from "./Overlay";
 import { PhotoImage } from "./PhotoImage";
-import { deletePhoto, restorePhoto, type Deleted } from "./actions";
+import { deletePhoto, movePhoto, restorePhoto, undoAdd, undoMove, type Added } from "./actions";
 import styles from "./Photos.module.css";
 import { dateTimeFormat } from "../../../i18n/intl";
 
@@ -65,8 +66,10 @@ function PhotosView({ runtime, photos, rejected }: { readonly runtime: AppRuntim
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const service = usePhotoService();
-  const [notice, setNotice] = useState<{ readonly text: string; readonly deleted?: Deleted } | null>(null);
+  /** What the snackbar says, and how to take it back (every write has its Undo). */
+  const [notice, setNotice] = useState<{ readonly text: string; readonly undo?: () => Promise<boolean> } | null>(null);
   const [undoFailed, setUndoFailed] = useState(false);
+  const [mode, setMode] = useState<"side" | "overlay">("side");
   const groups = useMemo(() => groupByMonth(photos), [photos]);
   const monthName = useMemo(() => dateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }), [locale]);
   const viewName = (view: PhotoView): string => t(`photos.view.${view}`);
@@ -93,13 +96,25 @@ function PhotosView({ runtime, photos, rejected }: { readonly runtime: AppRuntim
     const gone = await deletePhoto(runtime, service, photo);
     void navigate(PHOTOS_PATH, { replace: true });
     setUndoFailed(false);
-    setNotice(gone === "failed" ? { text: t("photos.sheet.writeFailed") } : { text: t("photos.deleted"), deleted: gone });
+    setNotice(gone === "failed" ? { text: t("photos.sheet.writeFailed") } : { text: t("photos.deleted"), undo: () => restorePhoto(runtime, gone) });
   }
 
-  async function undo(deleted: Deleted): Promise<void> {
-    if (await restorePhoto(runtime, deleted)) setNotice(null);
+  async function move(photo: ProgressPhoto, to: { readonly day: IsoDate; readonly view: PhotoView }): Promise<void> {
+    const moved = await movePhoto(runtime, service, photo, to, photos);
+    void navigate(PHOTOS_PATH, { replace: true });
+    setUndoFailed(false);
+    setNotice(!moved.ok ? { text: t("photos.sheet.writeFailed") } : { text: moved.value.replaced.length > 0 ? t("photos.movedReplaced") : t("photos.moved"), undo: () => undoMove(runtime, moved.value) });
+  }
+
+  async function undo(action: () => Promise<boolean>): Promise<void> {
+    if (await action()) setNotice(null);
     else setUndoFailed(true);
   }
+
+  const added = (made: Added): void => {
+    setUndoFailed(false);
+    setNotice({ text: made.replaced.length > 0 ? t("photos.savedReplaced") : t("photos.saved"), undo: () => undoAdd(runtime, service, made) });
+  };
 
   return (
     <>
@@ -120,14 +135,28 @@ function PhotosView({ runtime, photos, rejected }: { readonly runtime: AppRuntim
                   <Picker label={t("photos.compare.before")} value={pair.before.id} photos={photos} onChange={(id) => choose("a", id)} describe={(p) => fill(t("photos.compare.choice"), { day: formatShortDay(p.day, locale), view: viewName(p.view) })} />
                   <Picker label={t("photos.compare.after")} value={pair.after.id} photos={photos} onChange={(id) => choose("b", id)} describe={(p) => fill(t("photos.compare.choice"), { day: formatShortDay(p.day, locale), view: viewName(p.view) })} />
                 </div>
-                <div className={styles["pair"]} data-testid="compare">
-                  {[pair.before, pair.after].map((p, i) => (
-                    <figure key={`${i}-${p.id}`} className={styles["figure"]}>
-                      <PhotoImage photo={p} alt={fill(t("photos.alt"), { view: viewName(p.view), day: formatDay(p.day, locale) })} unavailable={t("photos.unavailable")} />
-                      <figcaption>{formatDay(p.day, locale)}</figcaption>
-                    </figure>
-                  ))}
-                </div>
+                <SegmentedControl
+                  label={t("photos.overlay.mode")}
+                  layout="fill"
+                  value={mode}
+                  options={[
+                    { value: "side", label: t("photos.overlay.sideBySide") },
+                    { value: "overlay", label: t("photos.overlay.overlaid") },
+                  ]}
+                  onChange={setMode}
+                />
+                {mode === "overlay" ? (
+                  <Overlay before={pair.before} after={pair.after} alt={(p) => fill(t("photos.alt"), { view: viewName(p.view), day: formatDay(p.day, locale) })} />
+                ) : (
+                  <div className={styles["pair"]} data-testid="compare">
+                    {[pair.before, pair.after].map((p, i) => (
+                      <figure key={`${i}-${p.id}`} className={styles["figure"]}>
+                        <PhotoImage photo={p} alt={fill(t("photos.alt"), { view: viewName(p.view), day: formatDay(p.day, locale) })} unavailable={t("photos.unavailable")} />
+                        <figcaption>{formatDay(p.day, locale)}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                )}
                 <p className={styles["small"]}>{pair.before.id === pair.after.id ? t("photos.compare.same") : fill(t("photos.compare.gap"), { n: Math.abs(daysBetween(pair.before.day, pair.after.day)) })}</p>
               </>
             )}
@@ -155,14 +184,14 @@ function PhotosView({ runtime, photos, rejected }: { readonly runtime: AppRuntim
           ))}
         </>
       )}
-      {params.get("sheet") === "add" && <AddSheet runtime={runtime} today={today} onSaved={() => setNotice({ text: t("photos.saved") })} />}
-      {opened !== undefined && <DetailSheet photo={opened} onDelete={() => remove(opened)} />}
+      {params.get("sheet") === "add" && <AddSheet runtime={runtime} today={today} photos={photos} onSaved={added} />}
+      {opened !== undefined && <DetailSheet photo={opened} today={today} onDelete={() => remove(opened)} onMove={(to) => move(opened, to)} />}
       {notice !== null && (
         <Snackbar
           action={
             <>
-              {notice.deleted !== undefined && (
-                <Button variant="text" onClick={() => void undo(notice.deleted as Deleted)}>
+              {notice.undo !== undefined && (
+                <Button variant="text" onClick={() => void undo(notice.undo as () => Promise<boolean>)}>
                   {t("photos.undo")}
                 </Button>
               )}

@@ -171,7 +171,7 @@ export { COLLECTION_NAME_PATTERN, localOnlySet } from "./store";
 export type { BackupOptions } from "./backup";
 export { exportFullBackup, FULL_BACKUP_FORMAT, FULL_BACKUP_VERSION, imageRefs, inspectFullBackup, MAX_FULL_BACKUP_IMAGES, previewFullBackup, restoreFullBackup, sniffImage } from "./full-backup";
 export type { FullBackupPreview, FullExport, FullRestoreSummary, ImageBytes, ImageMime, ImageRefusal, ImagesSummary, ImageStorePort, RefusedImage } from "./full-backup";
-export { withoutMetadata } from "./image-metadata";
+export { photoTakenOn, withoutMetadata } from "./image-metadata";
 export { sha256Hex } from "./hash";
 export type { StoreOptions } from "./store";
 export { EXPORT_COLLECTIONS, EXPORT_TABLES, exportTables, toCsv } from "./export-tables";

@@ -152,7 +152,7 @@ test("energy: the profile gives the resting energy, the observed need waits for 
   await expect(page.getByRole("heading", { level: 1, name: "Energia" })).toBeVisible();
   await expect(page.getByText(/Serve il profilo/)).toBeVisible();
   await expect(page.getByText(/Servono almeno 14 giorni di dati/)).toBeVisible();
-  await page.getByRole("button", { name: "Compila il profilo" }).click();
+  await page.getByRole("link", { name: "A riposo (RMR)" }).click();
   await expect(page).toHaveURL("/energy/profile");
 
   const born = day(0).replace(/^\d{4}/, String(Number(day(0).slice(0, 4)) - 30));
@@ -195,7 +195,9 @@ test("the screens are accessible, reachable by keyboard and have touch-sized con
   await expect(page.getByLabel("Grasso corporeo (%)")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByLabel("Nota")).toBeFocused();
-  // Then the folded wellness section (closed until opened, so save is one Tab away) and finally save (today has a weigh-in, so there is no skip button).
+  // Then the out-of-protocol switch, the folded wellness section (closed until opened, so save is one Tab away) and finally save (today has a weigh-in, so there is no skip button).
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("switch", { name: "Non a digiuno o non al mattino" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByText("Benessere del giorno")).toBeFocused();
   await page.keyboard.press("Tab");
@@ -289,7 +291,7 @@ test("steps can be typed in the check-in, persist after a reload (SNW-660)", asy
   await expect(page.getByText("Pesata salvata.")).toBeVisible();
   await page.reload();
   await page.getByText("Benessere del giorno").click();
-  await expect(page.getByLabel("Passi del giorno")).toHaveValue("8.123");
+  await expect(page.getByLabel("Passi del giorno")).toHaveValue("8123");
   await noSidewaysScroll(page);
   await expectTouchTargets(page);
   await shot(page, "checkin-steps", info);

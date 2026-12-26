@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withoutMetadata } from "./image-metadata";
+import { photoTakenOn, withoutMetadata } from "./image-metadata";
 
 const ascii = (text: string): number[] => [...text].map((c) => c.charCodeAt(0));
 const segment = (marker: number, body: readonly number[]): number[] => [0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
@@ -62,4 +62,34 @@ describe("withoutMetadata: WebP", () => {
 it("refuses anything that is neither", () => {
   expect(withoutMetadata(Uint8Array.from(ascii("<svg/>")))).toBeNull();
   expect(withoutMetadata(new Uint8Array())).toBeNull();
+});
+
+/** A JPEG whose EXIF holds only what the test needs: DateTimeOriginal "2026:03:14 07:30:00" in an Exif IFD (SNW-1102). */
+function exifJpeg(date: string | null, little: boolean, tag = 0x9003): Uint8Array {
+  const u16 = (n: number): number[] => (little ? [n & 255, n >> 8] : [n >> 8, n & 255]);
+  const u32 = (n: number): number[] => (little ? [n & 255, (n >> 8) & 255, (n >> 16) & 255, n >>> 24] : [n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255]);
+  const header = [...ascii(little ? "II" : "MM"), ...u16(42), ...u32(8)];
+  // IFD0 at 8: one entry (ExifIFD pointer 0x8769 -> 26), next 0. Exif IFD at 26: one entry (tag, ASCII, 20 chars at 44), next 0.
+  const ifd0 = [...u16(1), ...u16(0x8769), ...u16(4), ...u32(1), ...u32(26), ...u32(0)];
+  const exifIfd = date === null ? [...u16(0), ...u32(0)] : [...u16(1), ...u16(tag), ...u16(2), ...u32(20), ...u32(44), ...u32(0)];
+  const value = date === null ? [] : [...ascii(date), 0];
+  const tiff = [...header, ...ifd0, ...exifIfd, ...value];
+  return Uint8Array.from([...SOI, ...segment(0xe1, [...ascii("Exif\0\0"), ...tiff]), ...TABLE, ...SCAN, ...EOI]);
+}
+
+describe("photoTakenOn (SNW-1102)", () => {
+  it.each([true, false])("reads DateTimeOriginal from the EXIF of a JPEG (little endian: %s)", (little) => {
+    expect(photoTakenOn(exifJpeg("2026:03:14 07:30:00", little))).toBe("2026-03-14");
+  });
+
+  it("is null when there is no EXIF, no date, another tag, an impossible date, or the bytes are not a JPEG", () => {
+    expect(photoTakenOn(Uint8Array.from([...SOI, ...JFIF, ...TABLE, ...SCAN, ...EOI]))).toBeNull();
+    expect(photoTakenOn(exifJpeg(null, true))).toBeNull();
+    expect(photoTakenOn(exifJpeg("2026:03:14 07:30:00", true, 0x0132))).toBeNull();
+    expect(photoTakenOn(exifJpeg("2026:13:40 07:30:00", true))).toBeNull();
+    expect(photoTakenOn(exifJpeg("0000:00:00 00:00:00", true))).toBeNull();
+    expect(photoTakenOn(webp(chunk("VP8 ", [1, 2, 3, 4])))).toBeNull();
+    expect(photoTakenOn(new Uint8Array(0))).toBeNull();
+    expect(photoTakenOn(Uint8Array.from([0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff]))).toBeNull();
+  });
 });
