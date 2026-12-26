@@ -206,8 +206,7 @@ const it = {
   "energy.factorialEffort": "Sforzo non registrato: con i codici più leggeri o più intensi della stessa attività l'esercizio medio andrebbe da {low} a {high} kcal/giorno.",
   "energy.factorialUncounted": "Sessioni senza stima: {count} (allenamenti registrati solo in Sinew, corse fuori dal modello o sport senza codice del Compendium, e senza kcal dell'orologio). In quei giorni il valore è un minimo.",
   "energy.factorialNoSteps": "Servono i passi giornalieri",
-  "energy.factorialNoStepsBody": "Il movimento quotidiano si stima dai passi dell'orologio, che arrivano da intervals.icu. Negli ultimi 7 giorni non ce ne sono.",
-  "energy.factorialNoRmr": "Serve prima il dispendio a riposo: completa profilo e pesate.",
+  "energy.factorialNoStepsBody": "Il movimento quotidiano si stima dai passi dell'orologio, che arrivano da intervals.icu, oppure li scrivi tu nel Check-in. Negli ultimi 7 giorni non ce ne sono.",
   "energy.factorialDisabled": "Metodo spento in questa versione.",
   "energy.factorialInvalid": "Un'attività o un giorno ha valori fuori dall'intervallo plausibile: controlla le attività registrate.",
 
@@ -498,8 +497,7 @@ const en: Record<keyof typeof it, string> = {
   "energy.factorialEffort": "Effort not recorded: with the lightest or the hardest codes of the same activity the average exercise would range from {low} to {high} kcal/day.",
   "energy.factorialUncounted": "Sessions without an estimate: {count} (workouts recorded only in Sinew, runs outside the model or sports with no Compendium code, and no watch kcal). On those days the value is a minimum.",
   "energy.factorialNoSteps": "Daily steps are needed",
-  "energy.factorialNoStepsBody": "Everyday movement is estimated from the watch steps, which come from intervals.icu. There are none in the last 7 days.",
-  "energy.factorialNoRmr": "The resting energy is needed first: complete the profile and weigh-ins.",
+  "energy.factorialNoStepsBody": "Everyday movement is estimated from the watch steps, which come from intervals.icu, or you type them in the Check-in. There are none in the last 7 days.",
   "energy.factorialDisabled": "Method switched off in this version.",
   "energy.factorialInvalid": "An activity or a day has values outside the plausible range: check the recorded activities.",
 
