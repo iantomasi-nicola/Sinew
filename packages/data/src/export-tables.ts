@@ -23,6 +23,7 @@ import { extraPurchaseFromData, foodPriceFromData, shoppingExtraFromData } from 
 import { foodMicrosFromData } from "./food-micros-records";
 import { spendBudgetFromData } from "./spending-settings-records";
 import { fillPreferencesFromData } from "./fill-preferences-records";
+import { foodMarkFromData } from "./food-marks-records";
 import { bodyCompositionSettingsFromData, scaleMeasurementFromData } from "./scale-records";
 import { nutritionTargetsFromData } from "./nutrition-targets-records";
 import { profileFromData } from "./profile-records";
@@ -1000,6 +1001,15 @@ const SPECS: readonly CollectionSpec[] = [
     () => null,
     (preferences) => ({
       fill_preferences: Object.entries(preferences.shares).map(([meal, share]) => ({ sort: [...sortText(meal)], cells: { meal: text(meal), sharePercent: num(share) } })),
+    }),
+  ),
+  spec(
+    "food_marks",
+    [{ name: "food_marks", columns: [{ key: "refId", id: true }, { key: "item" }, { key: "kind" }, { key: "mark" }] }],
+    foodMarkFromData,
+    () => null,
+    (m, id, labels) => ({
+      food_marks: [{ sort: [m.kind, m.mark, id], cells: { refId: text(id), item: text(labels.get(id)), kind: text(m.kind), mark: text(m.mark) } }],
     }),
   ),
   spec(

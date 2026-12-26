@@ -8,6 +8,7 @@ import { WELLNESS_COLLECTION_SCHEMAS } from "./wellness-records";
 import { PROFILE_COLLECTION_SCHEMAS } from "./profile-records";
 import { NUTRITION_TARGETS_COLLECTION_SCHEMAS } from "./nutrition-targets-records";
 import { FILL_PREFERENCES_COLLECTION_SCHEMAS } from "./fill-preferences-records";
+import { FOOD_MARKS_COLLECTION_SCHEMAS } from "./food-marks-records";
 import { PROGRESS_PHOTO_COLLECTION_SCHEMAS } from "./progress-photo-records";
 import { SUPPLEMENT_COLLECTION_SCHEMAS } from "./supplement-records";
 import { LIFESTYLE_COLLECTION_SCHEMAS } from "./lifestyle-records";
@@ -42,6 +43,7 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
   ...PROFILE_COLLECTION_SCHEMAS,
   ...NUTRITION_TARGETS_COLLECTION_SCHEMAS,
   ...FILL_PREFERENCES_COLLECTION_SCHEMAS,
+  ...FOOD_MARKS_COLLECTION_SCHEMAS,
   ...PROGRESS_PHOTO_COLLECTION_SCHEMAS,
   ...SUPPLEMENT_COLLECTION_SCHEMAS,
   ...LIFESTYLE_COLLECTION_SCHEMAS,

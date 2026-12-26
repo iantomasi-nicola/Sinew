@@ -204,6 +204,8 @@ export {
   findFillPreferences,
 } from "./fill-preferences-records";
 export type { FillPreferences, FillPreferencesLookup } from "./fill-preferences-records";
+export { FOOD_MARK_KINDS, FOOD_MARK_VALUES, FOOD_MARKS_COLLECTION, FOOD_MARKS_COLLECTION_SCHEMAS, foodMarkFromData, foodMarkToData, marksFromRecords } from "./food-marks-records";
+export type { FoodMark, FoodMarkSets } from "./food-marks-records";
 
 export {
   BODY_COMPOSITION_SETTINGS_COLLECTION,
