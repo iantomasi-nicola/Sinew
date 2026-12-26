@@ -7,11 +7,13 @@ import {
   conversionFor,
   createMoney,
   fromDayNumber,
+  indexLedger,
   isIsoDate,
-  projectFood,
+  projectIndexed,
   shoppingTotal,
-  stockLevel,
-  stockLots,
+  splitPlan,
+  stockLevelIndexed,
+  stockLotsIndexed,
   useFirst,
   toPlannedConsumption,
   type Cost,
@@ -264,16 +266,24 @@ export function computeKitchen(data: KitchenData, today: IsoDate, days: number):
   const missingPrice: string[] = [];
   const lots: StockLot[] = [];
 
+  // The ledger is checked and split by food ONCE, the plan too: every food then reads only its own movements and entries
+  // (checking the whole ledger three times per food made the pantry O(foods × movements): seconds with 5 000 foods, SNW-7502).
+  const index = indexLedger(ledger.movements);
+  const byFood = splitPlan(wanted, today, until);
   for (const food of data.foods) {
     const spec = stockSpec(food);
-    const level = stockLevel(ledger.movements, spec, today);
+    if (!index.ok) {
+      problems.push({ kind: "stock", foodId: food.id, reason: describe(index.error) });
+      continue;
+    }
+    const level = stockLevelIndexed(index.value, spec, today);
     if (!level.ok) {
       problems.push({ kind: "stock", foodId: food.id, reason: describe(level.error) });
       continue;
     }
-    const foodLots = stockLots(ledger.movements, spec, today);
+    const foodLots = stockLotsIndexed(index.value, spec, today);
     if (foodLots.ok) lots.push(...foodLots.value);
-    const projection = projectFood(spec, ledger.movements, wanted, today, until);
+    const projection = projectIndexed(spec, index.value, byFood, today, until);
     if (!projection.ok) {
       problems.push({ kind: "stock", foodId: food.id, reason: describe(projection.error) });
       states.push({ food, available: level.value.available, unaccounted: level.value.unaccounted, reserved: null, toBuy: null, firstShortfall: null });

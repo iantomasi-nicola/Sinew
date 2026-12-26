@@ -63,9 +63,3 @@ test("big kitchen: searching foods while typing", async ({ page }) => {
   const rowsAfter = await page.locator('a[href^="/foods/0"]').count();
   console.log(`PERF ${JSON.stringify({ screen: "foods-search", expected, typingExtraMs: typed - 15 * 60, resultsAfterLastKeyMs: settledMs, worstEventMs: Math.round(e.worst), slowEvents: e.n, rowsBefore, rowsAfter })}`);
 });
-  const typed = Date.now() - start;
-  await page.waitForTimeout(1000);
-  const e = await page.evaluate(() => (window as unknown as { __e: { worst: number; total: number; n: number } }).__e);
-  const rowsAfter = await page.locator('a[href^="/foods/0"]').count();
-  console.log(`PERF ${JSON.stringify({ screen: "foods-search", typingExtraMs: typed - 15 * 60, worstEventMs: Math.round(e.worst), slowEvents: e.n, rowsBefore, rowsAfter })}`);
-});

@@ -1,7 +1,7 @@
 import { mayCountFibreAsCarbs, mayCountFibreInOffCarbs, type Food } from "@sinew/domain";
 import type { StoredRecord } from "@sinew/data";
 import { buttonClassName, Chevron, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader, QuietRow, WindowedList } from "@sinew/ui";
-import { memo, startTransition, useDeferredValue, useMemo, useRef, useState } from "react";
+import { memo, useDeferredValue, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useCollection } from "../../data/useCollection";
 import { WithRuntime } from "../../data/Ready";
@@ -16,6 +16,7 @@ import { CollectionGate } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
 import { nutritionLine, pluralOf } from "./lib/numbers";
+import { useTypedQuery } from "./lib/use-typed";
 import { readFoods } from "./lib/records";
 import { orderFoods, type Sort } from "./lib/search";
 import { FOODS_MESSAGES } from "./messages";
@@ -78,17 +79,7 @@ function FoodList({ records, query, sort, locale, onQuery, onSort }: { readonly 
   // Reading 5 000 records through Zod happens when the records change, not on every key.
   const loaded = useMemo(() => readFoods(records), [records]);
   // The field answers at once (its own state); the list follows when the thread is free, and the address is written without blocking.
-  const [text, setText] = useState(query);
-  const written = useRef(query);
-  if (query !== written.current) {
-    written.current = query;
-    setText(query);
-  }
-  const typed = (next: string): void => {
-    setText(next);
-    written.current = next;
-    startTransition(() => onQuery(next));
-  };
+  const [text, typed] = useTypedQuery(query, onQuery);
   const wanted = useDeferredValue(text);
   const shown = useMemo(() => orderFoods(loaded, wanted, sort, locale), [loaded, wanted, sort, locale]);
   const off = wanted.trim() === "" ? "/foods/off" : `/foods/off?q=${encodeURIComponent(wanted.trim())}`;
