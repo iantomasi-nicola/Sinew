@@ -166,6 +166,9 @@ describe("Week templates", () => {
     await userEvent.click(undoButton(/^Annulla$/));
     await waitFor(async () => expect((await entriesOf(TEMPLATE_ID))?.entries).toHaveLength(2));
 
+    // The sheet left with the update (so the «Annulla» is within reach); the copy is made from the sheet again.
+    cleanup();
+    await open(`/meals?view=week&sheet=template&template=${TEMPLATE_ID}`, test);
     await userEvent.click(await screen.findByRole("button", { name: "Duplica" }));
     await waitFor(async () => expect((await test.runtime.data.store.list("week_templates")).filter((r) => !r.deleted)).toHaveLength(2));
     const names = (await test.runtime.data.store.list("week_templates")).map((r) => (r.data as { name: string }).name).sort();

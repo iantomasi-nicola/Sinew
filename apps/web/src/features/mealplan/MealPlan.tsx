@@ -290,13 +290,14 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     setNotice({ text: fill(t("tpl.deleted"), { name: template.name }), restore: template });
   };
 
-  const updateTemplate = async (previous: WeekTemplate, next: WeekTemplate): Promise<void> => {
+  const updateTemplate = async (previous: WeekTemplate, next: WeekTemplate): Promise<boolean> => {
     const saved = await saveTemplate(ctx, next);
     if (!saved.ok) {
       say(fill(t("mp.failed"), { reason: saved.error }), true);
-      return;
+      return false;
     }
     setNotice({ text: fill(t("tpl.updated"), { name: next.name }), restore: previous });
+    return true;
   };
 
   const restoreTemplate = async (template: WeekTemplate): Promise<void> => {
@@ -304,17 +305,20 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     say(saved.ok ? fill(t("tpl.restored"), { name: template.name }) : fill(t("mp.failed"), { reason: saved.error }), !saved.ok);
   };
 
-  /** Back to the plan's and the default shares; the snackbar offers «Annulla», which writes the previous choice again. Resolves to whether it worked. */
-  const resetShares = async (): Promise<boolean> => {
+  /** Back to the plan's and the default shares; with a choice to give up, the snackbar offers «Annulla», which writes it again. Resolves to whether it worked, and whether there is an «Annulla» to reach. */
+  const resetShares = async (): Promise<"undoable" | "plain" | false> => {
     const previous = state.status === "ready" && state.fillPreferences.status === "ok" ? state.fillPreferences.preferences : null;
     const removed = await resetFillPreferences(ctx);
     if (!removed.ok) {
       say(fill(t("mp.failed"), { reason: removed.error }), true);
       return false;
     }
-    if (previous === null) say(t("sh.resetDone"));
-    else setNotice({ text: t("sh.resetDone"), restoreShares: previous });
-    return true;
+    if (previous === null) {
+      say(t("sh.resetDone"));
+      return "plain";
+    }
+    setNotice({ text: t("sh.resetDone"), restoreShares: previous });
+    return "undoable";
   };
 
   const restoreShares = async (preferences: FillPreferences): Promise<void> => {

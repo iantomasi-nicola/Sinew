@@ -114,7 +114,17 @@ test("the shares of the meals can be chosen, are kept after a reload, and go bac
   await expect(dialog.getByLabel("Cena (%)")).toHaveValue("60");
   await expect(dialog.getByLabel("Spuntino (%)")).toHaveValue("5");
   await dialog.getByRole("button", { name: "Ripristina predefinite" }).click();
-  await expect(page).toHaveURL(/sheet=fill/);
+  // The sheets leave so that the «Annulla» of the snackbar is within reach; it gives the choice back.
+  await expect(page.getByText("Quote dei pasti ripristinate.")).toBeVisible();
+  await expect(page).not.toHaveURL(/sheet=/);
+  await page.getByRole("button", { name: "Annulla", exact: true, disabled: false }).click();
+  await expect(page.getByText("Quote dei pasti rimesse come prima.")).toBeVisible();
+  await page.goto("/meals?view=day&sheet=fill&from=limits");
+  await expect(dialog.getByText(/Quote dei pasti scelte da te/)).toBeVisible();
+  await openShares(page);
+  await dialog.getByRole("button", { name: "Ripristina predefinite" }).click();
+  await expect(page.getByText("Quote dei pasti ripristinate.")).toBeVisible();
+  await page.goto("/meals?view=day&sheet=fill&from=limits");
   await expect(dialog.getByText(/Quote dei pasti dalle kcal pianificate/)).toBeVisible();
   await page.reload();
   await expect(dialog.getByText(/Quote dei pasti dalle kcal pianificate/)).toBeVisible();

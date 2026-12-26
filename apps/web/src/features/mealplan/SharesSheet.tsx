@@ -49,8 +49,10 @@ export function SharesSheet({ controls }: { readonly controls: Controls }) {
   };
 
   const restore = async (): Promise<void> => {
-    if (!(await controls.resetShares())) return;
-    void navigate(back, { replace: true });
+    const reset = await controls.resetShares();
+    if (reset === false) return;
+    // A modal sheet covers the snackbar, so with an «Annulla» to offer the sheets leave; otherwise it goes back to the filling.
+    void navigate(reset === "undoable" ? controls.closeHref : back, { replace: true });
   };
 
   return (

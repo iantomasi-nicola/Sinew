@@ -51,10 +51,10 @@ export interface Controls {
   readonly templates: Templates;
   /** Deletes a saved week and says so with an «Annulla» that puts it back. */
   readonly deleteTemplate: (template: WeekTemplate) => Promise<void>;
-  /** Back to the plan's and the default shares of the day, with an «Annulla» that puts the choice back. Resolves to whether it worked. */
-  readonly resetShares: () => Promise<boolean>;
-  /** Replaces a saved week with `next` (same id) and says so with an «Annulla» that puts the previous entries back. */
-  readonly updateTemplate: (previous: WeekTemplate, next: WeekTemplate) => Promise<void>;
+  /** Back to the plan's and the default shares of the day; a choice that is given up comes back with «Annulla» (`undoable`). Resolves to what happened, `false` if it failed. */
+  readonly resetShares: () => Promise<"undoable" | "plain" | false>;
+  /** Replaces a saved week with `next` (same id) and says so with an «Annulla» that puts the previous entries back. Resolves to whether it worked. */
+  readonly updateTemplate: (previous: WeekTemplate, next: WeekTemplate) => Promise<boolean>;
   /** The recurring meals: rules that only PROPOSE, never write the plan by themselves. */
   readonly recurring: Recurring;
   /** Saves a recurring meal (new or changed) and says `done`. Resolves to whether it worked. */

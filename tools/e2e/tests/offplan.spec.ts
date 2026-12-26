@@ -95,6 +95,31 @@ test("«Altra quantità»: 1 egg eaten instead of 2 planned is what the log and 
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);
 });
 
+test("an entry already eaten keeps its tick while its quantity is corrected, and Undo gives the previous quantity back", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await page.goto("/meals?view=day");
+  const breakfast = page.locator("section", { has: page.getByRole("heading", { name: "Colazione" }) });
+  await breakfast.getByRole("link", { name: /^Segna mangiato con un'altra dose: Uova di prova/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Metà" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Segna mangiato" }).click();
+  await expect(breakfast).toContainText(/mangiato 1\s+pezz\w+ invece di 2\s+pezzi/);
+  await breakfast.getByRole("link", { name: /^Correggi la quantità mangiata: Uova di prova/ }).click();
+  const sheet = page.getByRole("dialog");
+  expect(await noSidewaysScroll(page)).toBe(true);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await shot(page, "eatas-correct");
+  await sheet.getByRole("button", { name: "Come da piano" }).click();
+  await sheet.getByRole("button", { name: "Correggi", exact: true }).click();
+  await expect(page.getByText(/^Quantità corretta: Uova di prova/)).toBeVisible();
+  await expect(breakfast).not.toContainText("invece di");
+  await expect(breakfast.getByRole("button", { name: "Mangiato", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Annulla", exact: true, disabled: false }).click();
+  await expect(breakfast).toContainText(/mangiato 1\s+pezz\w+ invece di 2\s+pezzi/);
+  expect(errors.filter((e) => !ignorable(e))).toEqual([]);
+});
+
 test("the kcal limit has one home: Progress without a limit points to where it is set, and the limit saved there is the one Progress uses", async ({ page }) => {
   const errors = watchErrors(page);
   await importBackup(page, kitchenBackup());

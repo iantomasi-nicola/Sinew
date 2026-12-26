@@ -91,7 +91,8 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
       controls.say(made.error === "empty-template" ? fill(t("tpl.saveEmpty"), { from: fmt.day(week), to: fmt.day(addDays(week, 6)) }) : fill(t("mp.failed"), { reason: made.error }), true);
       return;
     }
-    await controls.updateTemplate(template, made.value);
+    // The sheet leaves with the write: a modal sheet covers the snackbar, and its «Annulla» must be within reach.
+    if (await controls.updateTemplate(template, made.value)) void navigate(controls.href({ sheet: null, slot: null, item: null, pick: null, template: null }), { replace: true });
   };
 
   /** A copy under a new name, to change one of two similar weeks without redoing it. */
