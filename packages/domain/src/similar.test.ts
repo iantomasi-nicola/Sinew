@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Activity } from "./activities";
-import { similarSessions } from "./similar";
+import { dailyPoints, similarSessions } from "./similar";
 
 const run = (id: string, day: string, extra: Partial<Activity> & { noDistance?: true } = {}): Activity => {
   const { noDistance, ...rest } = extra;
@@ -41,3 +41,29 @@ describe("similarSessions", () => {
     expect(r.sessions[0]?.metersPerSecond).toBeCloseTo(10_000 / 3000, 12);
   });
 });
+
+describe("dailyPoints (SNW-4105)", () => {
+  const sessions = (list: readonly Activity[]) => similarSessions(list[0] as Activity, list).sessions;
+  it("two sessions of the same day are one point: total distance over total time, heart rate weighted by time", () => {
+    const list = [
+      run("a", "2026-12-20", { durationSeconds: 3000, distanceMeters: 10_000, avgHeartRate: 150 }),
+      run("b", "2026-12-20", { durationSeconds: 1000, distanceMeters: 10_000, avgHeartRate: 170 }),
+      run("c", "2026-12-18", { durationSeconds: 3000, distanceMeters: 10_000 }),
+    ];
+    const points = dailyPoints(sessions(list));
+    expect(points.map((p) => p.day)).toEqual(["2026-12-18", "2026-12-20"]);
+    expect(points[1]?.metersPerSecond).toBeCloseTo(20_000 / 4000, 10);
+    expect(points[1]?.avgHeartRate).toBeCloseTo((150 * 3000 + 170 * 1000) / 4000, 10);
+    expect(points[1]?.sessions).toBe(2);
+    expect(points[0]?.avgHeartRate).toBeUndefined();
+  });
+  it("a day where some sessions lack a measure uses only the ones that have it (never zero)", () => {
+    const list = [
+      run("a", "2026-12-20", { durationSeconds: 2400, noDistance: true }),
+      run("b", "2026-12-20", { durationSeconds: 2500, noDistance: true }),
+    ];
+    const [point] = dailyPoints(similarSessions(list[0] as Activity, list).sessions);
+    expect(point?.metersPerSecond).toBeUndefined();
+  });
+});
+

@@ -1,4 +1,4 @@
-import { similarSessions, type Activity, type SimilarSession } from "@sinew/domain";
+import { dailyPoints, similarSessions, type Activity, type DailyPoint, type SimilarSession } from "@sinew/domain";
 import { EmptyState, LineChart, List, ListItem, PageHeader, Section } from "@sinew/ui";
 import { useParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
@@ -18,12 +18,12 @@ export function SimilarSessions() {
   const c = useCatalog(CONNECTED_MESSAGES);
   return (
     <WithIcuData>
-      {({ activities }) => {
+      {({ activities, history }) => {
         const chosen = activities.find((a) => a.id === id);
         return (
           <>
             <PageHeader back={<BackLink to={`/intervals/activities/${id}`}>{c("sm.back")}</BackLink>} title={c("sm.title")} subtitle={c("sm.lead")} />
-            {chosen === undefined ? <EmptyState title={c("ad.notFound")}>{c("sm.noDetail")}</EmptyState> : <Compare chosen={chosen} all={activities} />}
+            {chosen === undefined ? <EmptyState title={c("ad.notFound")}>{c("sm.noDetail")}</EmptyState> : <Compare chosen={chosen} all={history} />}
           </>
         );
       }}
@@ -43,11 +43,7 @@ function Compare({ chosen, all }: { readonly chosen: Activity; readonly all: rea
   const speedText = (s: SimilarSession): string | null =>
     s.metersPerSecond === undefined ? null : foot ? `${paceText(1000 / s.metersPerSecond)} ${c("ad.unit.pace")}` : `${format.number(s.metersPerSecond * 3.6, 1)} ${c("ad.unit.kmh")}`;
 
-  const byDay = (value: (s: SimilarSession) => number | null) => {
-    const days = new Map<string, number | null>();
-    for (const s of result.sessions) days.set(s.day, value(s));
-    return [...days].map(([x, y]) => ({ x, y }));
-  };
+  const byDay = (value: (p: DailyPoint) => number | null) => dailyPoints(result.sessions).map((p) => ({ x: p.day, y: value(p) }));
   const chart = (name: string, points: readonly { x: string; y: number | null }[], formatY: (v: number) => string) => {
     const known = points.filter((p) => p.y !== null).length;
     return (
@@ -80,8 +76,8 @@ function Compare({ chosen, all }: { readonly chosen: Activity; readonly all: rea
       ) : (
         <>
           <div className={styles["charts"]}>
-            {chart(c(foot ? "sm.chart.pace" : "sm.chart.speed"), byDay((s) => (s.metersPerSecond === undefined ? null : foot ? 1000 / s.metersPerSecond : s.metersPerSecond * 3.6)), foot ? paceText : (v) => format.number(v, 1))}
-            {chart(c("sm.chart.hr"), byDay((s) => s.avgHeartRate ?? null), (v) => format.number(v, 0))}
+            {chart(c(foot ? "sm.chart.pace" : "sm.chart.speed"), byDay((p) => (p.metersPerSecond === undefined ? null : foot ? 1000 / p.metersPerSecond : p.metersPerSecond * 3.6)), foot ? paceText : (v) => format.number(v, 1))}
+            {chart(c("sm.chart.hr"), byDay((p) => p.avgHeartRate ?? null), (v) => format.number(v, 0))}
           </div>
           <p className={styles["note"]}>{c("sm.chart.note")}</p>
           <Section title={c("sm.list")}>

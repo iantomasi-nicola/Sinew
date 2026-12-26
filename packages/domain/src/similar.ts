@@ -68,3 +68,33 @@ export function similarSessions(chosen: Activity, all: readonly Activity[], tole
     .map((a) => row(a, chosen.id));
   return { basis, tolerance, sessions, truncated: matches.length > nearest.length };
 }
+
+export type DailyPoint = Readonly<{
+  day: string;
+  /** Total distance over total time of the day's sessions that have a distance; undefined when none has. */
+  metersPerSecond: number | undefined;
+  /** Mean heart rate weighted by the time of the sessions that have one; undefined when none has. */
+  avgHeartRate: number | undefined;
+  sessions: number;
+}>;
+
+/** One point per day for a chart: two sessions of the same day are combined, not one hiding the other. Oldest day first; a missing measure is never read as 0. */
+export function dailyPoints(sessions: readonly SimilarSession[]): readonly DailyPoint[] {
+  const days = new Map<string, SimilarSession[]>();
+  for (const s of sessions) days.set(s.day, [...(days.get(s.day) ?? []), s]);
+  return [...days]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, list]) => {
+      const withDistance = list.filter((s) => s.distanceMeters !== undefined && s.distanceMeters > 0 && s.durationSeconds > 0);
+      const distance = withDistance.reduce((sum, s) => sum + (s.distanceMeters ?? 0), 0);
+      const time = withDistance.reduce((sum, s) => sum + s.durationSeconds, 0);
+      const withHr = list.filter((s) => s.avgHeartRate !== undefined && s.durationSeconds > 0);
+      const hrTime = withHr.reduce((sum, s) => sum + s.durationSeconds, 0);
+      return {
+        day,
+        metersPerSecond: withDistance.length === 0 ? undefined : distance / time,
+        avgHeartRate: withHr.length === 0 ? undefined : withHr.reduce((sum, s) => sum + (s.avgHeartRate ?? 0) * s.durationSeconds, 0) / hrTime,
+        sessions: list.length,
+      };
+    });
+}
