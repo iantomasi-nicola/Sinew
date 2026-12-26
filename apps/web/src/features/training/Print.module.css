@@ -77,6 +77,10 @@
 @layer components {
   /* The printed session: a sheet that may shrink to the paper, and no figure or row is cut across two pages. */
   .paper {
+    /* The wrapper keeps the rhythm of the page it wraps (`.content` of the shell): without it the sections stick together. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
     min-inline-size: 0;
   }
   @media print {

@@ -100,7 +100,7 @@ describe("Settings › AI keys", () => {
     await openCapture("/settings/usda", test, { ai: fakeAi({ key: false }), reference });
     const user = userEvent.setup();
     expect(await screen.findByText(/Senza, Sinew usa la chiave di prova condivisa, che permette 30 richieste all'ora e 50 al giorno/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ottieni una chiave USDA gratuita" }).getAttribute("href")).toBe("https://fdc.nal.usda.gov/api-key.html");
+    expect((await screen.findByRole("link", { name: "Ottieni una chiave USDA gratuita" })).getAttribute("href")).toBe("https://fdc.nal.usda.gov/api-key.html");
     await user.click(screen.getByLabelText("Chiave USDA"));
     await user.paste("usda-key-not-real-0123456789");
     await user.click(screen.getByRole("button", { name: "Memorizza la chiave USDA" }));
