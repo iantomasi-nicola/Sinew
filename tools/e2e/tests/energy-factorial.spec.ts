@@ -68,7 +68,10 @@ test("energy: the factorial need from steps and sessions, with provenance, after
   await expect(factorial).toContainText("Sforzo non registrato: con i codici più leggeri o più intensi della stessa attività l'esercizio medio andrebbe da 714 a 804 kcal/giorno.");
   await expect(factorial).not.toContainText("Sessioni senza stima");
   // The observed need still waits for its 14 days: the factorial one does not replace it.
-  await expect(card(page, "Fabbisogno giornaliero osservato (TDEE)")).toContainText("Servono almeno 14 giorni di dati");
+  // (it is one line of the quiet «waiting» list now, not a card of its own).
+  await expect(page.getByRole("link", { name: "Fabbisogno giornaliero osservato (TDEE)" })).toBeVisible();
+  await expect(page.getByText(/Servono almeno 14 giorni di dati/)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Fabbisogno giornaliero osservato (TDEE)" })).toHaveCount(0);
 
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
