@@ -89,3 +89,14 @@ Decisioni prese dal lavoro «diario del giorno» (26/12/2026). Ognuna ha la racc
 | Tinte dei macro | Token --color-macro-carbs/protein/fat del ramo premium (ripiego sui ruoli colore finché non sono uniti); mai blu; il significato sta nelle parole e nei numeri (nella palette «minimal» due tinte coincidono, per questo) | Un'icona per macro |
 | Recap in parole | Frasi costruite dalle proiezioni (nessuna IA), solo ciò che ha il dato | Testo generato dall'assistente |
 | «Questa settimana» in Oggi | Ultima della colonna, chunk a parte, sparisce se la settimana è vuota | In cima |
+
+
+---
+
+## Risposte dell'utente alle decisioni di prodotto (26/12/2026)
+
+| Decisione | Risposta | Effetto |
+|-----------|----------|---------|
+| D1 Lista «Primi passi» al primo avvio come riga chiudibile su Oggi | **No** | Non si costruisce. |
+| D2 Benessere del Check-in sempre aperto | **Adattivo** (come ora) | Resta aperto da solo solo se nei 3 giorni precedenti hai scritto sonno, FC, HRV o acqua. |
+| D3 «Ho mangiato altro»: proporre l'alimento più mangiato a quell'ora | **Sì** | Da implementare nel Piano pasti (OtherSheet), come prima scelta con Annulla. |
