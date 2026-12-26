@@ -111,22 +111,43 @@ export function projectEach(
   until: IsoDate,
 ): Result<readonly FoodProjection[], ProjectionError> {
   if (until < today) return err("invalid-window");
-  const planByFood = new Map<string, PlannedConsumption[]>();
-  for (const entry of plan) {
-    if (entry.fulfilledBy !== undefined || entry.day < today || entry.day > until) continue;
-    const list = planByFood.get(entry.foodId);
-    if (list === undefined) planByFood.set(entry.foodId, [entry]);
-    else list.push(entry);
-  }
+  const byFood = splitPlan(plan, today, until);
   const out: FoodProjection[] = [];
   for (const spec of specs) {
-    const level = stockLevelIndexed(ledger, spec, today);
-    if (!level.ok) return level;
-    const projection = projectFromLevel(spec, level.value, planByFood.get(spec.foodId) ?? [], today, until);
+    const projection = projectIndexed(spec, ledger, byFood, today, until);
     if (!projection.ok) return projection;
     out.push(projection.value);
   }
   return ok(out);
+}
+
+/** The entries of the window that count (not yet fulfilled, from `today` to `until`), grouped by food: split once, read by every food. */
+export function splitPlan(plan: readonly PlannedConsumption[], today: IsoDate, until: IsoDate): ReadonlyMap<string, readonly PlannedConsumption[]> {
+  const byFood = new Map<string, PlannedConsumption[]>();
+  for (const entry of plan) {
+    if (entry.fulfilledBy !== undefined || entry.day < today || entry.day > until) continue;
+    const list = byFood.get(entry.foodId);
+    if (list === undefined) byFood.set(entry.foodId, [entry]);
+    else list.push(entry);
+  }
+  return byFood;
+}
+
+/**
+ * The projection of ONE food from a ledger already checked (`indexLedger`) and a plan already split (`splitPlan`): the cost of a food is its own
+ * movements and entries, so a screen that goes over thousands of foods and keeps each food's own error (the pantry) reads the ledger once.
+ * `until` must not be before `today` (`projectEach` and `projectFood` check it).
+ */
+export function projectIndexed(
+  spec: FoodStockSpec,
+  ledger: LedgerIndex,
+  byFood: ReadonlyMap<string, readonly PlannedConsumption[]>,
+  today: IsoDate,
+  until: IsoDate,
+): Result<FoodProjection, ProjectionError> {
+  const level = stockLevelIndexed(ledger, spec, today);
+  if (!level.ok) return level;
+  return projectFromLevel(spec, level.value, byFood.get(spec.foodId) ?? [], today, until);
 }
 
 /** The shopping list for a window: one projection per food that is planned, sorted by food id. */

@@ -7,6 +7,7 @@ import {
   takeAmount,
   type FoodStockSpec,
   type LedgerError,
+  type LedgerIndex,
   type PlainMovement,
   type StockMovement,
 } from "./ledger";
@@ -57,9 +58,14 @@ function fefo(a: Open, b: Open): number {
 export function stockLots(movements: readonly StockMovement[], spec: FoodStockSpec, asOf?: IsoDate): Result<readonly StockLot[], LedgerError | QuantityError> {
   const index = indexLedger(movements);
   if (!index.ok) return index;
-  const entries: readonly PlainMovement[] = index.value.byFood.get(spec.foodId) ?? [];
+  return stockLotsIndexed(index.value, spec, asOf);
+}
+
+/** Same result as `stockLots` over the movements the index was built from (`indexLedger`): for a screen that asks for every food. */
+export function stockLotsIndexed(index: LedgerIndex, spec: FoodStockSpec, asOf?: IsoDate): Result<readonly StockLot[], LedgerError | QuantityError> {
+  const entries: readonly PlainMovement[] = index.byFood.get(spec.foodId) ?? [];
   const open: Open[] = [];
-  for (const m of effectiveEntries(entries, index.value.reversedFrom, asOf)) {
+  for (const m of effectiveEntries(entries, index.reversedFrom, asOf)) {
     const q = convertForSpec(m.quantity, spec);
     if (!q.ok) return q;
     if (isAddition(m)) {

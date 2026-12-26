@@ -49,6 +49,22 @@ describe("Foods list", () => {
     expect(screen.getAllByRole("link", { name: "Cerca su Open Food Facts" }).length).toBeGreaterThan(0);
   });
 
+  it("draws only the first rows of a long archive, adds the rest on «Mostra altri», and searches all of it", async () => {
+    const test = await createTestRuntime();
+    for (let n = 0; n < 150; n++) await seedFood(test, food({ id: id(1000 + n), name: `Alimento ${String(n).padStart(3, "0")}` }));
+    const user = userEvent.setup();
+    await openAt("/foods", test);
+    await screen.findByText("150 alimenti");
+    const rows = () => screen.getAllByRole("link", { name: /^Alimento \d{3}/ });
+    expect(rows()).toHaveLength(60);
+    await user.click(screen.getByRole("button", { name: "Mostra altri 90" }));
+    expect(rows()).toHaveLength(120);
+    // A row that is not drawn yet is still found by the search.
+    await user.type(await screen.findByLabelText("Cerca per nome, marca o codice a barre"), "alimento 149");
+    expect(await screen.findByText("1 alimento")).toBeTruthy();
+    expect(rows()).toHaveLength(1);
+  });
+
   it("orders by name, accents and case aside, or by what was touched last", async () => {
     const test = await createTestRuntime();
     const base = Date.now() - 60_000;

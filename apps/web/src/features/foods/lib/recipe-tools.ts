@@ -79,7 +79,8 @@ export function arrangeRecipes(
 ): readonly Recipe[] {
   const words = normalizeName(options.query).split(" ").filter((w) => w !== "");
   const energy = new Map(recipes.map((r) => [r.id, energyOf(r, foods)]));
-  const byName = (a: Recipe, b: Recipe): number => a.name.localeCompare(b.name, options.locale, { sensitivity: "base", numeric: true });
+  const collator = new Intl.Collator(options.locale, { sensitivity: "base", numeric: true });
+  const byName = (a: Recipe, b: Recipe): number => collator.compare(a.name, b.name);
   const kcal = (r: Recipe): number | null => energy.get(r.id)?.kcal ?? null;
   const byEnergy = (direction: 1 | -1) => (a: Recipe, b: Recipe): number => {
     const ka = kcal(a);

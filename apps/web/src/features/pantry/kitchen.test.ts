@@ -1,9 +1,9 @@
-import { stockLevel, type PlannedConsumption, type StockMovement } from "@sinew/domain";
+import { createFood, stockLevel, type Food, type PlannedConsumption, type StockMovement } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { day, FOODS, ID, qty, uuid } from "../../test-support/kitchen";
 import { parseEuro } from "../shopping/money-input";
 import { movementForEntry, purchaseIdFor, reversalIdFor } from "./actions";
-import { currentPrices, openWishes, sanitizeLedger, stockSpec, todayOf } from "./kitchen";
+import { computeKitchen, currentPrices, openWishes, sanitizeLedger, stockSpec, todayOf } from "./kitchen";
 
 const pasta = FOODS[0]!;
 const TODAY = day("2026-11-02");
@@ -120,5 +120,33 @@ describe("derived ids", () => {
     expect(reversalIdFor(uuid(1))).toBe(reversalIdFor(uuid(1)));
     expect(reversalIdFor(uuid(1))).not.toBe(reversalIdFor(uuid(2)));
     expect(purchaseIdFor(ID.pasta, TODAY, 0)).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+});
+
+describe("computeKitchen on a big kitchen", () => {
+  const big = (foods: number, reads: { foodId: number }) => {
+    const list: Food[] = Array.from({ length: foods }, (_, n) => {
+      const made = createFood({ id: uuid(10_000 + n), name: `Alimento ${String(n)}`, basis: "g", source: "user", per100: { kcal: 100, protein: 1, carbs: 1, fat: 1 } });
+      if (!made.ok) throw new Error("bad food");
+      return made.value;
+    });
+    // 400 purchases spread over the foods. `foodId` counts how many times the code looks at which food a movement belongs to.
+    const movements = Array.from({ length: 400 }, (_, n) => {
+      const id = uuid(20_000 + n);
+      const foodId = uuid(10_000 + ((n * 7) % foods));
+      return Object.defineProperties({ id, day: TODAY, kind: "purchase", quantity: qty(100 + n, "g") }, {
+        foodId: { enumerable: true, get: () => { reads.foodId++; return foodId; } },
+      }) as unknown as StockMovement;
+    });
+    return { foods: list, movements, plan: [], recipes: [], wishes: [], log: [], prices: [], extras: [], unreadable: [] };
+  };
+
+  it("reads the movements a fixed number of times, not once per food (3 000 foods x 400 movements)", () => {
+    const reads = { foodId: 0 };
+    const kitchen = computeKitchen(big(3000, reads), TODAY, 7);
+    expect(kitchen.states).toHaveLength(3000);
+    expect(kitchen.states.filter((s) => s.available.amount > 0)).toHaveLength(400);
+    // Each movement is looked at a handful of times (check, split by food, undo days): never 3 000 x 3 times.
+    expect(reads.foodId).toBeLessThan(400 * 12);
   });
 });
