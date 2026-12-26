@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./support/test";
+import { nowMs } from "./support/clock";
 import { FakeCloud } from "../../../apps/web/src/test-support/fake-cloud";
 import { backupWith, note, type NoteRecord } from "./support/backup-file";
 import { ACCOUNT, installFakeSupabase } from "./support/fake-supabase";
@@ -90,7 +91,7 @@ test("signing in, choosing to merge and syncing puts local and cloud data togeth
   const errors = watchErrors(page);
   const external = watchExternal(page);
   const cloud = new FakeCloud();
-  cloud.seed([{ collection: "sandbox", id: note(10, "").id, hlc: `${String(Date.now() - 120_000).padStart(15, "0")}:000000:other`, deleted: false, data: { text: "dal cloud" } }]);
+  cloud.seed([{ collection: "sandbox", id: note(10, "").id, hlc: `${String(nowMs() - 120_000).padStart(15, "0")}:000000:other`, deleted: false, data: { text: "dal cloud" } }]);
   const fake = await installFakeSupabase(context, cloud);
 
   await importNotes(page, [note(1, "uno"), note(2, "due")]);

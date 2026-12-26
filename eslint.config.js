@@ -57,4 +57,16 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // tools/e2e: tests never read the real clock; every date comes from support/clock.ts (today, dayAt, nowMs), so the suite gives the same result on any day and hour (docs/TESTING.md).
+    files: ["tools/e2e/**/*.ts"],
+    ignores: ["tools/e2e/tests/support/clock.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        { selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']", message: "Do not read the real clock in e2e: use nowMs() from support/clock.ts (performance.now() for durations)." },
+        { selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: "Do not read the real clock in e2e: use today() from support/clock.ts." },
+      ],
+    },
+  },
 );

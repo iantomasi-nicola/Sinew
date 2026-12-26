@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { nowMs, today } from "./support/clock";
 import { BACKUP_FORMAT, BACKUP_VERSION, canonicalJson, type Json } from "@sinew/data";
 import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
@@ -25,12 +26,12 @@ function plannedBackup(day: string, title: string, script: string): Buffer {
       collection: "planned_workouts",
       id: "00000000-0000-4000-8000-0000000000a1",
       data: { id: "00000000-0000-4000-8000-0000000000a1", day, title, sport: "Run", script, source: "local", sync: "local-only" },
-      hlc: `${String(Date.now() - 60_000).padStart(15, "0")}:000000:e2e`,
+      hlc: `${String(nowMs() - 60_000).padStart(15, "0")}:000000:e2e`,
       deleted: false,
     },
   ];
   const checksum = `sha256:${createHash("sha256").update(canonicalJson(records)).digest("hex")}`;
-  return Buffer.from(JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: Date.now(), checksum, records }));
+  return Buffer.from(JSON.stringify({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: nowMs(), checksum, records }));
 }
 
 interface Clock {
@@ -62,7 +63,7 @@ async function reload(page: Page): Promise<void> {
 /** Opens `path` on a page clock that stops, so that only `run` moves time. */
 async function openOnClock(page: Page, path: string, before?: () => Promise<void>): Promise<Clock> {
   // Noon of today, not the real time: the clock runs ten minutes before it is paused, and a run that starts just before midnight would otherwise cross into the next day, away from the day of the plan it imported.
-  const noon = new Date();
+  const noon = today();
   noon.setHours(12, 0, 0, 0);
   const start = noon.getTime();
   await page.clock.install({ time: start });
@@ -125,6 +126,7 @@ async function storedSessions(page: Page): Promise<StoredSession[]> {
 async function axeOnRunningClock(page: Page): Promise<string[]> {
   await page.clock.resume();
   const violations = await axeViolations(page);
+  // eslint-disable-next-line no-restricted-syntax -- runs in the page, whose clock is the one being paused
   const now = await page.evaluate(() => Date.now());
   await page.clock.pauseAt(now + 1000);
   return violations;
@@ -259,7 +261,7 @@ test("timed blocks run by themselves: an interval, EMOM minutes, an AMRAP with r
 
 test("a planned workout of today is already chosen, and «undo the last» takes a confirmed set back", async ({ page }) => {
   const errors = watchErrors(page);
-  const day = dayOf(Date.now());
+  const day = dayOf(nowMs());
   const clock = await openOnClock(page, "/workout", () => importBackup(page, plannedBackup(day, "Corsa lunga", "# Corsa lunga\n20m Z2\n10m Z3")));
   await expect(page.getByRole("button", { name: "Scelto", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Anteprima" })).toBeVisible();
