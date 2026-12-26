@@ -69,4 +69,11 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // A spec takes `test` from support/test (it moves the browser's clock to E2E_TODAY); the bare Playwright one would leave the app on the real day while the fixtures use the fixed one.
+    files: ["tools/e2e/tests/*.spec.ts", "tools/e2e/matrix/*.spec.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [{ name: "@playwright/test", message: "Import test and expect from support/test: it applies E2E_TODAY to the browser clock." }] }],
+    },
+  },
 );

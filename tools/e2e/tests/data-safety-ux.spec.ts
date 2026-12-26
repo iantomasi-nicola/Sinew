@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 import { nowMs } from "./support/clock";
 import { axeViolations } from "./support/axe";
 import { layoutProblems } from "./support/layout-checks";

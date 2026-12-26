@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { ACCOUNT, installFakeSupabase, signInAndLink, type FakeSupabase } from "./support/fake-supabase";
 import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";

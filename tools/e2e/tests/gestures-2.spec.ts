@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { backupWith } from "./support/backup-file";
 import { dayAt, kitchenBackup, record } from "./support/kitchen-backup";
