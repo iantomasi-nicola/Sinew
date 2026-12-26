@@ -88,6 +88,8 @@ export async function unevenRows(page: Page): Promise<string[]> {
     const lines = (el: Element | null): number => (el === null ? 0 : Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
     for (const list of Array.from(document.querySelectorAll("main ul"))) {
       if (list.closest("dialog") !== null) continue;
+      // A list in several columns stretches each row to its neighbour on the same line: heights then follow the partner, not the row.
+      if (getComputedStyle(list).gridTemplateColumns.split(" ").length > 1) continue;
       // Rows with the same make-up (lines of title and note, same slots) must be equally tall.
       const groups = new Map<string, Map<number, string>>();
       for (const row of Array.from(list.children).filter((c) => c.tagName === "LI")) {

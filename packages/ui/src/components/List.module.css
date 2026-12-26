@@ -14,6 +14,11 @@
     .wide {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    /* An odd row out leaves one cell: the panel closes with a quiet tile of its own tone, never a notch of page. */
+    .wide:has(> :last-child:nth-child(odd))::after {
+      content: "";
+      background: var(--color-surface-container-low);
+    }
   }
   .item {
     position: relative;
