@@ -61,6 +61,18 @@ export function localIsoDate(epochMs: number): string {
   return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`;
 }
 
+/** The macros of a food without its energy (the list shows the kcal as the row's figure). */
+export function macrosLine(p: Partial<Record<NutrientKey, number | null>>, locale: string, unknown: string): string {
+  const show = (value: number | null | undefined): string => (value === null || value === undefined ? unknown : formatAmount(value, locale));
+  const nbsp = "\u00a0";
+  return `P${nbsp}${show(p.protein)} · C${nbsp}${show(p.carbs)} · G${nbsp}${show(p.fat)}`;
+}
+
+/** The energy of a food as the row's key figure: an unknown value is a question mark, never 0. */
+export function kcalFigure(p: Partial<Record<NutrientKey, number | null>>, locale: string, unknown: string): string {
+  return `${p.kcal === null || p.kcal === undefined ? unknown : formatAmount(p.kcal, locale)}\u00a0kcal`;
+}
+
 /** One line of nutrition: an unknown value is a question mark, never 0. */
 export function nutritionLine(p: Partial<Record<NutrientKey, number | null>>, locale: string, unknown: string): string {
   const show = (value: number | null | undefined): string => (value === null || value === undefined ? unknown : formatAmount(value, locale));

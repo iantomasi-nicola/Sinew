@@ -95,6 +95,31 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
 
   return (
     <div ref={reserved.ref} className={styles["room"]}>
+      {day.items > 0 && (
+        <Section title={t("td.next")}>
+          {next === null ? (
+            <p className={styles["note"]}>{t("td.allEaten")}</p>
+          ) : (
+            <List label={t("td.next")}>
+              <ListItem
+                title={format.slot(next.slot)}
+                description={
+                  <>
+                    <span>{next.lines.map((line) => (line.name === "" ? format.t("mp.unknownFood") : line.name)).join(" · ")}</span>
+                    <span>{next.kcal === null ? "?" : `${format.figure(next.kcal)} kcal`}</span>
+                  </>
+                }
+                action={
+                  <Button aria-label={fill(t("td.nextAria"), { meal: format.slot(next.slot) })} busy={busy} onClick={() => void mark(next)}>
+                    {format.t("eat.mark")}
+                  </Button>
+                }
+              />
+            </List>
+          )}
+        </Section>
+      )}
+
       <Section
         title={t("td.meals")}
         action={
@@ -128,31 +153,6 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
         </div>
         {state.unreadable.length > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(state.unreadable.length) })}</p>}
       </Section>
-
-      {day.items > 0 && (
-        <Section title={t("td.next")}>
-          {next === null ? (
-            <p className={styles["note"]}>{t("td.allEaten")}</p>
-          ) : (
-            <List label={t("td.next")}>
-              <ListItem
-                title={format.slot(next.slot)}
-                description={
-                  <>
-                    <span>{next.lines.map((line) => (line.name === "" ? format.t("mp.unknownFood") : line.name)).join(" · ")}</span>
-                    <span>{next.kcal === null ? "?" : `${format.figure(next.kcal)} kcal`}</span>
-                  </>
-                }
-                action={
-                  <Button aria-label={fill(t("td.nextAria"), { meal: format.slot(next.slot) })} busy={busy} onClick={() => void mark(next)}>
-                    {format.t("eat.mark")}
-                  </Button>
-                }
-              />
-            </List>
-          )}
-        </Section>
-      )}
 
       {later.length > 0 && (
         <Section title={t("td.later")}>

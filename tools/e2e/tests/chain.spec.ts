@@ -171,10 +171,13 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
   await test.step("Foods: the three foods are listed with their numbers, the null stays null and the pack is kept, also after a reload", async () => {
     await page.goto("/foods");
     const food = (name: string) => page.getByRole("listitem").filter({ has: page.getByRole("link", { name: new RegExp(name) }) });
-    await expect(food(PASTA.name)).toContainText("350\u00a0kcal · P\u00a012 · C\u00a072 · G\u00a01,5");
-    await expect(food(SUGO.name)).toContainText("50\u00a0kcal · P\u00a01,5 · C\u00a08 · G\u00a01,5");
+    await expect(food(PASTA.name)).toContainText("350\u00a0kcal");
+    await expect(food(PASTA.name)).toContainText("P\u00a012 · C\u00a072 · G\u00a01,5");
+    await expect(food(SUGO.name)).toContainText("50\u00a0kcal");
+    await expect(food(SUGO.name)).toContainText("P\u00a01,5 · C\u00a08 · G\u00a01,5");
     // The fat of the grana is not known: it says "?", never 0.
-    await expect(food(GRANA.name)).toContainText("400\u00a0kcal · P\u00a033 · C\u00a00,5 · G\u00a0?");
+    await expect(food(GRANA.name)).toContainText("400\u00a0kcal");
+    await expect(food(GRANA.name)).toContainText("P\u00a033 · C\u00a00,5 · G\u00a0?");
     await page.reload();
     await expect(food(GRANA.name)).toContainText("G ?");
     for (const [name, fibre, pack] of [
@@ -526,7 +529,8 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await expect(rowOf(page, PASTA.name)).toContainText("Riservato dal piano: 260 g");
     // The rest of the chain read offline too: the foods (the grana's fat still unknown), the recipe, the plan and the list.
     await page.goto("/foods");
-    await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: new RegExp(GRANA.name) }) })).toContainText("400\u00a0kcal · P\u00a033 · C\u00a00,5 · G\u00a0?");
+    await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: new RegExp(GRANA.name) }) })).toContainText("400\u00a0kcal");
+    await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: new RegExp(GRANA.name) }) })).toContainText("P\u00a033 · C\u00a00,5 · G\u00a0?");
     await page.goto("/recipes");
     await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: new RegExp(RECIPE) }) })).toContainText("330 kcal");
     await page.goto(`/meals?view=day&date=${dayAt(1)}`);

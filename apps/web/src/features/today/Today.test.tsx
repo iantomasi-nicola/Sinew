@@ -26,6 +26,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** The meals column is built in place while its data loads (the first section is reused), so wait for its «next meal» before taking a section of it. */
+const loaded = async (): Promise<void> => {
+  await screen.findByRole("list", { name: "Prossimo pasto" });
+};
+
 const sectionOf = async (name: string): Promise<HTMLElement> => (await screen.findByRole("heading", { level: 2, name })).closest("section") as HTMLElement;
 
 async function withWeek(test: TestRuntime): Promise<void> {
@@ -46,6 +51,7 @@ describe("Today", () => {
     await put(test, "meal_log", uuid(330), mealLogToData(must(createMealLogEntry({ id: uuid(330), day: MON, slot: "lunch", ref: { kind: "food", foodId: ID.pasta, quantity: qty(500, "g") } }))));
     await put(test, "meal_log", uuid(331), mealLogToData(must(createMealLogEntry({ id: uuid(331), day: MON, slot: "snack", free: { kcal: 100, protein: null, carbs: null, fat: null, source: "estimated" } }))));
     await open("/", test);
+    await loaded();
 
     const meals = await sectionOf("Alimentazione");
     // 600 kcal eaten against a maximum of 400 (420 with the 5 % tolerance): +200.
@@ -76,6 +82,7 @@ describe("Today", () => {
     const test = await createTestRuntime();
     await withWeek(test);
     await open("/", test);
+    await loaded();
 
     const meals = await sectionOf("Alimentazione");
     // Nothing eaten yet: not a zero, a plain «not logged», and the plan is said once.
@@ -256,6 +263,7 @@ describe("Today", () => {
     const ctx = test.runtime.data.ctx;
     await test.runtime.data.store.write([{ collection: "plan_items", id: uuid(255), data: { id: uuid(255), day: MON, slot: "lunch", ref: { kind: "food", foodId: ID.pasta, quantity: { amount: 0, unit: "g" } } }, hlc: ctx.clock.tick(), deleted: false }]);
     await open("/", test);
+    await loaded();
     const meals = await sectionOf("Alimentazione");
     await within(meals).findByText(/Righe non leggibili lasciate fuori dal calcolo: 1\./);
     expect(meals.textContent).toMatch(/Pianificato 480 kcal/);

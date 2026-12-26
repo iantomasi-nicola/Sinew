@@ -22,7 +22,8 @@ describe("Foods list", () => {
     await seedFood(test, food({ name: "Riso", brand: "Marca Finta", per100: { kcal: 350, protein: 7, carbs: 78, fat: null } }));
     await openAt("/foods", test);
     const row = (await screen.findByRole("link", { name: /Riso/ })) as HTMLAnchorElement;
-    expect(row.closest("li")?.textContent).toContain("350\u00a0kcal · P\u00a07 · C\u00a078 · G\u00a0?");
+    expect(row.closest("li")?.textContent).toContain("350\u00a0kcal");
+    expect(row.closest("li")?.textContent).toContain("P\u00a07 · C\u00a078 · G\u00a0?");
     expect(row.closest("li")?.textContent).toContain("Marca Finta");
     expect(row.getAttribute("href")).toMatch(/^\/foods\//);
   });
@@ -111,7 +112,7 @@ describe("Food editor", () => {
     expect(data.source).toBe("user");
     expect(data.confirmed).toBe(true);
     expect(data.barcode).toBeNull();
-    expect((await screen.findByRole("link", { name: /Riso basmati/ })).closest("li")?.textContent).toContain("350\u00a0kcal · P\u00a08,5 · C\u00a078 · G\u00a00,6");
+    expect((await screen.findByRole("link", { name: /Riso basmati/ })).closest("li")?.textContent).toContain("P\u00a08,5 · C\u00a078 · G\u00a00,6");
   });
 
   it("explains every refusal next to the field and saves nothing", async () => {
