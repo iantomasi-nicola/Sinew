@@ -21,6 +21,8 @@ async function setLimit(page: Page): Promise<void> {
 }
 
 const part = (page: Page, name: string) => page.locator("section", { has: page.getByRole("heading", { level: 2, name, exact: true }) }).last();
+/** The energy bar of the nutrition card (what was eaten against the goal); the macros are the other three bars. */
+const energy = (page: Page) => part(page, "Alimentazione").locator('[data-key="kcal"]');
 
 test("Today shows the real numbers, one tap marks the meal eaten (kcal and pantry follow), and it survives a reload and works offline", async ({ page, context }) => {
   const errors = watchErrors(page);
@@ -30,8 +32,10 @@ test("Today shows the real numbers, one tap marks the meal eaten (kcal and pantr
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Oggi" })).toBeVisible();
   const meals = part(page, "Alimentazione");
-  await expect(meals).toContainText("Non ancora registrato · 480 kcal pianificate");
-  await expect(meals.getByRole("list", { name: "Scarto" })).toContainText("+80 kcal");
+  await expect(energy(page)).toContainText("– / 400 kcal");
+  await expect(energy(page)).toContainText("Niente registrato");
+  await expect(meals).toContainText("Pianificato 480 kcal");
+  await expect(meals).toContainText("Sopra i limiti");
   await expect(part(page, "Prossimo pasto")).toContainText("Colazione");
   await expect(part(page, "Prossimo pasto")).toContainText("120 kcal");
   await expect(part(page, "Allenamento")).toContainText("Lungo di prova");
@@ -51,9 +55,9 @@ test("Today shows the real numbers, one tap marks the meal eaten (kcal and pantr
 
   // One tap: the breakfast is eaten, the kcal move and the next meal is lunch.
   await page.getByRole("button", { name: "Segna mangiato: Colazione" }).click();
-  await expect(meals).toContainText("120 kcal");
-  await expect(meals).toContainText("su 480 kcal pianificate");
-  await expect(meals).toContainText("6 / 24 g");
+  await expect(energy(page)).toContainText("120 / 400 kcal");
+  await expect(meals).toContainText("Pianificato 480 kcal");
+  await expect(meals.locator('[data-key="protein"]')).toContainText("6 g");
   await expect(part(page, "Prossimo pasto")).toContainText("Pranzo");
   await shot(page, "today-eaten");
   // The pantry gave the 2 eggs: 120 g were there, none are left.
@@ -62,7 +66,7 @@ test("Today shows the real numbers, one tap marks the meal eaten (kcal and pantr
 
   // A reload keeps it.
   await page.goto("/");
-  await expect(part(page, "Alimentazione")).toContainText("su 480 kcal pianificate");
+  await expect(energy(page)).toContainText("120 / 400 kcal");
   await expect(part(page, "Prossimo pasto")).toContainText("Pranzo");
 
   // Offline: the screen opens from the installed app, and a second tap is saved on the device.
@@ -71,9 +75,9 @@ test("Today shows the real numbers, one tap marks the meal eaten (kcal and pantr
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
   await page.goto("/");
-  await expect(part(page, "Alimentazione")).toContainText("su 480 kcal pianificate");
+  await expect(energy(page)).toContainText("120 / 400 kcal");
   await page.getByRole("button", { name: "Segna mangiato: Pranzo" }).click();
-  await expect(part(page, "Alimentazione")).toContainText("480 kcal");
+  await expect(energy(page)).toContainText("480 / 400 kcal");
   await expect(page.getByText("Tutto il piano di oggi è segnato")).toBeVisible();
   await context.setOffline(false);
   await page.reload();
@@ -86,9 +90,9 @@ test("Annulla takes the tap back, and the workout opens Workout Live on the plan
   await importBackup(page, todayBackup());
   await page.goto("/");
   await page.getByRole("button", { name: "Segna mangiato: Colazione" }).click();
-  await expect(part(page, "Alimentazione")).toContainText("su 480 kcal pianificate");
+  await expect(energy(page)).toContainText("120 kcal");
   await page.getByRole("button", { name: "Annulla" }).click();
-  await expect(part(page, "Alimentazione")).toContainText("Non ancora registrato");
+  await expect(energy(page)).toContainText("– kcal");
   await expect(part(page, "Prossimo pasto")).toContainText("Colazione");
 
   await page.getByRole("link", { name: "Avvia: Lungo di prova" }).click();
@@ -126,7 +130,7 @@ test("the keyboard reaches the tap on the next meal", async ({ page }) => {
   await expect(button).toBeVisible();
   await button.focus();
   await page.keyboard.press("Enter");
-  await expect(part(page, "Alimentazione")).toContainText("su 480 kcal pianificate");
+  await expect(energy(page)).toContainText("120 kcal");
 });
 
 test("every palette: pictures of Today", async ({ page }, info) => {
