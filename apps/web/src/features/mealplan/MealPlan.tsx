@@ -290,6 +290,15 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     setNotice({ text: fill(t("tpl.deleted"), { name: template.name }), restore: template });
   };
 
+  const updateTemplate = async (previous: WeekTemplate, next: WeekTemplate): Promise<void> => {
+    const saved = await saveTemplate(ctx, next);
+    if (!saved.ok) {
+      say(fill(t("mp.failed"), { reason: saved.error }), true);
+      return;
+    }
+    setNotice({ text: fill(t("tpl.updated"), { name: next.name }), restore: previous });
+  };
+
   const restoreTemplate = async (template: WeekTemplate): Promise<void> => {
     const saved = await saveTemplate(ctx, template);
     say(saved.ok ? fill(t("tpl.restored"), { name: template.name }) : fill(t("mp.failed"), { reason: saved.error }), !saved.ok);
@@ -437,7 +446,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, resetShares, recurring, saveRecurring: saveRule, deleteRecurring: deleteRule, acceptRecurring, skipRecurring, eatAs, correctEaten: correctEatenLine, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
+  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, updateTemplate, resetShares, recurring, saveRecurring: saveRule, deleteRecurring: deleteRule, acceptRecurring, skipRecurring, eatAs, correctEaten: correctEatenLine, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;

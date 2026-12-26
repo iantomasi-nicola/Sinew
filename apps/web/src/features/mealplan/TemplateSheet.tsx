@@ -1,9 +1,9 @@
-import { addDays, err, ok, recurringFromTemplate, recurringIdsNeeded, type IsoDate, type WeekTemplate } from "@sinew/domain";
+import { addDays, createWeekTemplate, err, ok, recurringFromTemplate, recurringIdsNeeded, weekToTemplate, type IsoDate, type WeekTemplate } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, Callout, ConfirmAction, Facts, Field, List, ListItem, Section, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { fill } from "../pantry/format";
-import { renameTemplate } from "./actions";
+import { renameTemplate, saveTemplate } from "./actions";
 import type { Controls } from "./controls";
 import { mondayOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
@@ -83,6 +83,32 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
     controls.say(fill(t("tpl.renamed"), { name: renamed.value.name }));
   };
 
+  /** The week on screen becomes this template (same id and name): the previous entries come back with «Annulla». */
+  const update = async (): Promise<void> => {
+    const week = mondayOf(place.date);
+    const made = weekToTemplate(data.plan, week, template.name, template.id);
+    if (!made.ok) {
+      controls.say(made.error === "empty-template" ? fill(t("tpl.saveEmpty"), { from: fmt.day(week), to: fmt.day(addDays(week, 6)) }) : fill(t("mp.failed"), { reason: made.error }), true);
+      return;
+    }
+    await controls.updateTemplate(template, made.value);
+  };
+
+  /** A copy under a new name, to change one of two similar weeks without redoing it. */
+  const duplicate = async (): Promise<void> => {
+    const copy = createWeekTemplate({ id: ctx.newId(), name: fill(t("tpl.copyName"), { name: template.name }).slice(0, 80), entries: template.entries });
+    if (!copy.ok) {
+      controls.say(fill(t("mp.failed"), { reason: copy.error }), true);
+      return;
+    }
+    const written = await saveTemplate(ctx, copy.value);
+    if (!written.ok) {
+      controls.say(fill(t("mp.failed"), { reason: written.error }), true);
+      return;
+    }
+    controls.say(fill(t("tpl.duplicated"), { name: copy.value.name }));
+  };
+
   const primary = fill(t(mode === "replace" ? "tpl.applyReplace" : "tpl.applyAdd"), { day });
   const nothing = outcome.ok && changes.length === 0;
   return (
@@ -152,6 +178,19 @@ function Apply({ controls, template, close }: { readonly controls: Controls; rea
           <Button variant="tonal" onClick={() => void makeRecurring()}>
             {t("rec.fromTemplate")}
           </Button>
+        </div>
+      </Section>
+      <Section title={t("tpl.keep")}>
+        <div className={styles["stack"]}>
+          <p className={styles["muted"]}>{t("tpl.keepHint")}</p>
+          <div className={styles["choices"]}>
+            <Button variant="tonal" onClick={() => void update()}>
+              {t("tpl.update")}
+            </Button>
+            <Button variant="tonal" onClick={() => void duplicate()}>
+              {t("tpl.duplicate")}
+            </Button>
+          </div>
         </div>
       </Section>
       <Section title={t("tpl.rename")}>
