@@ -1,12 +1,15 @@
 import { type Activity, type SessionSet, type WorkoutSession, type WorkoutRecapModel } from "@sinew/domain";
-import { buttonClassName, EmptyState, ErrorState, Facts, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
+import { Button, buttonClassName, EmptyState, ErrorState, Facts, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
+import { useEffect } from "react";
 import { Link } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
+import { todayIso } from "../checkin/format";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
 import { EffortSection } from "./Effort";
 import { useTrainingFormat, type TrainingFormat } from "./format";
+import print from "./Print.module.css";
 import shared from "./Training.module.css";
 import { recapFor } from "./recap";
 import { useLog } from "./useTraining";
@@ -41,21 +44,39 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
   }
   const { session, activity, day, recap } = subject;
   const title = session !== undefined ? (session.title ?? format.t("log.session")) : format.sport(activity?.sport ?? "");
+  const when = day === undefined ? undefined : format.dateTime(day, activity?.startMinute);
   return (
-    <>
+    <div className={print["paper"]}>
+      <PrintWords title={title} when={when ?? ""} made={fill(format.t("log.printMade"), { date: format.fmt.day(todayIso(runtime.data.ctx.now())) })} />
       <PageHeader
         title={title}
-        subtitle={day === undefined ? undefined : format.dateTime(day, activity?.startMinute)}
-        back={back(format)}
+        subtitle={when}
+        back={<span className={shared["noPrint"]}>{back(format)}</span>}
         action={
-          <Link className={buttonClassName("tonal")} to={`/training/log/${kind}/${id}/share`}>
-            {format.t("story.share")}
-          </Link>
+          <span className={shared["noPrint"]}>
+            <Link className={buttonClassName("tonal")} to={`/training/log/${kind}/${id}/share`}>
+              {format.t("story.share")}
+            </Link>{" "}
+            <Button variant="text" onClick={() => window.print()}>
+              {format.t("log.print")}
+            </Button>
+          </span>
         }
       />
       {!recap.ok ? <ErrorState title={format.t("log.recapFailed")}>{format.t("log.recapFailedBody")}</ErrorState> : <Body recap={recap.value} session={session} activity={activity} format={format} runtime={runtime} />}
-    </>
+    </div>
   );
+}
+
+/** The words of the running header on paper (`@page` cannot read the screen's language): set on the page while this one is open. */
+function PrintWords({ title, when, made }: { readonly title: string; readonly when: string; readonly made: string }) {
+  useEffect(() => {
+    const root = document.documentElement.style;
+    const words = { "--print-title": title, "--print-period": when, "--print-made": made };
+    for (const [name, text] of Object.entries(words)) root.setProperty(name, JSON.stringify(text));
+    return () => Object.keys(words).forEach((name) => root.removeProperty(name));
+  }, [title, when, made]);
+  return null;
 }
 
 function Body({ recap, session, activity, format, runtime }: { readonly recap: WorkoutRecapModel; readonly runtime: AppRuntime; readonly session: WorkoutSession | undefined; readonly activity: Activity | undefined; readonly format: TrainingFormat }) {
@@ -81,7 +102,9 @@ function Body({ recap, session, activity, format, runtime }: { readonly recap: W
           ...(recap.volume === undefined || recap.volume.uncountedSets === 0 ? [] : [{ label: t("log.uncounted"), value: String(recap.volume.uncountedSets) }]),
         ]}
       />
-      <EffortSection runtime={runtime} session={session} activity={activity} format={format} />
+      <div className={shared["noPrint"]}>
+        <EffortSection runtime={runtime} session={session} activity={activity} format={format} />
+      </div>
       {recap.records !== undefined && (
         <Section title={t("log.records")}>
           <List label={t("log.records")}>
