@@ -233,6 +233,11 @@ describe("suggestedQuantity and habitsOf", () => {
     expect(suggestedQuantity(RICE, PLAN)).toEqual(qty(200, "g"));
     expect(suggestedQuantity(RICE, [...PLAN, item(11, day("2026-11-09"), "lunch", { kind: "food", foodId: RICE.id, quantity: qty(90, "g") })])).toEqual(qty(90, "g"));
     expect(suggestedQuantity(must(createFood({ id: uuid(9), name: "Latte di prova", basis: "ml", per100: { kcal: 40 }, source: "user" })), PLAN)).toEqual(qty(100, "ml"));
+    // What was eaten off the plan counts as well, and wins over the plan of the same or an earlier day.
+    const ate = (n: number, d: typeof MON, grams: number): MealLogEntry => must(createMealLogEntry({ id: uuid(300 + n), day: d, slot: "snack", ref: { kind: "food", foodId: RICE.id, quantity: qty(grams, "g") } }));
+    expect(suggestedQuantity(RICE, PLAN, [ate(1, day("2026-11-05"), 60)])).toEqual(qty(60, "g"));
+    expect(suggestedQuantity(RICE, PLAN, [ate(2, MON, 75)])).toEqual(qty(75, "g"));
+    expect(suggestedQuantity(RICE, [...PLAN, item(12, day("2026-11-09"), "lunch", { kind: "food", foodId: RICE.id, quantity: qty(90, "g") })], [ate(3, day("2026-11-05"), 60)])).toEqual(qty(90, "g"));
     // Rice is planned once, chicken once, the mystery food once; the recipe is not a food.
     expect([...habitsOf(PLAN, [])]).toEqual([[RICE.id, 1], [CHICKEN.id, 1], [MYSTERY.id, 1]]);
   });

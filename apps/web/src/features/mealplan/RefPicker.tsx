@@ -37,7 +37,7 @@ export function RefPicker({ controls, onChange, ingredientsChoice = false }: { r
     const recipe = chosen.kind === "recipe" ? data.recipes.get(chosen.id) : undefined;
     return food !== undefined ? { kind: "food", food } : recipe !== undefined ? { kind: "recipe", recipe } : null;
   });
-  const [quantity, setQuantity] = useState<Quantity | null>(() => (picked?.kind === "food" ? suggestedQuantity(picked.food, data.plan) : null));
+  const [quantity, setQuantity] = useState<Quantity | null>(() => (picked?.kind === "food" ? suggestedQuantity(picked.food, data.plan, data.log) : null));
   // A quantity set from outside the field (a whole or half pack): the field is read again from it.
   const [start, setStart] = useState<{ readonly quantity: Quantity; readonly turn: number } | null>(null);
   const [asIngredients, setAsIngredients] = useState(false);
@@ -76,7 +76,7 @@ export function RefPicker({ controls, onChange, ingredientsChoice = false }: { r
             selected={picked?.kind === "food" && picked.food.id === hit.food.id}
             onToggle={(selected) => {
               setPicked(selected ? { kind: "food", food: hit.food } : null);
-              setQuantity(suggestedQuantity(hit.food, data.plan));
+              setQuantity(suggestedQuantity(hit.food, data.plan, data.log));
             }}
           >
             {hit.food.name}
@@ -101,7 +101,7 @@ export function RefPicker({ controls, onChange, ingredientsChoice = false }: { r
           unitName={(u) => fmt.unit(u)}
           messages={{ negative: t("q.negative"), notANumber: t("q.notANumber"), incompatible: t("q.incompatible") }}
           decimalSeparator={locale === "it" ? "," : "."}
-          defaultValue={start?.quantity ?? quantity ?? suggestedQuantity(picked.food, data.plan)}
+          defaultValue={start?.quantity ?? quantity ?? suggestedQuantity(picked.food, data.plan, data.log)}
           onChange={(value) => setQuantity(value)}
         />
       )}

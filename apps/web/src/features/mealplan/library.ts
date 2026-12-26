@@ -33,7 +33,7 @@ export function refsOfPick(pick: Pick, data: Data): Result<readonly PlanRef[], P
   if (pick.kind === "food") {
     const food = data.foods.get(pick.id);
     if (food === undefined) return err("unknown-food");
-    return ok([{ kind: "food", foodId: food.id, quantity: suggestedQuantity(food, data.plan) }]);
+    return ok([{ kind: "food", foodId: food.id, quantity: suggestedQuantity(food, data.plan, data.log) }]);
   }
   const recipe = data.recipes.get(pick.id);
   if (recipe === undefined) return err("unknown-recipe");

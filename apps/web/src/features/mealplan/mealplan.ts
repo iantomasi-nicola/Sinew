@@ -425,15 +425,19 @@ export function isEmpty(changes: Changes): boolean {
 }
 
 /**
- * A first quantity for a food, so adding it takes one tap («aprirla meno»): what the person planned of it last, otherwise 100 of its
- * own basis (g or ml). Only a suggestion: the field is editable.
+ * A first quantity for a food, so adding it takes one tap («aprirla meno»): what the person planned or ate of it last (a meal
+ * logged off the plan counts, and on the same day it wins: it is what really went down), otherwise 100 of its own basis (g or ml).
+ * Only a suggestion: the field is editable.
  */
-export function suggestedQuantity(food: Food, plan: readonly PlanItem[]): Quantity {
-  let last: PlanItem | null = null;
+export function suggestedQuantity(food: Food, plan: readonly PlanItem[], log: readonly MealLogEntry[] = []): Quantity {
+  let last: { readonly day: string; readonly quantity: Quantity } | null = null;
   for (const item of plan) {
-    if (item.ref.kind === "food" && item.ref.foodId === food.id && (last === null || item.day >= last.day)) last = item;
+    if (item.ref.kind === "food" && item.ref.foodId === food.id && (last === null || item.day >= last.day)) last = { day: item.day, quantity: item.ref.quantity };
   }
-  if (last !== null && last.ref.kind === "food") return last.ref.quantity;
+  for (const entry of log) {
+    if (entry.ref?.kind === "food" && entry.ref.foodId === food.id && (last === null || entry.day >= last.day)) last = { day: entry.day, quantity: entry.ref.quantity };
+  }
+  if (last !== null) return last.quantity;
   const made = createQuantity(100, food.basis);
   if (!made.ok) throw new Error("100 g and 100 ml are valid quantities");
   return made.value;
