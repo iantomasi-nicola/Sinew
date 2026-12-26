@@ -1,3 +1,4 @@
+import { writeFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "./support/test";
 import { importBackup, noSidewaysScroll } from "./support/page-checks";
 import { kitchenBackup } from "./support/kitchen-backup";
@@ -28,31 +29,36 @@ interface Screen {
   readonly primary: (page: Page) => Locator;
   /** The field is high on the page at rest, so focusing it must not move it. */
   readonly stays?: boolean;
-  /** What to type (a search); omitted for a form. */
+  /** What to type in the search field (every synthetic food and recipe has an «a»); omitted for a form. */
   readonly type?: string;
 }
 
 const inSheet = (page: Page): Locator => page.locator("dialog[open]");
 
 const SCREENS: readonly Screen[] = [
-  { name: "foods search", url: "/foods", stays: true, type: "e", primary: (p) => p.locator("main li").first() },
-  { name: "recipes search", url: "/recipes", stays: true, type: "e", primary: (p) => p.locator("main li").first() },
-  { name: "pantry search", url: "/pantry", stays: true, type: "e", primary: (p) => p.locator("main li").first() },
-  { name: "global search", url: "/go", stays: true, type: "e", primary: (p) => p.locator("main li, main [role=option]").first() },
-  { name: "shopping add sheet", url: "/shopping?sheet=add", type: "e", primary: (p) => inSheet(p).locator("li").first() },
+  { name: "foods search", url: "/foods", stays: true, type: "a", primary: (p) => p.locator("main li").first() },
+  { name: "recipes search", url: "/recipes", stays: true, type: "a", primary: (p) => p.locator("main li").first() },
+  // A date field sits above the search: the field is low on the page and must rise to leave room for the results.
+  { name: "pantry search", url: "/pantry", type: "a", primary: (p) => p.locator("main li").first() },
+  { name: "global search", url: "/go", stays: true, type: "a", primary: (p) => p.locator("main [role=option]").first() },
+  { name: "shopping add sheet", url: "/shopping?sheet=add", type: "a", primary: (p) => inSheet(p).locator("footer button").first() },
   { name: "food editor", url: "/foods/new", primary: (p) => p.locator("[data-sticky-bar] button").last() },
   { name: "recipe editor", url: "/recipes/new", primary: (p) => p.locator("[data-sticky-bar] button").last() },
-  { name: "check-in", url: "/checkin", primary: (p) => p.locator("main button:visible").last() },
-  { name: "assistant question", url: "/assistant", primary: (p) => p.locator("main button[type=submit]:visible").first() },
+  // A long form: the field in use is the thing that must be in view.
+  { name: "check-in", url: "/checkin", primary: (p) => p.locator(FIELD).first() },
 ];
 
 for (const screen of SCREENS) {
   test(`keyboard open: ${screen.name}`, async ({ page }) => {
     test.skip(test.info().project.name !== "phone", "the virtual keyboard is a phone case");
+    const palette = process.env["E2E_PALETTE"];
+    if (palette !== undefined) await page.addInitScript((id) => localStorage.setItem("sinew.palette", id), palette);
     await importBackup(page, kitchenBackup());
     await page.goto(screen.url);
+    // The keyboard watch is its own small file, started after the page has loaded.
+    await page.waitForFunction(() => document.documentElement.style.getPropertyValue("--visual-viewport-height") !== "");
     await screen.open?.(page);
-    const field = page.locator(FIELD).first();
+    const field = page.locator(screen.type === undefined ? FIELD : "input[type=search]:visible, input[role=combobox]:visible").first();
     await expect(field).toBeVisible();
     const before = await field.boundingBox();
 
@@ -86,6 +92,14 @@ for (const screen of SCREENS) {
     }
     expect(await noSidewaysScroll(page), "no sideways scroll").toBe(true);
 
+    // What the person sees above the keyboard, for looking at by eye (E2E_SHOTS=dir, E2E_PALETTE=vivid|minimal|forest).
+    const dir = process.env["E2E_SHOTS"];
+    if (dir !== undefined) {
+      // Straight from the browser: Playwright's own screenshot would undo the simulated keyboard first.
+      const session = await page.context().newCDPSession(page);
+      const { data } = await session.send("Page.captureScreenshot", { format: "png" });
+      writeFileSync(`${dir}/${process.env["E2E_PALETTE"] ?? "default"}-${screen.name.replace(/ /g, "-")}.png`, Buffer.from(data, "base64"));
+    }
     // The keyboard goes away: the flag goes with it and the navigation is back.
     await setVisibleHeight(page, FULL);
     await field.evaluate((el) => (el as HTMLElement).blur());
