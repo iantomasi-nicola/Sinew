@@ -22,6 +22,7 @@ const limits = record("nutrition_targets", LIMITS_ID, { kcal: { max: 1200 }, pro
 const rich = (): Buffer => kitchenBackup({ extra: [limits, eat(500, 0, "lunch", 1500), eat(501, -1, "lunch", 1000), eat(502, -2, "lunch", 1000), eat(503, -3, "lunch", 1000)] });
 
 async function audit(page: Page, tag: string): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await page.waitForTimeout(300);
   expect(await noSidewaysScroll(page), `${tag}: scrolls sideways`).toBe(true);
   expect(await axeViolations(page), `${tag}: axe`).toEqual([]);
@@ -80,9 +81,11 @@ test("without goals it says «Nessun obiettivo» once and offers to set them; an
   await page.goto("/meals?view=day");
   const bars = page.getByRole("region", { name: "Obiettivi del giorno" });
   await expect(bars.getByText("Nessun obiettivo")).toHaveCount(1);
-  await expect(bars.getByRole("link", { name: "Imposta gli obiettivi" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Imposta i limiti" })).toBeVisible();
   await audit(page, "diary-nogoals");
-  // Goals set, nothing eaten today: «Niente registrato» once, never four zeros.
+});
+
+test("goals set and nothing eaten today: «Niente registrato» once, never four zeros", async ({ page }) => {
   await importBackup(page, kitchenBackup({ extra: [limits] }));
   await page.goto("/meals?view=day");
   await expect(page.getByRole("region", { name: "Obiettivi del giorno" }).getByText("Niente registrato")).toHaveCount(1);

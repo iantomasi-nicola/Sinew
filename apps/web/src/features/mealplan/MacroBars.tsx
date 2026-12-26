@@ -48,21 +48,21 @@ export function MacroBars({ bars, format, open, limitsHref }: MacroBarsProps) {
         return bar.left === null || bar.goalKind === "min" ? t("dy.reached") : fill(t("dy.left"), { value: num(bar.left), unit });
     }
   };
-  const figure = (bar: DiaryBar): string => {
+  const figure = (bar: DiaryBar, large = false): string => {
     const unit = format.unit(bar.key);
     const eaten = bar.state === "empty" ? "–" : format.figure(bar.eaten);
     if (bar.goal === null) return fill(t("dy.eatenOnly"), { eaten, unit });
-    return fill(t(bar.goalKind === "min" ? "dy.ofMin" : "dy.of"), { eaten, goal: num(bar.goal), unit });
+    return fill(t(large && bar.goalKind === "min" ? "dy.ofMin" : "dy.of"), { eaten, goal: num(bar.goal), unit });
   };
 
   const one = (bar: DiaryBar, large: boolean) => {
     const name = t(NAME[bar.key]);
-    const text = `${figure(bar)} · ${words(bar, !large)}`;
+    const text = `${figure(bar, large)} · ${words(bar, !large)}`;
     return (
       <div key={bar.key} className={large ? styles["energy"] : styles["macro"]} data-state={bar.state} data-key={bar.key}>
         <div className={styles["head"]}>
           <span className={styles["name"]}>{name}</span>
-          <span className={styles["figure"]}>{figure(bar)}</span>
+          <span className={styles["figure"]}>{figure(bar, large)}</span>
         </div>
         <div
           className={styles["track"]}
