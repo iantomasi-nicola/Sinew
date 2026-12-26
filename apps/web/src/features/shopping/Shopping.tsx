@@ -17,6 +17,7 @@ import { SHOPPING_MESSAGES } from "./messages";
 import { boughtTodayOf } from "./bought";
 import { RowSheet } from "./RowSheet";
 import { SubstituteSheet } from "./SubstituteSheet";
+import { FoodNutriBadge } from "../foods/photo/FoodNutriBadge";
 import { scopeOf } from "./substitute";
 import { ShoppingSnackbar, useShoppingActions } from "./useShoppingActions";
 import styles from "./Shopping.module.css";
@@ -321,6 +322,7 @@ function RowItem({ row, food, kitchen, format, href, onBuy }: RowProps) {
       title={
         <>
           <Link to={href}>{food.name}</Link>
+          <FoodNutriBadge food={food} />
           {wishes.length > 0 && <Badge>{t("shop.manual")}</Badge>}
         </>
       }

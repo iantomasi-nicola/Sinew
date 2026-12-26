@@ -1,7 +1,8 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FOODS, ID, ledger, NOON, open, put, seed, uuid } from "../../test-support/kitchen";
+import { createFood } from "@sinew/domain";
+import { FOODS, ID, ledger, NOON, open, PANTRY, put, seed, uuid } from "../../test-support/kitchen";
 import { createTestRuntime } from "../../test-support/runtime";
 
 /*
@@ -50,6 +51,19 @@ describe("Pantry", () => {
     expect(rowOf("Latte di prova").textContent).toMatch(/Riservato dal piano: 250\sml/);
     expect(rowOf("Latte di prova").textContent).not.toMatch(/Da comprare/);
     expect(rowOf("Sugo di prova").textContent).toMatch(/Da comprare: 300\sg/);
+  });
+
+  it("shows the Nutri-Score letter of a food that has one and nothing for the others (SNW-552)", async () => {
+    const test = await createTestRuntime();
+    const pasta = FOODS[0];
+    if (pasta === undefined) throw new Error("fixture");
+    const scored = createFood({ id: pasta.id, name: pasta.name, basis: pasta.basis, per100: { kcal: 100, protein: 5, carbs: 10, fat: 3 }, source: "user", nutriScore: { grade: "b", source: "user" } });
+    if (!scored.ok) throw new Error("fixture");
+    await seed(test, { foods: [scored.value, ...FOODS.slice(1)], movements: PANTRY });
+    await open("/pantry", test);
+    await waitFor(() => rowOf("Pasta di prova"));
+    expect(within(rowOf("Pasta di prova")).getByLabelText("Nutri-Score B")).toBeTruthy();
+    expect(within(rowOf("Pasta di prova")).queryAllByLabelText(/Nutri-Score/)).toHaveLength(1);
   });
 
   it("explains an empty pantry and a search without results", async () => {

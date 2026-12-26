@@ -2,6 +2,7 @@ import { Badge, Button, Chevron, Chip, EmptyState, ErrorState, List, ListBar, Li
 import { useState } from "react";
 import type { StockMovement } from "@sinew/domain";
 import { Link } from "react-router";
+import { FoodNutriBadge } from "../foods/photo/FoodNutriBadge";
 import { swipeOf } from "../gestures/swipeOf";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -84,7 +85,12 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
           <ListItem
             key={s.food.id}
             {...(s.available.amount > 0 ? { onSwipeAway: () => void finish(s), ...swipeOf("pantry.finish") } : {})}
-            title={<Link to={`/pantry/${s.food.id}`}>{s.food.name}</Link>}
+            title={
+              <>
+                <Link to={`/pantry/${s.food.id}`}>{s.food.name}</Link>
+                <FoodNutriBadge food={s.food} />
+              </>
+            }
             description={
               <>
                 {summaryOf(s) !== "" && <span>{summaryOf(s)}</span>}
