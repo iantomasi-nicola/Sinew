@@ -38,7 +38,7 @@ export { ACTIVITY_SOURCES, createActivity, oneSourcePerSession, volumeByWeek, we
 export type { Activity, ActivityError, ActivityInput, ActivitySource, DuplicateActivity, KmGoalChange, KmHistoryWeek, KmProgress, OneSourceOptions, SessionMerge, SportVolume, WeekVolume } from "./activities";
 export { RECORD_KINDS, acceptSuggestion, bestBySubject, createPersonalRecord, dismissSuggestion, goalMeasure, goalValuesFromRecords, suggestRecords, suggestionKey } from "./records";
 export type { Dismissed, PersonalRecord, PersonalRecordInput, RecordCandidate, RecordError, RecordKind, RecordSuggestion, RecordUnit, GoalMeasure, SessionResult, SubjectRecords } from "./records";
-export { habitFrequencies, habitsForSlot, lastDays } from "./habits";
+export { habitFrequencies, habitsForSlot, habitsForSlots, lastDays, usualAt } from "./habits";
 export type { HabitError, HabitFrequency, HabitSuggestion, HabitWindow } from "./habits";
 export { OFF_DERIVED, findDuplicates, importOffProduct, normalizeBarcode, normalizeName, offToFoodInput } from "./offmap";
 export { mayCountFibreAsCarbs, mayCountFibreInOffCarbs, rereadCarbs, rereadOffCarbs } from "./carbreread";

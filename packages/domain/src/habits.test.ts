@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { isIsoDate, type IsoDate } from "./calendar";
 import { createMealLogEntry, type MealLogEntry } from "./checkin";
-import { habitFrequencies, habitsForSlot, lastDays } from "./habits";
+import { habitFrequencies, habitsForSlot, habitsForSlots, lastDays, usualAt } from "./habits";
 import type { PlanRef } from "./mealplan";
 import { createQuantity, type Unit } from "./quantity";
 
@@ -109,5 +109,51 @@ describe("lastDays", () => {
   it("ends today and includes it", () => {
     expect(lastDays(day("2026-10-27"), 7)).toEqual({ ok: true, value: { from: day("2026-10-21"), to: day("2026-10-27") } });
     expect(lastDays(day("2026-10-27"), 0)).toEqual({ ok: false, error: "invalid-window" });
+  });
+});
+
+describe("usualAt: what is eaten most around one time of the day", () => {
+  const log = [
+    entry("2026-10-01", "breakfast", food("oats", 80)),
+    entry("2026-10-02", "breakfast", food("oats", 60)),
+    entry("2026-10-03", "breakfast", food("oats", 80)),
+    entry("2026-10-04", "lunch", food("oats", 100)),
+    entry("2026-10-04", "lunch", food("rice", 90)),
+    entry("2026-10-05", "lunch", food("rice", 90)),
+    entry("2026-09-01", "breakfast", food("toast", 50)),
+    entry("2026-09-02", "breakfast", food("toast", 50)),
+    entry("2026-09-03", "breakfast", food("toast", 50)),
+  ];
+
+  it("the most logged food of the meals the hour touches, in the amount usually eaten", () => {
+    // Breakfast alone: oats three times, the usual amount is the lower median of 80, 60, 80 = 80.
+    expect(usualAt(log, ["breakfast"], WINDOW, 3)).toEqual({ ok: true, value: { ref: food("oats", 80), entries: 3, lastDay: "2026-10-03" } });
+    // Breakfast and lunch together: oats four times beats rice twice.
+    const both = usualAt(log, ["breakfast", "lunch"], WINDOW, 3);
+    expect(both.ok && both.value?.ref).toMatchObject({ kind: "food", foodId: "oats" });
+    expect(both.ok && both.value?.entries).toBe(4);
+  });
+
+  it("proposes nothing below the minimum: two coincidences are not a habit, and nothing logged is null", () => {
+    expect(usualAt(log, ["lunch"], WINDOW, 3)).toEqual({ ok: true, value: null });
+    expect(usualAt([], ["lunch"], WINDOW, 3)).toEqual({ ok: true, value: null });
+  });
+
+  it("only looks inside the window", () => {
+    expect(usualAt(log, ["breakfast"], { from: day("2026-09-01"), to: day("2026-09-30") }, 3)).toMatchObject({ ok: true, value: { entries: 3 } });
+    expect(usualAt(log, ["breakfast"], { from: day("2026-11-01"), to: day("2026-11-30") }, 3)).toEqual({ ok: true, value: null });
+  });
+
+  it("does not depend on the order of the log, and habitsForSlot is the one-meal case", () => {
+    fc.assert(
+      fc.property(fc.shuffledSubarray(log, { minLength: log.length }), (shuffled) => {
+        expect(usualAt(shuffled, ["breakfast", "lunch"], WINDOW, 3)).toEqual(usualAt(log, ["breakfast", "lunch"], WINDOW, 3));
+      }),
+    );
+    expect(habitsForSlot(log, "lunch", WINDOW, 5)).toEqual(habitsForSlots(log, ["lunch"], WINDOW, 5));
+  });
+
+  it("refuses a minimum that is not a positive whole number", () => {
+    expect(usualAt(log, ["lunch"], WINDOW, 0)).toEqual({ ok: false, error: "invalid-limit" });
   });
 });
