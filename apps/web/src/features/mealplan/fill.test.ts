@@ -64,8 +64,8 @@ describe("fill the gaps towards the limits", () => {
     }
     // The milk has no role: it is never proposed, only counted.
     expect(entries.some((e) => e.ref.kind === "food" && e.ref.foodId === ID.milk)).toBe(false);
-    // ... and the recipe has no role either.
-    expect(proposal?.candidates.withoutRole).toBe(2);
+    // The recipe is made of pasta (C) and sauce (V): it is a whole meal (SNW-1010), so only the milk is left without a role.
+    expect(proposal?.candidates.withoutRole).toBe(1);
   });
 
   it("proposes nothing for the past, and nothing from a library without roles", () => {
