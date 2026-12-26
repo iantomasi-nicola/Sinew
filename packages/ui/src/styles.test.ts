@@ -102,6 +102,36 @@ describe("stylesheets use design tokens only", () => {
   });
 });
 
+describe("the voice of the system", () => {
+  const rules = FILES.flatMap(({ path, css }) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector = "", body = ""]) => ({ path, selector: selector.trim(), body })));
+
+  it("a figure and a page title are set on the width axis, not only in a bigger size", () => {
+    for (const [size, stretch] of [["display", /--font-stretch-display/], ["headline", /--font-stretch-title/], ["figure", /--font-stretch-/]] as const) {
+      const drawn = rules.filter((r) => r.body.includes(`var(--font-size-${size})`) && !r.selector.startsWith(".large"));
+      expect(drawn.length, size).toBeGreaterThan(0);
+      for (const r of drawn) expect(r.body, `${r.path} ${r.selector}`).toMatch(stretch);
+    }
+  });
+
+  it("small capitals label figures and table heads; section titles are written like titles", () => {
+    const title = rules.find((r) => r.path === "components/Section.module.css" && r.selector === ".title");
+    expect(title?.body).not.toContain("uppercase");
+    expect(title?.body).toContain("var(--color-on-surface)");
+  });
+
+  it.each(["Button", "Chip", "SegmentedControl", "DayStrip"])("%s gives way under the finger by the token, and moves back by the token", (name) => {
+    const css = FILES.find((f) => f.path === `components/${name}.module.css`)?.css ?? "";
+    expect(css).toMatch(/:active[^{]*\{[^}]*scale:\s*var\(--press-scale\)/);
+    expect(css).toMatch(/transition:[^;]*scale var\(--motion-fast\)/);
+  });
+
+  it("every row of figures uses tabular digits", () => {
+    for (const [path, selector] of [["Metric", ".value"], ["List", ".figure"], ["DayStrip", ".day"], ["Field", ".input"], ["charts/Ring", ".value"]] as const) {
+      expect(rules.find((r) => r.path === `components/${path}.module.css` && r.selector === selector)?.body, `${path} ${selector}`).toContain("tabular-nums");
+    }
+  });
+});
+
 describe("Chip", () => {
   const chip = FILES.find((f) => f.path === "components/Chip.module.css")?.css ?? "";
   it("marks the selected state with a check that is not colour, and never taller than the chip's own line (SNW-6400)", () => {

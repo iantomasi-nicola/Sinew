@@ -14,11 +14,11 @@
   .group {
     /* With the sliver between rows, the label sits one spacing step (8 px) over its first row. */
     margin: 0 0 calc(var(--space-2) - 0.125rem);
-    font-size: var(--font-size-eyebrow);
+    font-size: var(--font-size-title-s);
     font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
+    font-stretch: var(--font-stretch-title);
+    line-height: var(--leading-snug);
+    color: var(--color-on-surface);
   }
   .item {
     display: flex;

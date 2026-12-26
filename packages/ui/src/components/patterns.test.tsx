@@ -247,3 +247,15 @@ describe("GapList", () => {
     expect(container.textContent).toBe("");
   });
 });
+
+describe("Metric that changes on screen", () => {
+  it("settles only when the value changes, never when the page opens", () => {
+    const { container, rerender } = render(<Metric label="Peso" value="72,1" unit="kg" />);
+    const value = (): string => container.querySelector("dd span span")?.className ?? "";
+    expect(value()).not.toContain("changed");
+    rerender(<Metric label="Peso" value="72,1" unit="kg" />);
+    expect(value()).not.toContain("changed");
+    rerender(<Metric label="Peso" value="72,4" unit="kg" />);
+    expect(value()).toContain("changed");
+  });
+});

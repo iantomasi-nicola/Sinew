@@ -2,11 +2,11 @@
   /* The title of a card: a label in small capitals; the figure under it is the visual element. */
   .heading {
     margin: 0;
-    font-size: var(--font-size-eyebrow);
+    font-size: var(--font-size-title-s);
     font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
+    font-stretch: var(--font-stretch-title);
+    line-height: var(--leading-snug);
+    color: var(--color-on-surface);
   }
   .small {
     margin: 0;

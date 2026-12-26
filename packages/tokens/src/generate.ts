@@ -11,14 +11,14 @@ const SCHEME_ROLES = [
   "inverseSurface", "inverseOnSurface", "inversePrimary",
 ] as const;
 
-/** Surface tones in the Material 3 dark scheme (tone 6 is the base surface). */
+/** Surface tones: Material 3's dark scheme with wider steps (3 to 25 instead of 4 to 22), so that a level reads as a level on a phone in daylight. */
 const SURFACE_TONES = {
   surface: 6,
-  surfaceContainerLowest: 4,
+  surfaceContainerLowest: 3,
   surfaceContainerLow: 10,
-  surfaceContainer: 12,
-  surfaceContainerHigh: 17,
-  surfaceContainerHighest: 22,
+  surfaceContainer: 14,
+  surfaceContainerHigh: 19,
+  surfaceContainerHighest: 25,
 } as const;
 
 export type ColorRole = (typeof SCHEME_ROLES)[number] | keyof typeof SURFACE_TONES;
@@ -81,11 +81,27 @@ export function buildPalette(spec: PaletteSpec): Palette {
   return out as Palette;
 }
 
+/**
+ * Meanings that must not change with the palette: a state (done, attention) and the three macronutrients. They are drawn from tones like
+ * every other role, stay out of the blue band, and differ in lightness as well as hue, so they part for a colour-blind eye too (tested).
+ */
+const MEANINGS = {
+  success: { hue: 150, chroma: 48, tone: 78 },
+  warning: { hue: 78, chroma: 62, tone: 82 },
+  "macro-protein": { hue: 345, chroma: 46, tone: 70 },
+  "macro-carbs": { hue: 88, chroma: 56, tone: 86 },
+  "macro-fat": { hue: 135, chroma: 34, tone: 60 },
+} as const;
+export type Meaning = keyof typeof MEANINGS;
+export const MEANING_COLOURS = Object.fromEntries(
+  Object.entries(MEANINGS).map(([name, { hue, chroma, tone }]) => [name, hexFromArgb(TonalPalette.fromHueAndChroma(hue, chroma).tone(tone))]),
+) as Readonly<Record<Meaning, string>>;
+
 /** Non-colour tokens. 4 px grid, rem units so the layout follows the user's font size. */
 export const SCALE = {
   space: { "1": "0.25rem", "2": "0.5rem", "3": "0.75rem", "4": "1rem", "5": "1.25rem", "6": "1.5rem", "8": "2rem", "10": "2.5rem", "12": "3rem", "16": "4rem" },
-  /** Contained radii: small marks 4 px, controls 10 px, panels 14 px, floating glass 22 px; `full` only for dots. */
-  radius: { xs: "0.25rem", s: "0.5rem", m: "0.625rem", l: "0.875rem", xl: "1.375rem", full: "999px" },
+  /** Radii on the 4 px grid and concentric: a control (12) inside a track with 4 px of padding makes the track 16, the radius of a panel; floating layers 24; `full` only for dots. */
+  radius: { xs: "0.25rem", s: "0.5rem", m: "0.75rem", l: "1rem", xl: "1.5rem", full: "999px" },
   font: {
     sans: '"Roboto Flex", system-ui, -apple-system, "Segoe UI", sans-serif',
     mono: 'ui-monospace, "SFMono-Regular", "Roboto Mono", Menlo, monospace',
@@ -103,12 +119,15 @@ export const SCALE = {
     headline: "1.625rem",
     display: "2.75rem",
   },
-  weight: { regular: "400", medium: "520", strong: "600", display: "430" },
+  weight: { regular: "400", medium: "520", strong: "600", display: "380" },
+  /** Width axis of the typeface: the voice of the system. Text is set at its natural width; titles open slightly, figures are wide like the digits of a dial. */
+  stretch: { text: "100%", title: "130%", figure: "140%", display: "151%" },
   leading: { tight: "1.15", snug: "1.3", body: "1.45" },
-  tracking: { eyebrow: "0.09em", tight: "-0.015em", display: "-0.03em" },
-  motion: { instant: "0ms", fast: "120ms", base: "220ms", slow: "360ms" },
+  tracking: { eyebrow: "0.09em", tight: "-0.015em", display: "-0.025em" },
+  /** `ambient` is the breath of something that waits (a skeleton, a running action), never of something that answers a touch. */
+  motion: { instant: "0ms", fast: "120ms", base: "220ms", slow: "360ms", ambient: "1400ms" },
   easing: { standard: "cubic-bezier(0.2, 0, 0, 1)", emphasized: "cubic-bezier(0.3, 0, 0, 1)" },
-  z: { base: "0", sticky: "10", sheet: "20", toast: "30" },
+  z: { base: "0", scrim: "5", sticky: "10", sheet: "20", toast: "30" },
   touch: "2.75rem",
   /** Glass: translucent layers over the content with a light hairline; collapsed to opaque where blur is missing or unwanted. */
   glass: { blur: "1.5rem", saturate: "1.6" },
@@ -124,6 +143,8 @@ const DERIVED_COLOURS = {
   fill: "color-mix(in srgb, var(--color-on-surface) 7%, transparent)",
   "accent-fill": "color-mix(in srgb, var(--color-primary) 16%, transparent)",
   ambient: "color-mix(in srgb, var(--color-primary) 7%, transparent)",
+  edge: "color-mix(in srgb, var(--color-on-surface) 9%, transparent)",
+  sheen: "color-mix(in srgb, var(--color-on-surface) 4%, transparent)",
 } as const;
 
 /** Borders and fills raised for people who ask the system for more contrast. */
@@ -153,8 +174,20 @@ const GLASS_FALLBACK = {
   "glass-sheet": "var(--color-surface-container)",
 } as const;
 
-/** The one shadow of the system, under floating glass only: a light hairline and a soft drop. */
-const ELEVATION_FLOAT = "0 0 0 0.03125rem var(--color-hairline), 0 0.75rem 2rem rgb(0 0 0 / 0.45)";
+/**
+ * Light comes from above. A panel catches it on its top edge and fades (inner light only: it is part of the page, it drops no shadow);
+ * a raised control (the chosen segment, the filled button) has a crisper edge and a contact shadow; only what floats over the page
+ * (navigation, sheets, messages) casts a real one. They are shadows and not gradients on purpose: the colour behind the text stays
+ * flat for whoever measures contrast.
+ */
+const ELEVATION = {
+  panel: "inset 0 0.0625rem 0 var(--color-edge), inset 0 3rem 3rem -3rem var(--color-sheen)",
+  raised: "inset 0 0.0625rem 0 var(--color-hairline), 0 0.0625rem 0.125rem rgb(0 0 0 / 0.4)",
+  float: "inset 0 0.0625rem 0 var(--color-hairline), 0 0 0 0.03125rem var(--color-hairline), 0 0.25rem 0.75rem rgb(0 0 0 / 0.35), 0 1rem 2.5rem rgb(0 0 0 / 0.5)",
+} as const;
+
+/** How far a control gives way under the finger; 1 (still) with reduced motion. */
+const PRESS_SCALE = "0.98";
 
 /** Layout breakpoints in px (phone < tablet < desktop); used by media queries and tests. */
 export const BREAKPOINTS = { tablet: 600, desktop: 1100 } as const;
@@ -175,6 +208,7 @@ export function buildCss(): string {
   scale.push(`--font-sans: ${SCALE.font.sans};`, `--font-mono: ${SCALE.font.mono};`);
   for (const [k, v] of Object.entries(SCALE.type)) scale.push(`--font-size-${k}: ${v};`);
   for (const [k, v] of Object.entries(SCALE.weight)) scale.push(`--font-weight-${k}: ${v};`);
+  for (const [k, v] of Object.entries(SCALE.stretch)) scale.push(`--font-stretch-${k}: ${v};`);
   for (const [k, v] of Object.entries(SCALE.leading)) scale.push(`--leading-${k}: ${v};`);
   for (const [k, v] of Object.entries(SCALE.tracking)) scale.push(`--tracking-${k}: ${v};`);
   for (const [k, v] of Object.entries(SCALE.motion)) scale.push(`--motion-${k}: ${v};`);
@@ -186,7 +220,9 @@ export function buildCss(): string {
   for (const [k, v] of Object.entries(SCALE.layout)) scale.push(`--layout-${k}: ${v};`);
   for (const [k, v] of Object.entries(DERIVED_COLOURS)) scale.push(`--color-${k}: ${v};`);
   for (const [grade, pair] of Object.entries(NUTRI_SCORE_COLOURS)) scale.push(`--color-nutri-${grade}: ${pair.fill};`, `--color-nutri-${grade}-on: ${pair.on};`);
-  scale.push(`--elevation-float: ${ELEVATION_FLOAT};`);
+  for (const [name, hex] of Object.entries(MEANING_COLOURS)) scale.push(`--color-${name}: ${hex};`);
+  for (const [k, v] of Object.entries(ELEVATION)) scale.push(`--elevation-${k}: ${v};`);
+  scale.push(`--press-scale: ${PRESS_SCALE};`);
   const opaque = [...Object.entries(GLASS_FALLBACK).map(([k, v]) => `--color-${k}: ${v};`), "--glass-filter: none;"];
 
   const chosen = PALETTE_IDS.map((id) => `  :root[data-palette="${id}"] {\n${indent(colorLines(id), 4)}\n  }`).join("\n\n");
@@ -208,6 +244,8 @@ ${chosen}
       --motion-fast: 0ms;
       --motion-base: 0ms;
       --motion-slow: 0ms;
+      --motion-ambient: 0ms;
+      --press-scale: 1;
     }
   }
 

@@ -6,10 +6,12 @@
     padding: var(--space-5) var(--space-4);
     border-radius: var(--radius-l);
     background: var(--color-surface-container-low);
+    box-shadow: var(--elevation-panel);
   }
   .bare {
     padding: 0;
     background: none;
+    box-shadow: none;
   }
   .title {
     display: flex;

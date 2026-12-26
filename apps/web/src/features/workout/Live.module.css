@@ -44,6 +44,7 @@
   .name {
     margin: 0;
     font-size: var(--font-size-headline);
+    font-stretch: var(--font-stretch-title);
     font-weight: var(--font-weight-medium);
     line-height: var(--leading-tight);
     overflow-wrap: anywhere;
@@ -62,6 +63,7 @@
   .pausedTitle {
     margin: 0;
     font-size: var(--font-size-figure);
+    font-stretch: var(--font-stretch-figure);
     font-weight: var(--font-weight-strong);
     color: var(--color-primary);
   }

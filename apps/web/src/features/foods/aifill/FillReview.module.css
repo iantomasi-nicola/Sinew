@@ -22,11 +22,11 @@
   }
   .title {
     margin: 0;
-    font-size: var(--font-size-eyebrow);
+    font-size: var(--font-size-title-s);
     font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
+    font-stretch: var(--font-stretch-title);
+    line-height: var(--leading-snug);
+    color: var(--color-on-surface);
   }
   .counter {
     margin: 0;

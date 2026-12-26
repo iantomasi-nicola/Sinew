@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { cx } from "../cx";
 import styles from "./Metric.module.css";
 
@@ -21,12 +21,20 @@ export interface MetricProps {
   readonly wide?: boolean;
 }
 
+/** How many times a value has changed since it was first drawn: 0 when the page opens, so only a change on screen is animated. */
+function useChanges(value: string | null): number {
+  const [seen, setSeen] = useState({ value, changes: 0 });
+  if (seen.value !== value) setSeen({ value, changes: seen.changes + 1 });
+  return seen.changes;
+}
+
 /** A number as the main visual element: label, value with tabular digits, unit, and what it rests on (a term and its description). */
 export function Metric({ label, value, unit, missing = "–", trend, note, size = "figure", wide = false }: MetricProps) {
+  const changes = useChanges(value);
   const body = (
     <>
       <span className={styles["line"]}>
-        <span className={styles["value"]}>
+        <span key={changes} className={cx(styles["value"], changes > 0 && styles["changed"])}>
           {value ?? missing}
           {value !== null && unit !== undefined && <span className={styles["unit"]}> {unit}</span>}
         </span>

@@ -12,17 +12,25 @@
     inline-size: 100%;
     block-size: 100%;
   }
+  /* A graduated scale, forty marks: the part not reached yet is read like the dial of an instrument. */
   .track {
     fill: none;
-    stroke: var(--color-surface-container-highest);
-    stroke-width: 10;
+    stroke: var(--color-outline);
+    stroke-width: 6;
+    stroke-dasharray: 0.5 2;
   }
   .arc {
     fill: none;
     stroke: var(--color-primary);
-    stroke-width: 10;
+    stroke-width: 8;
+    animation: fill var(--motion-slow) var(--easing-emphasized);
     stroke-linecap: butt;
     transition: stroke-dasharray var(--motion-slow) var(--easing-emphasized);
+  }
+  @keyframes fill {
+    from {
+      stroke-dasharray: 0 100;
+    }
   }
   .over {
     stroke: var(--color-tertiary);
@@ -39,6 +47,7 @@
   .value {
     font-size: var(--font-size-figure);
     font-weight: var(--font-weight-medium);
+    font-stretch: var(--font-stretch-figure);
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
   }

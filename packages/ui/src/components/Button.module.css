@@ -16,7 +16,9 @@
     white-space: nowrap;
     text-decoration: none;
     cursor: pointer;
-    transition: background-color var(--motion-fast) var(--easing-standard);
+    transition:
+      background-color var(--motion-fast) var(--easing-standard),
+      scale var(--motion-fast) var(--easing-standard);
   }
   /* A label longer than the screen (large text) wraps inside the button instead of pushing the page sideways. */
   .button {
@@ -37,14 +39,17 @@
   .button:active,
   .iconButton:active {
     background-image: linear-gradient(var(--color-hairline), var(--color-hairline));
+    scale: var(--press-scale);
   }
   .filled {
     background-color: var(--color-primary);
     color: var(--color-on-primary);
+    box-shadow: var(--elevation-raised);
   }
   .tonal {
     background-color: var(--color-surface-container-highest);
     color: var(--color-on-surface);
+    box-shadow: var(--elevation-raised);
   }
   .text,
   .plain {
@@ -77,9 +82,45 @@
     cursor: not-allowed;
     opacity: 0.38;
     background-image: none;
+    box-shadow: none;
+    scale: none;
   }
+  /* Something is running: the label stays readable and a line breathes along the bottom edge, so the button keeps its size. */
   .busy {
+    position: relative;
     cursor: progress;
-    opacity: 0.72;
+    scale: none;
+  }
+  .busy::after {
+    content: "";
+    position: absolute;
+    inset-inline: var(--space-3);
+    inset-block-end: var(--space-1);
+    block-size: 0.125rem;
+    border-radius: var(--radius-xs);
+    background: currentcolor;
+    animation: working var(--motion-ambient) var(--easing-standard) infinite;
+  }
+  @keyframes working {
+    from {
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+    50% {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+    51% {
+      transform-origin: right;
+    }
+    to {
+      transform: scaleX(0);
+      transform-origin: right;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .busy::after {
+      animation: none;
+    }
   }
 }

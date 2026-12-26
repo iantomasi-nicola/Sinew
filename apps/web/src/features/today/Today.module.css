@@ -148,6 +148,16 @@
     block-size: 100%;
     inline-size: calc(var(--share) * 100%);
     border-radius: inherit;
-    background: var(--color-primary);
+    background: var(--macro, var(--color-primary));
+  }
+  /* Each macronutrient keeps its colour on every screen; the name over the bar says it without colour. */
+  .macro:nth-child(1) {
+    --macro: var(--color-macro-protein);
+  }
+  .macro:nth-child(2) {
+    --macro: var(--color-macro-carbs);
+  }
+  .macro:nth-child(3) {
+    --macro: var(--color-macro-fat);
   }
 }

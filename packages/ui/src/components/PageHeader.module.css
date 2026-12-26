@@ -29,7 +29,8 @@
   .title {
     margin: 0;
     font-size: var(--font-size-headline);
-    font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-strong);
+    font-stretch: var(--font-stretch-title);
     line-height: var(--leading-tight);
     letter-spacing: var(--tracking-tight);
     color: var(--color-on-surface);

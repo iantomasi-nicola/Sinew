@@ -51,7 +51,7 @@ export function Ring({ value, goal, label, valueText, caption, rows, headers, st
     <figure className={styles["figure"]}>
       <div className={styles["ring"]} style={dynamic}>
         <svg className={styles["svg"]} viewBox="0 0 100 100" role="img" aria-label={label}>
-          <circle className={styles["track"]} cx="50" cy="50" r={RADIUS} />
+          <circle className={styles["track"]} cx="50" cy="50" r={RADIUS} pathLength={FULL} transform="rotate(-90 50 50)" />
           {valid && percent > 0 && (
             <circle
               className={cx(styles["arc"], over && styles["over"])}

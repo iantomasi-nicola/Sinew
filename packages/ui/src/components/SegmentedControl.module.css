@@ -10,6 +10,7 @@
     padding: var(--space-1);
     border-radius: var(--radius-l);
     background: var(--color-surface-container);
+    box-shadow: inset 0 0 0 0.0625rem var(--color-sheen);
   }
   /* Equal columns across the whole width; a narrow row wraps to a second line of equal columns, never to ragged chips. */
   .fill {
@@ -73,7 +74,8 @@
     cursor: pointer;
     transition:
       background-color var(--motion-fast) var(--easing-standard),
-      color var(--motion-fast) var(--easing-standard);
+      color var(--motion-fast) var(--easing-standard),
+      scale var(--motion-fast) var(--easing-standard);
   }
   .segment:hover {
     color: var(--color-on-surface);
@@ -81,6 +83,10 @@
   .segment:has(:checked) {
     background: var(--color-surface-container-highest);
     color: var(--color-on-surface);
+    box-shadow: var(--elevation-raised);
+  }
+  .segment:active {
+    scale: var(--press-scale);
   }
   .segment:has(:focus-visible) {
     outline: 0.125rem solid var(--color-primary);

@@ -14,18 +14,23 @@
     font-size: var(--font-size-label);
     font-weight: var(--font-weight-medium);
     cursor: pointer;
-    transition: background-color var(--motion-fast) var(--easing-standard);
+    transition:
+      background-color var(--motion-fast) var(--easing-standard),
+      scale var(--motion-fast) var(--easing-standard);
+  }
+  .chip:active {
+    scale: var(--press-scale);
   }
   .chip:hover {
     color: var(--color-on-surface);
   }
-  /* Selected changes tone, weight and adds a ring, so the state never rests on hue alone and stays legible on the grey chips. */
+  /* Selected changes tone, weight and adds a fine ring, so the state never rests on hue alone and stays legible on the grey chips. */
   .selected,
   .selected:hover {
     background: var(--color-primary-container);
     color: var(--color-on-primary-container);
     font-weight: var(--font-weight-strong);
-    box-shadow: inset 0 0 0 0.125rem var(--color-primary);
+    box-shadow: inset 0 0 0 0.0625rem var(--color-primary);
   }
   /* A check before the label, drawn with borders (no icon asset): the state also reads without colour, and it adds width only, never height. */
   .selected::before {
@@ -38,5 +43,12 @@
     border-color: currentcolor;
     border-width: 0 0.125rem 0.125rem 0;
     transform: rotate(45deg);
+    animation: tick var(--motion-fast) var(--easing-emphasized);
+  }
+  @keyframes tick {
+    from {
+      opacity: 0;
+      transform: rotate(45deg) scale(0.4);
+    }
   }
 }

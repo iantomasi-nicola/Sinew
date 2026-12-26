@@ -14,6 +14,7 @@
   .weight {
     min-block-size: calc(var(--touch-target) * 1.25);
     font-size: var(--font-size-headline);
+    font-stretch: var(--font-stretch-figure);
     font-weight: var(--font-weight-medium);
   }
   .steps {

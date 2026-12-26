@@ -1,12 +1,4 @@
 @layer components {
-  .heading {
-    margin: 0;
-    font-size: var(--font-size-eyebrow);
-    font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
-  }
   .small {
     margin: 0;
     font-size: var(--font-size-caption);

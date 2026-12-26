@@ -25,6 +25,7 @@ const FILES = [...cssFiles(join(ROOT, "packages/ui/src")), ...cssFiles(join(ROOT
 
 /** Indicators of work in progress that may repeat for ever. Each must have a reduced-motion override. */
 const ENDLESS_ALLOWED = new Set([
+  "packages/ui/src/components/Button.module.css",
   "packages/ui/src/components/Skeleton.module.css",
   "apps/web/src/pwa/UpdateButton.module.css",
   "apps/web/src/features/scale/Scale.module.css",
