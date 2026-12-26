@@ -18,6 +18,7 @@ import {
   SCALE_MEASUREMENTS_COLLECTION,
   scaleMeasurementFromData,
   scaleMeasurementToData,
+  type BodyCompositionReference,
 } from "./scale-records";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { stamp, uuid } from "./test-support/fixtures";
@@ -172,7 +173,7 @@ describe("body_composition_references: one record per reference (SNW-1302)", () 
   const dxa = { id: uuid(11), day: "2026-10-12" as never, bodyFatPercent: 14.5, source: "dxa" as const };
   const app = { id: uuid(12), day: "2026-11-02" as never, bodyFatPercent: 16, source: "xiaomi_app" as const };
   const settingsRecord = (data: unknown): StoredRecord => ({ collection: BODY_COMPOSITION_SETTINGS_COLLECTION, id: BODY_COMPOSITION_SETTINGS_ID, data: data as StoredRecord["data"], hlc: stamp(1), deleted: false });
-  const refRecord = (r: typeof dxa, deleted = false): StoredRecord => ({ collection: BODY_COMPOSITION_REFERENCES_COLLECTION, id: r.id, data: deleted ? null : (bodyCompositionReferenceToData(r) as StoredRecord["data"]), hlc: stamp(2), deleted });
+  const refRecord = (r: BodyCompositionReference, deleted = false): StoredRecord => ({ collection: BODY_COMPOSITION_REFERENCES_COLLECTION, id: r.id, data: deleted ? null : (bodyCompositionReferenceToData(r) as StoredRecord["data"]), hlc: stamp(2), deleted });
 
   it("round trips and refuses what the old list refused", () => {
     expect(bodyCompositionReferenceFromData(json(bodyCompositionReferenceToData(dxa)))).toEqual({ ok: true, value: dxa });
