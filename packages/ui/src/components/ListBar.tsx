@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Select } from "./Select";
 import { VisuallyHidden } from "./VisuallyHidden";
 import styles from "./ListBar.module.css";
@@ -34,6 +34,20 @@ export interface ListBarProps {
  */
 export function ListBar({ search, filters, sort, status }: ListBarProps) {
   const sortId = useId();
+  const input = useRef<HTMLInputElement>(null);
+  // «/» goes to the search from anywhere on the screen, as in the tools a keyboard person already knows (not while typing, not with a sheet open).
+  useEffect(() => {
+    function onKey(event: KeyboardEvent): void {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))) return;
+      if (document.querySelector("dialog[open]") !== null) return;
+      event.preventDefault();
+      input.current?.focus();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <div className={styles["bar"]}>
       <label className={styles["search"]}>
@@ -42,6 +56,7 @@ export function ListBar({ search, filters, sort, status }: ListBarProps) {
           <path d="M10.8 17.6a6.8 6.8 0 1 0 0-13.6 6.8 6.8 0 0 0 0 13.6ZM15.6 15.6 20 20" />
         </svg>
         <input
+          ref={input}
           className={styles["input"]}
           type="search"
           name={search.name}

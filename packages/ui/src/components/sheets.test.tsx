@@ -17,6 +17,31 @@ const FORMAT: DayStripFormat = {
 };
 
 describe("Sheet", () => {
+  it("puts the first text field in focus at opening only when asked and the pointer is a fine one", () => {
+    const original = window.matchMedia;
+    const fine = (matches: boolean): void => {
+      window.matchMedia = ((query: string) => ({ matches: matches && query === "(pointer: fine)", media: query })) as typeof window.matchMedia;
+    };
+    fine(true);
+    const first = render(
+      <Sheet title="Aggiungi" closeLabel="Chiudi" onClose={() => undefined} focusField>
+        <input aria-label="Nome" />
+      </Sheet>,
+    );
+    expect(document.activeElement).toBe(screen.getByLabelText("Nome"));
+    first.unmount();
+    // Touch: the keyboard would rise over the sheet before the person chose to type.
+    fine(false);
+    const second = render(
+      <Sheet title="Aggiungi" closeLabel="Chiudi" onClose={() => undefined} focusField>
+        <input aria-label="Nome" />
+      </Sheet>,
+    );
+    expect(document.activeElement).not.toBe(screen.getByLabelText("Nome"));
+    second.unmount();
+    window.matchMedia = original;
+  });
+
   it("has a title, a close button, the body and the actions, and the sheet is a dialog named by its title", async () => {
     const onClose = vi.fn();
     render(

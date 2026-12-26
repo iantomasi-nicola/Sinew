@@ -248,8 +248,11 @@ describe("Pantry", () => {
     await screen.findByRole("heading", { level: 1, name: "Pasta di prova" });
     // I bought 2 packs outside the list: 2 x 500 g on top of the 100 g at home.
     const sheet = await openEntry("Ho comprato");
+    // The pasta is sold in packs: the purchase starts as one pack, in packs, to be changed only when it was not one.
+    expect((sheet.getByLabelText("Quantità") as HTMLInputElement).value).toBe("1");
+    expect((sheet.getByLabelText("Unità") as HTMLSelectElement).value).toBe("pack");
+    await userEvent.clear(sheet.getByLabelText("Quantità"));
     await userEvent.type(sheet.getByLabelText("Quantità"), "2");
-    await userEvent.selectOptions(sheet.getByLabelText("Unità"), "pack");
     await userEvent.click(sheet.getByRole("button", { name: "Registra l'acquisto" }));
     await waitFor(() => expect(screen.getByText("In casa").nextElementSibling?.textContent).toMatch(/1,1\skg/));
   });
