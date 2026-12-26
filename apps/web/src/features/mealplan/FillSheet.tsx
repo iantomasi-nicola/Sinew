@@ -150,6 +150,8 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
   const backHref = controls.href({ sheet: "fill", fillFrom: "limits", seed: seed - 1 });
   const shares = fillPreferences.status === "ok" ? fillPreferences.preferences.shares : NO_SHARES;
   const ignorePantry = fillPreferences.status === "ok" && fillPreferences.preferences.ignorePantry === true;
+  const skippedMeals = fillPreferences.status === "ok" ? fillPreferences.preferences.skippedMeals : undefined;
+  const maxConsecutiveDays = fillPreferences.status === "ok" ? fillPreferences.preferences.maxConsecutiveDays : undefined;
   return useMemo((): Proposed => {
     const { t } = format;
     if (from === "habits") {
@@ -178,7 +180,7 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
         <Callout>{t("fill.noLimits")}</Callout>,
       );
     }
-    const made = proposeFillToLimits(days, data, targets, today, () => ctx.newId(), { seed, shares, ignorePantry });
+    const made = proposeFillToLimits(days, data, targets, today, () => ctx.newId(), { seed, shares, ignorePantry, ...(skippedMeals === undefined ? {} : { skippedMeals }), ...(maxConsecutiveDays === undefined ? {} : { maxConsecutiveDays }) });
     if (!made.ok) return made;
     const result = made.value;
     if (result === null) return only(<Callout>{t("fill.limitsNothing")}</Callout>);
@@ -267,7 +269,7 @@ function useProposal(controls: Controls, days: readonly IsoDate[], from: FillFro
     );
     const filledDays = result.days.filter((d) => d.status === "filled").map((d) => d.day);
     return { ok: true, value: { entries: result.entries, days: filledDays, before, after } };
-  }, [from, days, data, today, ctx, targets, limitsSet, format, sharesHref, againHref, backHref, seed, shares, ignorePantry]);
+  }, [from, days, data, today, ctx, targets, limitsSet, format, sharesHref, againHref, backHref, seed, shares, ignorePantry, skippedMeals, maxConsecutiveDays]);
 }
 
 const NO_SHARES: Readonly<Record<string, number>> = Object.freeze({});

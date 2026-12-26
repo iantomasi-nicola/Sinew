@@ -65,3 +65,32 @@ test("the pantry is preferred by default and the person can ignore it, and the c
   await shot(page, "marks-pantry");
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);
 });
+
+test("a meal the person does not want filled stays empty, with the number of days in a row, kept after a reload (SNW-941)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup({ extra: EXTRA }));
+  await page.goto("/meals?view=week&sheet=fill&from=limits");
+  const proposal = page.getByRole("dialog").getByRole("list", { name: "Voci proposte" });
+  await expect(proposal).toContainText("Spuntino");
+
+  await page.goto("/meals?view=week&sheet=shares&from=limits");
+  const dialog = page.getByRole("dialog");
+  const snack = dialog.getByRole("switch", { name: "Riempi Spuntino" });
+  await snack.scrollIntoViewIfNeeded();
+  await snack.click();
+  await dialog.getByRole("textbox", { name: "Giorni di fila al massimo" }).fill("9");
+  await dialog.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(dialog.getByRole("alert")).toContainText("da 1 a 7");
+  await shot(page, "marks-meals");
+  expect(await smallTargets(page)).toEqual([]);
+  await dialog.getByRole("textbox", { name: "Giorni di fila al massimo" }).fill("2");
+  await dialog.getByRole("button", { name: "Salva", exact: true }).click();
+  await expect(page).toHaveURL(/sheet=fill/);
+
+  await page.reload();
+  await expect(page.getByRole("dialog").getByRole("list", { name: "Voci proposte" })).not.toContainText("Spuntino");
+  await page.goto("/meals?view=week&sheet=shares&from=limits");
+  await expect(page.getByRole("dialog").getByRole("switch", { name: "Riempi Spuntino" })).not.toBeChecked();
+  await expect(page.getByRole("dialog").getByRole("textbox", { name: "Giorni di fila al massimo" })).toHaveValue("2");
+  expect(errors.filter((e) => !ignorable(e))).toEqual([]);
+});

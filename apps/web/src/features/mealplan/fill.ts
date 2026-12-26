@@ -96,10 +96,14 @@ export interface LimitsChoices {
   readonly shares: Readonly<Record<string, number>>;
   /** True: what is in the pantry is not preferred (the person's choice, SNW-1012). */
   readonly ignorePantry?: boolean;
+  /** Meals left empty by choice (SNW-941). */
+  readonly skippedMeals?: readonly string[];
+  /** The most consecutive days a food comes back (SNW-941). */
+  readonly maxConsecutiveDays?: number;
 }
 
 /** What the domain needs to fill `days` (today and later) towards the limits, but the seed. `null` when no day is ahead. The meal optimiser asks the same question many times. */
-export function limitsFillInput(days: readonly IsoDate[], data: Data, limits: Partial<Record<NutrientKey, NutrientTarget>>, today: IsoDate, newId: () => string, shares: LimitsChoices["shares"], options: { readonly ignorePantry?: boolean } = {}): Omit<FillLimitsInput, "seed"> | null {
+export function limitsFillInput(days: readonly IsoDate[], data: Data, limits: Partial<Record<NutrientKey, NutrientTarget>>, today: IsoDate, newId: () => string, shares: LimitsChoices["shares"], options: Pick<LimitsChoices, "ignorePantry" | "skippedMeals" | "maxConsecutiveDays"> = {}): Omit<FillLimitsInput, "seed"> | null {
   const ahead = days.filter((d) => d >= today);
   const first = ahead[0];
   const last = ahead[ahead.length - 1];
@@ -108,7 +112,8 @@ export function limitsFillInput(days: readonly IsoDate[], data: Data, limits: Pa
   const meals = ahead.length * labels.length;
   return {
     days: ahead,
-    slots: labels,
+    slots: labels.filter((l) => options.skippedMeals?.includes(l) !== true),
+    ...(options.maxConsecutiveDays === undefined ? {} : { maxConsecutiveDays: options.maxConsecutiveDays }),
     limits,
     foods: data.foods,
     recipes: data.recipes,
@@ -148,7 +153,7 @@ export function proposeFillToLimits(
   newId: () => string,
   choices: LimitsChoices,
 ): Result<FillLimitsResult | null, FillLimitsError> {
-  const input = limitsFillInput(days, data, limits, today, newId, choices.shares, { ignorePantry: choices.ignorePantry === true });
+  const input = limitsFillInput(days, data, limits, today, newId, choices.shares, choices);
   return input === null ? ok(null) : fillTowardLimits({ ...input, seed: choices.seed });
 }
 

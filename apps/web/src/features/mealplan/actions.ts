@@ -1,4 +1,4 @@
-import { checkRecord, ensureSchemas, type DataContext, FILL_PREFERENCES_COLLECTION, FILL_PREFERENCES_ID, FOOD_MARKS_COLLECTION, foodMarkToData, type FoodMark, fillPreferencesToData, type FillPreferences, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, recurringMealToData, removeRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord, weekTemplateToData } from "@sinew/data";
+import { checkRecord, ensureSchemas, type DataContext, FILL_PREFERENCES_COLLECTION, FILL_PREFERENCES_ID, isFillPreferencesEmpty, FOOD_MARKS_COLLECTION, foodMarkToData, type FoodMark, fillPreferencesToData, type FillPreferences, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, recurringMealToData, removeRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord, weekTemplateToData } from "@sinew/data";
 import { consumptionFromLog, createMealLogEntry, createWeekTemplate, err, ok, reversalMovement, type FreeIntakeInput, type MealLogEntry, type PlanItem, type PlanRef, type IsoDate, type Recipe, type RecurringMeal, type Result, type StockMovement, type WeekTemplate } from "@sinew/domain";
 import { commitChanges } from "../../history/commitChanges";
 import { consumptionIdFor, reversalIdFor } from "../pantry/actions";
@@ -144,16 +144,31 @@ export async function saveFillPreferences(ctx: DataContext, preferences: FillPre
   return err(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
 }
 
-/** Saves the preferences, or deletes the record when nothing is chosen any more (no share, pantry not ignored). */
-export async function writeFillPreferences(ctx: DataContext, preferences: FillPreferences): Promise<Result<true, string>> {
-  return Object.keys(preferences.shares).length === 0 && preferences.ignorePantry !== true ? resetFillPreferences(ctx) : saveFillPreferences(ctx, preferences);
+/** What a preferences record holds besides the shares and the pantry choice: the meals left empty and the variety. */
+function mealChoices(p: FillPreferences): Omit<FillPreferences, "shares" | "ignorePantry"> {
+  return { ...(p.skippedMeals === undefined ? {} : { skippedMeals: p.skippedMeals }), ...(p.maxConsecutiveDays === undefined ? {} : { maxConsecutiveDays: p.maxConsecutiveDays }) };
 }
 
-/** Back to the plan's and the default shares. The record is deleted, unless the person also chose to ignore the pantry: that choice is kept. */
-export async function resetFillPreferences(ctx: DataContext, keep: Pick<FillPreferences, "ignorePantry"> = {}): Promise<Result<true, string>> {
-  if (keep.ignorePantry === true) return saveFillPreferences(ctx, { shares: {}, ignorePantry: true });
+/** The preferences with the pantry choice set (`ignore`) and everything else as it was. */
+export function withIgnorePantry(p: FillPreferences, ignore: boolean): FillPreferences {
+  return { shares: p.shares, ...(ignore ? { ignorePantry: true as const } : {}), ...mealChoices(p) };
+}
+
+/** What «restore the shares» keeps: every choice but the shares. */
+export function otherChoices(p: FillPreferences): Omit<FillPreferences, "shares"> {
+  return { ...(p.ignorePantry === true ? { ignorePantry: true as const } : {}), ...mealChoices(p) };
+}
+
+/** Saves the preferences, or deletes the record when nothing is chosen any more. */
+export async function writeFillPreferences(ctx: DataContext, preferences: FillPreferences): Promise<Result<true, string>> {
+  if (!isFillPreferencesEmpty(preferences)) return saveFillPreferences(ctx, preferences);
   const removed = await removeRecord(ctx, { collection: FILL_PREFERENCES_COLLECTION, id: FILL_PREFERENCES_ID });
   return removed.ok ? ok(true) : err(writeError(removed.error));
+}
+
+/** Back to the plan's and the default shares: the shares go, the other choices (pantry, meals left empty, variety) are kept. */
+export async function resetFillPreferences(ctx: DataContext, keep: Omit<FillPreferences, "shares"> = {}): Promise<Result<true, string>> {
+  return writeFillPreferences(ctx, { ...keep, shares: {} });
 }
 
 /**

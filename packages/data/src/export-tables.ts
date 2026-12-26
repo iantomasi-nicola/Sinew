@@ -996,11 +996,19 @@ const SPECS: readonly CollectionSpec[] = [
   ),
   spec(
     "fill_preferences",
-    [{ name: "fill_preferences", columns: [{ key: "meal" }, { key: "sharePercent", unit: "%" }] }],
+    [
+      { name: "fill_preferences", columns: [{ key: "meal" }, { key: "sharePercent", unit: "%" }] },
+      { name: "fill_preference_settings", columns: [{ key: "setting" }, { key: "value" }] },
+    ],
     fillPreferencesFromData,
     () => null,
     (preferences) => ({
       fill_preferences: Object.entries(preferences.shares).map(([meal, share]) => ({ sort: [...sortText(meal)], cells: { meal: text(meal), sharePercent: num(share) } })),
+      fill_preference_settings: [
+        ...(preferences.ignorePantry === true ? [["ignorePantry", "true"] as const] : []),
+        ...(preferences.maxConsecutiveDays === undefined ? [] : [["maxConsecutiveDays", String(preferences.maxConsecutiveDays)] as const]),
+        ...(preferences.skippedMeals ?? []).map((meal) => ["skippedMeal", meal] as const),
+      ].map(([setting, value]) => ({ sort: [...sortText(setting), ...sortText(value)], cells: { setting: text(setting), value: text(value) } })),
     }),
   ),
   spec(

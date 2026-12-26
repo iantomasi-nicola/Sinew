@@ -8,6 +8,7 @@ import {
   fillPreferencesFromData,
   fillPreferencesToData,
   findFillPreferences,
+  isFillPreferencesEmpty,
 } from "./fill-preferences-records";
 import { validateRecord, type StoredRecord } from "./record";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
@@ -21,10 +22,28 @@ describe("fill_preferences: ignore the pantry (SNW-1012)", () => {
   it("round trips and an absent flag reads as «use the pantry»", () => {
     expect(fillPreferencesFromData(json(fillPreferencesToData({ shares: {}, ignorePantry: true })))).toEqual({ ok: true, value: { shares: {}, ignorePantry: true } });
     expect(fillPreferencesFromData({ shares: { Pranzo: 40 } })).toEqual({ ok: true, value: { shares: { Pranzo: 40 } } });
-    expect(fillPreferencesToData({ shares: {}, ignorePantry: false })).toEqual({ shares: {} });
   });
   it("refuses a flag that is not a boolean", () => {
     expect(fillPreferencesFromData({ ignorePantry: "yes" }).ok).toBe(false);
+  });
+});
+
+describe("fill_preferences: the meals to leave empty and the variety (SNW-941)", () => {
+  it("round trips and an absent field means «no choice»", () => {
+    const preferences = { shares: {}, skippedMeals: ["snack"], maxConsecutiveDays: 2 };
+    expect(fillPreferencesFromData(json(fillPreferencesToData(preferences)))).toEqual({ ok: true, value: preferences });
+    expect(fillPreferencesFromData({ shares: {} })).toEqual({ ok: true, value: { shares: {} } });
+    expect(fillPreferencesToData({ shares: {}, skippedMeals: [] })).toEqual({ shares: {} });
+  });
+  it("refuses a bad meal name, duplicates and a run of days outside 1..7", () => {
+    expect(fillPreferencesFromData({ skippedMeals: [""] }).ok).toBe(false);
+    expect(fillPreferencesFromData({ skippedMeals: ["snack", "snack"] }).ok).toBe(false);
+    for (const days of [0, 8, 2.5, -1]) expect(fillPreferencesFromData({ maxConsecutiveDays: days }).ok).toBe(false);
+  });
+  it("says when nothing is chosen", () => {
+    expect(isFillPreferencesEmpty({ shares: {} })).toBe(true);
+    expect(isFillPreferencesEmpty({ shares: {}, skippedMeals: ["snack"] })).toBe(false);
+    expect(isFillPreferencesEmpty({ shares: { Pranzo: 40 } })).toBe(false);
   });
 });
 

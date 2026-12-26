@@ -111,6 +111,14 @@ describe("fill the gaps towards the limits", () => {
     expect(limitsFillInput(WEEK, stocked, LIMITS, MON, newId, {}, {})?.pantry).toBeDefined();
   });
 
+  it("leaves a meal empty when the person chose not to fill it, and hands the run of days to the domain", () => {
+    const skipped = must(proposeFillToLimits(WEEK, ROLED, LIMITS, MON, newId, { seed: 1, shares: {}, skippedMeals: ["dinner"] }));
+    expect(skipped?.entries.some((e) => e.slot === "dinner")).toBe(false);
+    expect(must(proposeFillToLimits(WEEK, ROLED, LIMITS, MON, newId, FIRST))?.entries.some((e) => e.slot === "dinner")).toBe(true);
+    expect(limitsFillInput(WEEK, ROLED, LIMITS, MON, newId, {}, { maxConsecutiveDays: 2 })?.maxConsecutiveDays).toBe(2);
+    expect(limitsFillInput(WEEK, ROLED, LIMITS, MON, newId, {})?.maxConsecutiveDays).toBeUndefined();
+  });
+
   it("knows which entries come from the pantry: a food in stock, a recipe with an ingredient in stock", () => {
     const stocked: Data = { ...ROLED, movements: [{ id: uuid(950), foodId: ID.pasta, day: day("2026-10-30"), kind: "purchase", quantity: qty(5000, "g") }] };
     const at = fromPantry(stocked, MON);

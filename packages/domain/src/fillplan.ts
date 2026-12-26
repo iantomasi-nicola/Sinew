@@ -161,6 +161,8 @@ export type FillLimitsInput = Readonly<{
   habits?: Readonly<{ log: readonly MealLogEntry[]; window: HabitWindow }>;
   excludedFoods?: readonly string[];
   excludedRecipes?: readonly string[];
+  /** The most consecutive days a food or recipe may be proposed (default 3). */
+  maxConsecutiveDays?: number;
   /** Preferred when two foods or recipes fit the same part (never required). */
   favouriteFoods?: readonly string[];
   favouriteRecipes?: readonly string[];
@@ -498,7 +500,7 @@ export function fillTowardLimits(input: FillLimitsInput): Result<FillLimitsResul
       newIds: input.newIds.slice(used),
       seed: input.seed,
       rounding: { step: FILL_ROUNDING_STEP, servingsStep: FILL_SERVINGS_STEP },
-      variety: { maxPerDay: 1, maxConsecutiveDays: 3 },
+      variety: { maxPerDay: 1, maxConsecutiveDays: input.maxConsecutiveDays ?? 3 },
       ...(input.habits === undefined ? {} : { habits: input.habits }),
       ...(input.pantry === undefined ? {} : { pantry: input.pantry }),
       ...(Object.keys(preferences).length === 0 ? {} : { preferences }),

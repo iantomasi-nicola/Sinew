@@ -283,6 +283,19 @@ describe("the favourites the athlete marked", () => {
   });
 });
 
+describe("the longest run of days a food may come back", () => {
+  it("is the athlete's number: with 1 a food is not proposed on two days in a row when another one fits, and the default allows it", () => {
+    const two = new Map(["chicken", "tofu"].map((id) => [id, FOODS.get(id) as Food]));
+    const repeats = (maxConsecutiveDays?: number): number => {
+      const r = run(input({ days: WEEK, foods: two, slots: ["lunch"], limits: { kcal: { max: 2400 } }, ...(maxConsecutiveDays === undefined ? {} : { maxConsecutiveDays }) }));
+      const on = (d: IsoDate, id: string): boolean => r.entries.some((e) => e.day === d && e.ref.kind === "food" && e.ref.foodId === id);
+      return WEEK.slice(1).filter((d, i) => ["chicken", "tofu"].some((id) => on(d, id) && on(WEEK[i] as IsoDate, id))).length;
+    };
+    expect(repeats(1)).toBe(0);
+    expect(repeats()).toBeGreaterThan(0);
+  });
+});
+
 describe("why a day stays short of its limit", () => {
   const kcalShort = (r: FillLimitsResult): { total: number; goal: number } | undefined => r.days[0]?.short.find((s) => s.nutrient === "kcal");
 
