@@ -228,8 +228,9 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
           formatX={(iso) => formatShortDay(iso as IsoDate, locale)}
           formatY={(v) => formatNumber(v, locale, 1)}
           series={[
-            { id: "weight", label: t("progress.series.weight"), connectGaps: true, points: trend.daily.map((p) => ({ x: p.day, y: p.weightKg })) },
+            // The first series takes the accent: the moving average is the figure, the raw weigh-ins are the neutral points behind it.
             { id: "average", label: t("progress.series.average"), points: trend.average.map((p) => ({ x: p.day, y: p.average })) },
+            { id: "weight", label: t("progress.series.weight"), connectGaps: true, points: trend.daily.map((p) => ({ x: p.day, y: p.weightKg })) },
           ]}
         />
       ) : (
