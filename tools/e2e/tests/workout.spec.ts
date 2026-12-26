@@ -61,7 +61,10 @@ async function reload(page: Page): Promise<void> {
 
 /** Opens `path` on a page clock that stops, so that only `run` moves time. */
 async function openOnClock(page: Page, path: string, before?: () => Promise<void>): Promise<Clock> {
-  const start = Date.now();
+  // Noon of today, not the real time: the clock runs ten minutes before it is paused, and a run that starts just before midnight would otherwise cross into the next day, away from the day of the plan it imported.
+  const noon = new Date();
+  noon.setHours(12, 0, 0, 0);
+  const start = noon.getTime();
   await page.clock.install({ time: start });
   if (before !== undefined) await before();
   await page.goto(path);
