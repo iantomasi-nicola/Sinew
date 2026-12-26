@@ -728,3 +728,23 @@ describe("a planned treat (free kcal in a plan item)", () => {
     expectOneLine(planItemFromData(treat(free)));
   });
 });
+
+describe("a skipped plan item", () => {
+  const base = { id: uuid(1), day: "2026-11-10", slot: "lunch", ref: { kind: "food", foodId: uuid(2), quantity: { amount: 100, unit: "g" } } };
+
+  it("round-trips, and a record from before it existed reads as not skipped, without the key", () => {
+    const skipped = planItemFromData({ ...base, skipped: true });
+    expect(skipped.ok && skipped.value.skipped).toBe(true);
+    if (skipped.ok) expect((planItemToData(skipped.value) as { skipped?: boolean }).skipped).toBe(true);
+    const old = planItemFromData(base);
+    expect(old.ok).toBe(true);
+    if (old.ok) {
+      expect("skipped" in old.value).toBe(false);
+      expect("skipped" in (planItemToData(old.value) as object)).toBe(false);
+    }
+  });
+
+  it("rejects a skipped that is not a boolean, with a one-line message", () => {
+    expectOneLine(planItemFromData({ ...base, skipped: "yes" }));
+  });
+});
