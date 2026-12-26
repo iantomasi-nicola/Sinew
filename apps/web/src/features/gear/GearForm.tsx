@@ -8,7 +8,6 @@ import { WithRuntime } from "../../data/Ready";
 import { todayIso } from "../checkin/format";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
-import { todayIso } from "../checkin/format";
 import { deleteGear, saveGear, unlinkUse } from "./actions";
 import { useGearData } from "./data";
 import { fill, useGearFormat } from "./format";
