@@ -1,5 +1,5 @@
 import { NUTRITION_TARGET_KEYS, type NutritionTargetKey } from "@sinew/data";
-import type { FillDay, FillLimitsResult, FillRef, IsoDate, NutrientKey } from "@sinew/domain";
+import { FILL_SHORT_TOLERANCE, type FillDay, type FillLimitsResult, type FillRef, type IsoDate, type NutrientKey } from "@sinew/domain";
 import { List, ListItem, Section } from "@sinew/ui";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
@@ -72,7 +72,7 @@ export function FillWhy({ result, controls }: { readonly result: FillLimitsResul
   const several = groups.size > 1;
   return (
     <Section title={t("fill.why")}>
-      <p className={styles["muted"]}>{t("fill.whyLead")}</p>
+      <p className={styles["muted"]}>{fill(t("fill.whyLead"), { pct: String(Math.round(FILL_SHORT_TOLERANCE * 100)) })}</p>
       {[...groups.values()].map(({ day, days }) => (
         <div key={days.join()}>
           {several && <p className={styles["muted"]}>{days.map((d) => format.dayLabel(d)).join(", ")}</p>}
