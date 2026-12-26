@@ -2,7 +2,7 @@ import type { Json } from "@sinew/data";
 import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { backupWith } from "./support/backup-file";
-import { nowMs } from "./support/clock";
+import { nowMs, weekdayIndex } from "./support/clock";
 import { layoutProblems, rhythmProblems, unevenRows } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll, smallTargets, tallRowTitles } from "./support/page-checks";
 
@@ -49,7 +49,8 @@ const backup = (): Buffer =>
     session(2, 7, [["Squat", 10, 100], ["Squat", 9, 100]]),
     session(3, 1, [["Squat", 10, 100], ["Squat", 10, 100], ["Pull-up", 8, null]]),
     run(10, 2, 2700, 9000),
-    run(11, 5, 3300, 10000),
+    // On the Sunday before this week, so the week and the two weeks show different totals on any weekday.
+    run(11, weekdayIndex() + 1, 3300, 10000),
     run(12, 9, 1800, null),
     record("custom_exercises", uuid(20), { id: uuid(20), name: "Ring row", equipment: "rings", muscles: ["back", "arms"], note: "Piedi avanti, corpo dritto" }),
     record("planned_workouts", PLAN, { id: PLAN, day: isoDay(0), title: "Squat e trazioni", sport: "strength", script: "3x10 Squat 100kg rir 2\n3x8 Pull-up", source: "local", sync: "local-only" }),

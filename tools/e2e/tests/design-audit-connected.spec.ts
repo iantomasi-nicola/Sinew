@@ -2,6 +2,7 @@ import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { ATHLETE, KEY } from "./support/fake-icu";
 import { dayAt, kitchenBackup, record } from "./support/kitchen-backup";
+import { weekdayIndex } from "./support/clock";
 import { layoutProblems, rhythmProblems, unevenRows } from "./support/layout-checks";
 import { importBackup, noSidewaysScroll, smallTargets, tallRowTitles } from "./support/page-checks";
 
@@ -25,7 +26,8 @@ function backup(): Buffer {
     extra: [
       activity(1, -1, "running", 9000, "i1001"),
       activity(2, -3, "running", 12_500, "i1002"),
-      activity(3, -5, "cycling", 40_000, "i1003"),
+      // Always on the Sunday before this week: whatever the weekday, the week and the period show different totals, as they would for a person with a week behind them.
+      activity(3, -(weekdayIndex() + 1), "cycling", 40_000, "i1003"),
       activity(4, -6, "running", undefined, "i1004"),
       record("gear_items", SHOES, { id: SHOES, name: "Pegasus 41", kind: "shoes", sports: ["running"], startMeters: 410_000, limitMeters: 600_000, since: dayAt(-120) }),
       record("gear_items", uuid(102), { id: uuid(102), name: "Gravel", kind: "bike", sports: ["cycling"], startMeters: 1_200_000 }),
