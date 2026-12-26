@@ -3,6 +3,7 @@ import {
   intakeSeries,
   oneSourcePerSession,
   type Activity,
+  preferredSteps,
   type DailySteps,
   type Food,
   type IsoDate,
@@ -127,7 +128,7 @@ export function factorialEnergy(input: FactorialInput): Factorial {
   if (!merged.ok) return { status: "invalid", issues: [{ field: "activities", code: "out_of_range", message: merged.error }] };
   const intake = intakeSeries(input.meals, first, last, input.foods, input.recipes);
   if (!intake.ok) return { status: "unreadable", reason: intake.error };
-  const stepsByDay = new Map(input.steps.map((s) => [s.day, s.steps]));
+  const stepsByDay = new Map([...preferredSteps(input.steps)].map(([d, s]) => [d, s.steps]));
 
   const totals = { tdee: 0, neat: 0, eat: 0, tef: 0 };
   const counts = { runningModel: 0, device: 0, compendium: 0, uncounted: 0 };

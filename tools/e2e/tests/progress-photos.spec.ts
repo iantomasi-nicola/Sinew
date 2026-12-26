@@ -163,3 +163,52 @@ test("a file that is not a picture is explained and saves nothing; the picture n
   expect(record).not.toContain("data:image");
   expect(record).not.toContain("iVBOR");
 });
+
+test("one photo per day and view: a new one takes the place of the older, and Undo brings it back (SNW-1102)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/progress/photos");
+  await add(page, "Fronte", "2026-10-05", "#7a3b2e");
+  await add(page, "Lato", "2026-10-05", "#2e7a4a");
+  await expect(page.getByRole("link", { name: TILE })).toHaveCount(2);
+
+  // Same day and same view: the new picture replaces the old one (the side view of that day is left alone).
+  await add(page, "Fronte", "2026-10-05", "#7a6a2e");
+  await expect(page.getByRole("status").filter({ hasText: "ha preso il posto" })).toBeVisible();
+  await expect(page.getByRole("link", { name: TILE })).toHaveCount(2);
+
+  await page.getByRole("status").getByRole("button", { name: "Annulla" }).click();
+  await expect(page.getByRole("link", { name: TILE })).toHaveCount(2);
+  await expect(page.getByRole("link", { name: /Fronte$/ })).toHaveCount(1);
+  expect(errors.filter((e) => !e.includes("Failed to load resource"))).toEqual([]);
+});
+
+test("compare overlaid with a slider and a grid, and change the day and view of a saved photo with Undo (SNW-930)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/progress/photos");
+  await add(page, "Fronte", "2026-09-20", "#7a3b2e");
+  await add(page, "Fronte", "2026-10-28", "#7a6a2e");
+
+  await page.getByRole("radio", { name: "Sovrapposte" }).check();
+  const overlay = page.getByTestId("overlay");
+  await expect(overlay).toBeVisible();
+  await expect(page.getByTestId("overlay-grid")).toHaveCount(0);
+  await page.getByRole("switch", { name: "Griglia per allinearle" }).click();
+  await expect(page.getByTestId("overlay-grid")).toBeVisible();
+  const slider = page.getByRole("slider", { name: "Posizione del taglio tra le due foto" });
+  await slider.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(slider).toHaveValue("51");
+  await checkPage(page, "photos-overlay");
+
+  // Move the newest photo to the side view: the front list keeps one, the side gets it, and Undo puts it back.
+  await page.getByRole("link", { name: /Fronte$/ }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("radio", { name: "Lato" }).check();
+  await dialog.getByRole("button", { name: "Salva giorno e vista" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Foto spostata" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Lato$/ })).toHaveCount(1);
+  await page.getByRole("status").getByRole("button", { name: "Annulla" }).click();
+  await expect(page.getByRole("link", { name: /Lato$/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Fronte$/ })).toHaveCount(2);
+  expect(errors.filter((e) => !e.includes("Failed to load resource"))).toEqual([]);
+});

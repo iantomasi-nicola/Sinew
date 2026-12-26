@@ -39,13 +39,15 @@ const card = async (title: string): Promise<HTMLElement> => (await screen.findBy
 describe("Energy", () => {
   it("asks for the profile before anything that needs it, and still explains what the observed need is waiting for", async () => {
     await openRoute("/energy", await createTestRuntime());
-    const resting = await card("A riposo (RMR)");
-    expect(within(resting).getByText(/Serve il profilo/)).toBeTruthy();
-    expect(within(resting).getByRole("button", { name: "Compila il profilo" })).toBeTruthy();
-    const observed = await card("Fabbisogno giornaliero osservato (TDEE)");
-    expect(within(observed).getByText(/Servono almeno 14 giorni di dati/)).toBeTruthy();
-    expect(within(observed).getByText(/0 pesate \(ne servono 10\)/)).toBeTruthy();
-    expect(within(observed).getByText(/0 giorni con pasti completi \(ne servono 12\)/)).toBeTruthy();
+    // What cannot be calculated yet is one list of gaps at the end (SNW-1200), each row a link to where it is filled.
+    const gaps = within(await screen.findByRole("list", { name: "Da completare" }));
+    expect(gaps.getByRole("link", { name: "A riposo (RMR)" }).getAttribute("href")).toBe("/energy/profile");
+    expect(gaps.getByText(/Serve il profilo/)).toBeTruthy();
+    expect(gaps.getByRole("link", { name: "Fabbisogno giornaliero osservato (TDEE)" }).getAttribute("href")).toBe("/checkin");
+    expect(gaps.getByText(/Servono almeno 14 giorni di dati/)).toBeTruthy();
+    expect(gaps.getByText(/0 pesate \(ne servono 10\)/)).toBeTruthy();
+    expect(gaps.getByText(/0 giorni con pasti completi \(ne servono 12\)/)).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "A riposo (RMR)" })).toBeNull();
   });
 
   it("fills the profile in, saves it and shows the resting energy of the reference vector: 1881.963 -> 1882 kcal/day", async () => {
@@ -70,9 +72,10 @@ describe("Energy", () => {
     await seedProfile(test);
     await seedWeighIn(test, addDays(today(), -9), 72);
     await openRoute("/energy", test);
-    const resting = await card("A riposo (RMR)");
-    expect(within(resting).getByText(/Serve una pesata degli ultimi 7 giorni/)).toBeTruthy();
-    expect(within(resting).queryByText(/kcal\/giorno/)).toBeNull();
+    const gaps = within(await screen.findByRole("list", { name: "Da completare" }));
+    expect(gaps.getByText(/Serve una pesata degli ultimi 7 giorni/)).toBeTruthy();
+    expect(gaps.getByRole("link", { name: "A riposo (RMR)" }).getAttribute("href")).toBe("/checkin");
+    expect(screen.queryByRole("heading", { name: "A riposo (RMR)" })).toBeNull();
   });
 
   it("warns that an age outside 18-35 is an extrapolation", async () => {
@@ -133,9 +136,10 @@ describe("Energy", () => {
     const target = await card("Obiettivo energetico");
     expect(within(target).getByText("2681")).toBeTruthy();
     expect(within(target).getByText("Tua scelta").closest("div")?.textContent).toBe("Tua scelta−400 kcal/giorno");
-    const factorial = await card("Fabbisogno fattoriale");
-    expect(within(factorial).getByText(/Servono i passi giornalieri/)).toBeTruthy();
-    expect(within(factorial).queryByText(/kcal\/giorno/)).toBeNull();
+    const gaps = within(await screen.findByRole("list", { name: "Da completare" }));
+    expect(gaps.getByText(/Servono i passi giornalieri/)).toBeTruthy();
+    expect(gaps.getByRole("link", { name: "Fabbisogno fattoriale" }).getAttribute("href")).toBe("/intervals");
+    expect(screen.queryByRole("heading", { name: "Fabbisogno fattoriale" })).toBeNull();
   });
 
   it("without a chosen goal the target says what to do, and a goal of zero is a goal", async () => {

@@ -18,6 +18,7 @@ export type CheckinError =
   | "invalid-weight"
   | "invalid-body-fat"
   | "invalid-source"
+  | "invalid-protocol"
   | "invalid-note"
   | "invalid-planned-item"
   | "invalid-free-intake"
@@ -72,6 +73,8 @@ export type WeighIn = Readonly<{
   /** Where the number comes from: always present, a reading is never anonymous. */
   source: WeighInSource;
   note?: string;
+  /** Set only by the person, when the weigh-in was not taken under the protocol (morning, fasted: SCI-BC-02). Absent means «not said», which counts as in protocol. */
+  outOfProtocol?: true;
 }>;
 
 export type WeighInInput = Readonly<{
@@ -81,6 +84,7 @@ export type WeighInInput = Readonly<{
   bodyFatPercent?: number;
   source: WeighInSource;
   note?: string;
+  outOfProtocol?: true;
 }>;
 
 export function createWeighIn(input: WeighInInput): Result<WeighIn, CheckinError> {
@@ -92,6 +96,7 @@ export function createWeighIn(input: WeighInInput): Result<WeighIn, CheckinError
   }
   if (!(WEIGH_IN_SOURCES as readonly unknown[]).includes(input.source)) return err("invalid-source");
   if (input.note !== undefined && typeof input.note !== "string") return err("invalid-note");
+  if (input.outOfProtocol !== undefined && input.outOfProtocol !== true) return err("invalid-protocol");
   return ok(Object.freeze({
     id: input.id,
     day: input.day,
@@ -99,6 +104,7 @@ export function createWeighIn(input: WeighInInput): Result<WeighIn, CheckinError
     ...(input.bodyFatPercent === undefined ? {} : { bodyFatPercent: input.bodyFatPercent }),
     source: input.source,
     ...(input.note === undefined ? {} : { note: input.note }),
+    ...(input.outOfProtocol === undefined ? {} : { outOfProtocol: true as const }),
   }));
 }
 
@@ -114,7 +120,9 @@ export function weightSeries(weighIns: readonly WeighIn[], from: IsoDate, to: Is
   const days = daysOf(from, to);
   if (!days.ok) return days;
   const byDay = new Map<IsoDate, WeighIn>();
+  // SCI-BC-02: a weigh-in the person marked out of protocol stays a record, but it is not part of the series (trend, calibration).
   for (const w of weighIns) {
+    if (w.outOfProtocol === true) continue;
     const kept = byDay.get(w.day);
     if (kept === undefined || w.source !== "intervals" || kept.source === "intervals") byDay.set(w.day, w);
   }
@@ -261,13 +269,18 @@ export type IntakeDay = Readonly<{
   day: IsoDate;
   /** False when nothing was logged that day: the day is "not recorded", NOT a zero-kcal day. */
   logged: boolean;
-  /** `null` exactly when the day is not logged. */
+  /** `null` when the day is not logged, or when it is logged but unreadable (see `unreadable`). */
   totals: DayTotals | null;
+  /** Set when a meal of the day points to a food or recipe that no longer exists: that day is declared unreadable, the others stay readable. */
+  unreadable?: "unknown-food" | "unknown-recipe";
 }>;
 
 export type IntakeSeries = Readonly<{
   days: readonly IntakeDay[];
+  /** Days with a readable log (an unreadable day is not counted here). */
   loggedDays: number;
+  /** Days whose log points to a missing food or recipe. */
+  unreadableDays: number;
 }>;
 
 /** Items by day, each list in input order: one pass, so a range of days never filters the whole list once per day. */
@@ -293,6 +306,7 @@ function intakeFromGroups(
   if (!range.ok) return range;
   const days: IntakeDay[] = [];
   let loggedDays = 0;
+  let unreadableDays = 0;
   for (const day of range.value) {
     const entries = logByDay.get(day);
     if (entries === undefined) {
@@ -300,11 +314,16 @@ function intakeFromGroups(
       continue;
     }
     const totals = logDayTotals(entries, day, foods, recipes, prices);
-    if (!totals.ok) return totals;
+    if (!totals.ok) {
+      if (totals.error !== "unknown-food" && totals.error !== "unknown-recipe") return totals;
+      days.push(Object.freeze({ day, logged: true, totals: null, unreadable: totals.error }));
+      unreadableDays += 1;
+      continue;
+    }
     days.push(Object.freeze({ day, logged: true, totals: totals.value }));
     loggedDays += 1;
   }
-  return ok(Object.freeze({ days, loggedDays }));
+  return ok(Object.freeze({ days, loggedDays, unreadableDays }));
 }
 
 export function intakeSeries(
@@ -413,6 +432,8 @@ export type DietReport = Readonly<{
   from: IsoDate;
   to: IsoDate;
   loggedDays: number;
+  /** Days left out because a meal points to a missing food or recipe. */
+  unreadableDays: number;
   averages: Readonly<Record<"kcal" | "protein" | "carbs" | "fat", NutrientAverage>>;
   /** Mean cost per logged day; `null` without prices or with no priced food. */
   averageCost: Cost | null;
@@ -525,6 +546,7 @@ export function dietReport(
     from,
     to,
     loggedDays: series.value.loggedDays,
+    unreadableDays: series.value.unreadableDays,
     averages: Object.freeze(averages),
     averageCost,
     partialCost,

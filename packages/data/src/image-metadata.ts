@@ -1,3 +1,4 @@
+import { isIsoDate, type IsoDate } from "@sinew/domain";
 import { sniffImage } from "./full-backup";
 
 /*
@@ -90,4 +91,60 @@ export function withoutMetadata(bytes: Uint8Array): Uint8Array | null {
   const mime = sniffImage(bytes);
   if (mime === null) return null;
   return mime === "image/jpeg" ? cleanJpeg(bytes) : cleanWebp(bytes);
+}
+
+const TAG_EXIF_IFD = 0x8769;
+const TAG_DATE_TIME_ORIGINAL = 0x9003;
+
+/**
+ * The day a JPEG was taken, from the one EXIF tag DateTimeOriginal («YYYY:MM:DD HH:MM:SS», the camera's own clock): only that date is read
+ * and returned, nothing else of the metadata (the position, the device) is looked at. `null` for anything else: not a JPEG, no EXIF, no
+ * such tag, an impossible date, a damaged structure. Nothing is guessed, and the thumbnail made from the picture carries none of it.
+ */
+export function photoTakenOn(bytes: Uint8Array): IsoDate | null {
+  if (sniffImage(bytes) !== "image/jpeg") return null;
+  let at = 2;
+  while (at + 4 <= bytes.length) {
+    if (bytes[at] !== 0xff) return null;
+    const marker = bytes[at + 1] ?? 0;
+    if (marker === 0xff) {
+      at += 1;
+      continue;
+    }
+    if (marker === 0xda || marker === 0xd9) return null;
+    const end = at + 2 + (((bytes[at + 2] ?? 0) << 8) | (bytes[at + 3] ?? 0));
+    if (end < at + 4 || end > bytes.length) return null;
+    if (marker === 0xe1 && text(bytes, at + 4, 6) === "Exif\0\0") return dateOfTiff(bytes.subarray(at + 10, end));
+    at = end;
+  }
+  return null;
+}
+
+function dateOfTiff(tiff: Uint8Array): IsoDate | null {
+  const order = text(tiff, 0, 2);
+  if (order !== "II" && order !== "MM") return null;
+  const little = order === "II";
+  const view = new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength);
+  if (tiff.length < 8 || view.getUint16(2, little) !== 42) return null;
+  const find = (ifd: number, tag: number): number | null => {
+    if (ifd + 2 > tiff.length) return null;
+    const count = view.getUint16(ifd, little);
+    for (let i = 0; i < count; i += 1) {
+      const entry = ifd + 2 + i * 12;
+      if (entry + 12 > tiff.length) return null;
+      if (view.getUint16(entry, little) === tag) return entry;
+    }
+    return null;
+  };
+  const pointer = find(view.getUint32(4, little), TAG_EXIF_IFD);
+  if (pointer === null) return null;
+  const exif = find(view.getUint32(pointer + 8, little), TAG_DATE_TIME_ORIGINAL);
+  if (exif === null) return null;
+  const length = view.getUint32(exif + 4, little);
+  const from = view.getUint32(exif + 8, little);
+  if (view.getUint16(exif + 2, little) !== 2 || length < 19 || from + 19 > tiff.length) return null;
+  const match = /^(\d{4}):(\d{2}):(\d{2}) /.exec(text(tiff, from, 11));
+  if (match === null) return null;
+  const day = `${match[1]}-${match[2]}-${match[3]}`;
+  return isIsoDate(day) ? day : null;
 }

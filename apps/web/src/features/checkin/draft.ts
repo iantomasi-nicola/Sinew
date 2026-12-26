@@ -8,8 +8,10 @@ export const DraftSchema = z.object({
   weight: z.string(),
   bodyFat: z.string(),
   note: z.string(),
+  /** Absent in drafts saved before the protocol mark existed. */
+  outOfProtocol: z.boolean().default(false),
   /** Absent in drafts saved before the wellness fields existed. */
-  wellness: z.object({ sleepMinutes: z.string(), restingHeartRate: z.string(), hrv: z.string(), waterMl: z.string() }).default({ sleepMinutes: "", restingHeartRate: "", hrv: "", waterMl: "" }),
+  wellness: z.object({ sleepMinutes: z.string(), restingHeartRate: z.string(), hrv: z.string(), waterMl: z.string(), steps: z.string().default("") }).default({ sleepMinutes: "", restingHeartRate: "", hrv: "", waterMl: "", steps: "" }),
 });
 
 export type Draft = z.output<typeof DraftSchema>;

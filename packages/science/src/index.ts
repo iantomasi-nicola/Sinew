@@ -35,6 +35,7 @@ export {
   eat,
   energyBalanceTdee,
   energyDensityKcalPerKg,
+  energyEquivalentKg,
   FAT_FRACTION_DEFAULT,
   neatFromSteps,
   observedTdee,
@@ -63,6 +64,7 @@ export {
 } from "./result";
 export { CRITICAL_SPEED_MAX_M, CRITICAL_SPEED_MIN_M, criticalSpeed, type Effort } from "./running";
 export { microReferences, retinolEquivalents, type MicroPerson, type MicroReferenceValue, type RangeReason, type ReferenceKind } from "./micronutrients";
+export { PROTEIN_G_PER_KG, PROTEIN_HIGH_G_PER_KG, PROTEIN_LOW_G_PER_KG, proteinTarget, type ProteinInput, type ProteinTarget } from "./protein";
 export { FUEL_BEFORE_FROM_MIN, FUEL_CARBS_FROM_MIN, FUEL_LONG_FROM_MIN, FUEL_MAX_MINUTES, FUEL_SODIUM_FROM_MIN, fuelPlan, rehydration, SINGLE_CARB_LIMIT_G_H, type FuelInput, type FuelPlan } from "./fueling";
 export { CAFFEINE_DAILY_SAFE_MG, CAFFEINE_SINGLE_SAFE_MG, SUPPLEMENT_EVIDENCE_IDS, supplementDoses, type SupplementDose, type SupplementEvidenceId } from "./supplements";
 export { LOAD_PREVIOUS_WEEKS, sessionLoad, weeklyLoad, type LoadSession, type WeekLoad, type WeeklyLoad } from "./training-load";

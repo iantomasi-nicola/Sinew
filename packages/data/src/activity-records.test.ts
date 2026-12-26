@@ -62,6 +62,15 @@ describe("daily_steps bridge", () => {
     expect(dailyStepsFromData(JSON.parse(JSON.stringify(dailyStepsToData(made.value))))).toEqual({ ok: true, value: made.value });
   });
 
+  it("keeps a typed total typed, and reads an old record without a source as intervals", () => {
+    const typed = createDailySteps({ id: uuid(9), day: day("2026-10-20"), steps: 7000, source: "user" });
+    if (!typed.ok) throw new Error(typed.error);
+    expect(dailyStepsFromData(JSON.parse(JSON.stringify(dailyStepsToData(typed.value))))).toEqual({ ok: true, value: typed.value });
+    const old = dailyStepsFromData({ id: uuid(9), day: "2026-10-20", steps: 7000 });
+    expect(old.ok && old.value.source).toBe("intervals");
+    expect(dailyStepsFromData({ id: uuid(9), day: "2026-10-20", steps: 7000, source: "robot" }).ok).toBe(false);
+  });
+
   it("zero steps mean «not recorded»: refused, never stored as zero", () => {
     expect(createDailySteps({ id: uuid(9), day: day("2026-10-20"), steps: 0 })).toEqual({ ok: false, error: "invalid-steps" });
     expect(dailyStepsFromData({ id: uuid(9), day: "2026-10-20", steps: 0 }).ok).toBe(false);

@@ -171,6 +171,21 @@ export function energyDensityKcalPerKg(fatFraction: number): number {
 }
 
 /**
+ * An energy amount expressed as kilograms of body-weight change at the registry's density (SCI-EN-06): an ENERGY EQUIVALENCE, not a
+ * forecast of fat lost or gained (the real change depends on water, lean mass and adaptation). `low` and `high` are the kilograms at
+ * the two ends of the registry's interval for the fat fraction (0.3-0.7); the value is at the default fraction. The sign follows `kcal`.
+ */
+export function energyEquivalentKg(kcal: number): Result<{ readonly value: number; readonly low: number; readonly high: number }> {
+  const c = new Checker();
+  c.finite("kcal", kcal);
+  if (c.issues.length > 0) return invalid(c.issues);
+  const at = (f: number): number => kcal / energyDensityKcalPerKg(f);
+  const a = at(FAT_FRACTION_LOW);
+  const b = at(FAT_FRACTION_HIGH);
+  return ok({ value: at(FAT_FRACTION_DEFAULT), low: Math.min(a, b), high: Math.max(a, b) });
+}
+
+/**
  * SCI-EN-06, identity: TDEE_obs = EI_mean - rho * dW/dt, with the registry uncertainty
  * sigma^2 = (rho * sigma_slope)^2 + (dW/dt * sigma_rho)^2. sigma_rho is the half-width of rho over
  * the f interval 0.3-0.7 (interpretation of "sigma_rho from the interval of f").

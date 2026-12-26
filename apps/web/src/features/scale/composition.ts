@@ -1,5 +1,5 @@
 import type { BodyCompositionReference, BodyCompositionSettingsLookup } from "@sinew/data";
-import { daysBetween, type IsoDate, type ScaleMeasurement } from "@sinew/domain";
+import { addDays, daysBetween, type IsoDate, type ScaleMeasurement } from "@sinew/domain";
 import { bodyCompositionReference, calibrateWithReferences, REFERENCE_MAX_SAMPLES, type BiaSample, type BodyCompositionEstimate, type Issue, type ReferenceCalibration, type ReferenceCandidate } from "@sinew/science";
 import { ageOn, type ProfileRead } from "../progress/profile";
 
@@ -104,4 +104,49 @@ function referencesOf(
     status.set(c.reference.id, result === null ? "older" : result.used.includes(i) ? "used" : result.outranked.includes(i) ? "outranked" : "older");
   });
   return { items: newest.map((reference) => ({ reference, status: status.get(reference.id) ?? "older" })), calibration: result };
+}
+
+export type CompositionTrendPoint = Readonly<{
+  /** Last day of the week the point covers. */
+  end: IsoDate;
+  /** Mornings averaged in that week. */
+  n: number;
+  /** Centre of the range between the equations, % (the same number the card shows for the latest week). */
+  bodyFat: number;
+  low: number;
+  high: number;
+}>;
+
+export type CompositionTrend =
+  | { readonly kind: "off" }
+  | { readonly kind: "needs-profile" }
+  | { readonly kind: "no-data" }
+  | { readonly kind: "ready"; readonly points: readonly CompositionTrendPoint[] };
+
+/**
+ * The estimate over time (SNW-1242): one point per week, weeks counted back from the latest in-protocol morning, each the SAME
+ * estimate the card gives (`bodyCompositionReference` on the mean of that week's in-protocol mornings). A week with no morning has
+ * no point (a gap, never a zero); a week the equations refuse has none either. Oldest first, at most `weeks` weeks.
+ */
+export function compositionTrend(measurements: readonly ScaleMeasurement[], settings: BodyCompositionSettingsLookup, profile: ProfileRead, weeks: number): CompositionTrend {
+  if (settings.status !== "ok" || !settings.settings.estimateEnabled) return { kind: "off" };
+  if (profile.status !== "ok") return { kind: "needs-profile" };
+  const usableOnes = measurements.filter(usable).sort(newestFirst);
+  const latest = usableOnes[0];
+  if (latest === undefined) return { kind: "no-data" };
+  const { sex, heightCm, birthDate } = profile.profile;
+  const points: CompositionTrendPoint[] = [];
+  for (let week = 0; week < weeks; week += 1) {
+    const end = addDays(latest.day, -ESTIMATE_WINDOW_DAYS * week);
+    const inWeek = usableOnes.filter((m) => daysBetween(m.day, end) >= 0 && daysBetween(m.day, end) < ESTIMATE_WINDOW_DAYS).slice(0, REFERENCE_MAX_SAMPLES);
+    const newest = inWeek[0];
+    if (newest === undefined) continue;
+    const ageYears = ageOn(birthDate, newest.day);
+    const made = bodyCompositionReference({ sex, heightCm, ageYears: ageYears ?? Number.NaN, samples: inWeek.map(sample) }, { enabled: true });
+    if (made.status !== "ok") continue;
+    const band = made.value.bodyFat.uncertainty;
+    if (band?.kind !== "range") continue;
+    points.push({ end, n: inWeek.length, bodyFat: made.value.bodyFat.value, low: band.low, high: band.high });
+  }
+  return points.length === 0 ? { kind: "no-data" } : { kind: "ready", points: points.reverse() };
 }

@@ -1,8 +1,8 @@
 import { kcalReference, type NutritionTargetsLookup } from "@sinew/data";
 import type { IsoDate, Provenance } from "@sinew/domain";
-import { ActionBar, Button, Callout, Card, Disclosure, ErrorState, Facts, Metric, PageHeader, ProvenanceBadge, Skeleton } from "@sinew/ui";
+import { ActionBar, Button, Callout, Card, Disclosure, ErrorState, Facts, GapList, Metric, PageHeader, ProvenanceBadge, Skeleton } from "@sinew/ui";
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
@@ -69,19 +69,47 @@ function EnergyView({ runtime, today, data }: { readonly runtime: AppRuntime; re
     [rmr, data, today],
   );
 
+  // What cannot be calculated yet is one quiet list at the end (as in Progress), not a card of its own per missing part.
+  const profileInvalid = data.profile.status === "invalid";
+  const waiting: GapRow[] = [];
+  if (rmr.status === "no-profile") waiting.push({ to: "/energy/profile", title: t("energy.resting"), lines: profileInvalid ? [t("energy.profileInvalid"), t("energy.profileInvalidBody")] : [t("energy.needProfile"), t("energy.needProfileBody")] });
+  if (rmr.status === "no-weight") waiting.push({ to: "/checkin", title: t("energy.resting"), lines: [t("energy.needWeight"), t("energy.needWeightBody")] });
+  if (rmr.status === "no-age") waiting.push({ to: "/energy/profile", title: t("energy.resting"), lines: [t("energy.needAge"), t("energy.needAgeBody")] });
+  if (observed.status === "insufficient") {
+    waiting.push({
+      to: "/checkin",
+      title: t("energy.observed"),
+      lines: [
+        t("energy.observedWait"),
+        fill(t("energy.observedWaitBody"), {
+          days: observed.counts.windowDays,
+          weighIns: observed.counts.weighIns,
+          needWeighIns: observed.counts.needWeighIns,
+          diaryDays: observed.counts.diaryDays,
+          needDiaryDays: observed.counts.needDiaryDays,
+        }),
+      ],
+    });
+  }
+  if (factorial.status === "no-steps") waiting.push({ to: "/intervals", title: t("energy.factorial"), lines: [t("energy.factorialNoSteps"), t("energy.factorialNoStepsBody")] });
+
   return (
     <>
       {data.rejected > 0 && <p className={styles["small"]}>{fill(t("energy.rejected"), { count: data.rejected })}</p>}
       <div className={styles["metrics"]}>
         <div className={styles["column"]}>
           <TargetCard runtime={runtime} target={target} saved={data.targets} locale={locale} />
-          <RestingCard rmr={rmr} profileInvalid={data.profile.status === "invalid"} locale={locale} />
+          {(rmr.status === "ok" || rmr.status === "invalid") && <RestingCard rmr={rmr} locale={locale} />}
         </div>
         <div className={styles["column"]}>
-          <ObservedCard observed={observed} locale={locale} />
-          <FactorialCard factorial={factorial} restShown={rmr.status === "ok"} locale={locale} />
+          {observed.status !== "insufficient" && <ObservedCard observed={observed} locale={locale} />}
+          {factorial.status !== "no-steps" && factorial.status !== "no-rmr" && <FactorialCard factorial={factorial} restShown={rmr.status === "ok"} locale={locale} />}
         </div>
       </div>
+      <GapList
+        title={t("progress.waiting")}
+        items={waiting.map((row) => ({ id: row.to + row.title, title: <Link to={row.to}>{row.title}</Link>, lines: row.lines }))}
+      />
       <Disclosure title={t("energy.how")}>
         <p className={styles["small"]}>{t("energy.howLead")}</p>
         {(Object.keys(METHODS) as MethodId[]).map((id) => (
@@ -93,14 +121,19 @@ function EnergyView({ runtime, today, data }: { readonly runtime: AppRuntime; re
   );
 }
 
+interface GapRow {
+  readonly to: string;
+  readonly title: string;
+  readonly lines: readonly string[];
+}
+
 function Badge({ provenance }: { readonly provenance: Provenance }) {
   const t = useCatalog(PROGRESS_MESSAGES);
   return <ProvenanceBadge provenance={provenance} label={t(`energy.provenance.${provenance}`)} />;
 }
 
-function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; readonly profileInvalid: boolean; readonly locale: string }) {
+function RestingCard({ rmr, locale }: { readonly rmr: Rmr; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
-  const navigate = useNavigate();
   return (
     <Card>
         <h2 className={styles["heading"]}>{t("energy.resting")}</h2>
@@ -110,33 +143,6 @@ function RestingCard({ rmr, profileInvalid, locale }: { readonly rmr: Rmr; reado
             <p className={styles["small"]}>{t("energy.restingBasis")}</p>
             {rmr.rmr.extrapolated === true && <p className={styles["small"]}>{t("energy.extrapolated")}</p>}
           </>
-        )}
-        {rmr.status === "no-profile" && (
-          <>
-            <Callout flat>{profileInvalid ? `${t("energy.profileInvalid")}. ${t("energy.profileInvalidBody")}` : `${t("energy.needProfile")}. ${t("energy.needProfileBody")}`}</Callout>
-            <div>
-              <Button variant="tonal" onClick={() => void navigate("/energy/profile")}>
-                {t("energy.fillProfile")}
-              </Button>
-            </div>
-          </>
-        )}
-        {rmr.status === "no-weight" && (
-          <>
-            <Callout flat>
-              {t("energy.needWeight")}. {t("energy.needWeightBody")}
-            </Callout>
-            <div>
-              <Button variant="tonal" onClick={() => void navigate("/checkin")}>
-                {t("progress.toCheckin")}
-              </Button>
-            </div>
-          </>
-        )}
-        {rmr.status === "no-age" && (
-          <Callout flat>
-            {t("energy.needAge")}. {t("energy.needAgeBody")}
-          </Callout>
         )}
         {rmr.status === "invalid" && (
           <div role="alert">
@@ -172,17 +178,6 @@ function ObservedCard({ observed, locale }: { readonly observed: Observed; reado
             />
             {observed.tdee.uncertainty?.kind === "sigma" && <p className={styles["small"]}>{t("energy.observedSigmaNote")}</p>}
           </>
-        )}
-        {observed.status === "insufficient" && (
-          <Callout flat title={t("energy.observedWait")}>
-            {fill(t("energy.observedWaitBody"), {
-              days: observed.counts.windowDays,
-              weighIns: observed.counts.weighIns,
-              needWeighIns: observed.counts.needWeighIns,
-              diaryDays: observed.counts.diaryDays,
-              needDiaryDays: observed.counts.needDiaryDays,
-            })}
-          </Callout>
         )}
         {observed.status === "invalid" && (
           <div role="alert">
@@ -272,8 +267,6 @@ function FactorialCard({ factorial, restShown, locale }: { readonly factorial: F
           </Disclosure>
         </>
       )}
-      {factorial.status === "no-steps" && <Callout flat title={t("energy.factorialNoSteps")}>{t("energy.factorialNoStepsBody")}</Callout>}
-      {factorial.status === "no-rmr" && <Callout flat>{t("energy.factorialNoRmr")}</Callout>}
       {factorial.status === "disabled" && <Callout flat>{t("energy.factorialDisabled")}</Callout>}
       {factorial.status === "invalid" && (
         <div role="alert">

@@ -32,8 +32,8 @@ export type { CircuitStep, IntensityTarget, IntervalDuration, IntervalStep, Pars
 export { IMPEDANCE_SENSOR_RANGE_OHM, METRIC_KEYS, NON_STANDARD_REASONS, createScaleMeasurement, formatDecimal, impedanceRatio, protocolCheck, rawMean, rawSeries, shareCardModel, shareText, toWeighIn } from "./scalemeasurement";
 export type { MetricKey, NonStandardReason, ProtocolOptions, ProtocolWarning, RawPoint, RawSeries, RawSeriesOptions, ScaleError, ScaleMeasurement, ScaleMeasurementInput, ShareCardMetric, ShareCardModel, ShareInput, ShareLabels } from "./scalemeasurement";
 export type { SessionError, CloseReason, Cue, CueId, LiveError, LiveEvent, LiveOptions, LiveResult, LiveState, LiveStatus, PauseSpan, Phase, PhaseKind, PhaseOutcome, PhaseRecord, ResultSource, SessionSet, SetOutcome, WorkoutSession } from "./liveworkout";
-export { createDailySteps } from "./dailysteps";
-export type { DailySteps, DailyStepsError } from "./dailysteps";
+export { DAILY_STEPS_SOURCES, createDailySteps, preferredSteps } from "./dailysteps";
+export type { DailySteps, DailyStepsError, DailyStepsSource } from "./dailysteps";
 export { ACTIVITY_SOURCES, createActivity, oneSourcePerSession, volumeByWeek, weeklyKmHistory, weeklyKmProgress, weeklyVolume } from "./activities";
 export type { Activity, ActivityError, ActivityInput, ActivitySource, DuplicateActivity, KmGoalChange, KmHistoryWeek, KmProgress, OneSourceOptions, SessionMerge, SportVolume, WeekVolume } from "./activities";
 export { RECORD_KINDS, acceptSuggestion, bestBySubject, createPersonalRecord, dismissSuggestion, suggestRecords, suggestionKey } from "./records";
