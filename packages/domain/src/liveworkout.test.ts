@@ -15,6 +15,7 @@ import {
   type LiveState,
   type WorkoutSession,
 } from "./liveworkout";
+import type { Result } from "./result";
 import { parseScript, type Workout } from "./script";
 
 const T0 = 1_000_000;
@@ -557,6 +558,38 @@ describe("cues of a phase that lasted no time", () => {
     expect(starts).toHaveLength(1);
     const keys = cuesFor(s, T0, T0 - 1).map((c) => `${c.kind}:${c.id}:${c.atMs}`);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe("the sport of a live session (SNW-1090)", () => {
+  const finish = (options: { sport?: string }): Result<WorkoutSession, LiveError> => {
+    const started = start(workoutOf("3x8 squat 60kg"), T0, { sessionId: "s1", ...options });
+    if (!started.ok) throw new Error("start");
+    let s = started.value;
+    for (const [dt, event] of [[0, { type: "begin" }], [30, { type: "completeSet", reps: 8, loadKg: 60 }], [60, { type: "finish" }]] as const) {
+      const next = apply(s, event, T0 + sec(dt));
+      if (!next.ok) throw new Error("apply");
+      s = next.value;
+    }
+    return toSavedSession(s);
+  };
+
+  it("goes from the options to the saved session, and survives a JSON round trip", () => {
+    const saved = finish({ sport: "strength" });
+    expect(saved.ok && saved.value.sport).toBe("strength");
+    expect(saved.ok && createWorkoutSession(JSON.parse(JSON.stringify(saved.value)) as WorkoutSession).ok).toBe(true);
+  });
+
+  it("is absent when the caller does not know it, never a made-up default", () => {
+    const saved = finish({});
+    expect(saved.ok && saved.value).not.toHaveProperty("sport");
+  });
+
+  it("refuses a blank sport as an option and in a stored session", () => {
+    expect(start(workoutOf("3x8 squat 60kg"), T0, { sessionId: "s1", sport: "  " })).toEqual({ ok: false, error: { code: "invalid-option", field: "sport" } });
+    const saved = finish({ sport: "strength" });
+    if (!saved.ok) throw new Error("save");
+    expect(createWorkoutSession({ ...saved.value, sport: " " }).ok).toBe(false);
   });
 });
 

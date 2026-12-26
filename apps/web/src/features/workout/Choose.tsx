@@ -7,7 +7,9 @@ import { SupportDetail } from "../../components/SupportDetail";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
+import { useLocale } from "../../i18n/LocaleProvider";
 import { useTrainingFormat } from "../training/format";
+import { issueText } from "../training/issueText";
 import { NextTime } from "../training/NextTime";
 import { SorenessNote } from "./SorenessNote";
 import { fill } from "./messages";
@@ -103,7 +105,7 @@ function Chooser({ runtime, text }: { readonly runtime: AppRuntime; readonly tex
   function begin(): void {
     if (workout === null) return;
     const id = runtime.data.ctx.newId();
-    const made = startSession({ ...workout, title: title ?? t("pick.titleFallback") }, Date.now(), { sessionId: id, ...(defaultRest > 0 ? { defaultRestSeconds: defaultRest } : {}) });
+    const made = startSession({ ...workout, title: title ?? t("pick.titleFallback") }, Date.now(), { sessionId: id, ...(defaultRest > 0 ? { defaultRestSeconds: defaultRest } : {}), ...(source === "planned" && selected !== undefined ? { sport: selected.sport } : {}) });
     if (!made.ok) {
       setStartError({ text: t("pick.startFailed"), detail: made.error.code });
       return;
@@ -211,6 +213,7 @@ interface ScriptFieldProps {
 /** The script box. A multi-line field is not in `@sinew/ui` yet; it borrows the look of `Field`, and the report asks for the pattern. */
 function ScriptField({ value, onChange, text, issues }: ScriptFieldProps) {
   const { t } = text;
+  const { locale } = useLocale();
   const id = useId();
   const hintId = `${id}-hint`;
   const issuesId = `${id}-issues`;
@@ -239,7 +242,7 @@ function ScriptField({ value, onChange, text, issues }: ScriptFieldProps) {
           <p className={styles["issuesTitle"]}>{t("pick.issues")}</p>
           <ul>
             {issues.slice(0, 5).map((issue, index) => (
-              <li key={index}>{fill(t("pick.issue"), { line: issue.line, column: issue.column, message: issue.message })}</li>
+              <li key={index}>{fill(t("pick.issue"), { line: issue.line, column: issue.column, message: issueText(issue, locale).text })}</li>
             ))}
           </ul>
         </div>

@@ -35,7 +35,8 @@ export type CheckinError =
   | "start-equals-target"
   | "wrong-direction"
   | "invalid-deadline"
-  | "invalid-achieved-on";
+  | "invalid-achieved-on"
+  | "invalid-subject";
 
 function blank(value: unknown): boolean {
   return typeof value !== "string" || value.trim() === "";
@@ -572,6 +573,11 @@ export type Goal = Readonly<{
   direction: GoalDirection;
   target: number;
   unit: string;
+  /**
+   * What the goal is about: the exercise or the distance it refers to (the subject of a personal record, e.g. «Pull-up», «5 km»).
+   * Without it a training goal cannot be compared with any result, so its progress is not computable. Absent on weight and body fat.
+   */
+  subject?: string;
   deadline?: IsoDate;
   startValue: number;
   startDay: IsoDate;
@@ -589,6 +595,7 @@ export function createGoal(input: GoalInput): Result<Goal, CheckinError> {
   if (blank(input.unit)) return err("invalid-unit");
   if (!finite(input.startValue)) return err("invalid-start");
   if (!isIsoDate(input.startDay)) return err("invalid-day");
+  if (input.subject !== undefined && blank(input.subject)) return err("invalid-subject");
   if (input.startValue === input.target) return err("start-equals-target");
   if (input.direction === "decrease" ? input.startValue < input.target : input.startValue > input.target) return err("wrong-direction");
   if (input.deadline !== undefined && (!isIsoDate(input.deadline) || input.deadline < input.startDay)) return err("invalid-deadline");
@@ -599,6 +606,7 @@ export function createGoal(input: GoalInput): Result<Goal, CheckinError> {
     direction: input.direction,
     target: input.target,
     unit: input.unit.trim(),
+    ...(input.subject === undefined ? {} : { subject: input.subject.trim() }),
     ...(input.deadline === undefined ? {} : { deadline: input.deadline }),
     startValue: input.startValue,
     startDay: input.startDay,

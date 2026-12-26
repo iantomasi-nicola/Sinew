@@ -23,6 +23,7 @@ import { extraPurchaseFromData, foodPriceFromData, shoppingExtraFromData } from 
 import { foodMicrosFromData } from "./food-micros-records";
 import { spendBudgetFromData } from "./spending-settings-records";
 import { fillPreferencesFromData } from "./fill-preferences-records";
+import { scriptReferencesFromData, SCRIPT_REFERENCE_KEYS } from "./script-references-records";
 import { bodyCompositionSettingsFromData, bodyCompositionReferenceFromData, scaleMeasurementFromData } from "./scale-records";
 import { nutritionTargetsFromData } from "./nutrition-targets-records";
 import { profileFromData } from "./profile-records";
@@ -197,6 +198,7 @@ const labelKey = (collection: string, id: string): string => `${collection}\u000
 const nameOf = (labels: Labels, collection: string, id: string): Cell => text(labels.get(labelKey(collection, id)));
 
 /** Sort field for text: case-insensitive first (locale independent), then exact, so the order never depends on the machine. */
+const REFERENCE_UNITS: Readonly<Record<(typeof SCRIPT_REFERENCE_KEYS)[number], string>> = { paceSecondsPerKm: "s/km", ftpWatts: "W", hrBpm: "bpm", distancePaceSecondsPerKm: "s/km", secondsPerRep: "s", defaultRestSeconds: "s" };
 const sortText = (value: string | null | undefined): readonly string[] => [(value ?? "").toLowerCase(), value ?? ""];
 const sortNumber = (n: number): string => pad(n, 8);
 
@@ -1002,6 +1004,19 @@ const SPECS: readonly CollectionSpec[] = [
     () => null,
     (preferences) => ({
       fill_preferences: Object.entries(preferences.shares).map(([meal, share]) => ({ sort: [...sortText(meal)], cells: { meal: text(meal), sharePercent: num(share) } })),
+    }),
+  ),
+  spec(
+    "script_references",
+    // One row per reference value that is set, with the unit it is written in; an unknown one has no row.
+    [{ name: "script_references", columns: [{ key: "reference" }, { key: "value" }, { key: "unit" }] }],
+    scriptReferencesFromData,
+    () => null,
+    (refs) => ({
+      script_references: SCRIPT_REFERENCE_KEYS.flatMap((key) => {
+        const value = refs[key];
+        return value === undefined ? [] : [{ sort: [key], cells: { reference: text(key), value: num(value), unit: text(REFERENCE_UNITS[key]) } }];
+      }),
     }),
   ),
   spec(

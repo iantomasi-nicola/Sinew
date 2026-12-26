@@ -9,6 +9,10 @@ import { z } from "zod";
 
 const KEY = "sinew.icu.state";
 
+/** How far back activities and wellness are read, in days: the choices offered (the first is the default). */
+export const PAST_DAY_CHOICES = [90, 180, 365, 730] as const;
+export const DEFAULT_PAST_DAYS = 90;
+
 export const SYNC_ERRORS = ["auth", "not-found", "rate-limited", "server", "http", "network", "timeout", "aborted", "invalid-json", "offline", "storage", "merge", "write"] as const;
 export type SyncErrorKind = (typeof SYNC_ERRORS)[number];
 
@@ -33,11 +37,13 @@ const StateSchema = z.object({
   lastOkAt: z.number().nullable(),
   lastError: z.enum(SYNC_ERRORS).nullable(),
   importWeight: z.boolean(),
+  /** A value that is not one of the choices (an old or edited state) reads as the default. */
+  pastDays: z.number().catch(DEFAULT_PAST_DAYS).transform((n) => (PAST_DAY_CHOICES.some((c) => c === n) ? n : DEFAULT_PAST_DAYS)),
   summary: SummarySchema.nullable(),
 });
 export type IcuState = z.infer<typeof StateSchema>;
 
-export const EMPTY_STATE: IcuState = { lastAttemptAt: null, lastOkAt: null, lastError: null, importWeight: false, summary: null };
+export const EMPTY_STATE: IcuState = { lastAttemptAt: null, lastOkAt: null, lastError: null, importWeight: false, pastDays: DEFAULT_PAST_DAYS, summary: null };
 
 export interface IcuStatus {
   readonly state: IcuState;

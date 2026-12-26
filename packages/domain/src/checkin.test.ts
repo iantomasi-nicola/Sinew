@@ -444,6 +444,8 @@ describe("createGoal", () => {
     expect(g).toMatchObject({ target: 80, deadline: "2026-06-01" });
     expect(Object.isFrozen(g)).toBe(true);
     expect(value(createGoal(base))).not.toHaveProperty("deadline");
+    expect(value(createGoal(base))).not.toHaveProperty("subject");
+    expect(value(createGoal({ ...base, subject: " Pull-up " })).subject).toBe("Pull-up");
   });
 
   it("rejects hostile or contradictory input", () => {
@@ -456,6 +458,7 @@ describe("createGoal", () => {
     expect(errorOf(createGoal({ ...base, direction: "sideways" as "decrease" }))).toBe("invalid-direction");
     expect(errorOf(createGoal({ ...base, unit: " " }))).toBe("invalid-unit");
     expect(errorOf(createGoal({ ...base, id: "" }))).toBe("invalid-id");
+    expect(errorOf(createGoal({ ...base, subject: "  " }))).toBe("invalid-subject");
     expect(errorOf(createGoal({ ...base, startDay: "2026-02-30" as IsoDate }))).toBe("invalid-day");
     expect(errorOf(createGoal({ ...base, deadline: day("2026-02-01") }))).toBe("invalid-deadline");
     expect(errorOf(createGoal({ ...base, achievedOn: "2026-02-31" as IsoDate }))).toBe("invalid-achieved-on");

@@ -82,6 +82,41 @@ const scenario: FactorialInput = {
   meals: [ate(DAY_B, 700)],
 };
 
+describe("live sessions with a sport (SNW-1090)", () => {
+  // Day B of the scenario: the 30 min live session at 07:00 has no recording covering it. Before 1090 it carried no sport, so it was not counted.
+  const withSport = (sport: string | undefined): FactorialInput => ({
+    ...scenario,
+    sessions: scenario.sessions.map((s) => (s.id === "live-other" && sport !== undefined ? { ...s, sport } : s)),
+  });
+
+  it("a strength session counts with code 02054 for its active time, net of the resting hour; before, it was not counted", () => {
+    const before = factorialEnergy(withSport(undefined));
+    const after = factorialEnergy(withSport("strength"));
+    if (before.status !== "ok" || after.status !== "ok") throw new Error("not ok");
+    // 3.5 MET * 72 kg * 0.5 h - RMR/24 * 0.5 h, over the two days that have steps.
+    const liveNet = 3.5 * 72 * 0.5 - (RMR / 24) * 0.5;
+    expect(liveNet).toBeCloseTo(86.7924375, 6);
+    expect(after.sessions).toEqual({ runningModel: 1, device: 0, compendium: 2, uncounted: 0 });
+    expect(before.sessions.uncounted).toBe(1);
+    expect(after.eat - before.eat).toBeCloseTo(liveNet / 2, 9);
+    expect(after.codes).toEqual([{ code: "02054", met: 3.5, sessions: 2 }]);
+    // As for the watch's gym session, a strength session removes no steps from the day: NEAT is the same before and after.
+    expect(after.neat).toBeCloseTo(before.neat, 9);
+  });
+
+  it("a sport the table does not know is still said, not guessed", () => {
+    const r = factorialEnergy(withSport("underwater-basket-weaving"));
+    if (r.status !== "ok") throw new Error(r.status);
+    expect(r.sessions.uncounted).toBe(1);
+  });
+
+  it("a live session that a recording already covers is not counted twice", () => {
+    const r = factorialEnergy({ ...scenario, sessions: scenario.sessions.map((s) => (s.id === "live-gym" ? { ...s, sport: "strength" } : s)) });
+    if (r.status !== "ok") throw new Error(r.status);
+    expect(r.sessions.compendium).toBe(1);
+  });
+});
+
 describe("factorialEnergy (SCI-EN-06 factorial, SCI-EN-04/05/07)", () => {
   it("matches a hand calculation over two days, counting the run once and its steps once", () => {
     const r = factorialEnergy(scenario);

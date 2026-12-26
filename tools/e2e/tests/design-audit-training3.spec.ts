@@ -29,6 +29,9 @@ function backup(): Buffer {
       activity(5, -29, "running", 8_800, 2900, 150, "i1005"),
       activity(6, -3, "cycling", 40_000, 4800, 138, "i1006"),
       activity(9, -40, "swimming", 1500, 2100, undefined, "i1009"),
+      // Entered by hand, and two sessions on the same day as i1002: the comparison covers every source, and the chart combines the day.
+      record("activities", uuid(10), { id: uuid(10), source: "manual", sport: "running", day: dayAt(-60), startMinute: 18 * 60, durationSeconds: 3200, distanceMeters: 10_200 }),
+      record("activities", uuid(11), { id: uuid(11), source: "manual", sport: "running", day: dayAt(-8), startMinute: 19 * 60, durationSeconds: 3000, distanceMeters: 10_000 }),
     ],
   });
 }
@@ -103,8 +106,9 @@ test("route drawing and similar sessions", async ({ page }) => {
   await page.getByRole("link", { name: "Confronta con sessioni analoghe" }).click();
   await expect(page).toHaveURL(new RegExp(`/intervals/activities/${RUN}/similar$`));
   await expect(page.getByText(/distanza entro ±10%/)).toBeVisible();
-  // The 8 800 m run is outside ±10% of 10 000 m; the bike and the swim are other sports.
-  await expect(page.getByRole("list", { name: "Sessioni a confronto" }).getByRole("listitem")).toHaveCount(4);
+  // The 8 800 m run is outside ±10% of 10 000 m; the bike and the swim are other sports; the two runs entered by hand count (older history and a second session on the same day).
+  await expect(page.getByRole("list", { name: "Sessioni a confronto" }).getByRole("listitem")).toHaveCount(6);
+  await expect(page.getByText(/da qualunque fonte/)).toBeVisible();
   await look(page, "similar");
 
   await page.goto(`/intervals/activities/${LONELY}/similar`);

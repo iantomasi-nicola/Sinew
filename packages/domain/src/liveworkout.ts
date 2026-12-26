@@ -67,6 +67,8 @@ export type LiveState = Readonly<{
   version: 1;
   sessionId: string;
   title?: string;
+  /** The sport of the plan the session comes from (the Compendium and intervals.icu key, e.g. «strength»); absent when it is not known. */
+  sport?: string;
   status: LiveStatus;
   phases: readonly Phase[];
   startedAtMs: number;
@@ -87,6 +89,8 @@ export type LiveOptions = Readonly<{
   sessionId: string;
   /** Rest after a strength set that declares none. Without it there is no rest phase. */
   defaultRestSeconds?: number;
+  /** The sport of the planned workout this session carries out; without it the session has no energy estimate. */
+  sport?: string;
 }>;
 
 export type LiveEvent =
@@ -323,6 +327,7 @@ function validateOptions(options: LiveOptions): LiveError | null {
   if (typeof options.sessionId !== "string" || options.sessionId.length === 0) return { code: "invalid-option", field: "sessionId" };
   const d = options.defaultRestSeconds;
   if (d !== undefined && !(isNum(d) && d >= 0 && d <= LIVE_LIMITS.maxSeconds)) return { code: "invalid-option", field: "defaultRestSeconds" };
+  if (options.sport !== undefined && (typeof options.sport !== "string" || options.sport.trim() === "")) return { code: "invalid-option", field: "sport" };
   return null;
 }
 
@@ -341,6 +346,7 @@ export function start(workout: Workout, nowMs: number, options: LiveOptions): Re
     version: 1,
     sessionId: options.sessionId,
     ...(workout.title !== undefined ? { title: workout.title } : {}),
+    ...(options.sport !== undefined ? { sport: options.sport.trim() } : {}),
     status: "ready",
     phases: flat.phases,
     startedAtMs: nowMs,
@@ -566,6 +572,8 @@ export type SessionSet = Readonly<{
 export type WorkoutSession = Readonly<{
   id: string;
   title?: string;
+  /** What the session was (from its plan); the daily energy estimate picks the Compendium code from it. */
+  sport?: string;
   startedAtMs: number;
   finishedAtMs: number;
   /** Training time without pauses. */
@@ -622,6 +630,7 @@ export function toSavedSession(state: LiveState): Result<WorkoutSession, LiveErr
   return ok({
     id: state.sessionId,
     ...(state.title !== undefined ? { title: state.title } : {}),
+    ...(state.sport !== undefined ? { sport: state.sport } : {}),
     startedAtMs: began ?? state.startedAtMs,
     finishedAtMs,
     activeSeconds: activeMs / 1000,
@@ -651,6 +660,7 @@ const gap = (a: number, b: number): number => (a > b ? a - b : b - a);
 export function createWorkoutSession(input: WorkoutSession): Result<WorkoutSession, SessionError> {
   const bad = (field: string, reason: string): Result<WorkoutSession, SessionError> => err({ code: "invalid-session", field, reason });
   if (input.id.length === 0) return bad("id", "empty");
+  if (input.sport !== undefined && (typeof input.sport !== "string" || input.sport.trim() === "")) return bad("sport", "blank");
   const times: readonly (readonly [string, number])[] = [
     ["startedAtMs", input.startedAtMs],
     ["finishedAtMs", input.finishedAtMs],

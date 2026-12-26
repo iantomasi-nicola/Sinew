@@ -306,14 +306,41 @@ test("records, critical pace and goals: measured values with their provenance, a
 
   await expect(page.getByText("Nessun obiettivo di allenamento")).toBeVisible();
   await page.getByRole("link", { name: "Nuovo obiettivo" }).click();
-  await page.getByRole("textbox", { name: "Da", exact: true }).fill("50");
-  await page.getByRole("textbox", { name: "A", exact: true }).fill("45");
+  await page.getByRole("combobox", { name: "Tipo" }).selectOption("time");
+  await page.getByRole("textbox", { name: "Da", exact: true }).fill("25");
+  await page.getByRole("textbox", { name: "A", exact: true }).fill("18");
   await page.getByRole("textbox", { name: /Unità/ }).fill("min");
+  // Without the exercise or the distance a goal cannot be measured: the form asks for it.
   await page.getByRole("button", { name: "Salva" }).click();
-  await expect(page.getByRole("list", { name: "Obiettivi" })).toContainText("≤ 45 min");
-  await expect(page.getByText(/Avanzamento: non disponibile/)).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("a quale esercizio o distanza");
+  await page.getByRole("textbox", { name: /Esercizio o distanza/ }).fill("5 km");
+  await page.getByRole("button", { name: "Salva" }).click();
+  await expect(page.getByRole("list", { name: "Obiettivi" })).toContainText("≤ 18 min");
+  // The best 5 km (20:00) was before the goal started: 20 min is where it stands, (20 - 25) / (18 - 25) = 71 %.
+  await expect(page.getByRole("list", { name: "Obiettivi" })).toContainText("ora 20 min (71%)");
   await shot(page, "training-goals");
   await checks(page);
+  expect(noise(errors)).toEqual([]);
+});
+
+test("a record can be corrected (value and day), and Annulla brings the old value back (SNW-448)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, trainingBackup());
+  await page.goto("/training/records");
+  const list = page.getByRole("list", { name: "Massimali e record" });
+  await expect(list).toContainText("12 rip");
+  await list.getByRole("link", { name: "Trazioni" }).click();
+  await page.getByRole("link", { name: "Modifica", exact: true }).click();
+  // The kind and the subject name the record: they are not editable, the value and the day are.
+  await expect(page.getByRole("textbox", { name: "Esercizio o distanza" })).toHaveCount(0);
+  await page.getByRole("textbox", { name: "Ripetizioni" }).fill("14");
+  await shot(page, "training-records-edit");
+  await checks(page);
+  await page.getByRole("button", { name: "Salva" }).click();
+  await expect(list).toContainText("14 rip");
+  await expect(list).not.toContainText("12 rip");
+  await page.getByRole("button", { name: "Annulla" }).click();
+  await expect(list).toContainText("12 rip");
   expect(noise(errors)).toEqual([]);
 });
 

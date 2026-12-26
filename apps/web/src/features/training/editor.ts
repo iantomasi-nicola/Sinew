@@ -6,9 +6,11 @@ import {
   parseScript,
   previewBars,
   removeStep,
+  scaleWorkout,
   setBlockCount,
   setIntensity,
   setStepLength,
+  setStrength,
   stepAt,
   unwrapRepeat,
   workoutDuration,
@@ -22,6 +24,7 @@ import {
   type IntervalDuration,
   type ParseIssue,
   type PreviewBar,
+  type StrengthPatch,
   type Result,
   type ScriptTimeOptions,
   type Step,
@@ -116,7 +119,12 @@ export type StepOp =
   | { readonly kind: "count"; readonly path: StepPath; readonly count: number }
   | { readonly kind: "wrap"; readonly path: StepPath; readonly times: number }
   | { readonly kind: "unwrap"; readonly path: StepPath }
-  | { readonly kind: "insert"; readonly at: StepPath; readonly step: Step };
+  | { readonly kind: "insert"; readonly at: StepPath; readonly step: Step }
+  | { readonly kind: "strength"; readonly path: StepPath; readonly patch: StrengthPatch }
+  /** Every time of the script by `factor`, to the nearest `roundSeconds` (and distances to `roundMeters`); strength, EMOM and AMRAP stay as prescribed. */
+  | { readonly kind: "scale"; readonly factor: number; readonly roundSeconds: number; readonly roundMeters?: number }
+  /** A step of a block goes out of it, to the place right after the block. */
+  | { readonly kind: "out"; readonly path: StepPath };
 
 function run(workout: Workout, op: StepOp): Result<Workout, EditError> {
   switch (op.kind) {
@@ -143,6 +151,16 @@ function run(workout: Workout, op: StepOp): Result<Workout, EditError> {
       return unwrapRepeat(workout, op.path);
     case "insert":
       return insertStep(workout, op.at, op.step);
+    case "strength":
+      return setStrength(workout, op.path, op.patch);
+    case "scale":
+      return scaleWorkout(workout, op.factor, { roundSeconds: op.roundSeconds, ...(op.roundMeters === undefined ? {} : { roundMeters: op.roundMeters }) });
+    case "out": {
+      // Only a step inside a block has a block to leave; at the top level there is nowhere «out» to go.
+      if (op.path.length < 2) return err({ code: "invalid-path", detail: `${op.path.join(".")} is not inside a block` });
+      const block = op.path.slice(0, -1);
+      return moveStep(workout, op.path, [...block.slice(0, -1), (block[block.length - 1] ?? 0) + 1]);
+    }
   }
 }
 

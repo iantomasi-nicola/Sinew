@@ -8,8 +8,12 @@ import {
   putRecord,
   putRecords,
   removeRecord,
+  SCRIPT_REFERENCES_COLLECTION,
+  SCRIPT_REFERENCES_ID,
+  scriptReferencesToData,
   sessionEffortToData,
   type DataContext,
+  type ScriptReferences,
   type StoredRecord,
 } from "@sinew/data";
 import { createSessionEffort, err, ok, type Activity, type Goal, type PersonalRecord, type RecordDismissal, type PlannedWorkout, type Result, type SessionEffort } from "@sinew/domain";
@@ -87,4 +91,15 @@ export async function saveGoal(ctx: DataContext, goal: Goal): Promise<Result<tru
 export async function removeFrom(ctx: DataContext, collection: "activities" | "personal_records" | "record_dismissals" | "goals" | typeof EFFORTS, id: string): Promise<Result<true, string>> {
   const removed = await removeRecord(ctx, { collection, id });
   return removed.ok || removed.error.code === "not-found" ? ok(true) : err(removed.error.code);
+}
+
+/** The editor's reference values as the one `script_references` record; with none left the record is removed (reset = delete). */
+export async function saveReferences(ctx: DataContext, refs: ScriptReferences): Promise<Result<true, string>> {
+  const key = { collection: SCRIPT_REFERENCES_COLLECTION, id: SCRIPT_REFERENCES_ID };
+  if (Object.keys(refs).length === 0) {
+    const removed = await removeRecord(ctx, key);
+    return removed.ok || removed.error.code === "not-found" ? ok(true) : err(removed.error.code);
+  }
+  const written = await putRecord(ctx, key, scriptReferencesToData(refs));
+  return written.ok ? ok(true) : err(reason(written.error));
 }
