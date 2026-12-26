@@ -31,6 +31,7 @@ export function Gestures() {
                 description={
                   <>
                     <span>{t(does)}</span>
+                    {swipe.direction === "end" && <span>{t("g.towardsEnd")}</span>}
                     <span>{t("g.alt").replace("{what}", t(alt))}</span>
                     {swipe.effect === "opens" && <span>{t("g.opens")}</span>}
                   </>

@@ -39,6 +39,8 @@ export interface Controls {
   readonly clearMeal: (place: MealPlace) => Promise<boolean>;
   readonly clearDay: (day: IsoDate) => Promise<boolean>;
   readonly toggleEaten: (line: Line) => Promise<void>;
+  /** Skips a planned entry (a meal not going to be eaten) or puts it back on the plan: one undoable step. An eaten entry is not skipped and the screen says why. Resolves to whether it changed. */
+  readonly skipLine: (line: Line, skipped: boolean) => Promise<boolean>;
   /** Marks a plan item eaten with the quantity really eaten (`eaten`), one atomic write; says so with an undo. Resolves to whether it worked. */
   readonly eatAs: (line: Line, eaten: PlanRef) => Promise<boolean>;
   /** Changes the quantity of an item already eaten (it stays ticked), one atomic write; says so with an undo. Resolves to whether it worked. */

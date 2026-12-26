@@ -18,7 +18,7 @@ import { DayView } from "./DayView";
 import { useMealFormat } from "./format";
 import { MEALPLAN_MESSAGES } from "./messages";
 import { LimitsInvite } from "./LimitsInvite";
-import { addItems, buildDay, mondayOf, removeItem, type Action, type Line } from "./mealplan";
+import { addItems, buildDay, mondayOf, removeItem, setSkipped, type Action, type Line } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { perform as performStep, redoStep, undoStep, type PlanHistory, type Step } from "./planHistory";
 import { QuietLink } from "./QuietLink";
@@ -370,6 +370,16 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     return perform({ kind: "remove", name }, (items) => removeItem(items, line.item.id), fill(t("item.removed"), { name }));
   };
 
+  /** Skips an entry (or puts it back): one undoable step, no question. An entry already eaten is a fact and stays as it is. */
+  const skipLine = async (line: Line, skipped: boolean): Promise<boolean> => {
+    const name = format.entryName(line.name, line.ref);
+    if (skipped && line.eaten) {
+      say(fill(t("skip.eaten"), { name }));
+      return false;
+    }
+    return perform({ kind: "skip", name, skipped }, (items) => setSkipped(items, line.item.id, skipped), fill(t(skipped ? "skip.done" : "skip.undone"), { name }));
+  };
+
   const sweep = async (action: Action, where: string, run: (items: readonly PlanItem[]) => Sweep): Promise<boolean> => {
     const preview = run(live.current);
     if (preview.removed === 0) {
@@ -430,6 +440,15 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
         void toggleEaten(line);
         return true;
       }
+      case "skip": {
+        const line = focus.item === null ? undefined : lineById(focus.item);
+        if (line === undefined) {
+          say(t("quick.noMeal"));
+          return true;
+        }
+        void skipLine(line, !line.skipped);
+        return true;
+      }
       case "remove": {
         const line = focus.item === null ? undefined : lineById(focus.item);
         if (line === undefined) {
@@ -472,7 +491,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, updateTemplate, resetShares, recurring, saveRecurring: saveRule, deleteRecurring: deleteRule, acceptRecurring, skipRecurring, eatAs, correctEaten: correctEatenLine, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, mark, setIgnorePantry, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
+  const controls: Controls = { removeLine, skipLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, updateTemplate, resetShares, recurring, saveRecurring: saveRule, deleteRecurring: deleteRule, acceptRecurring, skipRecurring, eatAs, correctEaten: correctEatenLine, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, mark, setIgnorePantry, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;

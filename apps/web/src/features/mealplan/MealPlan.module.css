@@ -684,9 +684,17 @@
     border-radius: var(--radius-s);
     cursor: grab;
   }
-  .cellLine[data-eaten] .lineName {
+  .cellLine[data-eaten] .lineName,
+  .cellLine[data-skipped] .lineName {
     color: var(--color-on-surface-variant);
     text-decoration: line-through;
+  }
+  .cellLine[data-skipped] .lineQty {
+    color: var(--color-on-surface-variant);
+  }
+  /* The word that says a meal is skipped: weight, not colour, so it reads without the strike-through. */
+  .skippedWord {
+    font-weight: var(--font-weight-strong);
   }
   /* The entry that follows the finger covers what is behind it: the page below 40rem, the meal's tile above. */
   .cellLine > .lineLink {

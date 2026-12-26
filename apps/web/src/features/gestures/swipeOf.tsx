@@ -14,3 +14,8 @@ function Revealed({ id }: { readonly id: SwipeId }) {
 export function swipeOf(id: SwipeId): { readonly swipeLabel: ReactElement; readonly swipeTone: "remove" | "done" } {
   return { swipeLabel: <Revealed id={id} />, swipeTone: swipeById(id).tone };
 }
+
+/** The same for the second action of a row, swiped towards the end of the line: `<ListItem {...swipeForwardOf("plan.skip")} onSwipeForward={…} />`. */
+export function swipeForwardOf(id: SwipeId): { readonly swipeForwardLabel: ReactElement; readonly swipeForwardTone: "remove" | "done" } {
+  return { swipeForwardLabel: <Revealed id={id} />, swipeForwardTone: swipeById(id).tone };
+}
