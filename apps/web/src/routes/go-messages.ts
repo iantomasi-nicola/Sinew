@@ -13,6 +13,9 @@ const it = {
   "go.profile": "Profilo per l'energia",
   "go.restore": "Ripristina da un backup",
   "go.gestures": "Gesti e scorciatoie",
+  "go.aiKey": "Chiave AI (Gemini)",
+  "go.usdaKey": "Chiave USDA",
+  "go.icuKey": "Chiave intervals.icu",
 } as const;
 
 export type GoKey = keyof typeof it;
@@ -29,6 +32,9 @@ const en: Record<GoKey, string> = {
   "go.profile": "Profile for energy",
   "go.restore": "Restore from a backup",
   "go.gestures": "Gestures and shortcuts",
+  "go.aiKey": "AI key (Gemini)",
+  "go.usdaKey": "USDA key",
+  "go.icuKey": "intervals.icu key",
 };
 
 export const GO_MESSAGES: Catalog<GoKey> = { it, en };

@@ -262,7 +262,7 @@ test("without a key it says why and the link opens the AI keys", async ({ page }
   await shot(page, "aifill-nokey");
   await checkScreen(page, "no key");
   await page.getByRole("link", { name: "Aggiungi la chiave nelle Impostazioni" }).click();
-  await expect(page).toHaveURL("/settings#ai-keys");
+  await expect(page).toHaveURL("/settings/ai");
   await expect(page.getByLabel("Chiave", { exact: true })).toBeVisible();
 });
 

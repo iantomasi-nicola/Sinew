@@ -7,7 +7,8 @@ import type { AppRuntime } from "../../../data/types";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
 import { useAiClient } from "../../ai/AiClientContext";
-import { AI_KEYS_PATH } from "../../ai/AiKeys";
+import { AI_KEYS_PATH, USDA_KEY_PATH } from "../../ai/keys-paths";
+import { KeyFixLink } from "../../ai/KeyFixLink";
 import { aiErrorKey, AI_MESSAGES } from "../../ai/messages";
 import capture from "../capture/Capture.module.css";
 import { draftFromForm } from "../capture/draft";
@@ -67,7 +68,7 @@ type Via = "gemini" | "reference";
 type Phase =
   | { readonly kind: "setup" }
   | { readonly kind: "sending"; readonly via: Via }
-  | { readonly kind: "failed"; readonly text: string; readonly via: Via; readonly detail?: string }
+  | { readonly kind: "failed"; readonly text: string; readonly via: Via; readonly detail?: string; readonly fix?: string }
   | { readonly kind: "nomatch"; readonly why: "no-candidates" | "none-suitable"; readonly reason: string | null }
   | { readonly kind: "review"; readonly answered: Answered };
 type Key = "checking" | "yes" | "no";
@@ -163,7 +164,7 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
         setPhase({ kind: "setup" });
         return;
       }
-      setPhase({ kind: "failed", text: ta(aiErrorKey(failure.error)), via });
+      setPhase({ kind: "failed", text: ta(aiErrorKey(failure.error)), via, ...(failure.error.kind === "auth" ? { fix: AI_KEYS_PATH } : {}) });
     },
     [env, ta],
   );
@@ -222,7 +223,7 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
       } else if (grounded.error.kind === "network" && !env.isOnline()) {
         setOnline(false);
         setPhase({ kind: "setup" });
-      } else setPhase({ kind: "failed", text: tr(referenceErrorKey(grounded.error)), via: "reference", ...(grounded.error.detail === undefined ? {} : { detail: grounded.error.detail }) });
+      } else setPhase({ kind: "failed", text: tr(referenceErrorKey(grounded.error)), via: "reference", ...(grounded.error.kind === "auth" ? { fix: USDA_KEY_PATH } : {}), ...(grounded.error.detail === undefined ? {} : { detail: grounded.error.detail }) });
       return;
     }
     if (grounded.kind === "none") {
@@ -297,7 +298,7 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
   if (phase.kind === "failed") {
     return (
       <>
-        <ErrorState title={t("ask.failedTitle")}>{phase.text}</ErrorState>
+        <ErrorState title={t("ask.failedTitle")} {...(phase.fix === undefined ? {} : { action: <KeyFixLink to={phase.fix} /> })}>{phase.text}</ErrorState>
         {phase.detail !== undefined && <p className={capture["note"]}><code>{phase.detail}</code></p>}
         <ActionBar
           primary={<Button onClick={() => void (phase.via === "reference" ? sendReference() : sendGemini())}>{t("ask.retry")}</Button>}

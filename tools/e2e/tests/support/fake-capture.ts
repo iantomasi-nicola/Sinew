@@ -77,8 +77,7 @@ export async function installFakeAi(context: BrowserContext, answer: object = LA
 }
 
 export async function addKey(page: Page): Promise<void> {
-  await page.goto("/settings");
-  await page.getByText("Chiavi AI", { exact: true }).click();
+  await page.goto("/settings/ai");
   await page.getByLabel("Chiave", { exact: true }).fill(KEY);
   await page.getByRole("button", { name: "Salva la chiave" }).click();
   await expect(page.getByText("Chiave salvata su questo dispositivo.")).toBeVisible();

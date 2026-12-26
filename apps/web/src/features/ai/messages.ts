@@ -4,6 +4,11 @@ import type { Catalog } from "../../i18n/catalog";
 /** Texts of the AI keys and of the AI errors. They load with the screens that use them. */
 const it = {
   "keys.title": "Chiavi AI",
+  "keys.group": "Chiavi dei servizi",
+  "keys.groupLead": "Le chiavi personali di Gemini (AI) e USDA (dati sugli alimenti): ognuna ha la sua schermata e resta solo su questo dispositivo.",
+  "keys.openAi": "Chiave Gemini",
+  "keys.fix": "Apri la chiave",
+  "keys.openUsda": "Chiave USDA",
   "keys.lead": "Servono per leggere le foto di etichette e confezioni, per compilare gli alimenti e per stimare i valori che non si vedono. Sinew usa la tua chiave personale: i costi e i limiti sono quelli del tuo account del servizio.",
   "keys.privacy": "La chiave resta solo su questo dispositivo: non va in git, in backup, nella sincronizzazione né in nessun log. Su un altro dispositivo va inserita di nuovo.",
   "keys.gemini": "Chiave Gemini (Google AI Studio)",
@@ -32,7 +37,7 @@ const it = {
   "keys.saveFailed": "Non riesco a salvare la chiave su questo dispositivo.",
 
   "error.no-service": "Per leggere le foto serve una chiave AI.",
-  "error.auth": "Il servizio AI rifiuta la chiave: controllala in Impostazioni.",
+  "error.auth": "Il servizio AI rifiuta la chiave: controllala in Impostazioni › Chiavi AI.",
   "error.rate-limited": "Il servizio AI ha finito la quota per ora: riprova più tardi.",
   "error.server": "Il servizio AI ha un problema in questo momento: riprova tra poco.",
   "error.http": "Il servizio AI ha rifiutato la richiesta.",
@@ -49,6 +54,11 @@ const it = {
 
 const en: Record<keyof typeof it, string> = {
   "keys.title": "AI keys",
+  "keys.group": "Service keys",
+  "keys.groupLead": "Your personal Gemini (AI) and USDA (food data) keys: each has its own screen and stays on this device only.",
+  "keys.openAi": "Gemini key",
+  "keys.fix": "Open the key",
+  "keys.openUsda": "USDA key",
   "keys.lead": "They are used to read photos of labels and packs, to fill in foods and to estimate the values that are not visible. Sinew uses your own key: costs and limits are those of your account with the service.",
   "keys.privacy": "The key stays on this device only: it never goes to git, a backup, sync or any log. On another device you enter it again.",
   "keys.gemini": "Gemini key (Google AI Studio)",
@@ -77,7 +87,7 @@ const en: Record<keyof typeof it, string> = {
   "keys.saveFailed": "I cannot save the key on this device.",
 
   "error.no-service": "Reading photos needs an AI key.",
-  "error.auth": "The AI service refuses the key: check it in Settings.",
+  "error.auth": "The AI service refuses the key: check it in Settings › AI keys.",
   "error.rate-limited": "The AI service is out of quota for now: try again later.",
   "error.server": "The AI service has a problem right now: try again shortly.",
   "error.http": "The AI service refused the request.",

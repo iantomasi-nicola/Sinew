@@ -22,6 +22,8 @@ import { REFERENCE_MESSAGES } from "./messages";
 import { useReferenceClient } from "./ReferenceClientContext";
 import { applyReread, compareWithOff, compareWithRecords, type Reread } from "./reread";
 import { REREAD_MESSAGES } from "./reread-messages";
+import { KeyFixLink } from "../../ai/KeyFixLink";
+import { USDA_KEY_PATH } from "../../ai/keys-paths";
 import { referenceErrorDetail, referenceErrorKey, type ReferenceError } from "./usda";
 
 /**
@@ -104,7 +106,15 @@ function RereadBody({ runtime, foods }: { readonly runtime: AppRuntime; readonly
     const failure = reading.error;
     const detail = failure.from === "usda" ? referenceErrorDetail(failure.error) : null;
     return (
-      <ErrorState title={t("failed")} action={<Button onClick={() => setAttempt((n) => n + 1)}>{t("retry")}</Button>}>
+      <ErrorState
+        title={t("failed")}
+        action={
+          <>
+            <Button onClick={() => setAttempt((n) => n + 1)}>{t("retry")}</Button>
+            {failure.from === "usda" && failure.error.kind === "auth" && <KeyFixLink to={USDA_KEY_PATH} />}
+          </>
+        }
+      >
         {failure.from === "usda" ? reference(referenceErrorKey(failure.error)) : foodsT(ERROR_KEY[failure.error.kind])}
         {detail !== null && ` (${detail})`}
       </ErrorState>

@@ -36,7 +36,7 @@ async function look(page: Page, name: string, palette: string): Promise<void> {
 const SCREENS: readonly (readonly [string, string])[] = [
   ["more", "/more"],
   ["settings", "/settings"],
-  ["settings-ai", "/settings#ai-keys"],
+  ["settings-ai", "/settings/ai"],
   ["account", "/account"],
   ["account-link", "/account/link"],
   ["restore", "/settings/restore"],

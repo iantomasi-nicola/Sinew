@@ -143,7 +143,7 @@ test("without a key the photo screen says how to add one and the link opens the 
   await page.screenshot({ path: info.outputPath(`photo-nokey-${info.project.name}.png`) });
   await checkScreen(page, "photo without key");
   await page.getByRole("link", { name: "Aggiungi la chiave nelle Impostazioni" }).click();
-  await expect(page).toHaveURL("/settings#ai-keys");
+  await expect(page).toHaveURL("/settings/ai");
   await expect(page.getByLabel("Chiave", { exact: true })).toBeVisible();
 });
 

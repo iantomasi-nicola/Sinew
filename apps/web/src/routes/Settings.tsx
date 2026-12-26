@@ -7,7 +7,7 @@ import { LOCALES, type MessageKey } from "../i18n/messages";
 import { usePalette } from "../theme/PaletteProvider";
 import styles from "./Page.module.css";
 import { SETTINGS_MESSAGES } from "./settings-messages";
-import { AiKeys } from "../features/ai/AiKeys";
+import { KeysSettingsLink } from "../features/ai/SettingsLink";
 import { IcuSettingsLink } from "../features/icu/SettingsLink";
 import { ScaleSettingsLink } from "../features/scale/SettingsLink";
 import { BUILD_INFO } from "../build-info";
@@ -42,7 +42,7 @@ export function Settings() {
           </Card>
         </div>
         <div className={styles["stack"]}>
-          <AiKeys />
+          <KeysSettingsLink />
           <IcuSettingsLink />
           <ScaleSettingsLink />
           <GesturesSettingsLink />

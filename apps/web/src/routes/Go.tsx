@@ -51,6 +51,9 @@ export function Go() {
       screen("/assistant", th("more.assistantTitle")),
       screen("/energy/profile", tg("go.profile")),
       screen("/settings/gestures", tg("go.gestures")),
+      screen("/settings/ai", tg("go.aiKey")),
+      screen("/settings/usda", tg("go.usdaKey")),
+      screen("/intervals/connect", tg("go.icuKey")),
       screen("/settings/restore", tg("go.restore")),
     ];
     const palettes: Command[] = PALETTE_IDS.map((id) => ({

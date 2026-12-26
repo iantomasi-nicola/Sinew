@@ -13,8 +13,7 @@ const KEY = "synthetic-usda-key-0123456789abcdef";
 const PASSPHRASE = "correct horse battery";
 
 async function saveUsdaKey(page: Page): Promise<void> {
-  await page.goto("/settings");
-  await page.locator("summary", { hasText: "Chiavi AI" }).click();
+  await page.goto("/settings/usda");
   await page.getByRole("textbox", { name: "Chiave USDA" }).fill(KEY);
   await page.getByRole("button", { name: "Memorizza la chiave USDA" }).click();
   await expect(page.getByText("Chiave salvata su questo dispositivo.")).toBeVisible();

@@ -67,7 +67,7 @@ describe("the photo screen", () => {
     await addPhotos(env, "a.jpg");
     expect(await screen.findByText("Serve una chiave AI")).toBeTruthy();
     const link = screen.getByRole("link", { name: "Aggiungi la chiave nelle Impostazioni" });
-    expect(link.getAttribute("href")).toBe("/settings#ai-keys");
+    expect(link.getAttribute("href")).toBe("/settings/ai");
     expect((screen.getByRole("button", { name: "Leggi l'etichetta" }) as HTMLButtonElement).disabled).toBe(true);
     expect(ai.requests).toHaveLength(0);
   });
