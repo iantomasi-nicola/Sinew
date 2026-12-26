@@ -12,6 +12,23 @@ const backup = (): Buffer =>
     { collection: "planned_workouts", id: ID, data: { id: ID, day: dayAt(0), title: "Blocco di prova", sport: "running", script: "30m Z2\n", source: "local", sync: "local-only" } as Json, hlc: `${String(nowMs() - 120_000).padStart(15, "0")}:000000:e2e`, deleted: false },
   ]);
 
+test("the lock is reachable the moment the sheet opens: «Blocca» is not under the action bar, at any width", async ({ page }) => {
+  await importBackup(page, backup());
+  await page.goto("/training");
+  await page.getByRole("link", { name: "Blocco di prova: azioni" }).click();
+  const dialog = page.getByRole("dialog", { name: "Blocco di prova" });
+  const lock = dialog.getByRole("button", { name: "Blocca", exact: true });
+  await expect(lock).toBeVisible();
+  // Let the sheet finish sliding in, then measure without scrolling: the whole button sits above the actions' bar and inside the viewport.
+  await page.waitForTimeout(600);
+  const bar = dialog.locator("footer");
+  const [lockBox, barBox] = [await lock.boundingBox(), await bar.boundingBox()];
+  const height = page.viewportSize()?.height ?? 0;
+  expect(lockBox).not.toBeNull();
+  expect(barBox).not.toBeNull();
+  expect((lockBox?.y ?? 0) + (lockBox?.height ?? 0)).toBeLessThanOrEqual(Math.min(barBox?.y ?? 0, height));
+});
+
 test("a workout is locked, then refuses to move, then is unlocked; undo restores each step", async ({ page }) => {
   await importBackup(page, backup());
   await page.goto("/training");

@@ -83,6 +83,20 @@
     display: grid;
     gap: var(--space-3);
   }
+  /* A note and the one button it explains, side by side; the button never shrinks below its 44 px target. */
+  .lockRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .lockRow > p {
+    min-inline-size: 0;
+    margin: 0;
+  }
+  .lockRow > button {
+    flex: none;
+  }
 
   .pair {
     display: grid;
