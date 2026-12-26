@@ -55,6 +55,29 @@
     -webkit-backdrop-filter: var(--glass-filter);
     backdrop-filter: var(--glass-filter);
   }
+  /*
+   * The page dissolves under the lower edge of the bar instead of being cut by it (SNW-7604). At rest there is nothing to dissolve: the fade
+   * comes with the first scroll. Where the browser has no scroll-driven animations the bar is glass alone.
+   */
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+  }
+  @supports (animation-timeline: scroll()) {
+    .top::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: 100%;
+      block-size: var(--space-3);
+      background: linear-gradient(var(--color-surface-container-lowest), transparent);
+      pointer-events: none;
+      animation: fadeIn linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 var(--space-6);
+    }
+  }
   .brand,
   .navBrand {
     display: inline-flex;
@@ -294,6 +317,20 @@
    * only things on screen are the session and its one button; the way out is the screen's own «End». Tablets and desktops keep them.
    */
   @media (max-width: 599px) {
+    /*
+     * The page ends above the capsule: the strip it floats on is the colour of the page and fades upwards, so no text is ever read through
+     * the glass or beside it (SNW-7601). First in the shell and on the same layer, so the capsule and the trays of a screen paint over it.
+     */
+    .shell::before {
+      content: "";
+      position: fixed;
+      inset-inline: 0;
+      inset-block-end: 0;
+      z-index: var(--z-sticky);
+      block-size: calc(var(--layout-bottom-inset) + var(--space-6));
+      background: linear-gradient(to top, var(--color-surface-container-lowest) var(--layout-bottom-inset), transparent);
+      pointer-events: none;
+    }
     .nav {
       container-type: inline-size;
     }
@@ -340,6 +377,7 @@
     .shell[data-focus="true"] {
       --layout-bottom-inset: env(safe-area-inset-bottom);
     }
+    .shell[data-focus="true"]::before,
     .shell[data-focus="true"] .nav,
     .shell[data-focus="true"] .tabs {
       display: none;
@@ -391,6 +429,10 @@
     }
     .shell[data-nav="expanded"] {
       --nav-width: var(--layout-sidebar);
+    }
+    /* Panels that stick beside a list start one step under the bar: the fade stays in that gap. */
+    .top::after {
+      block-size: var(--space-2);
     }
     .top {
       grid-area: top;
@@ -563,6 +605,7 @@
 
   /* On paper only the screen itself: no bars, navigation or tabs, and the content takes the whole sheet. */
   @media print {
+    .shell::before,
     .skip,
     .top,
     .nav,

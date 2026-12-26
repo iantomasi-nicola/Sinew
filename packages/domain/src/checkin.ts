@@ -581,7 +581,7 @@ export type Goal = Readonly<{
   deadline?: IsoDate;
   startValue: number;
   startDay: IsoDate;
-  /** Once set it is never lost: reaching a target is a fact, not a state that a bad week can undo. */
+  /** The day it was said to be reached (an imported goal, or one with nothing measured). Measurements, where there are any, decide instead of it. */
   achievedOn?: IsoDate;
 }>;
 
@@ -617,39 +617,43 @@ export function createGoal(input: GoalInput): Result<Goal, CheckinError> {
 export type GoalProgress = Readonly<{
   /** Latest recorded value from the start day to today; `null` if there is none. */
   current: number | null;
-  /** 0..1, 1 once achieved. */
+  /** 0..1 on the latest value; 1 exactly while the target is met. */
   fraction: number;
+  /** How far the latest value is from the target, in the unit of the goal: 0 when met, `null` without a value. */
+  remaining: number | null;
+  /** True while the latest value meets the target: one low reading weeks ago does not make a goal reached today. */
   achieved: boolean;
-  /** First day the target was reached (or the one already stored in the goal); `null` while not reached. */
+  /** First measurement that met the target (the stored date when nothing is measured); `null` while not achieved. */
   achievedOn: IsoDate | null;
-  /** Days to the deadline, 0 once it has passed; `null` without a deadline. */
+  /** First measurement that met the target, whether it is still met or not; `null` when none did. */
+  touchedOn: IsoDate | null;
+  /** Days to the deadline, 0 on that day and after it (`expired` tells the two apart); `null` without a deadline. */
   daysLeft: number | null;
+  /** The deadline is before today. */
+  expired: boolean;
 }>;
 
 export function goalProgress(goal: Goal, valuesByDay: ReadonlyMap<IsoDate, number>, today: IsoDate): GoalProgress {
+  const meets = (v: number): boolean => (goal.direction === "decrease" ? v <= goal.target : v >= goal.target);
   const days = [...valuesByDay.keys()].filter((d) => d >= goal.startDay && d <= today && finite(valuesByDay.get(d))).sort();
   let current: number | null = null;
-  let first: IsoDate | null = null;
+  let touchedOn: IsoDate | null = null;
   for (const d of days) {
-    const v = valuesByDay.get(d) as number;
-    current = v;
-    const reached = goal.direction === "decrease" ? v <= goal.target : v >= goal.target;
-    if (reached && first === null) first = d;
+    current = valuesByDay.get(d) as number;
+    if (touchedOn === null && meets(current)) touchedOn = d;
   }
-  const achievedOn = goal.achievedOn ?? first;
-  let fraction = 0;
-  if (achievedOn !== null) {
-    fraction = 1;
-  } else if (current !== null) {
+  // The latest value decides. A stored date is believed only while there is no measurement to check it against.
+  const stored = goal.achievedOn !== undefined && goal.achievedOn <= today ? goal.achievedOn : null;
+  const achievedOn = current === null ? stored : meets(current) ? touchedOn : null;
+  const achieved = achievedOn !== null;
+  let fraction = achieved ? 1 : 0;
+  if (!achieved && current !== null) {
     const raw = (current - goal.startValue) / (goal.target - goal.startValue);
-    fraction = raw < 0 ? 0 : raw > 1 ? 1 : raw;
+    fraction = raw > 0 ? raw : 0;
   }
-  let daysLeft: number | null = null;
-  if (goal.deadline !== undefined) {
-    const left = daysBetween(today, goal.deadline);
-    daysLeft = left < 0 ? 0 : left;
-  }
-  return Object.freeze({ current, fraction, achieved: achievedOn !== null, achievedOn, daysLeft });
+  const remaining = current === null ? null : achieved ? 0 : goal.direction === "decrease" ? current - goal.target : goal.target - current;
+  const left = goal.deadline === undefined ? null : daysBetween(today, goal.deadline);
+  return Object.freeze({ current, fraction, remaining, achieved, achievedOn, touchedOn, daysLeft: left !== null && left < 0 ? 0 : left, expired: left !== null && left < 0 });
 }
 
 /** Plan items that have a log entry pointing at them are fulfilled: the plan stops reserving stock for them. Maps plan item id → log entry id. */

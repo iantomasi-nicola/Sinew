@@ -1,4 +1,4 @@
-import { createWeighIn, type DietReport, type IsoDate } from "@sinew/domain";
+import { createWeighIn, type DietReport, type IsoDate, type WeighIn } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import type { WeighInRow } from "../checkin/records";
 import type { Observed } from "./energy";
@@ -6,8 +6,8 @@ import { bodyMassIndex, goalValues, newGoal, startValue, weeklyBalance } from ".
 
 const d = (s: string): IsoDate => s as IsoDate;
 
-function row(day: string, weightKg: number, bodyFatPercent?: number, hlc = day): WeighInRow {
-  const made = createWeighIn({ id: `id-${day}-${hlc}`, day: d(day), weightKg, source: "manual", ...(bodyFatPercent === undefined ? {} : { bodyFatPercent }) });
+function row(day: string, weightKg: number, bodyFatPercent?: number, hlc = day, extra: Partial<Pick<WeighIn, "source" | "outOfProtocol">> = {}): WeighInRow {
+  const made = createWeighIn({ id: `id-${day}-${hlc}`, day: d(day), weightKg, source: "manual", ...extra, ...(bodyFatPercent === undefined ? {} : { bodyFatPercent }) });
   if (!made.ok) throw new Error(made.error);
   return { weighIn: made.value, hlc };
 }
@@ -49,6 +49,8 @@ describe("goals", () => {
     expect(startValue("weight", rows, d("2026-11-04"))).toEqual({ value: 73, day: "2026-11-02" });
     expect(startValue("body-fat", rows, d("2026-11-04"))).toEqual({ value: 18.5, day: "2026-11-02" });
     expect(startValue("body-fat", [row("2026-10-20", 74.5)], d("2026-11-04"))).toBeNull();
+    // An imported history longer than ten years does not hide the recent weights.
+    expect(startValue("weight", [row("2009-01-01", 80), ...rows], d("2026-11-04"))).toEqual({ value: 73, day: "2026-11-02" });
   });
 
   it("derives the direction from the start and refuses a target equal to it", () => {
@@ -65,5 +67,18 @@ describe("goals", () => {
   it("measures weight by the domain's daily series and body fat by the typed values", () => {
     expect([...goalValues("weight", rows, d("2026-10-15"), d("2026-11-04"))]).toEqual([[d("2026-10-20"), 74.5], [d("2026-11-02"), 73]]);
     expect([...goalValues("body-fat", rows, d("2026-10-15"), d("2026-11-04"))]).toEqual([[d("2026-11-02"), 18.5]]);
+  });
+
+  it("body fat follows the same rules as the weight: no reading out of protocol, the check-in before intervals.icu, no 0 % (SNW-7600)", () => {
+    const mixed = [
+      row("2026-10-22", 75, 21.7),
+      row("2026-10-25", 75, 14.8, "a", { outOfProtocol: true }),
+      row("2026-10-26", 75, 21.4, "a"),
+      row("2026-10-26", 75, 12, "b", { source: "intervals" }),
+      row("2026-10-27", 75, 0),
+    ];
+    expect([...goalValues("body-fat", mixed, d("2026-10-22"), d("2026-11-04"))]).toEqual([[d("2026-10-22"), 21.7], [d("2026-10-26"), 21.4]]);
+    expect(startValue("body-fat", mixed, d("2026-11-04"))).toEqual({ value: 21.4, day: "2026-10-26" });
+    expect(startValue("weight", [row("2026-10-22", 75), row("2026-10-25", 60, undefined, "a", { outOfProtocol: true })], d("2026-11-04"))).toEqual({ value: 75, day: "2026-10-22" });
   });
 });

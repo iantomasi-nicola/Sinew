@@ -46,7 +46,7 @@ export function validate(values: FormValues, today: IsoDate): Validation {
   let bodyFatPercent: number | undefined;
   if (values.bodyFat.trim() !== "") {
     const fat = parseDecimal(values.bodyFat);
-    if (fat === null || fat > 100) errors.bodyFat = "errBodyFat";
+    if (fat === null || !(fat > 0) || fat > 100) errors.bodyFat = "errBodyFat";
     else bodyFatPercent = fat;
   }
   const note = values.note.trim();

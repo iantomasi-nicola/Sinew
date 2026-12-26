@@ -171,6 +171,10 @@
     gap: var(--space-1);
     min-inline-size: 0;
   }
+  /* The label of the text button lines up with the facts above it; the button itself keeps its padding and its touch target. */
+  .goalActions {
+    margin-inline-start: calc(var(--space-3) * -1);
+  }
   .goalName {
     margin: 0;
     font-size: var(--font-size-title-s);
