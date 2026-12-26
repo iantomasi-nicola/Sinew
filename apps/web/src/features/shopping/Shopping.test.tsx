@@ -1,11 +1,11 @@
-import { extraPurchaseToData, planItemToData, plannedToData, removeRecord } from "@sinew/data";
+import { extraPurchaseToData, planItemToData, plannedToData, removeRecord, supplementToData } from "@sinew/data";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
 import { FOODS, ID, ledger, MON, NOON, PANTRY, PLAN, PRICES, RECIPE, WED, day, must, open, put, qty, seed, uuid } from "../../test-support/kitchen";
 import { priceIdFor, undoMovement } from "../pantry/actions";
-import { createPlanItem } from "@sinew/domain";
+import { createPlanItem, createSupplement } from "@sinew/domain";
 
 /*
   The week of the tests (Monday 2 Nov 2026 is «today»), worked out by hand:
@@ -281,6 +281,28 @@ describe("Shopping list", () => {
     // Still editable from there.
     await userEvent.click(screen.getByRole("link", { name: "Detersivo piatti" }));
     expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  it("offers the supplements that are running low as an extra, in one tap, once, with Annulla (SNW-1171)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    const low = createSupplement({ id: uuid(80), name: "Vitamina D", times: ["08:00"], stock: 3 });
+    const fine = createSupplement({ id: uuid(81), name: "Creatina", times: ["08:00"], stock: 40 });
+    await put(test, "supplements", uuid(80), supplementToData(must(low)));
+    await put(test, "supplements", uuid(81), supplementToData(must(fine)));
+    await open("/shopping", test);
+    await waitFor(() => rowOf("Pasta di prova"));
+    expect(screen.queryByText("Creatina")).toBeNull();
+    const offer = await screen.findByText("Vitamina D");
+    expect(offer.closest("li")?.textContent).toMatch(/3\sgiorni/);
+
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi alla lista: Vitamina D" }));
+    await waitFor(() => expect(within(rowOf("Vitamina D")).getByRole("button", { name: "Comprato: Vitamina D" })).toBeTruthy());
+    // It is an extra now, so it is no longer offered; there is one record, and Annulla takes it away.
+    expect(screen.queryByRole("button", { name: "Aggiungi alla lista: Vitamina D" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Comprato: Vitamina D" })).toBeNull());
+    expect(await screen.findByRole("button", { name: "Aggiungi alla lista: Vitamina D" })).toBeTruthy();
   });
 
   it("rejects an extra without a name or with a price that is not a price", async () => {

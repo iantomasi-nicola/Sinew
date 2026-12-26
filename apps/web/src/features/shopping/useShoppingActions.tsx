@@ -1,5 +1,5 @@
 import { planItemToData, plannedToData, type ExtraPurchase } from "@sinew/data";
-import type { ExtraItem, Food, PlannedConsumption, ShoppingRow } from "@sinew/domain";
+import type { ExtraItem, Food, PlannedConsumption, ShoppingRow, Supplement } from "@sinew/domain";
 import { Button, Snackbar } from "@sinew/ui";
 import { useState, type ReactNode } from "react";
 import type { AppRuntime } from "../../data/types";
@@ -7,7 +7,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { putRecords, undoMovement, type Item } from "../pantry/actions";
 import { fill } from "../pantry/format";
 import type { Kitchen, KitchenData } from "../pantry/kitchen";
-import { buyExtra, buyRow, removeWishes, undoBuyExtra } from "./actions";
+import { addSupplementExtra, buyExtra, buyRow, removeExtra, removeWishes, undoBuyExtra } from "./actions";
 import { SHOPPING_MESSAGES } from "./messages";
 import { rewritten, type Scope } from "./substitute";
 import type { ActualPurchase } from "./purchase";
@@ -17,6 +17,7 @@ export type Done =
   | { readonly kind: "purchase"; readonly purchaseId: string; readonly foodId: string; readonly name: string; readonly partial: boolean }
   | { readonly kind: "extra"; readonly extra: ExtraItem; readonly previous: ExtraPurchase | undefined }
   | { readonly kind: "substitute"; readonly from: string; readonly to: string; readonly restore: readonly Item[] }
+  | { readonly kind: "supplement"; readonly extraId: string; readonly name: string }
   | { readonly kind: "removed"; readonly name: string; readonly restore: readonly Item[] }
   | { readonly kind: "text"; readonly text: string; readonly error?: boolean };
 
@@ -100,13 +101,26 @@ export function useShoppingActions(runtime: AppRuntime, kitchen: Kitchen, data: 
     setDone({ kind: "removed", name: food.name, restore });
   };
 
+  /** «Buy it again» from a supplement that is running low: one tap, one extra. */
+  const addSupplement = async (supplement: Supplement): Promise<void> => {
+    const added = await addSupplementExtra(ctx, supplement);
+    if (!added.ok) return failed(added.error);
+    setDone({ kind: "supplement", extraId: added.value.id, name: supplement.name });
+  };
+
+  const undoSupplement = async (extraId: string, name: string): Promise<void> => {
+    const removed = await removeExtra(ctx, extraId);
+    if (!removed.ok) return failed(removed.error);
+    say(fill(t("shop.undone"), { name }));
+  };
+
   const undoRemoval = async (restore: readonly Item[], name: string): Promise<void> => {
     const restored = await putRecords(ctx, restore);
     if (!restored.ok) return failed(restored.error);
     say(fill(t("shop.undone"), { name }));
   };
 
-  return { done, setDone, say, failed, removeFromList, undoRemoval, buy, undoPurchase, buyExtraItem, undoExtra, substitute, undoSubstitute };
+  return { done, setDone, say, failed, removeFromList, undoRemoval, addSupplement, undoSupplement, buy, undoPurchase, buyExtraItem, undoExtra, substitute, undoSubstitute };
 }
 
 /** The one snackbar of a shopping screen: what just happened, with «Annulla» when it can be taken back. */
@@ -128,13 +142,16 @@ export function ShoppingSnackbar({ actions }: { readonly actions: ReturnType<typ
           ? { action: undo(() => void actions.undoExtra(done.extra, done.previous)) }
           : done.kind === "substitute"
             ? { action: undo(() => void actions.undoSubstitute(done.restore, done.from)) }
-            : done.kind === "removed"
-              ? { action: undo(() => void actions.undoRemoval(done.restore, done.name)) }
-              : {})}
+            : done.kind === "supplement"
+              ? { action: undo(() => void actions.undoSupplement(done.extraId, done.name)) }
+              : done.kind === "removed"
+                ? { action: undo(() => void actions.undoRemoval(done.restore, done.name)) }
+                : {})}
     >
       {done.kind === "purchase" && fill(t(done.partial ? "shop.boughtPartial" : "shop.boughtDone"), { name: done.name })}
       {done.kind === "extra" && fill(t("shop.extraBought"), { name: done.extra.name })}
       {done.kind === "substitute" && fill(t("sub.done"), { from: done.from, to: done.to })}
+      {done.kind === "supplement" && fill(t("shop.suppAdded"), { name: done.name })}
       {done.kind === "removed" && fill(t("shop.removedNamed"), { name: done.name })}
       {done.kind === "text" && done.text}
     </Snackbar>

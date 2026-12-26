@@ -14,6 +14,8 @@ import { proposedPurchase, type ActualPurchase } from "./purchase";
 import { listAsText, shareText } from "./share";
 import { AddSheet } from "./AddSheet";
 import { ExtraSheet } from "./ExtraSheet";
+import { supplementExtraIdFor } from "./actions";
+import { useLowSupplements } from "./useLowSupplements";
 import { SHOPPING_MESSAGES } from "./messages";
 import { boughtTodayOf } from "./bought";
 import { RowSheet } from "./RowSheet";
@@ -65,6 +67,8 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
   };
   const close = (): void => void navigate(href());
   const ctx = runtime.data.ctx;
+  /** Supplements about to run out that are not yet an extra of the list (the derived id makes «already added» exact). */
+  const lowSupplements = useLowSupplements(runtime).filter(({ supplement }) => !data.extras.some((e) => e.id === supplementExtraIdFor(supplement.id)));
 
   // Rows by aisle, in the fixed order of the supermarket; foods without one come last.
   const groups = new Map<Aisle | null, { readonly row: ShoppingRow; readonly food: Food }[]>();
@@ -208,6 +212,25 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
                     action={<BoughtButton label={fill(t("shop.extraLabel"), { name: extra.name })} onClick={() => void buyExtraItem(extra)} />}
                   />
                 ))}
+            </List>
+          </Section>
+        )}
+
+        {lowSupplements.length > 0 && (
+          <Section title={t("shop.supp")} meta={format.number(lowSupplements.length)}>
+            <List label={t("shop.supp")}>
+              {lowSupplements.map(({ supplement, days }) => (
+                <ListItem
+                  key={supplement.id}
+                  title={supplement.name}
+                  description={days === 0 ? t("shop.suppEmpty") : days === 1 ? t("shop.suppLowOne") : fill(t("shop.suppLow"), { days: String(days) })}
+                  action={
+                    <Button variant="tonal" aria-label={fill(t("shop.suppLabel"), { name: supplement.name })} onClick={() => void actions.addSupplement(supplement)}>
+                      {t("shop.suppAdd")}
+                    </Button>
+                  }
+                />
+              ))}
             </List>
           </Section>
         )}
