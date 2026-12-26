@@ -75,6 +75,20 @@ const it = {
   "entry.do.bought": "Registra l'acquisto",
   "entry.do.used": "Registra l'uso",
   "entry.do.waste": "Registra lo spreco",
+  "entry.expires": "Scade il (facoltativo)",
+  "entry.expiresHint": "Con la data, la dispensa ti avvisa prima e consuma per primo ciò che scade prima.",
+  "expiry.title": "Scade presto",
+  "expiry.lead": "Da usare per primi: scaduto o in scadenza entro {days} giorni.",
+  "expiry.expired": "Scaduto",
+  "expiry.today": "Scade oggi",
+  "expiry.in": "Scade tra {n} giorni",
+  "expiry.tomorrow": "Scade domani",
+  "expiry.use": "Usa nel piano",
+  "expiry.useLabel": "Usa nel piano: {name}",
+  "expiry.discard": "Scarta",
+  "expiry.discardLabel": "Scarta {name}",
+  "expiry.discarded": "{name}: scartato.",
+  "expiry.discardFailed": "Non sono riuscito a registrarlo. Riprova: la dispensa è rimasta com'era.",
 } as const;
 
 const en: Record<keyof typeof it, string> = {
@@ -151,6 +165,20 @@ const en: Record<keyof typeof it, string> = {
   "entry.do.bought": "Record the purchase",
   "entry.do.used": "Record the use",
   "entry.do.waste": "Record the waste",
+  "entry.expires": "Expires on (optional)",
+  "entry.expiresHint": "With a date, the pantry warns you early and uses what expires first.",
+  "expiry.title": "Expiring soon",
+  "expiry.lead": "Use these first: expired or expiring within {days} days.",
+  "expiry.expired": "Expired",
+  "expiry.today": "Expires today",
+  "expiry.in": "Expires in {n} days",
+  "expiry.tomorrow": "Expires tomorrow",
+  "expiry.use": "Use in the plan",
+  "expiry.useLabel": "Use in the plan: {name}",
+  "expiry.discard": "Discard",
+  "expiry.discardLabel": "Discard {name}",
+  "expiry.discarded": "{name}: discarded.",
+  "expiry.discardFailed": "I could not record it. Try again: the pantry stayed as it was.",
 };
 
 export const PANTRY_MESSAGES: Catalog<keyof typeof it> = { it, en };

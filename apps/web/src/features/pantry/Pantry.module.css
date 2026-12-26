@@ -47,4 +47,17 @@
     align-items: end;
     gap: var(--space-3);
   }
+  /* The two actions of an expiring row, under its state. */
+  .rowActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block-start: var(--space-2);
+  }
+  /* The «Scade presto» block: a label, one line, then the rows like the list below. */
+  .expiring {
+    display: grid;
+    gap: var(--space-2);
+  }
 }

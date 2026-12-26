@@ -1,5 +1,15 @@
 import { daysBetween, type IsoDate } from "./calendar";
-import { convertForSpec, effectiveEntries, indexLedger, isAddition, takeAmount, type FoodStockSpec, type LedgerError, type PlainMovement, type StockMovement } from "./ledger";
+import {
+  convertForSpec,
+  effectiveEntries,
+  indexLedger,
+  isAddition,
+  takeAmount,
+  type FoodStockSpec,
+  type LedgerError,
+  type PlainMovement,
+  type StockMovement,
+} from "./ledger";
 import { createQuantity, type Quantity, type QuantityError } from "./quantity";
 import { err, ok, type Result } from "./result";
 
@@ -24,7 +34,13 @@ export type StockLot = Readonly<{
   remaining: Quantity;
 }>;
 
-type Open = { id: string; foodId: string; acquiredOn: IsoDate; expiresOn: IsoDate | null; left: number };
+type Open = {
+  id: string;
+  foodId: string;
+  acquiredOn: IsoDate;
+  expiresOn: IsoDate | null;
+  left: number;
+};
 
 /** FEFO order: earlier expiry first, undated last; then the older lot; then the id, so the order never depends on the input order. */
 function fefo(a: Open, b: Open): number {
@@ -47,7 +63,13 @@ export function stockLots(movements: readonly StockMovement[], spec: FoodStockSp
     const q = convertForSpec(m.quantity, spec);
     if (!q.ok) return q;
     if (isAddition(m)) {
-      open.push({ id: m.id, foodId: m.foodId, acquiredOn: m.day, expiresOn: m.expiresOn ?? null, left: q.value.amount });
+      open.push({
+        id: m.id,
+        foodId: m.foodId,
+        acquiredOn: m.day,
+        expiresOn: m.expiresOn ?? null,
+        left: q.value.amount,
+      });
       continue;
     }
     let need = q.value.amount;
@@ -63,7 +85,13 @@ export function stockLots(movements: readonly StockMovement[], spec: FoodStockSp
     if (lot.left <= 0) continue;
     const remaining = createQuantity(lot.left, spec.baseUnit);
     if (!remaining.ok) return err(remaining.error);
-    lots.push({ id: lot.id, foodId: lot.foodId, acquiredOn: lot.acquiredOn, expiresOn: lot.expiresOn, remaining: remaining.value });
+    lots.push({
+      id: lot.id,
+      foodId: lot.foodId,
+      acquiredOn: lot.acquiredOn,
+      expiresOn: lot.expiresOn,
+      remaining: remaining.value,
+    });
   }
   return ok(lots);
 }
@@ -80,7 +108,10 @@ export type ExpiryStatus = Readonly<{
 export function expiryStatus(expiresOn: IsoDate | null, today: IsoDate, soonDays: number = EXPIRING_SOON_DAYS): ExpiryStatus {
   if (expiresOn === null) return { state: "none", daysLeft: null };
   const daysLeft = daysBetween(today, expiresOn);
-  return { state: daysLeft < 0 ? "expired" : daysLeft < soonDays ? "soon" : "ok", daysLeft };
+  return {
+    state: daysLeft < 0 ? "expired" : daysLeft < soonDays ? "soon" : "ok",
+    daysLeft,
+  };
 }
 
 /** The lots that are expired or expiring soon, the most urgent first. */
@@ -99,19 +130,38 @@ const fefo2 = (a: StockLot, b: StockLot): number => {
 };
 
 /** What to use first of one food: the amount that is expired or expiring soon, and the earliest day among it. */
-export type UseFirst = Readonly<{ foodId: string; quantity: Quantity; earliest: IsoDate; state: "soon" | "expired" }>;
+export type UseFirst = Readonly<{
+  foodId: string;
+  quantity: Quantity;
+  earliest: IsoDate;
+  state: "soon" | "expired";
+}>;
 
 /**
  * The advice the meal plan can show («use this first»): one entry per food with lots expiring soon or already expired,
  * the most urgent first. A suggestion only: nothing is added to the plan by it.
  */
 export function useFirst(lots: readonly StockLot[], today: IsoDate, soonDays: number = EXPIRING_SOON_DAYS): readonly UseFirst[] {
-  const byFood = new Map<string, { amount: number; earliest: IsoDate; unit: Quantity["unit"]; state: "soon" | "expired" }>();
+  const byFood = new Map<
+    string,
+    {
+      amount: number;
+      earliest: IsoDate;
+      unit: Quantity["unit"];
+      state: "soon" | "expired";
+    }
+  >();
   for (const lot of expiringLots(lots, today, soonDays)) {
     if (lot.expiresOn === null) continue;
     const state = expiryStatus(lot.expiresOn, today, soonDays).state === "expired" ? "expired" : "soon";
     const held = byFood.get(lot.foodId);
-    if (held === undefined) byFood.set(lot.foodId, { amount: lot.remaining.amount, earliest: lot.expiresOn, unit: lot.remaining.unit, state });
+    if (held === undefined)
+      byFood.set(lot.foodId, {
+        amount: lot.remaining.amount,
+        earliest: lot.expiresOn,
+        unit: lot.remaining.unit,
+        state,
+      });
     else {
       held.amount += lot.remaining.amount;
       if (state === "expired") held.state = "expired";
@@ -120,7 +170,13 @@ export function useFirst(lots: readonly StockLot[], today: IsoDate, soonDays: nu
   const out: UseFirst[] = [];
   for (const [foodId, v] of byFood) {
     const quantity = createQuantity(v.amount, v.unit);
-    if (quantity.ok) out.push({ foodId, quantity: quantity.value, earliest: v.earliest, state: v.state });
+    if (quantity.ok)
+      out.push({
+        foodId,
+        quantity: quantity.value,
+        earliest: v.earliest,
+        state: v.state,
+      });
   }
   return out.sort((a, b) => (a.earliest < b.earliest ? -1 : a.earliest > b.earliest ? 1 : a.foodId < b.foodId ? -1 : 1));
 }

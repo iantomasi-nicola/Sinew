@@ -11,6 +11,7 @@ import {
   type Quantity,
   type Result,
   type StockMovement,
+  type UseFirst,
 } from "@sinew/domain";
 
 /*
@@ -111,11 +112,13 @@ export function movementForEntry(
   typed: Quantity,
   id: string,
   day: IsoDate,
+  /** Only a purchase has a lot: the day what was bought expires. */
+  expiresOn?: IsoDate,
 ): Result<StockMovement | null, EntryError> {
   const basis = toBasis(food, typed);
   if (!basis.ok) return basis;
   if (mode === "bought") {
-    return basis.value.amount > 0 ? ok({ id, foodId: food.id, day, kind: "purchase", quantity: basis.value }) : err("not-a-quantity");
+    return basis.value.amount > 0 ? ok({ id, foodId: food.id, day, kind: "purchase", quantity: basis.value, ...(expiresOn === undefined ? {} : { expiresOn }) }) : err("not-a-quantity");
   }
   if (mode === "waste" || mode === "used") {
     if (!(basis.value.amount > 0)) return err("not-a-quantity");
@@ -127,4 +130,14 @@ export function movementForEntry(
   const amount = createQuantity(Math.abs(difference), food.basis);
   if (!amount.ok) return err("not-a-quantity");
   return ok({ id, foodId: food.id, day, kind: difference > 0 ? "correction-add" : "correction-remove", quantity: amount.value });
+}
+
+/**
+ * «Throw away» what is expiring: one waste movement of the amount the lots say is expired or expiring soon. FEFO takes it from exactly
+ * those lots (they are the ones that expire first), and «Annulla» is the usual reversal of the movement.
+ */
+export async function discardExpiring(ctx: DataContext, advice: UseFirst, day: IsoDate): Promise<Result<StockMovement, string>> {
+  const movement: StockMovement = { id: ctx.newId(), foodId: advice.foodId, day, kind: "waste", quantity: advice.quantity };
+  const written = await recordMovement(ctx, movement);
+  return written.ok ? ok(movement) : written;
 }

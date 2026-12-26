@@ -15,7 +15,12 @@ const d = (s: string): IsoDate => {
 };
 const spec: FoodStockSpec = { foodId: "milk", baseUnit: "g" };
 const buy = (id: string, day: string, amount: number, expiresOn?: string): StockMovement => ({
-  id, foodId: "milk", day: d(day), kind: "purchase", quantity: q(amount), ...(expiresOn === undefined ? {} : { expiresOn: d(expiresOn) }),
+  id,
+  foodId: "milk",
+  day: d(day),
+  kind: "purchase",
+  quantity: q(amount),
+  ...(expiresOn === undefined ? {} : { expiresOn: d(expiresOn) }),
 });
 const eat = (id: string, day: string, amount: number): StockMovement => consumptionMovement(id, "milk", d(day), q(amount));
 const lotsOf = (m: StockMovement[], asOf?: string) => {
@@ -30,7 +35,10 @@ describe("lots with FEFO", () => {
   it("takes from the lot that expires first, whatever it was bought", () => {
     const lots = lotsOf([...ledger, eat("e1", "2026-12-04", 600)]);
     // b (expires 10th) goes first: 500 g, then 100 g of a (20th); c has no date and is untouched.
-    expect(lots.map((l) => [l.id, l.remaining.amount])).toEqual([["a", 400], ["c", 300]]);
+    expect(lots.map((l) => [l.id, l.remaining.amount])).toEqual([
+      ["a", 400],
+      ["c", 300],
+    ]);
   });
 
   it("an undated lot is eaten after every dated one", () => {
@@ -55,13 +63,19 @@ describe("lots with FEFO", () => {
 
   it("independent check: the lots always add up to the stock, on many scrambled ledgers", () => {
     let seed = 7;
-    const rnd = (): number => ((seed = (seed * 48271) % 2147483647) / 2147483647);
+    const next = (): number => (seed = (seed * 48271) % 2147483647);
+    const rnd = (): number => next() / 2147483647;
+    const int = (n: number): number => next() % n;
     for (let run = 0; run < 200; run += 1) {
       const m: StockMovement[] = [];
       for (let i = 0; i < 12; i += 1) {
-        const day = `2026-12-${String(1 + Math.floor(rnd() * 20)).padStart(2, "0")}`;
-        const amount = 1 + Math.floor(rnd() * 400);
-        m.push(rnd() < 0.5 ? buy(`m${String(i)}`, day, amount, rnd() < 0.7 ? `2026-12-${String(5 + Math.floor(rnd() * 25)).padStart(2, "0")}` : undefined) : eat(`m${String(i)}`, day, amount));
+        const day = `2026-12-${String(1 + int(20)).padStart(2, "0")}`;
+        const amount = 1 + int(400);
+        m.push(
+          rnd() < 0.5
+            ? buy(`m${String(i)}`, day, amount, rnd() < 0.7 ? `2026-12-${String(5 + int(25)).padStart(2, "0")}` : undefined)
+            : eat(`m${String(i)}`, day, amount),
+        );
       }
       const level = stockLevel(m, spec);
       if (!level.ok) throw new Error("level");
@@ -74,17 +88,38 @@ describe("lots with FEFO", () => {
 describe("expiry status and «use first»", () => {
   const today = d("2026-12-10");
   it("states: none, ok, soon (today included), expired", () => {
-    expect(expiryStatus(null, today)).toEqual({ state: "none", daysLeft: null });
-    expect(expiryStatus(d("2026-12-09"), today)).toEqual({ state: "expired", daysLeft: -1 });
-    expect(expiryStatus(d("2026-12-10"), today)).toEqual({ state: "soon", daysLeft: 0 });
+    expect(expiryStatus(null, today)).toEqual({
+      state: "none",
+      daysLeft: null,
+    });
+    expect(expiryStatus(d("2026-12-09"), today)).toEqual({
+      state: "expired",
+      daysLeft: -1,
+    });
+    expect(expiryStatus(d("2026-12-10"), today)).toEqual({
+      state: "soon",
+      daysLeft: 0,
+    });
     expect(expiryStatus(d("2026-12-12"), today).state).toBe("soon");
     expect(expiryStatus(d(`2026-12-${String(10 + EXPIRING_SOON_DAYS)}`), today).state).toBe("ok");
   });
 
   it("lists the urgent lots most urgent first, and sums them per food", () => {
-    const lots = lotsOf([buy("a", "2026-12-01", 200, "2026-12-11"), buy("b", "2026-12-01", 300, "2026-12-09"), buy("c", "2026-12-01", 900, "2026-12-30"), buy("n", "2026-12-01", 50)]);
+    const lots = lotsOf([
+      buy("a", "2026-12-01", 200, "2026-12-11"),
+      buy("b", "2026-12-01", 300, "2026-12-09"),
+      buy("c", "2026-12-01", 900, "2026-12-30"),
+      buy("n", "2026-12-01", 50),
+    ]);
     expect(expiringLots(lots, today).map((l) => l.id)).toEqual(["b", "a"]);
     const advice = useFirst(lots, today);
-    expect(advice).toEqual([{ foodId: "milk", quantity: q(500), earliest: "2026-12-09", state: "expired" }]);
+    expect(advice).toEqual([
+      {
+        foodId: "milk",
+        quantity: q(500),
+        earliest: "2026-12-09",
+        state: "expired",
+      },
+    ]);
   });
 });
