@@ -68,6 +68,69 @@ describe("Meal plan — plan a treat (SNW-643)", () => {
   });
 });
 
+describe("Meal plan — edit a planned treat (SNW-953)", () => {
+  const planTreat = async (test: Awaited<ReturnType<typeof createTestRuntime>>): Promise<string> => {
+    await open("/meals?view=day&sheet=add&slot=dinner", test);
+    await userEvent.click(await screen.findByRole("radio", { name: "Sgarro a kcal" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Kcal" }), "800");
+    await userEvent.type(screen.getByRole("textbox", { name: "Che cos'era (facoltativo)" }), "pizza");
+    await userEvent.click(screen.getByRole("button", { name: /^Aggiungi a / }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("plan_items")).toHaveLength(6));
+    const treat = (await test.runtime.data.store.list("plan_items")).find((r) => (r.data as { ref: { kind: string } }).ref.kind === "free");
+    return treat?.id ?? "";
+  };
+
+  it("says on the day of the week that a treat is planned, with its kcal, and says nothing on the others (SNW-952)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await planTreat(test);
+    cleanup();
+    await open("/meals?view=week", test);
+    const marks = await screen.findAllByTestId("week-treat");
+    expect(marks).toHaveLength(1);
+    expect(marks[0]?.textContent).toBe("Sgarro 800 kcal");
+  });
+
+  it("changes the label, the source and the macros of a planned treat in its sheet, not only the kcal", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    const id = await planTreat(test);
+    cleanup();
+    const router = await open(`/meals?view=day&sheet=item&item=${id}`, test);
+    const label = await screen.findByRole("textbox", { name: "Che cos'era (facoltativo)" });
+    expect((label as HTMLInputElement).value).toBe("pizza");
+    expect((screen.getByRole("textbox", { name: "Kcal" }) as HTMLInputElement).value).toBe("800");
+    await userEvent.clear(label);
+    await userEvent.type(label, "pizza margherita");
+    await userEvent.click(screen.getByRole("radio", { name: "Inserite da me" }));
+    await userEvent.click(screen.getByText("Macro, se le conosci"));
+    await userEvent.type(screen.getByRole("textbox", { name: /^Proteine/ }), "30");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    await waitFor(() => expect(router.state.location.search).not.toMatch(/sheet=item/));
+    const plan = (await test.runtime.data.store.list("plan_items")).find((r) => r.id === id);
+    expect(plan?.data).toMatchObject({ ref: { kind: "free", free: { kcal: 800, label: "pizza margherita", source: "declared", protein: 30 } } });
+  });
+
+  it("eats a planned treat with other kcal than planned: the log has what was really eaten, the plan keeps the plan", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    const id = await planTreat(test);
+    cleanup();
+    await open(`/meals?view=day&sheet=eat&item=${id}`, test);
+    const kcal = await screen.findByRole("textbox", { name: "Kcal" });
+    expect((kcal as HTMLInputElement).value).toBe("800");
+    await userEvent.clear(kcal);
+    await userEvent.type(kcal, "600");
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Segna mangiato" }));
+    await waitFor(async () => expect(await test.runtime.data.store.list("meal_log")).toHaveLength(1));
+    const entry = (await test.runtime.data.store.list("meal_log"))[0];
+    expect(entry?.data).toMatchObject({ slot: "dinner", free: { kcal: 600, label: "pizza" }, plannedItemId: id });
+    const plan = (await test.runtime.data.store.list("plan_items")).find((r) => r.id === id);
+    expect(plan?.data).toMatchObject({ ref: { kind: "free", free: { kcal: 800 } } });
+    await waitFor(() => expect(document.body.textContent).toMatch(/mangiato 600 kcal invece di 800 kcal/));
+  });
+});
+
 describe("Meal plan — save a meal as a recipe (SNW-860)", () => {
   it("opens a new recipe whose ingredients are the foods of the meal, and writes nothing until it is saved", async () => {
     // The recipe editor is a screen of its own (a lazy chunk with a long tree of modules): vitest transforms it on first use, which on a loaded machine takes longer

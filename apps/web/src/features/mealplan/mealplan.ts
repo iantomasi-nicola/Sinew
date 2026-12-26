@@ -175,7 +175,10 @@ function offPlanOf(day: IsoDate, data: Data): readonly OffPlanLine[] {
 function lineOf(item: PlanItem, data: Data, eaten: ReadonlyMap<string, MealLogEntry>): Line {
   const ref = item.ref;
   const entry = eaten.get(item.id);
-  const eatenAs = entry?.ref !== undefined && JSON.stringify(entry.ref) !== JSON.stringify(ref) ? entry.ref : null;
+  const eatenAs: PlanRef | null =
+    entry?.ref !== undefined
+      ? JSON.stringify(entry.ref) !== JSON.stringify(ref) ? entry.ref : null
+      : entry?.free !== undefined && ref.kind === "free" && JSON.stringify(entry.free) !== JSON.stringify(ref.free) ? { kind: "free", free: entry.free } : null;
   const name = nameOfRef(ref, data);
   const priced = planItemCost(item, data.foods, data.recipes, data.prices);
   const cost: CostFigure | null = priced.ok && priced.value.cost !== null ? { money: priced.value.cost.money, partial: priced.value.missingPrice.length > 0, estimated: priced.value.cost.estimated } : null;

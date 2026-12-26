@@ -1,5 +1,6 @@
 import { NUTRITION_TARGET_KEYS } from "@sinew/data";
 import { Button, Callout, Card, List, ListItem, Metric, QuietRow, Section, Split } from "@sinew/ui";
+import type { PlanRef } from "@sinew/domain";
 import { Link } from "react-router";
 import { swipeOf } from "../gestures/swipeOf";
 import { Icon } from "../../icons/Icon";
@@ -145,8 +146,10 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
     line.carbs === null ? null : `${format.t("n.short.carbs")} ${format.fmt.number(Math.round(line.carbs))} g`,
     line.fat === null ? null : `${format.t("n.short.fat")} ${format.fmt.number(Math.round(line.fat))} g`,
   ].filter((x) => x !== null);
-  const quantity = line.eatenAs === null ? format.quantity(line.ref) : fill(t("eatas.instead"), { eaten: format.quantity(line.eatenAs), planned: format.quantity(line.ref) });
-  const more = line.problem === null && line.ref.kind !== "free";
+  const kcalOf = (ref: PlanRef): string => (ref.kind === "free" ? format.fmt.number(Math.round(ref.free.kcal)) : "");
+  const quantity =
+    line.eatenAs === null ? format.quantity(line.ref) : line.eatenAs.kind === "free" ? fill(t("eatas.insteadKcal"), { eaten: kcalOf(line.eatenAs), planned: kcalOf(line.ref) }) : fill(t("eatas.instead"), { eaten: format.quantity(line.eatenAs), planned: format.quantity(line.ref) });
+  const more = line.problem === null;
   // Two levels, never a sentence broken over three lines: name, then the quantity; then the macros. Energy and cost sit at the end.
   return (
     <ListItem

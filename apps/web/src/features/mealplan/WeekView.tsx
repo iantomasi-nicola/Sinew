@@ -166,6 +166,11 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
                       {t("mp.cost")} {format.cost(day.cost)}
                     </p>
                   )}
+                  {day.treat !== null && (
+                    <p className={styles["dayEaten"]} data-testid="week-treat">
+                      {fill(t("treat.weekMark"), { kcal: format.fmt.number(Math.round(day.treat.kcal)) })}
+                    </p>
+                  )}
                   {day.consumed !== null && (
                     <p className={styles["dayEaten"]}>
                       {t("mp.eaten")} {format.figure(day.consumed.kcal)} kcal

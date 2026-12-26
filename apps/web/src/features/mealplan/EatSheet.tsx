@@ -1,4 +1,4 @@
-import { createQuantity, type PlanRef, type Quantity } from "@sinew/domain";
+import { createFreeIntake, createQuantity, type PlanRef, type Quantity } from "@sinew/domain";
 import { ActionBar, Button, Chip, Facts, Field, QuantityField, Section, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
@@ -6,6 +6,7 @@ import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
 import { unitsFor } from "../pantry/units";
 import type { Controls } from "./controls";
+import { FreeFields, useFreeForm } from "./FreeForm";
 import { buildDay } from "./mealplan";
 import styles from "./MealPlan.module.css";
 
@@ -26,6 +27,7 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
   const [chosen, setChosen] = useState<Quantity | null>(null);
   const [turn, setTurn] = useState(0);
   const [servings, setServings] = useState(current?.kind === "recipe" ? String(current.servings) : "1");
+  const treat = useFreeForm(current?.kind === "free" ? current.free : undefined);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const close = (): void => void navigate(controls.closeHref);
@@ -44,7 +46,11 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
     const count = Number(servings.replace(",", "."));
     let eaten: PlanRef | null = null;
     if (planned.kind === "food") eaten = { kind: "food", foodId: planned.foodId, quantity: quantity ?? (current?.kind === "food" ? current.quantity : planned.quantity) };
-    else if (planned.kind === "free") eaten = planned;
+    else if (planned.kind === "free") {
+      const typed = treat.read();
+      const made = typed === null ? null : createFreeIntake(typed);
+      if (made?.ok === true) eaten = { kind: "free", free: made.value };
+    }
     else if (Number.isFinite(count) && count > 0) eaten = { kind: "recipe", recipeId: planned.recipeId, servings: count };
     if (eaten === null) {
       setError(t("add.need"));
@@ -86,7 +92,7 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
       }
     >
       <Facts layout="grid" items={[{ label: t("eatas.plannedLabel"), value: format.quantity(planned) }]} />
-      <Section title={t("eatas.section")} description={t("eatas.explain")}>
+      <Section title={t("eatas.section")} description={t(planned.kind === "free" ? "eatas.explainFree" : "eatas.explain")}>
         <div className={styles["stack"]}>
           {planned.kind === "food" && food !== undefined && (
             <>
@@ -111,6 +117,7 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
               </div>
             </>
           )}
+          {planned.kind === "free" && <FreeFields form={treat} format={format} />}
           {planned.kind === "recipe" && <Field label={t("eatas.servings")} inputMode="decimal" autoComplete="off" value={servings} onChange={(event) => setServings(event.target.value)} />}
           {error !== null && (
             <p className={styles["error"]} role="alert">

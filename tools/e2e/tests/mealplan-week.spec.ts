@@ -93,3 +93,37 @@ test("a meal of the week has the same «more actions» menu as in the day view, 
   await shot(page, "week-empty-days");
   expect(errors.filter((e) => e.includes("pageerror"))).toEqual([]);
 });
+
+test("a planned treat is declared on its day of the week and is edited in full: label, source, macros; eaten with other kcal (SNW-952, SNW-953)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await page.goto("/meals?view=day&sheet=add&slot=dinner");
+  await page.getByRole("radio", { name: "Sgarro a kcal" }).check();
+  await page.getByRole("button", { name: "800", exact: true }).click();
+  await page.getByRole("textbox", { name: "Che cos'era (facoltativo)" }).fill("pizza");
+  await page.getByRole("button", { name: /^Aggiungi a / }).click();
+  await expect(page.getByTestId("treat-declared")).toBeVisible();
+
+  await page.goto("/meals?view=week");
+  await expect(page.getByTestId("week-treat")).toHaveText("Sgarro 800 kcal");
+  expect(await noSidewaysScroll(page)).toBe(true);
+  await shot(page, "week-treat");
+
+  await page.goto("/meals?view=day");
+  await page.getByRole("link", { name: "pizza", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "Che cos'era (facoltativo)" }).fill("pizza margherita");
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await shot(page, "treat-edit");
+  await dialog.getByRole("button", { name: "Salva" }).click();
+  await expect(page.getByRole("link", { name: "pizza margherita", exact: true })).toBeVisible();
+
+  await page.getByRole("link", { name: /^Segna mangiato con un'altra dose: pizza margherita/ }).click();
+  const eat = page.getByRole("dialog");
+  await eat.getByRole("textbox", { name: "Kcal" }).fill("600");
+  await shot(page, "treat-eat");
+  await eat.getByRole("button", { name: "Segna mangiato" }).click();
+  await expect(page.getByText("mangiato 600 kcal invece di 800 kcal")).toBeVisible();
+  expect(errors.filter((e) => e.includes("pageerror"))).toEqual([]);
+});
