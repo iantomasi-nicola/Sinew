@@ -55,6 +55,11 @@ export default function DatePicker({ id, value, today, min, max, format, onPick,
     root.current?.querySelector<HTMLButtonElement>(`button[data-day="${cursor}"]`)?.focus();
   }, [cursor]);
 
+  // Opened at the bottom of a form, the picker comes fully into view, shortcuts included.
+  useEffect(() => {
+    root.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
+
   const go = (next: IsoDate, withFocus: boolean): void => {
     moved.current = withFocus;
     setCursor(clamp(next));

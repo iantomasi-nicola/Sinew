@@ -104,7 +104,7 @@ function ProfileForm({ runtime, initial }: { readonly runtime: AppRuntime; reado
             </p>
           )}
         </div>
-        <div className={styles["pair"]}>
+        <div className={styles["birthRow"]}>
           <DateField
             label={t("profile.birthDate")}
             name="birthDate"

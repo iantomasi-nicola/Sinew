@@ -1,11 +1,12 @@
 import { createConversion, createQuantity, type IsoDate, type Quantity, type Result, type Unit } from "@sinew/domain";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import {
-  ActionBar, Badge, BarChart, Button, Callout, Card, Chip, ConfirmAction, DayStrip, Disclosure, EmptyState, ErrorState, Facts, Field, IconButton, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, NutriScoreBadge, ProposalReview, ProvenanceBadge,
+  ActionBar, Badge, BarChart, Button, Callout, Card, Chip, ConfirmAction, DateField, DayStrip, Disclosure, EmptyState, ErrorState, Facts, Field, IconButton, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, NutriScoreBadge, ProposalReview, ProvenanceBadge,
   QuantityField, Ring, Section, SegmentedControl, Sheet, Skeleton, Sparkline, Switch, TimeField, ZoneBar,
   type Proposal, type ProposalReviewLabels, type QuantityStatus,
 } from "@sinew/ui";
 import { useCatalog } from "../i18n/catalog";
+import { useDateFieldFormat } from "../i18n/datefield";
 import { useLocale } from "../i18n/LocaleProvider";
 import { useMealFormat } from "../features/mealplan/format";
 import { MEALPLAN_CORE } from "../features/mealplan/messages-core";
@@ -315,6 +316,8 @@ function SheetsDemo() {
   const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const [day, setDay] = useState<IsoDate | null>(null);
   const [time, setTime] = useState("");
+  const [born, setBorn] = useState<string>(DEMO_DAY);
+  const dateFormat = useDateFieldFormat();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -330,6 +333,7 @@ function SheetsDemo() {
         <Badge tone="accent">{t("style.shChosen")}</Badge>
       </div>
       <DayStrip format={dayStrip} label={t("style.shTo")} anchor={DEMO_DAY} value={day} onChange={setDay} origin={DEMO_DAY} />
+      <DateField label={t("style.shDate")} format={dateFormat} today={DEMO_DAY} max={DEMO_DAY} value={born} onChange={setBorn} />
       <TimeField label={t("style.shTime")} invalid={t("style.shTimeInvalid")} value={time} onChange={setTime} />
       <Callout>{t("style.shNote")}</Callout>
       <ConfirmAction label={t("style.btnDanger")} prompt={t("style.shAsk")} confirmLabel={t("style.btnDanger")} cancelLabel={t("style.btnTonal")} onConfirm={() => undefined} />

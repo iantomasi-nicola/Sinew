@@ -60,6 +60,18 @@
     gap: var(--space-3);
     align-items: start;
   }
+  /* The date of birth and the height: side by side only where the date keeps room for its words and its calendar button; stacked on a phone. */
+  .birthRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+  }
+  @media (min-width: 40rem) {
+    .birthRow {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
   /* A method of the registry: a nested panel one tone up. */
   .method {
     display: grid;

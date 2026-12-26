@@ -14,11 +14,13 @@ export interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   readonly action?: ReactNode;
   /** The label stays the field's name for assistive technology but is not drawn: the field sits under a heading that already says it (a column of a table of limits). */
   readonly hideLabel?: boolean;
+  /** The action never drops under the input, even in a narrow column: the input gives up width instead (an icon beside a date). */
+  readonly actionBeside?: boolean;
   /** To move the focus onto the input (React 19 hands `ref` to the component as a prop). */
   readonly ref?: Ref<HTMLInputElement>;
 }
 
-export function Field({ label, hint, error, action, hideLabel = false, className, ...rest }: FieldProps) {
+export function Field({ label, hint, error, action, actionBeside = false, hideLabel = false, className, ...rest }: FieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -40,7 +42,7 @@ export function Field({ label, hint, error, action, hideLabel = false, className
       {action === undefined ? (
         input
       ) : (
-        <div className={styles["control"]}>
+        <div className={cx(styles["control"], actionBeside && styles["beside"])}>
           {input}
           <div className={styles["action"]}>{action}</div>
         </div>

@@ -3,6 +3,7 @@ import { lazy, Suspense, useId, useRef, useState } from "react";
 import { Field, type FieldProps } from "./Field";
 import { IconButton } from "./Button";
 import type { DatePickerMessages } from "./DatePicker";
+import styles from "./DateField.module.css";
 
 export type DateOrder = "dmy" | "mdy";
 
@@ -110,9 +111,10 @@ export function DateField({ value, onChange, format, today, min, max, label, err
   };
 
   return (
-    <>
+    <div className={styles["date"]}>
       <Field
         {...rest}
+        actionBeside
         label={label}
         ref={input}
         type="text"
@@ -169,6 +171,6 @@ export function DateField({ value, onChange, format, today, min, max, label, err
           />
         </Suspense>
       )}
-    </>
+    </div>
   );
 }
