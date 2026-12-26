@@ -98,6 +98,8 @@ const it = {
   "flash.dismiss": "Chiudi",
 
   "edit.title": "Alimento",
+  "form.applied": "compilato",
+  "form.appliedLegend": "Contornati i campi compilati: controllali prima di salvare.",
   "edit.merge": "Unisci un doppione…",
   "edit.titleNew": "Nuovo alimento",
   "edit.save": "Salva",
@@ -409,6 +411,8 @@ const en: Record<keyof typeof it, string> = {
   "flash.dismiss": "Dismiss",
 
   "edit.title": "Food",
+  "form.applied": "filled in",
+  "form.appliedLegend": "The fields that were filled in are outlined: check them before saving.",
   "edit.merge": "Merge a duplicate…",
   "edit.titleNew": "New food",
   "edit.save": "Save",

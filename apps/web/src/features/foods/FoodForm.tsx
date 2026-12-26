@@ -5,7 +5,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { Icon } from "../../icons/Icon";
 import { SelectField, TextAreaField, ValueField } from "./components/controls";
 import styles from "./Foods.module.css";
-import { defaultPricePer, type FieldKey, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
+import { defaultPricePer, type AppliedField, type FieldKey, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
 import { FOODS_MESSAGES, type FoodsKey } from "./messages";
 import { ReferenceSource } from "./reference/ReferenceSource";
 
@@ -18,6 +18,8 @@ export interface FoodFormProps {
   readonly problems: readonly FormProblem[];
   /** Nutrients to flag as «missing in the source» (an import): they stay empty, never 0. */
   readonly flagMissing: readonly NutrientKey[];
+  /** The fields a scan, a photo or the AI just filled in: outlined until the person edits them (SNW-341). */
+  readonly appliedFields?: readonly AppliedField[];
   readonly locale: "it" | "en";
   /** The price already stored, to say where it comes from. */
   readonly priceOrigin: { readonly provenance: Provenance; readonly source: "user" | "observed" | "ai-estimate" } | null;
@@ -49,7 +51,7 @@ const NUTRIENT_UNIT: Readonly<Record<NutrientKey, string>> = { kcal: "kcal", pro
  * The fields of a food, all in view and close together: identity, the values per 100 g/ml, and pack and price. It holds no
  * state of its own: the editor owns the form, the draft and the saving.
  */
-export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onPhoto, onLabelPhoto, strip, staleLetter = null, letter = null, photoSlot, footer }: FoodFormProps) {
+export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onPhoto, onLabelPhoto, appliedFields = [], strip, staleLetter = null, letter = null, photoSlot, footer }: FoodFormProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const separator = locale === "it" ? "," : ".";
   const massOrVolume: readonly [Unit, ...Unit[]] = form.basis === "g" ? ["g", "kg"] : ["ml", "l"];
@@ -60,6 +62,8 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
     const found = problems.find((p) => p.field === field);
     return found === undefined ? undefined : t(`problem.${found.code}`);
   };
+  const isApplied = (field: AppliedField): boolean => appliedFields.includes(field);
+  const mark = (field: AppliedField): { className?: string } => (isApplied(field) ? { className: styles["applied"] ?? "" } : {});
   const remount = `${version}-${form.basis}`;
   const asQuantity = (size: { readonly amount: number; readonly unit: Unit } | null) => {
     if (size === null) return null;
@@ -88,10 +92,11 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
             </h2>
           </div>
           <div className={styles["identity"]}>
-            <Field label={t("form.name")} name="name" autoComplete="off" value={form.name} onChange={(event) => onChange({ name: event.target.value })} {...errorOf(problemOf("name"))} />
+            <Field label={t("form.name")} name="name" autoComplete="off" {...mark("name")} value={form.name} onChange={(event) => onChange({ name: event.target.value })} {...errorOf(problemOf("name"))} />
             <Field
               label={t("form.barcode")}
               name="barcode"
+              {...mark("barcode")}
               inputMode="numeric"
               autoComplete="off"
               placeholder={t("form.barcodeFormat")}
@@ -108,7 +113,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
                   })}
               {...errorOf(problemOf("barcode"))}
             />
-            <Field label={t("form.brand")} name="brand" autoComplete="off" value={form.brand} onChange={(event) => onChange({ brand: event.target.value })} />
+            <Field label={t("form.brand")} name="brand" autoComplete="off" {...mark("brand")} value={form.brand} onChange={(event) => onChange({ brand: event.target.value })} />
             <SelectField
               label={t("form.aisle")}
               value={form.aisle}
@@ -165,6 +170,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
                   label={t(`short.${key}`)}
                   unit={NUTRIENT_UNIT[key]}
                   name={key}
+                  applied={isApplied(`per100.${key}`)}
                   inputMode="decimal"
                   autoComplete="off"
                   value={form.per100[key]}

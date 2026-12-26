@@ -28,6 +28,19 @@ describe("Foods list", () => {
     expect(screen.getByRole("link", { name: /Sale/ })).toBeTruthy();
   });
 
+  it("outlines the fields a capture filled in, and stops when the person edits one (SNW-341)", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    const form = { ...emptyForm(), name: "Pasta", per100: { ...emptyForm().per100, kcal: "350", protein: "12" } };
+    await openAt({ pathname: "/foods/new", state: { applied: { form, via: "photo", changed: 3, conflicts: 0 } } }, test);
+    const kcal = await screen.findByLabelText(/Energia/);
+    expect(kcal.className).toMatch(/applied/);
+    expect((await screen.findByLabelText("Nome")).className).toMatch(/applied/);
+    expect(screen.getByLabelText(/Carboidrati/).className).not.toMatch(/applied/);
+    await user.type(kcal, "0");
+    expect(kcal.className).not.toMatch(/applied/);
+  });
+
   it("says there are no foods yet, with a way to create one, instead of a blank page", async () => {
     await openAt("/foods", await createTestRuntime());
     expect(await screen.findByText("Nessun alimento")).toBeTruthy();

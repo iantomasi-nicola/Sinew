@@ -292,6 +292,10 @@
     outline: 0.125rem solid var(--color-primary);
     outline-offset: -0.125rem;
   }
+  .applied {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
+  }
   .valueInput.invalid {
     outline: 0.125rem solid var(--color-error);
     outline-offset: -0.125rem;

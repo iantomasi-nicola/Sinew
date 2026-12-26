@@ -2,6 +2,7 @@ import { foodPriceToData, foodToData, putRecord, recipeToData } from "@sinew/dat
 import { createFood, createMoney, createPrice, createQuantity, createRecipe, err, isIsoDate, ok, type Food, type FoodInput, type OffProduct, type Price, type Recipe, type RecipeIngredient } from "@sinew/domain";
 import { offHttpError, offNetworkError, type OffError } from "@sinew/data";
 import { render, screen } from "@testing-library/react";
+import type { Location } from "react-router";
 import { DataProvider } from "../../data/AppData";
 import type { AppRuntime } from "../../data/types";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
@@ -122,7 +123,7 @@ export interface OpenOptions {
 }
 
 /** Renders the real route table at a URL, over the test runtime, with a fake Open Food Facts. */
-export async function openAt(path: string, test: TestRuntime, options: OpenOptions = {}) {
+export async function openAt(path: string | Partial<Location>, test: TestRuntime, options: OpenOptions = {}) {
   const boot = async (): Promise<AppRuntime> => test.runtime;
   const { router, routed } = memoryRouter(path);
   const view = render(

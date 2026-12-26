@@ -41,8 +41,10 @@ export function ValueField({
   unit,
   error,
   hint,
+  applied = false,
   ...rest
-}: { readonly label: string; readonly unit: string; readonly error?: string; readonly hint?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "aria-invalid" | "aria-describedby" | "className">) {
+}: { readonly label: string; readonly unit: string; readonly error?: string; readonly hint?: string; readonly applied?: boolean } & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "aria-invalid" | "aria-describedby" | "className">) {
+  const t = useCatalog(FOODS_MESSAGES);
   const id = useId();
   const describedBy = [hint === undefined ? null : `${id}-hint`, error === undefined ? null : `${id}-error`].filter((x) => x !== null).join(" ");
   return (
@@ -50,12 +52,13 @@ export function ValueField({
       <label className={styles["fieldLabel"]} htmlFor={id}>
         {label}
         <VisuallyHidden> ({unit})</VisuallyHidden>
+        {applied && <VisuallyHidden> · {t("form.applied")}</VisuallyHidden>}
       </label>
       <div className={styles["valueControl"]}>
         <input
           {...rest}
           id={id}
-          className={`${styles["valueInput"]} ${error === undefined ? "" : styles["invalid"]}`}
+          className={`${styles["valueInput"]} ${error === undefined ? "" : styles["invalid"]} ${applied ? styles["applied"] : ""}`}
           placeholder="?"
           aria-invalid={error === undefined ? undefined : true}
           aria-describedby={describedBy === "" ? undefined : describedBy}
