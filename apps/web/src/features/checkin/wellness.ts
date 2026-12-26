@@ -193,3 +193,18 @@ export function stepWellness(field: TypedField, raw: string, direction: 1 | -1, 
   if (!isWellnessValue(field, field === "sleepMinutes" ? Math.round(next * 60) : next)) return null;
   return formatNumber(next, locale, field === "sleepMinutes" ? 2 : field === "hrv" ? 1 : 0);
 }
+
+const DAY_MS = 86_400_000;
+const utcDay = (day: IsoDate): number => Date.parse(`${day}T00:00:00Z`);
+
+/**
+ * Whether the person typed sleep, heart rate, HRV or water on one of the `within` days before `day`. Someone who does it every morning
+ * finds the section already open (one tap less); someone who never does keeps it closed. A reading a device wrote does not count: it is
+ * not a habit of the person's.
+ */
+export function keepsAHabit(byDay: ReadonlyMap<IsoDate, DailyWellness>, day: IsoDate, within: number): boolean {
+  return [...byDay.values()].some((entry) => {
+    const ago = Math.round((utcDay(day) - utcDay(entry.day)) / DAY_MS);
+    return ago >= 1 && ago <= within && TYPED_FIELDS.some((field) => entry[field]?.source === "user");
+  });
+}

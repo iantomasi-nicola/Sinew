@@ -1,6 +1,6 @@
 import { createDailySteps, createDailyWellness, type DailyWellness, type IsoDate } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
-import { buildWellness, EMPTY_WELLNESS, parseSteps, planSteps, stepWellness, wellnessValuesFor } from "./wellness";
+import { buildWellness, EMPTY_WELLNESS, keepsAHabit, parseSteps, planSteps, stepWellness, wellnessValuesFor } from "./wellness";
 
 const DAY = "2026-11-04" as IsoDate;
 
@@ -126,5 +126,24 @@ describe("typed steps (SNW-660)", () => {
     expect(planSteps(day, "", undefined, id)).toEqual({ kind: "none" });
     expect(planSteps(day, "123", device.value, id)).toEqual({ kind: "none" });
     expect(planSteps(day, "x", undefined, id)).toEqual({ kind: "bad" });
+  });
+});
+
+describe("keepsAHabit", () => {
+  const entry = (day: string, source: "user" | "device"): DailyWellness => {
+    const made = createDailyWellness({ id: `w-${day}`, day: day as IsoDate, sleepMinutes: { value: 420, source } });
+    if (!made.ok) throw new Error("fixture");
+    return made.value;
+  };
+  const byDay = (...entries: DailyWellness[]) => new Map(entries.map((e) => [e.day, e]));
+
+  it("is true when the person typed a reading in the last three days", () => {
+    expect(keepsAHabit(byDay(entry("2026-11-09", "user")), "2026-11-12" as IsoDate, 3)).toBe(true);
+  });
+
+  it("is false when the last reading is older, is the day itself, or came from a device", () => {
+    expect(keepsAHabit(byDay(entry("2026-11-08", "user")), "2026-11-12" as IsoDate, 3)).toBe(false);
+    expect(keepsAHabit(byDay(entry("2026-11-12", "user")), "2026-11-12" as IsoDate, 3)).toBe(false);
+    expect(keepsAHabit(byDay(entry("2026-11-11", "device")), "2026-11-12" as IsoDate, 3)).toBe(false);
   });
 });

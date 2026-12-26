@@ -1,7 +1,7 @@
 import { dailyStepsToData, dailyWellnessToData, putRecord, removeRecord, weighInToData, type Json } from "@sinew/data";
 import { createDailyWellness, createWeighIn, isIsoDate, type DailySteps, type DailyWellness, type IsoDate, type WeighInSource } from "@sinew/domain";
 import { ActionBar, Button, Card, DayStrip, Disclosure, ErrorState, Field, IconButton, List, ListItem, PageHeader, ProvenanceBadge, QuietRow, Section, Skeleton, Snackbar, Split, Switch } from "@sinew/ui";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -19,8 +19,11 @@ import { fill, formatDay, formatNumber, parseDecimal, todayIso } from "./format"
 import { CHECKIN_MESSAGES } from "./messages";
 import { editableOn, readWeighIns, replacedIds, WEIGH_INS, type WeighInRow } from "./records";
 import { CHECKIN_SKIPS, readSkips, skipToData, type SkippedDay } from "./skips";
-import { buildWellness, planSteps, readSteps, readWellness, STEPS, stepWellness, wellnessValuesFor, WELLNESS, type TypedField, type WellnessErrors } from "./wellness";
+import { buildWellness, keepsAHabit, planSteps, readSteps, readWellness, STEPS, stepWellness, wellnessValuesFor, WELLNESS, type TypedField, type WellnessErrors } from "./wellness";
 import styles from "./Checkin.module.css";
+
+/** A reading typed in the last this-many days makes the wellness section start open. */
+const HABIT_DAYS = 3;
 
 /** Rows shown before the rest folds into a closed section. */
 const RECENT = 7;
@@ -108,6 +111,10 @@ function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, reject
     const opened = first ?? today;
     return { ...valuesFor(opened, rows, locale, wellnessValuesFor(wellness.get(opened), locale, knownSteps.get(opened))), touched: false };
   });
+  // With a keyboard at hand the weight is where the cursor starts (nothing to tap); on a touch screen the keyboard would cover the form before the person chose to type.
+  useEffect(() => {
+    if (typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches) formRef.current?.querySelector<HTMLInputElement>('input[name="weight"]')?.focus({ preventScroll: true });
+  }, []);
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<Notice | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
@@ -295,6 +302,8 @@ function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, reject
 
   const dayWellness = day === null ? undefined : wellness.get(day);
   const deviceSteps = day === null ? undefined : knownSteps.get(day)?.source === "intervals" ? knownSteps.get(day) : undefined;
+  // Someone who types sleep or heart rate every morning finds the section open; someone who does not keeps it closed.
+  const habit = day !== null && keepsAHabit(wellness, day, HABIT_DAYS);
   const wellFilled = (["sleepMinutes", "restingHeartRate", "hrv", "waterMl", "steps"] as const).filter((f) => form.values.wellness[f].trim() !== "").length;
   const moreFilled = (["hrv", "waterMl"] as const).filter((f) => form.values.wellness[f].trim() !== "").length;
   /** Where a stored reading comes from, and what a device said when the person's own number differs. */
@@ -324,6 +333,7 @@ function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, reject
         label={t(label)}
         name={field}
         inputMode="decimal"
+        enterKeyHint="next"
         autoComplete="off"
         value={form.values.wellness[field]}
         onChange={(event) => editWellness(field, event.target.value)}
@@ -394,6 +404,7 @@ function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, reject
           label={t("checkin.weight")}
           name="weight"
           inputMode="decimal"
+          enterKeyHint="next"
           autoComplete="off"
           className={styles["weight"]}
           value={form.values.weight}
@@ -421,6 +432,7 @@ function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, reject
             label={t("checkin.bodyFat")}
             name="bodyFat"
             inputMode="decimal"
+            enterKeyHint="next"
             autoComplete="off"
             value={form.values.bodyFat}
             onChange={(event) => edit({ bodyFat: event.target.value })}
@@ -429,6 +441,7 @@ function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, reject
           <Field
             label={t("checkin.note")}
             name="note"
+            enterKeyHint="done"
             autoComplete="off"
             value={form.values.note}
             onChange={(event) => edit({ note: event.target.value })}
@@ -441,7 +454,7 @@ function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, reject
         {form.values.outOfProtocol && <p className={styles["hint"]}>{t("checkin.outOfProtocolHint")}</p>}
         {target !== undefined && form.touched && <p className={styles["hint"]}>{t("checkin.existsHint")}</p>}
         {intervalsOnly && <p className={styles["hint"]}>{t("checkin.intervalsHint")}</p>}
-        <Disclosure flush title={t("checkin.wellness")} meta={wellFilled > 0 ? String(wellFilled) : undefined} open={wellFilled > 0}>
+        <Disclosure flush title={t("checkin.wellness")} meta={wellFilled > 0 ? String(wellFilled) : undefined} open={wellFilled > 0 || habit}>
           <div className={styles["group"]}>
             <p className={styles["hint"]}>{t("checkin.wellnessLead")}</p>
             <div className={styles["pair"]}>
@@ -461,6 +474,7 @@ function CheckinForm({ runtime, rows, wellness, steps: knownSteps, skips, reject
                 label={t("checkin.stepsField")}
                 name="steps"
                 inputMode="numeric"
+                enterKeyHint="done"
                 autoComplete="off"
                 value={form.values.wellness.steps}
                 onChange={(event) => editWellness("steps", event.target.value)}
