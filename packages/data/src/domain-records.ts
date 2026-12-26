@@ -215,6 +215,8 @@ export const StockMovementDataSchema = z.discriminatedUnion("kind", [
     kind: z.enum(["purchase", "consumption", "correction-add", "correction-remove", "waste"]),
     quantity: QuantityDataSchema,
     paid: MoneyDataSchema.optional(),
+    /** The day what an addition brought home expires (a lot); refused on removals. */
+    expiresOn: z.string().optional(),
   }),
   z.object({ ...MovementBaseShape, kind: z.literal("reversal"), reverses: IdSchema }),
 ]);
@@ -227,6 +229,7 @@ export function movementToData(movement: StockMovement): Json {
     kind: movement.kind,
     quantity: quantityTo(movement.quantity),
     ...(movement.paid === undefined ? {} : { paid: moneyTo(movement.paid) }),
+    ...(movement.expiresOn === undefined ? {} : { expiresOn: movement.expiresOn }),
   };
 }
 
@@ -244,9 +247,16 @@ export function movementFromData(data: unknown): Result<StockMovement, string> {
   if (!quantity.ok) return quantity;
   // The ledger refuses an empty movement as a whole; refuse it here so only this one record is set aside.
   if (quantity.value.amount <= 0) return fail("quantity", "amount must be greater than 0");
-  if (raw.paid === undefined) return ok({ ...base, kind: raw.kind, quantity: quantity.value });
+  let expiry: { expiresOn?: StockMovement["day"] } = {};
+  if (raw.expiresOn !== undefined) {
+    if (raw.kind !== "purchase" && raw.kind !== "correction-add") return fail("expiresOn", "only an addition has a lot expiry");
+    const expiresOn = dayFrom(raw.expiresOn);
+    if (!expiresOn.ok) return expiresOn;
+    expiry = { expiresOn: expiresOn.value };
+  }
+  if (raw.paid === undefined) return ok({ ...base, kind: raw.kind, quantity: quantity.value, ...expiry });
   const paid = moneyFrom("paid", raw.paid);
-  return paid.ok ? ok({ ...base, kind: raw.kind, quantity: quantity.value, paid: paid.value }) : paid;
+  return paid.ok ? ok({ ...base, kind: raw.kind, quantity: quantity.value, paid: paid.value, ...expiry }) : paid;
 }
 
 // ---------------------------------------------------------------- planned consumption
