@@ -23,6 +23,8 @@ export interface DeltasProps {
   readonly label?: string;
   /** Only the limits, under a plain caption: the verdict was already said by the block above. */
   readonly bare?: boolean;
+  /** What the gap is of: a day (default) or a whole week, whose pending verdict says «Settimana in corso». */
+  readonly period?: "day" | "week";
 }
 
 /**
@@ -30,7 +32,7 @@ export interface DeltasProps {
  * colour of the state, the WORD («Sopra i limiti») and the NUMBER with its sign («+230 kcal»). The one-line verdict leads; the list under
  * it gives each limit. A nutrient with too little data says «dato mancante», with how much is known, and is never «ok».
  */
-export function Deltas({ deltas, coverage = {}, format, compact = false, open = false, caption, label, bare = false }: DeltasProps) {
+export function Deltas({ deltas, coverage = {}, format, compact = false, open = false, caption, label, bare = false, period = "day" }: DeltasProps) {
   const list = deltaList(deltas, open);
   const verdict = verdictOf(deltas, open);
   if (verdict === null) return null;
@@ -45,7 +47,7 @@ export function Deltas({ deltas, coverage = {}, format, compact = false, open = 
             <Icon name={MARKS[verdict]} size={16} />
           </span>
           {caption !== undefined && <span className={styles["verdictCaption"]}>{caption}</span>}
-          <strong>{format.verdictWord(verdict)}</strong>
+          <strong>{verdict === "pending" && period === "week" ? format.t("v.pendingWeek") : format.verdictWord(verdict)}</strong>
         </p>
       )}
       {shown.length > 0 && (

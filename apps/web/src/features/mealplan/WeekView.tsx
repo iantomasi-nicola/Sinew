@@ -10,8 +10,8 @@ import type { Controls } from "./controls";
 import { Library } from "./Library";
 import { LIBRARY_TYPE, parsePick, refsOfPick } from "./library";
 import { addRefs } from "./clipboard";
-import { Gaps } from "./Deltas";
-import { buildWeek, type DayModel, type SlotModel } from "./mealplan";
+import { Deltas, Gaps } from "./Deltas";
+import { buildWeek, weekGap, type DayModel, type SlotModel } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { mealKey, parseMeal } from "./planKeys";
 import { Proposals } from "./Proposals";
@@ -99,11 +99,13 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
     void controls.perform({ kind: "move-item", name: line.name, day, slot }, (items) => moveItem(items, id, day, slot), fill(t("item.done"), { name: line.name }));
   };
 
+  const weekTotal = weekGap(week, controls.targets);
   const accepts = (event: DragEvent, type: string): boolean => event.dataTransfer.types.includes(type);
 
   return (
     <>
     <Proposals controls={controls} days={week.map((d) => d.day)} />
+    {weekTotal !== null && <Deltas deltas={weekTotal.deltas} coverage={weekTotal.coverage} format={format} compact period="week" caption={t("gap.week")} label={t("gap.weekAria")} open={(week[6]?.day ?? "") >= controls.today} />}
     <div className={styles["weekLayout"]} data-library={place.library || undefined}>
     <div className={styles["week"]}>
       {week.map((day) => {

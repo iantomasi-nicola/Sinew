@@ -127,3 +127,22 @@ test("a planned treat is declared on its day of the week and is edited in full: 
   await expect(page.getByText("mangiato 600 kcal invece di 800 kcal")).toBeVisible();
   expect(errors.filter((e) => e.includes("pageerror"))).toEqual([]);
 });
+
+test("the week as a whole is compared with seven times the limits, with the sign, the word and the number (SNW-824)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await page.goto("/meals?view=day&sheet=targets");
+  await page.getByRole("region", { name: "Energia (kcal)" }).getByRole("textbox", { name: "Minimo" }).fill("1000");
+  await page.getByRole("button", { name: "Salva i limiti" }).click();
+  await expect(page.getByText("Limiti salvati.")).toBeVisible();
+  await page.goto("/meals?view=week");
+  const gap = page.getByRole("list", { name: "Scarto della settimana intera dai limiti (sette giorni)" });
+  await expect(gap).toBeVisible();
+  // 7 * 1000 = 7000 kcal at least; the synthetic week plans far less, whatever day it is run, and the week is not over (the planned days are ahead): «Settimana in corso» with a negative number.
+  await expect(gap).toContainText(/−\d/);
+  expect(await noSidewaysScroll(page)).toBe(true);
+  expect(await axeViolations(page)).toEqual([]);
+  expect(await smallTargets(page)).toEqual([]);
+  await shot(page, "week-gap");
+  expect(errors.filter((e) => e.includes("pageerror"))).toEqual([]);
+});

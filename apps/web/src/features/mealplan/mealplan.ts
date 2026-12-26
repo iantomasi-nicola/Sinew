@@ -261,6 +261,35 @@ export function buildWeek(start: IsoDate, data: Data, targets: NutritionLimits):
   return Array.from({ length: 7 }, (_, i) => buildDay(addDays(monday, i), data, targets, used));
 }
 
+/** The gap of a whole week: what its days add up to against seven times each limit, and how much of it is known (the least known day counts). */
+export interface WeekGap {
+  readonly deltas: Partial<Record<NutritionTargetKey, TargetDelta>>;
+  readonly coverage: Partial<Record<NutritionTargetKey, number>>;
+}
+
+/**
+ * The week as a whole: the plan's totals of the seven days against seven times the limits (SNW-824). A day with nothing planned adds
+ * nothing and so pulls the week down, like the day view does for an empty day. `null` without limits or when nothing is planned.
+ * The coverage of a nutrient is the lowest among the days that have meals: one day with missing data makes the week «dato mancante».
+ */
+export function weekGap(week: readonly DayModel[], targets: NutritionLimits): WeekGap | null {
+  const planned = week.filter((d) => d.items > 0);
+  if (planned.length === 0 || Object.keys(targets).length === 0) return null;
+  const totals: Partial<Record<NutritionTargetKey, NutrientTotal>> = {};
+  const scaled: NutritionLimits = {};
+  const coverage: Partial<Record<NutritionTargetKey, number>> = {};
+  for (const key of NUTRITION_TARGET_KEYS) {
+    const target = targets[key];
+    if (target === undefined) continue;
+    const known = Math.min(...planned.map((d) => d.coverage.planned[key] ?? 0));
+    coverage[key] = known;
+    totals[key] = { total: week.reduce((sum, d) => sum + (d.planned[key]?.amount ?? 0), 0), coverage: known };
+    scaled[key] = { ...(target.min === undefined ? {} : { min: target.min * 7 }), ...(target.max === undefined ? {} : { max: target.max * 7 }) };
+  }
+  const deltas = targetDeltas(totals as unknown as Parameters<typeof targetDeltas>[0], scaled, TARGET_OPTIONS) as Partial<Record<NutritionTargetKey, TargetDelta>>;
+  return { deltas, coverage };
+}
+
 export { mondayOf };
 
 /** What a limit shows: the domain's verdicts, plus «pending» for a minimum not reached on a day that is not over yet. */

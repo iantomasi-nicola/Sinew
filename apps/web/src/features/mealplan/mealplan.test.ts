@@ -2,7 +2,7 @@ import { createFood, createMealLogEntry, createPlanItem, createRecipe, type Food
 import { describe, expect, it } from "vitest";
 import { createMoney, createPrice } from "@sinew/domain";
 import { day, must, qty, uuid } from "../../test-support/kitchen";
-import { addItem, buildDay, buildWeek, changesBetween, deltaList, mondayOf, removeItem, sameGap, setRef, slotsOf, usualOffPlan, verdictOf, type Data } from "./mealplan";
+import { addItem, buildDay, buildWeek, weekGap, changesBetween, deltaList, mondayOf, removeItem, sameGap, setRef, slotsOf, usualOffPlan, verdictOf, type Data } from "./mealplan";
 import { perform, redoStep, undoStep, type PlanHistory } from "./planHistory";
 
 /*
@@ -157,6 +157,33 @@ describe("buildWeek", () => {
     expect(week.map((d) => d.day)).toEqual(["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08"]);
     for (const d of week) expect(d.slots.map((s) => s.slot)).toEqual(["breakfast", "lunch", "dinner", "snack", "pre-bed"]);
     expect(week[6]?.planned.kcal?.amount).toBe(175);
+  });
+});
+
+describe("weekGap: the seven days against seven times the limits (SNW-824)", () => {
+  const LIMITS = { kcal: { min: 1500, max: 2000 }, carbs: { max: 300 } };
+
+  it("compares the sum of the week with seven times each limit, counting the days with nothing planned as what they are: nothing", () => {
+    const week = buildWeek(MON, data(), LIMITS);
+    const gap = weekGap(week, LIMITS);
+    // 980 (Mon) + 440 (Tue) = 1420 kcal against 7 * 1500 = 10500 at least: 9080 under.
+    expect(gap?.deltas.kcal).toMatchObject({ status: "under", amount: -9080 });
+    // Carbs: Monday 156 + Tuesday 78 = 234 against 7 * 300 = 2100 at most: inside.
+    expect(gap?.deltas.carbs?.status).toBe("ok");
+  });
+
+  it("says over when the week is above seven times the maximum, with the sign and the number", () => {
+    const heavy = [...PLAN, ...[2, 3, 4, 5, 6, 7].map((n) => item(20 + n, day(`2026-11-0${n + 1}` as string), "lunch", { kind: "food", foodId: RICE.id, quantity: qty(1000, "g") }))];
+    const week = buildWeek(MON, data({ plan: heavy }), { kcal: { max: 1000 } });
+    // 3500 kcal on each of Tue..Sun plus 980 + 440... the week is far above 7 * 1000.
+    expect(weekGap(week, { kcal: { max: 1000 } })?.deltas.kcal?.status).toBe("over");
+  });
+
+  it("is unknown for a nutrient whose data is too incomplete, and absent without limits or without a meal", () => {
+    expect(weekGap(buildWeek(MON, data(), {}), {})).toBeNull();
+    expect(weekGap(buildWeek(MON, data({ plan: [] }), LIMITS), LIMITS)).toBeNull();
+    const mystery = data({ plan: [item(9, MON, "dinner", { kind: "food", foodId: MYSTERY.id, quantity: qty(100, "g") })] });
+    expect(weekGap(buildWeek(MON, mystery, { protein: { min: 50 } }), { protein: { min: 50 } })?.deltas.protein?.status).toBe("unknown");
   });
 });
 
