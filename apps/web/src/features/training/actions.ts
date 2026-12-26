@@ -3,6 +3,7 @@ import {
   checkRecord, ensureSchemas,
   goalToData,
   personalRecordToData,
+  recordDismissalToData,
   plannedWorkoutToData,
   putRecord,
   putRecords,
@@ -11,7 +12,7 @@ import {
   type DataContext,
   type StoredRecord,
 } from "@sinew/data";
-import { createSessionEffort, err, ok, type Activity, type Goal, type PersonalRecord, type PlannedWorkout, type Result, type SessionEffort } from "@sinew/domain";
+import { createSessionEffort, err, ok, type Activity, type Goal, type PersonalRecord, type RecordDismissal, type PlannedWorkout, type Result, type SessionEffort } from "@sinew/domain";
 import { EFFORTS } from "./load";
 import type { Changes } from "./training";
 
@@ -71,13 +72,19 @@ export async function saveRecord(ctx: DataContext, record: PersonalRecord): Prom
   return written.ok ? ok(true) : err(reason(written.error));
 }
 
+/** «No» to a record suggestion, remembered so the same value is not proposed again. */
+export async function saveDismissal(ctx: DataContext, dismissal: RecordDismissal): Promise<Result<true, string>> {
+  const written = await putRecord(ctx, { collection: "record_dismissals", id: dismissal.id }, recordDismissalToData(dismissal));
+  return written.ok ? ok(true) : err(reason(written.error));
+}
+
 export async function saveGoal(ctx: DataContext, goal: Goal): Promise<Result<true, string>> {
   const written = await putRecord(ctx, { collection: "goals", id: goal.id }, goalToData(goal));
   return written.ok ? ok(true) : err(reason(written.error));
 }
 
 /** Deleting is a tombstone, so «Annulla» is writing the same value back (`save…` with the value that was removed). */
-export async function removeFrom(ctx: DataContext, collection: "activities" | "personal_records" | "goals" | typeof EFFORTS, id: string): Promise<Result<true, string>> {
+export async function removeFrom(ctx: DataContext, collection: "activities" | "personal_records" | "record_dismissals" | "goals" | typeof EFFORTS, id: string): Promise<Result<true, string>> {
   const removed = await removeRecord(ctx, { collection, id });
   return removed.ok || removed.error.code === "not-found" ? ok(true) : err(removed.error.code);
 }

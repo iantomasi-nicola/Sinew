@@ -70,7 +70,9 @@ export function useTrainingFormat(): TrainingFormat {
         case "copy":
           return tf(`act.${a.kind}`, { name: a.name, to: dayLabel(a.to) });
         case "remove":
-          return tf("act.remove", { name: a.name });
+        case "lock":
+        case "unlock":
+          return tf(`act.${a.kind}`, { name: a.name });
         case "move-day":
         case "copy-day":
           return tf(`act.${a.kind}`, { from: dayLabel(a.from), to: dayLabel(a.to) });

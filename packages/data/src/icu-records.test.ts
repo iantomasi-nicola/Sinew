@@ -70,6 +70,13 @@ describe("icuToRecords", () => {
     ]);
   });
 
+  it("does not bring back a workout the person deleted here (its record is a tombstone)", () => {
+    const deleted = icuRecordId(icuKey("event", "9001"));
+    const out = must(icuToRecords({ events, activities, wellness }, { ...OPTIONS, deletedPlannedIds: new Set([deleted]) }));
+    expect(out.drafts.map((d) => d.id)).not.toContain(deleted);
+    expect(out.drafts.filter((d) => d.collection === "planned_workouts").map((d) => d.id)).toEqual([icuRecordId(icuKey("event", "9002"))]);
+  });
+
   it("every draft is a valid record for the store", async () => {
     const ctx = makeContext(createMemoryStore(), { schemas: ALL_DOMAIN_COLLECTION_SCHEMAS });
     const out = must(icuToRecords({ events, activities, wellness }, OPTIONS));

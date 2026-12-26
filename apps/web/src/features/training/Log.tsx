@@ -1,4 +1,4 @@
-import { createActivity, type IsoDate, type PlannedWorkout } from "@sinew/domain";
+import { addDays, createActivity, type IsoDate, type PlannedWorkout } from "@sinew/domain";
 import { ConnectedDoors } from "../icu/ConnectedDoors";
 import { ActionBar, Button, buttonClassName, DayStrip, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, Select, Sheet, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
@@ -17,7 +17,8 @@ import { EffortSelect } from "./Effort";
 import { useTrainingFormat, type TrainingFormat } from "./format";
 import { LoadSection } from "./LoadSection";
 import { EFFORTS, loadSessions, useEfforts } from "./load";
-import { buildLog, weekSummary, type Entry } from "./log";
+import { buildLog, entriesCsv, filterEntries, sportsOf, weekSummary, type Entry } from "./log";
+import { downloadFile } from "./storyCanvas";
 import { TrainingStats } from "./Stats";
 import shared from "./Training.module.css";
 import styles from "./Log.module.css";
@@ -32,6 +33,9 @@ export function Log() {
 /** How many entries show before «show more»: the log can be years long. */
 const PAGE = 40;
 
+/** The periods of the filter, in days back from today. */
+const PERIODS = [7, 30, 90, 365] as const;
+
 type Notice = { readonly text: string; readonly undo?: () => void };
 
 function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
@@ -40,7 +44,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const today = useToday(runtime);
   const state = useLog(runtime);
   const effort = useEfforts(runtime);
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [shown, setShown] = useState(PAGE);
   const [notice, setNotice] = useState<Notice | null>(null);
   const model = useMemo(() => (state.status === "ready" ? buildLog(state.sessions, state.activities) : null), [state]);
@@ -53,6 +57,21 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
   }
 
   const week = weekSummary(model, mondayOf(today));
+  const sports = sportsOf(model.entries);
+  const sportParam = params.get("sport");
+  const sport = sportParam === "live" ? (sports.live ? "live" : null) : sportParam !== null && sports.activities.includes(sportParam) ? sportParam : null;
+  const periodDays = PERIODS.find((n) => String(n) === params.get("period")) ?? null;
+  const visible = filterEntries(model.entries, { sport, since: periodDays === null ? null : addDays(today, -periodDays) });
+  const choose = (key: "sport" | "period", value: string): void =>
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (value === "") next.delete(key);
+        else next.set(key, value);
+        return next;
+      },
+      { replace: true },
+    );
   const adding = params.get("sheet") === "add";
   const problems: Problem[] = [...state.unreadable, ...effort.unreadable].map((row) => ({ kind: "unreadable", row }));
 
@@ -81,18 +100,52 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
       {model.entries.length === 0 ? (
         <EmptyState title={t("log.empty")}>{t("log.emptyBody")}</EmptyState>
       ) : (
-        <Section title={t("log.title")} meta={String(model.entries.length)}>
-          <List label={t("log.title")}>
-            {model.entries.slice(0, shown).map((entry) => (
-              <EntryRow key={`${entry.kind}:${entry.id}`} entry={entry} format={format} />
-            ))}
-          </List>
-          {model.entries.length > shown && (
-            <div className={styles["more"]}>
-              <Button variant="tonal" onClick={() => setShown((n) => n + PAGE)}>
-                {t("log.more")}
-              </Button>
-            </div>
+        <Section title={t("log.title")} meta={String(visible.length)}>
+          <div className={styles["filters"]}>
+            <label className={shared["selectRow"]}>
+              {t("log.filter.sport")}
+              <Select value={sport ?? ""} onChange={(event) => choose("sport", event.target.value)}>
+                <option value="">{t("log.filter.all")}</option>
+                {sports.live && <option value="live">{t("log.live")}</option>}
+                {sports.activities.map((name) => (
+                  <option key={name} value={name}>
+                    {format.sport(name)}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <label className={shared["selectRow"]}>
+              {t("log.filter.period")}
+              <Select value={periodDays === null ? "" : String(periodDays)} onChange={(event) => choose("period", event.target.value)}>
+                <option value="">{t("log.filter.always")}</option>
+                {PERIODS.map((n) => (
+                  <option key={n} value={String(n)}>
+                    {fill(t("log.filter.days"), { count: String(n) })}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          </div>
+          {visible.length === 0 ? (
+            <p className={shared["note"]}>{t("log.filter.none")}</p>
+          ) : (
+            <>
+              <List label={t("log.title")}>
+                {visible.slice(0, shown).map((entry) => (
+                  <EntryRow key={`${entry.kind}:${entry.id}`} entry={entry} format={format} />
+                ))}
+              </List>
+              <div className={styles["more"]}>
+                {visible.length > shown && (
+                  <Button variant="tonal" onClick={() => setShown((n) => n + PAGE)}>
+                    {t("log.more")}
+                  </Button>
+                )}
+                <Button variant="text" onClick={() => downloadFile(new File([entriesCsv(visible)], "sinew-training-log.csv", { type: "text/csv" }))}>
+                  {t("log.export")}
+                </Button>
+              </div>
+            </>
           )}
         </Section>
       )}

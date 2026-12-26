@@ -220,6 +220,15 @@ export function moveWorkout(
   return ok(replaceAt(plan, index, assemble({ ...coreOf(w), day: toDay, sync: afterLocalEdit(w.sync) }, { ...optionalsOf(w), startTime: time })));
 }
 
+/** Locks or unlocks a workout. The lock belongs to this device's plan: the sync state does not change. */
+export function setLocked(plan: readonly PlannedWorkout[], id: string, locked: boolean): Result<readonly PlannedWorkout[], TrainingPlanError> {
+  const index = indexOf(plan, id);
+  const w = plan[index];
+  if (w === undefined) return err("unknown-workout");
+  if ((w.locked === true) === locked) return ok(plan);
+  return ok(replaceAt(plan, index, assemble(coreOf(w), { ...optionalsOf(w), locked: locked ? true : undefined })));
+}
+
 /** The copy is ALWAYS local-only, unlocked and without externalId: it never touches intervals.icu on its own. */
 export function copyWorkout(
   plan: readonly PlannedWorkout[],

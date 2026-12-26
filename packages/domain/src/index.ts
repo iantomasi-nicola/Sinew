@@ -21,7 +21,7 @@ export { buildShoppingList, createExtraItem, dueExtras, nextDueDay, purchaseMove
 export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
 export { clearDay, clearMeal, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, dayTreat, moveItem, planItemCost, planItemNutrients, repeatWeek, swapMeals, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
 export type { DayTotals, DayTreat, FoodRef, MealPlace, NutrientTarget, PlanError, PlanItem, PlanItemCost, PlanItemInput, PlanRef, PlanTotals, TargetOptions, TargetDelta, TargetStatus, WeekTotals } from "./mealplan";
-export { changeWorkout, copyWorkout, createPlannedWorkout, loadByDay, markDeleted, markSent, mergeRemote, moveWorkout, pendingSend, queueForSend, removeWorkout, swapDays, weekOf } from "./trainingplan";
+export { changeWorkout, copyWorkout, createPlannedWorkout, loadByDay, markDeleted, markSent, mergeRemote, moveWorkout, pendingSend, queueForSend, removeWorkout, setLocked, swapDays, weekOf } from "./trainingplan";
 export { pairWorkouts } from "./workoutpairing";
 export type { DoneWorkout, WorkoutPair, WorkoutPairing } from "./workoutpairing";
 export type { DayLoad, MergeConflict, MergeResult, PendingDeletion, PlannedWorkout, PlannedWorkoutInput, RemoteWorkout, SendPlan, SyncState, TrainingPlanError, WorkoutPatch, WorkoutSource } from "./trainingplan";
@@ -73,7 +73,7 @@ export { addExtraSpend, MAX_MEDIAN_WINDOW, MAX_SPEND_PERIOD_DAYS, SPEND_GROUPS, 
 export type { ExtraSpend, FoodPriceHistory, ObservedPrice, PlanVsSpend, PriceViews, RecurringExtra, SpendError, SpendGroup, SpendGroupBy, SpendPeriod, SpendReport } from "./spending";
 export { BODY_SITES, MAX_CIRCUMFERENCE_CM, MAX_MEASUREMENT_NOTE, createBodyMeasurement, isBodySite, measurementAverage, measurementChange, measurementChangeBetween, measurementSeries } from "./bodymeasure";
 export type { BodyMeasureError, BodyMeasurement, BodyMeasurementInput, BodySite, MeasurementChange, MeasurementPoint } from "./bodymeasure";
-export { PROFILE_FIELDS, RECAP_SECTIONS, profileShareModel, profileShareText, workoutRecapModel, workoutRecapText } from "./workoutrecap";
+export { PROFILE_FIELDS, RECAP_SECTIONS, profileShareModel, profileShareText, sessionRecordSuggestions, workoutRecapModel, workoutRecapText } from "./workoutrecap";
 export type { DecimalSeparator, NumberStyle, ProfileBest, ProfileField, ProfileLabels, ProfileShareModel, ProfileShareOptions, RecapDuration, RecapError, RecapLabels, RecapOptions, RecapRecord, RecapSection, RecapSets, RecapSource, RecapVolume, ShareProfile, WorkoutRecapModel } from "./workoutrecap";
 export { createRecordDismissal, dismissalOf, dismissedKeys } from "./records";
 export type { RecordDismissal, RecordDismissalInput } from "./records";

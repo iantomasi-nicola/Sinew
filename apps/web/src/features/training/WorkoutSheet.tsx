@@ -1,4 +1,4 @@
-import { copyWorkout, moveWorkout, type IsoDate } from "@sinew/domain";
+import { copyWorkout, moveWorkout, setLocked, type IsoDate } from "@sinew/domain";
 import { ActionBar, Badge, Button, buttonClassName, Callout, ConfirmAction, Facts, Section, SegmentedControl, Sheet, TimeField, DayStrip } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -48,6 +48,11 @@ export function WorkoutSheet({ controls }: { readonly controls: Controls }) {
 
   const remove = async (): Promise<void> => {
     const done = await controls.perform({ kind: "remove", name }, (plan) => removeOne(plan, workout.id), fill(t("removed"), { name }));
+    if (done) close();
+  };
+
+  const toggleLock = async (): Promise<void> => {
+    const done = await controls.perform({ kind: locked ? "unlock" : "lock", name }, (plan) => setLocked(plan, workout.id, !locked), fill(t(locked ? "unlock.done" : "lock.done"), { name }));
     if (done) close();
   };
 
@@ -101,6 +106,16 @@ export function WorkoutSheet({ controls }: { readonly controls: Controls }) {
           {to === null && <p className={styles["muted"]}>{t("sheet.need")}</p>}
           {mode === "move" && <TimeField label={t("sheet.time")} invalid={t("err.invalid-time")} value={time} onChange={setTime} />}
           {mode === "copy" && <p className={styles["muted"]}>{t("sheet.copyNote")}</p>}
+        </div>
+      </Section>
+      <Section title={t(locked ? "sheet.unlock" : "sheet.lock")}>
+        <div className={styles["stack"]}>
+          <p className={styles["muted"]}>{t("sheet.lockNote")}</p>
+          <div>
+            <Button variant="tonal" onClick={() => void toggleLock()}>
+              {t(locked ? "sheet.unlock" : "sheet.lock")}
+            </Button>
+          </div>
         </div>
       </Section>
       <Section title={t("sheet.removal")}>

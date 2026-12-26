@@ -124,6 +124,8 @@ async function read(deps: IcuSyncDeps): Promise<IcuSyncOutcome> {
 
   try {
     const [planned, activities, steps, weighIns, wellness] = await Promise.all([PLANNED, ACTIVITIES, STEPS, WEIGH_INS, WELLNESS].map((c) => store.list(c)));
+    // A workout deleted here stays deleted: its tombstone keeps the event from coming back at the next read.
+    const deletedPlannedIds = new Set((await store.list(PLANNED, { includeDeleted: true })).filter((r) => r.deleted).map((r) => r.id));
     const plan: PlannedWorkout[] = valid(planned ?? [], plannedWorkoutFromData);
     const localActivities: Activity[] = valid(activities ?? [], activityFromData);
     const localWeighIns: WeighIn[] = valid(weighIns ?? [], weighInFromData);
@@ -134,6 +136,7 @@ async function read(deps: IcuSyncDeps): Promise<IcuSyncOutcome> {
       // A session recorded here that comes back from intervals.icu is the same session: it is not counted twice.
       ownExternalIds: new Set(localActivities.filter((a) => a.source !== "intervals").map((a) => a.id)),
       plan,
+      deletedPlannedIds,
       weighIns: localWeighIns,
       wellness: localWellness,
       window: { from: eventsRange.oldest, to: eventsRange.newest },

@@ -9,8 +9,9 @@ import type { Problem } from "../pantry/kitchen";
 import { useToday } from "../pantry/useKitchen";
 import { useTrainingFormat } from "./format";
 import { GoalsTab } from "./GoalsTab";
+import { RecordSuggestions } from "./RecordSuggestions";
 import { RecordsTab } from "./RecordsTab";
-import { useRecords } from "./useTraining";
+import { useLog, useRecords } from "./useTraining";
 import { ZonesTab } from "./ZonesTab";
 
 /** `/training/records` — personal records and goals as sections of one page, and the running domains in a closed section (`?tab=zones` opens it). */
@@ -28,6 +29,7 @@ function RecordsScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const { t, fmt } = format;
   const today = useToday(runtime);
   const state = useRecords(runtime);
+  const log = useLog(runtime);
   const [params] = useSearchParams();
   const [notice, setNotice] = useState<Notice | null>(null);
 
@@ -46,6 +48,7 @@ function RecordsScreen({ runtime }: { readonly runtime: AppRuntime }) {
           </Link>
         }
       />
+      {log.status === "ready" && <RecordSuggestions runtime={runtime} sessions={log.sessions} records={state.records} dismissed={log.dismissed} format={format} say={setNotice} />}
       <RecordsTab runtime={runtime} records={state.records} today={today} format={format} params={params} say={setNotice} />
       <GoalsTab runtime={runtime} goals={state.goals} today={today} format={format} params={params} say={setNotice} />
       <Disclosure title={t("rec.tab.zones")} open={params.get("tab") === "zones"}>

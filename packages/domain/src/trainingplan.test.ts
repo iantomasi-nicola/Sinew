@@ -14,6 +14,7 @@ import {
   pendingSend,
   queueForSend,
   removeWorkout,
+  setLocked,
   swapDays,
   weekOf,
   type PlannedWorkout,
@@ -377,5 +378,25 @@ describe("properties", () => {
         }
       }),
     );
+  });
+});
+
+describe("setLocked", () => {
+  it("locks and unlocks one workout without changing its sync state, and the lock refuses the other edits", () => {
+    const plan = [workout({ id: "a", sync: "in-sync" }), workout({ id: "b" })];
+    const locked = value(setLocked(plan, "a", true));
+    expect(locked[0]).toMatchObject({ locked: true, sync: "in-sync" });
+    expect(locked[1]).toBe(plan[1]);
+    expect(errorOf(moveWorkout(locked, "a", day(3)))).toBe("locked");
+    const open = value(setLocked(locked, "a", false));
+    expect(open[0]?.locked).toBeUndefined();
+    expect(value(moveWorkout(open, "a", day(3)))[0]?.day).toBe(day(3));
+    expect(plan[0]?.locked).toBeUndefined();
+  });
+
+  it("is a no-op when the state already is the one asked, and refuses an unknown workout", () => {
+    const plan = [workout({ id: "a" })];
+    expect(value(setLocked(plan, "a", false))).toBe(plan);
+    expect(errorOf(setLocked(plan, "zzz", true))).toBe("unknown-workout");
   });
 });
