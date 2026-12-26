@@ -421,6 +421,15 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
         if (meal === null) return false;
         void navigate(href({ sheet: "day", date: meal.day, slot: meal.slot, item: null, pick: null }));
         return true;
+      case "eat": {
+        const line = focus.item === null ? undefined : lineById(focus.item);
+        if (line === undefined) {
+          say(t("quick.noMeal"));
+          return true;
+        }
+        void toggleEaten(line);
+        return true;
+      }
       case "remove": {
         const line = focus.item === null ? undefined : lineById(focus.item);
         if (line === undefined) {

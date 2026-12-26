@@ -146,3 +146,17 @@ test("the week as a whole is compared with seven times the limits, with the sign
   await shot(page, "week-gap");
   expect(errors.filter((e) => e.includes("pageerror"))).toEqual([]);
 });
+
+test("the E key on an entry with the focus marks it eaten, and again takes it back (SNW-1457 alternative)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await page.goto("/meals?view=day");
+  const entry = page.getByRole("link", { name: "Uova di prova", exact: true });
+  await entry.focus();
+  await page.keyboard.press("e");
+  await expect(page.getByRole("button", { name: "Mangiato" }).first()).toBeVisible();
+  await entry.focus();
+  await page.keyboard.press("e");
+  await expect(page.getByRole("button", { name: "Segna mangiato" }).first()).toBeVisible();
+  expect(errors.filter((e) => e.includes("pageerror"))).toEqual([]);
+});
