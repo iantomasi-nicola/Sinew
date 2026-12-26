@@ -284,3 +284,15 @@ describe("Recipe editor", () => {
     expect(await screen.findByText(/Ricette che lo usano: 2/)).toBeTruthy();
   });
 });
+
+describe("Recipe from a meal (SNW-954)", () => {
+  it("opens with the portions the meal had, and flags a recipe that already has the name", async () => {
+    const test = await createTestRuntime();
+    await seedFood(test, PASTA);
+    await seedRecipe(test, "Pasta e olio", 2, [{ foodId: PASTA.id, quantity: quantity(100, "g") }], 7);
+    await openAt({ pathname: "/recipes/new", state: { recipeSeed: { name: "Pasta  e Olio", servings: 3, ingredients: [{ foodId: PASTA.id, quantity: { amount: 80, unit: "g" } }] } } }, test);
+    expect(((await screen.findByLabelText("Porzioni")) as HTMLInputElement).value).toBe("3");
+    expect(await screen.findByText(/Esiste già una ricetta con questo nome/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Pasta e olio" }).getAttribute("href")).toBe(`/recipes/${id(7)}`);
+  });
+});

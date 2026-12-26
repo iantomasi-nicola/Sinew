@@ -1,5 +1,5 @@
 import { putRecord, recipeToData, type FoodPrice } from "@sinew/data";
-import { createQuantity, FOOD_ROLES, type Food, type FoodRole, type Unit } from "@sinew/domain";
+import { createQuantity, FOOD_ROLES, normalizeName, type Food, type FoodRole, type Recipe, type Unit } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, Card, Disclosure, EmptyState, Field, IconButton, QuantityField } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -27,6 +27,8 @@ export interface RecipeEditorProps {
   readonly baseline: RecipeForm;
   readonly foods: readonly Food[];
   readonly prices: ReadonlyMap<string, FoodPrice>;
+  /** The recipes already stored: a new one with the same name is flagged (merging is the person's choice, never automatic). */
+  readonly recipes: readonly Recipe[];
   readonly routeKey: string;
 }
 
@@ -34,7 +36,7 @@ const UNIT_KEYS: Readonly<Record<Unit, FoodsKey>> = { g: "unit.g", kg: "unit.kg"
 const MAX_SUGGESTIONS = 8;
 
 /** Creates or edits one recipe: ingredients with quantities, portions, live totals. Same draft rule as a food. */
-export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }: RecipeEditorProps) {
+export function RecipeEditor({ runtime, id, baseline, foods, prices, recipes, routeKey }: RecipeEditorProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const { locale } = useLocale();
   const navigate = useNavigate();
@@ -61,6 +63,11 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
     const parsed = parseDecimal(form.servings);
     return parsed.kind === "number" && Number.isSafeInteger(parsed.value) && parsed.value >= 1 ? parsed.value : 1;
   })();
+  // Another recipe with the same name: shown while writing, with a link to open it instead of making a second one (SNW-954).
+  const sameName = useMemo(() => {
+    const wanted = normalizeName(form.name);
+    return wanted === "" ? [] : recipes.filter((r) => r.id !== id && normalizeName(r.name) === wanted);
+  }, [recipes, form.name, id]);
   const uncounted = form.ingredients.length - (preview?.ingredients.length ?? 0);
 
   const change = (patch: Partial<RecipeForm>): void => setDraft((current) => ({ form: { ...current.form, ...patch } }));
@@ -162,6 +169,18 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
             {t("recipe.basics")}
           </h2>
           <Field label={t("recipe.name")} name="name" autoComplete="off" value={form.name} onChange={(event) => change({ name: event.target.value })} {...(nameError === undefined ? {} : { error: nameError })} />
+          {sameName.length > 0 && (
+            <p className={`${styles["notice"]} ${styles["warning"]}`} role="status">
+              <span className={styles["noticeText"]}>
+                {t("recipe.sameName")} {sameName.map((r, i) => (
+                  <span key={r.id}>
+                    {i > 0 && ", "}
+                    <Link to={`/recipes/${r.id}`}>{r.name}</Link>
+                  </span>
+                ))}
+              </span>
+            </p>
+          )}
           <Field label={t("recipe.servings")} name="servings" inputMode="numeric" autoComplete="off" value={form.servings} onChange={(event) => change({ servings: event.target.value })} {...(servingsError === undefined ? {} : { error: servingsError })} />
         </section>
 

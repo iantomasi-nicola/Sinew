@@ -91,7 +91,7 @@ function RecipeEditLoader({ runtime, id }: { readonly runtime: AppRuntime; reado
               : recipe === undefined
                 ? emptyRecipeForm()
                 : formFromRecipe(recipe, newRowId);
-        return <RecipeEditor key={routeKey} runtime={runtime} id={id} baseline={baseline} foods={foods.items} prices={prices} routeKey={routeKey} />;
+        return <RecipeEditor key={routeKey} runtime={runtime} id={id} baseline={baseline} foods={foods.items} prices={prices} recipes={recipes.items} routeKey={routeKey} />;
       }}
     </CollectionGate>
   );
