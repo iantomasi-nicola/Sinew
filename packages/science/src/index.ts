@@ -35,6 +35,7 @@ export {
   eat,
   energyBalanceTdee,
   energyDensityKcalPerKg,
+  energyEquivalentKg,
   FAT_FRACTION_DEFAULT,
   neatFromSteps,
   observedTdee,

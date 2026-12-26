@@ -27,7 +27,12 @@ describe("bodyMassIndex", () => {
 
 describe("weeklyBalance", () => {
   it("is the intake mean minus the observed need: 2350 - 2600 = -250", () => {
-    expect(weeklyBalance(report(5, 2350, true), observed(2600))).toEqual({ status: "ok", kcalPerDay: -250, tdeeKcal: 2600, loggedDays: 5 });
+    const ok = weeklyBalance(report(5, 2350, true), observed(2600));
+    if (ok.status !== "ok") throw new Error(ok.status);
+    expect(ok).toMatchObject({ kcalPerDay: -250, tdeeKcal: 2600, loggedDays: 5, totalKcal: -1250 });
+    // Only the 5 diary days count: -1250 kcal / 5628.585 kcal per kg (fat fraction 0.5) = -0.2221 kg; the other two days are not assumed.
+    expect(ok.equivalentKg.value).toBeCloseTo(-1250 / 5628.585, 6);
+    expect(ok.equivalentKg.low).toBeLessThan(ok.equivalentKg.value);
   });
   it("gives no number without the observed need, with too few diary days, or with incomplete foods", () => {
     expect(weeklyBalance(report(6, 2300, true), { status: "insufficient" } as unknown as Observed)).toEqual({ status: "no-tdee" });

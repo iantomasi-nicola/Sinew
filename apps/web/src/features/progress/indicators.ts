@@ -1,3 +1,4 @@
+import { energyEquivalentKg } from "@sinew/science";
 import { createGoal, weightSeries, type DietReport, type Goal, type GoalKind, type IsoDate, type Result } from "@sinew/domain";
 import type { WeighInRow } from "../checkin/records";
 import type { Observed } from "./energy";
@@ -26,6 +27,10 @@ export type WeeklyBalance =
       readonly kcalPerDay: number;
       readonly tdeeKcal: number;
       readonly loggedDays: number;
+      /** Surplus (+) or deficit (-) summed over the diary days only, kcal: the days without food are not part of it. */
+      readonly totalKcal: number;
+      /** The same energy as kg of body weight at the registry's density (SCI-EN-06): an energy equivalence, not fat lost. */
+      readonly equivalentKg: { readonly value: number; readonly low: number; readonly high: number };
     }
   /** The observed TDEE (SCI-EN-06) is not available yet: no number, never an assumed need. */
   | { readonly status: "no-tdee" }
@@ -39,7 +44,11 @@ export function weeklyBalance(week: DietReport, observed: Observed): WeeklyBalan
   if (week.loggedDays < BALANCE_MIN_DAYS) return { status: "few-days", loggedDays: week.loggedDays };
   const kcal = week.averages.kcal;
   if (kcal.perDay === null || !kcal.reliable) return { status: "incomplete", loggedDays: week.loggedDays };
-  return { status: "ok", kcalPerDay: kcal.perDay - observed.tdee.value, tdeeKcal: observed.tdee.value, loggedDays: week.loggedDays };
+  const kcalPerDay = kcal.perDay - observed.tdee.value;
+  const totalKcal = kcalPerDay * week.loggedDays;
+  const kg = energyEquivalentKg(totalKcal);
+  if (kg.status !== "ok") return { status: "incomplete", loggedDays: week.loggedDays };
+  return { status: "ok", kcalPerDay, tdeeKcal: observed.tdee.value, loggedDays: week.loggedDays, totalKcal, equivalentKg: kg.value };
 }
 
 /** Body goals a person can set here: the two the weigh-in carries. */

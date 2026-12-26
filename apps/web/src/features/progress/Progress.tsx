@@ -354,10 +354,20 @@ function BalanceCard({ balance, locale }: { readonly balance: Extract<WeeklyBala
       />
       <Facts
         items={[
+          { label: t("progress.balanceTotal"), value: fill(t("progress.balanceKcal"), { value: formatSigned(balance.totalKcal, locale, 0) }) },
+          {
+            label: t("progress.balanceKg"),
+            value: fill(t("progress.balanceKgValue"), {
+              value: formatSigned(balance.equivalentKg.value, locale, 2),
+              low: formatSigned(balance.equivalentKg.low, locale, 2),
+              high: formatSigned(balance.equivalentKg.high, locale, 2),
+            }),
+          },
           { label: t("progress.balanceNeed"), value: fill(t("progress.balanceKcal"), { value: formatNumber(balance.tdeeKcal, locale, 0) }) },
           { label: t("progress.balanceDays"), value: fill(t("progress.outOf"), { count: balance.loggedDays, days: BALANCE_DAYS }) },
         ]}
       />
+      <p className={styles["small"]}>{t("progress.balanceKgNote")}</p>
     </Card>
   );
 }
