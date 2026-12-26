@@ -7,7 +7,7 @@ import { confirmPrice, createMoney, createPrice, type Money, type Price, type Pr
 import { projectFood, shoppingNeeds, type PlannedConsumption } from "./projection";
 import { createQuantity, type Quantity, type Unit } from "./quantity";
 import type { Result } from "./result";
-import { buildShoppingList, dueExtras, purchaseMovement, shoppingTotal, stockSpecOf, type ExtraItem, type ShoppingList } from "./shopping";
+import { buildShoppingList, dueExtras, nextDueDay, purchaseMovement, shoppingTotal, stockSpecOf, type ExtraItem, type ShoppingList } from "./shopping";
 
 function value<T, E>(r: Result<T, E>): T {
   if (!r.ok) throw new Error(`unexpected error: ${String(r.error)}`);
@@ -271,5 +271,24 @@ describe("stockSpecOf", () => {
     expect(spec.conversions).toHaveLength(2);
     const plain = stockSpecOf(food("rice"));
     expect(plain).toEqual({ foodId: "rice", baseUnit: "g" });
+  });
+});
+
+describe("when an extra comes back (SNW-842)", () => {
+  it("is the last purchase plus the interval; never for one without a repeat or never bought", () => {
+    const soap: ExtraItem = { id: "soap", name: "Soap", repeatEveryDays: 7 };
+    expect(nextDueDay(soap, day("2026-10-20"))).toBe("2026-10-27");
+    expect(nextDueDay(soap, day("2028-02-25"))).toBe("2028-03-03");
+    expect(nextDueDay(soap, undefined)).toBeNull();
+    expect(nextDueDay({ id: "lamp", name: "Lamp" }, day("2026-01-01"))).toBeNull();
+  });
+  it("agrees with dueExtras: due exactly on that day, not the day before", () => {
+    const soap: ExtraItem = { id: "soap", name: "Soap", repeatEveryDays: 5 };
+    const bought = day("2026-10-20");
+    const next = nextDueDay(soap, bought);
+    expect(next).not.toBeNull();
+    if (next === null) return;
+    expect(dueExtras([soap], new Map([["soap", bought]]), next)).toHaveLength(1);
+    expect(dueExtras([soap], new Map([["soap", bought]]), addDays(next, -1))).toHaveLength(0);
   });
 });

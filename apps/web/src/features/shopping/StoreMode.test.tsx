@@ -114,7 +114,9 @@ describe("Recurring extras", () => {
     const due = await waitFor(() => screen.getByText("Detersivo").closest("li") as HTMLElement);
     expect(due.textContent).toMatch(/Ogni 7 giorni · Ultimo acquisto: 25 ott/);
     expect(screen.getByText("Sacchetti")).toBeTruthy();
-    expect(screen.queryByText("Sapone")).toBeNull();
+    // Sapone cannot be ticked: it waits (in its own section) instead of being on the list.
+    expect(screen.queryByRole("button", { name: "Comprato: Sapone" })).toBeNull();
+    expect(screen.getByText(/In attesa del prossimo acquisto \(1\)/)).toBeTruthy();
   });
 
   it("ticking keeps the extra and writes the purchase of the day beside the older ones; undo removes only today's; a never-bought one is forgotten again", async () => {

@@ -1,4 +1,4 @@
-import { AISLES, type Aisle, type ExtraItem, type Food, type ShoppingRow } from "@sinew/domain";
+import { AISLES, nextDueDay, type Aisle, type ExtraItem, type Food, type ShoppingRow } from "@sinew/domain";
 import { Badge, Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, IconButton, List, ListItem, Metric, PageHeader, ProvenanceBadge, QuietRow, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
 import { swipeOf } from "../gestures/swipeOf";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -13,6 +13,7 @@ import { useKitchen } from "../pantry/useKitchen";
 import { proposedPurchase, type ActualPurchase } from "./purchase";
 import { listAsText, shareText } from "./share";
 import { AddSheet } from "./AddSheet";
+import { ExtraSheet } from "./ExtraSheet";
 import { SHOPPING_MESSAGES } from "./messages";
 import { boughtTodayOf } from "./bought";
 import { RowSheet } from "./RowSheet";
@@ -54,11 +55,11 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
   const sheet = params.get("sheet");
   const sheetFood = params.get("food");
   /** The address of this list with the given sheet open (or none): the days stay, every sheet is a place of its own. */
-  const href = (change: { readonly sheet?: "add" | "row" | "replace"; readonly food?: string } = {}): string => {
+  const href = (change: { readonly sheet?: "add" | "row" | "replace" | "extra"; readonly food?: string } = {}): string => {
     const next = new URLSearchParams();
     if (days !== DEFAULT_DAYS) next.set("days", String(days));
     if (change.sheet !== undefined) next.set("sheet", change.sheet);
-    if (change.food !== undefined) next.set("food", change.food);
+    if (change.food !== undefined) next.set(change.sheet === "extra" ? "extra" : "food", change.food);
     const query = next.toString();
     return `/shopping${query === "" ? "" : `?${query}`}`;
   };
@@ -110,6 +111,13 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
     ];
     return parts.length === 0 ? null : parts.join(" · ");
   };
+  const openExtra = sheet === "extra" ? data.extras.find((e) => e.id === params.get("extra")) : undefined;
+  /** The extras that were bought before today and are not due: they wait, with the day they come back (when they repeat). */
+  const dueIds = new Set([...kitchen.extras.map((e) => e.id), ...kitchen.extrasBoughtToday.map(({ extra }) => extra.id)]);
+  const waiting = data.extras
+    .filter((e) => !dueIds.has(e.id) && kitchen.extraLast.has(e.id))
+    .map((extra) => ({ extra, back: nextDueDay(extra, kitchen.extraLast.get(extra.id)?.day) }))
+    .sort((a, b) => a.extra.name.localeCompare(b.extra.name));
   const boughtCount = boughtToday.length + kitchen.extrasBoughtToday.length;
   const total = kitchen.grandTotal;
 
@@ -191,7 +199,7 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
                 .map((extra) => (
                   <ListItem
                     key={extra.id}
-                    title={extra.name}
+                    title={<Link to={href({ sheet: "extra", food: extra.id })}>{extra.name}</Link>}
                     {...(extraNote(extra) === null ? {} : { description: extraNote(extra) })}
                     value={extra.expectedPrice === undefined ? undefined : format.money(extra.expectedPrice)}
                     {...(extra.expectedPrice === undefined ? { valueNote: t("shop.noPrice") } : {})}
@@ -202,6 +210,21 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
                 ))}
             </List>
           </Section>
+        )}
+
+        {waiting.length > 0 && (
+          <Disclosure title={fill(t("shop.extraWaiting"), { count: String(waiting.length) })}>
+            <List>
+              {waiting.map(({ extra, back }) => (
+                <ListItem
+                  key={extra.id}
+                  title={<Link to={href({ sheet: "extra", food: extra.id })}>{extra.name}</Link>}
+                  description={back === null ? t("shop.extraNoRepeat") : fill(t("shop.extraBack"), { day: format.day(back) })}
+                  value={extra.expectedPrice === undefined ? undefined : format.money(extra.expectedPrice)}
+                />
+              ))}
+            </List>
+          </Disclosure>
         )}
 
         {boughtCount > 0 && (
@@ -253,6 +276,7 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
       </Split>
 
       {sheet === "add" && <AddSheet ctx={ctx} foods={kitchen.foods} today={kitchen.today} onDone={(text) => say(text)} onClose={close} />}
+      {sheet === "extra" && openExtra !== undefined && <ExtraSheet key={openExtra.id} ctx={ctx} extra={openExtra} onDone={(text) => say(text)} onClose={close} />}
       {sheet === "replace" && openRow !== undefined && openFood !== undefined && replaceScope !== undefined && (
         <SubstituteSheet
           key={openRow.foodId}

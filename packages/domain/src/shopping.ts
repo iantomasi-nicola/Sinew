@@ -1,4 +1,4 @@
-import { daysBetween, type IsoDate } from "./calendar";
+import { addDays, daysBetween, type IsoDate } from "./calendar";
 import { conversionFor, type Food } from "./food";
 import type { FoodStockSpec, StockMovement } from "./ledger";
 import { costOf, sumCosts, type Cost, type Currency, type Money, type MoneyError, type Price, type PriceError } from "./money";
@@ -216,6 +216,13 @@ export function dueExtras(extras: readonly ExtraItem[], lastBought: ReadonlyMap<
     if (every === undefined || !Number.isSafeInteger(every) || every < 1) return false;
     return daysBetween(last, today) >= every;
   });
+}
+
+/** The day an extra bought on `lastBought` is due again (`dueExtras` agrees: due on that day, not before); `null` when it never repeats or was never bought. */
+export function nextDueDay(extra: ExtraItem, lastBought: IsoDate | undefined): IsoDate | null {
+  const every = extra.repeatEveryDays;
+  if (lastBought === undefined || every === undefined || !Number.isSafeInteger(every) || every < 1) return null;
+  return addDays(lastBought, every);
 }
 
 /** Records buying `boughtQuantity` of a list row. Undo it with `reversalMovement`. */
