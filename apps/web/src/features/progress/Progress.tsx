@@ -8,6 +8,7 @@ import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatNumber, formatShortDay, formatSigned, todayIso } from "../checkin/format";
+import { CompositionTrend } from "./CompositionTrend";
 import { GoalsCard } from "./GoalsCard";
 import { useBodyData, type BodyData } from "./data";
 import { observedEnergy } from "./energy";
@@ -98,6 +99,7 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
       {data.rejected > 0 && <p className={styles["small"]}>{fill(t("progress.rejected"), { count: data.rejected })}</p>}
       <div className={styles["cards"]}>
         {trend.ok && <WeightCard trend={trend.value} skipped={skipped} locale={locale} />}
+        <CompositionTrend runtime={runtime} locale={locale} />
         {bmi !== null && <BmiCard bmi={bmi} locale={locale} />}
         {summary.ok ? (
           summary.value.loggedDays > 0 ? (

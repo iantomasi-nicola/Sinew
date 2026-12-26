@@ -1,10 +1,13 @@
-import { addDays } from "@sinew/domain";
+import { BODY_COMPOSITION_SETTINGS_COLLECTION, BODY_COMPOSITION_SETTINGS_ID, bodyCompositionSettingsToData, putRecord, scaleMeasurementToData } from "@sinew/data";
+import { addDays, createScaleMeasurement } from "@sinew/domain";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
 import { todayIso } from "../checkin/format";
 import { openRoute, seedFood, seedMeal, seedWeighIn } from "../checkin/test-render";
+import { SCALE_MEASUREMENTS_COLLECTION } from "../scale/record";
+import { PROFILE_COLLECTION, PROFILE_ID, profileToData } from "./profile";
 
 const today = (): ReturnType<typeof todayIso> => todayIso(Date.now());
 
@@ -30,6 +33,24 @@ describe("Progress", () => {
     expect(await screen.findByText("Nessuna pesata nel periodo")).toBeTruthy();
     expect(screen.getByText("Nessun pasto registrato nel periodo")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Vai al Check-in" })).toBeTruthy();
+  });
+
+  it("SNW-1242: shows the body-composition estimate over the weeks only when the person turned it on, with its range and its weak method said", async () => {
+    const test = await createTestRuntime();
+    const ctx = test.runtime.data.ctx;
+    await putRecord(ctx, { collection: PROFILE_COLLECTION, id: PROFILE_ID }, profileToData({ sex: "male", birthDate: "1996-05-01" as never, heightCm: 178 }));
+    for (let i = 0; i < 15; i += 1) {
+      const made = createScaleMeasurement({ id: `00000000-0000-4000-8000-${(i + 1).toString(16).padStart(12, "0")}`, day: addDays(today(), -14 + i), minuteOfDay: 430, weightKg: 74 - 0.1 * i, impedance50kHzOhm: 500, impedance250kHzOhm: 420, standard: true });
+      if (!made.ok) throw new Error(made.error);
+      await putRecord(ctx, { collection: SCALE_MEASUREMENTS_COLLECTION, id: made.value.id }, scaleMeasurementToData(made.value));
+    }
+    await openRoute("/progress", test);
+    await screen.findByText("Nessuna pesata nel periodo");
+    expect(screen.queryByRole("heading", { name: "Composizione corporea (stima)" })).toBeNull();
+    await putRecord(ctx, { collection: BODY_COMPOSITION_SETTINGS_COLLECTION, id: BODY_COMPOSITION_SETTINGS_ID }, bodyCompositionSettingsToData({ estimateEnabled: true }));
+    const composition = await card("Composizione corporea (stima)");
+    expect(within(composition).getByText(/non è validata per questo/)).toBeTruthy();
+    expect(within(composition).getByText("Stimato")).toBeTruthy();
   });
 
   it("SNW-5100: opens the running tests from the page, next to the other logs", async () => {
