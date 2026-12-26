@@ -37,10 +37,11 @@ test("Today shows the real numbers, one tap marks the meal eaten (kcal and pantr
   await expect(part(page, "Allenamento")).toContainText("Lungo di prova");
   await expect(part(page, "Allenamento")).toContainText("30 min");
   const weight = part(page, "Peso");
-  await expect(weight).toContainText("80 kg");
   await expect(weight).toContainText("80,5 kg");
   await expect(weight).toContainText("2 pesate");
-  await expect(weight.getByLabel("Peso di oggi (kg)")).toBeVisible();
+  // The field holds yesterday's weight, ready to be confirmed in one tap.
+  await expect(weight.getByLabel("Oggi (kg)")).toHaveValue("80,0");
+  await expect(weight.getByRole("button", { name: "Conferma 80,0 kg" })).toBeVisible();
   await expect(part(page, "Spesa")).toContainText("3 voci");
   await expect(part(page, "Spesa")).toContainText("4,50");
   await expect(page.getByRole("heading", { level: 2, name: "Attività" })).toHaveCount(0);
@@ -102,20 +103,20 @@ test("without data Today still says what to do, and the weight invitation goes a
   await page.goto("/");
   await expect(page.getByText("Niente in programma oggi")).toBeVisible();
   await expect(page.getByText("Nessun allenamento oggi")).toBeVisible();
-  await expect(page.getByText("Nessuna pesata")).toBeVisible();
+  await expect(page.getByText(/Scrivi la prima pesata/)).toBeVisible();
   await expect(page.getByText("Niente da comprare")).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
   expect(await smallTargets(page)).toEqual([]);
   await shot(page, "today-empty");
 
-  await page.getByLabel("Peso di oggi (kg)").fill("79,5");
-  await page.getByRole("button", { name: "Salva", exact: true }).click();
-  await expect(page.getByText("Pesata salvata.")).toBeVisible();
+  await page.getByLabel("Oggi (kg)").fill("79,5");
+  await page.getByRole("button", { name: "Salva 79,5 kg", exact: true }).click();
+  await expect(part(page, "Peso")).toContainText("Pesata di oggi salvata");
   await page.reload();
   await expect(part(page, "Peso")).toContainText("79,5 kg");
-  await expect(part(page, "Peso")).toContainText("oggi");
-  await expect(part(page, "Peso").getByLabel("Peso di oggi (kg)")).toHaveCount(0);
+  await expect(part(page, "Peso")).toContainText("Pesata di oggi");
+  await expect(part(page, "Peso").getByLabel("Oggi (kg)")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

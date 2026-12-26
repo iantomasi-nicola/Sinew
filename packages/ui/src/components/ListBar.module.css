@@ -71,4 +71,12 @@
     max-inline-size: 100%;
     margin-inline-start: auto;
   }
+
+  /*
+   * Typing in the field with the keyboard up (shell/keyboard.ts): half the screen is gone, so the chips and the line with the count and the
+   * order step aside and the results start right under the field. They are back when the keyboard goes away; the field never moves.
+   */
+  :global(html[data-keyboard="open"]) :is(.filters, .line) {
+    display: none;
+  }
 }

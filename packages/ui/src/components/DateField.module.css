@@ -1,0 +1,10 @@
+@layer components {
+  /* The field and its calendar are one grid cell, so a field in a two-column form keeps its calendar under itself and not beside its neighbour. */
+  .date {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    min-inline-size: 0;
+    align-content: start;
+  }
+}

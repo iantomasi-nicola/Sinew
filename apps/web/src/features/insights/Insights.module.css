@@ -51,11 +51,11 @@
       margin-block-end: 0;
     }
   }
-  /* Two week strips: stacked on a phone, side by side from a tablet, in the reading width. */
+  /* Two date fields: stacked on a phone, side by side from a tablet, in the reading width. */
   .range {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-4);
+    gap: var(--space-3);
     max-inline-size: var(--layout-content);
     align-items: start;
   }

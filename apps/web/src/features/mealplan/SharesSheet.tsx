@@ -1,10 +1,10 @@
-import { FILL_SHARE_MAX, FILL_SHARE_MIN, fillPreferencesFromData } from "@sinew/data";
-import { ActionBar, Button, Callout, Field, Sheet } from "@sinew/ui";
+import { FILL_CONSECUTIVE_DAYS_MAX, FILL_SHARE_MAX, FILL_SHARE_MIN, fillPreferencesFromData } from "@sinew/data";
+import { ActionBar, Button, Callout, Field, Section, Sheet, Switch } from "@sinew/ui";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { SupportDetail } from "../../components/SupportDetail";
 import { fill } from "../pantry/format";
-import { resetFillPreferences, saveFillPreferences } from "./actions";
+import { writeFillPreferences } from "./actions";
 import type { Controls } from "./controls";
 import { fillDays, ownShares } from "./fill";
 import styles from "./MealPlan.module.css";
@@ -30,6 +30,8 @@ export function SharesSheet({ controls }: { readonly controls: Controls }) {
   const own = ownShares(fillDays(place.view, place.date), data, today);
   const saved = fillPreferences.status === "ok" ? fillPreferences.preferences.shares : {};
   const [texts, setTexts] = useState<Readonly<Record<string, string>>>(() => Object.fromEntries(own.map((s) => [s.slot, saved[s.slot] === undefined ? "" : String(saved[s.slot])])));
+  const [skipped, setSkipped] = useState<ReadonlySet<string>>(() => new Set(fillPreferences.status === "ok" ? (fillPreferences.preferences.skippedMeals ?? []) : []));
+  const [daysText, setDaysText] = useState(fillPreferences.status === "ok" && fillPreferences.preferences.maxConsecutiveDays !== undefined ? String(fillPreferences.preferences.maxConsecutiveDays) : "");
   const [error, setError] = useState<string | null>(null);
 
   const save = async (): Promise<void> => {
@@ -40,19 +42,24 @@ export function SharesSheet({ controls }: { readonly controls: Controls }) {
       if (value === "bad") return setError(fill(t("sh.invalid"), { min: fmt.number(FILL_SHARE_MIN), max: fmt.number(FILL_SHARE_MAX) }));
       if (value !== undefined) shares[slot] = value;
     }
-    const checked = fillPreferencesFromData({ shares });
-    if (!checked.ok) return setError(fill(t("sh.invalid"), { min: fmt.number(FILL_SHARE_MIN), max: fmt.number(FILL_SHARE_MAX) }));
-    const written = Object.keys(checked.value.shares).length === 0 ? await resetFillPreferences(controls.ctx) : await saveFillPreferences(controls.ctx, checked.value);
+    const keepPantry = fillPreferences.status === "ok" && fillPreferences.preferences.ignorePantry === true;
+    // Meals the plan no longer has stay skipped as they were: they have no switch to change.
+    const kept = (fillPreferences.status === "ok" ? (fillPreferences.preferences.skippedMeals ?? []) : []).filter((slot) => !own.some((s) => s.slot === slot));
+    const skippedMeals = [...kept, ...own.map((s) => s.slot).filter((slot) => skipped.has(slot))];
+    const days = daysText.trim() === "" ? undefined : Number(daysText.trim());
+    const checked = fillPreferencesFromData({ shares, ...(keepPantry ? { ignorePantry: true } : {}), skippedMeals, ...(days === undefined ? {} : { maxConsecutiveDays: days }) });
+    if (!checked.ok) return setError(checked.error.startsWith("maxConsecutiveDays") ? fill(t("sh.daysInvalid"), { max: fmt.number(FILL_CONSECUTIVE_DAYS_MAX) }) : fill(t("sh.invalid"), { min: fmt.number(FILL_SHARE_MIN), max: fmt.number(FILL_SHARE_MAX) }));
+    const written = await writeFillPreferences(controls.ctx, checked.value);
     if (!written.ok) return setError(fill(t("mp.failed"), { reason: written.error }));
     controls.say(t("sh.saved"));
     void navigate(back, { replace: true });
   };
 
   const restore = async (): Promise<void> => {
-    const removed = await resetFillPreferences(controls.ctx);
-    if (!removed.ok) return setError(fill(t("mp.failed"), { reason: removed.error }));
-    controls.say(t("sh.resetDone"));
-    void navigate(back, { replace: true });
+    const reset = await controls.resetShares();
+    if (reset === false) return;
+    // A modal sheet covers the snackbar, so with an «Annulla» to offer the sheets leave; otherwise it goes back to the filling.
+    void navigate(reset === "undoable" ? controls.closeHref : back, { replace: true });
   };
 
   return (
@@ -92,6 +99,16 @@ export function SharesSheet({ controls }: { readonly controls: Controls }) {
             />
           ))}
       </div>
+      <Section title={t("sh.mealsRow")}>
+        <div className={styles["stack"]}>
+          {own.map((share) => (
+            <Switch key={share.slot} checked={!skipped.has(share.slot)} onChange={(fillIt) => setSkipped((now) => new Set([...now].filter((s) => s !== share.slot).concat(fillIt ? [] : [share.slot])))}>
+              {fill(t("sh.fillMeal"), { meal: format.slot(share.slot) })}
+            </Switch>
+          ))}
+          <Field label={t("sh.days")} hint={t("sh.daysHint")} inputMode="numeric" autoComplete="off" value={daysText} onChange={(event) => setDaysText(event.target.value)} />
+        </div>
+      </Section>
       {error !== null && (
         <p className={styles["error"]} role="alert">
           {error}

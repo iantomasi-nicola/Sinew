@@ -16,22 +16,21 @@
     block-size: var(--room, 12.5rem);
   }
   .weightRoom {
-    block-size: var(--room, 13.875rem);
+    block-size: var(--room, 13.47rem);
+  }
+  @media (min-width: 37.5rem) {
+    .weightRoom {
+      block-size: var(--room, 13.97rem);
+    }
   }
   @media (min-width: 37.5rem) and (max-width: 68.6875rem) {
     .workoutRoom {
       block-size: var(--room, 13.75rem);
     }
-    .weightRoom {
-      block-size: var(--room, 14.3rem);
-    }
   }
   @media (min-width: 68.75rem) {
     .workoutRoom {
       block-size: var(--room, 9.25rem);
-    }
-    .weightRoom {
-      block-size: var(--room, 13.1rem);
     }
   }
   /* The meals panel keeps at least the height of its empty state, so what is below it does not jump when the data arrives. */
@@ -99,9 +98,77 @@
     align-items: center;
     gap: var(--space-1) var(--space-2);
   }
-  /* A weight is four characters: on a wide screen its field does not run across the panel. */
-  .quickField {
-    max-inline-size: 22rem;
+  /* The weight card: the field and its one button are as wide as a weight needs (never across a desktop panel); the figures and the trend under them use the card. */
+  .weightCard {
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: 40rem;
+  }
+  /* On a desktop the field and its button take the left, the figures and the trend the right: the card is not a tall column with an empty half. */
+  @media (min-width: 68.75rem) {
+    .weightCard {
+      grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+      column-gap: var(--space-6);
+      align-items: start;
+      max-inline-size: none;
+    }
+    .weightCard > .weightForm,
+    .weightCard > .weightDone {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+    }
+    .weightCard > :not(.weightForm, .weightDone) {
+      grid-column: 2;
+    }
+  }
+  .weightForm {
+    display: grid;
+    gap: var(--space-2);
+    max-inline-size: 26rem;
+  }
+  /* Where the last weight comes from and, when it is old, the one line that asks for a new one: a pair, close together. */
+  .weighCaption {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .ask {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface);
+  }
+  .weightForm .note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+  /* The one action of the card: full width of its field on a phone, where the thumb is; as wide as its words from a tablet up. */
+  .weightSubmit {
+    inline-size: 100%;
+    margin-block-start: var(--space-2);
+  }
+  @media (min-width: 37.5rem) {
+    .weightSubmit {
+      inline-size: auto;
+      justify-self: start;
+    }
+  }
+  /* While the trend loads it keeps the height it will have (the drawing is 240 x 48 units, the card as wide as its panel). */
+  .trendRoom {
+    aspect-ratio: 240 / 48;
+  }
+  .figures {
+    display: grid;
+    gap: var(--space-2);
+  }
+  /* Today's weight once it is there: the figure, and «Annulla» at the far end for as long as it can be taken back. */
+  .weightDone {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
   }
   .actions {
     display: flex;
@@ -159,5 +226,17 @@
   }
   .macro:nth-child(3) {
     --macro: var(--color-macro-fat);
+  }
+  /* The room of the week card while its data arrives: the height of a chart and a few sentences. */
+  .weekRoom {
+    block-size: 22rem;
+  }
+  .brief {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-inline-start: var(--space-4);
+    font-size: var(--font-size-body);
+    line-height: var(--leading-body);
   }
 }

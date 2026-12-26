@@ -15,6 +15,11 @@ export interface SheetProps {
   readonly onClose: () => void;
   /** The actions of the sheet (an `ActionBar`): they stay in view while the body scrolls. */
   readonly actions?: ReactNode;
+  /**
+   * The sheet is for typing: with a mouse or a keyboard as the main pointer the first text field has the focus at opening, so the
+   * first key goes into it. On a touch screen it does not (the keyboard would rise over the sheet before the person chose to type).
+   */
+  readonly focusField?: boolean;
   readonly children: ReactNode;
 }
 
@@ -28,10 +33,12 @@ export interface SheetProps {
  */
 const INTERACTIVE = "a[href], button, input, select, textarea, summary, [tabindex]";
 
-export function Sheet({ title, subtitle, meta, closeLabel, onClose, actions, children }: SheetProps) {
+export function Sheet({ title, subtitle, meta, closeLabel, onClose, actions, focusField = false, children }: SheetProps) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  // Read once, when the sheet opens: asking again later must not move the focus the person has since put somewhere else.
+  const focusAtOpening = useRef(focusField);
   // A body that scrolls and holds nothing to focus (a list of keys, a long explanation) cannot be scrolled with the keyboard: it becomes a tab stop.
   const [scrollsAlone, setScrollsAlone] = useState(false);
 
@@ -56,6 +63,9 @@ export function Sheet({ title, subtitle, meta, closeLabel, onClose, actions, chi
     else element.setAttribute("open", "");
     // The focus starts on the sheet itself (it is named by its title), not on the first button: no ring on «Close» at opening.
     element.focus({ preventScroll: true });
+    if (focusAtOpening.current && typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches) {
+      body.current?.querySelector<HTMLElement>("input:not([type=hidden], [type=radio], [type=checkbox], [disabled]), textarea:not([disabled])")?.focus({ preventScroll: true });
+    }
     return () => {
       if (typeof element.close === "function") element.close();
       else element.removeAttribute("open");

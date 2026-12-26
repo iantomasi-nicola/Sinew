@@ -1,11 +1,11 @@
 import { type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, Disclosure, QuietRow, SegmentedControl, Sheet, DayStrip } from "@sinew/ui";
-import { useCallback, useState } from "react";
+import { ActionBar, Button, Disclosure, List, ListItem, QuietRow, SegmentedControl, Section, Sheet, DayStrip } from "@sinew/ui";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { FreeFields, useFreeForm } from "./FreeForm";
-import { slotsOf } from "./mealplan";
+import { slotsOf, usualOffPlan, type Usual } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { RefPicker, type PickerState } from "./RefPicker";
 import { SlotPick } from "./SlotPick";
@@ -19,7 +19,7 @@ type Mode = "food" | "free";
  */
 export function OtherSheet({ controls }: { readonly controls: Controls }) {
   const { format, data, place } = controls;
-  const { t } = format;
+  const { t, fmt } = format;
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("food");
   const [pick, setPick] = useState<PickerState>({ picked: null, ref: null, asIngredients: false });
@@ -31,6 +31,17 @@ export function OtherSheet({ controls }: { readonly controls: Controls }) {
   const onPick = useCallback((state: PickerState) => setPick(state), []);
   const slots = slotsOf(data.plan.filter((i) => i.day === day));
   const close = (): void => void navigate(controls.closeHref);
+  const usual = useMemo(() => usualOffPlan(data.log, slot, data), [data, slot]);
+  const describe = (u: Usual): string => {
+    const what = u.meal.kind === "free" ? `${fmt.number(Math.round(u.meal.free.kcal))} kcal` : format.quantity(u.meal.ref);
+    return `${what} · ${u.count > 0 ? fill(t("other.usualCount"), { count: String(u.count) }) : t("mark.favourite")}`;
+  };
+  const logUsual = async (u: Usual): Promise<void> => {
+    setSaving(true);
+    const done = await controls.logOther({ day, slot, meal: u.meal });
+    setSaving(false);
+    if (done) close();
+  };
 
   const save = async (): Promise<void> => {
     setError(null);
@@ -69,6 +80,24 @@ export function OtherSheet({ controls }: { readonly controls: Controls }) {
       }
     >
       <p className={styles["muted"]}>{t("other.hint")}</p>
+      {usual.length > 0 && (
+        <Section title={fill(t("other.usual"), { slot: format.slot(slot) })}>
+          <List label={fill(t("other.usual"), { slot: format.slot(slot) })}>
+            {usual.map((u, i) => (
+              <ListItem
+                key={`${String(i)}:${u.label}`}
+                title={u.label === "" ? t("treat.name") : u.label}
+                description={describe(u)}
+                action={
+                  <Button variant="tonal" disabled={saving} onClick={() => void logUsual(u)}>
+                    {t("other.usualLog")}
+                  </Button>
+                }
+              />
+            ))}
+          </List>
+        </Section>
+      )}
       <QuietRow>
         <Link to={`/foods/dish?day=${day}&slot=${encodeURIComponent(slot)}`}>{t("other.dishPhoto")}</Link>
       </QuietRow>

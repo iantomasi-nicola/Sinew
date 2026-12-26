@@ -1,8 +1,8 @@
-import { addDays, createActivity, type IsoDate, type PlannedWorkout } from "@sinew/domain";
+import { addDays } from "@sinew/domain";
 import { ConnectedDoors } from "../icu/ConnectedDoors";
-import { ActionBar, Button, buttonClassName, DayStrip, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, Select, Sheet, Skeleton, Snackbar } from "@sinew/ui";
+import { Button, buttonClassName, EmptyState, ErrorState, List, ListItem, Metric, MetricGrid, PageHeader, Section, Select, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { mondayOf } from "../mealplan/mealplan";
@@ -10,19 +10,15 @@ import { fill } from "../pantry/format";
 import { Problems } from "../pantry/Problems";
 import type { Problem } from "../pantry/kitchen";
 import { useToday } from "../pantry/useKitchen";
-import { workoutSeconds } from "../today/today";
-import { removeFrom, saveActivity } from "./actions";
-import { parseNumber } from "./editor";
-import { EffortSelect } from "./Effort";
+import { ActivityForm, type FormProps } from "./ActivityForm";
 import { useTrainingFormat, type TrainingFormat } from "./format";
 import { LoadSection } from "./LoadSection";
-import { EFFORTS, loadSessions, useEfforts } from "./load";
+import { loadSessions, useEfforts } from "./load";
 import { buildLog, entriesCsv, filterEntries, sportsOf, weekSummary, type Entry } from "./log";
 import { downloadFile } from "./storyCanvas";
 import { TrainingStats } from "./Stats";
 import shared from "./Training.module.css";
 import styles from "./Log.module.css";
-import { SPORTS, type Sport } from "./training";
 import { useLog, usePlanned } from "./useTraining";
 
 /** `/training/log` — what was done: finished live sessions and activities of every source, one list, newest first. */
@@ -205,89 +201,9 @@ function EntryRow({ entry, format }: { readonly entry: Entry; readonly format: T
   );
 }
 
-interface AddProps {
-  readonly runtime: AppRuntime;
-  readonly today: IsoDate;
-  readonly format: TrainingFormat;
-  readonly onSaved: (text: string, undo: () => void) => void;
-}
-
 /** `?sheet=add&planned=<id>`: the form waits for the plan, so that it opens already filled in from the workout that was done. */
-function AddSheet({ planned, ...props }: AddProps & { readonly planned: string | null }) {
+function AddSheet({ planned, ...props }: FormProps & { readonly planned: string | null }) {
   const plan = usePlanned(props.runtime);
   if (planned !== null && plan.status === "loading") return null;
-  return <AddActivity {...props} from={plan.status === "ready" ? plan.plan.find((workout) => workout.id === planned) : undefined} />;
-}
-
-/** The minutes of the plan as they are typed, to correct when it went differently; empty when the plan has no honest duration. */
-function plannedMinutes(from: PlannedWorkout | undefined): string {
-  const seconds = from === undefined ? null : workoutSeconds(from);
-  return seconds === null ? "" : String(Math.round(seconds / 60));
-}
-
-/** A session done that no device recorded: sport, day, how long and, if wanted, how far and the average heart rate. It is saved as a manual activity. */
-function AddActivity({ runtime, today, format, from, onSaved }: AddProps & { readonly from: PlannedWorkout | undefined }) {
-  const { t } = format;
-  const navigate = useNavigate();
-  const ctx = runtime.data.ctx;
-  const [sport, setSport] = useState<string>(from?.sport ?? "running");
-  const [day, setDay] = useState<IsoDate>(from === undefined || from.day > today ? today : from.day);
-  const [minutes, setMinutes] = useState(() => plannedMinutes(from));
-  const [km, setKm] = useState("");
-  const [heartRate, setHeartRate] = useState("");
-  const [rpe, setRpe] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const save = async (): Promise<void> => {
-    const m = parseNumber(minutes);
-    if (m === null || m <= 0) return setError(t("log.badMinutes"));
-    const distance = km.trim() === "" ? undefined : parseNumber(km);
-    if (distance === null) return setError(t("log.badKm"));
-    const bpm = heartRate.trim() === "" ? undefined : parseNumber(heartRate);
-    if (bpm === null) return setError(t("log.badHeartRate"));
-    const made = createActivity({
-      id: ctx.newId(),
-      source: "manual",
-      sport,
-      day,
-      durationSeconds: Math.round(m * 60),
-      ...(distance === undefined ? {} : { distanceMeters: Math.round(distance * 1000) }),
-      ...(bpm === undefined ? {} : { avgHeartRate: bpm }),
-    });
-    if (!made.ok) return setError(made.error === "invalid-heart-rate" ? t("log.badHeartRate") : t("log.badAll"));
-    const written = await saveActivity(ctx, made.value, rpe);
-    if (!written.ok) return setError(fill(t("failed"), { reason: written.error }));
-    const activity = made.value;
-    void navigate("/training/log", { replace: true });
-    onSaved(fill(t("log.saved"), { sport: format.sport(sport), day: format.dayLabel(activity.day) }), () => void Promise.all([removeFrom(ctx, "activities", activity.id), removeFrom(ctx, EFFORTS, activity.id)]));
-  };
-
-  return (
-    <Sheet title={t("log.add")} closeLabel={t("close")} onClose={() => void navigate("/training/log")} actions={<ActionBar primary={<Button onClick={() => void save()}>{t("log.save")}</Button>} />}>
-      <div className={shared["sheetForm"]}>
-        <label className={shared["selectRow"]}>
-          {t("f.sport")}
-          <Select value={sport} onChange={(event) => setSport(event.target.value)}>
-            {(SPORTS.includes(sport as Sport) ? SPORTS : [sport, ...SPORTS]).map((s) => (
-              <option key={s} value={s}>
-                {format.sport(s)}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <DayStrip format={format.dayStrip} label={t("f.day")} anchor={day} value={day} onChange={setDay} max={today} />
-        <Field label={t("log.minutes")} value={minutes} inputMode="decimal" {...(from === undefined || minutes === "" ? {} : { hint: t("log.fromPlan") })} onChange={(event) => setMinutes(event.target.value)} />
-        <div className={shared["pair"]}>
-          <Field label={t("log.km")} value={km} inputMode="decimal" hint={t("log.optional")} onChange={(event) => setKm(event.target.value)} />
-          <Field label={t("log.heartRate")} value={heartRate} inputMode="numeric" hint={t("log.optional")} onChange={(event) => setHeartRate(event.target.value)} />
-        </div>
-        <EffortSelect value={rpe} onChange={setRpe} format={format} />
-        {error !== null && (
-          <p className={shared["error"]} role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-    </Sheet>
-  );
+  return <ActivityForm {...props} from={plan.status === "ready" ? plan.plan.find((workout) => workout.id === planned) : undefined} />;
 }

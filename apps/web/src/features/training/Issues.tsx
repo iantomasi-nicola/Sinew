@@ -1,6 +1,8 @@
 import type { ParseIssue } from "@sinew/domain";
 import { Button, List, ListItem } from "@sinew/ui";
+import { useLocale } from "../../i18n/LocaleProvider";
 import type { TrainingFormat } from "./format";
+import { issueText } from "./issueText";
 import styles from "./Editor.module.css";
 import shared from "./Training.module.css";
 
@@ -22,10 +24,11 @@ export function excerpt(script: string, issue: ParseIssue): string {
 
 /**
  * The problems of the parser: where each one is (line and column), what it says, the line itself with a caret under the spot, and one tap to
- * go there. The parser words its messages in English only, so they are marked as such for screen readers.
+ * go there. The parser words its messages in English only: they are said in the person's language (`issueText`), and an untranslated one is marked as English.
  */
 export function Issues({ issues, script, format, onJump }: { readonly issues: readonly ParseIssue[]; readonly script: string; readonly format: TrainingFormat; readonly onJump: (line: number, column: number) => void }) {
   const { t, tf } = format;
+  const { locale } = useLocale();
   const shown = issues.slice(0, MAX_SHOWN);
   return (
     <div className={styles["issues"]}>
@@ -34,7 +37,7 @@ export function Issues({ issues, script, format, onJump }: { readonly issues: re
           <ListItem
             key={`${String(issue.line)}:${String(issue.column)}:${String(index)}`}
             title={tf("i.where", { line: String(issue.line), column: String(issue.column) })}
-            description={<span lang="en">{issue.message}</span>}
+            description={<Words issue={issue} locale={locale} />}
             action={
               <Button variant="text" aria-label={tf("i.goTo", { line: String(issue.line), column: String(issue.column) })} onClick={() => onJump(issue.line, issue.column)}>
                 {t("i.go")}
@@ -48,4 +51,9 @@ export function Issues({ issues, script, format, onJump }: { readonly issues: re
       {issues.length > shown.length && <p className={shared["muted"]}>{tf("i.more", { count: String(issues.length - shown.length) })}</p>}
     </div>
   );
+}
+
+function Words({ issue, locale }: { readonly issue: ParseIssue; readonly locale: "it" | "en" }) {
+  const said = issueText(issue, locale);
+  return <span {...(said.translated ? {} : { lang: "en" })}>{said.text}</span>;
 }

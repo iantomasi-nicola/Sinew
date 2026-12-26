@@ -193,6 +193,16 @@ export {
 } from "./nutrition-targets-records";
 export type { KcalSource, NutritionLimits, NutritionTargetKey, NutritionTargets, NutritionTargetsLookup } from "./nutrition-targets-records";
 export {
+  findScriptReferences,
+  SCRIPT_REFERENCE_KEYS,
+  SCRIPT_REFERENCES_COLLECTION,
+  SCRIPT_REFERENCES_COLLECTION_SCHEMAS,
+  SCRIPT_REFERENCES_ID,
+  scriptReferencesFromData,
+  scriptReferencesToData,
+} from "./script-references-records";
+export type { ScriptReferenceKey, ScriptReferences, ScriptReferencesLookup } from "./script-references-records";
+export {
   FILL_PREFERENCES_COLLECTION,
   FILL_PREFERENCES_COLLECTION_SCHEMAS,
   FILL_PREFERENCES_ID,
@@ -202,8 +212,12 @@ export {
   fillPreferencesFromData,
   fillPreferencesToData,
   findFillPreferences,
+  FILL_CONSECUTIVE_DAYS_MAX,
+  isFillPreferencesEmpty,
 } from "./fill-preferences-records";
 export type { FillPreferences, FillPreferencesLookup } from "./fill-preferences-records";
+export { FOOD_MARK_KINDS, FOOD_MARK_VALUES, FOOD_MARKS_COLLECTION, FOOD_MARKS_COLLECTION_SCHEMAS, foodMarkFromData, foodMarkToData, marksFromRecords } from "./food-marks-records";
+export type { FoodMark, FoodMarkSets } from "./food-marks-records";
 
 export {
   BODY_COMPOSITION_REFERENCES_COLLECTION,

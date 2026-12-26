@@ -814,7 +814,8 @@ export function autoPlan(input: AutoPlanInput): Result<AutoPlanResult, AutoPlanE
           for (const part of s.parts) {
             if (part.roles.some((r) => covered.has(r))) continue;
             if (part.chance !== undefined && part.chance < 1 && next() >= part.chance) continue;
-            const fitting = usable.filter((p) => p.candidate.roles.some((r) => part.roles.includes(r)) && !trial.picks.includes(p));
+            // A candidate that covers several roles (a whole-meal recipe) is not added on top of what already covers one of them.
+            const fitting = usable.filter((p) => p.candidate.roles.some((r) => part.roles.includes(r)) && !p.candidate.roles.some((r) => covered.has(r)) && !trial.picks.includes(p));
             // The variety rules give way only when nothing else fits, first the run of days, then the day limit; the report says so.
             let level = 0;
             let pool = fitting.filter((p) => varietyOk(p, day, trial.picks, 0));

@@ -6,6 +6,7 @@
     position: relative;
     inline-size: var(--ring-size, 8rem);
     aspect-ratio: 1;
+    container-type: inline-size;
   }
   .svg {
     display: block;
@@ -45,7 +46,9 @@
     text-align: center;
   }
   .value {
-    font-size: var(--font-size-figure);
+    /* The hole is 74% of the ring: «100 %» fits inside it with a margin whatever the diameter. */
+    font-size: min(var(--font-size-figure), 19cqi);
+    white-space: nowrap;
     font-weight: var(--font-weight-medium);
     font-stretch: var(--font-stretch-figure);
     font-variant-numeric: tabular-nums;

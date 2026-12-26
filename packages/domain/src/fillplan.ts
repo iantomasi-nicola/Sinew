@@ -1,4 +1,4 @@
-import { autoPlan, type AutoPlanCandidate, type AutoPlanError, type AutoPlanInput, type AutoPlanPart, type AutoPlanSlot } from "./autoplan";
+import { autoPlan, type AutoPlanCandidate, type AutoPlanError, type AutoPlanInput, type AutoPlanPart, type AutoPlanPreferences, type AutoPlanSlot } from "./autoplan";
 import { isIsoDate, type IsoDate } from "./calendar";
 import type { MealLogEntry } from "./checkin";
 import { nutrientsOf, type Food, type FoodRole } from "./food";
@@ -90,6 +90,8 @@ export type FillRef = Readonly<{ kind: "food" | "recipe"; id: string }>;
 export type FillCandidate = Readonly<
   FillRef & {
     role: FoodRole;
+    /** Every role it covers: a food covers its own; a recipe its declared role, or, with none, the roles of its ingredients when they are two or more («whole meal»). */
+    roles: readonly FoodRole[];
     /** The unit of the portion: the food's basis, `piece`/`pack`, or `serving` for a recipe. */
     unit: Unit | "serving";
     min: number;
@@ -161,6 +163,11 @@ export type FillLimitsInput = Readonly<{
   habits?: Readonly<{ log: readonly MealLogEntry[]; window: HabitWindow }>;
   excludedFoods?: readonly string[];
   excludedRecipes?: readonly string[];
+  /** The most consecutive days a food or recipe may be proposed (default 3). */
+  maxConsecutiveDays?: number;
+  /** Preferred when two foods or recipes fit the same part (never required). */
+  favouriteFoods?: readonly string[];
+  favouriteRecipes?: readonly string[];
   /** What is at home: food still in stock is preferred (never required). */
   pantry?: AutoPlanInput["pantry"];
   /** Shares of the day the athlete chose, by meal label, in any positive unit (percent): they replace the plan's and the defaults for those meals. */
@@ -210,6 +217,17 @@ export type FillCandidateOptions = Readonly<{
   excludedRecipes?: readonly string[];
 }>;
 
+/** The roles a recipe covers: the one it declares, else (a «whole meal») the distinct roles of its ingredients when there are at least two; none otherwise. */
+function recipeRoles(recipe: Recipe, foods: ReadonlyMap<string, Food>): readonly FoodRole[] {
+  if (recipe.role !== undefined) return [recipe.role];
+  const roles = new Set<FoodRole>();
+  for (const i of recipe.ingredients) {
+    const role = foods.get(i.foodId)?.role;
+    if (role !== null && role !== undefined) roles.add(role);
+  }
+  return roles.size >= 2 ? [...roles] : [];
+}
+
 const byId = <T extends { id: string }>(items: Iterable<T>): T[] => [...items].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 const roundedRange = (range: { min: number; max: number }, step: number): { min: number; max: number } => ({ min: ceil(range.min / step - EPS) * step, max: floor(range.max / step + EPS) * step });
 
@@ -247,10 +265,11 @@ export function fillCandidates(foods: ReadonlyMap<string, Food>, limited: readon
       skipped.push({ kind: "food", id: food.id, reason: "portion-unusable" });
       continue;
     }
-    used.push({ kind: "food", id: food.id, role: food.role, unit, min, max, portion: stated === null ? "assumed" : "stated" });
+    used.push({ kind: "food", id: food.id, role: food.role, roles: [food.role], unit, min, max, portion: stated === null ? "assumed" : "stated" });
   }
   for (const recipe of byId(options.recipes?.values() ?? [])) {
-    if (recipe.role === undefined) {
+    const roles = recipeRoles(recipe, foods);
+    if (roles.length === 0) {
       withoutRole += 1;
       continue;
     }
@@ -268,7 +287,7 @@ export function fillCandidates(foods: ReadonlyMap<string, Food>, limited: readon
       skipped.push({ kind: "recipe", id: recipe.id, reason: "portion-unusable" });
       continue;
     }
-    used.push({ kind: "recipe", id: recipe.id, role: recipe.role, unit: "serving", min, max, portion: recipe.portion === undefined ? "assumed" : "stated" });
+    used.push({ kind: "recipe", id: recipe.id, role: roles[0] as FoodRole, roles, unit: "serving", min, max, portion: recipe.portion === undefined ? "assumed" : "stated" });
   }
   return { used, skipped, withoutRole, excluded };
 }
@@ -450,12 +469,18 @@ export function fillTowardLimits(input: FillLimitsInput): Result<FillLimitsResul
   const slots: AutoPlanSlot[] = shares.map((s) => ({ slot: s.slot, share: s.share, parts: partsOf(s.slot) }));
   const auto: AutoPlanCandidate[] = candidates.used.map((c) =>
     c.kind === "food"
-      ? { kind: "food", foodId: c.id, roles: [c.role], unit: c.unit as Unit, min: c.min, max: c.max }
-      : { kind: "recipe", recipeId: c.id, roles: [c.role], min: c.min, max: c.max },
+      ? { kind: "food", foodId: c.id, roles: c.roles, unit: c.unit as Unit, min: c.min, max: c.max }
+      : { kind: "recipe", recipeId: c.id, roles: c.roles, min: c.min, max: c.max },
   );
   const byRef = new Map(candidates.used.map((c) => [keyOf(c), c]));
   const aim = aimOf(input.limits);
 
+  const preferences: AutoPlanPreferences = {
+    ...(input.excludedFoods === undefined ? {} : { excludedFoods: input.excludedFoods }),
+    ...(input.excludedRecipes === undefined ? {} : { excludedRecipes: input.excludedRecipes }),
+    ...(input.favouriteFoods === undefined ? {} : { favouriteFoods: input.favouriteFoods }),
+    ...(input.favouriteRecipes === undefined ? {} : { favouriteRecipes: input.favouriteRecipes }),
+  };
   const missing = new Set<IsoDate>();
   const alreadyOver = new Map<IsoDate, NutrientKey[]>();
   for (const day of days) {
@@ -489,12 +514,10 @@ export function fillTowardLimits(input: FillLimitsInput): Result<FillLimitsResul
       newIds: input.newIds.slice(used),
       seed: input.seed,
       rounding: { step: FILL_ROUNDING_STEP, servingsStep: FILL_SERVINGS_STEP },
-      variety: { maxPerDay: 1, maxConsecutiveDays: 3 },
+      variety: { maxPerDay: 1, maxConsecutiveDays: input.maxConsecutiveDays ?? 3 },
       ...(input.habits === undefined ? {} : { habits: input.habits }),
       ...(input.pantry === undefined ? {} : { pantry: input.pantry }),
-      ...(input.excludedFoods === undefined && input.excludedRecipes === undefined
-        ? {}
-        : { preferences: { ...(input.excludedFoods === undefined ? {} : { excludedFoods: input.excludedFoods }), ...(input.excludedRecipes === undefined ? {} : { excludedRecipes: input.excludedRecipes }) } }),
+      ...(Object.keys(preferences).length === 0 ? {} : { preferences }),
     });
     if (!planned.ok) return planned;
     used += planned.value.report.added.length;
@@ -550,7 +573,7 @@ export function fillTowardLimits(input: FillLimitsInput): Result<FillLimitsResul
             atMax: atMaxOf(mine, byRef),
             cappedBy: NUTRIENT_KEYS.filter((k) => cappedByDay.get(day)?.has(k) === true),
             noCandidate: empty.flatMap((slot) => {
-              const roles = [...new Set(partsOf(slot).filter((part) => !candidates.used.some((c) => part.roles.includes(c.role))).flatMap((part) => part.roles))];
+              const roles = [...new Set(partsOf(slot).filter((part) => !candidates.used.some((c) => c.roles.some((r) => part.roles.includes(r)))).flatMap((part) => part.roles))];
               return roles.length === 0 ? [] : [{ slot, roles }];
             }),
           };

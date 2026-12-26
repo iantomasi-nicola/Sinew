@@ -1,13 +1,14 @@
 import { isIsoDate, movedPath, previewSegmentAt, type IsoDate, type PlannedWorkout, type StepPath } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, Field, Metric, PageHeader, Section, Select, Skeleton, Split } from "@sinew/ui";
+import { DateField, TimeField, ActionBar, Button, buttonClassName, EmptyState, ErrorState, Field, Metric, PageHeader, Section, Select, Skeleton, Split } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { fill } from "../pantry/format";
 import { useToday } from "../pantry/useKitchen";
-import { commit, savePlanned } from "./actions";
-import { clearDraft, draftKey, loadDraft, loadReferences, saveDraft, saveReferences, type Draft } from "./draft";
+import { commit, saveReferences, savePlanned } from "./actions";
+import { clearDraft, draftKey, loadDraft, saveDraft, type Draft } from "./draft";
 import { analyse, applyOp, EXAMPLES, savedDuration, timeOptions, type Analysis, type References, type StepOp } from "./editor";
 import styles from "./Editor.module.css";
 import shared from "./Training.module.css";
@@ -17,7 +18,7 @@ import { useTrainingFormat, type TrainingFormat } from "./format";
 import { ReferencesForm } from "./ReferencesForm";
 import { Steps, type StepProblem } from "./Steps";
 import { changesBetween, isKnownSport, isStrengthSport, newWorkout, SPORTS, updateWorkout, type EditorValues } from "./training";
-import { usePlanned } from "./useTraining";
+import { usePlanned, useScriptReferences } from "./useTraining";
 import { NextTime } from "./NextTime";
 import { WorkoutPreview } from "./WorkoutPreview";
 
@@ -29,9 +30,11 @@ export function Editor({ id }: { readonly id: string | null }) {
 function EditorLoader({ runtime, id }: { readonly runtime: AppRuntime; readonly id: string | null }) {
   const format = useTrainingFormat();
   const state = usePlanned(runtime);
+  const references = useScriptReferences(runtime);
   const today = useToday(runtime);
   const [params] = useSearchParams();
-  if (state.status === "loading") return <Skeleton />;
+  if (state.status === "loading" || references.status === "loading") return <Skeleton />;
+  if (references.status === "failed") return <ErrorState retry title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message: references.message })}</ErrorState>;
   if (state.status === "failed") return <ErrorState retry title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   const workout = id === null ? null : (state.plan.find((w) => w.id === id) ?? null);
   if (id !== null && workout === null) {
@@ -48,7 +51,7 @@ function EditorLoader({ runtime, id }: { readonly runtime: AppRuntime; readonly 
     workout !== null
       ? { title: workout.title, sport: workout.sport, day: workout.day, startTime: workout.startTime ?? "", script: workout.script }
       : { title: "", sport: sportParam !== null && isKnownSport(sportParam) ? sportParam : "running", day: dayParam !== null && isIsoDate(dayParam) ? dayParam : today, startTime: "", script: "" };
-  return <EditorForm key={id ?? "new"} runtime={runtime} workout={workout} plan={state.plan} initial={initial} format={format} />;
+  return <EditorForm key={id ?? "new"} runtime={runtime} workout={workout} plan={state.plan} initial={initial} initialRefs={references.references} format={format} />;
 }
 
 function backLink(format: TrainingFormat) {
@@ -64,13 +67,16 @@ interface FormProps {
   readonly workout: PlannedWorkout | null;
   readonly plan: readonly PlannedWorkout[];
   readonly initial: Draft;
+  readonly initialRefs: References;
   readonly format: TrainingFormat;
 }
 
-function EditorForm({ runtime, workout, plan, initial, format }: FormProps) {
+function EditorForm({ runtime, workout, plan, initial, initialRefs, format }: FormProps) {
   const { t, tf } = format;
   const navigate = useNavigate();
   const ctx = runtime.data.ctx;
+  const dateFormat = useDateFieldFormat();
+  const today = useToday(runtime);
   const key = draftKey(workout?.id);
   // The draft is read once, when the screen opens; whether it was picked up is told once too.
   const [restored, setRestored] = useState<Draft | null>(() => {
@@ -78,7 +84,7 @@ function EditorForm({ runtime, workout, plan, initial, format }: FormProps) {
     return draft !== null && JSON.stringify(draft) !== JSON.stringify(initial) ? draft : null;
   });
   const [values, setValues] = useState<Draft>(restored ?? initial);
-  const [refs, setRefs] = useState<References>(() => loadReferences());
+  const [refs, setRefs] = useState<References>(initialRefs);
   const [selected, setSelected] = useState<StepPath | null>(null);
   const [undoStack, setUndoStack] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -247,9 +253,9 @@ function EditorForm({ runtime, workout, plan, initial, format }: FormProps) {
                 ))}
               </Select>
             </label>
-            <Field label={t("f.day")} type="date" value={values.day} disabled={locked} onChange={(event) => set("day", event.target.value)} />
+            <DateField label={t("f.day")} format={dateFormat} today={today} value={values.day} disabled={locked} onChange={(day) => set("day", day)} />
           </div>
-          <Field label={t("sheet.time")} type="time" value={values.startTime} disabled={locked} onChange={(event) => set("startTime", event.target.value)} />
+          <TimeField label={t("sheet.time")} invalid={t("sheet.timeInvalid")} value={values.startTime} disabled={locked} onChange={(startTime) => set("startTime", startTime)} />
 
           <div className={styles["scriptBlock"]}>
             <label className={styles["scriptLabel"]} htmlFor="training-script">
@@ -304,7 +310,7 @@ function EditorForm({ runtime, workout, plan, initial, format }: FormProps) {
             format={format}
             onChange={(next) => {
               setRefs(next);
-              saveReferences(next);
+              void saveReferences(ctx, next);
             }}
           />
 

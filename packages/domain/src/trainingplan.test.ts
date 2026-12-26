@@ -169,6 +169,15 @@ describe("hand-written scenarios", () => {
     expect(errorOf(changeWorkout(plan, "a", { durationSeconds: 0 }))).toBe("invalid-duration");
   });
 
+  it("a patch can clear the start time and the duration with null, and a null that clears nothing is no change (SNW-471)", () => {
+    const plan = [workout({ id: "t", startTime: "07:30", durationSeconds: 1800 })];
+    const cleared = value(changeWorkout(plan, "t", { startTime: null, durationSeconds: null }));
+    expect(cleared[0]).not.toHaveProperty("startTime");
+    expect(cleared[0]).not.toHaveProperty("durationSeconds");
+    expect(value(changeWorkout(cleared, "t", { startTime: null, durationSeconds: null }))).toBe(cleared);
+    expect(value(changeWorkout(plan, "t", { durationSeconds: null }))[0]).toMatchObject({ startTime: "07:30" });
+  });
+
   it("swapping two days exchanges all the workouts and marks in-sync ones needs-send", () => {
     const plan = deepFreeze([synced("a", 1), synced("b", 1, "ext-b"), workout({ id: "c", day: day(3) }), synced("d", 5)]);
     const next = value(swapDays(plan, day(1), day(3)));

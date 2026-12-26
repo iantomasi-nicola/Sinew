@@ -332,8 +332,11 @@ describe("Shopping list", () => {
     const form = within(await screen.findByRole("dialog"));
     await userEvent.type(form.getByLabelText("Cerca un alimento"), "latte");
     await userEvent.click(form.getByRole("button", { name: "Latte di prova" }));
+    // The milk is sold in packs and was never bought here: it starts as one pack, to be changed only if it is not one.
+    expect((form.getByLabelText("Quantità") as HTMLInputElement).value).toBe("1");
+    expect((form.getByLabelText("Unità") as HTMLSelectElement).value).toBe("pack");
+    await userEvent.clear(form.getByLabelText("Quantità"));
     await userEvent.type(form.getByLabelText("Quantità"), "2");
-    await userEvent.selectOptions(form.getByLabelText("Unità"), "pack");
     await userEvent.click(form.getByRole("button", { name: "Aggiungi Latte di prova" }));
 
     // 2 packs = 2000 ml wanted today + 250 ml planned on Tuesday; 500 ml at home -> 1750 ml missing -> 2 packs (2 l) = 2 * 1.20.

@@ -1,4 +1,4 @@
-import { addDays, applyTemplate, ok, type IsoDate, type PlanItem, type Result, type TemplateError, type WeekTemplate } from "@sinew/domain";
+import { addDays, applyTemplate, err, ok, type IsoDate, type PlanItem, type Result, type TemplateError, type WeekTemplate } from "@sinew/domain";
 
 /*
   Applying a week template, as a PURE function over the plan. The domain's `applyTemplate` knows about locked items; the plan screen
@@ -43,6 +43,44 @@ export function planTemplate(
     removed: applied.value.removed.map(back),
     skipped: applied.value.skipped.length,
   });
+}
+
+/** Most weeks one application may reach (a month). */
+export const MAX_WEEKS = 4;
+
+export interface WeeksOutcome {
+  /** The whole plan after every week is applied. */
+  readonly items: readonly PlanItem[];
+  /** What each week gets, in order: for the preview by week. */
+  readonly weeks: readonly { readonly monday: IsoDate; readonly outcome: TemplateOutcome }[];
+  readonly skipped: number;
+}
+
+/**
+ * The template applied to `weeks` consecutive weeks from `monday`, week by week over the plan that the previous week left (so a
+ * locked or eaten meal keeps its place in each week), as ONE result: one undoable step. `newIds` holds one id per entry per week.
+ */
+export function planTemplateWeeks(
+  template: WeekTemplate,
+  plan: readonly PlanItem[],
+  monday: IsoDate,
+  weeks: number,
+  eatenIds: ReadonlySet<string>,
+  mode: TemplateMode,
+  newIds: readonly string[],
+): Result<WeeksOutcome, TemplateError> {
+  if (!Number.isInteger(weeks) || weeks < 1 || weeks > MAX_WEEKS) return err("invalid-day");
+  const per = idsNeeded(template);
+  let items = plan;
+  const outcomes: { monday: IsoDate; outcome: TemplateOutcome }[] = [];
+  for (let w = 0; w < weeks; w += 1) {
+    const week = addDays(monday, 7 * w);
+    const result = planTemplate(template, items, week, eatenIds, mode, newIds.slice(w * per, (w + 1) * per));
+    if (!result.ok) return result;
+    items = result.value.items;
+    outcomes.push({ monday: week, outcome: result.value });
+  }
+  return ok({ items, weeks: outcomes, skipped: outcomes.reduce((n, o) => n + o.outcome.skipped, 0) });
 }
 
 export interface DayChange {

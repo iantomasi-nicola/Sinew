@@ -1,4 +1,5 @@
-import { Badge, Button, Chevron, Chip, EmptyState, ErrorState, Field, List, ListBar, ListItem, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
+import { DateField, Badge, Button, Chevron, Chip, EmptyState, ErrorState, ListBar, ListItem, PageHeader, Skeleton, Snackbar, WindowedList } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import { useState } from "react";
 import { daysBetween, isIsoDate, type StockMovement, type UseFirst } from "@sinew/domain";
 import { Link, useSearchParams } from "react-router";
@@ -35,6 +36,7 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const format = useFormat();
   const [params, setParams] = useSearchParams();
   const today = useToday(runtime);
+  const dateFormat = useDateFieldFormat();
   /** The day the stock is projected to (`?on=`): the window of the plan reaches it. Anything but a later day is the usual week. */
   const on = params.get("on");
   const target = on !== null && isIsoDate(on) && on > today ? on : null;
@@ -95,10 +97,9 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <p className={styles["note"]}>{fill(t("pantry.noMatch"), { text: search.trim() })}</p>
       )
     ) : (
-      <List wide>
-        {shown.map((s) => (
+      <WindowedList wide items={shown} itemKey={(s) => s.food.id} resetKey={`${text}|${view.filter ?? ""}|${view.sort}`} moreLabel={(n) => fill(t("pantry.more"), { n: String(n) })}>
+        {(s) => (
           <ListItem
-            key={s.food.id}
             {...(s.available.amount > 0 ? { onSwipeAway: () => void finish(s), ...swipeOf("pantry.finish") } : {})}
             title={
               <>
@@ -139,20 +140,21 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
             value={format.quantity(s.available)}
             action={<Chevron />}
           />
-        ))}
-      </List>
+        )}
+      </WindowedList>
     );
 
   return (
     <>
       <PageHeader title={t("pantry.title")} subtitle={fill(t("pantry.lead"), { days: String(days) })} />
       <div className={styles["horizon"]}>
-        <Field
+        <DateField
           label={t("pantry.on")}
-          type="date"
+          format={dateFormat}
+          today={kitchen.today}
           min={kitchen.today}
           value={target ?? ""}
-          onChange={(event) => setParams(event.target.value === "" ? {} : { on: event.target.value }, { replace: true })}
+          onChange={(on) => setParams(on === "" ? {} : { on }, { replace: true })}
         />
         {target !== null && (
           <Button variant="text" onClick={() => setParams({}, { replace: true })}>

@@ -23,6 +23,8 @@ export interface BarChartProps extends ChartStateProps {
   /** Text for a missing value in the data table. */
   readonly missingLabel: string;
   readonly formatValue?: (value: number) => string;
+  /** A goal drawn as a dashed line across the bars (for example the daily limit); its label is also a row of the data table. */
+  readonly reference?: { readonly value: number; readonly label: string };
 }
 
 const W = 360;
@@ -37,11 +39,11 @@ const MAX_LABELS = 8;
 const ZERO_STUB = 1.5;
 const identity = (v: number) => String(v);
 
-export function BarChart({ bars, label, headers, missingLabel, formatValue = identity, hintLabel, status, loadingLabel, emptyLabel, tableLabel }: BarChartProps) {
+export function BarChart({ bars, label, headers, missingLabel, formatValue = identity, reference, hintLabel, status, loadingLabel, emptyLabel, tableLabel }: BarChartProps) {
   const measured = bars.flatMap((b) => (b.value !== null && Number.isFinite(b.value) ? [b.value] : []));
   const empty = measured.length === 0;
   // Bars always start at zero, so the scale always contains it.
-  const scale = niceScale(Math.min(0, ...measured), Math.max(0, ...measured));
+  const scale = niceScale(Math.min(0, ...measured), Math.max(0, ...measured, reference?.value ?? 0));
   const plotW = W - LEFT - RIGHT;
   const band = plotW / Math.max(bars.length, 1);
   const barWidth = Math.min(band * 0.6, MAX_BAR);
@@ -87,6 +89,14 @@ export function BarChart({ bars, label, headers, missingLabel, formatValue = ide
               </g>
             );
           })}
+          {reference !== undefined && (
+            <g>
+              <line className={styles["reference"]} x1={LEFT} x2={W - RIGHT} y1={fmt(py(reference.value))} y2={fmt(py(reference.value))} />
+              <text className={styles["referenceLabel"]} x={W - RIGHT} y={fmt(py(reference.value) - 4)} textAnchor="end">
+                {reference.label}
+              </text>
+            </g>
+          )}
           {inspect.index !== null && bars[inspect.index]?.value === null && (
             <line className={styles["cursor"]} x1={fmt(centre(inspect.index))} x2={fmt(centre(inspect.index))} y1={TOP} y2={zeroY} />
           )}
@@ -96,7 +106,7 @@ export function BarChart({ bars, label, headers, missingLabel, formatValue = ide
           tableLabel={tableLabel}
           caption={label}
           headers={[headers.category, headers.value]}
-          rows={bars.map((b) => [b.label, b.value === null || !Number.isFinite(b.value) ? missingLabel : formatValue(b.value)])}
+          rows={[...bars.map((b) => [b.label, b.value === null || !Number.isFinite(b.value) ? missingLabel : formatValue(b.value)]), ...(reference === undefined ? [] : [[reference.label, formatValue(reference.value)]])]}
         />
       </figure>
     </ChartFrame>

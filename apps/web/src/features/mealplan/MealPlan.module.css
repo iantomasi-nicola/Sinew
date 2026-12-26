@@ -330,8 +330,23 @@
     color: var(--color-tertiary);
   }
   .mark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
     inline-size: var(--space-4);
-    text-align: center;
+    block-size: var(--space-4);
+  }
+  /* High contrast asked by the system: the marks and the figures of the gap take the full text colour, so the sign and the word carry the state. */
+  @media (prefers-contrast: more) {
+    .delta[data-status] .deltaValue,
+    .delta[data-status] .mark,
+    .verdict .mark {
+      color: var(--color-on-surface);
+    }
+    .mark > svg {
+      stroke-width: 2.5;
+    }
   }
 
   /* The keys of a shortcut, drawn as caps side by side. */
@@ -529,11 +544,11 @@
     font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
   }
-  /* An empty day: the four «+ meal» links share one line; the sentence «niente in programma» is for screen readers only. */
+  /* An empty day: the four «+ meal» links, two by two on a phone (four in a line broke «Colazione» in two) and in one line from 40 rem; the sentence «niente in programma» is for screen readers only. */
   .quickAdd {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: center;
     min-inline-size: 0;
   }
@@ -550,8 +565,8 @@
     align-items: center;
     gap: var(--space-1);
     min-block-size: var(--touch-target);
-    justify-content: center;
-    padding-inline: var(--space-1);
+    justify-content: flex-start;
+    padding-inline: var(--space-3);
     border-radius: var(--radius-m);
     font-size: var(--font-size-caption);
     color: var(--color-on-surface-variant);
@@ -768,6 +783,9 @@
   }
 
   @media (min-width: 40rem) {
+    .quickAdd {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
     .cells {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -833,6 +851,115 @@
     }
     .iconLink {
       transition: opacity var(--motion-fast) var(--easing-standard), background-color var(--motion-fast) var(--easing-standard);
+    }
+  }
+
+  /* The diary of one day: a header that stays under the top bar (day, bars), then the meals. A phone stacks them; from 68.75 rem the header is a sticky side column. */
+  .diary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+  .diarySummary {
+    position: sticky;
+    inset-block-start: var(--layout-topbar);
+    z-index: var(--z-sticky);
+    padding-block: var(--space-2);
+    background: var(--color-surface-container-lowest);
+  }
+  .diaryHeader {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-l);
+    background: var(--color-surface-container-high);
+  }
+  .diaryNav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .diaryDate {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    text-align: center;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-strong);
+    color: var(--color-on-surface);
+  }
+  .diaryBody {
+    display: grid;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+  .extras {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+  }
+  .extra {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: var(--font-size-label);
+  }
+  .extra dt {
+    color: var(--color-on-surface-variant);
+  }
+  .extra dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--font-weight-medium);
+  }
+  /* The total of a meal: four short columns, each named in words. */
+  .mealTotals {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-m);
+    background: var(--color-fill);
+  }
+  .mealTotal {
+    display: grid;
+    min-inline-size: 0;
+  }
+  .mealTotal dt {
+    font-size: var(--font-size-caption);
+    color: var(--color-on-surface-variant);
+    overflow-wrap: anywhere;
+  }
+  .mealTotal dd {
+    margin: 0;
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+  .mealTotals[data-source="planned"] {
+    background: transparent;
+    color: var(--color-on-surface-variant);
+  }
+  @media (min-width: 68.75rem) {
+    .diary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(min(20rem, 45%), min(24rem, 45%));
+      column-gap: var(--space-6);
+      align-items: start;
+    }
+    .diarySummary {
+      grid-column: 2;
+      grid-row: 1 / span 99;
+      inset-block-start: calc(var(--layout-topbar) + var(--space-2));
+      padding-block: 0;
+      background: transparent;
+    }
+    .diaryBody {
+      grid-column: 1;
+      grid-row: 1;
     }
   }
 }

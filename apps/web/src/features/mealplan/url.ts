@@ -6,7 +6,7 @@ import { isIsoDate, type IsoDate } from "@sinew/domain";
 */
 
 export type ViewKind = "day" | "week";
-export type SheetKind = "add" | "item" | "day" | "targets" | "fill" | "other" | "eat" | "templates" | "template" | "keys" | "shares" | "meal" | "recurring";
+export type SheetKind = "add" | "item" | "day" | "targets" | "fill" | "other" | "eat" | "templates" | "template" | "keys" | "shares" | "meal" | "recurring" | "swap";
 
 export interface Place {
   readonly view: ViewKind;
@@ -22,6 +22,8 @@ export interface Place {
   readonly template: string | null;
   /** Whether the library is open beside the week. */
   readonly library: boolean;
+  /** The day view with the extra nutrients (fibre, sugars, saturated fat, salt) instead of only energy and macros. */
+  readonly detail: boolean;
   /** What a «fill» sheet fills from: the habits (default) or the day's limits. */
   readonly fillFrom: FillFrom;
   /** Which proposal of the filling towards the limits: 1 is the first, each «another proposal» is the next number. */
@@ -33,7 +35,7 @@ export type FillFrom = "habits" | "limits";
 /** The proposals are numbered from 1; a bad number is the first, and none goes past this (a typo is not a seed). */
 export const MAX_SEED = 1_000_000;
 
-const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets", "fill", "other", "eat", "templates", "template", "keys", "shares", "meal", "recurring"];
+const SHEETS: readonly SheetKind[] = ["add", "item", "day", "targets", "fill", "other", "eat", "templates", "template", "keys", "shares", "meal", "recurring", "swap"];
 
 /** `wide` is the default view when none is chosen: the week on a desktop, one day on a phone or tablet. */
 export function parsePlace(params: URLSearchParams, today: IsoDate, wide: boolean): Place {
@@ -49,6 +51,7 @@ export function parsePlace(params: URLSearchParams, today: IsoDate, wide: boolea
     pick: params.get("pick"),
     template: params.get("template"),
     library: params.get("library") === "1",
+    detail: params.get("detail") === "1",
     fillFrom: params.get("from") === "limits" ? "limits" : "habits",
     seed: seedOf(params.get("seed")),
   };
@@ -70,6 +73,7 @@ export function toSearch(place: Partial<Place> & Pick<Place, "view" | "date">, t
   if (place.pick !== undefined && place.pick !== null) params.set("pick", place.pick);
   if (place.template !== undefined && place.template !== null) params.set("template", place.template);
   if (place.library === true) params.set("library", "1");
+  if (place.detail === true) params.set("detail", "1");
   if (place.fillFrom === "limits") params.set("from", "limits");
   if ((place.sheet === "fill" || place.sheet === "shares") && place.seed !== undefined && place.seed > 1) params.set("seed", String(place.seed));
   const text = params.toString();

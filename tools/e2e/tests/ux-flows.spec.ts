@@ -77,16 +77,16 @@ async function openToday(page: Page, extra: readonly Json[] = []): Promise<strin
   await importBackup(page, todayBackup({ extra }));
   await page.goto("/");
   await expect(part(page, "Prossimo pasto")).toContainText("Colazione");
-  await expect(part(page, "Peso")).toContainText("80 kg");
+  await expect(part(page, "Peso").getByLabel("Oggi (kg)")).toHaveValue("80,0");
   return errors;
 }
 
 test("1 morning: the weight", async ({ page }) => {
   const errors = await openToday(page);
   const walk = new Walk(page, "1 mattina: peso");
-  await walk.type(page.getByLabel("Peso di oggi (kg)"), "79,6", "il peso");
-  await walk.tap(part(page, "Peso").getByRole("button", { name: "Salva", exact: true }), "Salva");
-  await expect(page.getByText("Pesata salvata.")).toBeVisible();
+  await walk.type(page.getByLabel("Oggi (kg)"), "79,6", "il peso");
+  await walk.tap(part(page, "Peso").getByRole("button", { name: "Salva 79,6 kg", exact: true }), "Salva");
+  await expect(part(page, "Peso")).toContainText("Pesata di oggi salvata");
   await walk.done();
   expect(errors).toEqual([]);
 });

@@ -163,24 +163,24 @@ test("period chosen by hand and the chart read by touch and keyboard", async ({ 
     ["body-300-year", `/progress/insights?area=body&${range(300, 1)}`],
     ["summary-300-year", `/progress/insights?${range(300, 1)}`],
   ]);
-  // The two days are on week strips in the app's language (no native date field): a day of another week is one arrow away, and the address follows.
+  // The two days are in the app's own date fields (no native date field): typed, the address follows; the calendar opens under the field.
   await page.goto(`/progress/insights?area=body&${range(45, 1)}`);
   await expect(page.locator('input[type="date"]')).toHaveCount(0);
-  const end = page.getByRole("radiogroup", { name: "Al" });
-  await page.getByRole("button", { name: "Settimana precedente" }).nth(1).click();
-  await end.locator(`label:has(input[value="${dayAt(-8)}"])`).click();
+  await page.getByLabel("Al", { exact: true }).fill(dayAt(-8));
   await expect(page).toHaveURL(new RegExp(`to=${dayAt(-8)}`));
   await expect(page).toHaveURL(new RegExp(`from=${dayAt(-45)}`));
-  await look(page, "hand", "strips");
-  // A month at a time (SNW-6100): «Mese prima» on «Dal» moves its week back by a month; a day of it widens the period, and the address follows.
+  await look(page, "hand", "fields");
+  // The calendar of «Dal»: a month back, a day of it widens the period, the address follows and the calendar closes.
   await page.goto(`/progress/insights?area=body&${range(45, 1)}`);
-  const start = page.getByRole("radiogroup", { name: "Dal" });
-  await page.getByRole("button", { name: "Mese prima" }).first().click();
-  await expect(page.getByRole("button", { name: "Anno prima" })).toHaveCount(2);
-  await start.locator("label:not([class*=off])").nth(3).click();
+  await page.getByRole("button", { name: "Scegli dal calendario" }).first().click();
+  const calendar = page.getByRole("group", { name: "Calendario" });
+  await expect(calendar).toBeVisible();
+  await page.getByRole("button", { name: "Mese prima" }).click();
+  await look(page, "hand", "calendar");
+  await calendar.locator("button[data-day]:not([disabled])").nth(3).click();
+  await expect(calendar).toHaveCount(0);
   await expect(page).not.toHaveURL(new RegExp(`from=${dayAt(-45)}`));
   await expect(page.getByRole("alert")).toHaveCount(0);
-  await look(page, "hand", "jumps");
   // Choosing «Date» from a preset keeps the dates of that preset.
   await page.goto("/progress/insights?area=body&days=28");
   await page.getByRole("radiogroup", { name: "Periodo" }).locator("label", { hasText: "Date" }).click();

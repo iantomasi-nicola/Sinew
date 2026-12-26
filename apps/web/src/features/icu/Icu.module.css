@@ -14,6 +14,11 @@
   .note {
     color: var(--color-on-surface-variant);
   }
+  .selectLabel {
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    color: var(--color-on-surface);
+  }
   .problem {
     color: var(--color-error);
   }

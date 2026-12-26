@@ -11,6 +11,15 @@
   .compact {
     max-inline-size: 12rem;
   }
+  /* The small trend of a card fills the card: the dots and the line are proportions of the viewBox, so they grow with it. */
+  .wide {
+    max-inline-size: 40rem;
+  }
+  /* The raw readings behind a smoothed line: quiet, so the line is what is read. */
+  .scatter {
+    fill: var(--color-on-surface-variant);
+    opacity: 0.7;
+  }
   .svg {
     display: block;
     inline-size: 100%;
@@ -56,6 +65,16 @@
     stroke: var(--color-outline-variant);
     stroke-width: 0.5;
   }
+  .reference {
+    stroke: var(--color-tertiary);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 3;
+  }
+  .referenceLabel {
+    fill: var(--color-tertiary);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-eyebrow);
+  }
   .baseline {
     stroke: var(--color-outline);
     stroke-width: 1;
@@ -72,18 +91,21 @@
   */
   @container (inline-size > 24rem) {
     .tick,
+    .referenceLabel,
     .missing {
       font-size: calc(var(--font-size-eyebrow) * 0.85);
     }
   }
   @container (inline-size > 32rem) {
     .tick,
+    .referenceLabel,
     .missing {
       font-size: calc(var(--font-size-eyebrow) * 0.7);
     }
   }
   @container (inline-size > 40rem) {
     .tick,
+    .referenceLabel,
     .missing {
       font-size: calc(var(--font-size-eyebrow) * 0.6);
     }

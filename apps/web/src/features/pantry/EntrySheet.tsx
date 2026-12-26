@@ -1,7 +1,8 @@
-import { isIsoDate, type Food, type IsoDate, type Quantity, type StockMovement } from "@sinew/domain";
-import { ActionBar, Button, Facts, Field, QuantityField, Sheet } from "@sinew/ui";
+import { createQuantity, isIsoDate, type Food, type IsoDate, type Quantity, type StockMovement } from "@sinew/domain";
+import { DateField, ActionBar, Button, Facts, QuantityField, Sheet } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import type { DataContext } from "@sinew/data";
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { movementForEntry, recordMovement, type EntryError, type EntryMode } from "./actions";
@@ -29,8 +30,14 @@ interface Props {
 export function EntrySheet({ ctx, food, state, mode, today, onClose, onSaved }: Props) {
   const t = useCatalog(PANTRY_MESSAGES);
   const format = useFormat();
+  const dateFormat = useDateFieldFormat();
   const { locale } = useLocale();
-  const [typed, setTyped] = useState<Quantity | null>(null);
+  // What is bought in packs starts as one pack (the usual case); every other entry starts empty: an amount nobody typed is not invented.
+  const [start] = useState<Quantity | null>(() => {
+    const one = mode === "bought" && food.packSize !== null ? createQuantity(1, "pack") : null;
+    return one !== null && one.ok ? one.value : null;
+  });
+  const [typed, setTyped] = useState<Quantity | null>(start);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [expires, setExpires] = useState("");
@@ -62,8 +69,16 @@ export function EntrySheet({ ctx, food, state, mode, today, onClose, onSaved }: 
     onClose();
   };
 
+  /** Enter saves, except on a button or the unit list, where it has its own job. */
+  const onEnter = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key !== "Enter" || saving || event.target instanceof HTMLButtonElement || event.target instanceof HTMLSelectElement) return;
+    event.preventDefault();
+    void save();
+  };
+
   return (
     <Sheet
+      focusField
       title={t(`entry.${mode}`)}
       subtitle={food.name}
       closeLabel={t("entry.close")}
@@ -80,7 +95,7 @@ export function EntrySheet({ ctx, food, state, mode, today, onClose, onSaved }: 
       }
     >
       <Facts layout="grid" items={[{ label: t("pantry.stock"), value: format.quantity(state.available) }]} />
-      <div className={styles["stack"]}>
+      <div className={styles["stack"]} onKeyDown={onEnter}>
         <QuantityField
           label={t("entry.amount")}
           unitLabel={t("entry.unit")}
@@ -89,9 +104,10 @@ export function EntrySheet({ ctx, food, state, mode, today, onClose, onSaved }: 
           messages={{ negative: t("entry.negative"), notANumber: t("entry.notANumber"), incompatible: t("entry.incompatible") }}
           decimalSeparator={locale === "it" ? "," : "."}
           hint={t(`entry.${mode}Hint`)}
+          defaultValue={start}
           onChange={(value) => setTyped(value)}
         />
-        {mode === "bought" && <Field label={t("entry.expires")} hint={t("entry.expiresHint")} type="date" value={expires} onChange={(event) => setExpires(event.target.value)} />}
+        {mode === "bought" && <DateField label={t("entry.expires")} hint={t("entry.expiresHint")} format={dateFormat} today={today} value={expires} onChange={setExpires} />}
         {error !== null && (
           <p className={styles["error"]} role="alert">
             {error}

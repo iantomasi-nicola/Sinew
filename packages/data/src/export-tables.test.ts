@@ -86,7 +86,9 @@ const fixture = (): StoredRecord[] => [
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
   live("spending_settings", 60, { every: "week", amount: { minor: 8050, currency: "EUR" } }),
   live("food_micros", 61, { foodId: FOOD_A, per100: { vitaminD: { value: 1.3, source: "reference" }, calcium: { value: 0, source: "label" } } }),
-  live("fill_preferences", 54, { shares: { Pranzo: 40, Colazione: 30 } }),
+  live("food_marks", 1, { kind: "food", mark: "excluded" }),
+  live("fill_preferences", 54, { shares: { Pranzo: 40, Colazione: 30 }, ignorePantry: true, skippedMeals: ["Spuntino"], maxConsecutiveDays: 2 }),
+  live("script_references", 62, { paceSecondsPerKm: 300, ftpWatts: 250 }),
   live("nutrition_targets", 52, { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
   live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
   live("scale_measurements", 57, { id: uuid(57), day: "2026-10-01", minuteOfDay: 430, weightKg: 70.3, impedance50kHzOhm: 512.3, impedance250kHzOhm: 401.1, standard: true, provenance: "measured" }),
@@ -167,6 +169,19 @@ describe("exportTables: examples by hand", () => {
     const shares = table(result, "fill_preferences");
     expect(column(shares, "meal")).toEqual([T("Colazione"), T("Pranzo")]);
     expect(column(shares, "sharePercent")).toEqual([N("30"), N("40")]);
+  });
+
+  it("fill preferences: the other choices, one row each, only those that are set", () => {
+    const settings = table(result, "fill_preference_settings");
+    expect(column(settings, "setting")).toEqual([T("ignorePantry"), T("maxConsecutiveDays"), T("skippedMeal")]);
+    expect(column(settings, "value")).toEqual([T("true"), T("2"), T("Spuntino")]);
+  });
+
+  it("script references: one row per value that is set, with its unit", () => {
+    const refs = table(result, "script_references");
+    expect(column(refs, "reference")).toEqual([T("ftpWatts"), T("paceSecondsPerKm")]);
+    expect(column(refs, "value")).toEqual([N("250"), N("300")]);
+    expect(column(refs, "unit")).toEqual([T("W"), T("s/km")]);
   });
 
   it("micronutrients: one row per value with its unit and source, a true zero stays 0; the budget in decimal money", () => {

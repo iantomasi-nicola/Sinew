@@ -1,7 +1,7 @@
 import { kcalReference, type NutritionTargetsLookup } from "@sinew/data";
 import type { IsoDate, Provenance } from "@sinew/domain";
-import { ActionBar, Button, Callout, Card, Disclosure, ErrorState, Facts, GapList, Metric, PageHeader, ProvenanceBadge, Skeleton } from "@sinew/ui";
-import { useMemo, useState } from "react";
+import { ActionBar, Button, buttonClassName, Callout, Card, Disclosure, ErrorState, Facts, GapList, Metric, PageHeader, ProvenanceBadge, Skeleton } from "@sinew/ui";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -81,13 +81,7 @@ function EnergyView({ runtime, today, data }: { readonly runtime: AppRuntime; re
       title: t("energy.observed"),
       lines: [
         t("energy.observedWait"),
-        fill(t("energy.observedWaitBody"), {
-          days: observed.counts.windowDays,
-          weighIns: observed.counts.weighIns,
-          needWeighIns: observed.counts.needWeighIns,
-          diaryDays: observed.counts.diaryDays,
-          needDiaryDays: observed.counts.needDiaryDays,
-        }),
+        t("energy.observedWaitBody"),
       ],
     });
   }
@@ -98,7 +92,7 @@ function EnergyView({ runtime, today, data }: { readonly runtime: AppRuntime; re
       {data.rejected > 0 && <p className={styles["small"]}>{fill(t("energy.rejected"), { count: data.rejected })}</p>}
       <div className={styles["metrics"]}>
         <div className={styles["column"]}>
-          <TargetCard runtime={runtime} target={target} saved={data.targets} locale={locale} />
+          <TargetCard runtime={runtime} target={target} saved={data.targets} observed={observed} locale={locale} />
           {(rmr.status === "ok" || rmr.status === "invalid") && <RestingCard rmr={rmr} locale={locale} />}
         </div>
         <div className={styles["column"]}>
@@ -289,7 +283,7 @@ function FactorialCard({ factorial, restShown, locale }: { readonly factorial: F
  * The energy goal. The number that counts lives in ONE place, the limits of the Meal Plan: this card shows it, and offers the
  * suggestion of the observed need as a one-tap confirmation that is written THERE (source «derived»). It never keeps a number of its own.
  */
-function TargetCard({ runtime, target, saved, locale }: { readonly runtime: AppRuntime; readonly target: Target; readonly saved: NutritionTargetsLookup; readonly locale: string }) {
+function TargetCard({ runtime, target, saved, observed, locale }: { readonly runtime: AppRuntime; readonly target: Target; readonly saved: NutritionTargetsLookup; readonly observed: Observed; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ readonly text: string; readonly error: boolean } | null>(null);
@@ -354,8 +348,42 @@ function TargetCard({ runtime, target, saved, locale }: { readonly runtime: AppR
         </p>
       )}
       {target.status === "no-goal" && <Callout flat>{t("energy.targetNoGoal")}</Callout>}
-      {target.status === "no-tdee" && <Callout flat>{t("energy.targetNoTdee")}</Callout>}
+      {target.status === "no-tdee" && (observed.status === "insufficient" ? <DataMeters counts={observed.counts} /> : <Callout flat>{t("energy.targetNoTdee")}</Callout>)}
     </Card>
+  );
+}
+
+/** What the goal waits for, as two bars filling up and the one-tap way to feed each: the wait is a task, not a notice. */
+function DataMeters({ counts }: { readonly counts: Extract<Observed, { status: "insufficient" }>["counts"] }) {
+  const t = useCatalog(PROGRESS_MESSAGES);
+  const rows = [
+    { id: "w", label: t("energy.meterWeighIns"), have: counts.weighIns, need: counts.needWeighIns, to: "/checkin", action: t("energy.logWeight") },
+    { id: "d", label: t("energy.meterDiary"), have: counts.diaryDays, need: counts.needDiaryDays, to: "/meals?view=day", action: t("energy.logMeals") },
+  ];
+  return (
+    <div className={styles["meters"]}>
+      <p className={styles["small"]}>{t("energy.needData")}</p>
+      {rows.map((row) => (
+        <div key={row.id} className={styles["meter"]}>
+          <span className={styles["meterLabel"]}>{row.label}</span>
+          <span className={styles["meterValue"]}>{fill(t("energy.meterOf"), { have: row.have, need: row.need })}</span>
+          <span
+            className={styles["meterBar"]}
+            role="progressbar"
+            aria-label={row.label}
+            aria-valuemin={0}
+            aria-valuemax={row.need}
+            aria-valuenow={Math.min(row.have, row.need)}
+            style={{ "--share": row.need <= 0 ? 1 : Math.min(1, row.have / row.need) } as CSSProperties}
+          />
+          {row.have < row.need && (
+            <Link className={buttonClassName("text")} to={row.to}>
+              {row.action}
+            </Link>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
 

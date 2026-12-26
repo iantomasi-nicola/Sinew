@@ -20,7 +20,8 @@ import {
   type LabResult,
   type ReferenceRange,
 } from "@sinew/domain";
-import { ActionBar, Button, ConfirmAction, Disclosure, Field, SegmentedControl, Sheet, TimeField } from "@sinew/ui";
+import { DateField, ActionBar, Button, ConfirmAction, Disclosure, Field, SegmentedControl, Sheet, TimeField } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import { useId, useMemo, useState } from "react";
 import { saveHealth } from "./data";
 import { parseNumber, parseResult, useHealthFormat } from "./format";
@@ -65,6 +66,7 @@ export interface HealthSheetProps {
 export function HealthSheet({ ctx, today, kind, editing, measures, onClose, onSaved, onDelete }: HealthSheetProps) {
   const { t, tf, field: text } = useHealthFormat();
   const names = useId();
+  const dateFormat = useDateFieldFormat();
   const lastGlucose = measures.find((m): m is GlucoseMeasure => m.kind === "glucose");
   const glucose = editing?.kind === "glucose" ? editing : null;
   const lastPanel = measures.find((m): m is LabPanel => m.kind === "labs");
@@ -259,7 +261,7 @@ export function HealthSheet({ ctx, today, kind, editing, measures, onClose, onSa
           </>
         )}
         <div className={styles["pair"]}>
-          <Field label={t("hf.day")} type="date" max={today} value={day} onChange={(e) => setDay(e.target.value)} {...error("day")} />
+          <DateField label={t("hf.day")} format={dateFormat} today={today} max={today} value={day} onChange={setDay} {...error("day")} />
           <TimeField label={t("hf.time")} invalid={t("hf.timeInvalid")} value={time} onChange={setTime} />
         </div>
         {kind === "glucose" && (

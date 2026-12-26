@@ -14,8 +14,12 @@
     .wide {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+    /* A list of one row takes the whole width: no empty half and no seam down the middle. */
+    .wide:has(> :only-child) {
+      grid-template-columns: minmax(0, 1fr);
+    }
     /* An odd row out leaves one cell: the panel closes with a quiet tile of its own tone, never a notch of page. */
-    .wide:has(> :last-child:nth-child(odd))::after {
+    .wide:has(> :last-child:nth-child(odd)):not(:has(> :only-child))::after {
       content: "";
       background: var(--color-surface-container-low);
     }
@@ -23,11 +27,22 @@
   .item {
     position: relative;
     background: var(--color-surface-container-low);
+    /* A row outside the screen is not laid out or painted until it nears it; it keeps the last height it had. */
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--space-16);
     transition: background-color var(--motion-fast) var(--easing-standard);
   }
   /* The light of a panel falls on the group, so on its first row only. */
   .item:first-child > .row {
     box-shadow: var(--elevation-panel);
+  }
+  /* The end of a windowed list: one quiet button over the full width, in the tone of the rows. */
+  .more {
+    grid-column: 1 / -1;
+    display: grid;
+    place-items: center;
+    padding: var(--space-2);
+    background: var(--color-surface-container-low);
   }
   /* [leading] text, then the end (value and action) on the same line while the text keeps a readable width; when it cannot,
      the end drops under the text, aligned to the end: two levels, never a name broken over three lines. */

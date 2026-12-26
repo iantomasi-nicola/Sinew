@@ -59,8 +59,11 @@ export const ReferencesSchema = z.object({
   defaultRestSeconds: positive.optional(),
 });
 
-/** The user's reference values for this device (a convenience, not synced): empty when none were saved or storage is unavailable. */
-export function loadReferences(): References {
+/**
+ * The reference values the editor used to keep on this device only (before they became the synced `script_references` record, SNW-445):
+ * read once to move them into the record; empty when none were saved or storage is unavailable.
+ */
+export function legacyReferences(): References {
   try {
     const raw = localStorage.getItem(REFERENCES_KEY);
     if (raw === null) return {};
@@ -80,10 +83,11 @@ export function loadReferences(): References {
   }
 }
 
-export function saveReferences(refs: References): void {
+/** The values are in the record now: the device copy goes, so there is one place and no second source. */
+export function dropLegacyReferences(): void {
   try {
-    localStorage.setItem(REFERENCES_KEY, JSON.stringify(refs));
+    localStorage.removeItem(REFERENCES_KEY);
   } catch {
-    // Not kept.
+    // Nothing to remove.
   }
 }

@@ -112,4 +112,16 @@
       padding: var(--space-4) var(--space-5);
     }
   }
+
+  /*
+   * The keyboard is up (a text field of the sheet has the focus): the sheet is exactly the visible part above it, so the heading, the
+   * fields and the actions are all in view. Safari does not shrink the layout, only the visual viewport, hence its own height and top.
+   */
+  :global(html[data-keyboard="open"]) .sheet {
+    inset-block: var(--visual-viewport-top, 0) auto;
+    block-size: var(--visual-viewport-height, 100dvh);
+    max-block-size: 100dvh;
+    margin-block: 0;
+    animation: none;
+  }
 }

@@ -49,6 +49,7 @@ const FrameShape = {
   version: z.literal(1),
   sessionId: z.string().min(1),
   title: z.string().optional(),
+  sport: z.string().optional(),
   status: z.enum(["ready", "running", "resting", "paused", "finishing", "saved", "discarded"]),
   startedAtMs: Num,
   clockMs: Num,

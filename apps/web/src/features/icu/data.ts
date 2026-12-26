@@ -15,6 +15,8 @@ import { ACTIVITIES, PLANNED, STEPS, WEIGH_INS, WELLNESS } from "./collections";
 /** What intervals.icu brought, read back from the local records. Rows that do not pass the bridges are counted, never dropped silently. */
 export interface IcuData {
   readonly activities: readonly Activity[];
+  /** Every session stored here, whatever recorded it (intervals.icu, by hand, the watch, the app): what «sessioni analoghe» compares. */
+  readonly history: readonly Activity[];
   readonly planned: readonly PlannedWorkout[];
   readonly steps: readonly DailySteps[];
   readonly weighIns: readonly WeighIn[];
@@ -48,7 +50,8 @@ export function useIcuData(runtime: AppRuntime): IcuDataState {
     const failed = all.find((s) => s.status === "failed");
     if (failed?.status === "failed") return { status: "failed", message: failed.message };
     if (activities.status !== "ready" || planned.status !== "ready" || steps.status !== "ready" || weighIns.status !== "ready" || wellness.status !== "ready") return { status: "loading" };
-    const a = valid(activities.records, activityFromData, (x) => x.source === "intervals");
+    const everything = valid(activities.records, activityFromData, () => true);
+    const a = { values: everything.values.filter((x) => x.source === "intervals"), unreadable: everything.unreadable };
     const p = valid(planned.records, plannedWorkoutFromData, (x) => x.externalId !== undefined);
     const s = valid(steps.records, dailyStepsFromData, () => true);
     const w = valid(weighIns.records, weighInFromData, (x) => x.source === "intervals");
@@ -56,7 +59,8 @@ export function useIcuData(runtime: AppRuntime): IcuDataState {
     return {
       status: "ready",
       data: {
-        activities: a.values.sort((x, y) => newestFirst(`${x.day}${String(x.startMinute ?? 0).padStart(4, "0")}`, `${y.day}${String(y.startMinute ?? 0).padStart(4, "0")}`)),
+        history: [...everything.values].sort((x, y) => newestFirst(`${x.day}${String(x.startMinute ?? 0).padStart(4, "0")}`, `${y.day}${String(y.startMinute ?? 0).padStart(4, "0")}`)),
+        activities: [...a.values].sort((x, y) => newestFirst(`${x.day}${String(x.startMinute ?? 0).padStart(4, "0")}`, `${y.day}${String(y.startMinute ?? 0).padStart(4, "0")}`)),
         planned: p.values.sort((x, y) => (`${x.day}${x.startTime ?? ""}` < `${y.day}${y.startTime ?? ""}` ? -1 : 1)),
         steps: s.values.sort((x, y) => newestFirst(x.day, y.day)),
         weighIns: w.values.sort((x, y) => newestFirst(x.day, y.day)),

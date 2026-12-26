@@ -22,7 +22,8 @@ describe("Foods list", () => {
     await seedFood(test, food({ name: "Riso", brand: "Marca Finta", per100: { kcal: 350, protein: 7, carbs: 78, fat: null } }));
     await openAt("/foods", test);
     const row = (await screen.findByRole("link", { name: /Riso/ })) as HTMLAnchorElement;
-    expect(row.closest("li")?.textContent).toContain("350\u00a0kcal · P\u00a07 · C\u00a078 · G\u00a0?");
+    expect(row.closest("li")?.textContent).toContain("350\u00a0kcal");
+    expect(row.closest("li")?.textContent).toContain("P\u00a07 · C\u00a078 · G\u00a0?");
     expect(row.closest("li")?.textContent).toContain("Marca Finta");
     expect(row.getAttribute("href")).toMatch(/^\/foods\//);
   });
@@ -47,6 +48,22 @@ describe("Foods list", () => {
     await user.type(search, "zzz");
     expect(await screen.findByText("Nessun risultato")).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Cerca su Open Food Facts" }).length).toBeGreaterThan(0);
+  });
+
+  it("draws only the first rows of a long archive, adds the rest on «Mostra altri», and searches all of it", async () => {
+    const test = await createTestRuntime();
+    for (let n = 0; n < 150; n++) await seedFood(test, food({ id: id(1000 + n), name: `Alimento ${String(n).padStart(3, "0")}` }));
+    const user = userEvent.setup();
+    await openAt("/foods", test);
+    await screen.findByText("150 alimenti");
+    const rows = () => screen.getAllByRole("link", { name: /^Alimento \d{3}/ });
+    expect(rows()).toHaveLength(60);
+    await user.click(screen.getByRole("button", { name: "Mostra altri 90" }));
+    expect(rows()).toHaveLength(120);
+    // A row that is not drawn yet is still found by the search.
+    await user.type(await screen.findByLabelText("Cerca per nome, marca o codice a barre"), "alimento 149");
+    expect(await screen.findByText("1 alimento")).toBeTruthy();
+    expect(rows()).toHaveLength(1);
   });
 
   it("orders by name, accents and case aside, or by what was touched last", async () => {
@@ -95,7 +112,7 @@ describe("Food editor", () => {
     expect(data.source).toBe("user");
     expect(data.confirmed).toBe(true);
     expect(data.barcode).toBeNull();
-    expect((await screen.findByRole("link", { name: /Riso basmati/ })).closest("li")?.textContent).toContain("350\u00a0kcal · P\u00a08,5 · C\u00a078 · G\u00a00,6");
+    expect((await screen.findByRole("link", { name: /Riso basmati/ })).closest("li")?.textContent).toContain("P\u00a08,5 · C\u00a078 · G\u00a00,6");
   });
 
   it("explains every refusal next to the field and saves nothing", async () => {

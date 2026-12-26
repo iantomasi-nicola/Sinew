@@ -26,6 +26,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** The meals column is built in place while its data loads (the first section is reused), so wait for its «next meal» before taking a section of it. */
+const loaded = async (): Promise<void> => {
+  await screen.findByRole("list", { name: "Prossimo pasto" });
+};
+
 const sectionOf = async (name: string): Promise<HTMLElement> => (await screen.findByRole("heading", { level: 2, name })).closest("section") as HTMLElement;
 
 async function withWeek(test: TestRuntime): Promise<void> {
@@ -46,15 +51,16 @@ describe("Today", () => {
     await put(test, "meal_log", uuid(330), mealLogToData(must(createMealLogEntry({ id: uuid(330), day: MON, slot: "lunch", ref: { kind: "food", foodId: ID.pasta, quantity: qty(500, "g") } }))));
     await put(test, "meal_log", uuid(331), mealLogToData(must(createMealLogEntry({ id: uuid(331), day: MON, slot: "snack", free: { kcal: 100, protein: null, carbs: null, fat: null, source: "estimated" } }))));
     await open("/", test);
+    await loaded();
 
     const meals = await sectionOf("Alimentazione");
     // 600 kcal eaten against a maximum of 400 (420 with the 5 % tolerance): +200.
-    const eaten = await within(meals).findByRole("list", { name: "Scarto del mangiato" });
-    expect(eaten.textContent).toMatch(/\+200 kcal.*sopra/);
+    const energy = await within(meals).findByRole("meter", { name: /^Energia: Oltre l'obiettivo di 200 kcal/ });
+    expect(energy.getAttribute("aria-valuetext")).toMatch(/600 \/ 400 kcal/);
     // Protein is known for 500 of the 600 kcal (coverage 0.83 >= 0.8): a verdict. 25 g of 30 on a day not over: still to reach.
-    expect(eaten.textContent).toMatch(/−5 g.*da raggiungere/);
-    // The plan keeps its own list, named apart.
-    expect(within(meals).getByRole("list", { name: "Scarto" })).toBeTruthy();
+    expect(within(meals).getByRole("meter", { name: /^Proteine: Mancano 5 g/ })).toBeTruthy();
+    // The plan stays a reference line apart from the bars.
+    expect(within(meals).getByText(/Pianificato 480 kcal · Sopra i limiti/)).toBeTruthy();
   });
 
   it("free kcal eaten off the plan count in the eaten energy (also on a day with no plan), unknown macros stay unknown, and the way to log is one link", async () => {
@@ -76,13 +82,14 @@ describe("Today", () => {
     const test = await createTestRuntime();
     await withWeek(test);
     await open("/", test);
+    await loaded();
 
     const meals = await sectionOf("Alimentazione");
     // Nothing eaten yet: not a zero, a plain «not logged», and the plan is said once.
-    await within(meals).findByText(/Non ancora registrato · 480 kcal pianificate/);
-    expect(within(meals).getByRole("list", { name: "Scarto" }).textContent).toMatch(/\+80 kcal.*sopra/);
-    // Nothing logged yet: the eaten amount is 0, written as such (the planned 24 g stays beside it).
-    expect(meals.textContent).toMatch(/0 \/ 24 g/);
+    await within(meals).findByText(/Pianificato 480 kcal · Sopra i limiti/);
+    // Nothing logged yet: said once in words, never four zeros; the bars measure the goal (the plan is only the reference line).
+    expect(within(meals).getAllByText("Niente registrato")).toHaveLength(1);
+    expect(within(meals).getByRole("meter", { name: /^Energia: Niente registrato/ })).toBeTruthy();
 
     const next = await sectionOf("Prossimo pasto");
     expect(next.textContent).toMatch(/Colazione/);
@@ -95,13 +102,13 @@ describe("Today", () => {
     expect(within(workout).getByRole("link", { name: "Avvia: Lungo di prova" }).getAttribute("href")).toBe(`/workout?planned=${uuid(120)}`);
 
     const weight = await sectionOf("Peso");
-    expect(weight.textContent).toMatch(/Ultimo peso80 kg/);
     expect(weight.textContent).toMatch(/Media 7 giorni80,5 kg/);
     expect(weight.textContent).toMatch(/2 pesate/);
-    // The mean is one quiet row under the latest weight, not a second tile with its own label stacked above its number.
+    expect(weight.textContent).toMatch(/Ultima pesata ieri · dom 1 nov/);
+    // The mean is one quiet row under the field, not a second tile with its own label stacked above its number.
     expect(weight.querySelector('[class*="_factsGrid_"]')).toBeNull();
-    // Today is not logged: the field is right there, empty (nothing is filled in for the person).
-    expect(((await within(weight).findByLabelText("Peso di oggi (kg)")) as HTMLInputElement).value).toBe("");
+    // Today is not logged: the field is right there, filled in with the last weight (one tap confirms it, the buttons move it).
+    expect(((await within(weight).findByLabelText("Oggi (kg)")) as HTMLInputElement).value).toBe("80,0");
     expect(within(workout).getByRole("link", { name: "Registra una seduta già fatta" }).getAttribute("href")).toBe(`/training/log?sheet=add&planned=${uuid(120)}`);
 
     const shopping = await sectionOf("Spesa");
@@ -119,8 +126,8 @@ describe("Today", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Segna mangiato: Colazione" }));
     const meals = await sectionOf("Alimentazione");
-    await waitFor(() => expect(meals.textContent).toMatch(/Mangiato120 kcalsu 480 kcal pianificate/));
-    expect(meals.textContent).toMatch(/6 \/ 24 g/);
+    await waitFor(() => expect(meals.textContent).toMatch(/120 \/ 400 kcal/));
+    expect(meals.textContent).toMatch(/Proteine6 g/);
     // The next meal is now lunch, and the pantry has the eggs taken out.
     expect((await sectionOf("Prossimo pasto")).textContent).toMatch(/Pranzo/);
     const log = await test.runtime.data.store.list("meal_log");
@@ -137,40 +144,122 @@ describe("Today", () => {
     expect((await ledger(test)).some((r) => r.data["kind"] === "reversal")).toBe(true);
   });
 
-  it("saves the weight typed on Today, says so, and Annulla removes it; a wrong value is refused with the reason", async () => {
-    const test = await createTestRuntime();
-    await withWeek(test);
-    await put(test, "checkin_skips", uuid(140), { day: MON });
-    await open("/", test);
-    const weight = await sectionOf("Peso");
-    await userEvent.type(await within(weight).findByLabelText("Peso di oggi (kg)"), "7,9");
-    await userEvent.click(within(weight).getByRole("button", { name: "Salva" }));
-    expect(await within(weight).findByText(/tra 20 e 400 kg/)).toBeTruthy();
-    expect(await test.runtime.data.store.list("weigh_ins")).toHaveLength(2);
+  describe("the weight card", () => {
+    const weigh = async (test: TestRuntime, rows: readonly (readonly [string, number])[]): Promise<void> => {
+      for (const [n, [on, weightKg]] of rows.entries()) {
+        await put(test, "weigh_ins", uuid(200 + n), weighInToData({ id: uuid(200 + n), day: day(on), weightKg, source: "manual" }));
+      }
+    };
+    const field = (weight: HTMLElement): HTMLInputElement => within(weight).getByLabelText("Oggi (kg)");
 
-    await userEvent.clear(within(weight).getByLabelText("Peso di oggi (kg)"));
-    await userEvent.type(within(weight).getByLabelText("Peso di oggi (kg)"), "79,6{Enter}");
-    expect(await screen.findByText("Pesata salvata.")).toBeTruthy();
-    await waitFor(() => expect(weight.textContent).toMatch(/Ultimo peso79,6 kg/));
-    const rows = await test.runtime.data.store.list("weigh_ins");
-    expect(rows.map((r) => r.data)).toContainEqual(expect.objectContaining({ day: MON, weightKg: 79.6, source: "manual" }));
-    // The day is no longer «I record nothing», and the field is gone.
-    expect(await test.runtime.data.store.list("checkin_skips")).toHaveLength(0);
-    expect(within(weight).queryByLabelText("Peso di oggi (kg)")).toBeNull();
+    it("with no weigh-in: an empty field and one invitation, nothing to save yet, no chart; the first weight is saved and taken back", async () => {
+      const test = await createTestRuntime();
+      await open("/", test);
+      const weight = await sectionOf("Peso");
+      expect((await within(weight).findByLabelText("Oggi (kg)") as HTMLInputElement).value).toBe("");
+      expect(weight.textContent).toMatch(/Scrivi la prima pesata/);
+      expect((within(weight).getByRole("button", { name: "Salva" }) as HTMLButtonElement).disabled).toBe(true);
+      expect(within(weight).queryByRole("img")).toBeNull();
+      // The buttons have nothing to step from.
+      await userEvent.click(within(weight).getByRole("button", { name: "Aggiungi 0,1 kg" }));
+      expect(field(weight).value).toBe("");
 
-    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
-    await waitFor(async () => expect(await test.runtime.data.store.list("weigh_ins")).toHaveLength(2));
-    await waitFor(async () => expect(await test.runtime.data.store.list("checkin_skips")).toHaveLength(1));
-    expect(await within(weight).findByLabelText("Peso di oggi (kg)")).toBeTruthy();
-  });
+      await userEvent.type(field(weight), "80{Enter}");
+      await waitFor(() => expect(weight.textContent).toMatch(/Pesata di oggi/));
+      await userEvent.click(within(weight).getByRole("button", { name: "Annulla" }));
+      await waitFor(async () => expect(await test.runtime.data.store.list("weigh_ins")).toHaveLength(0));
+      expect(await within(weight).findByText(/Scrivi la prima pesata/)).toBeTruthy();
+    });
 
-  it("the very first weight can be typed on Today too, and taken back", async () => {
-    const test = await createTestRuntime();
-    await open("/", test);
-    await userEvent.type(await screen.findByLabelText("Peso di oggi (kg)"), "80{Enter}");
-    await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
-    await waitFor(async () => expect(await test.runtime.data.store.list("weigh_ins")).toHaveLength(0));
-    expect(await screen.findByText("Nessuna pesata")).toBeTruthy();
+    it("with one weight from yesterday: the field holds it, one tap confirms it as today's, and the mean says what unlocks it", async () => {
+      const test = await createTestRuntime();
+      await weigh(test, [["2026-11-01", 80]]);
+      await put(test, "checkin_skips", uuid(140), { day: MON });
+      await open("/", test);
+      const weight = await sectionOf("Peso");
+      await waitFor(() => expect(field(weight).value).toBe("80,0"));
+      expect(weight.textContent).toMatch(/Ultima pesata ieri · dom 1 nov/);
+      expect(weight.textContent).toMatch(/misurata a mano/);
+      expect(weight.textContent).toMatch(/Servono 2 pesate in 7 giorni per la media: la prossima la sblocca\./);
+      expect(within(weight).queryByRole("img")).toBeNull();
+      // Not asked to weigh again: yesterday is fresh.
+      expect(weight.textContent).not.toMatch(/Pesati e scrivi/);
+
+      await userEvent.click(within(weight).getByRole("button", { name: "Conferma 80,0 kg" }));
+      await waitFor(() => expect(weight.textContent).toMatch(/Pesata di oggi/));
+      const rows = await test.runtime.data.store.list("weigh_ins");
+      expect(rows.map((r) => r.data)).toContainEqual(expect.objectContaining({ day: MON, weightKg: 80, source: "manual" }));
+      // The day is no longer «I record nothing», and the field is gone.
+      expect(await test.runtime.data.store.list("checkin_skips")).toHaveLength(0);
+      expect(within(weight).queryByLabelText("Oggi (kg)")).toBeNull();
+      // Two readings in the week: the mean is shown, once, as the same as the weight just saved.
+      expect(weight.textContent).toMatch(/Come l'ultima pesata/);
+    });
+
+    it("with an old weight: says how old it is in words and asks for a new one; the old value alone cannot be saved as today's", async () => {
+      const test = await createTestRuntime();
+      // Saturday 12 September is 51 days before Monday 2 November.
+      await weigh(test, [["2026-09-12", 80]]);
+      await open("/", test);
+      const weight = await sectionOf("Peso");
+      await waitFor(() => expect(field(weight).value).toBe("80,0"));
+      expect(weight.textContent).toMatch(/Ultima pesata 51 giorni fa · sab 12 set/);
+      expect(weight.textContent).toMatch(/Pesati e scrivi il valore di oggi\./);
+      expect(weight.textContent).toMatch(/Servono 2 pesate in 7 giorni per la media\./);
+      expect(weight.textContent).not.toMatch(/la prossima la sblocca/);
+      expect((within(weight).getByRole("button", { name: "Salva" }) as HTMLButtonElement).disabled).toBe(true);
+      await userEvent.click(within(weight).getByRole("button", { name: "Aggiungi 0,1 kg" }));
+      expect(field(weight).value).toBe("80,1");
+      expect((within(weight).getByRole("button", { name: "Salva 80,1 kg" }) as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it("with three or more weigh-ins in 30 days: the 7-day mean, the change of the week with sign and unit, and a trend that has its own table", async () => {
+      const test = await createTestRuntime();
+      await weigh(test, [["2026-10-20", 81], ["2026-10-22", 81], ["2026-10-24", 81], ["2026-10-28", 80], ["2026-10-30", 80], ["2026-11-01", 80]]);
+      await open("/", test);
+      const weight = await sectionOf("Peso");
+      await waitFor(() => expect(field(weight).value).toBe("80,0"));
+      expect(weight.textContent).toMatch(/Media 7 giorni/);
+      expect(weight.textContent).toMatch(/3 pesate/);
+      expect(weight.textContent).toMatch(/Variazione−1 kg/);
+      expect(weight.textContent).toMatch(/Rispetto alla settimana prima/);
+      const chart = await within(weight).findByRole("img", { name: /ultimi 30 giorni/ });
+      expect(chart.getAttribute("aria-label")).toMatch(/da 81 a 80 kg/);
+      // The same data as a table for everyone who cannot read the drawing: the day, the mean and the reading.
+      const table = within(weight).getByRole("table", { hidden: true });
+      expect(within(table).getAllByRole("row", { hidden: true })).toHaveLength(15);
+      expect(within(table).getByRole("columnheader", { name: "Pesata (kg)", hidden: true })).toBeTruthy();
+    });
+
+    it("saves a changed weight (steps and typing), says so, and Annulla puts everything back; a wrong value is refused with the reason", async () => {
+      const test = await createTestRuntime();
+      await withWeek(test);
+      await put(test, "checkin_skips", uuid(140), { day: MON });
+      await open("/", test);
+      const weight = await sectionOf("Peso");
+      await waitFor(() => expect(field(weight).value).toBe("80,0"));
+
+      await userEvent.clear(field(weight));
+      await userEvent.type(field(weight), "7,9");
+      await userEvent.click(within(weight).getByRole("button", { name: "Salva 7,9 kg" }));
+      expect(await within(weight).findByText(/tra 20 e 400 kg/)).toBeTruthy();
+      expect(await test.runtime.data.store.list("weigh_ins")).toHaveLength(2);
+
+      await userEvent.clear(field(weight));
+      await userEvent.type(field(weight), "80,2");
+      await userEvent.click(within(weight).getByRole("button", { name: "Salva 80,2 kg" }));
+      await waitFor(() => expect(weight.textContent).toMatch(/Pesata di oggi/));
+      expect(weight.textContent).toMatch(/80,2/);
+      expect(weight.textContent).toMatch(/salvata/);
+      const rows = await test.runtime.data.store.list("weigh_ins");
+      expect(rows.map((r) => r.data)).toContainEqual(expect.objectContaining({ day: MON, weightKg: 80.2, source: "manual" }));
+      expect(await test.runtime.data.store.list("checkin_skips")).toHaveLength(0);
+
+      await userEvent.click(within(weight).getByRole("button", { name: "Annulla" }));
+      await waitFor(async () => expect(await test.runtime.data.store.list("weigh_ins")).toHaveLength(2));
+      await waitFor(async () => expect(await test.runtime.data.store.list("checkin_skips")).toHaveLength(1));
+      expect(await within(weight).findByLabelText("Oggi (kg)")).toBeTruthy();
+    });
   });
 
   it("a recurring meal of today is eaten in one tap (in the plan and in the diary), and Annulla takes both back", async () => {
@@ -233,7 +322,7 @@ describe("Today", () => {
     await open("/", test);
     expect(await screen.findByText("Niente in programma oggi")).toBeTruthy();
     expect(screen.getByText("Nessun allenamento oggi")).toBeTruthy();
-    expect(screen.getByText("Nessuna pesata")).toBeTruthy();
+    expect(screen.getByText(/Scrivi la prima pesata/)).toBeTruthy();
     expect(screen.getByText("Niente da comprare")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Prossimo pasto" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Attività" })).toBeNull();
@@ -245,8 +334,10 @@ describe("Today", () => {
     await open("/", test, "en");
     const weight = await sectionOf("Weight");
     await within(weight).findByText("79.5");
-    expect(weight.textContent).toMatch(/today/);
-    expect(within(weight).queryByLabelText("Today's weight (kg)")).toBeNull();
+    expect(weight.textContent).toMatch(/Today's weight/);
+    expect(weight.textContent).toMatch(/measured by hand/);
+    expect(within(weight).queryByLabelText("Today (kg)")).toBeNull();
+    expect(within(weight).queryByRole("button", { name: /Save|Confirm/ })).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today");
   });
 
@@ -256,9 +347,10 @@ describe("Today", () => {
     const ctx = test.runtime.data.ctx;
     await test.runtime.data.store.write([{ collection: "plan_items", id: uuid(255), data: { id: uuid(255), day: MON, slot: "lunch", ref: { kind: "food", foodId: ID.pasta, quantity: { amount: 0, unit: "g" } } }, hlc: ctx.clock.tick(), deleted: false }]);
     await open("/", test);
+    await loaded();
     const meals = await sectionOf("Alimentazione");
     await within(meals).findByText(/Righe non leggibili lasciate fuori dal calcolo: 1\./);
-    expect(meals.textContent).toMatch(/480 kcal pianificate/);
+    expect(meals.textContent).toMatch(/Pianificato 480 kcal/);
     expect(await sectionOf("Allenamento")).toBeTruthy();
   });
 

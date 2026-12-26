@@ -45,23 +45,22 @@ export function Expiring({ advice, names, today, onDiscard }: Props) {
             <ListItem
               key={a.foodId}
               title={<Link to={`/pantry/${a.foodId}`}>{name}</Link>}
+              value={format.quantity(a.quantity)}
               description={
                 <span className={styles["flags"]}>
-                  <Badge tone="accent">{label(a)}</Badge>
-                  <span>{format.quantity(a.quantity)}</span>
+                  <Badge tone={a.state === "expired" ? "alert" : "accent"}>{label(a)}</Badge>
                 </span>
               }
-              action={
-                <span className={styles["rowActions"]}>
-                  <Link className={buttonClassName("tonal")} to="/meals" aria-label={fill(t("expiry.useLabel"), { name })}>
-                    {t("expiry.use")}
-                  </Link>
-                  <Button variant="text" aria-label={fill(t("expiry.discardLabel"), { name })} onClick={() => onDiscard(a)}>
-                    {t("expiry.discard")}
-                  </Button>
-                </span>
-              }
-            />
+            >
+              <span className={styles["rowActions"]}>
+                <Link className={buttonClassName("tonal")} to="/meals" aria-label={fill(t("expiry.useLabel"), { name })}>
+                  {t("expiry.use")}
+                </Link>
+                <Button variant="text" aria-label={fill(t("expiry.discardLabel"), { name })} onClick={() => onDiscard(a)}>
+                  {t("expiry.discard")}
+                </Button>
+              </span>
+            </ListItem>
           );
         })}
       </List>

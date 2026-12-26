@@ -1,5 +1,5 @@
 import { goalToData, putRecord, removeRecord } from "@sinew/data";
-import { addDays, goalProgress, isIsoDate, type Goal, type IsoDate } from "@sinew/domain";
+import { addDays, goalProgress, isIsoDate, type Goal, type GoalProgress, type IsoDate } from "@sinew/domain";
 import { Button, Callout, Card, Chip, DayStrip, Disclosure, Facts, Field, Ring, SegmentedControl, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import type { AppRuntime } from "../../data/types";
@@ -175,6 +175,21 @@ export function GoalsCard({
   );
 }
 
+/** The state of a goal in words: reached on a day, expired with what is missing, or what is missing; `null` with nothing to say yet. */
+function goalStatus(kind: BodyGoalKind, progress: GoalProgress, deadline: IsoDate | undefined, locale: string, t: (key: keyof (typeof PROGRESS_MESSAGES)["it"]) => string): string | null {
+  if (progress.achievedOn !== null) return fill(t("progress.goalAchieved"), { day: formatShortDay(progress.achievedOn, locale) });
+  const parts: string[] = [];
+  if (progress.expired && deadline !== undefined) parts.push(fill(t("progress.goalExpired"), { day: formatShortDay(deadline, locale) }));
+  if (progress.remaining !== null) {
+    // One decimal like the values beside it, never «0» while something is missing.
+    const left = Math.max(0.1, Math.round(progress.remaining * 10) / 10);
+    const gap = left === 1 ? t(`progress.goalGapOneValue.${kind}`) : fill(t(`progress.goalGapValue.${kind}`), { value: formatNumber(left, locale, 1) });
+    const text = fill(t(left === 1 ? "progress.goalGapOne" : "progress.goalGap"), { gap });
+    parts.push(parts.length === 0 ? text.charAt(0).toLocaleUpperCase(locale) + text.slice(1) : text);
+  }
+  return parts.length === 0 ? null : parts.join(" · ");
+}
+
 function GoalRow({
   goal,
   rows,
@@ -193,7 +208,9 @@ function GoalRow({
   const t = useCatalog(PROGRESS_MESSAGES);
   const progress = useMemo(() => goalProgress(goal, goalValues(goal.kind, rows, goal.startDay, today), today), [goal, rows, today]);
   const value = (v: number): string => fill(t(`progress.goalValue.${goal.kind}`), { value: formatNumber(v, locale, 1) });
-  const percent = formatNumber(Math.max(0, Math.round(progress.fraction * 100)), locale, 0);
+  // Rounded down: «100 %» is written only when the goal is reached.
+  const percent = formatNumber(Math.floor(progress.fraction * 100 + 1e-9), locale, 0);
+  const status = goalStatus(goal.kind, progress, goal.deadline, locale, t);
   return (
     <div className={styles["goal"]}>
       <div className={styles["goalHead"]}>
@@ -212,7 +229,8 @@ function GoalRow({
         />
         <div className={styles["goalTitle"]}>
           <h3 className={styles["goalName"]}>{t(`progress.goalKind.${goal.kind}`)}</h3>
-          {progress.achievedOn !== null && <p className={styles["small"]}>{fill(t("progress.goalAchieved"), { day: formatShortDay(progress.achievedOn, locale) })}</p>}
+          {status !== null && <p className={styles["small"]}>{status}</p>}
+          {!progress.achieved && progress.touchedOn !== null && <p className={styles["small"]}>{fill(t("progress.goalTouched"), { day: formatShortDay(progress.touchedOn, locale) })}</p>}
         </div>
       </div>
       <Facts
@@ -221,18 +239,21 @@ function GoalRow({
           { label: t("progress.goalFrom"), value: `${value(goal.startValue)} · ${formatShortDay(goal.startDay, locale)}` },
           { label: t("progress.goalNow"), value: progress.current === null ? t("progress.goalNoCurrent") : value(progress.current) },
           { label: t("progress.goalTargetFact"), value: value(goal.target) },
-          ...(goal.deadline === undefined
+          // Once expired the status line under the name says the day: it is not written twice.
+          ...(goal.deadline === undefined || (progress.expired && !progress.achieved)
             ? []
             : [
                 {
                   label: t("progress.goalDeadlineFact"),
-                  value: fill(t(progress.daysLeft === 0 ? "progress.goalExpired" : "progress.goalDaysLeft"), { day: formatShortDay(goal.deadline, locale), days: progress.daysLeft ?? 0 }),
+                  value: progress.expired
+                    ? formatShortDay(goal.deadline, locale)
+                    : fill(t(progress.daysLeft === 0 ? "progress.goalToday" : progress.daysLeft === 1 ? "progress.goalDayLeft" : "progress.goalDaysLeft"), { day: formatShortDay(goal.deadline, locale), days: progress.daysLeft ?? 0 }),
                 },
               ]),
         ]}
       />
-      <div>
-        <Button variant="text" busy={busy} onClick={onDelete}>
+      <div className={styles["goalActions"]}>
+        <Button variant="text" busy={busy} aria-label={fill(t("progress.goalDeleteLabel"), { kind: t(`progress.goalKind.${goal.kind}`) })} onClick={onDelete}>
           {t("progress.goalDelete")}
         </Button>
       </div>

@@ -33,6 +33,47 @@
   }
   /* Progress: the two panels stack on a phone and sit side by side on a desktop. */
   .cards,
+  /* What the goal waits for: a label and «2 su 10» over a bar that fills as data arrives, and the link that adds one. */
+  .meters {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .meter {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+  .meterLabel {
+    font-size: var(--font-size-label);
+  }
+  .meterValue {
+    font-size: var(--font-size-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant);
+  }
+  .meterBar {
+    grid-column: 1 / -1;
+    display: block;
+    block-size: var(--space-1);
+    border-radius: var(--radius-xs);
+    background: var(--color-surface-container-highest);
+    overflow: hidden;
+  }
+  .meterBar::after {
+    content: "";
+    display: block;
+    block-size: 100%;
+    inline-size: calc(var(--share) * 100%);
+    border-radius: inherit;
+    background: var(--color-primary);
+  }
+  /* A text button carries its own side padding: pulled back so its word starts on the card's edge. */
+  .meter > a {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-inline-start: calc(var(--space-3) * -1);
+  }
   .metrics {
     display: grid;
     gap: var(--space-4);
@@ -67,6 +108,18 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
     align-items: start;
+  }
+  /* The date of birth and the height: side by side only where the date keeps room for its words and its calendar button; stacked on a phone. */
+  .birthRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+  }
+  @media (min-width: 40rem) {
+    .birthRow {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   /* A method of the registry: a nested panel one tone up. */
   .method {
@@ -125,6 +178,10 @@
     display: grid;
     gap: var(--space-1);
     min-inline-size: 0;
+  }
+  /* The label of the text button lines up with the facts above it; the button itself keeps its padding and its touch target. */
+  .goalActions {
+    margin-inline-start: calc(var(--space-3) * -1);
   }
   .goalName {
     margin: 0;

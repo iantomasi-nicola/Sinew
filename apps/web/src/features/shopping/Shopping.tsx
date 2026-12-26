@@ -20,6 +20,7 @@ import { useLowSupplements } from "./useLowSupplements";
 import { SHOPPING_MESSAGES } from "./messages";
 import { boughtTodayOf } from "./bought";
 import { RowSheet } from "./RowSheet";
+import { usualPurchases } from "./usual";
 import { SubstituteSheet } from "./SubstituteSheet";
 import { FoodNutriBadge } from "../foods/photo/FoodNutriBadge";
 import { scopeOf } from "./substitute";
@@ -300,7 +301,7 @@ function ShoppingView({ runtime, kitchen, data }: { readonly runtime: AppRuntime
         <Problems problems={kitchen.problems} foods={kitchen.foods} />
       </Split>
 
-      {sheet === "add" && <AddSheet ctx={ctx} foods={kitchen.foods} today={kitchen.today} onDone={(text) => say(text)} onClose={close} />}
+      {sheet === "add" && <AddSheet ctx={ctx} foods={kitchen.foods} today={kitchen.today} usual={usualPurchases(data.movements, kitchen.foods)} onDone={(text) => say(text)} onClose={close} />}
       {sheet === "extra" && openExtra !== undefined && <ExtraSheet key={openExtra.id} ctx={ctx} extra={openExtra} onDone={(text) => say(text)} onClose={close} />}
       {sheet === "replace" && openRow !== undefined && openFood !== undefined && replaceScope !== undefined && (
         <SubstituteSheet

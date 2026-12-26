@@ -1,5 +1,5 @@
-import { ActionBar, Button, buttonClassName, Card, Disclosure, ErrorState, Field, PageHeader, Skeleton, Switch } from "@sinew/ui";
-import { useState } from "react";
+import { ActionBar, Button, buttonClassName, Card, Disclosure, ErrorState, Field, PageHeader, Select, Skeleton, Switch } from "@sinew/ui";
+import { useId, useState } from "react";
 import { useNavigate } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
@@ -11,7 +11,7 @@ import { fill } from "./format";
 import { useIcuClient } from "./IcuClientContext";
 import styles from "./Icu.module.css";
 import { ICU_MESSAGES, type IcuKey } from "./messages";
-import { updateIcuState } from "./state";
+import { PAST_DAY_CHOICES, updateIcuState } from "./state";
 import { useCredentials, useIcuStatus, useSyncNow } from "./useIcu";
 
 const SETTINGS_URL = "https://intervals.icu/settings";
@@ -36,6 +36,7 @@ function ConnectBody({ runtime }: { readonly runtime: AppRuntime }) {
   const syncNow = useSyncNow(runtime);
   const { state: saved, reload } = useCredentials(runtime);
   const { state } = useIcuStatus();
+  const pastId = useId();
   const [athlete, setAthlete] = useState("");
   const [key, setKey] = useState("");
   const [replacing, setReplacing] = useState(false);
@@ -158,6 +159,21 @@ function ConnectBody({ runtime }: { readonly runtime: AppRuntime }) {
             {t("connect.weight")}
           </Switch>
           <p className={styles["note"]}>{t("connect.weightHint")}</p>
+        </div>
+      </Card>
+      <Card>
+        <div className={styles["stack"]}>
+          <label className={styles["selectLabel"]} htmlFor={pastId}>
+            {t("connect.past")}
+          </label>
+          <Select id={pastId} value={String(state.pastDays)} onChange={(event) => updateIcuState({ pastDays: Number(event.target.value) })}>
+            {PAST_DAY_CHOICES.map((days) => (
+              <option key={days} value={days}>
+                {fill(t("connect.pastOption"), { days: String(days) })}
+              </option>
+            ))}
+          </Select>
+          <p className={styles["note"]}>{t("connect.pastHint")}</p>
         </div>
       </Card>
     </div>

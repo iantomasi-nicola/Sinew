@@ -7,9 +7,9 @@ export { err, ok, type Result } from "./result";
 export { addDays, addMonths, daysBetween, fromDayNumber, isIsoDate, mondayOf, toDayNumber, weekdayIndex, type IsoDate } from "./calendar";
 export { addMoney, compareMoney, confirmPrice, costOf, createMoney, createPrice, isCurrency, isPriceStale, minorUnitsPerMajor, PRICE_SOURCES, scaleMoney, sumCosts } from "./money";
 export type { Cost, Currency, Money, MoneyError, Price, PriceError, PriceSource } from "./money";
-export { consumptionMovement, reversalMovement, stockLevel, validateLedger } from "./ledger";
-export type { FoodStockSpec, LedgerError, MovementKind, StockLevel, StockMovement } from "./ledger";
-export { projectFood, shoppingNeeds } from "./projection";
+export { consumptionMovement, indexLedger, reversalMovement, stockLevel, stockLevelIndexed, validateLedger } from "./ledger";
+export type { FoodStockSpec, LedgerError, LedgerIndex, MovementKind, StockLevel, StockMovement } from "./ledger";
+export { projectFood, projectIndexed, shoppingNeeds, splitPlan } from "./projection";
 export type { DayProjection, FoodProjection, PlannedConsumption, ProjectionError } from "./projection";
 export { createRecipe, RECIPE_PORTION_LIMIT, recipeCost, recipeNutrients, scaleRecipe } from "./recipe";
 export type { Recipe, RecipeCost, RecipeError, RecipeIngredient, RecipeInput, RecipeNutrients, RecipePortion } from "./recipe";
@@ -36,8 +36,8 @@ export { DAILY_STEPS_SOURCES, createDailySteps, preferredSteps } from "./dailyst
 export type { DailySteps, DailyStepsError, DailyStepsSource } from "./dailysteps";
 export { ACTIVITY_SOURCES, createActivity, oneSourcePerSession, volumeByWeek, weeklyKmHistory, weeklyKmProgress, weeklyVolume } from "./activities";
 export type { Activity, ActivityError, ActivityInput, ActivitySource, DuplicateActivity, KmGoalChange, KmHistoryWeek, KmProgress, OneSourceOptions, SessionMerge, SportVolume, WeekVolume } from "./activities";
-export { RECORD_KINDS, acceptSuggestion, bestBySubject, createPersonalRecord, dismissSuggestion, suggestRecords, suggestionKey } from "./records";
-export type { Dismissed, PersonalRecord, PersonalRecordInput, RecordCandidate, RecordError, RecordKind, RecordSuggestion, RecordUnit, SessionResult, SubjectRecords } from "./records";
+export { RECORD_KINDS, acceptSuggestion, bestBySubject, createPersonalRecord, dismissSuggestion, goalMeasure, goalValuesFromRecords, suggestRecords, suggestionKey } from "./records";
+export type { Dismissed, PersonalRecord, PersonalRecordInput, RecordCandidate, RecordError, RecordKind, RecordSuggestion, RecordUnit, GoalMeasure, SessionResult, SubjectRecords } from "./records";
 export { habitFrequencies, habitsForSlot, lastDays } from "./habits";
 export type { HabitError, HabitFrequency, HabitSuggestion, HabitWindow } from "./habits";
 export { OFF_DERIVED, findDuplicates, importOffProduct, normalizeBarcode, normalizeName, offToFoodInput } from "./offmap";
@@ -65,6 +65,8 @@ export { MAX_RECURRING_NAME, MAX_RECURRING_REFS, MAX_SKIPS, SKIP_KEEP_DAYS, crea
 export type { RecurringError, RecurringInput, RecurringMeal, RecurringProposal } from "./recurring";
 export { AUTOPLAN_DEFAULTS, autoPlan } from "./autoplan";
 export type { AutoPlanCandidate, AutoPlanDayReport, AutoPlanError, AutoPlanFoodCandidate, AutoPlanInput, AutoPlanPart, AutoPlanPreferences, AutoPlanRecipeCandidate, AutoPlanReport, AutoPlanResult, AutoPlanSlot, AutoPlanSolverOptions, AutoPlanVariety, AutoPlanWeights, UnreachableReason } from "./autoplan";
+export { EQUIVALENT_TOLERANCE, equivalentsFor } from "./equivalents";
+export type { Equivalent, EquivalentsInput } from "./equivalents";
 export { FILL_OTHER_SHARE, FILL_RECIPE_PORTION, FILL_ROLE_PORTIONS, FILL_ROUNDING_STEP, FILL_SERVINGS_STEP, FILL_SHORT_TOLERANCE, FILL_SLOT_SHARES, fillCandidates, fillDefaultShare, fillShares, fillTowardLimits } from "./fillplan";
 export type { FillCandidate, FillCandidateOptions, FillCandidates, FillDay, FillLimitsError, FillLimitsInput, FillLimitsResult, FillRef, FillShare, FillShort, FillSkipReason, FillWhy } from "./fillplan";
 export { activeMovements } from "./ledger";
@@ -83,8 +85,8 @@ export { DEFAULT_SEARCH_LIMIT, ENDING_MIN_LENGTH, EXACT_NAME_BONUS, MATCH_SCORES
 export type { FoodFilter, FoodFilterContext, FoodHit, FoodIndex, FoodSearchOptions, FoodSearchResult, MatchKind, RecipeHit, RecipeSearchOptions, RecipeSearchResult, SearchMode, SearchOptions, TextRange, TokenMatch } from "./foodsearch";
 export { DOMS_SCALE, HRV_METHODS, JOURNAL_SCALE, MAX_WELLNESS_NOTE, WELLNESS_FIELDS, WELLNESS_LIMITS, WELLNESS_PROVENANCES, WELLNESS_SOURCES, createDailyWellness, isUserOnlyField, isWellnessValue, mergeWellness, provenanceOf, wellnessAverage, wellnessSeries } from "./wellness";
 export type { DailyWellness, DailyWellnessInput, HrvMethod, WellnessAlternative, WellnessError, WellnessField, WellnessPoint, WellnessProvenance, WellnessReading, WellnessReadingInput, WellnessSeriesOptions, WellnessSource } from "./wellness";
-export { duplicateStep, explainWorkout, insertStep, isWithin, movedPath, moveStep, pathKey, previewSegmentAt, removeStep, scaleWorkout, setBlockCount, setIntensity, setStepLength, stepAt, stepPaths, unwrapRepeat, workoutToScript, wrapInRepeat } from "./workoutedit";
-export type { BlockExplanation, ConcreteTarget, EditError, EditErrorCode, ExplainOptions, Intensity, IntensityClass, IntensityTime, PhaseExplanation, WorkoutPhase, PreviewSegment, PreviewSelection, ReferenceValues, ScaleOptions, StepExplanation, StepPath, TimeSummary, TimeTotal, UnknownPiece, UnknownReason, WorkoutExplanation } from "./workoutedit";
+export { duplicateStep, explainWorkout, insertStep, isWithin, movedPath, moveStep, pathKey, previewSegmentAt, removeStep, scaleWorkout, setBlockCount, setIntensity, setStepLength, setStrength, stepAt, stepPaths, unwrapRepeat, workoutToScript, wrapInRepeat } from "./workoutedit";
+export type { BlockExplanation, ConcreteTarget, EditError, EditErrorCode, ExplainOptions, Intensity, IntensityClass, IntensityTime, PhaseExplanation, WorkoutPhase, PreviewSegment, PreviewSelection, ReferenceValues, ScaleOptions, StrengthPatch, StepExplanation, StepPath, TimeSummary, TimeTotal, UnknownPiece, UnknownReason, WorkoutExplanation } from "./workoutedit";
 export { ACTIVITY_LEVELS, ATHLETE_SEXES, PROFILE_AGE_MAX_YEARS, PROFILE_ENERGY_OFFSET_LIMIT_KCAL, PROFILE_HEIGHT_MAX_CM, PROFILE_HEIGHT_MIN_CM, PROFILE_PROVENANCES, athleteAgeOn, completedYears, createAthleteProfile, isProfileProvenance, restingInputsOn } from "./profile";
 export type { ActivityLevel, AthleteAge, AthleteBirth, AthleteProfile, AthleteProfileInput, AthleteSex, ProfileError, ProfileProvenance, ProfileReading, RestingInputs, RestingInputsError } from "./profile";
 
@@ -149,8 +151,8 @@ export { rainClass, RAIN_DRY_BELOW_MM_H, RAIN_LIGHT_MAX_MM_H, RAIN_MODERATE_MAX_
 export type { ForecastHour, RainClass, Range, SessionWeather } from "./weather";
 export { cleanHeartRate, downsample, seriesStats, splits } from "./streams";
 export type { Series, SeriesStats, Split } from "./streams";
-export { SIMILAR_MAX, SIMILAR_TOLERANCE, similarSessions } from "./similar";
-export type { SimilarBasis, SimilarResult, SimilarSession } from "./similar";
+export { dailyPoints, SIMILAR_MAX, SIMILAR_TOLERANCE, similarSessions } from "./similar";
+export type { DailyPoint, SimilarBasis, SimilarResult, SimilarSession } from "./similar";
 export { ASSISTANT_CATEGORIES, ASSISTANT_MAX_NOTES_CHARS, ASSISTANT_MAX_QUESTION, buildAssistantContext, estimateTokens, readAssistantText } from "./assistant";
 export type { AssistantCategory, AssistantContext, AssistantFact, AssistantNote, AssistantRequest, AssistantSegment, AssistantTextError, AssistantWords, ReferencedFact } from "./assistant";
 export { convertGlucose, createHealthMeasure, dailyMeans, GLUCOSE_MGDL_PER_MMOLL, GLUCOSE_MOLAR_MASS, GLUCOSE_MOMENTS, GLUCOSE_UNITS, HEALTH_KINDS, labKey, labSeries, MAX_HEALTH_ATTACHMENT, MAX_HEALTH_NOTE, MAX_LAB_NAME, MAX_LAB_RESULTS, MAX_LAB_UNIT, rangePlace, sortHealth } from "./healthmeasure";
@@ -159,5 +161,5 @@ export { changedFields, recordLabel } from "./recorddiff";
 
 export { createRunTest, MAX_RUN_TEST_METERS, MAX_RUN_TEST_NOTE, MAX_RUN_TEST_SECONDS, RUN_TEST_KINDS } from "./runtest";
 export type { RunTest, RunTestError, RunTestInput, RunTestKind } from "./runtest";
-export { EXPIRING_SOON_DAYS, expiringLots, expiryStatus, stockLots, useFirst } from "./expiry";
+export { EXPIRING_SOON_DAYS, expiringLots, expiryStatus, stockLots, stockLotsIndexed, useFirst } from "./expiry";
 export type { ExpiryState, ExpiryStatus, StockLot, UseFirst } from "./expiry";

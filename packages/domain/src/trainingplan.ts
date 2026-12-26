@@ -67,8 +67,10 @@ export type WorkoutPatch = Readonly<{
   title?: string;
   script?: string;
   sport?: string;
-  startTime?: string;
-  durationSeconds?: number;
+  /** `null` clears it; absent keeps it. */
+  startTime?: string | null;
+  /** `null` clears it; absent keeps it. */
+  durationSeconds?: number | null;
 }>;
 
 export type SendPlan = Readonly<{
@@ -256,8 +258,8 @@ export function changeWorkout(
   if (patch.title !== undefined && blank(patch.title)) return err("invalid-title");
   if (patch.sport !== undefined && blank(patch.sport)) return err("invalid-sport");
   if (patch.script !== undefined && typeof patch.script !== "string") return err("invalid-script");
-  if (patch.startTime !== undefined && !validTime(patch.startTime)) return err("invalid-time");
-  if (patch.durationSeconds !== undefined && !validDuration(patch.durationSeconds)) return err("invalid-duration");
+  if (patch.startTime !== undefined && patch.startTime !== null && !validTime(patch.startTime)) return err("invalid-time");
+  if (patch.durationSeconds !== undefined && patch.durationSeconds !== null && !validDuration(patch.durationSeconds)) return err("invalid-duration");
   const index = indexOf(plan, id);
   const w = plan[index];
   if (w === undefined) return err("unknown-workout");
@@ -270,8 +272,8 @@ export function changeWorkout(
   };
   const opt: Optionals = {
     ...optionalsOf(w),
-    startTime: patch.startTime ?? w.startTime,
-    durationSeconds: patch.durationSeconds ?? w.durationSeconds,
+    startTime: patch.startTime === null ? undefined : (patch.startTime ?? w.startTime),
+    durationSeconds: patch.durationSeconds === null ? undefined : (patch.durationSeconds ?? w.durationSeconds),
   };
   const unchanged =
     core.title === w.title &&

@@ -61,6 +61,12 @@
     flex: 1 1 10rem;
     inline-size: auto;
   }
+  .beside {
+    flex-wrap: nowrap;
+  }
+  .beside > .input {
+    flex: 1 1 0;
+  }
   .action {
     flex: none;
     display: flex;

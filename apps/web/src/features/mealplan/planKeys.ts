@@ -10,7 +10,7 @@ import type { MealPlanKey } from "./messages";
   sheet open, or when the focus is not on the plan. One list serves the handler and the «Scorciatoie» sheet.
 */
 
-export type PlanKeyId = "up" | "down" | "add" | "copy" | "paste" | "copyDay" | "pasteDay" | "swap" | "remove" | "clear";
+export type PlanKeyId = "up" | "down" | "add" | "copy" | "paste" | "copyDay" | "pasteDay" | "swap" | "eat" | "remove" | "clear";
 
 export interface PlanKey {
   readonly id: PlanKeyId;
@@ -27,6 +27,7 @@ export const PLAN_KEYS: readonly PlanKey[] = [
   { id: "copyDay", keycaps: ["Maiusc", "C"], label: "kb.copyDay" },
   { id: "pasteDay", keycaps: ["Maiusc", "V"], label: "kb.pasteDay" },
   { id: "swap", keycaps: ["S"], label: "kb.swap" },
+  { id: "eat", keycaps: ["E"], label: "kb.eat" },
   { id: "remove", keycaps: ["Canc"], label: "kb.remove" },
   { id: "clear", keycaps: ["Maiusc", "Canc"], label: "kb.clear" },
 ];
@@ -41,7 +42,7 @@ export interface PlanKeyEvent {
   readonly repeat: boolean;
 }
 
-const LETTERS: Readonly<Record<string, PlanKeyId>> = { KeyA: "add", KeyC: "copy", KeyV: "paste", KeyS: "swap" };
+const LETTERS: Readonly<Record<string, PlanKeyId>> = { KeyA: "add", KeyC: "copy", KeyV: "paste", KeyS: "swap", KeyE: "eat" };
 
 /** Which key of the plan a key press is, or `null`. Delete (Backspace on a Mac) removes the entry; with Shift it empties the meal. A held key never repeats an action that removes. */
 export function planKeyOf(event: PlanKeyEvent): PlanKeyId | null {

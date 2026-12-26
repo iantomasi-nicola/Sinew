@@ -9,7 +9,7 @@ const NAMES = [...readFileSync(join(import.meta.dirname, "Icon.tsx"), "utf8").ma
 
 describe("Icon", () => {
   it("has the glyphs the screens ask for", () => {
-    for (const name of ["swap", "clear", "copy", "week", "supplement", "flag", "scale", "refresh"] as const) expect(NAMES).toContain(name);
+    for (const name of ["swap", "clear", "copy", "week", "supplement", "flag", "scale", "refresh", "up", "down", "unknown", "pending"] as const) expect(NAMES).toContain(name);
     expect(NAMES.length).toBeGreaterThan(30);
   });
 

@@ -17,7 +17,8 @@ function cssFiles(dir: string): string[] {
 const FILES = cssFiles(SRC).map((path) => ({ path: path.slice(SRC.length + 1), css: readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "") }));
 
 /** Custom properties that a component receives from its caller (set as a CSS variable), not design tokens. */
-const COMPONENT_INPUTS = new Set(["--ring-size", "--swatch", "--swipe-x", "--swipe-progress"]);
+/** Set at run time by the app (the swipe, the keyboard watch), not by a token. */
+const COMPONENT_INPUTS = new Set(["--ring-size", "--swatch", "--swipe-x", "--swipe-progress", "--visual-viewport-top", "--visual-viewport-height"]);
 
 const COLOUR_PROPERTIES = /^(color|background|background-color|fill|stroke|outline|outline-color|border|border-color|caret-color|accent-color)$/;
 const TOKEN_OR_KEYWORD = /^(none|transparent|currentcolor|inherit|0|var\(--color-[a-z-]+\)|var\(--swatch\)|(\d|\.)[\d.a-z]*\s+solid\s+var\(--color-[a-z-]+\))$/i;

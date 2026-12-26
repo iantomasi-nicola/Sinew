@@ -54,6 +54,16 @@
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
+  /*
+    A field in use (shell/keyboard.ts scrolls it into view when the keyboard opens) keeps the top bar above it and room for about two
+    results or the main action below it. In a sheet the room is smaller: the sheet already is only as tall as what the keyboard leaves.
+  */
+  :where(input, textarea, [contenteditable="true"]) {
+    scroll-margin-block: calc(var(--layout-topbar) + var(--space-3)) calc(var(--space-16) * 2);
+  }
+  :where(dialog input, dialog textarea) {
+    scroll-margin-block: var(--space-2) var(--space-16);
+  }
   a {
     color: var(--color-on-surface);
     text-underline-offset: 0.2em;

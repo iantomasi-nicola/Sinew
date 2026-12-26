@@ -1,5 +1,6 @@
-import { createGoal, goalProgress, isIsoDate, type Goal, type GoalKind, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, Field, List, ListItem, Section, Select, Sheet } from "@sinew/ui";
+import { createGoal, goalMeasure, goalProgress, goalValuesFromRecords, isIsoDate, type Goal, type GoalKind, type IsoDate, type PersonalRecord } from "@sinew/domain";
+import { ActionBar, DateField, Button, buttonClassName, EmptyState, Field, List, ListItem, Section, Select, Sheet } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -14,10 +15,10 @@ import shared from "./Training.module.css";
 const KINDS: readonly GoalKind[] = ["distance", "time", "load", "reps", "custom"];
 
 /**
- * The training goals: what the person wants to reach and by when. A goal has no exercise or distance to look at, so Sinew cannot say how far along
- * it is: the progress is «not available: a decision is needed» (what a goal refers to), and only the days left and a stored «reached» are shown.
+ * The training goals: what the person wants to reach and by when. A goal that names an exercise or a distance is measured on the person's own
+ * records (their best result so far, in the goal's unit); one without a subject cannot be, and says so instead of showing a made-up progress.
  */
-export function GoalsTab({ runtime, goals, today, format, params, say }: { readonly runtime: AppRuntime; readonly goals: readonly Goal[]; readonly today: IsoDate; readonly format: TrainingFormat; readonly params: URLSearchParams; readonly say: (notice: Notice) => void }) {
+export function GoalsTab({ runtime, goals, records, today, format, params, say }: { readonly runtime: AppRuntime; readonly goals: readonly Goal[]; readonly records: readonly PersonalRecord[]; readonly today: IsoDate; readonly format: TrainingFormat; readonly params: URLSearchParams; readonly say: (notice: Notice) => void }) {
   const { t, tf, fmt } = format;
   const ctx = runtime.data.ctx;
   const shown = trainingGoals(goals);
@@ -43,14 +44,18 @@ export function GoalsTab({ runtime, goals, today, format, params, say }: { reado
           {t("g.emptyBody")}
         </EmptyState>
       ) : (
-        <Section title={t("g.title")} action={addLink} description={t("g.progressUnavailable")}>
+        <Section title={t("g.title")} action={addLink}>
           <List label={t("g.title")}>
             {shown.map((goal) => {
-              const progress = goalProgress(goal, new Map(), today);
+              const measurable = goalMeasure(goal) !== null;
+              const values = goalValuesFromRecords(goal, records);
+              const progress = goalProgress(goal, values, today);
               const parts = [
+                goal.subject ?? null,
                 tf("g.from", { value: fmt.number(goal.startValue, 2), unit: goal.unit }),
-                goal.deadline === undefined ? null : tf("g.by", { day: fmt.day(goal.deadline) }),
-                progress.daysLeft === null ? null : tf("g.daysLeft", { count: String(progress.daysLeft) }),
+                !measurable ? t(goal.subject === undefined ? "g.noSubject" : "g.noUnit") : progress.current === null ? t("g.noResult") : tf("g.now", { value: fmt.number(progress.current, 2), unit: goal.unit, percent: fmt.number(progress.fraction * 100, 0) }),
+                goal.deadline === undefined ? null : tf(progress.expired && !progress.achieved ? "g.expired" : "g.by", { day: fmt.day(goal.deadline) }),
+                progress.daysLeft === null || progress.expired ? null : tf("g.daysLeft", { count: String(progress.daysLeft) }),
                 progress.achievedOn === null ? null : tf("g.reached", { day: fmt.day(progress.achievedOn) }),
               ].filter((x): x is string => x !== null);
               return (
@@ -82,7 +87,9 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
   const [target, setTarget] = useState("");
   const [start, setStart] = useState("");
   const [unit, setUnit] = useState("");
+  const [subject, setSubject] = useState("");
   const [deadline, setDeadline] = useState("");
+  const dateFormat = useDateFieldFormat();
   const [error, setError] = useState<string | null>(null);
 
   const save = async (): Promise<void> => {
@@ -90,6 +97,7 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
     const from = parseNumber(start);
     if (to === null || from === null) return setError(t("g.badNumber"));
     if (unit.trim() === "") return setError(t("g.badUnit"));
+    if (kind !== "custom" && subject.trim() === "") return setError(t("g.badSubject"));
     if (deadline !== "" && !isIsoDate(deadline)) return setError(t("e.badDay"));
     // The direction follows from where the person starts and where they want to get: a time goal is a lower number, a distance a higher one.
     const made = createGoal({
@@ -98,6 +106,7 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
       direction: to < from ? "decrease" : "increase",
       target: to,
       unit,
+      ...(subject.trim() === "" ? {} : { subject }),
       startValue: from,
       startDay: today,
       ...(deadline !== "" && isIsoDate(deadline) ? { deadline } : {}),
@@ -123,13 +132,14 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
             ))}
           </Select>
         </label>
+        <Field label={t("g.subject")} value={subject} hint={t(kind === "custom" ? "log.optional" : "g.subjectHint")} onChange={(event) => setSubject(event.target.value)} />
         <div className={shared["pair"]}>
           <Field label={t("g.start")} value={start} inputMode="decimal" onChange={(event) => setStart(event.target.value)} />
           <Field label={t("g.target")} value={target} inputMode="decimal" onChange={(event) => setTarget(event.target.value)} />
         </div>
         <div className={shared["pair"]}>
           <Field label={t("g.unit")} value={unit} hint={t("g.unitHint")} onChange={(event) => setUnit(event.target.value)} />
-          <Field label={t("g.deadline")} type="date" value={deadline} min={today} hint={t("log.optional")} onChange={(event) => setDeadline(event.target.value)} />
+          <DateField label={t("g.deadline")} format={dateFormat} today={today} value={deadline} min={today} hint={t("log.optional")} onChange={setDeadline} />
         </div>
         {error !== null && (
           <p className={shared["error"]} role="alert">

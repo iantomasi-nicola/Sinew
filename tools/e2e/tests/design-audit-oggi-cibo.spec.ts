@@ -131,13 +131,19 @@ test("area audit on empty data", async ({ page }) => {
   report();
 });
 
-test("Today without a weight: the empty title and the field label share the card's left edge (SNW-6800)", async ({ page }) => {
+const part = (page: Page, name: string) => page.locator("section", { has: page.getByRole("heading", { level: 2, name, exact: true }) }).last();
+
+test("Today without a weight: the field label, the invitation and the one button share the card's left edge and the field is a real target (SNW-6800, SNW-7100)", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const title = page.getByRole("heading", { name: "Nessuna pesata" });
-  await expect(title).toBeVisible();
-  const label = page.getByText("Peso di oggi (kg)").first();
+  const label = page.getByText("Oggi (kg)").first();
   await expect(label).toBeVisible();
-  const [a, b] = await Promise.all([title.boundingBox(), label.boundingBox()]);
+  const invitation = page.getByText(/Scrivi la prima pesata/);
+  const save = part(page, "Peso").getByRole("button", { name: "Salva", exact: true });
+  const field = part(page, "Peso").getByLabel("Oggi (kg)");
+  const [a, b, c, d] = await Promise.all([label.boundingBox(), invitation.boundingBox(), save.boundingBox(), field.boundingBox()]);
   expect(Math.abs((a?.x ?? -1) - (b?.x ?? -2))).toBeLessThanOrEqual(1);
+  expect(Math.abs((a?.x ?? -1) - (c?.x ?? -3))).toBeLessThanOrEqual(1);
+  expect(c?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(d?.height ?? 0).toBeGreaterThanOrEqual(44);
 });

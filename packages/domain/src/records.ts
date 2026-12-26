@@ -1,4 +1,5 @@
 import { isIsoDate, type IsoDate } from "./calendar";
+import type { Goal } from "./checkin";
 import { err, ok, type Result } from "./result";
 
 /**
@@ -258,4 +259,50 @@ export function bestBySubject(records: readonly PersonalRecord[]): readonly Subj
     return a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0;
   });
   return Object.freeze(out);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Goals that name a subject
+// ---------------------------------------------------------------------------------------------
+
+/** What a goal reads from the records: the kind of record and how many record units one goal unit is (1 km = 1000 m). */
+export type GoalMeasure = Readonly<{ kind: RecordKind; factor: number }>;
+
+const GOAL_UNIT_FACTORS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  distance: { m: 1, km: 1000 },
+  time: { s: 1, sec: 1, min: 60, h: 3600 },
+  load: { kg: 1 },
+  reps: { reps: 1, rep: 1, rip: 1 },
+};
+
+/**
+ * How a goal is measured against the records, or `null` when it cannot be: no subject, a kind records do not carry (custom, weight,
+ * body fat) or a unit that is not in the table. A time that goes down is a best time; one that goes up is a hold.
+ */
+export function goalMeasure(goal: Goal): GoalMeasure | null {
+  if (goal.subject === undefined) return null;
+  const factor = GOAL_UNIT_FACTORS[goal.kind]?.[goal.unit.trim().toLowerCase()];
+  if (factor === undefined) return null;
+  const kind: RecordKind | null =
+    goal.kind === "distance" ? "max-distance" : goal.kind === "time" ? (goal.direction === "decrease" ? "best-time" : "longest-hold") : goal.kind === "load" ? "max-load" : goal.kind === "reps" ? "max-reps" : null;
+  return kind === null ? null : Object.freeze({ kind, factor });
+}
+
+/**
+ * The value of a goal on each day a matching record exists: the best result so far (never the latest), in the goal's own unit; results from before the goal started count on its start day. Empty
+ * when the goal cannot be measured. It feeds `goalProgress`, so the goal's start day and today are applied there.
+ */
+export function goalValuesFromRecords(goal: Goal, records: readonly PersonalRecord[]): ReadonlyMap<IsoDate, number> {
+  const measure = goalMeasure(goal);
+  const out = new Map<IsoDate, number>();
+  if (measure === null || goal.subject === undefined) return out;
+  const wanted = subjectKey(goal.subject);
+  const own = records.filter((r) => r.kind === measure.kind && subjectKey(r.subject) === wanted).sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  let best: number | null = null;
+  for (const r of own) {
+    if (best === null || beats(measure.kind, r.value, best)) best = r.value;
+    // What was reached before the goal started is where it stands on its first day.
+    out.set(r.day < goal.startDay ? goal.startDay : r.day, best / measure.factor);
+  }
+  return out;
 }

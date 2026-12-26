@@ -51,6 +51,7 @@ const SessionResultSchema = z.object({
 export const WorkoutSessionDataSchema = z.object({
   id: IdSchema,
   title: z.string().optional(),
+  sport: z.string().optional(),
   startedAtMs: z.number().finite(),
   finishedAtMs: z.number().finite(),
   activeSeconds: z.number().finite(),
@@ -109,6 +110,7 @@ export function workoutSessionFromData(data: unknown): Result<WorkoutSession, st
   const made = createWorkoutSession({
     id: raw.id,
     ...opt("title", raw.title),
+    ...opt("sport", raw.sport),
     startedAtMs: raw.startedAtMs,
     finishedAtMs: raw.finishedAtMs,
     activeSeconds: raw.activeSeconds,

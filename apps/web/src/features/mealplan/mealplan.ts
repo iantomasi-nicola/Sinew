@@ -1,4 +1,4 @@
-import { NUTRITION_TARGET_KEYS, type NutritionLimits, type NutritionTargetKey } from "@sinew/data";
+import { NUTRITION_TARGET_KEYS, type FoodMarkSets, type NutritionLimits, type NutritionTargetKey } from "@sinew/data";
 import {
   addDays,
   mondayOf,
@@ -32,6 +32,7 @@ import {
   type TargetDelta,
   type TargetOptions,
 } from "@sinew/domain";
+import type { OtherMeal } from "./actions";
 
 /*
   The model of the Meal Plan screen. It is a PURE view: it reads the plan, the meal log, the foods and the recipes and works out,
@@ -58,6 +59,8 @@ export interface Data {
   readonly prices: ReadonlyMap<string, Price>;
   /** The stock movements, so that the filling can prefer what is at home. Absent: nothing is known about the pantry. */
   readonly movements?: readonly StockMovement[];
+  /** The foods and recipes the person marked as favourite or excluded. Absent: none is marked. */
+  readonly marks?: FoodMarkSets;
 }
 
 /**
@@ -172,7 +175,10 @@ function offPlanOf(day: IsoDate, data: Data): readonly OffPlanLine[] {
 function lineOf(item: PlanItem, data: Data, eaten: ReadonlyMap<string, MealLogEntry>): Line {
   const ref = item.ref;
   const entry = eaten.get(item.id);
-  const eatenAs = entry?.ref !== undefined && JSON.stringify(entry.ref) !== JSON.stringify(ref) ? entry.ref : null;
+  const eatenAs: PlanRef | null =
+    entry?.ref !== undefined
+      ? JSON.stringify(entry.ref) !== JSON.stringify(ref) ? entry.ref : null
+      : entry?.free !== undefined && ref.kind === "free" && JSON.stringify(entry.free) !== JSON.stringify(ref.free) ? { kind: "free", free: entry.free } : null;
   const name = nameOfRef(ref, data);
   const priced = planItemCost(item, data.foods, data.recipes, data.prices);
   const cost: CostFigure | null = priced.ok && priced.value.cost !== null ? { money: priced.value.cost.money, partial: priced.value.missingPrice.length > 0, estimated: priced.value.cost.estimated } : null;
@@ -255,6 +261,35 @@ export function buildWeek(start: IsoDate, data: Data, targets: NutritionLimits):
   return Array.from({ length: 7 }, (_, i) => buildDay(addDays(monday, i), data, targets, used));
 }
 
+/** The gap of a whole week: what its days add up to against seven times each limit, and how much of it is known (the least known day counts). */
+export interface WeekGap {
+  readonly deltas: Partial<Record<NutritionTargetKey, TargetDelta>>;
+  readonly coverage: Partial<Record<NutritionTargetKey, number>>;
+}
+
+/**
+ * The week as a whole: the plan's totals of the seven days against seven times the limits (SNW-824). A day with nothing planned adds
+ * nothing and so pulls the week down, like the day view does for an empty day. `null` without limits or when nothing is planned.
+ * The coverage of a nutrient is the lowest among the days that have meals: one day with missing data makes the week «dato mancante».
+ */
+export function weekGap(week: readonly DayModel[], targets: NutritionLimits): WeekGap | null {
+  const planned = week.filter((d) => d.items > 0);
+  if (planned.length === 0 || Object.keys(targets).length === 0) return null;
+  const totals: Partial<Record<NutritionTargetKey, NutrientTotal>> = {};
+  const scaled: NutritionLimits = {};
+  const coverage: Partial<Record<NutritionTargetKey, number>> = {};
+  for (const key of NUTRITION_TARGET_KEYS) {
+    const target = targets[key];
+    if (target === undefined) continue;
+    const known = Math.min(...planned.map((d) => d.coverage.planned[key] ?? 0));
+    coverage[key] = known;
+    totals[key] = { total: week.reduce((sum, d) => sum + (d.planned[key]?.amount ?? 0), 0), coverage: known };
+    scaled[key] = { ...(target.min === undefined ? {} : { min: target.min * 7 }), ...(target.max === undefined ? {} : { max: target.max * 7 }) };
+  }
+  const deltas = targetDeltas(totals as unknown as Parameters<typeof targetDeltas>[0], scaled, TARGET_OPTIONS) as Partial<Record<NutritionTargetKey, TargetDelta>>;
+  return { deltas, coverage };
+}
+
 export { mondayOf };
 
 /** What a limit shows: the domain's verdicts, plus «pending» for a minimum not reached on a day that is not over yet. */
@@ -325,6 +360,7 @@ export type Action =
   | { readonly kind: "add"; readonly name: string }
   | { readonly kind: "remove"; readonly name: string }
   | { readonly kind: "quantity"; readonly name: string }
+  | { readonly kind: "swap"; readonly name: string }
   | { readonly kind: "move-item"; readonly name: string; readonly day: IsoDate; readonly slot: string };
 
 /** One ingredient of a recipe made from a meal. */
@@ -425,15 +461,19 @@ export function isEmpty(changes: Changes): boolean {
 }
 
 /**
- * A first quantity for a food, so adding it takes one tap («aprirla meno»): what the person planned of it last, otherwise 100 of its
- * own basis (g or ml). Only a suggestion: the field is editable.
+ * A first quantity for a food, so adding it takes one tap («aprirla meno»): what the person planned or ate of it last (a meal
+ * logged off the plan counts, and on the same day it wins: it is what really went down), otherwise 100 of its own basis (g or ml).
+ * Only a suggestion: the field is editable.
  */
-export function suggestedQuantity(food: Food, plan: readonly PlanItem[]): Quantity {
-  let last: PlanItem | null = null;
+export function suggestedQuantity(food: Food, plan: readonly PlanItem[], log: readonly MealLogEntry[] = []): Quantity {
+  let last: { readonly day: string; readonly quantity: Quantity } | null = null;
   for (const item of plan) {
-    if (item.ref.kind === "food" && item.ref.foodId === food.id && (last === null || item.day >= last.day)) last = item;
+    if (item.ref.kind === "food" && item.ref.foodId === food.id && (last === null || item.day >= last.day)) last = { day: item.day, quantity: item.ref.quantity };
   }
-  if (last !== null && last.ref.kind === "food") return last.ref.quantity;
+  for (const entry of log) {
+    if (entry.ref?.kind === "food" && entry.ref.foodId === food.id && (last === null || entry.day >= last.day)) last = { day: entry.day, quantity: entry.ref.quantity };
+  }
+  if (last !== null) return last.quantity;
   const made = createQuantity(100, food.basis);
   if (!made.ok) throw new Error("100 g and 100 ml are valid quantities");
   return made.value;
@@ -447,4 +487,65 @@ export function habitsOf(plan: readonly PlanItem[], log: readonly MealLogEntry[]
     for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
   }
   return counts;
+}
+
+/** One thing the person usually eats off the plan, or a favourite food: what a single tap logs. */
+export interface Usual {
+  readonly meal: OtherMeal;
+  /** The name to show: the food or recipe, or the label of free energy. */
+  readonly label: string;
+  /** How many times it was logged off the plan in that meal (0 for a favourite never logged there). */
+  readonly count: number;
+  readonly favourite: boolean;
+}
+
+/**
+ * «The usual» of a meal for the off-plan sheet (SNW-640): what was logged off the plan in that meal, grouped by food, recipe or
+ * label of free energy, the most frequent first (the one eaten last wins a tie), each in the amount eaten last; then the favourite
+ * foods that are not there yet, in the amount suggested for them. A food or recipe that no longer exists is left out. At most `limit`.
+ */
+export function usualOffPlan(log: readonly MealLogEntry[], slot: string, data: Data, limit = 5): readonly Usual[] {
+  const groups = new Map<string, { meal: OtherMeal; label: string; count: number; last: string }>();
+  for (const entry of log) {
+    if (entry.slot !== slot || entry.plannedItemId !== undefined) continue;
+    let key: string;
+    let label: string;
+    let meal: OtherMeal;
+    if (entry.ref === undefined) {
+      key = `free:${entry.free.label ?? ""}:${String(entry.free.kcal)}`;
+      label = entry.free.label ?? "";
+      meal = { kind: "free", free: entry.free };
+    } else if (entry.ref.kind === "food") {
+      const food = data.foods.get(entry.ref.foodId);
+      if (food === undefined) continue;
+      key = `food:${food.id}`;
+      label = food.name;
+      meal = { kind: "ref", ref: entry.ref };
+    } else if (entry.ref.kind === "recipe") {
+      const recipe = data.recipes.get(entry.ref.recipeId);
+      if (recipe === undefined) continue;
+      key = `recipe:${recipe.id}`;
+      label = recipe.name;
+      meal = { kind: "ref", ref: entry.ref };
+    } else continue;
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, { meal, label, count: 1, last: entry.day });
+    else {
+      group.count += 1;
+      if (entry.day >= group.last) {
+        group.last = entry.day;
+        group.meal = meal;
+      }
+    }
+  }
+  const usual: Usual[] = [...groups.values()]
+    .sort((a, b) => b.count - a.count || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0))
+    .map((g) => ({ meal: g.meal, label: g.label, count: g.count, favourite: false }));
+  const shown = new Set(usual.flatMap((u) => (u.meal.kind === "ref" && u.meal.ref.kind === "food" ? [u.meal.ref.foodId] : [])));
+  for (const id of data.marks?.favouriteFoods ?? []) {
+    const food = data.foods.get(id);
+    if (food === undefined || shown.has(id)) continue;
+    usual.push({ meal: { kind: "ref", ref: { kind: "food", foodId: id, quantity: suggestedQuantity(food, data.plan, log) } }, label: food.name, count: 0, favourite: true });
+  }
+  return usual.slice(0, limit);
 }

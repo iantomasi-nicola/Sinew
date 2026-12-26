@@ -93,7 +93,7 @@ test("creates a food, finds it after a reload, and keeps working offline", async
   const errors = watchErrors(page);
   await createFood(page, { name: "Riso basmati finto", kcal: "350", protein: "8,5", carbs: "78", fat: "0.6" });
   await expect(page).toHaveURL("/foods");
-  await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /Riso basmati finto/ }) })).toContainText("350\u00a0kcal · P\u00a08,5 · C\u00a078 · G\u00a00,6");
+  await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /Riso basmati finto/ }) })).toContainText("P\u00a08,5 · C\u00a078 · G\u00a00,6");
 
   await page.reload();
   await expect(page.getByRole("link", { name: /Riso basmati finto/ })).toBeVisible();
