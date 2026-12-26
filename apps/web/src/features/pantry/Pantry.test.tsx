@@ -66,6 +66,24 @@ describe("Pantry", () => {
     expect(within(rowOf("Pasta di prova")).queryAllByLabelText(/Nutri-Score/)).toHaveLength(1);
   });
 
+  it("the Delete key on a food's name marks it finished, with Annulla, and does nothing for a food with nothing at home (SNW-1602)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/pantry", test);
+    await waitFor(() => rowOf("Latte di prova"));
+    const start = (await ledger(test)).length;
+    within(rowOf("Sugo di prova")).getByRole("link", { name: "Sugo di prova" }).focus();
+    await userEvent.keyboard("{Delete}");
+    expect((await ledger(test)).length).toBe(start);
+
+    within(rowOf("Latte di prova")).getByRole("link", { name: "Latte di prova" }).focus();
+    await userEvent.keyboard("{Delete}");
+    await waitFor(async () => expect((await ledger(test)).length).toBe(start + 1));
+    expect(await screen.findByText(/Latte di prova: finito/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect((await ledger(test)).length).toBe(start + 2));
+  });
+
   it("explains an empty pantry and a search without results", async () => {
     const test = await createTestRuntime();
     await seed(test, { foods: [] });

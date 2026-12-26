@@ -87,7 +87,18 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
             {...(s.available.amount > 0 ? { onSwipeAway: () => void finish(s), ...swipeOf("pantry.finish") } : {})}
             title={
               <>
-                <Link to={`/pantry/${s.food.id}`}>{s.food.name}</Link>
+                <Link
+                  to={`/pantry/${s.food.id}`}
+                  onKeyDown={(event) => {
+                    // Delete (Backspace on a Mac) = «finished», the same correction as the swipe, taken back by «Annulla». A held key never repeats it.
+                    if ((event.key === "Delete" || event.key === "Backspace") && !event.repeat && s.available.amount > 0) {
+                      event.preventDefault();
+                      void finish(s);
+                    }
+                  }}
+                >
+                  {s.food.name}
+                </Link>
                 <FoodNutriBadge food={s.food} />
               </>
             }
