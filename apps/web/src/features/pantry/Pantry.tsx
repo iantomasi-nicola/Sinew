@@ -1,7 +1,8 @@
-import { Badge, Button, Chevron, Chip, EmptyState, ErrorState, List, ListBar, ListItem, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
+import { Badge, Button, Chevron, Chip, EmptyState, ErrorState, Field, List, ListBar, ListItem, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
 import { useState } from "react";
-import type { StockMovement } from "@sinew/domain";
-import { Link } from "react-router";
+import { daysBetween, isIsoDate, type StockMovement } from "@sinew/domain";
+import { Link, useSearchParams } from "react-router";
+import { FoodNutriBadge } from "../foods/photo/FoodNutriBadge";
 import { swipeOf } from "../gestures/swipeOf";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -12,13 +13,16 @@ import { DEFAULT_DAYS, endsOn, type FoodState } from "./kitchen";
 import { PANTRY_MESSAGES } from "./messages";
 import styles from "./Pantry.module.css";
 import { Problems } from "./Problems";
-import { useKitchen } from "./useKitchen";
+import { useKitchen, useToday } from "./useKitchen";
 import { FILTERS, loadView, matchesFilter, saveView, SORTS, sortStates, type View } from "./view";
 
 /** `/pantry` — what is at home, per food, with what the plan reserves and what is missing. */
 export function Pantry() {
   return <WithRuntime>{(runtime) => <PantryScreen runtime={runtime} />}</WithRuntime>;
 }
+
+/** A year ahead is the longest projection: the plan does not reach farther than that in any useful way. */
+const MAX_DAYS = 366;
 
 const isZero = (q: { readonly amount: number } | null): boolean => q === null || q.amount === 0;
 
@@ -28,7 +32,13 @@ const hasStory = (s: FoodState): boolean => s.available.amount > 0 || s.unaccoun
 function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(PANTRY_MESSAGES);
   const format = useFormat();
-  const state = useKitchen(runtime, DEFAULT_DAYS);
+  const [params, setParams] = useSearchParams();
+  const today = useToday(runtime);
+  /** The day the stock is projected to (`?on=`): the window of the plan reaches it. Anything but a later day is the usual week. */
+  const on = params.get("on");
+  const target = on !== null && isIsoDate(on) && on > today ? on : null;
+  const days = target === null ? DEFAULT_DAYS : Math.min(MAX_DAYS, daysBetween(today, target) + 1);
+  const state = useKitchen(runtime, days);
   const [search, setSearch] = useState("");
   const [view, setView] = useState<View>(loadView);
   const [done, setDone] = useState<{ readonly text: string; readonly error?: boolean; readonly undo?: StockMovement } | null>(null);
@@ -84,7 +94,23 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
           <ListItem
             key={s.food.id}
             {...(s.available.amount > 0 ? { onSwipeAway: () => void finish(s), ...swipeOf("pantry.finish") } : {})}
-            title={<Link to={`/pantry/${s.food.id}`}>{s.food.name}</Link>}
+            title={
+              <>
+                <Link
+                  to={`/pantry/${s.food.id}`}
+                  onKeyDown={(event) => {
+                    // Delete (Backspace on a Mac) = «finished», the same correction as the swipe, taken back by «Annulla». A held key never repeats it.
+                    if ((event.key === "Delete" || event.key === "Backspace") && !event.repeat && s.available.amount > 0) {
+                      event.preventDefault();
+                      void finish(s);
+                    }
+                  }}
+                >
+                  {s.food.name}
+                </Link>
+                <FoodNutriBadge food={s.food} />
+              </>
+            }
             description={
               <>
                 {summaryOf(s) !== "" && <span>{summaryOf(s)}</span>}
@@ -113,7 +139,21 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
 
   return (
     <>
-      <PageHeader title={t("pantry.title")} subtitle={fill(t("pantry.lead"), { days: String(DEFAULT_DAYS) })} />
+      <PageHeader title={t("pantry.title")} subtitle={fill(t("pantry.lead"), { days: String(days) })} />
+      <div className={styles["horizon"]}>
+        <Field
+          label={t("pantry.on")}
+          type="date"
+          min={kitchen.today}
+          value={target ?? ""}
+          onChange={(event) => setParams(event.target.value === "" ? {} : { on: event.target.value }, { replace: true })}
+        />
+        {target !== null && (
+          <Button variant="text" onClick={() => setParams({}, { replace: true })}>
+            {fill(t("pantry.onReset"), { days: String(DEFAULT_DAYS) })}
+          </Button>
+        )}
+      </div>
       <ListBar
         search={{ label: t("pantry.search"), value: search, onChange: setSearch }}
         filters={{

@@ -40,4 +40,11 @@
     display: grid;
     gap: var(--space-3);
   }
+  /* The day the stock is projected to, with the way back to the usual week. */
+  .horizon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: var(--space-3);
+  }
 }

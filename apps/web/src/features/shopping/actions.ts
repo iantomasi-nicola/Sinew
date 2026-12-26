@@ -2,6 +2,7 @@ import {
   extraPurchaseToData,
   foodPriceToData,
   movementToData,
+  nameUuid,
   plannedToData,
   removeRecord,
   putRecord,
@@ -25,9 +26,10 @@ import {
   type Result,
   type ShoppingRow,
   type StockMovement,
+  type Supplement,
   type Unit,
 } from "@sinew/domain";
-import { extraPurchaseIdFor, priceIdFor, purchaseIdFor, putRecords, type Item } from "../pantry/actions";
+import { extraPurchaseIdFor, priceIdFor, SHOPPING_NAMESPACE, purchaseIdFor, putRecords, type Item } from "../pantry/actions";
 import type { Kitchen } from "../pantry/kitchen";
 import type { ActualPurchase } from "./purchase";
 
@@ -88,6 +90,22 @@ export async function removeWishes(ctx: DataContext, wishes: readonly PlannedCon
     if (!removed.ok && removed.error.code !== "not-found") return err(removed.error.code);
   }
   return ok(true);
+}
+
+/** The id of the extra that stands for a supplement to buy again: the same supplement is never two extras, on one device or two. */
+export const supplementExtraIdFor = (supplementId: string): string => nameUuid(SHOPPING_NAMESPACE, `supplement-extra:${supplementId}`);
+
+/** «Buy it again»: the supplement becomes an extra of the list under its own derived id. */
+export async function addSupplementExtra(ctx: DataContext, supplement: Supplement): Promise<Result<ExtraItem, string>> {
+  const made = createExtraItem({ id: supplementExtraIdFor(supplement.id), name: supplement.name });
+  if (!made.ok) return err(made.error);
+  const saved = await saveExtra(ctx, made.value);
+  return saved.ok ? ok(made.value) : saved;
+}
+
+export async function removeExtra(ctx: DataContext, id: string): Promise<Result<true, string>> {
+  const removed = await removeRecord(ctx, { collection: "shopping_extras", id });
+  return removed.ok || removed.error.code === "not-found" ? ok(true) : err(removed.error.code);
 }
 
 export async function saveExtra(ctx: DataContext, extra: ExtraItem): Promise<Result<true, string>> {
