@@ -279,6 +279,21 @@ describe("Food editor", () => {
     await waitFor(async () => expect(((await stored(test, "foods"))[0]?.data as { nutriScore?: unknown }).nutriScore ?? null).toBeNull());
   });
 
+  it("asks which to keep when a new food arrives on a screen that already has a draft (SNW-682)", async () => {
+    const test = await createTestRuntime();
+    const seedForm = { ...emptyForm(), name: "Dal testo" };
+    localStorage.setItem("sinew.draft./foods/new", JSON.stringify({ form: { ...emptyForm(), name: "Dalla bozza" }, origin: null }));
+    const user = userEvent.setup();
+    const first = await openAt({ pathname: "/foods/new", state: { draft: { form: seedForm, origin: null } } }, test);
+    expect(await screen.findByText("Hai già una bozza non salvata")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Riprendi la bozza" }));
+    expect(((await screen.findByLabelText("Nome")) as HTMLInputElement).value).toBe("Dalla bozza");
+    first.unmount();
+    await openAt({ pathname: "/foods/new", state: { draft: { form: seedForm, origin: null } } }, test);
+    await user.click(await screen.findByRole("button", { name: "Usa il nuovo" }));
+    expect(((await screen.findByLabelText("Nome")) as HTMLInputElement).value).toBe("Dal testo");
+  });
+
   it("ignores a draft that is not valid instead of breaking the screen", async () => {
     localStorage.setItem("sinew.draft./foods/new", "{not json");
     const first = await openAt("/foods/new", await createTestRuntime());

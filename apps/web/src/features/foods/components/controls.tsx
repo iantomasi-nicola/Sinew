@@ -46,14 +46,14 @@ export function ValueField({
 }: { readonly label: string; readonly unit: string; readonly error?: string; readonly hint?: string; readonly applied?: boolean } & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "aria-invalid" | "aria-describedby" | "className">) {
   const t = useCatalog(FOODS_MESSAGES);
   const id = useId();
-  const describedBy = [hint === undefined ? null : `${id}-hint`, error === undefined ? null : `${id}-error`].filter((x) => x !== null).join(" ");
+  const describedBy = [applied ? `${id}-applied` : null, hint === undefined ? null : `${id}-hint`, error === undefined ? null : `${id}-error`].filter((x) => x !== null).join(" ");
   return (
     <div className={styles["fieldBox"]}>
       <label className={styles["fieldLabel"]} htmlFor={id}>
         {label}
         <VisuallyHidden> ({unit})</VisuallyHidden>
-        {applied && <VisuallyHidden> · {t("form.applied")}</VisuallyHidden>}
       </label>
+      {applied && <span id={`${id}-applied`}><VisuallyHidden>{t("form.applied")}</VisuallyHidden></span>}
       <div className={styles["valueControl"]}>
         <input
           {...rest}

@@ -98,6 +98,10 @@ const it = {
   "flash.dismiss": "Chiudi",
 
   "edit.title": "Alimento",
+  "seed.title": "Hai già una bozza non salvata",
+  "seed.body": "Qui c'è una bozza non salvata e sta arrivando un alimento nuovo. Scegli quale tenere: l'altro si perde.",
+  "seed.useNew": "Usa il nuovo",
+  "seed.keepDraft": "Riprendi la bozza",
   "form.applied": "compilato",
   "form.appliedLegend": "Contornati i campi compilati: controllali prima di salvare.",
   "edit.merge": "Unisci un doppione…",
@@ -418,6 +422,10 @@ const en: Record<keyof typeof it, string> = {
   "flash.dismiss": "Dismiss",
 
   "edit.title": "Food",
+  "seed.title": "You already have an unsaved draft",
+  "seed.body": "There is an unsaved draft here and a new food is arriving. Pick which one to keep: the other is lost.",
+  "seed.useNew": "Use the new one",
+  "seed.keepDraft": "Keep the draft",
   "form.applied": "filled in",
   "form.appliedLegend": "The fields that were filled in are outlined: check them before saving.",
   "edit.merge": "Merge a duplicate…",

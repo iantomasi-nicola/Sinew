@@ -1,5 +1,5 @@
 import { buttonClassName, EmptyState, ErrorState, PageHeader } from "@sinew/ui";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
@@ -10,7 +10,9 @@ import { CollectionGate } from "./components/controls";
 import { FoodEditor } from "./FoodEditor";
 import { z } from "zod";
 import { readApplied } from "./capture/nav";
-import { emptyForm, FoodDraftSchema, formFromFood, NOTHING_KEPT } from "./lib/food-form";
+import { SeedChoice } from "./components/SeedChoice";
+import { clearDraft, readDraft } from "./lib/draft";
+import { emptyForm, FoodDraftSchema, formFromFood, NOTHING_KEPT, sameForm } from "./lib/food-form";
 import { readFoods, readPrices, readRecipes, together } from "./lib/records";
 import { FOODS_MESSAGES } from "./messages";
 
@@ -40,6 +42,10 @@ function FoodEditLoader({ runtime, id }: { readonly runtime: AppRuntime; readonl
   const seed = seeded.success ? seeded.data.draft : null;
   const applied = readApplied(location.state);
   const prices = useMemo(() => readPrices(pricesState), [pricesState]);
+  // A seed (a description, an import) meets a draft already kept for this address: the person chooses which one goes on (SNW-682).
+  const [seedChoice, setSeedChoice] = useState<"new" | "draft" | null>(null);
+  const kept = useMemo(() => (seed === null ? null : readDraft(routeKey, FoodDraftSchema)), [seed, routeKey]);
+  const clash = seed !== null && kept !== null && !sameForm(kept.form, seed.form);
 
   return (
     <CollectionGate state={together(foodsState, pricesState)}>
@@ -72,7 +78,18 @@ function FoodEditLoader({ runtime, id }: { readonly runtime: AppRuntime; readonl
         const price = food === undefined ? undefined : prices.get(food.id);
         const baseline = food === undefined ? { ...emptyForm(), barcode } : formFromFood(food, price);
         const recipesUsing = food === undefined || recipesState.status !== "ready" ? 0 : readRecipes(recipesState.records).items.filter((r) => r.ingredients.some((i) => i.foodId === food.id)).length;
-        return <FoodEditor key={routeKey} runtime={runtime} id={id} baseline={baseline} existingPrice={price} kept={food === undefined ? NOTHING_KEPT : { nutriScore: food.nutriScore, photo: food.photo }} foods={foods.items} recipesUsing={recipesUsing} routeKey={routeKey} seed={seed} applied={applied} />;
+        if (clash && seedChoice === null) {
+          return (
+            <SeedChoice
+              onUseNew={() => {
+                clearDraft(routeKey);
+                setSeedChoice("new");
+              }}
+              onKeepDraft={() => setSeedChoice("draft")}
+            />
+          );
+        }
+        return <FoodEditor key={routeKey} runtime={runtime} id={id} baseline={baseline} existingPrice={price} kept={food === undefined ? NOTHING_KEPT : { nutriScore: food.nutriScore, photo: food.photo }} foods={foods.items} recipesUsing={recipesUsing} routeKey={routeKey} seed={seedChoice === "draft" ? null : seed} applied={applied} />;
       }}
     </CollectionGate>
   );
