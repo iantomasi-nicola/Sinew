@@ -1,5 +1,5 @@
 import { energyEquivalentKg } from "@sinew/science";
-import { createGoal, weightSeries, type DietReport, type Goal, type GoalKind, type IsoDate, type Result } from "@sinew/domain";
+import { addDays, createGoal, weightSeries, type DietReport, type Goal, type GoalKind, type IsoDate, type Result } from "@sinew/domain";
 import type { WeighInRow } from "../checkin/records";
 import type { Observed } from "./energy";
 
@@ -60,28 +60,30 @@ export function isBodyGoal(goal: Goal): goal is Goal & { readonly kind: BodyGoal
   return (BODY_GOAL_KINDS as readonly GoalKind[]).includes(goal.kind);
 }
 
-/** The value of each day a goal is measured on: the weight of the day (the domain's series) or the body fat of the latest weigh-in of the day. */
+/**
+ * The value of each day a goal is measured on, weight or body fat, by the domain's daily series: one reading a day, none marked out of
+ * protocol, the check-in before intervals.icu. A body fat of 0 % is a missing reading, not a value (it would meet any goal of losing fat).
+ */
 export function goalValues(kind: BodyGoalKind, rows: readonly WeighInRow[], from: IsoDate, to: IsoDate): ReadonlyMap<IsoDate, number> {
+  const readings = rows.flatMap(({ weighIn }) => {
+    const value = kind === "weight" ? weighIn.weightKg : weighIn.bodyFatPercent;
+    return value !== undefined && value > 0 ? [{ ...weighIn, weightKg: value }] : [];
+  });
   const out = new Map<IsoDate, number>();
-  if (kind === "weight") {
-    const series = weightSeries(rows.map((r) => r.weighIn), from, to);
-    if (series.ok) for (const p of series.value) if (p.weightKg !== null) out.set(p.day, p.weightKg);
-    return out;
-  }
-  // Rows are oldest write first, so the latest write of a day is the one left.
-  for (const { weighIn } of rows) if (weighIn.day >= from && weighIn.day <= to && weighIn.bodyFatPercent !== undefined) out.set(weighIn.day, weighIn.bodyFatPercent);
+  const series = weightSeries(readings, from, to);
+  if (series.ok) for (const p of series.value) if (p.weightKg !== null) out.set(p.day, p.weightKg);
   return out;
 }
 
-/** Where the goal starts from: the latest recorded value up to today; `null` while nothing is recorded. */
+/** How far back a starting value is looked for: ten years, the longest range the domain's series walks. */
+const START_LOOKBACK_DAYS = 3650;
+
+/** Where the goal starts from: the latest value up to today that a goal can be measured on; `null` while there is none. */
 export function startValue(kind: BodyGoalKind, rows: readonly WeighInRow[], today: IsoDate): { readonly value: number; readonly day: IsoDate } | null {
-  let best: { value: number; day: IsoDate } | null = null;
-  for (const { weighIn } of rows) {
-    if (weighIn.day > today) continue;
-    const value = kind === "weight" ? weighIn.weightKg : weighIn.bodyFatPercent;
-    if (value !== undefined && (best === null || weighIn.day >= best.day)) best = { value, day: weighIn.day };
-  }
-  return best;
+  const first = rows.reduce<IsoDate>((day, { weighIn }) => (weighIn.day < day ? weighIn.day : day), today);
+  const oldest = addDays(today, -START_LOOKBACK_DAYS);
+  const last = [...goalValues(kind, rows, first > oldest ? first : oldest, today)].at(-1);
+  return last === undefined ? null : { day: last[0], value: last[1] };
 }
 
 export type NewGoalError = "no-start" | "same-as-start" | "bad-target" | "bad-deadline";

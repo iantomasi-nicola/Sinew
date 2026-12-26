@@ -1,10 +1,10 @@
-import { putRecord } from "@sinew/data";
-import { addDays } from "@sinew/domain";
+import { goalToData, putRecord } from "@sinew/data";
+import { addDays, createGoal, type GoalInput } from "@sinew/domain";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
-import { todayIso } from "../checkin/format";
+import { formatShortDay, todayIso } from "../checkin/format";
 import { CHECKIN_SKIPS, skipToData } from "../checkin/skips";
 import { openRoute, seedFood, seedMeal, seedWeighIn } from "../checkin/test-render";
 import { PROFILE_COLLECTION, PROFILE_ID, profileToData } from "./profile";
@@ -48,7 +48,7 @@ describe("Progress: goals", () => {
     // No progress is «0 %», never «-0 %» (a decrease goal at its start divides 0 by a negative span).
     expect(goals.textContent).not.toMatch(/[-−]0\s?%/);
 
-    await userEvent.click(within(goals).getByRole("button", { name: "Elimina" }));
+    await userEvent.click(within(goals).getByRole("button", { name: "Elimina obiettivo: Peso" }));
     expect(await screen.findByText(/Obiettivo eliminato\./)).toBeTruthy();
     expect(await test.runtime.data.store.list("goals")).toHaveLength(0);
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
@@ -64,6 +64,59 @@ describe("Progress: goals", () => {
     await userEvent.click(within(goals).getByRole("button", { name: "Salva obiettivo" }));
     expect(await within(goals).findByText(/serve almeno una pesata/)).toBeTruthy();
     expect(await test.runtime.data.store.list("goals")).toHaveLength(0);
+  });
+});
+
+describe("Progress: the state of a goal in words (SNW-7600)", () => {
+  async function seedGoal(test: Test, input: Omit<GoalInput, "id">): Promise<void> {
+    const id = "00000000-0000-4000-8000-0000000000aa";
+    const made = createGoal({ id, ...input });
+    if (!made.ok) throw new Error(made.error);
+    const put = await putRecord(test.runtime.data.ctx, { collection: "goals", id }, goalToData(made.value));
+    if (!put.ok) throw new Error(put.error.code);
+  }
+  const on = (offset: number): string => formatShortDay(addDays(today(), offset), "it");
+  const fatGoal = (deadline: number, extra: Partial<GoalInput> = {}): Omit<GoalInput, "id"> => ({ kind: "body-fat", direction: "decrease", target: 15, unit: "%", startValue: 21.7, startDay: addDays(today(), -65), deadline: addDays(today(), deadline), ...extra });
+
+  it("body fat 20,5 % toward 15 % after its deadline is expired with 5,5 points to go, even if one reading was at 14,8 %", async () => {
+    const test = await createTestRuntime();
+    await seedWeighIn(test, addDays(today(), -65), 75, "manual", { bodyFatPercent: 21.7 });
+    await seedWeighIn(test, addDays(today(), -62), 75, "manual", { bodyFatPercent: 14.8 });
+    await seedWeighIn(test, addDays(today(), -2), 74, "manual", { bodyFatPercent: 20.5 });
+    await seedGoal(test, fatGoal(-6, { achievedOn: addDays(today(), -62) }));
+    await openRoute("/progress", test);
+    const goals = await card("Obiettivi");
+    expect(within(goals).getByText(`Scaduto il ${on(-6)} · mancano 5,5 punti`)).toBeTruthy();
+    expect(within(goals).getByText(`Toccato il ${on(-62)}, poi non mantenuto`)).toBeTruthy();
+    expect(within(goals).getByText("17 %")).toBeTruthy();
+    expect(goals.textContent).not.toMatch(/Raggiunto|100 %/);
+    // The day of the deadline is written once.
+    expect(within(goals).queryByText("Scadenza")).toBeNull();
+  });
+
+  it("a goal met by the latest reading says the day of the first reading that met it", async () => {
+    const test = await createTestRuntime();
+    await seedWeighIn(test, addDays(today(), -10), 74, "manual", { bodyFatPercent: 15 });
+    await seedWeighIn(test, addDays(today(), -2), 74, "manual", { bodyFatPercent: 14.6 });
+    await seedGoal(test, fatGoal(-6));
+    await openRoute("/progress", test);
+    const goals = await card("Obiettivi");
+    expect(within(goals).getByText(`Raggiunto il ${on(-10)}`)).toBeTruthy();
+    expect(within(goals).getByText("100 %")).toBeTruthy();
+    expect(goals.textContent).not.toMatch(/Scaduto|mancano/);
+  });
+
+  it("is not expired on the deadline day, counts a single point and never rounds up to 100 %", async () => {
+    const test = await createTestRuntime();
+    await seedWeighIn(test, today(), 74, "manual", { bodyFatPercent: 16 });
+    await seedGoal(test, fatGoal(0));
+    await openRoute("/progress", test);
+    const goals = await card("Obiettivi");
+    expect(within(goals).getByText("Manca 1 punto")).toBeTruthy();
+    expect(within(goals).getByText(`${on(0)} (oggi)`)).toBeTruthy();
+    await seedWeighIn(test, today(), 74, "manual", { bodyFatPercent: 15.02 });
+    expect(await within(goals).findByText("Mancano 0,1 punti")).toBeTruthy();
+    expect(within(goals).getByText("99 %")).toBeTruthy();
   });
 });
 

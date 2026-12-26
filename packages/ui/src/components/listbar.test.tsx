@@ -55,4 +55,18 @@ describe("QuietRow", () => {
     );
     expect(screen.getByRole("link", { name: "Imposta i limiti" }).getAttribute("href")).toBe("/limiti");
   });
+
+  it("«/» goes to the search, but not while typing elsewhere or with a sheet open", async () => {
+    render(
+      <>
+        <Harness />
+        <input aria-label="Altro campo" />
+      </>,
+    );
+    await userEvent.keyboard("/");
+    expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Cerca un alimento" }));
+    await userEvent.click(screen.getByLabelText("Altro campo"));
+    await userEvent.keyboard("/");
+    expect((screen.getByLabelText("Altro campo") as HTMLInputElement).value).toBe("/");
+  });
 });

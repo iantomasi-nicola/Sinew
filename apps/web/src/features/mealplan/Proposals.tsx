@@ -1,4 +1,4 @@
-import { proposeRecurring } from "@sinew/domain";
+import { proposeRecurring, type IsoDate } from "@sinew/domain";
 import { Button, List, ListItem, QuietRow, Section } from "@sinew/ui";
 import { Link } from "react-router";
 import { fill } from "../pantry/format";
@@ -6,19 +6,20 @@ import type { Controls } from "./controls";
 import { nameOfRef } from "./mealplan";
 
 /**
- * What the recurring meals propose for the day on screen: each one a row with a one-tap «Aggiungi» and a «Non oggi». Nothing is
+ * What the recurring meals propose for the days on screen (one day, or the seven of the week): each one a row with a one-tap «Aggiungi» and a «Non oggi». Nothing is
  * written until the person taps; the proposal is a pure projection of the rules and the plan (`proposeRecurring`), so it disappears by
  * itself once the meal has anything in it. It shows nothing at all when there is nothing to propose.
  */
-export function Proposals({ controls }: { readonly controls: Controls }) {
-  const { format, data, place, recurring } = controls;
+export function Proposals({ controls, days }: { readonly controls: Controls; readonly days: readonly IsoDate[] }) {
+  const { format, data, recurring } = controls;
   const { t } = format;
   if (!recurring.ready) return null;
-  const proposals = proposeRecurring(recurring.list, data.plan, place.date, controls.today);
+  const proposals = days.flatMap((day) => proposeRecurring(recurring.list, data.plan, day, controls.today));
+  const several = days.length > 1;
   if (proposals.length === 0) return null;
   return (
     <Section
-      title={t("rec.proposed")}
+      title={t(several ? "rec.proposedWeek" : "rec.proposed")}
       action={
         proposals.length > 1 ? (
           <Button variant="text" onClick={() => void controls.acceptRecurring(proposals)}>
@@ -27,29 +28,32 @@ export function Proposals({ controls }: { readonly controls: Controls }) {
         ) : undefined
       }
     >
-      <List label={t("rec.proposed")}>
-        {proposals.map((proposal) => (
+      <List label={t(several ? "rec.proposedWeek" : "rec.proposed")}>
+        {proposals.map((proposal) => {
+          const label = several ? `${proposal.rule.name} · ${format.dayLabel(proposal.day)}` : proposal.rule.name;
+          return (
           <ListItem
-            key={proposal.rule.id}
+            key={`${proposal.rule.id}:${proposal.day}`}
             title={proposal.rule.name}
             description={
               <>
-                <span>{format.slot(proposal.rule.slot)}</span>
+                <span>{several ? format.meal({ day: proposal.day, slot: proposal.rule.slot }, true) : format.slot(proposal.rule.slot)}</span>
                 <span>{proposal.rule.refs.map((ref) => format.entryName(nameOfRef(ref, data), ref)).join(" · ")}</span>
               </>
             }
             action={
               <>
-                <Button variant="text" aria-label={fill(t("rec.skipAria"), { name: proposal.rule.name })} onClick={() => void controls.skipRecurring(proposal)}>
-                  {t("rec.skip")}
+                <Button variant="text" aria-label={fill(t(several ? "rec.skipDayAria" : "rec.skipAria"), { name: label })} onClick={() => void controls.skipRecurring(proposal)}>
+                  {t(several ? "rec.skipDay" : "rec.skip")}
                 </Button>
-                <Button variant="tonal" aria-label={fill(t("rec.addAria"), { name: proposal.rule.name })} onClick={() => void controls.acceptRecurring([proposal])}>
+                <Button variant="tonal" aria-label={fill(t("rec.addAria"), { name: label })} onClick={() => void controls.acceptRecurring([proposal])}>
                   {t("rec.add")}
                 </Button>
               </>
             }
           />
-        ))}
+          );
+        })}
       </List>
       <QuietRow>
         <Link to={controls.href({ sheet: "recurring", slot: null, item: null, pick: null })}>{t("rec.manage")}</Link>

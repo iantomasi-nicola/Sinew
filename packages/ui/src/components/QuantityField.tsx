@@ -124,6 +124,7 @@ export function QuantityField({
           className={cx(styles["input"], error !== null && styles["invalid"])}
           type="text"
           inputMode="decimal"
+          enterKeyHint="done"
           autoComplete="off"
           name={name}
           value={text}

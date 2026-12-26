@@ -1,4 +1,4 @@
-import type { FreeIntakeInput } from "@sinew/domain";
+import type { FreeIntake, FreeIntakeInput } from "@sinew/domain";
 import { Chip, Disclosure, Field, Section, SegmentedControl } from "@sinew/ui";
 import { useState } from "react";
 import type { MealFormat } from "./format";
@@ -39,15 +39,17 @@ export interface FreeForm {
 
 /**
  * The state of a free-energy entry (a treat, a meal out): kcal, what it was, where the numbers come from and the macros the person
- * knows. Shared by «I ate something else» (the log) and «Plan a treat» (the plan), so the two never read a number differently.
+ * knows. Shared by «I ate something else» (the log), «Plan a treat» and the edit of a planned treat (the plan), so they never read a number
+ * differently. With `initial` the form starts from an existing entry.
  */
-export function useFreeForm(): FreeForm {
-  const [kcal, setKcal] = useState("");
-  const [label, setLabel] = useState("");
-  const [source, setSource] = useState<Source>("estimated");
-  const [protein, setProtein] = useState("");
-  const [carbs, setCarbs] = useState("");
-  const [fat, setFat] = useState("");
+export function useFreeForm(initial?: FreeIntake): FreeForm {
+  const text = (value: number | null | undefined): string => (value === null || value === undefined ? "" : String(value));
+  const [kcal, setKcal] = useState(text(initial?.kcal));
+  const [label, setLabel] = useState(initial?.label ?? "");
+  const [source, setSource] = useState<Source>(initial?.source ?? "estimated");
+  const [protein, setProtein] = useState(text(initial?.protein));
+  const [carbs, setCarbs] = useState(text(initial?.carbs));
+  const [fat, setFat] = useState(text(initial?.fat));
   const read = (): FreeIntakeInput | null => {
     const k = parse(kcal);
     const p = parse(protein);

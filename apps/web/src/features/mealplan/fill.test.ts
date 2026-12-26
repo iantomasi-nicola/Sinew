@@ -1,7 +1,7 @@
 import { addDays, createFood, createMealLogEntry, dayTotals, type Food, type FoodRole, type MealLogEntry, type PlanRef } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { FOODS, ID, MON, PLAN, RECIPE, TUE, WED, day, must, qty, uuid } from "../../test-support/kitchen";
-import { proposeFill, proposeFillToLimits } from "./fill";
+import { fromPantry, limitsFillInput, proposeFill, proposeFillToLimits } from "./fill";
 import { addItems, setLocked, type Data } from "./mealplan";
 
 /*
@@ -64,8 +64,8 @@ describe("fill the gaps towards the limits", () => {
     }
     // The milk has no role: it is never proposed, only counted.
     expect(entries.some((e) => e.ref.kind === "food" && e.ref.foodId === ID.milk)).toBe(false);
-    // ... and the recipe has no role either.
-    expect(proposal?.candidates.withoutRole).toBe(2);
+    // The recipe is made of pasta (C) and sauce (V): it is a whole meal (SNW-1010), so only the milk is left without a role.
+    expect(proposal?.candidates.withoutRole).toBe(1);
   });
 
   it("proposes nothing for the past, and nothing from a library without roles", () => {
@@ -94,6 +94,37 @@ describe("fill the gaps towards the limits", () => {
     const entries = must(proposeFillToLimits(WEEK, stocked, LIMITS, MON, newId, FIRST))?.entries ?? [];
     expect(entries.length).toBeGreaterThan(0);
     for (const d of WEEK) expect(must(dayTotals([...stocked.plan, ...entries], d, stocked.foods, stocked.recipes)).nutrients.kcal.total).toBeLessThanOrEqual(2000);
+  });
+
+  it("never proposes a food or a recipe the person excluded, and says how many it left out", () => {
+    const marked: Data = { ...ROLED, marks: { favouriteFoods: new Set(), favouriteRecipes: new Set(), excludedFoods: new Set([ID.eggs]), excludedRecipes: new Set() } };
+    const result = must(proposeFillToLimits(WEEK, marked, LIMITS, MON, newId, FIRST));
+    expect(result?.entries.some((e) => e.ref.kind === "food" && e.ref.foodId === ID.eggs)).toBe(false);
+    expect(result?.candidates.excluded).toContainEqual({ kind: "food", id: ID.eggs });
+    // Without the mark the eggs are used.
+    expect(must(proposeFillToLimits(WEEK, ROLED, LIMITS, MON, newId, FIRST))?.entries.some((e) => e.ref.kind === "food" && e.ref.foodId === ID.eggs)).toBe(true);
+  });
+
+  it("does not read the pantry when the person chose to ignore it, and reads it otherwise", () => {
+    const stocked: Data = { ...ROLED, movements: [{ id: uuid(950), foodId: ID.pasta, day: day("2026-10-30"), kind: "purchase", quantity: qty(5000, "g") }] };
+    expect(limitsFillInput(WEEK, stocked, LIMITS, MON, newId, {}, { ignorePantry: true })?.pantry).toBeUndefined();
+    expect(limitsFillInput(WEEK, stocked, LIMITS, MON, newId, {}, {})?.pantry).toBeDefined();
+  });
+
+  it("leaves a meal empty when the person chose not to fill it, and hands the run of days to the domain", () => {
+    const skipped = must(proposeFillToLimits(WEEK, ROLED, LIMITS, MON, newId, { seed: 1, shares: {}, skippedMeals: ["dinner"] }));
+    expect(skipped?.entries.some((e) => e.slot === "dinner")).toBe(false);
+    expect(must(proposeFillToLimits(WEEK, ROLED, LIMITS, MON, newId, FIRST))?.entries.some((e) => e.slot === "dinner")).toBe(true);
+    expect(limitsFillInput(WEEK, ROLED, LIMITS, MON, newId, {}, { maxConsecutiveDays: 2 })?.maxConsecutiveDays).toBe(2);
+    expect(limitsFillInput(WEEK, ROLED, LIMITS, MON, newId, {})?.maxConsecutiveDays).toBeUndefined();
+  });
+
+  it("knows which entries come from the pantry: a food in stock, a recipe with an ingredient in stock", () => {
+    const stocked: Data = { ...ROLED, movements: [{ id: uuid(950), foodId: ID.pasta, day: day("2026-10-30"), kind: "purchase", quantity: qty(5000, "g") }] };
+    const at = fromPantry(stocked, MON);
+    expect(at({ kind: "food", foodId: ID.pasta, quantity: qty(100, "g") })).toBe(true);
+    expect(at({ kind: "food", foodId: ID.eggs, quantity: qty(2, "piece") })).toBe(false);
+    expect(fromPantry(ROLED, MON)({ kind: "food", foodId: ID.pasta, quantity: qty(100, "g") })).toBe(false);
   });
 
   it("follows the share of the day the person chose for a meal", () => {

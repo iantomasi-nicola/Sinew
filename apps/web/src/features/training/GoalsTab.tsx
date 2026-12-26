@@ -54,8 +54,8 @@ export function GoalsTab({ runtime, goals, records, today, format, params, say }
                 goal.subject ?? null,
                 tf("g.from", { value: fmt.number(goal.startValue, 2), unit: goal.unit }),
                 !measurable ? t(goal.subject === undefined ? "g.noSubject" : "g.noUnit") : progress.current === null ? t("g.noResult") : tf("g.now", { value: fmt.number(progress.current, 2), unit: goal.unit, percent: fmt.number(progress.fraction * 100, 0) }),
-                goal.deadline === undefined ? null : tf("g.by", { day: fmt.day(goal.deadline) }),
-                progress.daysLeft === null ? null : tf("g.daysLeft", { count: String(progress.daysLeft) }),
+                goal.deadline === undefined ? null : tf(progress.expired && !progress.achieved ? "g.expired" : "g.by", { day: fmt.day(goal.deadline) }),
+                progress.daysLeft === null || progress.expired ? null : tf("g.daysLeft", { count: String(progress.daysLeft) }),
                 progress.achievedOn === null ? null : tf("g.reached", { day: fmt.day(progress.achievedOn) }),
               ].filter((x): x is string => x !== null);
               return (

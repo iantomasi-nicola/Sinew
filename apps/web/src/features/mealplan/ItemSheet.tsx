@@ -1,12 +1,13 @@
-import { moveItem, type IsoDate, type PlanRef, type Quantity } from "@sinew/domain";
-import { ActionBar, Badge, Button, Callout, ConfirmAction, Disclosure, Facts, Field, QuantityField, Section, Sheet, Switch, DayStrip } from "@sinew/ui";
+import { createFreeIntake, moveItem, type IsoDate, type PlanRef, type Quantity } from "@sinew/domain";
+import { ActionBar, Badge, Button, buttonClassName, Callout, ConfirmAction, Disclosure, Facts, Field, QuantityField, Section, Sheet, Switch, DayStrip } from "@sinew/ui";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
 import { unitsFor } from "../pantry/units";
 import type { Controls } from "./controls";
 import { recipeSeedState } from "../foods/lib/recipe-seed";
+import { FreeFields, useFreeForm } from "./FreeForm";
 import { buildDay, mealIngredients, removeItem, setLocked, setRef, slotsOf } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { PackChips } from "./PackChips";
@@ -25,7 +26,7 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
   const [quantity, setQuantity] = useState<Quantity | null>(null);
   const [turn, setTurn] = useState(0);
   const [chosen, setChosen] = useState<Quantity | null>(null);
-  const [kcal, setKcal] = useState(item?.ref.kind === "free" ? String(item.ref.free.kcal) : "");
+  const treat = useFreeForm(item?.ref.kind === "free" ? item.ref.free : undefined);
   const [servings, setServings] = useState(item?.ref.kind === "recipe" ? String(item.ref.servings) : "1");
   const [slot, setSlot] = useState(item?.slot ?? "lunch");
   const [day, setDay] = useState<IsoDate>(item?.day ?? place.date);
@@ -63,8 +64,9 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
   const save = async (): Promise<void> => {
     let next: PlanRef | null;
     if (ref.kind === "free") {
-      const typed = Number(kcal.replace(",", "."));
-      next = kcal.trim() !== "" && Number.isFinite(typed) ? { kind: "free", free: { ...ref.free, kcal: typed } } : null;
+      const typed = treat.read();
+      const made = typed === null ? null : createFreeIntake(typed);
+      next = made?.ok === true ? { kind: "free", free: made.value } : null;
     } else if (ref.kind === "food") next = quantity === null ? null : { kind: "food", foodId: ref.foodId, quantity };
     else next = { kind: "recipe", recipeId: ref.recipeId, servings: Number(servings.replace(",", ".")) };
     if (next === null) {
@@ -117,6 +119,13 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
       }
     >
       {facts.length > 0 && <Facts layout="grid" items={facts} />}
+      {ref.kind !== "free" && (
+        <div>
+          <Link className={buttonClassName("tonal")} to={controls.href({ sheet: "swap", item: item.id })}>
+            {t("swap.open")}
+          </Link>
+        </div>
+      )}
       <Section title={t("item.quantity")}>
         <div className={styles["stack"]}>
           {ref.kind === "food" && food !== undefined && (
@@ -144,7 +153,7 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
               />
             </>
           )}
-          {ref.kind === "free" && <Field label={t("treat.kcalEdit")} inputMode="decimal" autoComplete="off" value={kcal} onChange={(event) => setKcal(event.target.value)} />}
+          {ref.kind === "free" && <FreeFields form={treat} format={format} />}
           {ref.kind === "recipe" && <Field label={t("add.servings")} inputMode="decimal" autoComplete="off" value={servings} onChange={(event) => setServings(event.target.value)} />}
           {error !== null && (
             <p className={styles["error"]} role="alert">

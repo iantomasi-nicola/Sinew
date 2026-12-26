@@ -27,10 +27,20 @@ const LABEL_MAX = 40;
 export type FillPreferences = Readonly<{
   /** Percent of the day by meal label; absent meals keep the shares of the plan and the defaults. */
   shares: Readonly<Record<string, number>>;
+  /** True: the filling does not prefer what is in the pantry. Absent (never false): the pantry is preferred. */
+  ignorePantry?: true;
+  /** Meals the filling leaves empty (the person does not eat them or fills them by hand). Absent: every meal is filled. */
+  skippedMeals?: readonly string[];
+  /** The most consecutive days a food or recipe may be proposed (1..7). Absent: the filling's own default. */
+  maxConsecutiveDays?: number;
 }>;
+export const FILL_CONSECUTIVE_DAYS_MAX = 7;
 
 export const FillPreferencesDataSchema = z.object({
   shares: z.record(z.string(), z.number()).optional(),
+  ignorePantry: z.boolean().optional(),
+  skippedMeals: z.array(z.string()).optional(),
+  maxConsecutiveDays: z.number().optional(),
 });
 
 /** Reads and checks preferences from record data or from what a form collected: the same schema guards both directions. */
@@ -47,12 +57,32 @@ export function fillPreferencesFromData(data: unknown): Result<FillPreferences, 
     if (Object.hasOwn(shares, name)) return err(`shares.${name}: duplicate meal`);
     shares[name] = share;
   }
-  return ok({ shares });
+  const skipped: string[] = [];
+  for (const label of parsed.value.skippedMeals ?? []) {
+    const name = label.trim();
+    if (name === "" || name === "__proto__" || name.length > LABEL_MAX) return err("skippedMeals: invalid meal name");
+    if (skipped.includes(name)) return err(`skippedMeals.${name}: duplicate meal`);
+    skipped.push(name);
+  }
+  if (skipped.length > FILL_PREFERENCES_MAX_MEALS) return err(`skippedMeals: at most ${String(FILL_PREFERENCES_MAX_MEALS)} meals`);
+  const days = parsed.value.maxConsecutiveDays;
+  if (days !== undefined && (!Number.isInteger(days) || days < 1 || days > FILL_CONSECUTIVE_DAYS_MAX)) return err(`maxConsecutiveDays: a whole number between 1 and ${String(FILL_CONSECUTIVE_DAYS_MAX)}`);
+  return ok({ shares, ...(parsed.value.ignorePantry === true ? { ignorePantry: true as const } : {}), ...(skipped.length === 0 ? {} : { skippedMeals: skipped }), ...(days === undefined ? {} : { maxConsecutiveDays: days }) });
 }
 
 /** The data of the record: only the meals that have a share (an unset meal is absent, never 0). */
 export function fillPreferencesToData(preferences: FillPreferences): Json {
-  return { shares: { ...preferences.shares } };
+  return {
+    shares: { ...preferences.shares },
+    ...(preferences.ignorePantry === true ? { ignorePantry: true } : {}),
+    ...(preferences.skippedMeals === undefined || preferences.skippedMeals.length === 0 ? {} : { skippedMeals: [...preferences.skippedMeals] }),
+    ...(preferences.maxConsecutiveDays === undefined ? {} : { maxConsecutiveDays: preferences.maxConsecutiveDays }),
+  };
+}
+
+/** True when nothing is chosen: such a record is deleted rather than stored. */
+export function isFillPreferencesEmpty(p: FillPreferences): boolean {
+  return Object.keys(p.shares).length === 0 && p.ignorePantry !== true && (p.skippedMeals?.length ?? 0) === 0 && p.maxConsecutiveDays === undefined;
 }
 
 export type FillPreferencesLookup =

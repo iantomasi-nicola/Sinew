@@ -1,4 +1,4 @@
-import { type FillPreferencesLookup, type NutritionLimits } from "@sinew/data";
+import { type FillPreferencesLookup, type FoodMark, type NutritionLimits } from "@sinew/data";
 import type { DataContext } from "@sinew/data";
 import type { IsoDate, MealLogEntry, PlanItem, PlanRef, RecurringMeal, RecurringProposal, Result, TemplateError, WeekTemplate } from "@sinew/domain";
 import type { OtherMeal } from "./actions";
@@ -41,6 +41,8 @@ export interface Controls {
   readonly toggleEaten: (line: Line) => Promise<void>;
   /** Marks a plan item eaten with the quantity really eaten (`eaten`), one atomic write; says so with an undo. Resolves to whether it worked. */
   readonly eatAs: (line: Line, eaten: PlanRef) => Promise<boolean>;
+  /** Changes the quantity of an item already eaten (it stays ticked), one atomic write; says so with an undo. Resolves to whether it worked. */
+  readonly correctEaten: (line: Line, eaten: PlanRef) => Promise<boolean>;
   /** Records something eaten off the plan, one atomic write; says so with an undo. Resolves to whether it worked. */
   readonly logOther: (input: { readonly day: IsoDate; readonly slot: string; readonly meal: OtherMeal }) => Promise<boolean>;
   /** Takes back a thing eaten off the plan. */
@@ -49,6 +51,10 @@ export interface Controls {
   readonly templates: Templates;
   /** Deletes a saved week and says so with an «Annulla» that puts it back. */
   readonly deleteTemplate: (template: WeekTemplate) => Promise<void>;
+  /** Back to the plan's and the default shares of the day; a choice that is given up comes back with «Annulla» (`undoable`). Resolves to what happened, `false` if it failed. */
+  readonly resetShares: () => Promise<"undoable" | "plain" | false>;
+  /** Replaces a saved week with `next` (same id) and says so with an «Annulla» that puts the previous entries back. Resolves to whether it worked. */
+  readonly updateTemplate: (previous: WeekTemplate, next: WeekTemplate) => Promise<boolean>;
   /** The recurring meals: rules that only PROPOSE, never write the plan by themselves. */
   readonly recurring: Recurring;
   /** Saves a recurring meal (new or changed) and says `done`. Resolves to whether it worked. */
@@ -58,6 +64,10 @@ export interface Controls {
   readonly acceptRecurring: (proposals: readonly RecurringProposal[]) => Promise<boolean>;
   /** «Not this time»: the rule is not proposed again for that day. */
   readonly skipRecurring: (proposal: RecurringProposal) => Promise<void>;
+  /** Marks a food or recipe as favourite or excluded, or takes the mark away (`null`). A toggle that is its own undo: the mark is shown where it is set. Resolves to whether it worked. */
+  readonly mark: (kind: FoodMark["kind"], id: string, mark: FoodMark["mark"] | null) => Promise<boolean>;
+  /** Prefers or ignores what is in the pantry when filling (a toggle that is its own undo). Resolves to whether it worked. */
+  readonly setIgnorePantry: (ignore: boolean) => Promise<boolean>;
   readonly newId: () => string;
   /** Leaves the open sheet (a link target for «Chiudi»). */
   readonly closeHref: string;

@@ -473,7 +473,7 @@ describe("goalProgress", () => {
 
   it("measures the fraction on the latest value (decrease): (85 - 82.5) / (85 - 80) = 0.5", () => {
     const p = goalProgress(decrease, values([["2026-03-02", 84], ["2026-03-05", 82.5]]), day("2026-03-10"));
-    expect(p).toEqual({ current: 82.5, fraction: 0.5, achieved: false, achievedOn: null, daysLeft: 21 });
+    expect(p).toEqual({ current: 82.5, fraction: 0.5, achieved: false, achievedOn: null, touchedOn: null, remaining: 2.5, daysLeft: 21, expired: false });
   });
 
   it("measures the fraction (increase): (70 - 60) / (100 - 60) = 0.25", () => {
@@ -484,21 +484,49 @@ describe("goalProgress", () => {
 
   it("clamps a value moving the wrong way to 0, with no value at all to 0 and current null", () => {
     expect(goalProgress(decrease, values([["2026-03-02", 90]]), day("2026-03-10")).fraction).toBe(0);
-    expect(goalProgress(decrease, values([]), day("2026-03-10"))).toMatchObject({ current: null, fraction: 0, achieved: false });
+    expect(goalProgress(decrease, values([]), day("2026-03-10"))).toMatchObject({ current: null, remaining: null, fraction: 0, achieved: false });
   });
 
-  it("records the first day the target was reached and does not lose it", () => {
-    const rows = [["2026-03-02", 83], ["2026-03-06", 79.5], ["2026-03-08", 79], ["2026-03-12", 82]] as const;
-    const p = goalProgress(decrease, values(rows), day("2026-03-15"));
-    expect(p).toMatchObject({ current: 82, fraction: 1, achieved: true, achievedOn: "2026-03-06" });
-    // The target is reached on exact equality as well.
+  it("is reached only while the latest value meets the target, dated by the first measurement that did", () => {
+    const rows = [["2026-03-02", 83], ["2026-03-06", 79.5], ["2026-03-08", 79]] as const;
+    expect(goalProgress(decrease, values(rows), day("2026-03-15"))).toMatchObject({ current: 79, fraction: 1, achieved: true, achievedOn: "2026-03-06", remaining: 0 });
+    // The target is reached on exact equality as well, whatever the order the days are listed in.
     expect(goalProgress(increase, values([["2026-03-03", 100]]), day("2026-03-03")).achievedOn).toBe("2026-03-03");
+    expect(goalProgress(decrease, values([...rows].reverse()), day("2026-03-15"))).toMatchObject({ current: 79, achievedOn: "2026-03-06" });
   });
 
-  it("keeps an achievedOn already stored in the goal", () => {
+  it("body fat 21.7 -> 15 %, one low reading on 25 Oct, 20.5 % now, deadline passed: not reached, 5.5 points to go (SNW-7600)", () => {
+    const fat = value(createGoal({ id: "f", kind: "body-fat", direction: "decrease", target: 15, unit: "%", startValue: 21.7, startDay: day("2026-10-22"), deadline: day("2026-12-20") }));
+    const p = goalProgress(fat, values([["2026-10-22", 21.7], ["2026-10-25", 14.8], ["2026-10-26", 21.4], ["2026-12-24", 20.5]]), day("2026-12-26"));
+    expect(p).toMatchObject({ current: 20.5, achieved: false, achievedOn: null, touchedOn: "2026-10-25", expired: true, daysLeft: 0 });
+    expect(p.remaining).toBeCloseTo(5.5, 10);
+    expect(p.fraction).toBeCloseTo(1.2 / 6.7, 10);
+    // The same with a «reached» date stored by an import, which the measurements contradict: no measurement backs it, so it is not even «touched».
+    const stored = value(createGoal({ ...fat, achievedOn: day("2026-10-25") }));
+    expect(goalProgress(stored, values([["2026-10-22", 21.7], ["2026-12-24", 20.5]]), day("2026-12-26"))).toMatchObject({ achieved: false, achievedOn: null, touchedOn: null });
+  });
+
+  it("an increase goal reached and then lost is open again", () => {
+    const p = goalProgress(increase, values([["2026-03-03", 101], ["2026-03-09", 90]]), day("2026-03-10"));
+    expect(p).toMatchObject({ current: 90, fraction: 0.75, remaining: 10, achieved: false, achievedOn: null, touchedOn: "2026-03-03", expired: false });
+  });
+
+  it("past the target counts as reached, with nothing left", () => {
+    expect(goalProgress(increase, values([["2026-03-03", 130]]), day("2026-03-10"))).toMatchObject({ fraction: 1, remaining: 0, achieved: true });
+    expect(goalProgress(decrease, values([["2026-03-03", 70]]), day("2026-03-10"))).toMatchObject({ fraction: 1, remaining: 0, achieved: true });
+  });
+
+  it("a single measurement, the starting one, is 0 % with the whole way to go", () => {
+    expect(goalProgress(decrease, values([["2026-03-01", 85]]), day("2026-03-01"))).toMatchObject({ current: 85, remaining: 5, achieved: false, touchedOn: null });
+  });
+
+  it("a stored achievedOn counts only where there is no measurement to check it against; a measured date comes first", () => {
     const stored = value(createGoal({ ...decrease, achievedOn: day("2026-03-04") }));
-    const p = goalProgress(stored, values([["2026-03-06", 79.5], ["2026-03-07", 84]]), day("2026-03-10"));
-    expect(p).toMatchObject({ achievedOn: "2026-03-04", achieved: true, fraction: 1 });
+    expect(goalProgress(stored, values([]), day("2026-03-10"))).toMatchObject({ achievedOn: "2026-03-04", achieved: true, fraction: 1 });
+    expect(goalProgress(stored, values([["2026-03-06", 79.5]]), day("2026-03-10")).achievedOn).toBe("2026-03-06");
+    expect(goalProgress(stored, values([["2026-03-06", 79.5], ["2026-03-07", 84]]), day("2026-03-10"))).toMatchObject({ achieved: false, achievedOn: null });
+    // A date still to come has not happened.
+    expect(goalProgress(stored, values([]), day("2026-03-02"))).toMatchObject({ achieved: false, achievedOn: null });
   });
 
   it("ignores values before the start day, after today and non-finite ones", () => {
@@ -506,35 +534,33 @@ describe("goalProgress", () => {
     expect(p).toMatchObject({ current: 83, achievedOn: null });
   });
 
-  it("counts days left down to 0 after the deadline", () => {
-    expect(goalProgress(decrease, values([]), day("2026-03-31")).daysLeft).toBe(0);
-    expect(goalProgress(decrease, values([]), day("2026-04-15")).daysLeft).toBe(0);
+  it("counts days left down to 0; the deadline day itself is not expired yet", () => {
+    expect(goalProgress(decrease, values([]), day("2026-03-31"))).toMatchObject({ daysLeft: 0, expired: false });
+    expect(goalProgress(decrease, values([]), day("2026-04-01"))).toMatchObject({ daysLeft: 0, expired: true });
+    expect(goalProgress(increase, values([]), day("2026-04-01"))).toMatchObject({ daysLeft: null, expired: false });
   });
 
-  it("has a fraction in [0, 1] and never loses achievedOn (properties)", () => {
+  it("has a fraction in [0, 1] that is 1 exactly when the latest value meets the target (properties)", () => {
     const goalArb = fc.record({
       direction: fc.constantFrom("decrease" as const, "increase" as const),
       start: fc.integer({ min: 200, max: 400 }),
       gap: fc.integer({ min: 1, max: 100 }),
     });
     const rowsArb = fc.array(fc.tuple(fc.integer({ min: 0, max: 30 }), fc.integer({ min: 0, max: 600 })), { maxLength: 20 });
-    fc.assert(fc.property(goalArb, rowsArb, rowsArb, (g, early, late) => {
+    fc.assert(fc.property(goalArb, rowsArb, (g, rows) => {
       const sign = g.direction === "decrease" ? -1 : 1;
       const goal = value(createGoal({ id: "g", kind: "custom", direction: g.direction, target: g.start + sign * g.gap, unit: "u", startValue: g.start, startDay: day("2026-03-01") }));
-      const toMap = (rows: readonly (readonly [number, number])[]): ReadonlyMap<IsoDate, number> =>
-        new Map(rows.map(([offset, v]) => [addDays(day("2026-03-01"), offset), v / 2] as const));
+      const toMap = (list: readonly (readonly [number, number])[]): ReadonlyMap<IsoDate, number> =>
+        new Map(list.map(([offset, v]) => [addDays(day("2026-03-01"), offset), v / 2] as const));
       const today = day("2026-04-30");
-      const first = goalProgress(goal, toMap(early), today);
+      const first = goalProgress(goal, toMap(rows), today);
       expect(first.fraction).toBeGreaterThanOrEqual(0);
       expect(first.fraction).toBeLessThanOrEqual(1);
-      expect(first.achieved).toBe(first.achievedOn !== null);
-      // Store the result in the goal, then feed ANY later data: achievedOn can only stay the same.
-      if (first.achievedOn !== null) {
-        const stored = value(createGoal({ ...goal, achievedOn: first.achievedOn }));
-        const second = goalProgress(stored, toMap(late), today);
-        expect(second.achievedOn).toBe(first.achievedOn);
-        expect(second.fraction).toBe(1);
-      }
+      const met = first.current !== null && sign * (first.current - goal.target) >= 0;
+      expect(first.achieved).toBe(met);
+      expect(first.achievedOn !== null).toBe(met);
+      expect(first.fraction === 1).toBe(met);
+      expect(first.remaining === 0).toBe(met);
     }));
   });
 });

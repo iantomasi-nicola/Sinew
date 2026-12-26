@@ -219,6 +219,21 @@ describe("Sparkline", () => {
     expect(flat.container.querySelector("path")?.getAttribute("d")).not.toContain("NaN");
   });
 
+  it("can show the raw readings as quiet dots behind the line, one more column in the table, on a scale that holds both", () => {
+    const raw = [{ label: "L", value: 50 }, { label: "M", value: 54 }, { label: "M", value: null }, { label: "G", value: 51 }, { label: "V", value: 55 }];
+    const { container } = render(<Sparkline {...sparkProps({ scatter: { points: raw, header: "grezzo" }, wide: true })} />);
+    // the line keeps its own latest marker; the raw readings are four small dots of another class
+    expect(container.querySelectorAll("svg circle")).toHaveLength(1 + 4);
+    expect(tableRows(container)[0]).toEqual(["L", "52", "50"]);
+    expect(tableRows(container)[2]).toEqual(["M", MISSING, MISSING]);
+    expect(container.querySelector("figure")?.className).toMatch(/wide/);
+    // every drawn coordinate is finite and inside the box (the raw 55 is above the line's own 53)
+    for (const c of container.querySelectorAll("svg circle")) {
+      expect(Number(c.getAttribute("cy"))).toBeGreaterThanOrEqual(0);
+      expect(Number(c.getAttribute("cy"))).toBeLessThanOrEqual(48);
+    }
+  });
+
   it("shows empty and loading states", () => {
     const empty = render(<Sparkline {...sparkProps({ points: [{ label: "L", value: null }] })} />);
     expect(screen.getByText("Nessun dato")).toBeTruthy();

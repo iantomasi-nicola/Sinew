@@ -1,0 +1,21 @@
+@layer components {
+  /* The weight is the datum of the screen: a bigger well with the two one-tap steps beside it. */
+  .weight {
+    min-block-size: calc(var(--touch-target) * 1.25);
+    font-size: var(--font-size-headline);
+    font-weight: var(--font-weight-medium);
+  }
+  .muted {
+    color: var(--color-on-surface-variant);
+  }
+  .steps {
+    display: flex;
+    gap: var(--space-2);
+  }
+  /* A held button must not select text or open the long-press menu of the browser. */
+  .steps button {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+}

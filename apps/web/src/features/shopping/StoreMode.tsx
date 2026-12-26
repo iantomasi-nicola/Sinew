@@ -11,6 +11,7 @@ import { fill, useFormat, type Format } from "../pantry/format";
 import { useKitchen } from "../pantry/useKitchen";
 import { useWakeLock } from "../workout/useWakeLock";
 import { AddSheet } from "./AddSheet";
+import { usualPurchases } from "./usual";
 import { AisleOrderSheet } from "./AisleOrderSheet";
 import { useAisleOrder } from "./aisle-order";
 import { boughtTodayOf } from "./bought";
@@ -159,7 +160,7 @@ function StoreView({ runtime, kitchen, data }: { readonly runtime: AppRuntime; r
       {params.get("sheet") === "finish" && <FinishSheet kitchen={kitchen} data={data} format={format} onClose={() => void navigate(base)} onLeave={() => void navigate("/shopping")} />}
       {params.get("sheet") === "aisles" && <AisleOrderSheet order={aisleOrder} format={format} onChange={setAisleOrder} onClose={() => void navigate(base)} />}
       {params.get("sheet") === "add" && (
-        <AddSheet ctx={runtime.data.ctx} foods={kitchen.foods} today={kitchen.today} first="extra" onDone={(text) => actions.say(text)} onClose={() => void navigate(base)} />
+        <AddSheet ctx={runtime.data.ctx} foods={kitchen.foods} today={kitchen.today} usual={usualPurchases(data.movements, kitchen.foods)} first="extra" onDone={(text) => actions.say(text)} onClose={() => void navigate(base)} />
       )}
       <ShoppingSnackbar actions={actions} />
     </>

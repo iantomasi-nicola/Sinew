@@ -80,6 +80,33 @@ test("a week is saved as a template, applied to another week with a preview, tak
   expect(errors).toEqual([]);
 });
 
+test("a template is updated with the week on screen (with an undo) and duplicated under a new name", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, kitchenBackup());
+  await saveTemplate(page, "Settimana tipo");
+  await page.goto("/meals?view=week&sheet=templates");
+  await page.getByRole("link", { name: "Settimana tipo" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("button", { name: "Aggiorna con la settimana corrente" })).toBeVisible();
+  expect(await noSidewaysScroll(page)).toBe(true);
+  expect(await axeViolations(page)).toEqual([]);
+  expect((await smallTargets(page)).filter((m) => !m.startsWith("a «"))).toEqual([]);
+  await shot(page, "template-keep");
+  await dialog.getByRole("button", { name: "Aggiorna con la settimana corrente" }).click();
+  // The sheet leaves with the write, so the snackbar and its «Annulla» are within reach.
+  await expect(page.getByText("Modello «Settimana tipo» aggiornato con la settimana corrente.")).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Annulla", exact: true, disabled: false }).click();
+  await expect(page.getByText("Ripristinato «Settimana tipo».")).toBeVisible();
+  await page.goto("/meals?view=week&sheet=templates");
+  await page.getByRole("link", { name: "Settimana tipo" }).click();
+  await dialog.getByRole("button", { name: "Duplica" }).click();
+  await expect(page.getByText("Creato «Settimana tipo (copia)».")).toBeVisible();
+  await page.goto("/meals?view=week&sheet=templates");
+  await expect(page.getByRole("link", { name: "Settimana tipo (copia)" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("the gap from the limits is evident in the week and in the day: a verdict in words, signed numbers, and what was eaten apart from the plan", async ({ page }) => {
   const errors = watchErrors(page);
   await importBackup(page, kitchenBackup());
