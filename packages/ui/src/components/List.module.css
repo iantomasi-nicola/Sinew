@@ -23,6 +23,17 @@
   .item {
     position: relative;
     background: var(--color-surface-container-low);
+    /* A row outside the screen is not laid out or painted until it nears it; it keeps the last height it had. */
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--space-16);
+  }
+  /* The end of a windowed list: one quiet button over the full width, in the tone of the rows. */
+  .more {
+    grid-column: 1 / -1;
+    display: grid;
+    place-items: center;
+    padding: var(--space-2);
+    background: var(--color-surface-container-low);
   }
   /* [leading] text, then the end (value and action) on the same line while the text keeps a readable width; when it cannot,
      the end drops under the text, aligned to the end: two levels, never a name broken over three lines. */

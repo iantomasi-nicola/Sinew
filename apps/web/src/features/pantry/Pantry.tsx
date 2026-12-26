@@ -1,4 +1,4 @@
-import { Badge, Button, Chevron, Chip, EmptyState, ErrorState, Field, List, ListBar, ListItem, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
+import { Badge, Button, Chevron, Chip, EmptyState, ErrorState, Field, ListBar, ListItem, PageHeader, Skeleton, Snackbar, WindowedList } from "@sinew/ui";
 import { useState } from "react";
 import { daysBetween, isIsoDate, type StockMovement, type UseFirst } from "@sinew/domain";
 import { Link, useSearchParams } from "react-router";
@@ -95,10 +95,9 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
         <p className={styles["note"]}>{fill(t("pantry.noMatch"), { text: search.trim() })}</p>
       )
     ) : (
-      <List wide>
-        {shown.map((s) => (
+      <WindowedList wide items={shown} itemKey={(s) => s.food.id} resetKey={`${text}|${view.filter ?? ""}|${view.sort}`} moreLabel={(n) => fill(t("pantry.more"), { n: String(n) })}>
+        {(s) => (
           <ListItem
-            key={s.food.id}
             {...(s.available.amount > 0 ? { onSwipeAway: () => void finish(s), ...swipeOf("pantry.finish") } : {})}
             title={
               <>
@@ -139,8 +138,8 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
             value={format.quantity(s.available)}
             action={<Chevron />}
           />
-        ))}
-      </List>
+        )}
+      </WindowedList>
     );
 
   return (

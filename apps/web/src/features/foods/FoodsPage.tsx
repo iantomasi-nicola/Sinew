@@ -1,6 +1,7 @@
 import { mayCountFibreAsCarbs, mayCountFibreInOffCarbs, type Food } from "@sinew/domain";
-import { buttonClassName, Chevron, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader, QuietRow } from "@sinew/ui";
-import { useMemo } from "react";
+import type { StoredRecord } from "@sinew/data";
+import { buttonClassName, Chevron, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader, QuietRow, WindowedList } from "@sinew/ui";
+import { memo, startTransition, useDeferredValue, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { useCollection } from "../../data/useCollection";
 import { WithRuntime } from "../../data/Ready";
@@ -15,7 +16,7 @@ import { CollectionGate } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
 import { nutritionLine, pluralOf } from "./lib/numbers";
-import { readFoods, type Loaded } from "./lib/records";
+import { readFoods } from "./lib/records";
 import { orderFoods, type Sort } from "./lib/search";
 import { FOODS_MESSAGES } from "./messages";
 import { FoodNutriBadge } from "./photo/FoodNutriBadge";
@@ -62,26 +63,38 @@ function FoodsBody({ runtime }: { readonly runtime: AppRuntime }) {
     setParams(merged, { replace: true });
   };
 
-  const off = query.trim() === "" ? "/foods/off" : `/foods/off?q=${encodeURIComponent(query.trim())}`;
   return (
     <PhotoScope runtime={runtime}>
       <FlashBar runtime={runtime} />
       <CollectionGate state={state}>
-        {(records) => {
-          const loaded = readFoods(records);
-          return <FoodList loaded={loaded} query={query} sort={sort} locale={locale} off={off} onQuery={(q) => update({ q })} onSort={(s) => update({ sort: s })} />;
-        }}
+        {(records) => <FoodList records={records} query={query} sort={sort} locale={locale} onQuery={(q) => update({ q })} onSort={(s) => update({ sort: s })} />}
       </CollectionGate>
     </PhotoScope>
   );
 }
 
-function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { readonly loaded: Loaded<Food>; readonly query: string; readonly sort: Sort; readonly locale: string; readonly off: string; readonly onQuery: (q: string) => void; readonly onSort: (s: Sort) => void }) {
+function FoodList({ records, query, sort, locale, onQuery, onSort }: { readonly records: readonly StoredRecord[]; readonly query: string; readonly sort: Sort; readonly locale: string; readonly onQuery: (q: string) => void; readonly onSort: (s: Sort) => void }) {
   const t = useCatalog(FOODS_MESSAGES);
-  const shown = useMemo(() => orderFoods(loaded, query, sort, locale), [loaded, query, sort, locale]);
+  // Reading 5 000 records through Zod happens when the records change, not on every key.
+  const loaded = useMemo(() => readFoods(records), [records]);
+  // The field answers at once (its own state); the list follows when the thread is free, and the address is written without blocking.
+  const [text, setText] = useState(query);
+  const written = useRef(query);
+  if (query !== written.current) {
+    written.current = query;
+    setText(query);
+  }
+  const typed = (next: string): void => {
+    setText(next);
+    written.current = next;
+    startTransition(() => onQuery(next));
+  };
+  const wanted = useDeferredValue(text);
+  const shown = useMemo(() => orderFoods(loaded, wanted, sort, locale), [loaded, wanted, sort, locale]);
+  const off = wanted.trim() === "" ? "/foods/off" : `/foods/off?q=${encodeURIComponent(wanted.trim())}`;
   const photos = useCatalog(PHOTO_MESSAGES);
-  const toReread = loaded.items.filter((food) => mayCountFibreAsCarbs(food) || mayCountFibreInOffCarbs(food, loaded.touched.get(food.id) ?? Number.POSITIVE_INFINITY)).length;
-  const hasOffPhoto = shown.some((food) => food.photo?.source === "open-food-facts");
+  const toReread = useMemo(() => loaded.items.filter((food) => mayCountFibreAsCarbs(food) || mayCountFibreInOffCarbs(food, loaded.touched.get(food.id) ?? Number.POSITIVE_INFINITY)).length, [loaded]);
+  const hasOffPhoto = useMemo(() => shown.some((food) => food.photo?.source === "open-food-facts"), [shown]);
   const warning = loaded.unreadable.length > 0 && (
     <>
       <p className={`${styles["notice"]} ${styles["warning"]}`} role="status">
@@ -127,7 +140,7 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
         </QuietRow>
       )}
       <ListBar
-        search={{ label: t("foods.search"), name: "q", value: query, onChange: onQuery }}
+        search={{ label: t("foods.search"), name: "q", value: text, onChange: typed }}
         status={t(`foods.count.${pluralOf(shown.length, locale)}`).replace("{n}", String(shown.length))}
         sort={{
           label: t("foods.sort"),
@@ -152,11 +165,9 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
         </EmptyState>
       ) : (
         <>
-          <List wide>
-            {shown.map((food) => (
-              <FoodRow key={food.id} food={food} locale={locale} />
-            ))}
-          </List>
+          <WindowedList wide items={shown} itemKey={(food) => food.id} resetKey={`${wanted}|${sort}`} moreLabel={(n) => t("foods.more").replace("{n}", String(n))}>
+            {(food) => <FoodRow food={food} locale={locale} />}
+          </WindowedList>
           <GestureHint />
           {/* The list is the library; what is not in it is one row away, with what was typed. */}
           <List>
@@ -169,7 +180,8 @@ function FoodList({ loaded, query, sort, locale, off, onQuery, onSort }: { reado
   );
 }
 
-function FoodRow({ food, locale }: { readonly food: Food; readonly locale: string }) {
+const FoodRow = memo(FoodRowView);
+function FoodRowView({ food, locale }: { readonly food: Food; readonly locale: string }) {
   const t = useCatalog(FOODS_MESSAGES);
   const navigate = useNavigate();
   return (

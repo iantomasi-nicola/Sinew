@@ -19,6 +19,7 @@ export { QuietRow, type QuietRowProps } from "./components/QuietRow";
 export { ListBar, type ListBarProps, type ListBarSort } from "./components/ListBar";
 export { SwipeRow, type SwipeRowProps } from "./components/SwipeRow";
 export { List, ListItem, type ListItemProps, type ListProps } from "./components/List";
+export { WINDOW_STEP, WindowedList, type WindowedListProps } from "./components/WindowedList";
 export { Facts, Metric, MetricGrid, type FactsProps, type MetricProps } from "./components/Metric";
 export { NutriScoreBadge, type NutriScoreBadgeProps } from "./components/NutriScoreBadge";
 export { PageHeader, type PageHeaderProps } from "./components/PageHeader";

@@ -1,6 +1,7 @@
+import type { StoredRecord } from "@sinew/data";
 import type { Food, Recipe } from "@sinew/domain";
-import { buttonClassName, Chevron, Chip, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader } from "@sinew/ui";
-import { useState } from "react";
+import { buttonClassName, Chevron, Chip, Disclosure, EmptyState, ListBar, ListItem, PageHeader, WindowedList } from "@sinew/ui";
+import { useDeferredValue, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -13,7 +14,7 @@ import { CollectionGate } from "./components/controls";
 import { FlashBar } from "./components/FlashBar";
 import styles from "./Foods.module.css";
 import { formatAmount, pluralOf } from "./lib/numbers";
-import { readFoods, readRecipes, together, type Loaded } from "./lib/records";
+import { readFoods, readRecipes, together } from "./lib/records";
 import { arrangeRecipes, energyOf, RECIPE_FILTERS, RECIPE_ORDERS, type RecipeFilter, type RecipeOrder } from "./lib/recipe-tools";
 import { FOODS_MESSAGES } from "./messages";
 
@@ -47,23 +48,25 @@ function RecipesBody({ runtime }: { readonly runtime: AppRuntime }) {
     <>
       <FlashBar runtime={runtime} />
       <CollectionGate state={together(recipesState, foodsState)}>
-        {() => {
-          const recipes = readRecipes(recipesState.status === "ready" ? recipesState.records : []);
-          const foods = readFoods(foodsState.status === "ready" ? foodsState.records : []);
-          return <RecipeList recipes={recipes} foods={new Map(foods.items.map((f) => [f.id, f]))} locale={locale} />;
-        }}
+        {() => <RecipeList recipeRecords={recipesState.status === "ready" ? recipesState.records : NONE} foodRecords={foodsState.status === "ready" ? foodsState.records : NONE} locale={locale} />}
       </CollectionGate>
     </>
   );
 }
 
-function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recipe>; readonly foods: ReadonlyMap<string, Food>; readonly locale: string }) {
+const NONE: readonly StoredRecord[] = [];
+
+function RecipeList({ recipeRecords, foodRecords, locale }: { readonly recipeRecords: readonly StoredRecord[]; readonly foodRecords: readonly StoredRecord[]; readonly locale: string }) {
   const t = useCatalog(FOODS_MESSAGES);
+  // Read through Zod when the records change, not on every key typed.
+  const recipes = useMemo(() => readRecipes(recipeRecords), [recipeRecords]);
+  const foods = useMemo(() => new Map(readFoods(foodRecords).items.map((f) => [f.id, f])), [foodRecords]);
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<RecipeOrder>("name");
   const [filter, setFilter] = useState<RecipeFilter>("all");
-  const shown = arrangeRecipes(recipes.items, foods, recipes.touched, { query, order, filter, locale });
+  const wanted = useDeferredValue(query);
+  const shown = useMemo(() => arrangeRecipes(recipes.items, foods, recipes.touched, { query: wanted, order, filter, locale }), [recipes, foods, wanted, order, filter, locale]);
 
   const warning = recipes.unreadable.length > 0 && (
     <>
@@ -111,10 +114,9 @@ function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recip
       {shown.length === 0 ? (
         <EmptyState title={t("foods.noMatchTitle")}>{t("recipes.noMatchBody")}</EmptyState>
       ) : (
-        <List wide>
-          {shown.map((recipe) => (
+        <WindowedList wide items={shown} itemKey={(recipe) => recipe.id} resetKey={`${wanted}|${order}|${filter}`} moreLabel={(n) => t("foods.more").replace("{n}", String(n))}>
+          {(recipe) => (
             <ListItem
-              key={recipe.id}
               {...swipeOf("recipe.toPlan")}
               onSwipeAway={() => void navigate(addToPlanHref({ kind: "recipe", id: recipe.id }))}
               title={<Link to={`/recipes/${recipe.id}`}>{recipe.name}</Link>}
@@ -122,8 +124,8 @@ function RecipeList({ recipes, foods, locale }: { readonly recipes: Loaded<Recip
               value={kcalPerServing(recipe, foods, locale, t("totals.unavailable"))}
               action={<Chevron />}
             />
-          ))}
-        </List>
+          )}
+        </WindowedList>
       )}
     </>
   );
