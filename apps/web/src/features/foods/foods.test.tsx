@@ -480,6 +480,11 @@ describe("Food editor", () => {
     expect(await screen.findByText(/vanno riscritti/)).toBeTruthy();
     expect((screen.getByLabelText("Una confezione") as HTMLInputElement).value).toBe("");
     expect(within(screen.getByLabelText("Una confezione").closest("div") as HTMLElement).getAllByRole("option").map((o) => o.textContent)).toEqual(["g", "kg"]);
+    // SNW-483: «Undo» gives back the basis and what was written in it.
+    await user.click(screen.getByRole("button", { name: "Annulla" }));
+    expect((screen.getByRole("radio", { name: "100 ml" }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Una confezione") as HTMLInputElement).value).toBe("1");
+    expect(screen.queryByText(/vanno riscritti/)).toBeNull();
   });
 });
 

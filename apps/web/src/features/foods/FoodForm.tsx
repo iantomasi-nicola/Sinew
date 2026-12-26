@@ -77,7 +77,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
     onChange({ [field]: value === null ? null : { amount: value.amount, unit: value.unit } });
   };
   // Changing the basis wipes what is written in grams or litres: say so, once, only when something was there to lose.
-  const [wiped, setWiped] = useState(false);
+  const [wiped, setWiped] = useState<Pick<FoodFormValue, "basis" | "piece" | "pack" | "pricePer"> | null>(null);
   const hasSizes = form.piece !== null || form.pack !== null || form.priceAmount.trim() !== "";
   const portionUnit = form.portionUnit === null ? form.basis : unitName(form.portionUnit);
   const showRange = form.role !== "" || form.portionMin.trim() !== "" || form.portionMax.trim() !== "";
@@ -142,7 +142,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
                 { value: "ml", label: t("form.per.ml") },
               ]}
               onChange={(value) => {
-                setWiped(hasSizes);
+                setWiped(hasSizes ? { basis: form.basis, piece: form.piece, pack: form.pack, pricePer: form.pricePer } : null);
                 onQuantityStatus("piece", false);
                 onQuantityStatus("pack", false);
                 onQuantityStatus("price", false);
@@ -157,9 +157,18 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
               </span>
             )}
           </div>
-          {wiped && (
+          {wiped !== null && (
             <p className={styles["fieldHint"]} role="status">
-              {t("form.basisHint")}
+              {t("form.basisHint")}{" "}
+              <Button
+                variant="text"
+                onClick={() => {
+                  onChange(wiped);
+                  setWiped(null);
+                }}
+              >
+                {t("form.basisUndo")}
+              </Button>
             </p>
           )}
           <div className={styles["values"]}>
