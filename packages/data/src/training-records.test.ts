@@ -212,6 +212,19 @@ describe("goals: round trip through createGoal", () => {
     expect(goalToData(goal())).not.toHaveProperty("achievedOn");
   });
 
+  it("keeps the subject, and a goal stored before the field existed is read back without one", () => {
+    const g = goal({ kind: "load", direction: "increase", target: 100, unit: "kg", startValue: 60, subject: "Back squat" });
+    const stored = goalToData(g);
+    expect(stored).toMatchObject({ subject: "Back squat" });
+    expect(goalFromData(viaJson(stored))).toEqual({ ok: true, value: g });
+    const legacy = { ...(viaJson(stored) as Record<string, unknown>) };
+    delete legacy["subject"];
+    const back = goalFromData(legacy);
+    expect(back.ok && back.value).not.toHaveProperty("subject");
+    expect(goalToData(goal())).not.toHaveProperty("subject");
+    expectOneLine(goalFromData({ ...(viaJson(stored) as Record<string, unknown>), subject: "  " }));
+  });
+
   it("holds for generated goals", () => {
     fc.assert(
       fc.property(

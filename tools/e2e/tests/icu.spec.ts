@@ -64,6 +64,12 @@ test("connect, read, see activities, planned workouts and steps, persist after a
   await page.goto("/intervals/connect");
   await expect(page.getByText("••••etic")).toBeVisible();
   await shot(page, "icu-connect");
+  // The reach into the past is a choice (SNW-394) and it is kept after a reload.
+  const past = page.getByLabel("Quanto indietro leggere sessioni e benessere");
+  await expect(past).toHaveValue("90");
+  await past.selectOption("365");
+  await page.reload();
+  await expect(page.getByLabel("Quanto indietro leggere sessioni e benessere")).toHaveValue("365");
   await expectClean(page);
 
   // Reload: it is all still there, and a second read adds nothing.

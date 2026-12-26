@@ -346,6 +346,19 @@
     }
   }
 
+  /*
+   * Typing on a phone (the keyboard takes half the screen, see shell/keyboard.ts): the navigation capsule gets out of the way, so it neither
+   * sits above the keyboard nor covers the results and the field; the floating action tray falls back to the bottom of what is visible.
+   */
+  @media (max-width: 599px) {
+    :global(html[data-keyboard="open"]) .nav {
+      display: none;
+    }
+    :global(html[data-keyboard="open"]) .shell {
+      --layout-bottom-inset: env(safe-area-inset-bottom);
+    }
+  }
+
   /* The menu head (brand and the compact/expanded switch) belongs to the side navigation of larger screens. */
   .navHead,
   .collapse {

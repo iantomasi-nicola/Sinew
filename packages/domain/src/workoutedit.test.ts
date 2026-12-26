@@ -19,6 +19,7 @@ import {
   setBlockCount,
   setIntensity,
   setStepLength,
+  setStrength,
   stepAt,
   stepPaths,
   unwrapRepeat,
@@ -185,6 +186,30 @@ describe("value edits", () => {
     expect(codeOf(setIntensity(w, [0], { target: { zone: 3 }, ramp: { from: 1, to: 3 } }))).toBe("invalid-value");
     expect(codeOf(setIntensity(w, [0], { target: { percent: 90, of: "ftp" }, ramp: { from: 60, to: 80 } }))).toBe("invalid-value");
     expect(codeOf(setIntensity(w, [2], { target: { zone: 1 } }))).toBe("wrong-kind");
+  });
+
+  it("edits the sets, reps, load, rest and RIR of a strength step, keeping the rest of it (SNW-444)", () => {
+    const w = parsed("3x8 Squat 60kg rest 90s rir 2 \"slow\"\n10m Z1");
+    const set = (patch: Parameters<typeof setStrength>[2]) => stepAt(value(setStrength(w, [0], patch)), [0]);
+    expect(set({ sets: 5 })).toMatchObject({ kind: "strength", exercise: "Squat", sets: 5, reps: 8, load: { kg: 60 }, restSeconds: 90, rir: 2, notes: "slow" });
+    expect(set({ reps: 5, load: { kg: 82.5 }, restSeconds: 120 })).toMatchObject({ sets: 3, reps: 5, load: { kg: 82.5 }, restSeconds: 120 });
+    expect(set({ reps: { seconds: 45 } })).toMatchObject({ reps: { seconds: 45 } });
+    // null removes an optional part; absent leaves it.
+    const bare = set({ load: null, restSeconds: null, rir: null });
+    expect(bare).not.toHaveProperty("load");
+    expect(bare).not.toHaveProperty("restSeconds");
+    expect(bare).not.toHaveProperty("rir");
+    expect(bare).toMatchObject({ exercise: "Squat", sets: 3, reps: 8, notes: "slow" });
+    expect(set({ load: { bodyweight: true } })).toMatchObject({ load: { bodyweight: true } });
+    expect(text(value(setStrength(w, [0], { sets: 4, reps: 6 })))).toMatch(/^4x6 Squat \+60kg rir 2 rest 1m30s "slow"/);
+  });
+
+  it("refuses strength edits the parser would not read back, and on a step that is not strength", () => {
+    const w = parsed("3x8 Squat 60kg\n10m Z1");
+    for (const patch of [{ sets: 0 }, { sets: 1.5 }, { sets: 1001 }, { reps: 0 }, { reps: { seconds: 0 } }, { load: { kg: 1001 } }, { restSeconds: -5 }, { rir: 11 }])
+      expect([JSON.stringify(patch), codeOf(setStrength(w, [0], patch))]).toEqual([JSON.stringify(patch), "invalid-workout"]);
+    expect(codeOf(setStrength(w, [1], { sets: 2 }))).toBe("wrong-kind");
+    expect(codeOf(setStrength(w, [5], { sets: 2 }))).toBe("invalid-path");
   });
 
   it("scales times by a factor with a declared rounding", () => {

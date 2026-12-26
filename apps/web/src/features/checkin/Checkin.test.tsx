@@ -1,11 +1,18 @@
 import { addDays } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
 import { todayIso } from "./format";
 import { openRoute, seedWeighIn } from "./test-render";
 import { readWeighIns } from "./records";
+
+// A fixed Wednesday: the day strip shows the week of the day shown, so on a Monday «yesterday» would not be in it.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 4, 12, 0, 0));
+});
+afterEach(() => vi.useRealTimers());
 
 const today = (): ReturnType<typeof todayIso> => todayIso(Date.now());
 

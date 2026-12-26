@@ -91,6 +91,13 @@ export function WorkoutSheet({ controls }: { readonly controls: Controls }) {
       <Facts layout="grid" items={facts} />
       {locked && <Callout>{t("sheet.locked")}</Callout>}
       {changedHere(workout) && <Callout>{t("sheet.changedHere")} <Link className={buttonClassName("text")} to="/intervals/send">{t("sheet.sendLink")}</Link></Callout>}
+      {/* The lock sits right under the facts, in one row, so it is in the first screen of the sheet and never under the action bar. */}
+      <div className={styles["lockRow"]}>
+        <p className={styles["muted"]}>{t("sheet.lockNote")}</p>
+        <Button variant="tonal" onClick={() => void toggleLock()}>
+          {t(locked ? "sheet.unlock" : "sheet.lock")}
+        </Button>
+      </div>
       <Section title={t("sheet.plan")}>
         <div className={styles["stack"]}>
           <SegmentedControl
@@ -106,16 +113,6 @@ export function WorkoutSheet({ controls }: { readonly controls: Controls }) {
           {to === null && <p className={styles["muted"]}>{t("sheet.need")}</p>}
           {mode === "move" && <TimeField label={t("sheet.time")} invalid={t("err.invalid-time")} value={time} onChange={setTime} />}
           {mode === "copy" && <p className={styles["muted"]}>{t("sheet.copyNote")}</p>}
-        </div>
-      </Section>
-      <Section title={t(locked ? "sheet.unlock" : "sheet.lock")}>
-        <div className={styles["stack"]}>
-          <p className={styles["muted"]}>{t("sheet.lockNote")}</p>
-          <div>
-            <Button variant="tonal" onClick={() => void toggleLock()}>
-              {t(locked ? "sheet.unlock" : "sheet.lock")}
-            </Button>
-          </div>
         </div>
       </Section>
       <Section title={t("sheet.removal")}>

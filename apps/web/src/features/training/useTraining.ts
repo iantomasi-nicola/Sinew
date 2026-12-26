@@ -5,13 +5,18 @@ import {
   personalRecordFromData,
   plannedWorkoutFromData,
   recordDismissalFromData,
+  SCRIPT_REFERENCES_COLLECTION,
+  findScriptReferences,
   workoutSessionFromData,
 } from "@sinew/data";
 import { exerciseSets, type Activity, type CustomExercise, type ExerciseSet, type Goal, type PersonalRecord, type PlannedWorkout, type RecordDismissal, type WorkoutSession } from "@sinew/domain";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { AppRuntime } from "../../data/types";
 import { useCollection, type CollectionState } from "../../data/useCollection";
 import { readRows, type Unreadable } from "../pantry/read";
+import { saveReferences } from "./actions";
+import { dropLegacyReferences, legacyReferences } from "./draft";
+import type { References } from "./editor";
 
 export type Loaded<T> =
   | { readonly status: "loading" }
@@ -101,4 +106,30 @@ export function useExerciseSets(runtime: AppRuntime): ExerciseSetsState {
     const rows = readRows("workout_sessions", sessions.records, workoutSessionFromData);
     return { status: "ready", sets: exerciseSets(rows.items), unreadable: rows.unreadable };
   }, [sessions]);
+}
+
+export type ReferencesState = { readonly status: "loading" } | { readonly status: "failed"; readonly message: string } | { readonly status: "ready"; readonly references: References };
+
+/**
+ * The person's reference values for the script editor: the `script_references` record. Values an older version kept on this device only are
+ * moved into the record the first time (written, then the device copy dropped), so they sync and there is one source.
+ */
+export function useScriptReferences(runtime: AppRuntime): ReferencesState {
+  const stored = useCollection(runtime, SCRIPT_REFERENCES_COLLECTION);
+  const [legacy] = useState(() => legacyReferences());
+  const lookup = stored.status === "ready" ? findScriptReferences(stored.records) : null;
+  const migrate = lookup?.status === "missing" && Object.keys(legacy).length > 0;
+  const ctx = runtime.data.ctx;
+  useEffect(() => {
+    if (!migrate) return;
+    void saveReferences(ctx, legacy).then((written) => {
+      if (written.ok) dropLegacyReferences();
+    });
+  }, [migrate, ctx, legacy]);
+  return useMemo<ReferencesState>(() => {
+    if (stored.status === "failed") return { status: "failed", message: stored.message };
+    if (lookup === null) return { status: "loading" };
+    // A record the schema refuses is left in the store untouched and the editor starts from nothing.
+    return { status: "ready", references: lookup.status === "ok" ? lookup.references : lookup.status === "missing" ? legacy : {} };
+  }, [stored, lookup, legacy]);
 }

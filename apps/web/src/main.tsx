@@ -28,6 +28,8 @@ booted.catch(() => undefined);
 
 /* The service worker registers once the page has loaded and the first screen has had its time, so its download and start never compete with the first content; an update can then be offered on any screen. */
 const afterLoad = (): void => {
+  /* The on-screen keyboard: visible height and the «keyboard open» flag for the CSS of every screen. */
+  void startLater(() => import("./shell/keyboard"), (keyboard) => keyboard.startKeyboardWatch());
   setTimeout(() => {
     void startLater(() => import("./pwa/browser"), (browser) => browser.updateStore.start());
     /* The message for a screen that cannot be downloaded has to be here before the network drops. */

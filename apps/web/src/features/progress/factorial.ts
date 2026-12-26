@@ -26,6 +26,8 @@ export const FACTORIAL_DAYS = 7;
 
 const ON_FOOT = new Set(["walking", "hiking"]);
 
+type SessionEnergyValue = Extract<ReturnType<typeof sessionEnergy>, { readonly status: "ok" }>["value"];
+
 export function sessionKind(sport: string): SessionKind {
   const key = sport.trim().toLowerCase();
   if (key === "running") return "running";
@@ -148,6 +150,21 @@ export function factorialEnergy(input: FactorialInput): Factorial {
     let dayLowDelta = 0;
     let dayHighDelta = 0;
     const activities = merged.value.kept.filter((a) => a.day === day);
+    /** One session's estimate into the day: its energy, the basis it counts under, the code used and the effort band. */
+    const tally = (value: SessionEnergyValue): void => {
+      excludedSteps += value.excludedSteps;
+      if (value.basis === "none") return void (dayCounts.uncounted += 1);
+      eat += value.net.value;
+      if (value.basis === "running-model") return void (dayCounts.runningModel += 1);
+      if (value.basis === "device") return void (dayCounts.device += 1);
+      dayCounts.compendium += 1;
+      dayCodes.push({ code: value.choice.entry.code, met: value.choice.entry.met });
+      const band = value.net.uncertainty;
+      if (band?.kind === "range") {
+        dayLowDelta += band.low - value.net.value;
+        dayHighDelta += band.high - value.net.value;
+      }
+    };
     for (const a of activities) {
       const compendium = compendiumSport(a.sport);
       const e = sessionEnergy(
@@ -163,25 +180,24 @@ export function factorialEnergy(input: FactorialInput): Factorial {
         { runningModelEnabled: input.switches.runningModel, compendiumEnabled: input.switches.compendium },
       );
       if (e.status === "invalid") return { status: "invalid", issues: e.issues };
-      excludedSteps += e.value.excludedSteps;
-      if (e.value.basis === "none") dayCounts.uncounted += 1;
-      else {
-        eat += e.value.net.value;
-        if (e.value.basis === "running-model") dayCounts.runningModel += 1;
-        else if (e.value.basis === "device") dayCounts.device += 1;
-        else {
-          dayCounts.compendium += 1;
-          dayCodes.push({ code: e.value.choice.entry.code, met: e.value.choice.entry.met });
-          const band = e.value.net.uncertainty;
-          if (band?.kind === "range") {
-            dayLowDelta += band.low - e.value.net.value;
-            dayHighDelta += band.high - e.value.net.value;
-          }
-        }
-      }
+      tally(e.value);
     }
-    // Live sessions of Sinew carry no energy and no sport of their own, so no Compendium code (backlog SNW-1090): said, never guessed.
-    dayCounts.uncounted += input.sessions.filter((s) => todayOf(s.startedAtMs) === day && !coveredByActivity(s, day, activities)).length;
+    // A live session of Sinew carries no energy, only the sport of its plan: with a sport the Compendium knows it takes that code, for its
+    // active time (pauses are not training). Without one, or with a sport the table does not have, it is said as «not counted», never guessed.
+    for (const live of input.sessions) {
+      if (todayOf(live.startedAtMs) !== day || coveredByActivity(live, day, activities)) continue;
+      const compendium = live.sport === undefined ? undefined : compendiumSport(live.sport);
+      if (live.sport === undefined || compendium === undefined) {
+        dayCounts.uncounted += 1;
+        continue;
+      }
+      const e = sessionEnergy(
+        { kind: sessionKind(live.sport), compendium, durationMin: live.activeSeconds / 60, weightKg, rmrKcalPerDay: rmr },
+        { runningModelEnabled: input.switches.runningModel, compendiumEnabled: input.switches.compendium },
+      );
+      if (e.status === "invalid") return { status: "invalid", issues: e.issues };
+      tally(e.value);
+    }
     const neat = neatFromSteps({ steps, weightKg, rmrKcalPerDay: rmr, excluded: { kind: "steps", steps: Math.min(excludedSteps, 200000) } });
     if (neat.status === "invalid") return { status: "invalid", issues: neat.issues };
     const kcal = point.totals !== null && point.totals.nutrients.kcal.coverage === 1 ? point.totals.nutrients.kcal.total : null;

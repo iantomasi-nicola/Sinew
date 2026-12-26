@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../tests/support/test";
 import { axeViolations } from "../tests/support/axe";
 import { noSidewaysScroll, smallTargets, watchErrors } from "../tests/support/page-checks";
 

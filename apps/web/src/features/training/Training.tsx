@@ -1,10 +1,11 @@
-import { addDays, moveWorkout, type PlannedWorkout, type Result, type TrainingPlanError } from "@sinew/domain";
-import { Button, buttonClassName, EmptyState, ErrorState, IconButton, PageHeader, Skeleton, Snackbar } from "@sinew/ui";
+import { addDays, copyWorkout, moveWorkout, type PlannedWorkout, type Result, type TrainingPlanError } from "@sinew/domain";
+import { Button, buttonClassName, EmptyState, ErrorState, IconButton, PageHeader, Skeleton, Snackbar, SwipeRow } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { Icon } from "../../icons/Icon";
+import { swipeOf } from "../gestures/swipeOf";
 import { mondayOf } from "../mealplan/mealplan";
 import { QuietLink } from "../mealplan/QuietLink";
 import { fill } from "../pantry/format";
@@ -199,6 +200,13 @@ function WeekView({ controls, week }: { readonly controls: Controls; readonly we
     void controls.perform({ kind: "move", name: workout.title, to }, edit, fill(t("moved"), { name: workout.title, to: format.dayLabel(to) }));
   };
 
+  /** The swipe of a row: the same copy as «Copia» in the sheet, on the same day (a locked workout copies too: the copy is a free local draft). */
+  const duplicate = (workout: PlannedWorkout): void => {
+    const newId = controls.newId();
+    const edit = (plan: readonly PlannedWorkout[]): Result<readonly PlannedWorkout[], TrainingPlanError> => copyWorkout(plan, workout.id, workout.day, newId);
+    void controls.perform({ kind: "copy", name: workout.title, to: workout.day }, edit, fill(t("copied"), { name: workout.title, to: format.dayLabel(workout.day) }));
+  };
+
   return (
     <div className={styles["week"]}>
       {week.map((day) => {
@@ -249,10 +257,19 @@ function WeekView({ controls, week }: { readonly controls: Controls; readonly we
             ) : (
               <ul className={styles["lines"]}>
                 {day.workouts.map((w) => (
-                  <li key={w.id} className={styles["line"]} data-selected={place.id === w.id || undefined} draggable={w.locked !== true} onDragStart={(event) => {
-                    event.dataTransfer.setData(WORKOUT_TYPE, w.id);
-                    event.dataTransfer.effectAllowed = "move";
-                  }}>
+                  <SwipeRow
+                    key={w.id}
+                    className={styles["line"]}
+                    onSwipeAway={() => duplicate(w)}
+                    {...swipeOf("train.copy")}
+                    data-selected={place.id === w.id || undefined}
+                    draggable={w.locked !== true}
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData(WORKOUT_TYPE, w.id);
+                      event.dataTransfer.effectAllowed = "move";
+                    }}
+                  >
+                   <div className={styles["lineFace"]} data-swipe-face="">
                     <Link to={`/training/${w.id}`} className={styles["lineLink"]}>
                       <span className={styles["lineName"]}>{w.title}</span>
                       <span className={styles["lineMeta"]}>
@@ -262,7 +279,8 @@ function WeekView({ controls, week }: { readonly controls: Controls; readonly we
                       </span>
                     </Link>
                     <QuietLink icon="more" label={`${w.title}: ${t("workoutActions")}`} to={controls.href({ sheet: "workout", id: w.id, date: day.day })} />
-                  </li>
+                   </div>
+                  </SwipeRow>
                 ))}
               </ul>
             )}

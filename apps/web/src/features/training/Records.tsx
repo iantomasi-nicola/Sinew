@@ -50,7 +50,7 @@ function RecordsScreen({ runtime }: { readonly runtime: AppRuntime }) {
       />
       {log.status === "ready" && <RecordSuggestions runtime={runtime} sessions={log.sessions} records={state.records} dismissed={log.dismissed} format={format} say={setNotice} />}
       <RecordsTab runtime={runtime} records={state.records} today={today} format={format} params={params} say={setNotice} />
-      <GoalsTab runtime={runtime} goals={state.goals} today={today} format={format} params={params} say={setNotice} />
+      <GoalsTab runtime={runtime} goals={state.goals} records={state.records} today={today} format={format} params={params} say={setNotice} />
       <Disclosure title={t("rec.tab.zones")} open={params.get("tab") === "zones"}>
         <ZonesTab records={state.records} format={format} />
       </Disclosure>

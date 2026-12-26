@@ -1,5 +1,5 @@
 import { bestBySubject, createPersonalRecord, isIsoDate, RECORD_KINDS, type IsoDate, type PersonalRecord, type RecordKind, type SubjectRecords } from "@sinew/domain";
-import { ActionBar, Badge, Button, ConfirmAction, EmptyState, Facts, Field, List, ListItem, ProvenanceBadge, Section, Select, Sheet } from "@sinew/ui";
+import { ActionBar, Badge, Button, buttonClassName, ConfirmAction, EmptyState, Facts, Field, List, ListItem, ProvenanceBadge, Section, Select, Sheet } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -45,19 +45,24 @@ export function RecordsTab({
   const navigate = useNavigate();
   const groups = bestBySubject(records);
   const adding = params.get("sheet") === "add";
-  const wanted = params.get("sheet") === "record" ? groups.find((g) => g.subject === params.get("subject") && g.kind === params.get("kind")) : undefined;
+  const sheet = params.get("sheet");
+  const wanted = sheet === "record" || sheet === "record-edit" ? groups.find((g) => g.subject === params.get("subject") && g.kind === params.get("kind")) : undefined;
 
   const remove = async (record: PersonalRecord): Promise<void> => {
     const removed = await removeFrom(ctx, "personal_records", record.id);
     if (!removed.ok) return say({ text: fill(t("failed"), { reason: removed.error }) });
     void navigate("/training/records", { replace: true });
-    say({ text: fill(t("rec.removed"), { subject: record.subject }), undo: () => void saveRecord(ctx, record) });
+    say({
+      text: fill(t("rec.removed"), { subject: record.subject }),
+      undo: () => void saveRecord(ctx, record),
+    });
   };
 
   return (
     <>
-      {adding && <AddRecord runtime={runtime} today={today} format={format} say={say} />}
-      {wanted !== undefined && <RecordSheet group={wanted} format={format} onRemove={(r) => void remove(r)} />}
+      {adding && <RecordForm runtime={runtime} today={today} format={format} say={say} />}
+      {wanted !== undefined && sheet === "record-edit" && <RecordForm runtime={runtime} today={today} format={format} say={say} existing={wanted.current} />}
+      {wanted !== undefined && sheet === "record" && <RecordSheet group={wanted} format={format} onRemove={(r) => void remove(r)} />}
       {groups.length === 0 ? (
         <EmptyState title={t("rec.empty")}>{t("rec.emptyBody")}</EmptyState>
       ) : (
@@ -74,8 +79,8 @@ export function RecordsTab({
 }
 
 /** The address of a record's sheet: the subject and kind name it (the same pair groups the history). */
-function recordHref(group: SubjectRecords): string {
-  return `/training/records?${new URLSearchParams({ sheet: "record", subject: group.subject, kind: group.kind }).toString()}`;
+function recordHref(group: SubjectRecords, sheet: "record" | "record-edit" = "record"): string {
+  return `/training/records?${new URLSearchParams({ sheet, subject: group.subject, kind: group.kind }).toString()}`;
 }
 
 /** One row per subject: the title opens the record's sheet (the whole row is the target); the delete lives inside it. */
@@ -103,10 +108,20 @@ function RecordSheet({ group, format, onRemove }: { readonly group: SubjectRecor
         <Facts
           layout="grid"
           items={[
-            { label: t(`rec.value.${group.kind}`), value: valueText(current, format) },
+            {
+              label: t(`rec.value.${group.kind}`),
+              value: valueText(current, format),
+            },
             { label: t("rec.date"), value: format.fmt.day(current.day) },
             ...(current.context === undefined || current.context === "" ? [] : [{ label: t("rec.context"), value: current.context }]),
-            ...(current.activityId === undefined ? [] : [{ label: t("rec.origin"), value: <Link to={`/training/log/activity/${current.activityId}`}>{t("rec.fromSession")}</Link> }]),
+            ...(current.activityId === undefined
+              ? []
+              : [
+                  {
+                    label: t("rec.origin"),
+                    value: <Link to={`/training/log/activity/${current.activityId}`}>{t("rec.fromSession")}</Link>,
+                  },
+                ]),
           ]}
         />
       </Section>
@@ -119,6 +134,11 @@ function RecordSheet({ group, format, onRemove }: { readonly group: SubjectRecor
           </List>
         </Section>
       )}
+      <Section title={t("rec.edit")}>
+        <Link className={buttonClassName("tonal")} to={recordHref(group, "record-edit")}>
+          {t("rec.edit")}
+        </Link>
+      </Section>
       <Section title={t("rec.remove")}>
         <ConfirmAction label={t("rec.remove")} prompt={tf("rec.removePrompt", { subject: group.subject })} confirmLabel={t("rec.remove")} cancelLabel={t("sheet.keep")} onConfirm={() => onRemove(current)} />
       </Section>
@@ -126,15 +146,19 @@ function RecordSheet({ group, format, onRemove }: { readonly group: SubjectRecor
   );
 }
 
-function AddRecord({ runtime, today, format, say }: { readonly runtime: AppRuntime; readonly today: IsoDate; readonly format: TrainingFormat; readonly say: (notice: Notice) => void }) {
+/**
+ * One form for a new record and for correcting one: a correction keeps the kind and the subject (they name the record; changing them would be
+ * a different record) and rewrites the value, the day and the note under the same id, with the old record as the undo.
+ */
+function RecordForm({ runtime, today, format, say, existing }: { readonly runtime: AppRuntime; readonly today: IsoDate; readonly format: TrainingFormat; readonly say: (notice: Notice) => void; readonly existing?: PersonalRecord }) {
   const { t } = format;
   const navigate = useNavigate();
   const ctx = runtime.data.ctx;
-  const [kind, setKind] = useState<RecordKind>("max-reps");
-  const [subject, setSubject] = useState("");
-  const [value, setValue] = useState("");
-  const [day, setDay] = useState<string>(today);
-  const [context, setContext] = useState("");
+  const [kind, setKind] = useState<RecordKind>(existing?.kind ?? "max-reps");
+  const [subject, setSubject] = useState(existing?.subject ?? "");
+  const [value, setValue] = useState(existing === undefined ? "" : isTimeKind(existing.kind) ? clock(existing.value) : String(existing.value));
+  const [day, setDay] = useState<string>(existing?.day ?? today);
+  const [context, setContext] = useState(existing?.context ?? "");
   const [error, setError] = useState<string | null>(null);
 
   const save = async (): Promise<void> => {
@@ -142,29 +166,51 @@ function AddRecord({ runtime, today, format, say }: { readonly runtime: AppRunti
     const parsed = isTimeKind(kind) ? parseClock(value) : parseNumber(value);
     if (parsed === null || parsed <= 0) return setError(t(isTimeKind(kind) ? "rec.badTime" : "rec.badValue"));
     if (!isIsoDate(day)) return setError(t("e.badDay"));
-    const made = createPersonalRecord({ id: ctx.newId(), kind, subject, value: parsed, unit: UNIT_OF[kind], day, ...(context.trim() === "" ? {} : { context: context.trim() }) });
+    const made = createPersonalRecord({
+      id: existing?.id ?? ctx.newId(),
+      kind,
+      subject,
+      value: parsed,
+      unit: UNIT_OF[kind],
+      day,
+      ...(context.trim() === "" ? {} : { context: context.trim() }),
+      ...(existing?.activityId === undefined ? {} : { activityId: existing.activityId }),
+    });
     if (!made.ok) return setError(t("rec.badAll"));
     const written = await saveRecord(ctx, made.value);
     if (!written.ok) return setError(fill(t("failed"), { reason: written.error }));
     const record = made.value;
     void navigate("/training/records", { replace: true });
-    say({ text: fill(t("rec.saved"), { subject: record.subject }), undo: () => void removeFrom(ctx, "personal_records", record.id) });
+    say({
+      text: fill(t(existing === undefined ? "rec.saved" : "rec.updated"), {
+        subject: record.subject,
+      }),
+      undo: () => void (existing === undefined ? removeFrom(ctx, "personal_records", record.id) : saveRecord(ctx, existing)),
+    });
   };
 
   return (
-    <Sheet title={t("rec.add")} closeLabel={t("close")} onClose={() => void navigate("/training/records")} actions={<ActionBar primary={<Button onClick={() => void save()}>{t("rec.save")}</Button>} />}>
+    <Sheet
+      title={existing === undefined ? t("rec.add") : existing.subject}
+      {...(existing === undefined ? {} : { subtitle: t(`rec.kind.${existing.kind}`) })}
+      closeLabel={t("close")}
+      onClose={() => void navigate("/training/records")}
+      actions={<ActionBar primary={<Button onClick={() => void save()}>{t("rec.save")}</Button>} />}
+    >
       <div className={shared["sheetForm"]}>
-        <label className={shared["selectRow"]}>
-          {t("rec.kind")}
-          <Select value={kind} onChange={(event) => setKind(RECORD_KINDS.find((k) => k === event.target.value) ?? "max-reps")}>
-            {RECORD_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {t(`rec.kind.${k}`)}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <Field label={t("rec.subject")} value={subject} hint={t("rec.subjectHint")} onChange={(event) => setSubject(event.target.value)} />
+        {existing === undefined && (
+          <label className={shared["selectRow"]}>
+            {t("rec.kind")}
+            <Select value={kind} onChange={(event) => setKind(RECORD_KINDS.find((k) => k === event.target.value) ?? "max-reps")}>
+              {RECORD_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {t(`rec.kind.${k}`)}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
+        {existing === undefined && <Field label={t("rec.subject")} value={subject} hint={t("rec.subjectHint")} onChange={(event) => setSubject(event.target.value)} />}
         <div className={shared["pair"]}>
           <Field label={t(`rec.value.${kind}`)} value={value} inputMode={isTimeKind(kind) ? "text" : "decimal"} {...(isTimeKind(kind) ? { hint: t("s.lengthHint") } : {})} onChange={(event) => setValue(event.target.value)} />
           <Field label={t("f.day")} type="date" value={day} max={today} onChange={(event) => setDay(event.target.value)} />

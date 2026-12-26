@@ -11,9 +11,9 @@ import type { IconName } from "../../icons/Icon";
   it changes can be taken back with «Annulla»; and a row in a protected state does not move, and the screen says why.
 */
 
-export type SwipeId = "plan.remove" | "shop.buy" | "shop.putBack" | "pantry.finish" | "sup.take" | "log.remove" | "food.toMeal" | "recipe.toPlan";
+export type SwipeId = "plan.remove" | "shop.buy" | "shop.putBack" | "pantry.finish" | "sup.take" | "log.remove" | "food.toMeal" | "recipe.toPlan" | "train.copy";
 
-export type GestureArea = "plan" | "log" | "shop" | "pantry" | "sup" | "foods" | "recipes";
+export type GestureArea = "plan" | "log" | "shop" | "pantry" | "sup" | "foods" | "recipes" | "training";
 
 export interface SwipeGesture {
   readonly id: SwipeId;
@@ -35,6 +35,7 @@ export const SWIPES: readonly SwipeGesture[] = [
   { id: "sup.take", area: "sup", icon: "check", tone: "done", effect: "changes" },
   { id: "food.toMeal", area: "foods", icon: "plus", tone: "done", effect: "opens" },
   { id: "recipe.toPlan", area: "recipes", icon: "plus", tone: "done", effect: "opens" },
+  { id: "train.copy", area: "training", icon: "copy", tone: "done", effect: "changes" },
 ];
 
 export function swipeById(id: SwipeId): SwipeGesture {

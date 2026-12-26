@@ -175,7 +175,7 @@ describe("Gap from the limits", () => {
     await withLimits(test);
     // 500 g = 500 kcal and 25 P eaten today: 500 > 400 * 1.05 = 420, so +100 kcal over; protein 25 < 30 but the day is not over.
     await put(test, "meal_log", uuid(910), eat(910, MON, 500));
-    await open("/meals?view=day", test);
+    await open("/meals?view=day&detail=1", test);
     const gaps = await screen.findByRole("list", { name: "Scarto del mangiato" });
     expect(within(gaps).getByText("+100 kcal").closest("li")?.textContent).toMatch(/sopra/);
     expect(within(gaps).getByText("−5 g").closest("li")?.textContent).toMatch(/da raggiungere/);
@@ -192,7 +192,7 @@ describe("Gap from the limits", () => {
     // The whole of Monday's plan eaten: 480 kcal, the same as planned.
     await put(test, "meal_log", uuid(920), mealLogToData(must(createMealLogEntry({ id: uuid(920), day: MON, slot: "breakfast", ref: { kind: "food", foodId: ID.eggs, quantity: qty(2, "piece") }, plannedItemId: ID.monBreakfast }))));
     await put(test, "meal_log", uuid(921), mealLogToData(must(createMealLogEntry({ id: uuid(921), day: MON, slot: "lunch", ref: { kind: "recipe", recipeId: ID.recipe, servings: 2 }, plannedItemId: ID.monLunch }))));
-    await open("/meals?view=day", test);
+    await open("/meals?view=day&detail=1", test);
     const gaps = await screen.findByRole("list", { name: "Scarto del mangiato e del previsto" });
     expect(within(gaps).getAllByText("+80 kcal")).toHaveLength(1);
     expect(screen.queryByRole("list", { name: "Scarto" })).toBeNull();
@@ -205,7 +205,7 @@ describe("Gap from the limits", () => {
     await withLimits(test);
     await put(test, "meal_log", uuid(922), mealLogToData(must(createMealLogEntry({ id: uuid(922), day: MON, slot: "breakfast", ref: { kind: "food", foodId: ID.eggs, quantity: qty(2, "piece") }, plannedItemId: ID.monBreakfast }))));
     await put(test, "meal_log", uuid(923), mealLogToData(must(createMealLogEntry({ id: uuid(923), day: MON, slot: "lunch", ref: { kind: "recipe", recipeId: ID.recipe, servings: 2 }, plannedItemId: ID.monLunch }))));
-    await open("/meals?view=day", test);
+    await open("/meals?view=day&detail=1", test);
     await screen.findByRole("list", { name: "Scarto del mangiato e del previsto" });
     expect(screen.getAllByText("Sopra i limiti")).toHaveLength(1);
     expect(screen.getAllByText("+80 kcal")).toHaveLength(1);
@@ -220,11 +220,11 @@ describe("Gap from the limits", () => {
     await withLimits(test);
     await put(test, "meal_log", uuid(911), eat(911, day("2026-11-01"), 500));
     await put(test, "meal_log", uuid(912), mealLogToData(must(createMealLogEntry({ id: uuid(912), day: day("2026-10-31"), slot: "snack", free: { kcal: 640, protein: null, carbs: null, fat: null, source: "estimated" } }))));
-    await open("/meals?view=day&date=2026-11-01", test);
+    await open("/meals?view=day&detail=1&date=2026-11-01", test);
     const past = await screen.findByRole("list", { name: "Scarto del mangiato" });
     expect(within(past).getByText("−5 g").closest("li")?.textContent).toMatch(/sotto/);
     cleanup();
-    await open("/meals?view=day&date=2026-10-31", test);
+    await open("/meals?view=day&detail=1&date=2026-10-31", test);
     const unknown = await screen.findByRole("list", { name: "Scarto del mangiato" });
     // 640 kcal eaten is over; protein was not given: unknown, not zero and not ok.
     expect(within(unknown).getByText("+240 kcal")).toBeTruthy();

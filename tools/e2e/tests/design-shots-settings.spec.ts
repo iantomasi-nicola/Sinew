@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
+import { liveNowMs } from "./support/clock";
 import { FakeCloud } from "../../../apps/web/src/test-support/fake-cloud";
 import { backupWith, note } from "./support/backup-file";
 import { addKey } from "./support/fake-capture";
@@ -30,7 +31,7 @@ async function look(page: Page, name: string, palette: string, measure = true): 
 
 test("settings screens: account, link, restore, quarantine, data", async ({ page, context }) => {
   test.setTimeout(240_000);
-  const cloud = new FakeCloud();
+  const cloud = new FakeCloud(liveNowMs);
   await installFakeSupabase(context, cloud);
   const choose = async (): Promise<void> => {
     await page.goto("/settings/restore");

@@ -434,3 +434,14 @@ describe("reading one value (touch, mouse, keyboard)", () => {
     expect((await violations(container)).length).toBe(0);
   });
 });
+
+describe("BarChart reference line", () => {
+  it("draws the goal as a line and lists it in the table", () => {
+    const { container } = render(
+      <BarChart {...TEXT} tableLabel="Table" hintLabel="Hint" label="Energy" headers={{ category: "Day", value: "kcal" }} missingLabel="–" bars={[{ label: "Mon", value: 1800 }, { label: "Tue", value: null }]} reference={{ value: 2000, label: "Goal" }} />,
+    );
+    expect(container.querySelector("line[class*='reference']")).not.toBeNull();
+    expect(container.textContent).toContain("Goal");
+    expect(container.textContent).toContain("2000");
+  });
+});

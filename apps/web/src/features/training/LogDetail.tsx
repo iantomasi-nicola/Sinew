@@ -1,12 +1,14 @@
 import { type Activity, type SessionSet, type WorkoutSession, type WorkoutRecapModel } from "@sinew/domain";
-import { Button, buttonClassName, EmptyState, ErrorState, Facts, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
-import { useEffect } from "react";
-import { Link } from "react-router";
+import { Button, buttonClassName, EmptyState, ErrorState, Facts, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, Section, Skeleton, Snackbar } from "@sinew/ui";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { todayIso } from "../checkin/format";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
+import { useToday } from "../pantry/useKitchen";
+import { ActivityForm } from "./ActivityForm";
 import { EffortSection } from "./Effort";
 import { useTrainingFormat, type TrainingFormat } from "./format";
 import print from "./Print.module.css";
@@ -31,6 +33,9 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
   const format = useTrainingFormat();
   const { locale } = useLocale();
   const state = useLog(runtime);
+  const today = useToday(runtime);
+  const [params] = useSearchParams();
+  const [notice, setNotice] = useState<{ readonly text: string; readonly undo: () => void } | null>(null);
   if (state.status === "loading") return <Skeleton />;
   if (state.status === "failed") return <ErrorState retry title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   const subject = recapFor(state, kind, id, ["title", "date", "duration", "sets", "volume", "distance", "pace", "heartRate", "elevation", "records"], locale);
@@ -45,8 +50,10 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
   const { session, activity, day, recap } = subject;
   const title = session !== undefined ? (session.title ?? format.t("log.session")) : format.sport(activity?.sport ?? "");
   const when = day === undefined ? undefined : format.dateTime(day, activity?.startMinute);
+  const editable = kind === "activity" && activity !== undefined && activity.source === "manual";
   return (
     <div className={print["paper"]}>
+      {editable && params.get("sheet") === "edit" && <ActivityForm runtime={runtime} today={today} format={format} existing={activity} backTo={`/training/log/activity/${id}`} onSaved={(text, undo) => setNotice({ text, undo })} />}
       <PrintWords title={title} when={when ?? ""} made={fill(format.t("log.printMade"), { date: format.fmt.day(todayIso(runtime.data.ctx.now())) })} />
       <PageHeader
         title={title}
@@ -54,6 +61,13 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
         back={<span className={shared["noPrint"]}>{back(format)}</span>}
         action={
           <span className={shared["noPrint"]}>
+            {editable && (
+              <>
+                <Link className={buttonClassName("tonal")} to={`/training/log/activity/${id}?sheet=edit`}>
+                  {format.t("log.editLink")}
+                </Link>{" "}
+              </>
+            )}
             <Link className={buttonClassName("tonal")} to={`/training/log/${kind}/${id}/share`}>
               {format.t("story.share")}
             </Link>{" "}
@@ -64,6 +78,23 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
         }
       />
       {!recap.ok ? <ErrorState title={format.t("log.recapFailed")}>{format.t("log.recapFailedBody")}</ErrorState> : <Body recap={recap.value} session={session} activity={activity} format={format} runtime={runtime} />}
+      {notice !== null && (
+        <Snackbar
+          action={
+            <Button
+              variant="text"
+              onClick={() => {
+                notice.undo();
+                setNotice(null);
+              }}
+            >
+              {format.t("undo")}
+            </Button>
+          }
+        >
+          {notice.text}
+        </Snackbar>
+      )}
     </div>
   );
 }

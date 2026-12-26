@@ -28,10 +28,9 @@ import { getIcuStatus, setSyncing, updateIcuState, type Summary, type SyncErrorK
   write of what is new or different. Nothing is ever sent to intervals.icu. A second read of the same data writes nothing.
 */
 
-/** How far the reads reach: workouts from two weeks back to four weeks ahead, activities and wellness three months back. */
+/** How far the reads reach: workouts from two weeks back to four weeks ahead; activities and wellness as far back as chosen (90 days by default, in the settings of intervals.icu). */
 export const EVENTS_BACK_DAYS = 14;
 export const EVENTS_AHEAD_DAYS = 28;
-export const PAST_DAYS = 90;
 /** A read newer than this is not repeated when the app opens. */
 export const REFRESH_MS = 30 * 60 * 1000;
 
@@ -119,7 +118,7 @@ async function read(deps: IcuSyncDeps): Promise<IcuSyncOutcome> {
   setSyncing(true);
   const today = todayIso(now);
   const eventsRange = { oldest: addDays(today, -EVENTS_BACK_DAYS), newest: addDays(today, EVENTS_AHEAD_DAYS) };
-  const answer = await deps.client.read(credentials, { events: eventsRange, past: { oldest: addDays(today, -PAST_DAYS), newest: today } }, deps.signal);
+  const answer = await deps.client.read(credentials, { events: eventsRange, past: { oldest: addDays(today, -getIcuStatus().state.pastDays), newest: today } }, deps.signal);
   if (!answer.ok) return failed(answer.error.kind, now);
 
   try {

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import { cx } from "../cx";
 import { SwipeRow } from "./SwipeRow";
 import styles from "./List.module.css";
@@ -75,7 +75,7 @@ export function ListItem({ leading, title, description, value, valueNote, action
           </div>
         )}
       </div>
-      {children !== undefined && <div className={styles["detail"]}>{children}</div>}
+      {Children.toArray(children).length > 0 && <div className={styles["detail"]}>{children}</div>}
     </SwipeRow>
   );
 }
