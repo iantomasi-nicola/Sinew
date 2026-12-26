@@ -102,6 +102,24 @@
   .weightCard {
     display: grid;
     gap: var(--space-4);
+    max-inline-size: 40rem;
+  }
+  /* On a desktop the field and its button take the left, the figures and the trend the right: the card is not a tall column with an empty half. */
+  @media (min-width: 68.75rem) {
+    .weightCard {
+      grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+      column-gap: var(--space-6);
+      align-items: start;
+      max-inline-size: none;
+    }
+    .weightCard > .weightForm,
+    .weightCard > .weightDone {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+    }
+    .weightCard > :not(.weightForm, .weightDone) {
+      grid-column: 2;
+    }
   }
   .weightForm {
     display: grid;
@@ -136,9 +154,9 @@
       justify-self: start;
     }
   }
-  /* While the trend loads it keeps the height it will have (the drawing is 240 x 56 units, the card as wide as its panel). */
+  /* While the trend loads it keeps the height it will have (the drawing is 240 x 48 units, the card as wide as its panel). */
   .trendRoom {
-    aspect-ratio: 240 / 56;
+    aspect-ratio: 240 / 48;
   }
   .figures {
     display: grid;

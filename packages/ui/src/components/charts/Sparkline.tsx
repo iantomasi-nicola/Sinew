@@ -27,7 +27,7 @@ export interface SparklineProps extends ChartStateProps {
   readonly wide?: boolean;
 }
 
-const SIZES = { compact: { w: 120, h: 32 }, wide: { w: 240, h: 56 } } as const;
+const SIZES = { compact: { w: 120, h: 32 }, wide: { w: 240, h: 48 } } as const;
 const PAD = 4;
 const DOT_R = 1.6;
 const identity = (v: number) => String(v);
@@ -46,7 +46,7 @@ export function Sparkline({ points, label, headers, missingLabel, formatValue = 
   const text = (v: number | null): string => (known(v) ? formatValue(v) : missingLabel);
 
   return (
-    <ChartFrame status={status} empty={measured.length === 0} loadingLabel={loadingLabel} emptyLabel={emptyLabel} skeleton={{ height: wide ? "3.5rem" : "2rem" }}>
+    <ChartFrame status={status} empty={measured.length === 0} loadingLabel={loadingLabel} emptyLabel={emptyLabel} skeleton={{ height: wide ? "3rem" : "2rem" }}>
       <figure className={cx(styles["figure"], wide ? styles["wide"] : styles["compact"])}>
         <svg className={cx(styles["svg"], seriesClass(0))} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
           {dots.map((p, i) => (known(p.value) ? <circle key={i} className={styles["scatter"]} cx={fmt(px(i))} cy={fmt(py(p.value))} r={DOT_R} /> : null))}

@@ -13,7 +13,7 @@
   }
   /* The small trend of a card fills the card: the dots and the line are proportions of the viewBox, so they grow with it. */
   .wide {
-    max-inline-size: none;
+    max-inline-size: 40rem;
   }
   /* The raw readings behind a smoothed line: quiet, so the line is what is read. */
   .scatter {

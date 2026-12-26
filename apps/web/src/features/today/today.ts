@@ -114,7 +114,7 @@ export interface WeightSummary {
   readonly samples: number;
   /** This week's mean minus last week's; `null` when either week has too few weigh-ins. */
   readonly weeklyChangeKg: number | null;
-  /** The last 30 days, or `null` with fewer than `WEIGHT_CHART_MIN_READINGS` readings in them. */
+  /** The last 30 days from the first reading in them, or `null` with fewer than `WEIGHT_CHART_MIN_READINGS` readings in them. */
   readonly chart: { readonly points: readonly WeightChartPoint[] } | null;
 }
 
@@ -126,6 +126,8 @@ export function weightSummary(weighIns: readonly WeighIn[], today: IsoDate): Wei
   const recent = trend.value.daily.slice(-WEIGHT_CHART_DAYS);
   const readings = recent.filter((p) => p.weightKg !== null).length;
   const means = trend.value.average.slice(-WEIGHT_CHART_DAYS);
+  // The drawing starts at the first reading: the days before it have nothing to show and would only leave an empty stretch.
+  const first = Math.max(0, recent.findIndex((p) => p.weightKg !== null));
   // The series keeps a reading typed or taken on the scale over one from intervals.icu on the same day: the source says the same.
   const ofLatest = latest === null ? [] : weighIns.filter((w) => w.day === latest?.day && w.outOfProtocol !== true);
   const source = ofLatest.find((w) => w.source !== "intervals")?.source ?? ofLatest[0]?.source ?? null;
@@ -140,7 +142,7 @@ export function weightSummary(weighIns: readonly WeighIn[], today: IsoDate): Wei
     chart:
       readings < WEIGHT_CHART_MIN_READINGS
         ? null
-        : { points: recent.map((p, i) => ({ day: p.day, average: means[i]?.average ?? null, raw: p.weightKg })) },
+        : { points: recent.slice(first).map((p, i) => ({ day: p.day, average: means[first + i]?.average ?? null, raw: p.weightKg })) },
   };
 }
 

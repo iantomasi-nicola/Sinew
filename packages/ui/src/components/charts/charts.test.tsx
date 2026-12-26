@@ -230,7 +230,7 @@ describe("Sparkline", () => {
     // every drawn coordinate is finite and inside the box (the raw 55 is above the line's own 53)
     for (const c of container.querySelectorAll("svg circle")) {
       expect(Number(c.getAttribute("cy"))).toBeGreaterThanOrEqual(0);
-      expect(Number(c.getAttribute("cy"))).toBeLessThanOrEqual(56);
+      expect(Number(c.getAttribute("cy"))).toBeLessThanOrEqual(48);
     }
   });
 

@@ -220,7 +220,7 @@ describe("Today", () => {
       expect(chart.getAttribute("aria-label")).toMatch(/da 81 a 80 kg/);
       // The same data as a table for everyone who cannot read the drawing: the day, the mean and the reading.
       const table = within(weight).getByRole("table", { hidden: true });
-      expect(within(table).getAllByRole("row", { hidden: true })).toHaveLength(31);
+      expect(within(table).getAllByRole("row", { hidden: true })).toHaveLength(15);
       expect(within(table).getByRole("columnheader", { name: "Pesata (kg)", hidden: true })).toBeTruthy();
     });
 

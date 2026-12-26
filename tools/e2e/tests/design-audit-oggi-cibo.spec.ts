@@ -131,6 +131,8 @@ test("area audit on empty data", async ({ page }) => {
   report();
 });
 
+const part = (page: Page, name: string) => page.locator("section", { has: page.getByRole("heading", { level: 2, name, exact: true }) }).last();
+
 test("Today without a weight: the field label, the invitation and the one button share the card's left edge and the field is a real target (SNW-6800, SNW-7100)", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

@@ -115,13 +115,13 @@ describe("weightSummary", () => {
     // three readings, but the oldest is out of the 30 days: still no chart
     expect(weightSummary([kg(1, "2026-09-20", 82), kg(2, "2026-10-30", 81), kg(3, "2026-11-01", 80)], MON).chart).toBeNull();
     const chart = weightSummary([kg(1, "2026-10-20", 82), kg(2, "2026-10-30", 81), kg(3, "2026-11-01", 80)], MON).chart;
-    expect(chart?.points).toHaveLength(30);
-    expect(chart?.points[0]?.day).toBe("2026-10-04");
+    // from the first reading (Tuesday 20 October) to today
+    expect(chart?.points).toHaveLength(14);
+    expect(chart?.points[0]?.day).toBe("2026-10-20");
     expect(chart?.points.at(-1)).toMatchObject({ day: "2026-11-02", raw: null });
     expect(chart?.points.find((p) => p.day === "2026-11-01")).toMatchObject({ raw: 80, average: (81 + 80) / 2 });
     expect(chart?.points.find((p) => p.day === "2026-10-20")).toMatchObject({ raw: 82, average: 82 });
-    // the mean has no value before the first weigh-in
-    expect(chart?.points[0]?.average).toBeNull();
+    expect(chart?.points[0]).toMatchObject({ raw: 82, average: 82 });
   });
 
   it("is empty without weigh-ins, and ignores one older than the look-back or in the future", () => {
