@@ -643,9 +643,9 @@ export function goalProgress(goal: Goal, valuesByDay: ReadonlyMap<IsoDate, numbe
     const raw = (current - goal.startValue) / (goal.target - goal.startValue);
     fraction = raw > 0 ? raw : 0;
   }
-  const remaining = current === null ? null : achieved ? 0 : Math.abs(current - goal.target);
+  const remaining = current === null ? null : achieved ? 0 : goal.direction === "decrease" ? current - goal.target : goal.target - current;
   const left = goal.deadline === undefined ? null : daysBetween(today, goal.deadline);
-  return Object.freeze({ current, fraction, remaining, achieved, achievedOn, touchedOn, daysLeft: left === null ? null : Math.max(0, left), expired: left !== null && left < 0 });
+  return Object.freeze({ current, fraction, remaining, achieved, achievedOn, touchedOn, daysLeft: left !== null && left < 0 ? 0 : left, expired: left !== null && left < 0 });
 }
 
 /** Plan items that have a log entry pointing at them are fulfilled: the plan stops reserving stock for them. Maps plan item id → log entry id. */
