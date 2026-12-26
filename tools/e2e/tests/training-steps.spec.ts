@@ -95,3 +95,10 @@ test("the editor's reference values move from the device into a record, and a ch
   await expect.poll(() => storedReferences(page)).toBeNull();
   expect(errors).toEqual([]);
 });
+
+test("a problem in the script is said in Italian, with the line and the spot (SNW-471)", async ({ page }) => {
+  await page.goto("/training/new");
+  await page.getByRole("textbox", { name: "Script" }).fill("10m Z1\n10m Z9");
+  await expect(page.getByText("La zona deve essere da Z1 a Z7.")).toBeVisible();
+  await expect(page.locator('[lang="en"]', { hasText: "Zone must be" })).toHaveCount(0);
+});

@@ -549,20 +549,25 @@ describe("Training — records, zones and goals", () => {
     expect(screen.getByText(/Ne hai.0/)).toBeTruthy();
   });
 
-  it("goals: adds one (the direction follows from where you start), shows days left, says progress is not available, and removes with undo", async () => {
+  it("goals: adds one (the direction follows from where you start), shows days left, says what it cannot measure, and removes with undo", async () => {
     const test = await createTestRuntime();
     await open("/training/records?sheet=goal", test);
     await userEvent.type(await screen.findByRole("textbox", { name: "Da" }), "50");
     await userEvent.type(screen.getByRole("textbox", { name: "A" }), "45");
     await userEvent.type(screen.getByRole("textbox", { name: /Unità/ }), "min");
     await userEvent.type(screen.getByLabelText(/Entro il/), "2026-11-12");
+    // A goal on a distance names which one: without it the form asks for it.
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/esercizio o distanza/);
+    await userEvent.type(screen.getByRole("textbox", { name: /Esercizio o distanza/ }), "10 km");
     await userEvent.click(screen.getByRole("button", { name: "Salva" }));
     await waitFor(async () => expect(await test.runtime.data.store.list("goals")).toHaveLength(1));
-    expect((await test.runtime.data.store.list("goals"))[0]?.data).toMatchObject({ kind: "distance", direction: "decrease", target: 45, startValue: 50, unit: "min", deadline: "2026-11-12" });
+    expect((await test.runtime.data.store.list("goals"))[0]?.data).toMatchObject({ kind: "distance", direction: "decrease", target: 45, startValue: 50, unit: "min", subject: "10 km", deadline: "2026-11-12" });
     const list = await screen.findByRole("list", { name: "Obiettivi" });
     expect(list.textContent).toMatch(/10 giorni/);
     expect(list.textContent).toMatch(/≤ 45 min/);
-    expect(screen.getByText(/Avanzamento: non disponibile/)).toBeTruthy();
+    // No result of 10 km yet, and a distance goal in minutes cannot be read from one: said, not invented.
+    expect(list.textContent).toMatch(/unità non riconosciuta|nessun risultato/);
     await userEvent.click(screen.getByRole("button", { name: /Elimina l'obiettivo/ }));
     await waitFor(async () => expect(await test.runtime.data.store.list("goals")).toHaveLength(0));
     await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
