@@ -2,7 +2,7 @@ import { createActivity, type Activity } from "./activities";
 import { isIsoDate, type IsoDate } from "./calendar";
 import { createWorkoutSession, type SessionSet, type WorkoutSession } from "./liveworkout";
 import type { Provenance } from "./provenance";
-import { bestBySubject, suggestRecords, type PersonalRecord, type RecordKind, type RecordUnit, type SessionResult } from "./records";
+import { bestBySubject, suggestRecords, type Dismissed, type PersonalRecord, type RecordSuggestion, type RecordKind, type RecordUnit, type SessionResult } from "./records";
 import { err, ok, type Result } from "./result";
 import { formatDecimal } from "./scalemeasurement";
 
@@ -199,6 +199,20 @@ function resultsOf(sets: readonly SessionSet[], day: IsoDate): readonly SessionR
     }
   }
   return out;
+}
+
+/**
+ * The records the finished sessions beat: the best result per subject and kind across ALL the sessions given, compared with `existing`
+ * (only read, never written). Each suggestion carries the session it came from. A refused value is not proposed again.
+ */
+export function sessionRecordSuggestions(
+  sessions: readonly Readonly<{ session: WorkoutSession; day: IsoDate }>[],
+  existing: readonly PersonalRecord[],
+  dismissed?: Dismissed,
+): Result<readonly RecordSuggestion[], RecapError> {
+  const results = sessions.flatMap(({ session, day }) => resultsOf(session.sets, day).map((r): SessionResult => ({ ...r, activityId: session.id })));
+  const found = suggestRecords(existing, results, dismissed);
+  return found.ok ? ok(found.value) : err("invalid-records");
 }
 
 function recordsOf(session: WorkoutSession, day: IsoDate, options: RecapOptions): Result<readonly RecapRecord[], RecapError> {

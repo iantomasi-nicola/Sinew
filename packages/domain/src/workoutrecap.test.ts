@@ -9,6 +9,7 @@ import {
   RECAP_SECTIONS,
   profileShareModel,
   profileShareText,
+  sessionRecordSuggestions,
   workoutRecapModel,
   workoutRecapText,
   type ProfileLabels,
@@ -441,5 +442,28 @@ describe("properties", () => {
         },
       ),
     );
+  });
+});
+
+describe("sessionRecordSuggestions", () => {
+  const other = session([set(0, "Pull-up", "set", "done", { reps: 5, loadKg: 15 })], { id: "later-session" });
+  const items = [
+    { session: session(SETS), day },
+    { session: other, day: "2026-10-29" as IsoDate },
+  ];
+
+  it("proposes the best result per subject across sessions, with the session it came from, and never adds anything", () => {
+    const found = value(sessionRecordSuggestions(items, existing));
+    const pull = found.find((x) => x.record.subject === "Pull-up");
+    expect(pull).toMatchObject({ previousBest: 10, improvement: 5, firstResult: false, record: { value: 15, day: "2026-10-29", activityId: "later-session" } });
+    expect(found.find((x) => x.record.subject === "Push-up")).toBeUndefined();
+    expect(found.find((x) => x.record.subject === "Plank")).toMatchObject({ record: { value: 60 } });
+    expect(existing).toHaveLength(3);
+  });
+
+  it("does not propose again a value the person refused", () => {
+    const refused = new Set(["pull-up|max-load|15"]);
+    const found = value(sessionRecordSuggestions(items, existing, refused));
+    expect(found.some((x) => x.record.subject === "Pull-up" && x.record.value === 15)).toBe(false);
   });
 });
