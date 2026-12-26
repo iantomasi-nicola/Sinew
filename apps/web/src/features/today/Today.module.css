@@ -16,22 +16,21 @@
     block-size: var(--room, 12.5rem);
   }
   .weightRoom {
-    block-size: var(--room, 13.875rem);
+    block-size: var(--room, 13.47rem);
+  }
+  @media (min-width: 37.5rem) {
+    .weightRoom {
+      block-size: var(--room, 13.97rem);
+    }
   }
   @media (min-width: 37.5rem) and (max-width: 68.6875rem) {
     .workoutRoom {
       block-size: var(--room, 13.75rem);
     }
-    .weightRoom {
-      block-size: var(--room, 14.3rem);
-    }
   }
   @media (min-width: 68.75rem) {
     .workoutRoom {
       block-size: var(--room, 9.25rem);
-    }
-    .weightRoom {
-      block-size: var(--room, 13.1rem);
     }
   }
   /* The meals panel keeps at least the height of its empty state, so what is below it does not jump when the data arrives. */
@@ -109,6 +108,17 @@
     gap: var(--space-2);
     max-inline-size: 26rem;
   }
+  /* Where the last weight comes from and, when it is old, the one line that asks for a new one: a pair, close together. */
+  .weighCaption {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .ask {
+    margin: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--leading-body);
+    color: var(--color-on-surface);
+  }
   .weightForm .note {
     display: flex;
     flex-wrap: wrap;
@@ -129,6 +139,10 @@
   /* While the trend loads it keeps the height it will have (the drawing is 240 x 56 units, the card as wide as its panel). */
   .trendRoom {
     aspect-ratio: 240 / 56;
+  }
+  .figures {
+    display: grid;
+    gap: var(--space-2);
   }
   /* Today's weight once it is there: the figure, and «Annulla» at the far end for as long as it can be taken back. */
   .weightDone {

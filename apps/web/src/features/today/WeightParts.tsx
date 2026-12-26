@@ -31,13 +31,13 @@ export function WeighCaption({ summary, stale }: { readonly summary: WeightSumma
   if (latest === null || daysAgo === null) return <p className={styles["note"]}>{t("td.firstWeigh")}</p>;
   const when = daysAgo === 1 ? t("td.whenYesterday") : fill(t("td.whenDays"), { count: String(daysAgo) });
   return (
-    <>
+    <div className={styles["weighCaption"]}>
       <p className={styles["note"]}>
         <span>{fill(t("td.lastWeigh"), { when, date: format.day(latest.day) })}</span>
         {source !== null && <ProvenanceBadge provenance="measured" label={t(SOURCE_KEY[source])} />}
       </p>
-      {stale && <p className={styles["note"]}>{t("td.askWeigh")}</p>}
-    </>
+      {stale && <p className={styles["ask"]}>{t("td.askWeigh")}</p>}
+    </div>
   );
 }
 
@@ -52,22 +52,21 @@ export function WeightFigures({ summary }: { readonly summary: WeightSummary }) 
   // When the mean is the weight above it, it says so instead of repeating the number.
   const same = kg(average) === kg(latest.weightKg);
   return (
-    <Facts
-      items={[
-        {
-          label: t("td.average"),
-          value: same ? t("td.sameAsLast") : `${kg(average)} kg`,
-          note: (
-            <span className={styles["inline"]}>
-              <span>{fill(t("td.samples"), { count: String(summary.samples) })}</span>
-              <ProvenanceBadge provenance="derived" label={t("td.averageDerived")} />
-            </span>
-          ),
-        },
-        ...(summary.weeklyChangeKg === null
-          ? []
-          : [{ label: t("td.change"), value: `${formatSigned(summary.weeklyChangeKg, locale, 1)} kg`, note: <span>{t("td.changeNote")}</span> }]),
-      ]}
-    />
+    <div className={styles["figures"]}>
+      <Facts
+        items={[
+          { label: t("td.average"), value: same ? t("td.sameAsLast") : `${kg(average)} kg` },
+          ...(summary.weeklyChangeKg === null ? [] : [{ label: t("td.change"), value: `${formatSigned(summary.weeklyChangeKg, locale, 1)} kg` }]),
+        ]}
+      />
+      {/* What the figures rest on, once, in words: how many weigh-ins, that they are worked out, and what the change is compared with. */}
+      <p className={styles["note"]}>
+        <span className={styles["inline"]}>
+          <span>{fill(t("td.samples"), { count: String(summary.samples) })}</span>
+          <ProvenanceBadge provenance="derived" label={t("td.averageDerived")} />
+        </span>
+        {summary.weeklyChangeKg !== null && <span>{t("td.changeNote")}</span>}
+      </p>
+    </div>
   );
 }

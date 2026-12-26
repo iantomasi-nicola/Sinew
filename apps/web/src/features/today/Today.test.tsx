@@ -172,7 +172,7 @@ describe("Today", () => {
       const weight = await sectionOf("Peso");
       await waitFor(() => expect(field(weight).value).toBe("80,0"));
       expect(weight.textContent).toMatch(/Ultima pesata ieri · dom 1 nov/);
-      expect(weight.textContent).toMatch(/misurata, scritta da te/);
+      expect(weight.textContent).toMatch(/misurata a mano/);
       expect(weight.textContent).toMatch(/Servono 2 pesate in 7 giorni per la media: la prossima la sblocca\./);
       expect(within(weight).queryByRole("img")).toBeNull();
       // Not asked to weigh again: yesterday is fresh.
@@ -328,7 +328,7 @@ describe("Today", () => {
     const weight = await sectionOf("Weight");
     await within(weight).findByText("79.5");
     expect(weight.textContent).toMatch(/Today's weight/);
-    expect(weight.textContent).toMatch(/measured, typed by you/);
+    expect(weight.textContent).toMatch(/measured by hand/);
     expect(within(weight).queryByLabelText("Today (kg)")).toBeNull();
     expect(within(weight).queryByRole("button", { name: /Save|Confirm/ })).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Today");

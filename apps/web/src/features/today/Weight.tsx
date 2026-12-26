@@ -132,6 +132,7 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
                   }}
                   locale={locale}
                   fallbackKg={latest?.weightKg ?? null}
+                  muted={typed === null && stale}
                   {...(error === null ? {} : { error })}
                 />
                 <WeighCaption summary={summary} stale={stale} />
@@ -148,9 +149,12 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
             )}
             <WeightFigures summary={summary} />
             {summary.chart !== null && (
-              <Suspense fallback={<div className={styles["trendRoom"]} aria-hidden="true" />}>
-                <WeightTrend chart={summary.chart} />
-              </Suspense>
+              <div className={styles["figures"]}>
+                <Suspense fallback={<div className={styles["trendRoom"]} aria-hidden="true" />}>
+                  <WeightTrend chart={summary.chart} />
+                </Suspense>
+                <p className={styles["note"]}>{t("td.trendNote")}</p>
+              </div>
             )}
           </div>
         </Card>

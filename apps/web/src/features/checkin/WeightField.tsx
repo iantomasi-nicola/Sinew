@@ -4,7 +4,7 @@ import { Icon } from "../../icons/Icon";
 import { stepWeightText } from "./form";
 import styles from "./WeightField.module.css";
 
-const { weight: weightInput, steps } = styles;
+const { weight: weightInput, steps, muted: mutedInput } = styles;
 
 /** A held button waits, then repeats; after a while it goes faster, so 5 kg is not 50 taps. */
 const HOLD_DELAY_MS = 380;
@@ -26,6 +26,8 @@ export interface WeightFieldProps {
   readonly name?: string;
   readonly hint?: string;
   readonly error?: string;
+  /** The text is an old value nobody has confirmed: it is drawn quieter until the person touches it. */
+  readonly muted?: boolean;
 }
 
 /**
@@ -33,7 +35,7 @@ export interface WeightFieldProps {
  * everywhere. Tap = 0,1 kg; hold = repeats and speeds up; arrow keys step as well (the buttons stay out of the tab order: the keyboard
  * keeps its short path).
  */
-export function WeightField({ label, lessLabel, moreLabel, value, onChange, locale, fallbackKg, name, hint, error }: WeightFieldProps) {
+export function WeightField({ label, lessLabel, moreLabel, value, onChange, locale, fallbackKg, name, hint, error, muted = false }: WeightFieldProps) {
   // The newest text, kept in a ref too: a held button steps several times between two renders.
   const current = useRef(value);
   current.current = value;
@@ -108,7 +110,7 @@ export function WeightField({ label, lessLabel, moreLabel, value, onChange, loca
       inputMode="decimal"
       autoComplete="off"
       enterKeyHint="done"
-      className={weightInput}
+      className={muted ? `${weightInput} ${mutedInput}` : weightInput}
       value={value}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={(event) => {

@@ -5,6 +5,9 @@
     font-size: var(--font-size-headline);
     font-weight: var(--font-weight-medium);
   }
+  .muted {
+    color: var(--color-on-surface-variant);
+  }
   .steps {
     display: flex;
     gap: var(--space-2);
