@@ -5,7 +5,7 @@ import { LocaleProvider } from "../../i18n/LocaleProvider";
 import { createTestRuntime } from "../../test-support/runtime";
 import { FoodForm } from "./FoodForm";
 import { emptyForm } from "./lib/food-form";
-import { food, id, openAt, seedFood, seedFoodAt, seedPrice } from "./test-support";
+import { food, id, openAt, quantity, seedFood, seedFoodAt, seedPrice } from "./test-support";
 
 const stored = async (test: Awaited<ReturnType<typeof createTestRuntime>>, collection: string) => test.runtime.data.store.list(collection);
 const field = (label: string): HTMLInputElement => screen.getByLabelText(label) as HTMLInputElement;
@@ -242,6 +242,22 @@ describe("Food editor", () => {
     await screen.findByRole("alert");
     expect(await stored(test, "foods")).toHaveLength(0);
     expect(await stored(test, "food_prices")).toHaveLength(0);
+  });
+
+  it("lets the portion range be in pieces when the food has a piece size, and saves it so (SNW-984)", async () => {
+    const test = await createTestRuntime();
+    const uovo = food({ name: "Uovo", role: "P", pieceSize: quantity(60, "g") });
+    await seedFood(test, uovo);
+    const user = userEvent.setup();
+    await openAt(`/foods/${uovo.id}`, test);
+    await user.selectOptions(await screen.findByLabelText("Porzione in"), "piece");
+    await user.type(screen.getByLabelText(/Porzione min/), "1");
+    await user.type(screen.getByLabelText(/Porzione max/), "2");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Uovo»");
+    const saved = (await stored(test, "foods"))[0]?.data as { portion: { min: { unit: string; amount: number }; max: { amount: number } } };
+    expect(saved.portion.min).toEqual({ amount: 1, unit: "piece" });
+    expect(saved.portion.max.amount).toBe(2);
   });
 
   it("ignores a draft that is not valid instead of breaking the screen", async () => {

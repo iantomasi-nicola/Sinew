@@ -152,6 +152,7 @@ const it = {
   "role.R": "Frutta",
   "role.D": "Latticini",
   "role.S": "Snack",
+  "form.portionUnit": "Porzione in",
   "form.portionMin": "Porzione min",
   "form.portionMax": "Porzione max",
 
@@ -469,6 +470,7 @@ const en: Record<keyof typeof it, string> = {
   "role.R": "Fruit",
   "role.D": "Dairy",
   "role.S": "Snack",
+  "form.portionUnit": "Portion in",
   "form.portionMin": "Portion min",
   "form.portionMax": "Portion max",
 

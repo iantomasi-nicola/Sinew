@@ -311,6 +311,18 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
                   />
                 </div>
               )}
+              {showRange && (form.piece !== null || form.pack !== null || form.portionUnit !== null) && (
+                <SelectField
+                  label={t("form.portionUnit")}
+                  value={form.portionUnit ?? ""}
+                  options={[
+                    { value: "", label: t(`unit.${form.basis}`) },
+                    ...(form.piece !== null || form.portionUnit === "piece" ? [{ value: "piece", label: t("unit.piece") }] : []),
+                    ...(form.pack !== null || form.portionUnit === "pack" ? [{ value: "pack", label: t("unit.pack") }] : []),
+                  ]}
+                  onChange={(value) => onChange({ portionUnit: value === "piece" ? "piece" : value === "pack" ? "pack" : null })}
+                />
+              )}
             </div>
             <TextAreaField
               className={styles["notes"]}
