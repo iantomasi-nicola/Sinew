@@ -1,5 +1,6 @@
 import { isIsoDate, type Food, type IsoDate, type Quantity, type StockMovement } from "@sinew/domain";
-import { ActionBar, Button, Facts, Field, QuantityField, Sheet } from "@sinew/ui";
+import { DateField, ActionBar, Button, Facts, QuantityField, Sheet } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import type { DataContext } from "@sinew/data";
 import { useState } from "react";
 import { useCatalog } from "../../i18n/catalog";
@@ -29,6 +30,7 @@ interface Props {
 export function EntrySheet({ ctx, food, state, mode, today, onClose, onSaved }: Props) {
   const t = useCatalog(PANTRY_MESSAGES);
   const format = useFormat();
+  const dateFormat = useDateFieldFormat();
   const { locale } = useLocale();
   const [typed, setTyped] = useState<Quantity | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +93,7 @@ export function EntrySheet({ ctx, food, state, mode, today, onClose, onSaved }: 
           hint={t(`entry.${mode}Hint`)}
           onChange={(value) => setTyped(value)}
         />
-        {mode === "bought" && <Field label={t("entry.expires")} hint={t("entry.expiresHint")} type="date" value={expires} onChange={(event) => setExpires(event.target.value)} />}
+        {mode === "bought" && <DateField label={t("entry.expires")} hint={t("entry.expiresHint")} format={dateFormat} today={today} value={expires} onChange={setExpires} />}
         {error !== null && (
           <p className={styles["error"]} role="alert">
             {error}

@@ -1,11 +1,13 @@
 import { GEAR_KINDS, gearUsage, type Activity, type Gear, type GearKind } from "@sinew/domain";
-import { ActionBar, Button, ConfirmAction, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, SegmentedControl, Skeleton } from "@sinew/ui";
+import { DateField, ActionBar, Button, ConfirmAction, EmptyState, ErrorState, Field, List, ListItem, Metric, MetricGrid, PageHeader, Section, SegmentedControl, Skeleton } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
+import { todayIso } from "../checkin/format";
 import { deleteGear, saveGear, unlinkUse } from "./actions";
 import { useGearData } from "./data";
 import { fill, useGearFormat } from "./format";
@@ -51,6 +53,7 @@ function Form({ runtime, gear, uses, activities }: { readonly runtime: AppRuntim
   const [startKm, setStartKm] = useState(gear === null || gear.startMeters === 0 ? "" : String(gear.startMeters / 1000));
   const [startHours, setStartHours] = useState(gear === null || gear.startSeconds === 0 ? "" : String(gear.startSeconds / 3600));
   const [since, setSince] = useState(gear?.since ?? "");
+  const dateFormat = useDateFieldFormat();
   const [limitKm, setLimitKm] = useState(gear?.limitMeters === undefined ? "" : String(gear.limitMeters / 1000));
   const [limitHours, setLimitHours] = useState(gear?.limitSeconds === undefined ? "" : String(gear.limitSeconds / 3600));
   const [note, setNote] = useState(gear?.note ?? "");
@@ -90,7 +93,7 @@ function Form({ runtime, gear, uses, activities }: { readonly runtime: AppRuntim
     event.preventDefault();
     void persist(gear?.retiredOn, "leave");
   };
-  const today = new Date(ctx.now()).toISOString().slice(0, 10);
+  const today = todayIso(ctx.now());
 
   const usage = gear === null ? null : gearUsage(gear, uses, activities);
   const linked = gear === null ? [] : activities.filter((a) => uses.some((u) => u.gearId === gear.id && u.activityId === a.id));
@@ -111,7 +114,7 @@ function Form({ runtime, gear, uses, activities }: { readonly runtime: AppRuntim
         <Field label={f.t("gf.sports")} hint={f.t("gf.sportsHint")} value={sports} onChange={(e) => setSports(e.target.value)} autoCapitalize="none" />
         <Field label={f.t("gf.startKm")} hint={f.t("gf.startKmHint")} value={startKm} onChange={(e) => setStartKm(e.target.value)} inputMode="decimal" />
         <Field label={f.t("gf.startHours")} value={startHours} onChange={(e) => setStartHours(e.target.value)} inputMode="decimal" />
-        <Field label={f.t("gf.since")} type="date" value={since} onChange={(e) => setSince(e.target.value)} />
+        <DateField label={f.t("gf.since")} format={dateFormat} today={today} max={today} value={since} onChange={setSince} />
         <Field label={f.t("gf.limitKm")} hint={f.t("gf.limitKmHint")} value={limitKm} onChange={(e) => setLimitKm(e.target.value)} inputMode="decimal" />
         <Field label={f.t("gf.limitHours")} value={limitHours} onChange={(e) => setLimitHours(e.target.value)} inputMode="decimal" />
         <Field label={f.t("gf.note")} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />

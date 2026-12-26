@@ -1,5 +1,6 @@
 import { createGoal, goalProgress, isIsoDate, type Goal, type GoalKind, type IsoDate } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, Field, List, ListItem, Section, Select, Sheet } from "@sinew/ui";
+import { DateField, ActionBar, Button, buttonClassName, EmptyState, Field, List, ListItem, Section, Select, Sheet } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -83,6 +84,7 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
   const [start, setStart] = useState("");
   const [unit, setUnit] = useState("");
   const [deadline, setDeadline] = useState("");
+  const dateFormat = useDateFieldFormat();
   const [error, setError] = useState<string | null>(null);
 
   const save = async (): Promise<void> => {
@@ -129,7 +131,7 @@ function AddGoal({ runtime, today, format, say }: { readonly runtime: AppRuntime
         </div>
         <div className={shared["pair"]}>
           <Field label={t("g.unit")} value={unit} hint={t("g.unitHint")} onChange={(event) => setUnit(event.target.value)} />
-          <Field label={t("g.deadline")} type="date" value={deadline} min={today} hint={t("log.optional")} onChange={(event) => setDeadline(event.target.value)} />
+          <DateField label={t("g.deadline")} format={dateFormat} today={today} value={deadline} min={today} hint={t("log.optional")} onChange={setDeadline} />
         </div>
         {error !== null && (
           <p className={shared["error"]} role="alert">

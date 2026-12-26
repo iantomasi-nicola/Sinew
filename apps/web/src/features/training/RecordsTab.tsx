@@ -1,5 +1,6 @@
 import { bestBySubject, createPersonalRecord, isIsoDate, RECORD_KINDS, type IsoDate, type PersonalRecord, type RecordKind, type SubjectRecords } from "@sinew/domain";
-import { ActionBar, Badge, Button, ConfirmAction, EmptyState, Facts, Field, List, ListItem, ProvenanceBadge, Section, Select, Sheet } from "@sinew/ui";
+import { DateField, ActionBar, Badge, Button, ConfirmAction, EmptyState, Facts, Field, List, ListItem, ProvenanceBadge, Section, Select, Sheet } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -134,6 +135,7 @@ function AddRecord({ runtime, today, format, say }: { readonly runtime: AppRunti
   const [subject, setSubject] = useState("");
   const [value, setValue] = useState("");
   const [day, setDay] = useState<string>(today);
+  const dateFormat = useDateFieldFormat();
   const [context, setContext] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -167,7 +169,7 @@ function AddRecord({ runtime, today, format, say }: { readonly runtime: AppRunti
         <Field label={t("rec.subject")} value={subject} hint={t("rec.subjectHint")} onChange={(event) => setSubject(event.target.value)} />
         <div className={shared["pair"]}>
           <Field label={t(`rec.value.${kind}`)} value={value} inputMode={isTimeKind(kind) ? "text" : "decimal"} {...(isTimeKind(kind) ? { hint: t("s.lengthHint") } : {})} onChange={(event) => setValue(event.target.value)} />
-          <Field label={t("f.day")} type="date" value={day} max={today} onChange={(event) => setDay(event.target.value)} />
+          <DateField label={t("f.day")} format={dateFormat} today={today} value={day} max={today} onChange={setDay} />
         </div>
         <Field label={t("rec.context")} value={context} hint={t("log.optional")} onChange={(event) => setContext(event.target.value)} />
         {error !== null && (

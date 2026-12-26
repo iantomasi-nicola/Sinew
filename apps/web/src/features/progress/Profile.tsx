@@ -1,5 +1,6 @@
 import { putRecord } from "@sinew/data";
-import { ActionBar, Button, Card, ErrorState, Field, PageHeader, SegmentedControl, Skeleton } from "@sinew/ui";
+import { DateField, ActionBar, Button, Card, ErrorState, Field, PageHeader, SegmentedControl, Skeleton } from "@sinew/ui";
+import { useDateFieldFormat } from "../../i18n/datefield";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { BackLink } from "../../components/BackLink";
@@ -50,6 +51,7 @@ function ProfileForm({ runtime, initial }: { readonly runtime: AppRuntime; reado
   const t = useCatalog(PROGRESS_MESSAGES);
   const navigate = useNavigate();
   const [today] = useState(() => todayIso(runtime.data.ctx.now()));
+  const dateFormat = useDateFieldFormat();
   const [values, setValues] = useState<ProfileValues>(initial);
   const [errors, setErrors] = useState<Partial<Record<"sex" | "birthDate" | "height" | "offset", ProfileFieldError>>>({});
   const [failed, setFailed] = useState(false);
@@ -103,13 +105,14 @@ function ProfileForm({ runtime, initial }: { readonly runtime: AppRuntime; reado
           )}
         </div>
         <div className={styles["pair"]}>
-          <Field
+          <DateField
             label={t("profile.birthDate")}
             name="birthDate"
-            type="date"
+            format={dateFormat}
+            today={today}
             max={today}
             value={values.birthDate}
-            onChange={(event) => edit({ birthDate: event.target.value })}
+            onChange={(birthDate) => edit({ birthDate })}
             {...(errors.birthDate === undefined ? {} : { error: message(errors.birthDate) ?? "" })}
           />
           <Field
