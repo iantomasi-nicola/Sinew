@@ -165,7 +165,9 @@ test("energy: the profile gives the resting energy, the observed need waits for 
   await expect(page).toHaveURL("/energy");
   // (49.94 * 72.2 + 2459.053 * 1.78 - 34.014 * 30 + 799.257 + 122.502) / 4.184 = 1884.35 for the 7-day mean weight of 72.2 kg.
   await expect(page.getByText(/^1884\s+kcal\/giorno$/)).toBeVisible();
-  await expect(page.getByText(/Non disponibile finché il fabbisogno osservato non è calcolabile/)).toBeVisible();
+  // The target waits for the observed need: the card shows how much data is missing, as two meters, instead of a sentence.
+  await expect(page.getByRole("progressbar", { name: "Pesate" })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Giorni con i pasti segnati" })).toBeVisible();
   await expect(page.getByText("Servono i passi giornalieri")).toBeVisible();
 
   const how = page.locator("details", { hasText: "Come è calcolato" }).first();

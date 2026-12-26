@@ -45,7 +45,7 @@ test("the plan toolbar is one row from a tablet width: view, dates and tools sha
 test("the plan toolbar stays one row when Undo and Redo appear (SNW-1192): they are 44 px glyphs on the same line", async ({ page }) => {
   await importBackup(page, todayBackup());
   await page.goto("/meals?view=day");
-  await page.getByRole("link", { name: "Aggiungi a Cena" }).click();
+  await page.getByRole("link", { name: "Aggiungi alimento a Cena" }).click();
   await page.getByRole("searchbox", { name: "Cerca un alimento o una ricetta" }).fill("latte");
   await page.getByRole("button", { name: "Latte di prova" }).click();
   await page.getByRole("button", { name: "Aggiungi a Cena" }).click();

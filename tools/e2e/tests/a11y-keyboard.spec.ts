@@ -59,7 +59,7 @@ test("meal plan: add a food to dinner with the keyboard", async ({ page }) => {
   await importBackup(page, kitchenBackup());
   await page.goto("/meals?view=day");
   await expect(page.getByRole("heading", { level: 1, name: "Piano pasti" })).toBeVisible();
-  await reach(page, page.getByRole("link", { name: "Aggiungi a Cena" }));
+  await reach(page, page.getByRole("link", { name: "Aggiungi alimento a Cena" }));
   await page.keyboard.press("Enter");
   const search = page.getByRole("searchbox", { name: "Cerca un alimento o una ricetta" });
   await reach(page, search);
