@@ -24,12 +24,18 @@ function staticClosure(graph: Graph, roots: readonly string[], skip: ReadonlySet
  */
 export const START = ["routes/Today.tsx", "data/runtime.ts", "shell/SyncIndicator.tsx", "shell/StorageNotice.tsx"];
 
+/**
+ * Shared components the first visit does not draw: charts, the forms of the sheets, the review of a proposal. They are a chunk of their own
+ * (`ui-more`), loaded with the first screen that needs one. A list and not a deduction, because every screen reads the components through one index.
+ * If Today takes one of these, the chunk joins the first visit and the budget (`scripts/budget.mjs`) says so: take it off the list then.
+ */
+export const LATER_UI = /packages\/ui\/src\/components\/(charts\/|(ProposalReview|QuantityField|DayStrip|DateField|DatePicker|TimeField|ListBar|WindowedList|NutriScoreBadge|GapList)\.)/;
 
 /**
  * The files of the first visit:
  * - `main`: the shell, all that paints before a screen (React, the router, the navigation);
  * - `data-core`: the domain, data and zod modules the first visit itself reads (the record schemas are not among them: `createLazySchemas`); `data-more` holds the ones four screens or more share;
- * - `ui`: the shared components more than two screens use;
+ * - `ui`: the shared components more than two screens use, except those of `LATER_UI`, which are in `ui-more`;
  * - `start`: what Today, the local archive and the late parts of the shell (`START`) add to those.
  * Whatever only a later screen uses stays in the chunk of that screen.
  */
@@ -47,7 +53,10 @@ export function startupChunks(root: string): Rolldown.CodeSplittingGroup[] {
     // Vite's helper for `import()` is all the boot script in index.html needs: inside `main` it would pull the whole shell before the first paint.
     { name: "boot", test: /vite\/preload-helper|\/index\.html/, priority: 4 },
     { debugName: "shell", name: (id, graph) => (startup(graph).shell.has(id) ? "main" : null), priority: 3 },
-    { name: "ui", test: /packages\/ui\/src\//, minShareCount: 3, priority: 2 },
+    // Not the index of the package: a chunk also takes what its modules import, and the index imports every component.
+    { name: "ui", test: (id) => /packages\/ui\/src\/(?!index\.)/.test(id) && !LATER_UI.test(id), minShareCount: 3, priority: 2 },
+    // Without what they import: the days and quantities of the domain that a date field reads are the first visit's own.
+    { name: "ui-more", test: LATER_UI, minShareCount: 3, priority: 1.5, includeDependenciesRecursively: false },
     // The workspace packages are read through an index that names every module, so being reachable says nothing about being used there.
     { debugName: "start", name: (id, graph) => (startup(graph).start.has(id) && !/packages\/(domain|data|ui)\/src\//.test(id) ? "start" : null), priority: 1 },
   ];

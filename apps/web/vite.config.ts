@@ -56,7 +56,7 @@ export default defineConfig({
       // What the first screen needs comes in three files (see build/chunks.ts): left to the default splitting it is about sixty tiny ones,
       // and on a slow network each round of requests costs more than their bytes.
       output: { codeSplitting: { groups: startupChunks(import.meta.dirname) } },
-      treeshake: { moduleSideEffects: [{ test: /packages\/(domain|data)\/src\//, sideEffects: false }] },
+      treeshake: { moduleSideEffects: [{ test: /packages\/((domain|data)\/src\/|ui\/src\/.*\.tsx?$)/, sideEffects: false }] },
     },
   },
 });
