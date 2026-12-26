@@ -32,6 +32,7 @@ import {
   type TargetDelta,
   type TargetOptions,
 } from "@sinew/domain";
+import type { OtherMeal } from "./actions";
 
 /*
   The model of the Meal Plan screen. It is a PURE view: it reads the plan, the meal log, the foods and the recipes and works out,
@@ -454,4 +455,65 @@ export function habitsOf(plan: readonly PlanItem[], log: readonly MealLogEntry[]
     for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
   }
   return counts;
+}
+
+/** One thing the person usually eats off the plan, or a favourite food: what a single tap logs. */
+export interface Usual {
+  readonly meal: OtherMeal;
+  /** The name to show: the food or recipe, or the label of free energy. */
+  readonly label: string;
+  /** How many times it was logged off the plan in that meal (0 for a favourite never logged there). */
+  readonly count: number;
+  readonly favourite: boolean;
+}
+
+/**
+ * «The usual» of a meal for the off-plan sheet (SNW-640): what was logged off the plan in that meal, grouped by food, recipe or
+ * label of free energy, the most frequent first (the one eaten last wins a tie), each in the amount eaten last; then the favourite
+ * foods that are not there yet, in the amount suggested for them. A food or recipe that no longer exists is left out. At most `limit`.
+ */
+export function usualOffPlan(log: readonly MealLogEntry[], slot: string, data: Data, limit = 5): readonly Usual[] {
+  const groups = new Map<string, { meal: OtherMeal; label: string; count: number; last: string }>();
+  for (const entry of log) {
+    if (entry.slot !== slot || entry.plannedItemId !== undefined) continue;
+    let key: string;
+    let label: string;
+    let meal: OtherMeal;
+    if (entry.ref === undefined) {
+      key = `free:${entry.free.label ?? ""}:${String(entry.free.kcal)}`;
+      label = entry.free.label ?? "";
+      meal = { kind: "free", free: entry.free };
+    } else if (entry.ref.kind === "food") {
+      const food = data.foods.get(entry.ref.foodId);
+      if (food === undefined) continue;
+      key = `food:${food.id}`;
+      label = food.name;
+      meal = { kind: "ref", ref: entry.ref };
+    } else if (entry.ref.kind === "recipe") {
+      const recipe = data.recipes.get(entry.ref.recipeId);
+      if (recipe === undefined) continue;
+      key = `recipe:${recipe.id}`;
+      label = recipe.name;
+      meal = { kind: "ref", ref: entry.ref };
+    } else continue;
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, { meal, label, count: 1, last: entry.day });
+    else {
+      group.count += 1;
+      if (entry.day >= group.last) {
+        group.last = entry.day;
+        group.meal = meal;
+      }
+    }
+  }
+  const usual: Usual[] = [...groups.values()]
+    .sort((a, b) => b.count - a.count || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0))
+    .map((g) => ({ meal: g.meal, label: g.label, count: g.count, favourite: false }));
+  const shown = new Set(usual.flatMap((u) => (u.meal.kind === "ref" && u.meal.ref.kind === "food" ? [u.meal.ref.foodId] : [])));
+  for (const id of data.marks?.favouriteFoods ?? []) {
+    const food = data.foods.get(id);
+    if (food === undefined || shown.has(id)) continue;
+    usual.push({ meal: { kind: "ref", ref: { kind: "food", foodId: id, quantity: suggestedQuantity(food, data.plan, log) } }, label: food.name, count: 0, favourite: true });
+  }
+  return usual.slice(0, limit);
 }

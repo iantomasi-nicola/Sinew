@@ -2,7 +2,7 @@ import { createFood, createMealLogEntry, createPlanItem, createRecipe, type Food
 import { describe, expect, it } from "vitest";
 import { createMoney, createPrice } from "@sinew/domain";
 import { day, must, qty, uuid } from "../../test-support/kitchen";
-import { addItem, buildDay, buildWeek, changesBetween, deltaList, mondayOf, removeItem, sameGap, setRef, slotsOf, verdictOf, type Data } from "./mealplan";
+import { addItem, buildDay, buildWeek, changesBetween, deltaList, mondayOf, removeItem, sameGap, setRef, slotsOf, usualOffPlan, verdictOf, type Data } from "./mealplan";
 import { perform, redoStep, undoStep, type PlanHistory } from "./planHistory";
 
 /*
@@ -264,5 +264,43 @@ describe("cost of the plan", () => {
   it("has no cost at all without prices, and on an empty day", () => {
     expect(buildDay(MON, data(), {}).cost).toBeNull();
     expect(buildDay(day("2026-11-06"), data({ prices }), {}).cost).toBeNull();
+  });
+});
+
+describe("usualOffPlan: what was eaten off the plan, by meal, for one tap (SNW-640)", () => {
+  const off = (n: number, d: typeof MON, slot: string, what: { ref?: PlanItem["ref"]; free?: { kcal: number; label?: string } }): MealLogEntry =>
+    must(createMealLogEntry({ id: uuid(300 + n), day: d, slot, ...(what.ref === undefined ? {} : { ref: what.ref }), ...(what.free === undefined ? {} : { free: { ...what.free, protein: null, carbs: null, fat: null, source: "estimated" as const } }) }));
+  const log = [
+    off(1, day("2026-10-26"), "snack", { free: { kcal: 250, label: "Il solito spuntino" } }),
+    off(2, day("2026-10-28"), "snack", { free: { kcal: 250, label: "Il solito spuntino" } }),
+    off(3, day("2026-10-30"), "snack", { ref: { kind: "food", foodId: RICE.id, quantity: qty(40, "g") } }),
+    off(4, day("2026-10-31"), "snack", { ref: { kind: "food", foodId: RICE.id, quantity: qty(60, "g") } }),
+    off(5, day("2026-10-31"), "lunch", { ref: { kind: "food", foodId: CHICKEN.id, quantity: qty(100, "g") } }),
+    // Eaten from the plan: not «off plan».
+    must(createMealLogEntry({ id: uuid(399), day: day("2026-10-31"), slot: "snack", ref: { kind: "food", foodId: MYSTERY.id, quantity: qty(50, "g") }, plannedItemId: uuid(101) })),
+  ];
+
+  it("lists the usual things of that meal, the most frequent first, each in the amount eaten last", () => {
+    const usual = usualOffPlan(log, "snack", data());
+    expect(usual.map((u) => u.count)).toEqual([2, 2]);
+    const rice = usual.find((u) => u.meal.kind === "ref");
+    expect(rice?.meal).toEqual({ kind: "ref", ref: { kind: "food", foodId: RICE.id, quantity: qty(60, "g") } });
+    // Same count: the one eaten last comes first.
+    expect(usual[0]?.meal.kind).toBe("ref");
+    const free = usual.find((u) => u.meal.kind === "free");
+    expect(free?.label).toBe("Il solito spuntino");
+  });
+
+  it("does not offer another meal's things, things eaten from the plan, or foods that are gone", () => {
+    expect(usualOffPlan(log, "snack", data()).some((u) => u.meal.kind === "ref" && u.meal.ref.kind === "food" && u.meal.ref.foodId === CHICKEN.id)).toBe(false);
+    expect(usualOffPlan(log, "snack", data()).some((u) => u.meal.kind === "ref" && u.meal.ref.kind === "food" && u.meal.ref.foodId === MYSTERY.id)).toBe(false);
+    expect(usualOffPlan(log, "snack", data({ foods: new Map() })).map((u) => u.meal.kind)).toEqual(["free"]);
+  });
+
+  it("adds the favourite foods after the usual ones, and limits the list", () => {
+    const marks = { favouriteFoods: new Set([CHICKEN.id]), favouriteRecipes: new Set<string>(), excludedFoods: new Set<string>(), excludedRecipes: new Set<string>() };
+    const usual = usualOffPlan(log, "snack", data({ marks }));
+    expect(usual.map((u) => u.favourite)).toEqual([false, false, true]);
+    expect(usualOffPlan(log, "snack", data({ marks }), 2)).toHaveLength(2);
   });
 });
