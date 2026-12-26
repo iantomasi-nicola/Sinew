@@ -106,8 +106,8 @@ describe("the voice of the system", () => {
   const rules = FILES.flatMap(({ path, css }) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector = "", body = ""]) => ({ path, selector: selector.trim(), body })));
 
   it("a figure and a page title are set on the width axis, not only in a bigger size", () => {
-    for (const [size, stretch] of [["display", /--font-stretch-display/], ["headline", /--font-stretch-title/], ["figure", /--font-stretch-/]] as const) {
-      const drawn = rules.filter((r) => r.body.includes(`var(--font-size-${size})`) && !r.selector.startsWith(".large"));
+    for (const [size, stretch] of [["display", /--font-stretch-display/], ["headline", /--font-stretch-title/], ["title", /--font-stretch-/], ["figure", /--font-stretch-/]] as const) {
+      const drawn = rules.filter((r) => r.body.includes(`var(--font-size-${size})`));
       expect(drawn.length, size).toBeGreaterThan(0);
       for (const r of drawn) expect(r.body, `${r.path} ${r.selector}`).toMatch(stretch);
     }

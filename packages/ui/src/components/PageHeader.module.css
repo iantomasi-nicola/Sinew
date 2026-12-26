@@ -21,6 +21,10 @@
     align-items: flex-end;
     gap: var(--space-3);
   }
+  /* A title alone (no line under it) sits on the same axis as its actions. */
+  .row:not(:has(.subtitle)) {
+    align-items: center;
+  }
   .text {
     flex: 1 1 auto;
     min-inline-size: 0;

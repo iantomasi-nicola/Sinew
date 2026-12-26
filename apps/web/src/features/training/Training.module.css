@@ -160,6 +160,7 @@
   }
   .dayNumber {
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-figure);
     font-weight: var(--font-weight-display);
   }
   .weekDay[data-today] .weekday,

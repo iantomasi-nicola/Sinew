@@ -265,6 +265,7 @@
   .figure {
     margin: 0;
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-figure);
     font-weight: var(--font-weight-strong);
     font-variant-numeric: tabular-nums;
   }
@@ -278,11 +279,13 @@
     min-inline-size: var(--touch-target);
     padding-inline: 0;
     font-size: var(--font-size-figure);
+    font-stretch: var(--font-stretch-text);
   }
   .periodName {
     margin: 0;
     text-align: center;
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-title);
     font-weight: var(--font-weight-strong);
     text-transform: capitalize;
   }

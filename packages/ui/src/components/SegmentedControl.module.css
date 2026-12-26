@@ -26,6 +26,15 @@
       grid-template-columns: repeat(auto-fit, minmax(max(5.25rem, 45%), 1fr));
     }
   }
+  /* Two or three choices share one line for as long as their words fit it: only a word that would not fit (large text) makes them stack. */
+  .fill:is([data-count="2"], [data-count="3"]) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .fill:is([data-count="2"], [data-count="3"]) .segment {
+    flex: 1 1 0;
+    min-inline-size: min-content;
+  }
   /* Equal columns while the words fit one row (short labels: a number of weeks); when large text or a narrow screen makes them too wide the row wraps to a second line, never over its neighbour. */
   .row {
     display: flex;

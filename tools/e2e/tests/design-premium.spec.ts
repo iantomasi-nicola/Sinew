@@ -50,6 +50,22 @@ for (const reduced of [false, true]) {
   });
 }
 
+test("two or three choices stay on one line, and a title alone sits on the axis of its actions", async ({ page }) => {
+  await importBackup(page, kitchenBackup({ withPlan: true, withPrices: true }));
+  await page.goto("/meals?view=day");
+  const day = await page.getByRole("radio", { name: "Giorno", exact: true }).boundingBox();
+  const week = await page.getByRole("radio", { name: "Settimana", exact: true }).boundingBox();
+  expect(day?.y).toBe(week?.y);
+  await page.goto("/shopping");
+  const days = await Promise.all(["3 giorni", "7 giorni", "14 giorni"].map((name) => page.getByRole("radio", { name, exact: true }).boundingBox()));
+  expect(new Set(days.map((box) => box?.y)).size).toBe(1);
+  await page.goto("/foods");
+  const title = await page.getByRole("heading", { level: 1 }).boundingBox();
+  const action = await page.getByRole("link", { name: "Aggiungi alimento" }).boundingBox();
+  const middle = (box: { y: number; height: number } | null): number => (box === null ? Number.NaN : box.y + box.height / 2);
+  expect(Math.abs(middle(title) - middle(action))).toBeLessThanOrEqual(1);
+});
+
 test("phone: the strip under the navigation capsule is the colour of the page, whatever scrolls there", async ({ page, context }, info) => {
   test.skip(info.project.name !== "phone", "the capsule exists on the phone only");
   await importBackup(page, kitchenBackup({ withPlan: true, withPrices: true }));

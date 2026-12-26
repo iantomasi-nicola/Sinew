@@ -258,4 +258,11 @@ describe("Metric that changes on screen", () => {
     rerender(<Metric label="Peso" value="72,4" unit="kg" />);
     expect(value()).toContain("changed");
   });
+
+  it("a running clock never settles: it would fade at every second", () => {
+    const { container, rerender } = render(<Metric ticking label="Rimanente" value="1:30" />);
+    rerender(<Metric ticking label="Rimanente" value="1:29" />);
+    expect(container.textContent).toContain("1:29");
+    expect(container.querySelector("[class*='changed']")).toBeNull();
+  });
 });

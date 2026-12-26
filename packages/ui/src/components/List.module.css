@@ -184,9 +184,11 @@
   }
   .large .title {
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-text);
   }
   .large .figure {
     font-size: var(--font-size-figure);
+    font-stretch: var(--font-stretch-figure);
   }
   .large .description,
   .large .note {

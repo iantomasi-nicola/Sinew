@@ -64,6 +64,7 @@
   }
   .display .unit {
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-text);
   }
   .trend {
     font-size: var(--font-size-caption);
