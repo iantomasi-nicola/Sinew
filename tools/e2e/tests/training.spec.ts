@@ -323,6 +323,27 @@ test("records, critical pace and goals: measured values with their provenance, a
   expect(noise(errors)).toEqual([]);
 });
 
+test("a record can be corrected (value and day), and Annulla brings the old value back (SNW-448)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await importBackup(page, trainingBackup());
+  await page.goto("/training/records");
+  const list = page.getByRole("list", { name: "Massimali e record" });
+  await expect(list).toContainText("12 rip");
+  await list.getByRole("link", { name: "Trazioni" }).click();
+  await page.getByRole("link", { name: "Modifica", exact: true }).click();
+  // The kind and the subject name the record: they are not editable, the value and the day are.
+  await expect(page.getByRole("textbox", { name: "Esercizio o distanza" })).toHaveCount(0);
+  await page.getByRole("textbox", { name: "Ripetizioni" }).fill("14");
+  await shot(page, "training-records-edit");
+  await checks(page);
+  await page.getByRole("button", { name: "Salva" }).click();
+  await expect(list).toContainText("14 rip");
+  await expect(list).not.toContainText("12 rip");
+  await page.getByRole("button", { name: "Annulla" }).click();
+  await expect(list).toContainText("12 rip");
+  expect(noise(errors)).toEqual([]);
+});
+
 test("critical pace is 4:05 /km on the three best times of the registry's vector", async ({ page }) => {
   await importBackup(page, trainingBackup());
   await page.goto("/training/records?tab=zones");
