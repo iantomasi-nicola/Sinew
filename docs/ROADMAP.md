@@ -142,3 +142,5 @@ Comunicato all'utente a ogni multiplo del 10% (di una versione o del totale).
 | **V0.5 Alpha** | **Priorità dell'utente dal 28/10** (prima della Beta): perimetro e percorso critico sopra; parti pure di OFF, intervals.icu e importatore in corso |
 | R6–R16 | Da fare (parti del dominio già fatte dall'altra sessione: vedi le sue prenotazioni) |
 | **Beta (B1–B5)** | **Priorità assoluta dell'utente dal 27/10**: da organizzare in fette; nessuna fetta ancora completata |
+
+Aggiornamento 26/12/2026 01:30 UTC: staging al commit `261a451` con CI verde; prima visita 202,3 KB (limite 208); SNW-6300/6301, 6400, 6800, 6900, 6901, 6903, 7000, 7001 chiusi. Le percentuali di consegna restano quelle della tabella sopra (nessuna funzione nuova: solo qualità e prestazioni); la verifica dal vivo non cambia finché mancano le prove dell'utente su servizi reali e dispositivi.
