@@ -101,7 +101,7 @@ test("Gesti e scorciatoie: the page lists what is in the table, is reached from 
   await expect(page).toHaveURL(/\/settings\/gestures$/);
   await expect(page.getByRole("heading", { name: "Gesti e scorciatoie", level: 1 })).toBeVisible();
   for (const text of ["Spesa · Comprato", "Integratori · Preso", "Alimenti · Al pasto", "Ricette · Al piano", "Piano pasti · Togli", "Dispensa · Finito"]) await expect(page.getByText(text, { exact: true })).toBeVisible();
-  await expect(page.getByText("Cerca una schermata o un'azione")).toBeVisible();
+  await expect(page.getByText("Cerca una schermata, un'azione, un alimento o una ricetta", { exact: true })).toBeVisible();
   await page.waitForTimeout(250);
   expect(await axeViolations(page)).toEqual([]);
   expect(await smallTargets(page, { allowInlineLinks: true })).toEqual([]);
