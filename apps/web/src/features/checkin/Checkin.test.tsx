@@ -193,7 +193,7 @@ describe("Check-in", () => {
     await userEvent.type(weightField(), "72");
     await userEvent.type(screen.getByLabelText("Grasso corporeo (%)"), "130");
     await userEvent.click(screen.getByRole("button", { name: "Salva" }));
-    expect(await screen.findByText(/percentuale tra 0 e 100/)).toBeTruthy();
+    expect(await screen.findByText(/percentuale maggiore di 0 e fino a 100/)).toBeTruthy();
     expect(await stored(test)).toEqual([]);
   });
 

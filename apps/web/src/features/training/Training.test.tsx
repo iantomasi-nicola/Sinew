@@ -1,5 +1,5 @@
-import { activityToData, goalToData, personalRecordToData, plannedWorkoutToData, workoutSessionToData } from "@sinew/data";
-import { createActivity, createGoal, createPersonalRecord, createPlannedWorkout, parseScript, type PlannedWorkout, type WorkoutSession } from "@sinew/domain";
+import { activityToData, goalToData, personalRecordToData, plannedWorkoutToData, putRecord, workoutSessionToData } from "@sinew/data";
+import { createActivity, createGoal, createPersonalRecord, createPlannedWorkout, parseScript, type IsoDate, type PlannedWorkout, type WorkoutSession } from "@sinew/domain";
 import { apply, start, toSavedSession } from "@sinew/domain/live-workout";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -547,6 +547,18 @@ describe("Training — records, zones and goals", () => {
     await open("/training/records?tab=zones", test);
     expect(await screen.findByText("Servono almeno tre migliori tempi")).toBeTruthy();
     expect(screen.getByText(/Ne hai.0/)).toBeTruthy();
+  });
+
+  it("goals: one past its deadline is «expired», not «0 days» (SNW-7600)", async () => {
+    const test = await createTestRuntime();
+    const id = "00000000-0000-4000-8000-0000000000ab";
+    const made = createGoal({ id, kind: "distance", direction: "increase", target: 10, unit: "km", startValue: 5, startDay: "2020-01-01" as IsoDate, deadline: "2020-02-01" as IsoDate });
+    if (!made.ok) throw new Error(made.error);
+    await putRecord(test.runtime.data.ctx, { collection: "goals", id }, goalToData(made.value));
+    await open("/training/records?tab=goals", test);
+    const list = await screen.findByRole("list", { name: "Obiettivi" });
+    expect(list.textContent).toMatch(/scaduto il /);
+    expect(list.textContent).not.toMatch(/0 giorni|entro il/);
   });
 
   it("goals: adds one (the direction follows from where you start), shows days left, says progress is not available, and removes with undo", async () => {

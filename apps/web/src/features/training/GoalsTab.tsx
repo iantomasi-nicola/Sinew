@@ -49,8 +49,8 @@ export function GoalsTab({ runtime, goals, today, format, params, say }: { reado
               const progress = goalProgress(goal, new Map(), today);
               const parts = [
                 tf("g.from", { value: fmt.number(goal.startValue, 2), unit: goal.unit }),
-                goal.deadline === undefined ? null : tf("g.by", { day: fmt.day(goal.deadline) }),
-                progress.daysLeft === null ? null : tf("g.daysLeft", { count: String(progress.daysLeft) }),
+                goal.deadline === undefined ? null : tf(progress.expired && !progress.achieved ? "g.expired" : "g.by", { day: fmt.day(goal.deadline) }),
+                progress.daysLeft === null || progress.expired ? null : tf("g.daysLeft", { count: String(progress.daysLeft) }),
                 progress.achievedOn === null ? null : tf("g.reached", { day: fmt.day(progress.achievedOn) }),
               ].filter((x): x is string => x !== null);
               return (
