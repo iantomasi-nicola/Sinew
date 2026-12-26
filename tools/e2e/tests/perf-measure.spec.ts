@@ -1,5 +1,5 @@
 import { expect, test } from "./support/test";
-import { perfBackup } from "./support/perf-backup";
+import { foodName, perfBackup } from "./support/perf-backup";
 
 /*
   Speed measurements on a big synthetic kitchen (5000 foods, 400 recipes, 600 stock rows, 56 meals), for docs/PERFORMANCE.md.
@@ -51,8 +51,18 @@ test("big kitchen: searching foods while typing", async ({ page }) => {
   await page.evaluate(`(() => { window.__e = { worst: 0, total: 0, n: 0 }; new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.__e.worst = Math.max(window.__e.worst, e.duration); window.__e.total += e.duration; window.__e.n++; } }).observe({ type: "event", durationThreshold: 16, buffered: false }); })()`);
   await box.click();
   const rowsBefore = await page.locator('a[href^="/foods/0"]').count();
+  const expected = Array.from({ length: 5000 }, (_, n) => foodName(n).toLowerCase()).filter((name) => name.includes("pasta") && name.includes("integrale")).length;
   const start = Date.now();
   await page.keyboard.type("pasta integrale", { delay: 60 });
+  const typed = Date.now() - start;
+  const lastKey = Date.now();
+  await expect(page.getByRole("status").filter({ hasText: `${String(expected)} alimenti` })).toBeVisible({ timeout: 60_000 });
+  const settledMs = Date.now() - lastKey;
+  await page.waitForTimeout(500);
+  const e = await page.evaluate(() => (window as unknown as { __e: { worst: number; total: number; n: number } }).__e);
+  const rowsAfter = await page.locator('a[href^="/foods/0"]').count();
+  console.log(`PERF ${JSON.stringify({ screen: "foods-search", expected, typingExtraMs: typed - 15 * 60, resultsAfterLastKeyMs: settledMs, worstEventMs: Math.round(e.worst), slowEvents: e.n, rowsBefore, rowsAfter })}`);
+});
   const typed = Date.now() - start;
   await page.waitForTimeout(1000);
   const e = await page.evaluate(() => (window as unknown as { __e: { worst: number; total: number; n: number } }).__e);
