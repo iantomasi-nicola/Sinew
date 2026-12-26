@@ -1,5 +1,6 @@
 import { checkRecord, ensureSchemas, type DataContext, FILL_PREFERENCES_COLLECTION, FILL_PREFERENCES_ID, fillPreferencesToData, type FillPreferences, mealLogToData, movementToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, planItemToData, putRecord, recurringMealToData, removeRecord, nutritionTargetsToData, type NutritionTargets, type StoredRecord, weekTemplateToData } from "@sinew/data";
 import { consumptionFromLog, createMealLogEntry, createWeekTemplate, err, ok, reversalMovement, type FreeIntakeInput, type MealLogEntry, type PlanItem, type PlanRef, type IsoDate, type Recipe, type RecurringMeal, type Result, type StockMovement, type WeekTemplate } from "@sinew/domain";
+import { commitChanges } from "../../history/commitChanges";
 import { consumptionIdFor, reversalIdFor } from "../pantry/actions";
 import type { Changes } from "./mealplan";
 
@@ -9,24 +10,8 @@ import type { Changes } from "./mealplan";
   them), all in ONE atomic write, so a half-moved day never exists.
 */
 
-export async function commit(ctx: DataContext, changes: Changes): Promise<Result<true, string>> {
-  await ensureSchemas(ctx);
-  const records: StoredRecord[] = [];
-  for (const item of changes.put) {
-    const checked = checkRecord(ctx, { collection: "plan_items", id: item.id, data: planItemToData(item), hlc: ctx.clock.tick(), deleted: false });
-    if (!checked.ok) return err(`plan_items/${item.id}: ${checked.error}`);
-    records.push(checked.value);
-  }
-  for (const id of changes.remove) {
-    const current = await ctx.store.get({ collection: "plan_items", id });
-    if (current === undefined || current.deleted) continue;
-    records.push({ collection: "plan_items", id, data: null, hlc: ctx.clock.tick(), deleted: true });
-  }
-  if (records.length === 0) return ok(true);
-  const outcomes = await ctx.store.write(records);
-  // «stale» means a newer version of the same record is already here (another device acted at the same moment).
-  return outcomes.every((o) => o === "written") ? ok(true) : err("stale");
-}
+/** Writes what an undo step or an edit changed in the plan: the shared writer of `history/commitChanges.ts`. */
+export const commit = (ctx: DataContext, changes: Changes): Promise<Result<true, string>> => commitChanges(ctx, { collection: "plan_items", toData: planItemToData }, changes);
 
 /** What eating an entry takes out of the pantry: one consumption per ingredient, each with an id derived from the entry and the food. */
 function consumptionsOf(entry: MealLogEntry, recipes: ReadonlyMap<string, Recipe>): Result<readonly StockMovement[], string> {
