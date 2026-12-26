@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "./support/test";
+import { expect, newDeviceContext, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
 import { layoutProblems } from "./support/layout-checks";
 import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
@@ -13,8 +13,7 @@ const KEY = "synthetic-usda-key-0123456789abcdef";
 const PASSPHRASE = "correct horse battery";
 
 async function saveUsdaKey(page: Page): Promise<void> {
-  await page.goto("/settings");
-  await page.locator("summary", { hasText: "Chiavi AI" }).click();
+  await page.goto("/settings/usda");
   await page.getByRole("textbox", { name: "Chiave USDA" }).fill(KEY);
   await page.getByRole("button", { name: "Memorizza la chiave USDA" }).click();
   await expect(page.getByText("Chiave salvata su questo dispositivo.")).toBeVisible();
@@ -65,7 +64,7 @@ test("keys leave encrypted, come back on another device with the passphrase, and
   await look(page, "keys-saved");
 
   // Another device: nothing there; the wrong passphrase changes nothing; the right one brings the key.
-  const other = await browser.newContext({ locale: "it-IT", viewport: page.viewportSize() });
+  const other = await newDeviceContext(browser, { locale: "it-IT", viewport: page.viewportSize() });
   const second = await other.newPage();
   await second.goto("/settings/keys");
   await expect(second.getByText("Non ci sono chiavi da salvare su questo dispositivo.")).toBeVisible();

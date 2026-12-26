@@ -21,19 +21,26 @@ export interface NextMeal {
 }
 
 /**
- * The first meal of the day with something not yet eaten, with only the items still to eat. A line the model could not
- * calculate (a deleted recipe) cannot be marked, so it is never offered.
+ * The meals of the day with something not yet eaten, in plan order, each with only the items still to eat. A line the model could
+ * not calculate (a deleted recipe) cannot be marked, so it is never offered.
  */
-export function nextMeal(day: DayModel): NextMeal | null {
+function mealsLeft(day: DayModel): readonly NextMeal[] {
+  const left: NextMeal[] = [];
   for (const slot of day.slots) {
     const lines = slot.lines.filter((line) => !line.eaten && line.problem === null);
     if (lines.length === 0) continue;
     const known = lines.flatMap((line) => (line.kcal === null ? [] : [line.kcal]));
     const kcal: Figure | null = known.length === 0 ? null : { amount: known.reduce((sum, value) => sum + value, 0), partial: known.length < lines.length };
-    return { slot: slot.slot, lines, kcal };
+    left.push({ slot: slot.slot, lines, kcal });
   }
-  return null;
+  return left;
 }
+
+/** The first meal of the day with something not yet eaten. */
+export const nextMeal = (day: DayModel): NextMeal | null => mealsLeft(day)[0] ?? null;
+
+/** The meals still to come after the next one (SNW-7003): the day at a glance, never the next meal again. */
+export const laterMeals = (day: DayModel): readonly NextMeal[] => mealsLeft(day).slice(1);
 
 /** The meal-plan collections: a row of these that cannot be read is reported by the meals part, not again by the shopping part. */
 const MEAL_COLLECTIONS: ReadonlySet<string> = new Set(["foods", "recipes", "plan_items", "meal_log"]);

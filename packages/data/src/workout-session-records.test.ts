@@ -37,6 +37,18 @@ describe("workout_sessions: round trip", () => {
   });
 });
 
+describe("workout_sessions: the sport", () => {
+  it("is kept, and a session stored before the field existed reads back without one", () => {
+    const withSport = { ...strength(), sport: "strength" };
+    const stored = JSON.parse(JSON.stringify(workoutSessionToData(withSport)));
+    expect(stored.sport).toBe("strength");
+    expect(workoutSessionFromData(stored)).toEqual({ ok: true, value: withSport });
+    delete stored.sport;
+    const back = workoutSessionFromData(stored);
+    expect(back.ok && back.value).not.toHaveProperty("sport");
+  });
+});
+
 describe("workout_sessions: hostile data", () => {
   it.each([
     ["null", null],

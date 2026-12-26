@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./support/test";
+import { liveNowMs, nowMs } from "./support/clock";
 import { FakeCloud } from "../../../apps/web/src/test-support/fake-cloud";
 import { backupWith, note, type NoteRecord } from "./support/backup-file";
 import { ACCOUNT, installFakeSupabase } from "./support/fake-supabase";
@@ -89,8 +90,8 @@ test("a wrong password says so in words and signs nobody in", async ({ page, con
 test("signing in, choosing to merge and syncing puts local and cloud data together, with nothing sent before the choice", async ({ page, context }) => {
   const errors = watchErrors(page);
   const external = watchExternal(page);
-  const cloud = new FakeCloud();
-  cloud.seed([{ collection: "sandbox", id: note(10, "").id, hlc: `${String(Date.now() - 120_000).padStart(15, "0")}:000000:other`, deleted: false, data: { text: "dal cloud" } }]);
+  const cloud = new FakeCloud(liveNowMs);
+  cloud.seed([{ collection: "sandbox", id: note(10, "").id, hlc: `${String(nowMs() - 120_000).padStart(15, "0")}:000000:other`, deleted: false, data: { text: "dal cloud" } }]);
   const fake = await installFakeSupabase(context, cloud);
 
   await importNotes(page, [note(1, "uno"), note(2, "due")]);
@@ -120,7 +121,7 @@ test("signing in, choosing to merge and syncing puts local and cloud data togeth
 });
 
 test("the choices that replace data ask first, and nothing changes until the second, explicit press", async ({ page, context }) => {
-  const cloud = new FakeCloud();
+  const cloud = new FakeCloud(liveNowMs);
   await installFakeSupabase(context, cloud);
   await importNotes(page, [note(1, "uno"), note(2, "due")]);
   await signIn(page);
@@ -149,7 +150,7 @@ test("the choices that replace data ask first, and nothing changes until the sec
 });
 
 test("the indicator follows the network: offline, then safe again once the writes are sent", async ({ page, context }) => {
-  const cloud = new FakeCloud();
+  const cloud = new FakeCloud(liveNowMs);
   const fake = await installFakeSupabase(context, cloud);
   await signIn(page);
   await page.getByRole("button", { name: "Controlla i dati" }).click();
@@ -174,7 +175,7 @@ test("the indicator follows the network: offline, then safe again once the write
 });
 
 test("the session and the link survive a reload; signing out keeps the data on the device", async ({ page, context }) => {
-  const cloud = new FakeCloud();
+  const cloud = new FakeCloud(liveNowMs);
   await installFakeSupabase(context, cloud);
   await importNotes(page, [note(1, "uno")]);
   await signIn(page);

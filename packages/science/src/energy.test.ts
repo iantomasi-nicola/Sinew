@@ -4,6 +4,7 @@ import {
   eat,
   energyBalanceTdee,
   energyDensityKcalPerKg,
+  energyEquivalentKg,
   neatFromSteps,
   observedTdee,
   rmrFromFfm,
@@ -380,5 +381,28 @@ describe("SCI-EN-06 observedTdee (window)", () => {
         },
       ),
     );
+  });
+});
+
+describe("energyEquivalentKg (SCI-EN-06 density, SNW-663)", () => {
+  it("turns kcal into kg at the registry density, with the 0.3-0.7 fat-fraction interval: 1000 kcal -> 0.1777 kg (0.1398-0.2437)", () => {
+    // Second path: the densities written out in MJ/kg (Hall 2011: fat 39.5, lean 7.6) and kcal = MJ / 0.004184.
+    const mjPerKg = (f: number): number => f * 39.5 + (1 - f) * 7.6;
+    const kg = (kcal: number, f: number): number => (kcal * 0.004184) / mjPerKg(f);
+    const r = energyEquivalentKg(1000);
+    if (r.status !== "ok") throw new Error("invalid");
+    expect(r.value.value).toBeCloseTo(kg(1000, 0.5), 9);
+    expect(r.value.value).toBeCloseTo(0.1777, 3);
+    expect(r.value.low).toBeCloseTo(kg(1000, 0.7), 9);
+    expect(r.value.high).toBeCloseTo(kg(1000, 0.3), 9);
+  });
+
+  it("keeps the sign (a deficit is negative, low is the more negative) and refuses what is not a number", () => {
+    const r = energyEquivalentKg(-7000);
+    if (r.status !== "ok") throw new Error("invalid");
+    expect(r.value.value).toBeLessThan(0);
+    expect(r.value.low).toBeLessThan(r.value.value);
+    expect(r.value.high).toBeGreaterThan(r.value.value);
+    expect(energyEquivalentKg(Number.NaN).status).toBe("invalid");
   });
 });

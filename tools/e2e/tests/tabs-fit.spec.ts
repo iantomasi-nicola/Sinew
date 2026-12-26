@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 
 /*
   The row of page tabs (Cibo 4, Corpo 4, Allenati 5) shows every destination at once, on a phone and on a narrow one (360 px):

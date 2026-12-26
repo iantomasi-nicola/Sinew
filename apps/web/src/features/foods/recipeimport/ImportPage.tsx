@@ -9,7 +9,8 @@ import type { AppRuntime } from "../../../data/types";
 import { useCatalog } from "../../../i18n/catalog";
 import { Icon } from "../../../icons/Icon";
 import { askHedged, photoReaders } from "../../ai/ask";
-import { AI_KEYS_PATH } from "../../ai/AiKeys";
+import { AI_KEYS_PATH } from "../../ai/keys-paths";
+import { KeyFixLink } from "../../ai/KeyFixLink";
 import { useAiClient } from "../../ai/AiClientContext";
 import { aiErrorKey, AI_MESSAGES } from "../../ai/messages";
 import { CameraView } from "../capture/CameraView";
@@ -55,7 +56,7 @@ type Phase =
   | { readonly kind: "collect" }
   | { readonly kind: "reading" }
   | { readonly kind: "sending" }
-  | { readonly kind: "failed"; readonly text: string };
+  | { readonly kind: "failed"; readonly text: string; readonly fix?: true };
 
 function ImportFlow({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(RECIPE_IMPORT_MESSAGES);
@@ -104,7 +105,7 @@ function ImportFlow({ runtime }: { readonly runtime: AppRuntime }) {
         setPhase({ kind: "collect" });
         return;
       }
-      setPhase({ kind: "failed", text: OVERLOADED.has(failure.error.kind) ? t("import.overloaded") : ta(aiErrorKey(failure.error)) });
+      setPhase({ kind: "failed", text: OVERLOADED.has(failure.error.kind) ? t("import.overloaded") : ta(aiErrorKey(failure.error)), ...(failure.error.kind === "auth" ? { fix: true as const } : {}) });
     },
     [t, ta],
   );
@@ -226,7 +227,7 @@ function ImportFlow({ runtime }: { readonly runtime: AppRuntime }) {
   if (phase.kind === "failed") {
     return (
       <>
-        <ErrorState title={t("import.failedTitle")}>{phase.text}</ErrorState>
+        <ErrorState title={t("import.failedTitle")} {...(phase.fix === undefined ? {} : { action: <KeyFixLink to={AI_KEYS_PATH} /> })}>{phase.text}</ErrorState>
         <ActionBar
           sticky
           primary={<Button onClick={() => void go()}>{t("import.retry")}</Button>}

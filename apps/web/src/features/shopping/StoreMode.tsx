@@ -1,5 +1,5 @@
-import { AISLES, type Aisle, type ExtraItem, type Food, type ShoppingRow } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, List, ListItem, Metric, PageHeader, ProvenanceBadge, Section, Sheet, Skeleton } from "@sinew/ui";
+import { type Aisle, type ExtraItem, type Food, type ShoppingRow } from "@sinew/domain";
+import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, List, ListItem, Metric, PageHeader, ProvenanceBadge, QuietRow, Section, Sheet, Skeleton } from "@sinew/ui";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { swipeOf } from "../gestures/swipeOf";
@@ -11,6 +11,8 @@ import { fill, useFormat, type Format } from "../pantry/format";
 import { useKitchen } from "../pantry/useKitchen";
 import { useWakeLock } from "../workout/useWakeLock";
 import { AddSheet } from "./AddSheet";
+import { AisleOrderSheet } from "./AisleOrderSheet";
+import { useAisleOrder } from "./aisle-order";
 import { boughtTodayOf } from "./bought";
 import { SHOPPING_MESSAGES } from "./messages";
 import { proposedPurchase } from "./purchase";
@@ -48,14 +50,15 @@ function StoreView({ runtime, kitchen, data }: { readonly runtime: AppRuntime; r
 
   const days = params.get("days");
   const base = `/shopping/store${days === null ? "" : `?days=${encodeURIComponent(days)}`}`;
-  const sheetHref = (sheet: "add" | "finish"): string => `${base}${days === null ? "?" : "&"}sheet=${sheet}`;
+  const sheetHref = (sheet: "add" | "finish" | "aisles"): string => `${base}${days === null ? "?" : "&"}sheet=${sheet}`;
 
   const groups = new Map<Aisle | null, { readonly row: ShoppingRow; readonly food: Food }[]>();
   for (const row of kitchen.list.rows) {
     const food = kitchen.foods.get(row.foodId);
     if (food !== undefined) groups.set(food.aisle, [...(groups.get(food.aisle) ?? []), { row, food }]);
   }
-  const order: (Aisle | null)[] = [...AISLES, null];
+  const [aisleOrder, setAisleOrder] = useAisleOrder();
+  const order: (Aisle | null)[] = [...aisleOrder, null];
   const extras = [...kitchen.extras].sort((a, b) => a.name.localeCompare(b.name));
   const cart = boughtTodayOf(data.movements, kitchen);
   const inCart = cart.length + kitchen.extrasBoughtToday.length;
@@ -76,6 +79,11 @@ function StoreView({ runtime, kitchen, data }: { readonly runtime: AppRuntime; r
       />
       {nothingAtAll && <EmptyState title={t("shop.allCovered")} />}
       {!nothingAtAll && <p className={styles["note"]}>{fill(t("store.progress"), { done: format.number(inCart), left: format.number(left) })}</p>}
+      {!nothingAtAll && (
+        <QuietRow>
+          <Link to={sheetHref("aisles")}>{t("aisles.link")}</Link>
+        </QuietRow>
+      )}
 
       {order.map((aisle) => {
         const entries = groups.get(aisle);
@@ -149,6 +157,7 @@ function StoreView({ runtime, kitchen, data }: { readonly runtime: AppRuntime; r
       />
 
       {params.get("sheet") === "finish" && <FinishSheet kitchen={kitchen} data={data} format={format} onClose={() => void navigate(base)} onLeave={() => void navigate("/shopping")} />}
+      {params.get("sheet") === "aisles" && <AisleOrderSheet order={aisleOrder} format={format} onChange={setAisleOrder} onClose={() => void navigate(base)} />}
       {params.get("sheet") === "add" && (
         <AddSheet ctx={runtime.data.ctx} foods={kitchen.foods} today={kitchen.today} first="extra" onDone={(text) => actions.say(text)} onClose={() => void navigate(base)} />
       )}

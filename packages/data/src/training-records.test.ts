@@ -56,7 +56,7 @@ const weighIn = (patch: Partial<Parameters<typeof createWeighIn>[0]> = {}): Weig
 
 describe("weigh_ins: round trip through createWeighIn", () => {
   it("with and without the optional fields", () => {
-    for (const w of [weighIn(), weighIn({ bodyFatPercent: 14.2, note: "after run", source: "scale" })]) {
+    for (const w of [weighIn(), weighIn({ bodyFatPercent: 14.2, note: "after run", source: "scale" }), weighIn({ outOfProtocol: true })]) {
       expect(weighInFromData(viaJson(weighInToData(w)))).toEqual({ ok: true, value: w });
     }
   });
@@ -210,6 +210,19 @@ describe("goals: round trip through createGoal", () => {
     expect(back).toEqual({ ok: true, value: g });
     expect(back.ok && back.value.achievedOn).toBe("2026-11-15");
     expect(goalToData(goal())).not.toHaveProperty("achievedOn");
+  });
+
+  it("keeps the subject, and a goal stored before the field existed is read back without one", () => {
+    const g = goal({ kind: "load", direction: "increase", target: 100, unit: "kg", startValue: 60, subject: "Back squat" });
+    const stored = goalToData(g);
+    expect(stored).toMatchObject({ subject: "Back squat" });
+    expect(goalFromData(viaJson(stored))).toEqual({ ok: true, value: g });
+    const legacy = { ...(viaJson(stored) as Record<string, unknown>) };
+    delete legacy["subject"];
+    const back = goalFromData(legacy);
+    expect(back.ok && back.value).not.toHaveProperty("subject");
+    expect(goalToData(goal())).not.toHaveProperty("subject");
+    expectOneLine(goalFromData({ ...(viaJson(stored) as Record<string, unknown>), subject: "  " }));
   });
 
   it("holds for generated goals", () => {

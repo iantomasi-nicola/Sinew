@@ -11,6 +11,7 @@ const it: Record<SwipeId, string> = {
   "sup.take": "Preso",
   "food.toMeal": "Al pasto",
   "recipe.toPlan": "Al piano",
+  "train.copy": "Duplica",
 };
 
 const en: Record<SwipeId, string> = {
@@ -22,6 +23,7 @@ const en: Record<SwipeId, string> = {
   "sup.take": "Taken",
   "food.toMeal": "To a meal",
   "recipe.toPlan": "To the plan",
+  "train.copy": "Duplicate",
 };
 
 export const GESTURE_WORDS: Catalog<SwipeId> = { it, en };

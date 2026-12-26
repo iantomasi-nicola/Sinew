@@ -1,7 +1,9 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FOODS, ID, ledger, NOON, open, put, seed, uuid } from "../../test-support/kitchen";
+import { planItemToData } from "@sinew/data";
+import { createFood, createPlanItem } from "@sinew/domain";
+import { day, FOODS, ID, ledger, must, NOON, open, PANTRY, put, qty, seed, uuid } from "../../test-support/kitchen";
 import { createTestRuntime } from "../../test-support/runtime";
 
 /*
@@ -50,6 +52,58 @@ describe("Pantry", () => {
     expect(rowOf("Latte di prova").textContent).toMatch(/Riservato dal piano: 250\sml/);
     expect(rowOf("Latte di prova").textContent).not.toMatch(/Da comprare/);
     expect(rowOf("Sugo di prova").textContent).toMatch(/Da comprare: 300\sg/);
+  });
+
+  it("shows the Nutri-Score letter of a food that has one and nothing for the others (SNW-552)", async () => {
+    const test = await createTestRuntime();
+    const pasta = FOODS[0];
+    if (pasta === undefined) throw new Error("fixture");
+    const scored = createFood({ id: pasta.id, name: pasta.name, basis: pasta.basis, per100: { kcal: 100, protein: 5, carbs: 10, fat: 3 }, source: "user", nutriScore: { grade: "b", source: "user" } });
+    if (!scored.ok) throw new Error("fixture");
+    await seed(test, { foods: [scored.value, ...FOODS.slice(1)], movements: PANTRY });
+    await open("/pantry", test);
+    await waitFor(() => rowOf("Pasta di prova"));
+    expect(within(rowOf("Pasta di prova")).getByLabelText("Nutri-Score B")).toBeTruthy();
+    expect(within(rowOf("Pasta di prova")).queryAllByLabelText(/Nutri-Score/)).toHaveLength(1);
+  });
+
+  it("the Delete key on a food's name marks it finished, with Annulla, and does nothing for a food with nothing at home (SNW-1602)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/pantry", test);
+    await waitFor(() => rowOf("Latte di prova"));
+    const start = (await ledger(test)).length;
+    within(rowOf("Sugo di prova")).getByRole("link", { name: "Sugo di prova" }).focus();
+    await userEvent.keyboard("{Delete}");
+    expect((await ledger(test)).length).toBe(start);
+
+    within(rowOf("Latte di prova")).getByRole("link", { name: "Latte di prova" }).focus();
+    await userEvent.keyboard("{Delete}");
+    await waitFor(async () => expect((await ledger(test)).length).toBe(start + 1));
+    expect(await screen.findByText(/Latte di prova: finito/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect((await ledger(test)).length).toBe(start + 2));
+  });
+
+  it("projects the stock to a day the person chooses, beyond the week, and says when each food runs out (SNW-622)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    // 500 ml of milk: the plan takes 250 on 3 Nov, then 250 on 14 Nov and 250 on 15 Nov. It runs out on the 15th, well past the 7-day window.
+    for (const [n, d] of [[61, "2026-11-14"], [62, "2026-11-15"]] as const) {
+      const item = must(createPlanItem({ id: uuid(n), day: day(d), slot: "snack", ref: { kind: "food", foodId: ID.milk, quantity: qty(250, "ml") } }));
+      await put(test, "plan_items", item.id, planItemToData(item));
+    }
+    await open("/pantry", test);
+    await waitFor(() => rowOf("Latte di prova"));
+    expect(rowOf("Latte di prova").textContent).not.toMatch(/finisce/);
+
+    const field = screen.getByLabelText("Proiezione al giorno");
+    await userEvent.type(field, "2026-11-20");
+    await waitFor(() => expect(rowOf("Latte di prova").textContent).toMatch(/Secondo il piano finisce il 15 nov/));
+    expect(screen.getByText(/prossimi 19 giorni/)).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: "Torna a 7 giorni" }));
+    await waitFor(() => expect(rowOf("Latte di prova").textContent).not.toMatch(/finisce/));
   });
 
   it("explains an empty pantry and a search without results", async () => {

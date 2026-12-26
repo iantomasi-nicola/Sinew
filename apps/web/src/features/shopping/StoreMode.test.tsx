@@ -18,6 +18,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.useRealTimers();
 });
 
@@ -114,7 +115,9 @@ describe("Recurring extras", () => {
     const due = await waitFor(() => screen.getByText("Detersivo").closest("li") as HTMLElement);
     expect(due.textContent).toMatch(/Ogni 7 giorni · Ultimo acquisto: 25 ott/);
     expect(screen.getByText("Sacchetti")).toBeTruthy();
-    expect(screen.queryByText("Sapone")).toBeNull();
+    // Sapone cannot be ticked: it waits (in its own section) instead of being on the list.
+    expect(screen.queryByRole("button", { name: "Comprato: Sapone" })).toBeNull();
+    expect(screen.getByText(/In attesa del prossimo acquisto \(1\)/)).toBeTruthy();
   });
 
   it("ticking keeps the extra and writes the purchase of the day beside the older ones; undo removes only today's; a never-bought one is forgotten again", async () => {
@@ -213,5 +216,27 @@ describe("Replace a product on the list", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     await waitFor(async () => expect(await refs()).toEqual(expect.arrayContaining([[ID.monBreakfast, ID.eggs], [ID.tueBreakfast, ID.eggs]])));
+  });
+
+  it("the person orders the aisles once and the list and the supermarket mode both follow it (SNW-843)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    const headings = (): string[] => screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent ?? "");
+    await open("/shopping/store", test);
+    await waitFor(() => screen.getByText("Pasta di prova"));
+    // Usual order: dairy (eggs) before dry goods (pasta, sauce).
+    expect(headings().findIndex((h) => /Latticini e uova/.test(h))).toBeLessThan(headings().findIndex((h) => /Scatolame/.test(h)));
+
+    await userEvent.click(screen.getByRole("link", { name: "Ordina le corsie" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    for (let i = 0; i < 3; i += 1) await userEvent.click(sheet.getByRole("button", { name: "Sposta su: Scatolame e secco" }));
+    await userEvent.click(sheet.getByRole("button", { name: "Fatto" }));
+    await waitFor(() => expect(headings().findIndex((h) => /Scatolame/.test(h))).toBeLessThan(headings().findIndex((h) => /Latticini e uova/.test(h))));
+
+    // The list reads the same order.
+    cleanup();
+    await open("/shopping", test);
+    await waitFor(() => screen.getByText("Pasta di prova"));
+    expect(headings().findIndex((h) => /Scatolame/.test(h))).toBeLessThan(headings().findIndex((h) => /Latticini e uova/.test(h)));
   });
 });

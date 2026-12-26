@@ -14,6 +14,7 @@ import {
   pendingSend,
   queueForSend,
   removeWorkout,
+  setLocked,
   swapDays,
   weekOf,
   type PlannedWorkout,
@@ -166,6 +167,15 @@ describe("hand-written scenarios", () => {
     expect(errorOf(changeWorkout(plan, "a", { title: " " }))).toBe("invalid-title");
     expect(errorOf(changeWorkout(plan, "a", { startTime: "25:99" }))).toBe("invalid-time");
     expect(errorOf(changeWorkout(plan, "a", { durationSeconds: 0 }))).toBe("invalid-duration");
+  });
+
+  it("a patch can clear the start time and the duration with null, and a null that clears nothing is no change (SNW-471)", () => {
+    const plan = [workout({ id: "t", startTime: "07:30", durationSeconds: 1800 })];
+    const cleared = value(changeWorkout(plan, "t", { startTime: null, durationSeconds: null }));
+    expect(cleared[0]).not.toHaveProperty("startTime");
+    expect(cleared[0]).not.toHaveProperty("durationSeconds");
+    expect(value(changeWorkout(cleared, "t", { startTime: null, durationSeconds: null }))).toBe(cleared);
+    expect(value(changeWorkout(plan, "t", { durationSeconds: null }))[0]).toMatchObject({ startTime: "07:30" });
   });
 
   it("swapping two days exchanges all the workouts and marks in-sync ones needs-send", () => {
@@ -377,5 +387,25 @@ describe("properties", () => {
         }
       }),
     );
+  });
+});
+
+describe("setLocked", () => {
+  it("locks and unlocks one workout without changing its sync state, and the lock refuses the other edits", () => {
+    const plan = [workout({ id: "a", sync: "in-sync" }), workout({ id: "b" })];
+    const locked = value(setLocked(plan, "a", true));
+    expect(locked[0]).toMatchObject({ locked: true, sync: "in-sync" });
+    expect(locked[1]).toBe(plan[1]);
+    expect(errorOf(moveWorkout(locked, "a", day(3)))).toBe("locked");
+    const open = value(setLocked(locked, "a", false));
+    expect(open[0]?.locked).toBeUndefined();
+    expect(value(moveWorkout(open, "a", day(3)))[0]?.day).toBe(day(3));
+    expect(plan[0]?.locked).toBeUndefined();
+  });
+
+  it("is a no-op when the state already is the one asked, and refuses an unknown workout", () => {
+    const plan = [workout({ id: "a" })];
+    expect(value(setLocked(plan, "a", false))).toBe(plan);
+    expect(errorOf(setLocked(plan, "zzz", true))).toBe("unknown-workout");
   });
 });

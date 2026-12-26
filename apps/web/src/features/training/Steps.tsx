@@ -1,8 +1,8 @@
-import { pathKey, printScript, type Intensity, type Step, type StepPath, type Workout, type Zone } from "@sinew/domain";
+import { pathKey, printScript, type Intensity, type Step, type StepPath, type StrengthStep, type Workout, type Zone } from "@sinew/domain";
 import { ActionBar, Button, Chip, Disclosure, Field, List, ListItem, SegmentedControl, Select } from "@sinew/ui";
 import { useState, type CSSProperties } from "react";
 import { SupportDetail } from "../../components/SupportDetail";
-import { parseClock, parseNumber, stepLine, stepOf, stepRows, type NewStep, type StepOp } from "./editor";
+import { clock, parseClock, parseNumber, stepLine, stepOf, stepRows, type NewStep, type StepOp } from "./editor";
 import type { TrainingFormat } from "./format";
 import styles from "./Editor.module.css";
 import shared from "./Training.module.css";
@@ -67,6 +67,7 @@ export function Steps({ workout, selected, onSelect, onApply, format }: StepsPro
       {rows.length > MAX_ROWS && <p className={shared["muted"]}>{format.tf("s.truncated", { count: String(MAX_ROWS) })}</p>}
       {current !== undefined && <StepPanel key={pathKey(current.path)} row={current} apply={apply} format={format} />}
       <AddStep after={current?.path ?? null} count={workout.steps.length} apply={apply} format={format} />
+      <ScaleTime apply={apply} format={format} />
       {error !== null && (
         <>
           <p className={shared["error"]} role="alert">
@@ -126,12 +127,19 @@ function StepPanel({ row, apply, format }: { readonly row: ReturnType<typeof ste
         <Button variant="tonal" onClick={() => apply({ kind: "duplicate", path })}>
           {t("s.duplicate")}
         </Button>
+        {path.length > 1 && (
+          <Button variant="tonal" onClick={() => apply({ kind: "out", path })}>
+            {t("s.out")}
+          </Button>
+        )}
         {step.kind === "repeat" && (
           <Button variant="tonal" onClick={() => apply({ kind: "unwrap", path })}>
             {t("s.unwrap")}
           </Button>
         )}
       </div>
+
+      {step.kind === "strength" && <StrengthFields step={step} path={path} apply={apply} format={format} />}
 
       {intervalLike && (
         <Field
@@ -242,6 +250,77 @@ function StepPanel({ row, apply, format }: { readonly row: ReturnType<typeof ste
         </p>
       )}
     </div>
+  );
+}
+
+/** The sets, reps, load and rest of a strength step, written in numbers; an empty load or rest takes it off (the parser judges the rest). */
+function StrengthFields({ step, path, apply, format }: { readonly step: StrengthStep; readonly path: StepPath; readonly apply: (op: StepOp) => boolean; readonly format: TrainingFormat }) {
+  const { t } = format;
+  const repsFixed = typeof step.reps === "number";
+  const kgEditable = step.load === undefined || "kg" in step.load;
+  const [sets, setSets] = useState(String(step.sets));
+  const [reps, setReps] = useState(typeof step.reps === "number" ? String(step.reps) : "");
+  const [load, setLoad] = useState(step.load !== undefined && "kg" in step.load ? String(step.load.kg) : "");
+  const [rest, setRest] = useState(step.restSeconds === undefined ? "" : clock(step.restSeconds));
+  const [bad, setBad] = useState<string | null>(null);
+
+  const save = (): void => {
+    setBad(null);
+    const s = parseNumber(sets);
+    const r = repsFixed ? parseNumber(reps) : 1;
+    if (s === null || r === null || !Number.isInteger(s) || !Number.isInteger(r) || s < 1 || r < 1) return setBad(t("s.badStrength"));
+    let kg: number | null | undefined;
+    if (kgEditable) {
+      kg = load.trim() === "" ? null : parseNumber(load);
+      if (kg === undefined) return setBad(t("s.badNumber"));
+    }
+    let restSeconds: number | null = null;
+    if (rest.trim() !== "") {
+      const parsed = parseClock(rest);
+      if (parsed === null || parsed <= 0) return setBad(t("s.badTime"));
+      restSeconds = parsed;
+    }
+    apply({ kind: "strength", path, patch: { sets: s, ...(repsFixed ? { reps: r } : {}), ...(kgEditable ? { load: kg === null || kg === undefined ? null : { kg } } : {}), restSeconds } });
+  };
+
+  return (
+    <>
+      <div className={shared["pair"]}>
+        <Field label={t("s.sets")} value={sets} inputMode="numeric" onChange={(event) => setSets(event.target.value)} />
+        {repsFixed && <Field label={t("s.reps")} value={reps} inputMode="numeric" onChange={(event) => setReps(event.target.value)} />}
+      </div>
+      <div className={shared["pair"]}>
+        {kgEditable && <Field label={t("s.load")} value={load} inputMode="decimal" hint={t("log.optional")} onChange={(event) => setLoad(event.target.value)} />}
+        <Field label={t("s.rest")} value={rest} hint={`${t("log.optional")} · ${t("s.lengthHint")}`} onChange={(event) => setRest(event.target.value)} />
+      </div>
+      <ActionBar primary={<Button variant="tonal" onClick={save}>{t("s.applyStrength")}</Button>} />
+      {bad !== null && (
+        <p className={shared["error"]} role="alert">
+          {bad}
+        </p>
+      )}
+    </>
+  );
+}
+
+const SCALES = [0.8, 0.9, 1.1, 1.2] as const;
+
+/** The whole script's time up or down by a step of 10 %, with the rounding said: strength, EMOM and AMRAP stay as prescribed. */
+function ScaleTime({ apply, format }: { readonly apply: (op: StepOp) => boolean; readonly format: TrainingFormat }) {
+  const { t, tf } = format;
+  return (
+    <Disclosure title={t("s.scale")}>
+      <div className={styles["panel"]}>
+        <p className={shared["muted"]}>{t("s.scaleNote")}</p>
+        <div className={shared["choices"]} role="group" aria-label={t("s.scale")}>
+          {SCALES.map((factor) => (
+            <Button key={factor} variant="tonal" onClick={() => apply({ kind: "scale", factor, roundSeconds: 15 })}>
+              {tf("s.scaleBy", { percent: `${factor > 1 ? "+" : "−"}${String(Math.round(Math.abs(factor - 1) * 100))}` })}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </Disclosure>
   );
 }
 

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { BackLink } from "../../components/BackLink";
 import { WithRuntime } from "../../data/Ready";
+import { todayIso } from "../checkin/format";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { deleteGear, saveGear, unlinkUse } from "./actions";
@@ -90,7 +91,7 @@ function Form({ runtime, gear, uses, activities }: { readonly runtime: AppRuntim
     event.preventDefault();
     void persist(gear?.retiredOn, "leave");
   };
-  const today = new Date(ctx.now()).toISOString().slice(0, 10);
+  const today = todayIso(ctx.now());
 
   const usage = gear === null ? null : gearUsage(gear, uses, activities);
   const linked = gear === null ? [] : activities.filter((a) => uses.some((u) => u.gearId === gear.id && u.activityId === a.id));

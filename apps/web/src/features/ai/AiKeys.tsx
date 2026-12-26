@@ -1,6 +1,7 @@
-import { ActionBar, Button, buttonClassName, Disclosure, Facts, Field, Section, Snackbar } from "@sinew/ui";
-import { useLocation } from "react-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { ActionBar, Button, buttonClassName, Facts, Field, PageHeader, Snackbar } from "@sinew/ui";
+import { useCallback, useEffect, useState } from "react";
+import { BackLink } from "../../components/BackLink";
+import { useT } from "../../i18n/LocaleProvider";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
@@ -13,49 +14,49 @@ import { FDC_KEY_PAGE, FDC_SECRET, referenceErrorKey } from "../foods/reference/
 import { aiErrorKey, AI_MESSAGES } from "./messages";
 import { AI_PROVIDER_INFO, cleanKey, maskKey } from "./services";
 
-/** Where the keys can be managed: the id of the section in Settings, so the Photo button can link straight to it. */
-export const AI_KEYS_PATH = "/settings#ai-keys";
-
 /** Says «saved» after the page has started again to open the host of the service (see security/ai-host.ts). */
 const RESTARTED = "sinew.ai-keys.saved";
 
 function restartWithKeysOpen(id: string): void {
   sessionStorage.setItem(RESTARTED, id);
-  window.history.replaceState(window.history.state, "", AI_KEYS_PATH);
   window.location.reload();
 }
 
-/** Settings › AI keys: enter, see (masked), test and delete the key of each service. The key never leaves the device. */
+/** `/settings/ai` — enter, see (masked), test and delete the AI key. The key never leaves the device. */
 export function AiKeys() {
   const t = useCatalog(AI_MESSAGES);
-  const box = useRef<HTMLDivElement>(null);
-  const { hash } = useLocation();
-  // A link to «/settings#ai-keys» (from the Photo button) opens the closed section and brings it into view.
-  useEffect(() => {
-    if (hash !== "#ai-keys") return;
-    const details = box.current?.querySelector("details");
-    if (details === null || details === undefined) return;
-    details.open = true;
-    if (typeof details.scrollIntoView === "function") details.scrollIntoView({ block: "start" });
-  }, [hash]);
+  const shell = useT();
   return (
-    <div id="ai-keys" ref={box}>
-      <Disclosure title={t("keys.title")}>
-        <WithRuntime>{(runtime) => <KeysBody runtime={runtime} />}</WithRuntime>
-      </Disclosure>
-    </div>
+    <>
+      <PageHeader back={<BackLink to="/settings">{shell("nav.settings")}</BackLink>} title={t("keys.title")} subtitle={t("keys.lead")} />
+      <WithRuntime>
+        {(runtime) => (
+          <div className={styles["stack"]}>
+            <p className={styles["note"]}>{t("keys.privacy")}</p>
+            <GeminiKey runtime={runtime} />
+          </div>
+        )}
+      </WithRuntime>
+    </>
   );
 }
 
-function KeysBody({ runtime }: { readonly runtime: AppRuntime }) {
+/** `/settings/usda` — the free USDA FoodData Central key. */
+export function UsdaKey() {
   const t = useCatalog(AI_MESSAGES);
+  const shell = useT();
   return (
-    <div className={styles["stack"]}>
-      <p className={styles["note"]}>{t("keys.lead")}</p>
-      <p className={styles["note"]}>{t("keys.privacy")}</p>
-      <GeminiKey runtime={runtime} />
-      <FdcKey runtime={runtime} />
-    </div>
+    <>
+      <PageHeader back={<BackLink to="/settings">{shell("nav.settings")}</BackLink>} title={t("keys.fdc")} subtitle={t("keys.fdcHint")} />
+      <WithRuntime>
+        {(runtime) => (
+          <div className={styles["stack"]}>
+            <p className={styles["note"]}>{t("keys.privacy")}</p>
+            <FdcKey runtime={runtime} />
+          </div>
+        )}
+      </WithRuntime>
+    </>
   );
 }
 
@@ -70,7 +71,6 @@ function GeminiKey({ runtime }: { readonly runtime: AppRuntime }) {
       runtime={runtime}
       id="gemini"
       secret={info.secret}
-      title={t("keys.gemini")}
       hint={t("keys.geminiHint")}
       keyPage={info.keyPage}
       getKey={t("keys.getKey")}
@@ -95,8 +95,6 @@ function FdcKey({ runtime }: { readonly runtime: AppRuntime }) {
       runtime={runtime}
       id="fdc"
       secret={FDC_SECRET}
-      title={t("keys.fdc")}
-      hint={t("keys.fdcHint")}
       keyPage={FDC_KEY_PAGE}
       getKey={t("keys.fdcGet")}
       fieldLabel={t("keys.fdcField")}
@@ -114,8 +112,7 @@ interface KeyBlockProps {
   readonly id: string;
   /** Name of the device secret that holds the key. */
   readonly secret: string;
-  readonly title: string;
-  readonly hint: string;
+  readonly hint?: string;
   readonly keyPage: string;
   readonly getKey: string;
   readonly fieldLabel: string;
@@ -126,7 +123,7 @@ interface KeyBlockProps {
   readonly test: () => Promise<string | null>;
 }
 
-function KeyBlock({ runtime, id, secret, title, hint, keyPage, getKey, fieldLabel, saveLabel, needsHost = false, test: tryKey }: KeyBlockProps) {
+function KeyBlock({ runtime, id, secret, hint, keyPage, getKey, fieldLabel, saveLabel, needsHost = false, test: tryKey }: KeyBlockProps) {
   const t = useCatalog(AI_MESSAGES);
   const [saved, setSaved] = useState<string | null>(null);
   const [unreadable, setUnreadable] = useState(false);
@@ -211,8 +208,8 @@ function KeyBlock({ runtime, id, secret, title, hint, keyPage, getKey, fieldLabe
   const status = notice ?? (check.state === "ok" ? t("keys.testOk") : null);
 
   return (
-    <Section title={title} description={hint}>
-      <div className={styles["stack"]}>
+    <div className={styles["stack"]}>
+      {hint !== undefined && <p className={styles["note"]}>{hint}</p>}
         <a className={`${buttonClassName("text")} ${styles["link"]}`} href={keyPage} target="_blank" rel="noreferrer noopener">
           {getKey}
         </a>
@@ -299,7 +296,6 @@ function KeyBlock({ runtime, id, secret, title, hint, keyPage, getKey, fieldLabe
             {check.state === "failed" ? check.text : status}
           </Snackbar>
         )}
-      </div>
-    </Section>
+    </div>
   );
 }

@@ -1,12 +1,17 @@
 import { type Activity, type SessionSet, type WorkoutSession, type WorkoutRecapModel } from "@sinew/domain";
-import { buttonClassName, EmptyState, ErrorState, Facts, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
-import { Link } from "react-router";
+import { Button, buttonClassName, EmptyState, ErrorState, Facts, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, Section, Skeleton, Snackbar } from "@sinew/ui";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
+import { todayIso } from "../checkin/format";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
+import { useToday } from "../pantry/useKitchen";
+import { ActivityForm } from "./ActivityForm";
 import { EffortSection } from "./Effort";
 import { useTrainingFormat, type TrainingFormat } from "./format";
+import print from "./Print.module.css";
 import shared from "./Training.module.css";
 import { recapFor } from "./recap";
 import { useLog } from "./useTraining";
@@ -28,6 +33,9 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
   const format = useTrainingFormat();
   const { locale } = useLocale();
   const state = useLog(runtime);
+  const today = useToday(runtime);
+  const [params] = useSearchParams();
+  const [notice, setNotice] = useState<{ readonly text: string; readonly undo: () => void } | null>(null);
   if (state.status === "loading") return <Skeleton />;
   if (state.status === "failed") return <ErrorState retry title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   const subject = recapFor(state, kind, id, ["title", "date", "duration", "sets", "volume", "distance", "pace", "heartRate", "elevation", "records"], locale);
@@ -41,21 +49,65 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
   }
   const { session, activity, day, recap } = subject;
   const title = session !== undefined ? (session.title ?? format.t("log.session")) : format.sport(activity?.sport ?? "");
+  const when = day === undefined ? undefined : format.dateTime(day, activity?.startMinute);
+  const editable = kind === "activity" && activity !== undefined && activity.source === "manual";
   return (
-    <>
+    <div className={print["paper"]}>
+      {editable && params.get("sheet") === "edit" && <ActivityForm runtime={runtime} today={today} format={format} existing={activity} backTo={`/training/log/activity/${id}`} onSaved={(text, undo) => setNotice({ text, undo })} />}
+      <PrintWords title={title} when={when ?? ""} made={fill(format.t("log.printMade"), { date: format.fmt.day(todayIso(runtime.data.ctx.now())) })} />
       <PageHeader
         title={title}
-        subtitle={day === undefined ? undefined : format.dateTime(day, activity?.startMinute)}
-        back={back(format)}
+        subtitle={when}
+        back={<span className={shared["noPrint"]}>{back(format)}</span>}
         action={
-          <Link className={buttonClassName("tonal")} to={`/training/log/${kind}/${id}/share`}>
-            {format.t("story.share")}
-          </Link>
+          <span className={shared["noPrint"]}>
+            {editable && (
+              <>
+                <Link className={buttonClassName("tonal")} to={`/training/log/activity/${id}?sheet=edit`}>
+                  {format.t("log.editLink")}
+                </Link>{" "}
+              </>
+            )}
+            <Link className={buttonClassName("tonal")} to={`/training/log/${kind}/${id}/share`}>
+              {format.t("story.share")}
+            </Link>{" "}
+            <Button variant="text" onClick={() => window.print()}>
+              {format.t("log.print")}
+            </Button>
+          </span>
         }
       />
       {!recap.ok ? <ErrorState title={format.t("log.recapFailed")}>{format.t("log.recapFailedBody")}</ErrorState> : <Body recap={recap.value} session={session} activity={activity} format={format} runtime={runtime} />}
-    </>
+      {notice !== null && (
+        <Snackbar
+          action={
+            <Button
+              variant="text"
+              onClick={() => {
+                notice.undo();
+                setNotice(null);
+              }}
+            >
+              {format.t("undo")}
+            </Button>
+          }
+        >
+          {notice.text}
+        </Snackbar>
+      )}
+    </div>
   );
+}
+
+/** The words of the running header on paper (`@page` cannot read the screen's language): set on the page while this one is open. */
+function PrintWords({ title, when, made }: { readonly title: string; readonly when: string; readonly made: string }) {
+  useEffect(() => {
+    const root = document.documentElement.style;
+    const words = { "--print-title": title, "--print-period": when, "--print-made": made };
+    for (const [name, text] of Object.entries(words)) root.setProperty(name, JSON.stringify(text));
+    return () => Object.keys(words).forEach((name) => root.removeProperty(name));
+  }, [title, when, made]);
+  return null;
 }
 
 function Body({ recap, session, activity, format, runtime }: { readonly recap: WorkoutRecapModel; readonly runtime: AppRuntime; readonly session: WorkoutSession | undefined; readonly activity: Activity | undefined; readonly format: TrainingFormat }) {
@@ -81,7 +133,9 @@ function Body({ recap, session, activity, format, runtime }: { readonly recap: W
           ...(recap.volume === undefined || recap.volume.uncountedSets === 0 ? [] : [{ label: t("log.uncounted"), value: String(recap.volume.uncountedSets) }]),
         ]}
       />
-      <EffortSection runtime={runtime} session={session} activity={activity} format={format} />
+      <div className={shared["noPrint"]}>
+        <EffortSection runtime={runtime} session={session} activity={activity} format={format} />
+      </div>
       {recap.records !== undefined && (
         <Section title={t("log.records")}>
           <List label={t("log.records")}>

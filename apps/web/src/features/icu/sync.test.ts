@@ -33,6 +33,22 @@ describe("reading intervals.icu", () => {
     expect(fake.calls).toHaveLength(0);
   });
 
+  it("the reach into the past is the one chosen (SNW-394): 90 days by default, a year when asked, never a value that is not offered", async () => {
+    const oldestOf = (calls: readonly { readonly url: URL }[]): string[] => calls.map((c) => c.url.searchParams.get("oldest") ?? "").filter((v) => v !== "");
+    const first = await setup();
+    await first.sync();
+    expect(oldestOf(first.fake.calls)).toContain("2026-07-30");
+    expect(getIcuStatus().state.pastDays).toBe(90);
+    resetIcuStatus();
+    const second = await setup();
+    updateIcuState({ pastDays: 365 });
+    await second.sync();
+    expect(oldestOf(second.fake.calls)).toContain("2025-10-28");
+    localStorage.setItem("sinew.icu.state", JSON.stringify({ ...getIcuStatus().state, pastDays: 7 }));
+    resetIcuStatus();
+    expect(getIcuStatus().state.pastDays).toBe(90);
+  });
+
   it("offline: no request, the data already saved stays, and the state says offline", async () => {
     const { test, fake, sync } = await setup(() => answers(), false);
     expect(await sync()).toEqual({ kind: "skipped", reason: "offline" });

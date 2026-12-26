@@ -1,4 +1,4 @@
-import { test as base, type Page } from "@playwright/test";
+import { test as base, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 import { fixedNow } from "./clock";
 
 export * from "@playwright/test";
@@ -9,6 +9,14 @@ const CPU = Number(process.env["E2E_CPU"] ?? 1);
 async function throttle(page: Page): Promise<void> {
   // A page that is already closed (a popup, the end of a test) has nothing left to slow down.
   await page.context().newCDPSession(page).then((session) => session.send("Emulation.setCPUThrottlingRate", { rate: CPU })).catch(() => undefined);
+}
+
+/** A second browser context (another device) on the same clock as the suite's own: a bare `browser.newContext()` would run on the real day. */
+export async function newDeviceContext(browser: Browser, options: BrowserContextOptions = {}): Promise<BrowserContext> {
+  const context = await browser.newContext(options);
+  const now = fixedNow();
+  if (now !== null) await context.clock.install({ time: now });
+  return context;
 }
 
 /**

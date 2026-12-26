@@ -22,6 +22,8 @@ export interface Place {
   readonly template: string | null;
   /** Whether the library is open beside the week. */
   readonly library: boolean;
+  /** The day view with the extra nutrients (fibre, sugars, saturated fat, salt) instead of only energy and macros. */
+  readonly detail: boolean;
   /** What a «fill» sheet fills from: the habits (default) or the day's limits. */
   readonly fillFrom: FillFrom;
   /** Which proposal of the filling towards the limits: 1 is the first, each «another proposal» is the next number. */
@@ -49,6 +51,7 @@ export function parsePlace(params: URLSearchParams, today: IsoDate, wide: boolea
     pick: params.get("pick"),
     template: params.get("template"),
     library: params.get("library") === "1",
+    detail: params.get("detail") === "1",
     fillFrom: params.get("from") === "limits" ? "limits" : "habits",
     seed: seedOf(params.get("seed")),
   };
@@ -70,6 +73,7 @@ export function toSearch(place: Partial<Place> & Pick<Place, "view" | "date">, t
   if (place.pick !== undefined && place.pick !== null) params.set("pick", place.pick);
   if (place.template !== undefined && place.template !== null) params.set("template", place.template);
   if (place.library === true) params.set("library", "1");
+  if (place.detail === true) params.set("detail", "1");
   if (place.fillFrom === "limits") params.set("from", "limits");
   if ((place.sheet === "fill" || place.sheet === "shares") && place.seed !== undefined && place.seed > 1) params.set("seed", String(place.seed));
   const text = params.toString();

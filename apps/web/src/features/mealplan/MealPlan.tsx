@@ -218,7 +218,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
 
   const { data } = state;
   const targets = state.targets.status === "ok" ? state.targets.targets : {};
-  const href = (change: Partial<Place>): string => `/meals${toSearch({ view: place.view, date: place.date, library: place.library, ...change }, today, wide)}`;
+  const href = (change: Partial<Place>): string => `/meals${toSearch({ view: place.view, date: place.date, library: place.library, detail: place.detail, ...change }, today, wide)}`;
 
   const toggleEaten = async (line: Line): Promise<void> => {
     if (line.eaten) {
@@ -533,6 +533,8 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
             onChange={(view) => void navigate(href({ view, sheet: null, slot: null, item: null }), { replace: true })}
           />
         </div>
+        {/* One day has its own header in the diary (day arrows, goals), so the week's navigation is only here for the week. */}
+        {place.view === "week" && (
         <div className={styles["nav"]}>
           <IconButton label={t("mp.prev")} onClick={() => void navigate(step(-size))}>
             <Icon name="back" />
@@ -549,13 +551,11 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
               {t("mp.today")}
             </Link>
           )}
-          {place.view === "day" && <QuietLink icon="more" label={`${format.dayLabel(place.date)}: ${t("mp.dayActions")}`} to={href({ sheet: "day" })} />}
-          {place.view === "week" && (
-            <Chip selected={place.library} onToggle={(open) => void navigate(href({ library: open }), { replace: true })}>
-              {t("lib.toggle")}
-            </Chip>
-          )}
+          <Chip selected={place.library} onToggle={(open) => void navigate(href({ library: open }), { replace: true })}>
+            {t("lib.toggle")}
+          </Chip>
         </div>
+        )}
         <div className={styles["actions"]}>
           <Link className={buttonClassName("tonal")} to={href({ sheet: "fill", slot: null, item: null, pick: null })}>
             {t("fill.open")}

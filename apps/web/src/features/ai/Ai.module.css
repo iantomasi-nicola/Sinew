@@ -28,6 +28,7 @@
   .flush {
     /* The negative margin makes the room narrower than the label: without this the button shrinks and splits its word. */
     flex: none;
-    margin-inline-start: calc(-1 * var(--space-3));
+    white-space: nowrap;
+    margin-inline-start: calc(-1 * var(--space-2));
   }
 }

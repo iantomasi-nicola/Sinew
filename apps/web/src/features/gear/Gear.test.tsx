@@ -108,4 +108,20 @@ describe("/gear", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Retire" }));
     await waitFor(async () => expect((await list(test, "gear_items"))[0]).toMatchObject({ retiredOn: "2026-11-02" }));
   });
+
+  it("retires on the person's own calendar day, also where it is already the next day in UTC", async () => {
+    const zone = process.env["TZ"];
+    process.env["TZ"] = "Pacific/Auckland";
+    vi.setSystemTime(new Date("2026-11-02T00:30:00+13:00"));
+    try {
+      const test = await createTestRuntime();
+      await seed(test);
+      await open(`/gear/${SHOES}`, test, "en");
+      await userEvent.click(await screen.findByRole("button", { name: "Retire" }));
+      await waitFor(async () => expect((await list(test, "gear_items"))[0]).toMatchObject({ retiredOn: "2026-11-02" }));
+    } finally {
+      if (zone === undefined) delete process.env["TZ"];
+      else process.env["TZ"] = zone;
+    }
+  });
 });

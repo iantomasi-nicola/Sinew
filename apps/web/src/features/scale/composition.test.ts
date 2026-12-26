@@ -3,7 +3,7 @@ import { REFERENCE_SOURCES } from "@sinew/data";
 import { REFERENCE_SOURCES as SCIENCE_SOURCES } from "@sinew/science";
 import { describe, expect, it } from "vitest";
 import type { ProfileRead } from "../progress/profile";
-import { compositionView, ESTIMATE_WINDOW_DAYS, latestWindow, referenceWindow } from "./composition";
+import { compositionTrend, compositionView, ESTIMATE_WINDOW_DAYS, latestWindow, referenceWindow } from "./composition";
 
 /* Synthetic profile and mornings: no data of a real person. */
 
@@ -104,5 +104,40 @@ describe("compositionView", () => {
     const young: ProfileRead = { status: "ok", profile: { sex: "male", birthDate: "2015-01-01" as IsoDate, heightCm: 160 } };
     const view = compositionView(week, ON, young);
     expect(view.kind).toBe("refused");
+  });
+});
+
+describe("compositionTrend (SNW-1242)", () => {
+  // A morning every day for 3 weeks: the weight drifts down 0.1 kg a day at a fixed impedance, so the estimate falls week after week.
+  const mornings = Array.from({ length: 21 }, (_, i) => m(`2026-11-${String(i + 1).padStart(2, "0")}`, { weightKg: 74 - 0.1 * i }));
+
+  it("gives one point per week ending on the latest in-protocol morning, oldest first, each with its range", () => {
+    const t = compositionTrend(mornings, ON, PROFILE, 8);
+    if (t.kind !== "ready") throw new Error(t.kind);
+    expect(t.points.map((p) => p.end)).toEqual(["2026-11-07", "2026-11-14", "2026-11-21"]);
+    for (const p of t.points) {
+      expect(p.n).toBe(7);
+      expect(p.low).toBeLessThanOrEqual(p.bodyFat);
+      expect(p.high).toBeGreaterThanOrEqual(p.bodyFat);
+    }
+    // Same estimate as the card for the last week: one function, no parallel logic.
+    const view = compositionView(mornings, ON, PROFILE);
+    if (view.kind !== "ready") throw new Error(view.kind);
+    expect(t.points[2]?.bodyFat).toBeCloseTo(view.estimate.bodyFat.value, 9);
+  });
+
+  it("leaves out of-protocol mornings and skips a week with none (a gap, not a zero)", () => {
+    const outside = mornings.slice(14, 21).map((x) => ({ ...x, standard: false as const, nonStandardReason: "after-training" as const }));
+    const list = [...mornings.slice(0, 7), ...outside, m("2026-11-22")];
+    const t = compositionTrend(list, ON, PROFILE, 8);
+    if (t.kind !== "ready") throw new Error(t.kind);
+    // Weeks end on Nov 22, 15, 8 and 1: Nov 15 has only out-of-protocol mornings, so it has no point; Nov 22 counts its one morning.
+    expect(t.points.map((p) => [p.end, p.n])).toEqual([["2026-11-01", 1], ["2026-11-08", 6], ["2026-11-22", 1]]);
+  });
+
+  it("is off with the switch off, asks for the profile, and has no points without a morning", () => {
+    expect(compositionTrend(mornings, { status: "missing" }, PROFILE, 8)).toEqual({ kind: "off" });
+    expect(compositionTrend(mornings, ON, { status: "missing" }, 8)).toEqual({ kind: "needs-profile" });
+    expect(compositionTrend([], ON, PROFILE, 8)).toEqual({ kind: "no-data" });
   });
 });

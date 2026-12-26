@@ -21,7 +21,7 @@ describe("Meal plan — plan a treat (SNW-643)", () => {
     const test = await createTestRuntime();
     await seed(test);
     await put(test, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, { kcal: { max: 1000 } });
-    await open("/meals?view=day&sheet=add&slot=dinner", test);
+    await open("/meals?view=day&detail=1&sheet=add&slot=dinner", test);
     await userEvent.click(await screen.findByRole("radio", { name: "Sgarro a kcal" }));
     await userEvent.click(screen.getByRole("button", { name: "800" }));
     await userEvent.type(screen.getByRole("textbox", { name: "Che cos'era (facoltativo)" }), "pizza");

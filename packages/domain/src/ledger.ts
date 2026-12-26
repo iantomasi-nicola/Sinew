@@ -17,7 +17,14 @@ export type MovementKind = "purchase" | "consumption" | "correction-add" | "corr
 type MovementBase = Readonly<{ id: string; foodId: string; day: IsoDate; recordedAt?: number }>;
 
 export type StockMovement =
-  | (MovementBase & Readonly<{ kind: MovementKind; quantity: Quantity; paid?: Money }>)
+  | (MovementBase &
+      Readonly<{
+        kind: MovementKind;
+        quantity: Quantity;
+        paid?: Money;
+        /** Best-before / use-by day of what an addition (purchase, correction-add) brought home: one lot (see `expiry.ts`). Ignored on removals. */
+        expiresOn?: IsoDate;
+      }>)
   /** Cancels the movement `reverses` (undo). A reversal is never reversed itself. */
   | (MovementBase & Readonly<{ kind: "reversal"; reverses: string }>);
 
@@ -115,7 +122,7 @@ export function activeMovements(movements: readonly StockMovement[]): Result<rea
   return ok(standing);
 }
 
-const isAddition = (m: PlainMovement): boolean => m.kind === "purchase" || m.kind === "correction-add";
+export const isAddition = (m: PlainMovement): boolean => m.kind === "purchase" || m.kind === "correction-add";
 
 /**
  * The order in which movements are applied (audit M5): a total order that never depends on the input order.
@@ -149,6 +156,17 @@ function reversalDays(movements: readonly StockMovement[]): Map<string, IsoDate>
   return reversedFrom;
 }
 
+/** The movements of one food that count as of `asOf` (not undone by then), in the ledger's total order. Shared by the stock and the lots. */
+export function effectiveEntries(entries: readonly PlainMovement[], reversedFrom: ReadonlyMap<string, IsoDate>, asOf: IsoDate | undefined): PlainMovement[] {
+  return entries
+    .filter((m) => asOf === undefined || m.day <= asOf)
+    .filter((m) => {
+      const undone = reversedFrom.get(m.id);
+      return undone === undefined || (asOf !== undefined && undone > asOf);
+    })
+    .sort(compareMovements);
+}
+
 /** The fold over the movements of one food, already picked from the ledger (in any order: `compareMovements` sorts). */
 function foldStock(
   entries: readonly PlainMovement[],
@@ -156,13 +174,7 @@ function foldStock(
   spec: FoodStockSpec,
   asOf: IsoDate | undefined,
 ): Result<StockLevel, LedgerError | QuantityError> {
-  const effective = entries
-    .filter((m) => asOf === undefined || m.day <= asOf)
-    .filter((m) => {
-      const undone = reversedFrom.get(m.id);
-      return undone === undefined || (asOf !== undefined && undone > asOf);
-    })
-    .sort(compareMovements);
+  const effective = effectiveEntries(entries, reversedFrom, asOf);
 
   let available = 0;
   let unaccounted = 0;

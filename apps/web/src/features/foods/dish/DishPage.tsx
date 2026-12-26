@@ -9,7 +9,8 @@ import type { AppRuntime } from "../../../data/types";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
 import { Icon } from "../../../icons/Icon";
-import { AI_KEYS_PATH } from "../../ai/AiKeys";
+import { AI_KEYS_PATH } from "../../ai/keys-paths";
+import { KeyFixLink } from "../../ai/KeyFixLink";
 import { useAiClient } from "../../ai/AiClientContext";
 import { askHedged, photoReaders } from "../../ai/ask";
 import { aiErrorKey, AI_MESSAGES } from "../../ai/messages";
@@ -56,7 +57,7 @@ export function DishPage() {
   );
 }
 
-type Phase = { readonly kind: "collect" } | { readonly kind: "sending" } | { readonly kind: "failed"; readonly text: string } | { readonly kind: "review"; readonly estimate: DishEstimate };
+type Phase = { readonly kind: "collect" } | { readonly kind: "sending" } | { readonly kind: "failed"; readonly text: string; readonly fix?: true } | { readonly kind: "review"; readonly estimate: DishEstimate };
 
 function DishFlow({ runtime, back }: { readonly runtime: AppRuntime; readonly back: string }) {
   const t = useCatalog(DISH_MESSAGES);
@@ -131,7 +132,7 @@ function DishFlow({ runtime, back }: { readonly runtime: AppRuntime; readonly ba
       setNote({ text: t("cancelled"), error: false });
       return setPhase({ kind: "collect" });
     }
-    setPhase({ kind: "failed", text: OVERLOADED.has(failure.error.kind) ? t("overloaded") : ta(aiErrorKey(failure.error)) });
+    setPhase({ kind: "failed", text: OVERLOADED.has(failure.error.kind) ? t("overloaded") : ta(aiErrorKey(failure.error)), ...(failure.error.kind === "auth" ? { fix: true as const } : {}) });
   };
 
   const save = async (current: DishEstimate): Promise<void> => {
@@ -168,7 +169,7 @@ function DishFlow({ runtime, back }: { readonly runtime: AppRuntime; readonly ba
   if (phase.kind === "failed") {
     return (
       <>
-        <ErrorState title={t("failedTitle")}>{phase.text}</ErrorState>
+        <ErrorState title={t("failedTitle")} {...(phase.fix === undefined ? {} : { action: <KeyFixLink to={AI_KEYS_PATH} /> })}>{phase.text}</ErrorState>
         <ActionBar
           sticky
           primary={<Button onClick={() => void estimate()}>{t("retry")}</Button>}

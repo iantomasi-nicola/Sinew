@@ -1,7 +1,7 @@
 import { createActivity, isIsoDate, parseScript, type Activity, type IsoDate, type WorkoutSession } from "@sinew/domain";
 import { apply, start, toSavedSession } from "@sinew/domain/live-workout";
 import { describe, expect, it } from "vitest";
-import { buildLog, weekSummary } from "./log";
+import { buildLog, entriesCsv, filterEntries, sportsOf, weekSummary } from "./log";
 
 /*
   Local noon of Monday 2 Nov 2026 is when the live session starts, so its day does not depend on the machine's time zone.
@@ -89,5 +89,31 @@ describe("the week", () => {
 
   it("an empty week is zero sessions and no distance", () => {
     expect(weekSummary(buildLog([], []), MON)).toEqual({ sessions: 0, seconds: 0, meters: null });
+  });
+});
+
+describe("filters and export (SNW-449)", () => {
+  const cycling = activity({ id: "c1", source: "watch", sport: "cycling", day: day("2026-09-01"), startMinute: 480, durationSeconds: 5400, distanceMeters: 30500 });
+  const log = buildLog([session()], [A1, A3, cycling]);
+
+  it("lists the sports present, the guided sessions apart, without repeating", () => {
+    expect(sportsOf(log.entries)).toEqual({ activities: ["cycling", "running"], live: true });
+  });
+
+  it("filters by sport, by guided sessions only and by period counted back from today", () => {
+    expect(filterEntries(log.entries, { sport: "running", since: null }).map((e) => e.id)).toEqual(["a1", "a3"]);
+    expect(filterEntries(log.entries, { sport: "live", since: null }).map((e) => e.kind)).toEqual(["session"]);
+    expect(filterEntries(log.entries, { sport: null, since: day("2026-10-05") }).map((e) => e.id.slice(0, 2))).toEqual(["11", "a1", "a3"]);
+    expect(filterEntries(log.entries, { sport: "cycling", since: day("2026-10-05") })).toEqual([]);
+  });
+
+  it("exports what is shown as CSV with an unknown distance left empty, never 0, and quotes written correctly", () => {
+    const quoted = activity({ id: "q", source: "manual", sport: 'trail "pro", dawn', day: MON, durationSeconds: 60 });
+    const csv = entriesCsv(buildLog([], [quoted, cycling]).entries);
+    expect(csv.split("\n")).toEqual([
+      "day,kind,sport_or_title,source,seconds,meters",
+      '2026-11-02,activity,"trail ""pro"", dawn",manual,60,',
+      "2026-09-01,activity,cycling,watch,5400,30500",
+    ]);
   });
 });

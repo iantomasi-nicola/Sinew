@@ -1,4 +1,4 @@
-import { copyWorkout, moveWorkout, type IsoDate } from "@sinew/domain";
+import { copyWorkout, moveWorkout, setLocked, type IsoDate } from "@sinew/domain";
 import { ActionBar, Badge, Button, buttonClassName, Callout, ConfirmAction, Facts, Section, SegmentedControl, Sheet, TimeField, DayStrip } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -51,6 +51,11 @@ export function WorkoutSheet({ controls }: { readonly controls: Controls }) {
     if (done) close();
   };
 
+  const toggleLock = async (): Promise<void> => {
+    const done = await controls.perform({ kind: locked ? "unlock" : "lock", name }, (plan) => setLocked(plan, workout.id, !locked), fill(t(locked ? "unlock.done" : "lock.done"), { name }));
+    if (done) close();
+  };
+
   const facts = [
     { label: t("f.day"), value: format.dateTime(workout.day) },
     ...(workout.startTime === undefined ? [] : [{ label: t("f.time"), value: workout.startTime }]),
@@ -86,6 +91,13 @@ export function WorkoutSheet({ controls }: { readonly controls: Controls }) {
       <Facts layout="grid" items={facts} />
       {locked && <Callout>{t("sheet.locked")}</Callout>}
       {changedHere(workout) && <Callout>{t("sheet.changedHere")} <Link className={buttonClassName("text")} to="/intervals/send">{t("sheet.sendLink")}</Link></Callout>}
+      {/* The lock sits right under the facts, in one row, so it is in the first screen of the sheet and never under the action bar. */}
+      <div className={styles["lockRow"]}>
+        <p className={styles["muted"]}>{t("sheet.lockNote")}</p>
+        <Button variant="tonal" onClick={() => void toggleLock()}>
+          {t(locked ? "sheet.unlock" : "sheet.lock")}
+        </Button>
+      </div>
       <Section title={t("sheet.plan")}>
         <div className={styles["stack"]}>
           <SegmentedControl

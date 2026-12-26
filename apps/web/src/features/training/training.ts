@@ -35,6 +35,7 @@ export type Action =
   | { readonly kind: "move"; readonly name: string; readonly to: IsoDate }
   | { readonly kind: "copy"; readonly name: string; readonly to: IsoDate }
   | { readonly kind: "remove"; readonly name: string }
+  | { readonly kind: "lock" | "unlock"; readonly name: string }
   | { readonly kind: "move-day"; readonly from: IsoDate; readonly to: IsoDate }
   | { readonly kind: "copy-day"; readonly from: IsoDate; readonly to: IsoDate }
   | { readonly kind: "swap-days"; readonly a: IsoDate; readonly b: IsoDate };
@@ -141,44 +142,19 @@ export function newWorkout(id: string, values: EditorValues): Result<PlannedWork
   });
 }
 
-/**
- * Changes an existing workout to the editor's values. The domain's `changeWorkout` decides what a local edit does to the sync state, but it cannot clear
- * a start time or a duration (a patch with nothing means «keep»), so those are rebuilt through the factory after it: the workout must not keep a
- * duration that the new script no longer gives.
- */
+/** Changes an existing workout to the editor's values; an empty start time or an unknown duration clears it (the new script may no longer give one). */
 export function updateWorkout(plan: readonly PlannedWorkout[], id: string, values: EditorValues): Result<readonly PlannedWorkout[], TrainingPlanError> {
   const patched = changeWorkout(plan, id, {
     title: values.title.trim(),
     sport: values.sport.trim(),
     script: values.script,
-    ...(values.startTime === "" ? {} : { startTime: values.startTime }),
-    ...(values.durationSeconds === undefined ? {} : { durationSeconds: values.durationSeconds }),
+    startTime: values.startTime === "" ? null : values.startTime,
+    durationSeconds: values.durationSeconds ?? null,
   });
   if (!patched.ok) return patched;
   const first = patched.value.find((x) => x.id === id);
   if (first === undefined) return err("unknown-workout");
-  const placed = first.day === values.day ? ok(patched.value) : moveWorkout(patched.value, id, values.day);
-  if (!placed.ok) return placed;
-  const w = placed.value.find((x) => x.id === id);
-  if (w === undefined) return err("unknown-workout");
-  const clears = (values.startTime === "" && w.startTime !== undefined) || (values.durationSeconds === undefined && w.durationSeconds !== undefined);
-  if (!clears) return placed;
-  const rebuilt = createPlannedWorkout({
-    id: w.id,
-    day: w.day,
-    ...(values.startTime === "" ? {} : { startTime: values.startTime }),
-    title: w.title,
-    sport: w.sport,
-    script: w.script,
-    ...(values.durationSeconds === undefined ? {} : { durationSeconds: values.durationSeconds }),
-    ...(w.locked === undefined ? {} : { locked: w.locked }),
-    source: w.source,
-    ...(w.externalId === undefined ? {} : { externalId: w.externalId }),
-    // A local edit of a workout that is on intervals.icu: what is there now differs.
-    sync: w.sync === "in-sync" ? "needs-send" : w.sync,
-  });
-  if (!rebuilt.ok) return rebuilt;
-  return ok(placed.value.map((x) => (x.id === id ? rebuilt.value : x)));
+  return first.day === values.day ? ok(patched.value) : moveWorkout(patched.value, id, values.day);
 }
 
 /** True when the workout was changed here after it came from intervals.icu: Sinew never writes there, so the difference stays on this device. */

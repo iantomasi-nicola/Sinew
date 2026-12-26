@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
+import { liveNowMs } from "./support/clock";
 import { FakeCloud } from "../../../apps/web/src/test-support/fake-cloud";
 import { backupWith, note } from "./support/backup-file";
 import { addKey } from "./support/fake-capture";
@@ -30,7 +31,7 @@ async function look(page: Page, name: string, palette: string, measure = true): 
 
 test("settings screens: account, link, restore, quarantine, data", async ({ page, context }) => {
   test.setTimeout(240_000);
-  const cloud = new FakeCloud();
+  const cloud = new FakeCloud(liveNowMs);
   await installFakeSupabase(context, cloud);
   const choose = async (): Promise<void> => {
     await page.goto("/settings/restore");
@@ -100,10 +101,10 @@ test("quarantine with conflicts and rows", async ({ page }) => {
   }
 });
 
-test("settings opened: no filled button competes, the key links stand on the text edge, the storage value is one short word, import is a quiet row", async ({ page }) => {
+test("settings opened: no filled button competes, the keys open their own screens, the storage value is one short word, import is a quiet row", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByText("Bilancia", { exact: true })).toBeVisible();
-  await expect(page.getByText("Chiavi AI", { exact: true })).toBeVisible();
+  await expect(page.getByText("Chiavi dei servizi", { exact: true })).toBeVisible();
   for (const summary of await page.locator("summary").all()) await summary.click();
   const filled = await page.evaluate(() => {
     const alpha = (el: HTMLElement): number => {
@@ -114,12 +115,8 @@ test("settings opened: no filled button competes, the key links stand on the tex
     return Array.from(document.querySelectorAll<HTMLElement>("main button, main a")).filter((el) => el.className.includes("filled") && alpha(el) > 0).map((el) => (el.textContent ?? "").trim());
   });
   expect(filled.length, `filled buttons: ${filled.join(", ")}`).toBeLessThanOrEqual(1);
-  const link = page.getByRole("link", { name: "Ottieni una chiave Gemini", exact: true });
-  const note = page.getByText("Nessuna chiave salvata.").first();
-  const linkBox = await link.boundingBox();
-  const noteBox = await note.boundingBox();
-  // The words of the link (its box minus the 12 px padding of a text button) start where the text below starts.
-  expect(Math.abs((linkBox?.x ?? 0) + 12 - (noteBox?.x ?? 99)), "key link on the text edge").toBeLessThanOrEqual(1);
+  await expect(page.getByRole("link", { name: "Chiave Gemini", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Chiave USDA", exact: true })).toBeVisible();
   const row = page.getByText("Archiviazione", { exact: true }).locator("xpath=following-sibling::*[1]");
   expect((await row.textContent())?.length ?? 99, "storage value is a short word").toBeLessThanOrEqual(16);
   await expect(page.getByRole("link", { name: "Importa o ripristina un backup" })).toBeVisible();

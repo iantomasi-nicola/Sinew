@@ -7,7 +7,7 @@ import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { numberFormat } from "../../i18n/intl";
-import { AI_KEYS_PATH } from "../ai/AiKeys";
+import { AI_KEYS_PATH } from "../ai/keys-paths";
 import { useAiClient } from "../ai/AiClientContext";
 import { aiErrorKey, AI_MESSAGES } from "../ai/messages";
 import type { AiService } from "../ai/services";

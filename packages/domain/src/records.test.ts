@@ -10,6 +10,8 @@ import {
   dismissalOf,
   dismissedKeys,
   dismissSuggestion,
+  goalMeasure,
+  goalValuesFromRecords,
   suggestRecords,
   type PersonalRecord,
   type RecordKind,
@@ -17,6 +19,7 @@ import {
   type RecordUnit,
   type SessionResult,
 } from "./records";
+import { createGoal, type Goal } from "./checkin";
 import type { Result } from "./result";
 
 function value<T, E>(r: Result<T, E>): T {
@@ -261,5 +264,51 @@ describe("stored refusals", () => {
     ["a NaN value", { id: "d", subject: "Pull-up", kind: "max-reps", value: Number.NaN }, "invalid-value"],
   ])("refuses %s", (_name, input, error) => {
     expect(createRecordDismissal(input as never)).toEqual({ ok: false, error });
+  });
+});
+
+describe("goals with a subject", () => {
+  const rec = (id: string, kind: RecordKind, subject: string, v: number, d: string): PersonalRecord => {
+    const unit: RecordUnit = kind === "max-reps" ? "reps" : kind === "max-load" ? "kg" : kind === "max-distance" ? "m" : "s";
+    return value(createPersonalRecord({ id, kind, subject, value: v, unit, day: day(d) }));
+  };
+  const goal = (over: Partial<Goal> & Pick<Goal, "kind" | "direction" | "target" | "unit" | "startValue">): Goal =>
+    value(createGoal({ id: "g", startDay: day("2026-03-01"), ...over }));
+
+  it("a time goal on a distance reads the best time so far, in the goal's own unit (25:00 = 1500 s → 25 min)", () => {
+    const g = goal({ kind: "time", direction: "decrease", target: 22, unit: "min", startValue: 26, subject: "5 km" });
+    const values = goalValuesFromRecords(g, [
+      rec("a", "best-time", "5 km", 1500, "2026-03-05"),
+      rec("b", "best-time", "5 KM", 1560, "2026-03-09"),
+      rec("c", "best-time", "10 km", 3000, "2026-03-06"),
+    ]);
+    // The slower 26:00 on the 9th does not replace the best: a goal follows the best result, not the latest.
+    expect([...values]).toEqual([["2026-03-05", 25], ["2026-03-09", 25]]);
+  });
+
+  it("a load goal follows the highest load and a distance goal converts metres to km", () => {
+    const load = goal({ kind: "load", direction: "increase", target: 100, unit: "kg", startValue: 60, subject: "Back squat" });
+    expect([...goalValuesFromRecords(load, [rec("a", "max-load", "back squat", 80, "2026-03-02"), rec("b", "max-load", "Back squat", 70, "2026-03-03")])]).toEqual([["2026-03-02", 80], ["2026-03-03", 80]]);
+    const dist = goal({ kind: "distance", direction: "increase", target: 21.1, unit: "km", startValue: 5, subject: "Long run" });
+    expect([...goalValuesFromRecords(dist, [rec("a", "max-distance", "Long run", 12000, "2026-03-04")])]).toEqual([["2026-03-04", 12]]);
+  });
+
+  it("a result from before the goal started is where the goal stands on its first day, not lost", () => {
+    const g = goal({ kind: "reps", direction: "increase", target: 20, unit: "reps", startValue: 10, subject: "Pull-up" });
+    const values = goalValuesFromRecords(g, [rec("a", "max-reps", "Pull-up", 12, "2026-01-10"), rec("b", "max-reps", "Pull-up", 14, "2026-02-20"), rec("c", "max-reps", "Pull-up", 15, "2026-03-05")]);
+    expect([...values]).toEqual([["2026-03-01", 14], ["2026-03-05", 15]]);
+  });
+
+  it("a time goal that increases is a hold: it reads the longest hold", () => {
+    const g = goal({ kind: "time", direction: "increase", target: 60, unit: "s", startValue: 20, subject: "Plank" });
+    expect(goalMeasure(g)).toEqual({ kind: "longest-hold", factor: 1 });
+    expect([...goalValuesFromRecords(g, [rec("a", "longest-hold", "Plank", 45, "2026-03-04"), rec("b", "best-time", "Plank", 10, "2026-03-04")])]).toEqual([["2026-03-04", 45]]);
+  });
+
+  it("is not measurable without a subject, with an unknown unit or for kinds records do not carry", () => {
+    expect(goalMeasure(goal({ kind: "load", direction: "increase", target: 100, unit: "kg", startValue: 60 }))).toBeNull();
+    expect(goalMeasure(goal({ kind: "load", direction: "increase", target: 100, unit: "stone", startValue: 60, subject: "Squat" }))).toBeNull();
+    expect(goalMeasure(goal({ kind: "custom", direction: "increase", target: 10, unit: "x", startValue: 1, subject: "Squat" }))).toBeNull();
+    expect(goalValuesFromRecords(goal({ kind: "weight", direction: "decrease", target: 70, unit: "kg", startValue: 80 }), [rec("a", "max-load", "Squat", 80, "2026-03-02")]).size).toBe(0);
   });
 });

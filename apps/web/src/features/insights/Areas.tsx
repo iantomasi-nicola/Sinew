@@ -20,13 +20,13 @@ export interface ScreenProps {
   readonly onChoose: (measure: Measure) => void;
 }
 
-/** The figures beside the charts on a desktop, above them on smaller screens; how it is calculated closes the page. */
+/** The figures in a band above the charts, and the charts side by side under them (two balanced columns on a desktop): no column is ever left empty beside a taller one (SNW-7002). How it is calculated closes the page. */
 function Layout({ figures, charts, how }: { readonly figures: ReactNode; readonly charts: ReactNode; readonly how: ReactNode }) {
   return (
     <>
       <div className={styles["layout"]}>
-        <div className={styles["column"]}>{figures}</div>
-        <div className={styles["column"]}>{charts}</div>
+        <div className={styles["band"]}>{figures}</div>
+        <div className={styles["band"]}>{charts}</div>
       </div>
       {how}
     </>
@@ -63,12 +63,12 @@ function How({ area, lines, sources = [] }: { readonly area: AreaProps; readonly
 const present = (measures: readonly Measure[], area: AreaProps): readonly Measure[] => measures.filter((m) => hasData(m, area));
 
 /** The figures of an area are shared with the printable recap: one place writes every number. */
-export function BodyFigures({ area, title = area.f.t("in.averages") }: { readonly area: AreaProps; /** The recap puts every area on one page, so each needs its own name. */ readonly title?: string }) {
+export function BodyFigures({ area, title = area.f.t("in.averages"), wide = false }: { readonly area: AreaProps; /** The recap puts every area on one page, so each needs its own name. */ readonly title?: string; /** The list is the only one of its band: on a wide desktop its rows run in two columns. */ readonly wide?: boolean }) {
   const measures = present(["weight", "bodyFat"], area);
   if (measures.length === 0) return null;
   return (
     <Section title={title}>
-      <List label={title}>
+      <List label={title} wide={wide}>
         {measures.map((m) => (
           <MeasureRow key={m} measure={m} area={area} />
         ))}
@@ -82,21 +82,21 @@ export function BodyArea({ area, chosen, onChoose }: ScreenProps) {
   if (measures.length === 0) return null;
   return (
     <Layout
-      figures={<BodyFigures area={area} />}
+      figures={<BodyFigures wide area={area} />}
       charts={<ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />}
       how={<How area={area} lines={["in.how.mean", "in.how.compare", "in.how.bodyFat"]} />}
     />
   );
 }
 
-export function FoodFigures({ area, data, title = area.f.t("in.averages") }: { readonly area: AreaProps; readonly data: BodyData; readonly title?: string }) {
+export function FoodFigures({ area, data, title = area.f.t("in.averages"), wide = false }: { readonly area: AreaProps; readonly data: BodyData; readonly title?: string; /** The list is the only one of its band: on a wide desktop its rows run in two columns. */ readonly wide?: boolean }) {
   const { f, to, days } = area;
   const measures = present(["kcal", "protein", "carbs", "fat", "water"], area);
   if (measures.length === 0) return null;
   const need = observedNeeds(data, to, days);
   return (
     <Section title={title}>
-      <List label={title}>
+      <List label={title} wide={wide}>
         {measures.map((m) => (
           <MeasureRow key={m} measure={m} area={area} />
         ))}
@@ -129,7 +129,7 @@ export function FoodArea({ area, chosen, onChoose, data }: ScreenProps & { reado
   const weekday = (i: number): string => dateTimeFormat(f.locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(1970, 0, 5 + i)));
   return (
     <Layout
-      figures={<FoodFigures area={area} data={data} />}
+      figures={<FoodFigures wide area={area} data={data} />}
       charts={
         <>
           <ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />
@@ -224,7 +224,12 @@ export function TrainingArea({ area, insight, data, endMs }: { readonly area: Ar
   const daily = chartMode(days) === "day";
   return (
     <Layout
-      figures={<TrainingFigures area={area} insight={insight} data={data} endMs={endMs} />}
+      figures={
+        <>
+          <TrainingFigures area={area} insight={insight} data={data} endMs={endMs} />
+          <SportList area={area} insight={insight} />
+        </>
+      }
       charts={
         <>
           <Section title={f.t("in.t.time")}>
@@ -240,7 +245,6 @@ export function TrainingArea({ area, insight, data, endMs }: { readonly area: Ar
               formatValue={(v) => f.number(v, 0)}
             />
           </Section>
-          <SportList area={area} insight={insight} />
         </>
       }
       how={<How area={area} lines={["in.how.training", "in.t.hidden"]} />}
@@ -248,14 +252,14 @@ export function TrainingArea({ area, insight, data, endMs }: { readonly area: Ar
   );
 }
 
-export function RestFigures({ area, title = area.f.t("in.averages") }: { readonly area: AreaProps; /** The recap puts every area on one page, so each needs its own name. */ readonly title?: string }) {
+export function RestFigures({ area, title = area.f.t("in.averages"), wide = false }: { readonly area: AreaProps; /** The recap puts every area on one page, so each needs its own name. */ readonly title?: string; /** The list is the only one of its band: on a wide desktop its rows run in two columns. */ readonly wide?: boolean }) {
   const { f, values, to, days } = area;
   const measures = present(["sleep", "restingHeartRate", "hrvRmssd", "hrvSdnn", "hrvUnspecified"], area);
   if (measures.length === 0) return null;
   const nights = shortNightsIn(values.sleep, to, days);
   return (
     <Section title={title}>
-      <List label={title}>
+      <List label={title} wide={wide}>
         {measures.map((m) => (
           <MeasureRow key={m} measure={m} area={area} />
         ))}
@@ -276,19 +280,19 @@ export function RestArea({ area, chosen, onChoose }: ScreenProps) {
   if (measures.length === 0) return null;
   return (
     <Layout
-      figures={<RestFigures area={area} />}
+      figures={<RestFigures wide area={area} />}
       charts={<ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />}
       how={<How area={area} lines={["in.how.mean", "in.how.compare", "in.how.sleep", "in.how.hrv"]} sources={SOURCES} />}
     />
   );
 }
 
-export function FeelingsFigures({ area, title = area.f.t("in.averages") }: { readonly area: AreaProps; /** The recap puts every area on one page, so each needs its own name. */ readonly title?: string }) {
+export function FeelingsFigures({ area, title = area.f.t("in.averages"), wide = false }: { readonly area: AreaProps; /** The recap puts every area on one page, so each needs its own name. */ readonly title?: string; /** The list is the only one of its band: on a wide desktop its rows run in two columns. */ readonly wide?: boolean }) {
   const measures = present(["mood", "energy", "stress", "sleepQuality", "doms"], area);
   if (measures.length === 0) return null;
   return (
     <Section title={title}>
-      <List label={title}>
+      <List label={title} wide={wide}>
         {measures.map((m) => (
           <MeasureRow key={m} measure={m} area={area} />
         ))}
@@ -297,7 +301,7 @@ export function FeelingsFigures({ area, title = area.f.t("in.averages") }: { rea
   );
 }
 
-export function SorenessSection({ area, soreness }: { readonly area: AreaProps; readonly soreness: readonly SorenessDay[] }) {
+export function SorenessSection({ area, soreness, wide = false }: { readonly area: AreaProps; readonly soreness: readonly SorenessDay[]; /** Alone in its band: on a wide desktop its rows run in two columns. */ readonly wide?: boolean }) {
   const { f, to, days } = area;
   const names = useCatalog(LIFESTYLE_MESSAGES);
   const sore = sorenessInsight(soreness, to, days);
@@ -307,7 +311,7 @@ export function SorenessSection({ area, soreness }: { readonly area: AreaProps; 
       {sore.rows.length === 0 ? (
         <p className={styles["note"]}>{f.tf("in.soreNone", { n: sore.recordedDays })}</p>
       ) : (
-        <List label={f.t("in.sore")}>
+        <List label={f.t("in.sore")} wide={wide}>
           {sore.rows.map((r) => (
             <FigureRow
               key={r.group}
@@ -325,16 +329,17 @@ export function SorenessSection({ area, soreness }: { readonly area: AreaProps; 
 export function FeelingsArea({ area, chosen, onChoose, soreness }: ScreenProps & { readonly soreness: readonly SorenessDay[] }) {
   const { to, days } = area;
   const measures = present(["mood", "energy", "stress", "sleepQuality", "doms"], area);
-  if (measures.length === 0 && sorenessInsight(soreness, to, days) === null) return null;
+  const sore = sorenessInsight(soreness, to, days);
+  if (measures.length === 0 && sore === null) return null;
   return (
     <Layout
-      figures={<FeelingsFigures area={area} />}
-      charts={
+      figures={
         <>
-          <ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />
-          <SorenessSection area={area} soreness={soreness} />
+          <FeelingsFigures area={area} wide={sore === null} />
+          <SorenessSection area={area} soreness={soreness} wide={measures.length === 0} />
         </>
       }
+      charts={<ChartSection measures={measures} chosen={chosen} onChoose={onChoose} area={area} />}
       how={<How area={area} lines={["in.how.mean", "in.how.compare", "in.how.feelings"]} />}
     />
   );

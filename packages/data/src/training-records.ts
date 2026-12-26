@@ -25,6 +25,7 @@ export const WeighInDataSchema = z.object({
   bodyFatPercent: z.number().optional(),
   source: z.enum(WEIGH_IN_SOURCES),
   note: z.string().optional(),
+  outOfProtocol: z.literal(true).optional(),
 });
 
 export function weighInToData(w: WeighIn): Json {
@@ -35,6 +36,7 @@ export function weighInToData(w: WeighIn): Json {
     ...(w.bodyFatPercent === undefined ? {} : { bodyFatPercent: w.bodyFatPercent }),
     source: w.source,
     ...(w.note === undefined ? {} : { note: w.note }),
+    ...(w.outOfProtocol === undefined ? {} : { outOfProtocol: true }),
   };
 }
 
@@ -51,6 +53,7 @@ export function weighInFromData(data: unknown): Result<WeighIn, string> {
     ...(raw.bodyFatPercent === undefined ? {} : { bodyFatPercent: raw.bodyFatPercent }),
     source: raw.source,
     ...(raw.note === undefined ? {} : { note: raw.note }),
+    ...(raw.outOfProtocol === undefined ? {} : { outOfProtocol: true as const }),
   });
   return made.ok ? made : fail("weigh-in", made.error);
 }
@@ -109,6 +112,7 @@ export const GoalDataSchema = z.object({
   direction: z.enum(["decrease", "increase"]),
   target: z.number(),
   unit: z.string(),
+  subject: z.string().optional(),
   deadline: z.string().optional(),
   startValue: z.number(),
   startDay: z.string(),
@@ -122,6 +126,7 @@ export function goalToData(g: Goal): Json {
     direction: g.direction,
     target: g.target,
     unit: g.unit,
+    ...(g.subject === undefined ? {} : { subject: g.subject }),
     ...(g.deadline === undefined ? {} : { deadline: g.deadline }),
     startValue: g.startValue,
     startDay: g.startDay,
@@ -153,6 +158,7 @@ export function goalFromData(data: unknown): Result<Goal, string> {
     direction: raw.direction,
     target: raw.target,
     unit: raw.unit,
+    ...(raw.subject === undefined ? {} : { subject: raw.subject }),
     ...(deadline === undefined ? {} : { deadline }),
     startValue: raw.startValue,
     startDay: startDay.value,

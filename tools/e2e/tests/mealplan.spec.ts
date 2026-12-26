@@ -1,6 +1,7 @@
 import { expect, test } from "./support/test";
 import { axeViolations } from "./support/axe";
-import { kitchenBackup } from "./support/kitchen-backup";
+import { dayAt, kitchenBackup } from "./support/kitchen-backup";
+import { weekdayIndex } from "./support/clock";
 import { importBackup, noSidewaysScroll, shot, smallTargets, tallRowTitles, watchErrors } from "./support/page-checks";
 
 /*
@@ -93,7 +94,8 @@ test("the week has seven days, each with its numbers; a day is copied, moved and
   // Copy today onto another day of the week with the day sheet (no dragging).
   await today.getByRole("link", { name: /Copia, sposta, scambia/ }).click();
   // The strip shows the week; today is marked «qui» and cannot be chosen, any other day can.
-  await page.getByRole("radiogroup", { name: "Verso quale giorno?" }).locator("input:not([disabled])").first().check();
+  // A day of this week with no meals in the fixture (which fills today and the two days after it): yesterday, or on a Monday Thursday.
+  await page.getByRole("radiogroup", { name: "Verso quale giorno?" }).locator(`input[type="radio"][value="${dayAt(weekdayIndex() === 0 ? 3 : -1)}"]`).check();
   await shot(page, "mealplan-day-sheet");
   await page.getByRole("button", { name: /^Copia su / }).click();
   await expect(page.getByText(/^Copiato: /)).toBeVisible();

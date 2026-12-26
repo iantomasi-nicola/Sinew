@@ -80,6 +80,7 @@ export function everyCollectionRecords(): StoredRecord[] {
     live("supplement_intakes", uuid(61), { id: uuid(61), supplementId: uuid(60), day: "2026-10-01", slot: "08:00", takenAt: "08:05" }),
     live("custom_exercises", uuid(64), { id: uuid(64), name: "Ring row", equipment: "rings", muscles: ["back", "arms"], note: "feet forward" }),
     live("journal_entries", uuid(63), { id: uuid(63), day: "2026-10-02", time: "21:15", text: "Gambe pesanti dopo le ripetute", tags: ["corsa", "recupero"] }),
+    live("script_references", "5e1f0000-0000-4000-8000-000000000005", { paceSecondsPerKm: 300, ftpWatts: 250, defaultRestSeconds: 90 }),
     live("run_tests", uuid(68), { id: uuid(68), day: "2026-10-04", kind: "5k", durationSeconds: 1290 }),
     live("soreness_days", uuid(64), { id: uuid(64), day: "2026-10-02", groups: { quadriceps: 2, calves: 1 } }),
     live("gear_items", uuid(65), { id: uuid(65), name: "Pegasus 41", kind: "shoes", sports: ["running"], startMeters: 120000, startSeconds: 0, limitMeters: 700000, since: "2026-01-10" }),
@@ -89,7 +90,9 @@ export function everyCollectionRecords(): StoredRecord[] {
     live("health_measurements", uuid(70), { id: uuid(70), day: "2026-10-02", kind: "labs", note: "a digiuno", attachment: "Referto sintetico", results: [{ name: "PCR", value: 0.5, bound: "below", unit: "mg/L", range: { high: 5 } }] }),
     live("checkin_skips", uuid(58), { day: "2026-10-04" }),
     live("scale_measurements", uuid(62), { id: uuid(62), day: "2026-10-01", minuteOfDay: 430, weightKg: 70.3, impedance50kHzOhm: 512.3, impedance250kHzOhm: 401.1, standard: true, provenance: "measured" }),
-    live("body_composition_settings", "5e1f0000-0000-4000-8000-0000000000bc", { version: 2, estimateEnabled: true, references: [{ id: "5e1f0000-0000-4000-8000-0000000000b2", day: "2026-09-30", bodyFatPercent: 14.5, source: "dxa" }, { id: "5e1f0000-0000-4000-8000-0000000000b3", day: "2026-10-05", bodyFatPercent: 16.2, source: "xiaomi_app" }] }),
+    live("body_composition_settings", "5e1f0000-0000-4000-8000-0000000000bc", { version: 3, estimateEnabled: true }),
+    live("body_composition_references", "5e1f0000-0000-4000-8000-0000000000b2", { id: "5e1f0000-0000-4000-8000-0000000000b2", day: "2026-09-30", bodyFatPercent: 14.5, source: "dxa" }),
+    live("body_composition_references", "5e1f0000-0000-4000-8000-0000000000b3", { id: "5e1f0000-0000-4000-8000-0000000000b3", day: "2026-10-05", bodyFatPercent: 16.2, source: "xiaomi_app" }),
   ];
   const tombstone: StoredRecord = { collection: "meal_log", id: uuid(59), data: null, hlc: stamp(1_700_000_000_900), deleted: true };
   return [...rows, tombstone];

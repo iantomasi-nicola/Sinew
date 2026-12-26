@@ -88,9 +88,11 @@ const fixture = (): StoredRecord[] => [
   live("food_micros", 61, { foodId: FOOD_A, per100: { vitaminD: { value: 1.3, source: "reference" }, calcium: { value: 0, source: "label" } } }),
   live("food_marks", 1, { kind: "food", mark: "excluded" }),
   live("fill_preferences", 54, { shares: { Pranzo: 40, Colazione: 30 }, ignorePantry: true, skippedMeals: ["Spuntino"], maxConsecutiveDays: 2 }),
+  live("script_references", 62, { paceSecondsPerKm: 300, ftpWatts: 250 }),
   live("nutrition_targets", 52, { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
   live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
   live("scale_measurements", 57, { id: uuid(57), day: "2026-10-01", minuteOfDay: 430, weightKg: 70.3, impedance50kHzOhm: 512.3, impedance250kHzOhm: 401.1, standard: true, provenance: "measured" }),
+  live("body_composition_references", 56, { id: uuid(56), day: "2026-10-12", bodyFatPercent: 15.1, source: "skinfold" }),
   live("body_composition_settings", 58, { version: 2, estimateEnabled: true, references: [{ id: "5e1f0000-0000-4000-8000-0000000000b2", day: "2026-09-30", bodyFatPercent: 14.5, source: "dxa" }, { id: "5e1f0000-0000-4000-8000-0000000000b3", day: "2026-10-05", bodyFatPercent: 16.2, source: "xiaomi_app" }] }),
 ];
 
@@ -173,6 +175,13 @@ describe("exportTables: examples by hand", () => {
     const settings = table(result, "fill_preference_settings");
     expect(column(settings, "setting")).toEqual([T("ignorePantry"), T("maxConsecutiveDays"), T("skippedMeal")]);
     expect(column(settings, "value")).toEqual([T("true"), T("2"), T("Spuntino")]);
+  });
+
+  it("script references: one row per value that is set, with its unit", () => {
+    const refs = table(result, "script_references");
+    expect(column(refs, "reference")).toEqual([T("ftpWatts"), T("paceSecondsPerKm")]);
+    expect(column(refs, "value")).toEqual([N("250"), N("300")]);
+    expect(column(refs, "unit")).toEqual([T("W"), T("s/km")]);
   });
 
   it("micronutrients: one row per value with its unit and source, a true zero stays 0; the budget in decimal money", () => {

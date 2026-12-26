@@ -9,6 +9,7 @@ import {
   type IntensityTarget,
   type IntervalDuration,
   type IntervalStep,
+  type StrengthLoad,
   type ScriptTimeOptions,
   type Step,
   type Workout,
@@ -303,6 +304,34 @@ export function setIntensity(workout: Workout, path: StepPath, intensity: Intens
     const plain: IntervalStep = { kind: "interval", ...(step.label !== undefined ? { label: step.label } : {}), duration: step.duration };
     if (intensity === null) return ok(plain);
     return ok({ ...plain, target: intensity.target, ...(intensity.ramp !== undefined ? { ramp: intensity.ramp } : {}) });
+  });
+}
+
+/** A change to a strength step: what is given is set, `null` removes an optional part, what is absent stays. */
+export type StrengthPatch = Readonly<{
+  sets?: number;
+  reps?: number | Readonly<{ seconds: number }>;
+  load?: StrengthLoad | null;
+  restSeconds?: number | null;
+  rir?: number | null;
+}>;
+
+/** Sets, reps (or a hold), load, rest and RIR of a strength step; the exercise and the notes are kept. The values are checked by the parser's own rules. */
+export function setStrength(workout: Workout, path: StepPath, patch: StrengthPatch): Result<Workout, EditError> {
+  return replaceStep(workout, path, (step) => {
+    if (step.kind !== "strength") return fail("wrong-kind", `a ${step.kind} step has no sets`);
+    const { load, restSeconds, rir, ...core } = step;
+    const nextLoad = patch.load === undefined ? load : (patch.load ?? undefined);
+    const nextRest = patch.restSeconds === undefined ? restSeconds : (patch.restSeconds ?? undefined);
+    const nextRir = patch.rir === undefined ? rir : (patch.rir ?? undefined);
+    return ok({
+      ...core,
+      ...(patch.sets === undefined ? {} : { sets: patch.sets }),
+      ...(patch.reps === undefined ? {} : { reps: patch.reps }),
+      ...(nextLoad === undefined ? {} : { load: nextLoad }),
+      ...(nextRest === undefined ? {} : { restSeconds: nextRest }),
+      ...(nextRir === undefined ? {} : { rir: nextRir }),
+    });
   });
 }
 

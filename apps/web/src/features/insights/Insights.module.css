@@ -7,7 +7,7 @@
     text-wrap: balance;
   }
   .layout,
-  .column,
+  .band,
   .flow {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -15,15 +15,27 @@
     align-items: start;
     min-inline-size: 0;
   }
-  .column:empty,
+  .band:empty,
   .layout:not(:has(> :not(:empty))),
   .flow:not(:has(> *)) {
     display: none;
   }
   @media (min-width: 68.75rem) {
-    .layout {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-6);
+    /* An area page: the figures in a band, the charts under them. A band of several parts runs in two balanced columns, one part is never split between them; a band of one part takes the width. */
+    .band {
+      display: block;
+      column-count: 2;
+      column-gap: var(--space-6);
+    }
+    .band:has(> :only-child) {
+      column-count: 1;
+    }
+    .band > * {
+      break-inside: avoid;
+      margin-block-end: var(--space-5);
+    }
+    .band > :last-child {
+      margin-block-end: 0;
     }
     /* The summary: areas flow top to bottom in two balanced columns, whatever their heights; an area is never split between columns. */
     .flow {

@@ -1,6 +1,13 @@
 @layer components {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--space-3);
+  }
   .more {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
     justify-content: center;
     padding-block-start: var(--space-3);
   }

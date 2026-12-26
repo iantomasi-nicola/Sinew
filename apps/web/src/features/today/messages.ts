@@ -15,6 +15,7 @@ const it = {
   "td.notLoggedOf": "Non ancora registrato · {value} kcal pianificate",
   "td.vsLimits": "Rispetto ai tuoi limiti",
   "td.next": "Prossimo pasto",
+  "td.later": "Più tardi oggi",
   "td.nextAria": "Segna mangiato: {meal}",
   "td.allEaten": "Tutto il piano di oggi è segnato",
   "td.allEatenBody": "Ogni voce del piano di oggi risulta mangiata.",
@@ -23,6 +24,9 @@ const it = {
   "td.planMeals": "Pianifica i pasti",
   "td.macroOf": "{eaten} / {planned} {unit}",
   "td.macroEaten": "{eaten} {unit}",
+
+  "td.week": "Questa settimana",
+  "td.weekOpen": "Report",
 
   "td.workout": "Allenamento",
   "td.planner": "Programma",
@@ -93,6 +97,7 @@ const en: Record<TodayKey, string> = {
   "td.notLoggedOf": "Not logged yet · {value} kcal planned",
   "td.vsLimits": "Against your limits",
   "td.next": "Next meal",
+  "td.later": "Later today",
   "td.nextAria": "Mark as eaten: {meal}",
   "td.allEaten": "Today's whole plan is marked",
   "td.allEatenBody": "Every item of today's plan is marked as eaten.",
@@ -101,6 +106,9 @@ const en: Record<TodayKey, string> = {
   "td.planMeals": "Plan your meals",
   "td.macroOf": "{eaten} / {planned} {unit}",
   "td.macroEaten": "{eaten} {unit}",
+
+  "td.week": "This week",
+  "td.weekOpen": "Report",
 
   "td.workout": "Workout",
   "td.planner": "Program",

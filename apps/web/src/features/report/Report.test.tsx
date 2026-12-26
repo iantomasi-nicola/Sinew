@@ -31,7 +31,7 @@ describe("Report", () => {
     await seedWeighIn(test, today(), 72);
     await openRoute("/report", test);
     const nutrition = await card("Nutrizione");
-    expect(within(nutrition).getByText("600")).toBeTruthy();
+    expect(within(nutrition).getAllByText("600")[0]).toBeTruthy();
     expect(within(nutrition).getByText(/Nessun limite impostato · noto il 100 %/)).toBeTruthy();
     expect(facts(nutrition)["Proteine"]).toBe("15 g/giorno");
     expect(facts(nutrition)["Voci fuori piano"]).toBe("1 su 1");
@@ -55,7 +55,7 @@ describe("Report", () => {
     await screen.findByText("Questa settimana è ancora vuota");
     await userEvent.click(screen.getByRole("button", { name: "Settimana precedente" }));
     const nutrition = await card("Nutrizione");
-    expect(within(nutrition).getByText("400")).toBeTruthy();
+    expect(within(nutrition).getAllByText("400")[0]).toBeTruthy();
     expect(screen.getByRole("button", { name: "Settimana successiva" }).hasAttribute("disabled")).toBe(false);
     await userEvent.click(screen.getByRole("link", { name: "Questa settimana" }));
     expect(await screen.findByText("Questa settimana è ancora vuota")).toBeTruthy();

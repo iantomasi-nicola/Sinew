@@ -10,11 +10,12 @@ import { Icon } from "../../icons/Icon";
 import { fill, todayIso } from "../checkin/format";
 import { mondayOf } from "../mealplan/mealplan";
 import { shareText } from "../shopping/share";
-import { BodyCard, HabitsCard, HealthCard, NutritionCard, reportGaps, SpendingCard, TrainingCard } from "./Cards";
+import { BodyCard, BriefCard, HabitsCard, HealthCard, NutritionCard, reportGaps, SpendingCard, TrainingCard } from "./Cards";
 import { useReportData, type ReportData } from "./data";
 import { makeFmt, type Fmt } from "./format";
 import { REPORT_MESSAGES } from "./messages";
 import { buildWeekReport, isEmptyWeek, type WeekReport } from "./report";
+import { weekBrief } from "./brief";
 import { reportText } from "./share";
 import styles from "./Report.module.css";
 
@@ -57,6 +58,7 @@ function ReportView({ today, data, sharing }: { readonly today: IsoDate; readonl
   const report = useMemo(() => buildWeekReport({ ...data, week, today }), [data, week, today]);
   const thisMonday = mondayOf(today);
   const href = (monday: IsoDate): string => `/report?week=${monday}`;
+  const brief = useMemo(() => weekBrief(report, f), [report, f]);
   const gaps = useMemo(() => reportGaps(report, f), [report, f]);
 
   return (
@@ -89,6 +91,9 @@ function ReportView({ today, data, sharing }: { readonly today: IsoDate; readonl
         </EmptyState>
       ) : (
         <div className={styles["cards"]}>
+          <div className={styles["wide"]}>
+            <BriefCard lines={brief} f={f} />
+          </div>
           <NutritionCard nutrition={report.nutrition} foods={data.foods} f={f} />
           <TrainingCard training={report.training} f={f} />
           <BodyCard body={report.body} f={f} />

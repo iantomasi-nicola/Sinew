@@ -1,11 +1,18 @@
 import { addDays } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
 import { todayIso } from "./format";
 import { openRoute, seedWeighIn } from "./test-render";
 import { readWeighIns } from "./records";
+
+// A fixed Wednesday: the day strip shows the week of the day shown, so on a Monday «yesterday» would not be in it.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 10, 4, 12, 0, 0));
+});
+afterEach(() => vi.useRealTimers());
 
 const today = (): ReturnType<typeof todayIso> => todayIso(Date.now());
 
@@ -40,6 +47,19 @@ describe("Check-in", () => {
     expect(weightField().value).toBe("72,3");
     await userEvent.click(screen.getByRole("button", { name: "Salva" }));
     await waitFor(async () => expect((await stored(test)).some((w) => w.weightKg === 72.3 && w.day === today())).toBe(true));
+  });
+
+  it("marks a weigh-in as out of protocol, keeps it, and brings the mark back when it is opened again (SNW-314)", async () => {
+    const test = await createTestRuntime();
+    await openRoute("/checkin", test);
+    await screen.findByText(/Ancora nessuna pesata/);
+    await userEvent.type(weightField(), "73,1");
+    await userEvent.click(screen.getByRole("switch", { name: /Non a digiuno o non al mattino/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByText(/Pesata salvata\./)).toBeTruthy();
+    expect((await stored(test))[0]).toMatchObject({ weightKg: 73.1, outOfProtocol: true });
+    expect(await screen.findByText(/Fuori protocollo: non conta nella media/)).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /Non a digiuno/ }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("types a weight, saves it, corrects it, deletes it and undoes the delete", async () => {

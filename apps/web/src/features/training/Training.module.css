@@ -19,6 +19,11 @@
       display: block;
     }
   }
+  @media print {
+    .noPrint {
+      display: none;
+    }
+  }
   .error {
     margin: 0;
     font-size: var(--font-size-caption);
@@ -77,6 +82,20 @@
   .stack {
     display: grid;
     gap: var(--space-3);
+  }
+  /* A note and the one button it explains, side by side; the button never shrinks below its 44 px target. */
+  .lockRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .lockRow > p {
+    min-inline-size: 0;
+    margin: 0;
+  }
+  .lockRow > button {
+    flex: none;
   }
 
   .pair {
@@ -177,6 +196,12 @@
     min-inline-size: 0;
   }
   .line {
+    border-radius: var(--radius-m);
+    background: var(--color-surface-container-high);
+    cursor: grab;
+  }
+  /* What follows the finger when the row is swiped: the row itself, over the word of the gesture. */
+  .lineFace {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -184,7 +209,6 @@
     padding-inline-start: var(--space-3);
     border-radius: var(--radius-m);
     background: var(--color-surface-container-high);
-    cursor: grab;
   }
   .line[data-selected] {
     outline: 0.125rem solid var(--color-primary);

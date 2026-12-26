@@ -171,7 +171,7 @@ export { COLLECTION_NAME_PATTERN, localOnlySet } from "./store";
 export type { BackupOptions } from "./backup";
 export { exportFullBackup, FULL_BACKUP_FORMAT, FULL_BACKUP_VERSION, imageRefs, inspectFullBackup, MAX_FULL_BACKUP_IMAGES, previewFullBackup, restoreFullBackup, sniffImage } from "./full-backup";
 export type { FullBackupPreview, FullExport, FullRestoreSummary, ImageBytes, ImageMime, ImageRefusal, ImagesSummary, ImageStorePort, RefusedImage } from "./full-backup";
-export { withoutMetadata } from "./image-metadata";
+export { photoTakenOn, withoutMetadata } from "./image-metadata";
 export { sha256Hex } from "./hash";
 export type { StoreOptions } from "./store";
 export { EXPORT_COLLECTIONS, EXPORT_TABLES, exportTables, toCsv } from "./export-tables";
@@ -193,6 +193,16 @@ export {
 } from "./nutrition-targets-records";
 export type { KcalSource, NutritionLimits, NutritionTargetKey, NutritionTargets, NutritionTargetsLookup } from "./nutrition-targets-records";
 export {
+  findScriptReferences,
+  SCRIPT_REFERENCE_KEYS,
+  SCRIPT_REFERENCES_COLLECTION,
+  SCRIPT_REFERENCES_COLLECTION_SCHEMAS,
+  SCRIPT_REFERENCES_ID,
+  scriptReferencesFromData,
+  scriptReferencesToData,
+} from "./script-references-records";
+export type { ScriptReferenceKey, ScriptReferences, ScriptReferencesLookup } from "./script-references-records";
+export {
   FILL_PREFERENCES_COLLECTION,
   FILL_PREFERENCES_COLLECTION_SCHEMAS,
   FILL_PREFERENCES_ID,
@@ -210,6 +220,10 @@ export { FOOD_MARK_KINDS, FOOD_MARK_VALUES, FOOD_MARKS_COLLECTION, FOOD_MARKS_CO
 export type { FoodMark, FoodMarkSets } from "./food-marks-records";
 
 export {
+  BODY_COMPOSITION_REFERENCES_COLLECTION,
+  bodyCompositionReferenceFromData,
+  bodyCompositionReferenceToData,
+  findBodyCompositionReferences,
   BODY_COMPOSITION_SETTINGS_COLLECTION,
   BODY_COMPOSITION_SETTINGS_ID,
   BodyCompositionSettingsDataSchema,

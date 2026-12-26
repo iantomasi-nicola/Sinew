@@ -1,11 +1,11 @@
-import { planItemToData, removeRecord } from "@sinew/data";
+import { extraPurchaseToData, planItemToData, plannedToData, removeRecord, supplementToData } from "@sinew/data";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createTestRuntime } from "../../test-support/runtime";
-import { FOODS, ID, ledger, MON, NOON, PANTRY, PLAN, PRICES, RECIPE, WED, must, open, put, qty, seed, uuid } from "../../test-support/kitchen";
+import { FOODS, ID, ledger, MON, NOON, PANTRY, PLAN, PRICES, RECIPE, WED, day, must, open, put, qty, seed, uuid } from "../../test-support/kitchen";
 import { priceIdFor, undoMovement } from "../pantry/actions";
-import { createPlanItem } from "@sinew/domain";
+import { createPlanItem, createSupplement } from "@sinew/domain";
 
 /*
   The week of the tests (Monday 2 Nov 2026 is «today»), worked out by hand:
@@ -252,6 +252,59 @@ describe("Shopping list", () => {
     await waitFor(() => expect(hasRow("Sacchetti per l'immondizia")).toBe(true));
   });
 
+  it("edits an existing extra (name, price, repeat) and lists the bought ones that wait for the next purchase (SNW-842)", async () => {
+    const test = await createTestRuntime();
+    await seed(test, { ...{ foods: FOODS }, extras: [{ id: uuid(70), name: "Detersivo", cents: 300 }] });
+    await open("/shopping", test);
+    await waitFor(() => rowOf("Detersivo"));
+
+    await userEvent.click(within(rowOf("Detersivo")).getByRole("link", { name: "Detersivo" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    await userEvent.clear(sheet.getByLabelText(/Nome/));
+    await userEvent.type(sheet.getByLabelText(/Nome/), "Detersivo piatti");
+    await userEvent.clear(sheet.getByLabelText(/Prezzo previsto/));
+    await userEvent.type(sheet.getByLabelText(/Prezzo previsto/), "3,20");
+    await userEvent.type(sheet.getByLabelText(/Ripeti ogni/), "14");
+    await userEvent.click(sheet.getByRole("button", { name: "Salva" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(rowOf("Detersivo piatti").textContent).toMatch(/3,20\s€/);
+    expect(rowOf("Detersivo piatti").textContent).toMatch(/Ogni 14 giorni/);
+
+    // Bought a week ago: it is not on the list, it waits, with the day it comes back (26 Oct + 14 days).
+    const purchase = uuid(71);
+    await put(test, "extra_purchases", purchase, extraPurchaseToData({ id: purchase, extraId: uuid(70), day: day("2026-10-26") }));
+    cleanup();
+    await open("/shopping", test);
+    await waitFor(() => expect(hasRow("Detersivo piatti")).toBe(false));
+    await userEvent.click(await screen.findByText(/In attesa del prossimo acquisto \(1\)/));
+    expect(screen.getByText(/Torna in lista il 9 nov/)).toBeTruthy();
+    // Still editable from there.
+    await userEvent.click(screen.getByRole("link", { name: "Detersivo piatti" }));
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  it("offers the supplements that are running low as an extra, in one tap, once, with Annulla (SNW-1171)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    const low = createSupplement({ id: uuid(80), name: "Vitamina D", times: ["08:00"], stock: 3 });
+    const fine = createSupplement({ id: uuid(81), name: "Creatina", times: ["08:00"], stock: 40 });
+    await put(test, "supplements", uuid(80), supplementToData(must(low)));
+    await put(test, "supplements", uuid(81), supplementToData(must(fine)));
+    await open("/shopping", test);
+    await waitFor(() => rowOf("Pasta di prova"));
+    expect(screen.queryByText("Creatina")).toBeNull();
+    const offer = await screen.findByText("Vitamina D");
+    expect(offer.closest("li")?.textContent).toMatch(/3\sgiorni/);
+
+    await userEvent.click(screen.getByRole("button", { name: "Aggiungi alla lista: Vitamina D" }));
+    await waitFor(() => expect(within(rowOf("Vitamina D")).getByRole("button", { name: "Comprato: Vitamina D" })).toBeTruthy());
+    // It is an extra now, so it is no longer offered; there is one record, and Annulla takes it away.
+    expect(screen.queryByRole("button", { name: "Aggiungi alla lista: Vitamina D" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Comprato: Vitamina D" })).toBeNull());
+    expect(await screen.findByRole("button", { name: "Aggiungi alla lista: Vitamina D" })).toBeTruthy();
+  });
+
   it("rejects an extra without a name or with a price that is not a price", async () => {
     const test = await createTestRuntime();
     await seed(test, { foods: FOODS });
@@ -297,6 +350,31 @@ describe("Shopping list", () => {
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     await waitFor(() => expect(hasRow("Latte di prova")).toBe(true));
     expect(rowOf("Latte di prova").textContent).toMatch(/(?=.*2\sconfezioni)(?=.*2\sl)/);
+  });
+
+  it("keys on a row: Space ticks it, Delete takes off what was added by hand (with Annulla) and says where a row of the plan comes off (SNW-1601)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    const wishId = uuid(99);
+    await put(test, "planned_consumption", wishId, plannedToData({ id: wishId, foodId: ID.milk, day: MON, quantity: qty(2000, "ml") }));
+    await open("/shopping", test);
+    await waitFor(() => rowOf("Latte di prova"));
+
+    // A row that comes from the plan is not removed from here: the screen says where.
+    within(rowOf("Pasta di prova")).getByRole("link", { name: "Pasta di prova" }).focus();
+    await userEvent.keyboard("{Delete}");
+    expect(await screen.findByText(/dal piano/)).toBeTruthy();
+    expect(hasRow("Pasta di prova")).toBe(true);
+
+    within(rowOf("Latte di prova")).getByRole("link", { name: "Latte di prova" }).focus();
+    await userEvent.keyboard("{Delete}");
+    await waitFor(() => expect(hasRow("Latte di prova")).toBe(false));
+    await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
+    await waitFor(() => expect(hasRow("Latte di prova")).toBe(true));
+
+    within(rowOf("Latte di prova")).getByRole("link", { name: "Latte di prova" }).focus();
+    await userEvent.keyboard(" ");
+    await waitFor(() => expect(hasRow("Latte di prova")).toBe(false));
   });
 
   it("sets a price for a food and the cost follows", async () => {

@@ -1,9 +1,11 @@
-import { dailyWellnessFromData, type StoredRecord } from "@sinew/data";
+import { dailyStepsFromData, dailyWellnessFromData, type StoredRecord } from "@sinew/data";
 import {
+  createDailySteps,
   createDailyWellness,
-  isIsoDate,
   isWellnessValue,
+  preferredSteps,
   WELLNESS_FIELDS,
+  type DailySteps,
   type DailyWellness,
   type DailyWellnessInput,
   type HrvMethod,
@@ -25,8 +27,8 @@ export const TYPED_FIELDS = ["sleepMinutes", "restingHeartRate", "hrv", "waterMl
 export type TypedField = (typeof TYPED_FIELDS)[number];
 
 /** What the wellness fields hold, as typed. Empty means «not recorded», never 0. */
-export type WellnessValues = Readonly<Record<TypedField, string>>;
-export const EMPTY_WELLNESS: WellnessValues = { sleepMinutes: "", restingHeartRate: "", hrv: "", waterMl: "" };
+export type WellnessValues = Readonly<Record<TypedField | "steps", string>>;
+export const EMPTY_WELLNESS: WellnessValues = { sleepMinutes: "", restingHeartRate: "", hrv: "", waterMl: "", steps: "" };
 
 /** One record per day is the rule: the latest write of a day wins. Unreadable records are counted, not hidden. */
 export function readWellness(records: readonly StoredRecord[]): { readonly byDay: ReadonlyMap<IsoDate, DailyWellness>; readonly rejected: number } {
@@ -41,14 +43,41 @@ export function readWellness(records: readonly StoredRecord[]): { readonly byDay
   return { byDay, rejected };
 }
 
-/** The steps intervals.icu recorded for each day (read only: the domain has no typed steps, see backlog). */
-export function readSteps(records: readonly StoredRecord[]): ReadonlyMap<IsoDate, number> {
-  const out = new Map<IsoDate, number>();
+/** The steps of each day: the device's total (intervals.icu) when there is one, else the one the person typed (SNW-660). Unreadable records are skipped. */
+export function readSteps(records: readonly StoredRecord[]): ReadonlyMap<IsoDate, DailySteps> {
+  const all: DailySteps[] = [];
   for (const record of records) {
-    const d = record.data as { day?: unknown; steps?: unknown } | null;
-    if (d !== null && typeof d === "object" && typeof d.day === "string" && isIsoDate(d.day) && typeof d.steps === "number") out.set(d.day, d.steps);
+    const made = dailyStepsFromData(record.data);
+    if (made.ok) all.push(made.value);
   }
-  return out;
+  return preferredSteps(all);
+}
+
+/** A typed step count: `null` when empty (not recorded, never 0), `"bad"` unless a whole number the domain accepts. */
+export function parseSteps(raw: string): number | null | "bad" {
+  const text = raw.trim();
+  if (text === "") return null;
+  // Only a thousands separator is accepted («8.123», «8 123»): «1,5» is not a count of steps.
+  if (!/^(\d+|\d{1,3}([.,\s\u00a0\u202f]\d{3})+)$/.test(text)) return "bad";
+  const n = Number(text.replace(/\D/g, ""));
+  return createDailySteps({ id: "check", day: "2026-01-01" as IsoDate, steps: n }).ok ? n : "bad";
+}
+
+export type StepsPlan =
+  | { readonly kind: "none" }
+  | { readonly kind: "put"; readonly data: DailySteps }
+  | { readonly kind: "remove"; readonly before: DailySteps }
+  | { readonly kind: "bad" };
+
+/** What saving a day does to its typed steps. A device total is never edited or removed from here; an empty field removes only a typed one. */
+export function planSteps(day: IsoDate, raw: string, before: DailySteps | undefined, newId: () => string): StepsPlan {
+  if (before?.source === "intervals") return { kind: "none" };
+  const parsed = parseSteps(raw);
+  if (parsed === "bad") return { kind: "bad" };
+  if (parsed === null) return before === undefined ? { kind: "none" } : { kind: "remove", before };
+  if (before !== undefined && before.steps === parsed) return { kind: "none" };
+  const made = createDailySteps({ id: before?.id ?? newId(), day, steps: parsed, source: "user" });
+  return made.ok ? { kind: "put", data: made.value } : { kind: "bad" };
 }
 
 const text = (field: TypedField, value: number, locale: string): string => {
@@ -57,9 +86,10 @@ const text = (field: TypedField, value: number, locale: string): string => {
 };
 
 /** The fields of a day as text, from what is stored for it. */
-export function wellnessValuesFor(entry: DailyWellness | undefined, locale: string): WellnessValues {
-  if (entry === undefined) return EMPTY_WELLNESS;
-  const out: Record<TypedField, string> = { ...EMPTY_WELLNESS };
+export function wellnessValuesFor(entry: DailyWellness | undefined, locale: string, steps?: DailySteps): WellnessValues {
+  const typedSteps = steps?.source === "user" ? formatNumber(steps.steps, locale, 0) : "";
+  if (entry === undefined) return { ...EMPTY_WELLNESS, steps: typedSteps };
+  const out: Record<TypedField | "steps", string> = { ...EMPTY_WELLNESS, steps: typedSteps };
   for (const field of TYPED_FIELDS) {
     const reading = entry[field];
     if (reading !== undefined) out[field] = text(field, reading.value, locale);

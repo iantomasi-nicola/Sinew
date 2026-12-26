@@ -11,6 +11,8 @@ import {
   projectFood,
   shoppingTotal,
   stockLevel,
+  stockLots,
+  useFirst,
   toPlannedConsumption,
   type Cost,
   type CoveredRow,
@@ -27,7 +29,9 @@ import {
   type Recipe,
   type ShoppingList,
   type ShoppingRow,
+  type StockLot,
   type StockMovement,
+  type UseFirst,
 } from "@sinew/domain";
 import type { Unreadable } from "./read";
 
@@ -110,6 +114,8 @@ export interface Kitchen {
   /** Extras ticked today, with the purchase that the undo takes back. */
   readonly extrasBoughtToday: readonly { readonly extra: ExtraItem; readonly purchase: ExtraPurchase }[];
   readonly grandTotal: GrandTotal | null;
+  /** Per food, the part of the stock that is expired or expires within `EXPIRING_SOON_DAYS`, most urgent first (the same lots FEFO would eat first). */
+  readonly useFirst: readonly UseFirst[];
   /** Number of foods the plan (or a wish) asks for in the window. Zero means nothing to build a list from. */
   readonly plannedFoods: number;
   readonly problems: readonly Problem[];
@@ -256,6 +262,7 @@ export function computeKitchen(data: KitchenData, today: IsoDate, days: number):
   const rows: ShoppingRow[] = [];
   const covered: CoveredRow[] = [];
   const missingPrice: string[] = [];
+  const lots: StockLot[] = [];
 
   for (const food of data.foods) {
     const spec = stockSpec(food);
@@ -264,6 +271,8 @@ export function computeKitchen(data: KitchenData, today: IsoDate, days: number):
       problems.push({ kind: "stock", foodId: food.id, reason: describe(level.error) });
       continue;
     }
+    const foodLots = stockLots(ledger.movements, spec, today);
+    if (foodLots.ok) lots.push(...foodLots.value);
     const projection = projectFood(spec, ledger.movements, wanted, today, until);
     if (!projection.ok) {
       problems.push({ kind: "stock", foodId: food.id, reason: describe(projection.error) });
@@ -316,6 +325,7 @@ export function computeKitchen(data: KitchenData, today: IsoDate, days: number):
       return purchase !== undefined && purchase.day === today ? [{ extra, purchase }] : [];
     }),
     grandTotal: grandTotal(list, total.ok ? total.value.cost : null, dueNow),
+    useFirst: useFirst(lots, today),
     plannedFoods: rows.length + covered.length,
     problems,
   };

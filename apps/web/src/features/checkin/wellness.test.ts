@@ -1,6 +1,6 @@
-import { createDailyWellness, type DailyWellness, type IsoDate } from "@sinew/domain";
+import { createDailySteps, createDailyWellness, type DailyWellness, type IsoDate } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
-import { buildWellness, EMPTY_WELLNESS, stepWellness, wellnessValuesFor } from "./wellness";
+import { buildWellness, EMPTY_WELLNESS, parseSteps, planSteps, stepWellness, wellnessValuesFor } from "./wellness";
 
 const DAY = "2026-11-04" as IsoDate;
 
@@ -98,5 +98,33 @@ describe("stepWellness", () => {
   it("stops at what the field accepts instead of writing an invalid value", () => {
     expect(stepWellness("waterMl", "0", -1, "it")).toBeNull();
     expect(stepWellness("sleepMinutes", "0", -1, "it")).toBeNull();
+  });
+});
+
+describe("typed steps (SNW-660)", () => {
+  it("parses whole counts, with thousands separators, and refuses the rest", () => {
+    expect(parseSteps("")).toBeNull();
+    expect(parseSteps("8123")).toBe(8123);
+    expect(parseSteps("8.123")).toBe(8123);
+    expect(parseSteps("8 123")).toBe(8123);
+    expect(parseSteps("1,5")).toBe("bad");
+    expect(parseSteps("0")).toBe("bad");
+    expect(parseSteps("999999")).toBe("bad");
+    expect(parseSteps("abc")).toBe("bad");
+  });
+
+  it("plans: writes a typed total, leaves a device total alone, removes only a typed one when cleared", () => {
+    const day = "2026-03-01" as IsoDate;
+    const id = () => "new";
+    const device = createDailySteps({ id: "d", day, steps: 9000 });
+    const typed = createDailySteps({ id: "t", day, steps: 4000, source: "user" });
+    if (!device.ok || !typed.ok) throw new Error("fixture");
+    expect(planSteps(day, "5000", undefined, id)).toMatchObject({ kind: "put", data: { id: "new", steps: 5000, source: "user" } });
+    expect(planSteps(day, "5000", typed.value, id)).toMatchObject({ kind: "put", data: { id: "t", steps: 5000 } });
+    expect(planSteps(day, "4000", typed.value, id)).toEqual({ kind: "none" });
+    expect(planSteps(day, "", typed.value, id)).toEqual({ kind: "remove", before: typed.value });
+    expect(planSteps(day, "", undefined, id)).toEqual({ kind: "none" });
+    expect(planSteps(day, "123", device.value, id)).toEqual({ kind: "none" });
+    expect(planSteps(day, "x", undefined, id)).toEqual({ kind: "bad" });
   });
 });

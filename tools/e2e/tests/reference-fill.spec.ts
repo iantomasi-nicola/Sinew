@@ -131,8 +131,7 @@ test("the person's own USDA key is used instead of the trial key, and the limit 
   await checkScreen(page, "limit");
 
   // The free key goes in Settings; the next lookup uses it.
-  await page.goto("/settings");
-  await page.getByText("Chiavi AI", { exact: true }).click();
+  await page.goto("/settings/usda");
   await page.getByLabel("Chiave USDA", { exact: true }).fill("usda-key-not-real-0123456789");
   await page.getByRole("button", { name: "Memorizza la chiave USDA" }).click();
   await expect(page.getByText("Chiave salvata su questo dispositivo.")).toBeVisible();

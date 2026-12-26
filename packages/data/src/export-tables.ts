@@ -24,7 +24,8 @@ import { foodMicrosFromData } from "./food-micros-records";
 import { spendBudgetFromData } from "./spending-settings-records";
 import { fillPreferencesFromData } from "./fill-preferences-records";
 import { foodMarkFromData } from "./food-marks-records";
-import { bodyCompositionSettingsFromData, scaleMeasurementFromData } from "./scale-records";
+import { scriptReferencesFromData, SCRIPT_REFERENCE_KEYS } from "./script-references-records";
+import { bodyCompositionSettingsFromData, bodyCompositionReferenceFromData, scaleMeasurementFromData } from "./scale-records";
 import { nutritionTargetsFromData } from "./nutrition-targets-records";
 import { profileFromData } from "./profile-records";
 import { personalRecordFromData } from "./record-records";
@@ -198,6 +199,7 @@ const labelKey = (collection: string, id: string): string => `${collection}\u000
 const nameOf = (labels: Labels, collection: string, id: string): Cell => text(labels.get(labelKey(collection, id)));
 
 /** Sort field for text: case-insensitive first (locale independent), then exact, so the order never depends on the machine. */
+const REFERENCE_UNITS: Readonly<Record<(typeof SCRIPT_REFERENCE_KEYS)[number], string>> = { paceSecondsPerKm: "s/km", ftpWatts: "W", hrBpm: "bpm", distancePaceSecondsPerKm: "s/km", secondsPerRep: "s", defaultRestSeconds: "s" };
 const sortText = (value: string | null | undefined): readonly string[] => [(value ?? "").toLowerCase(), value ?? ""];
 const sortNumber = (n: number): string => pad(n, 8);
 
@@ -426,6 +428,7 @@ const SPECS: readonly CollectionSpec[] = [
           { key: "unit" },
           { key: "paid" },
           { key: "currency" },
+          { key: "expiresOn" },
           { key: "reverses", id: true },
         ],
       },
@@ -448,6 +451,7 @@ const SPECS: readonly CollectionSpec[] = [
               unit: movement.kind === "reversal" ? null : text(movement.quantity.unit),
               paid,
               currency,
+              expiresOn: movement.kind === "reversal" ? null : text(movement.expiresOn),
               reverses: movement.kind === "reversal" ? text(movement.reverses) : null,
             },
           },
@@ -1021,6 +1025,19 @@ const SPECS: readonly CollectionSpec[] = [
     }),
   ),
   spec(
+    "script_references",
+    // One row per reference value that is set, with the unit it is written in; an unknown one has no row.
+    [{ name: "script_references", columns: [{ key: "reference" }, { key: "value" }, { key: "unit" }] }],
+    scriptReferencesFromData,
+    () => null,
+    (refs) => ({
+      script_references: SCRIPT_REFERENCE_KEYS.flatMap((key) => {
+        const value = refs[key];
+        return value === undefined ? [] : [{ sort: [key], cells: { reference: text(key), value: num(value), unit: text(REFERENCE_UNITS[key]) } }];
+      }),
+    }),
+  ),
+  spec(
     "food_micros",
     // One row per value, because each has its own source; an unknown nutrient has no row, never a 0.
     [{ name: "food_micros", columns: [{ key: "foodId", id: true }, { key: "food" }, { key: "nutrient" }, { key: "per100" }, { key: "unit" }, { key: "source" }] }],
@@ -1074,6 +1091,7 @@ const SPECS: readonly CollectionSpec[] = [
     "body_composition_settings",
     [
       { name: "body_composition_settings", columns: [{ key: "estimateEnabled" }] },
+      // The same table as the references' own records below: an older settings record (version 1 or 2) still holds its references until the app migrates them.
       { name: "body_composition_references", columns: [{ key: "id", id: true }, { key: "day" }, { key: "bodyFatPercent", unit: "%" }, { key: "source" }] },
     ],
     bodyCompositionSettingsFromData,
@@ -1091,6 +1109,15 @@ const SPECS: readonly CollectionSpec[] = [
       })),
     }),
   ),
+  spec(
+    "body_composition_references",
+    [{ name: "body_composition_references", columns: [{ key: "id", id: true }, { key: "day" }, { key: "bodyFatPercent", unit: "%" }, { key: "source" }] }],
+    bodyCompositionReferenceFromData,
+    () => null,
+    (r) => ({
+      body_composition_references: [{ sort: dayRow(r.day, [], r.id), cells: { id: text(r.id), day: text(r.day), bodyFatPercent: num(r.bodyFatPercent), source: text(r.source) } }],
+    }),
+  ),
 ];
 
 /** Collections that are bookkeeping, not data the person would open in a spreadsheet: they have no table on purpose (the coverage test lists them). */
@@ -1100,7 +1127,7 @@ export const EXPORT_EXCLUDED_COLLECTIONS: readonly string[] = ["record_dismissal
 export const EXPORT_COLLECTIONS: readonly string[] = SPECS.map((s) => s.collection);
 
 /** Every table name, in the order of the output. */
-export const EXPORT_TABLES: readonly string[] = SPECS.flatMap((s) => s.tables.map((t) => t.name));
+export const EXPORT_TABLES: readonly string[] = [...new Set(SPECS.flatMap((s) => s.tables.map((t) => t.name)))];
 
 // ---------------------------------------------------------------- exportTables
 
@@ -1153,22 +1180,33 @@ export function exportTables(records: readonly StoredRecord[], options: ExportOp
     read.set(collectionSpec.collection, items);
   }
 
-  const tables: ExportTable[] = [];
+  // A table may be fed by more than one collection (the body-composition references: their own records, and the ones an older
+  // settings record still holds); its rows are then merged and sorted together, in the position of the first one.
+  const order: string[] = [];
+  const columnsOf = new Map<string, TableSpec>();
+  const draftsOf = new Map<string, DraftRow[]>();
   for (const collectionSpec of SPECS) {
-    const drafts = new Map<string, DraftRow[]>(collectionSpec.tables.map((t) => [t.name, []]));
-    for (const item of read.get(collectionSpec.collection) ?? []) {
-      for (const [table, rows] of Object.entries(item.value.rows(labels))) drafts.get(table)?.push(...rows);
-    }
     for (const table of collectionSpec.tables) {
-      const shown = table.columns.filter((column) => includeIds || column.id !== true);
-      const rows = (drafts.get(table.name) ?? []).slice().sort((a, b) => compareSort(a.sort, b.sort));
-      tables.push({
-        name: table.name,
-        columns: shown.map((column) => ({ key: column.key, header: options.header(table.name, column.key), unit: column.unit ?? null })),
-        rows: rows.map((row) => shown.map((column) => row.cells[column.key] ?? null)),
-      });
+      if (!columnsOf.has(table.name)) {
+        order.push(table.name);
+        columnsOf.set(table.name, table);
+        draftsOf.set(table.name, []);
+      }
+    }
+    for (const item of read.get(collectionSpec.collection) ?? []) {
+      for (const [table, rows] of Object.entries(item.value.rows(labels))) draftsOf.get(table)?.push(...rows);
     }
   }
+  const tables: ExportTable[] = order.map((name) => {
+    const table = columnsOf.get(name) as TableSpec;
+    const shown = table.columns.filter((column) => includeIds || column.id !== true);
+    const rows = (draftsOf.get(name) ?? []).slice().sort((a, b) => compareSort(a.sort, b.sort));
+    return {
+      name,
+      columns: shown.map((column) => ({ key: column.key, header: options.header(name, column.key), unit: column.unit ?? null })),
+      rows: rows.map((row) => shown.map((column) => row.cells[column.key] ?? null)),
+    };
+  });
   return { tables, skipped };
 }
 

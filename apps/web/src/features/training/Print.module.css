@@ -1,0 +1,88 @@
+/*
+ * Paper rules for the printed session (SNW-149). They repeat the ones of insights/Recap.module.css (a follow-up moves both to one shared sheet).
+ *
+ * On paper the page is dark ink on white, whatever the palette: the dark roles would print as light text on nothing. The roles read by the
+ * lists, sections and badges become the browser's own paper colours, so nothing else needs a print rule.
+ */
+@layer base {
+  @media print {
+    :root {
+      /* Canvas and CanvasText follow the colour scheme: the app is dark, paper is not. */
+      color-scheme: light;
+      --color-surface: Canvas;
+      --color-surface-container-lowest: Canvas;
+      --color-surface-container-low: Canvas;
+      --color-surface-container: Canvas;
+      --color-surface-container-high: Canvas;
+      --color-surface-container-highest: Canvas;
+      --color-on-surface: CanvasText;
+      --color-on-surface-variant: CanvasText;
+      --color-outline: GrayText;
+      --color-outline-variant: GrayText;
+      --color-hairline: GrayText;
+      --color-ambient: transparent;
+      --color-glass-header: transparent;
+      --color-glass-bar: transparent;
+      --color-glass-sheet: Canvas;
+    }
+    html,
+    body {
+      background: Canvas;
+    }
+  }
+}
+
+/*
+ * The paper: A4 or Letter as chosen in the print dialog, with margins of its own. From the second page a running header names the sheet and its period,
+ * and every page has the date it was made and «page n / N». Margin boxes are not drawn by every browser (Safari ignores them): there the first page,
+ * which carries the title and the period in the page itself, is still complete. The words come from `--print-*`, set by the screen for the language in use.
+ */
+@page {
+  margin: 16mm 14mm;
+  @top-left {
+    content: var(--print-title);
+    font-family: var(--font-sans);
+    font-size: 8pt;
+    color: GrayText;
+  }
+  @top-right {
+    content: var(--print-period);
+    font-family: var(--font-sans);
+    font-size: 8pt;
+    color: GrayText;
+  }
+  @bottom-left {
+    content: var(--print-made);
+    font-family: var(--font-sans);
+    font-size: 8pt;
+    color: GrayText;
+  }
+  @bottom-right {
+    content: counter(page) " / " counter(pages);
+    font-family: var(--font-sans);
+    font-size: 8pt;
+    color: GrayText;
+  }
+}
+/* The first page has its title and period in the page; the running header starts on the second. */
+@page :first {
+  @top-left {
+    content: none;
+  }
+  @top-right {
+    content: none;
+  }
+}
+
+@layer components {
+  /* The printed session: a sheet that may shrink to the paper, and no figure or row is cut across two pages. */
+  .paper {
+    min-inline-size: 0;
+  }
+  @media print {
+    .paper section,
+    .paper li {
+      break-inside: avoid;
+    }
+  }
+}

@@ -108,6 +108,19 @@ describe("weightSeries", () => {
     expect(s.map((p) => p.day)).toEqual(["2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04"]);
   });
 
+  it("a weigh-in marked out of protocol stays a record but leaves the series; one with no mark counts (SCI-BC-02, SNW-314)", () => {
+    const out = value(createWeighIn({ id: "out", day: day("2026-03-03"), weightKg: 80.9, source: "manual", outOfProtocol: true }));
+    expect(out.outOfProtocol).toBe(true);
+    expect(weigh("plain", "2026-03-03", 80).outOfProtocol).toBeUndefined();
+    const on = (list: readonly WeighIn[]): (number | null)[] => value(weightSeries(list, day("2026-03-03"), day("2026-03-03"))).map((p) => p.weightKg);
+    expect(on([out])).toEqual([null]);
+    expect(on([weigh("plain", "2026-03-03", 80)])).toEqual([80]);
+    // An in-protocol weigh-in of the day wins over an out-of-protocol one, whatever the order.
+    expect(on([weigh("plain", "2026-03-03", 80), out])).toEqual([80]);
+    expect(on([out, weigh("plain", "2026-03-03", 80)])).toEqual([80]);
+    expect(errorOf(createWeighIn({ id: "x", day: day("2026-03-03"), weightKg: 80, source: "manual", outOfProtocol: false as true }))).toBe("invalid-protocol");
+  });
+
   it("a weigh-in read from intervals.icu never sits on top of one typed or taken on the scale, whatever the order", () => {
     const fromIcu = value(createWeighIn({ id: "icu", day: day("2026-03-03"), weightKg: 79.4, source: "intervals" }));
     const typed = weigh("typed", "2026-03-03", 78.9);
@@ -292,6 +305,18 @@ describe("intakeSeries", () => {
     expect(s.days[2]?.totals?.nutrients.kcal.total).toBe(478); // 88 + 390
   });
 
+  it("declares a day whose meal points to a missing food, and keeps the others readable (SNW-316)", () => {
+    const orphan = [...log, entry("l9", "2026-03-02", food("gone", 100))];
+    const s = value(intakeSeries(orphan, day("2026-03-01"), day("2026-03-03"), foods, recipes));
+    expect(s.loggedDays).toBe(2);
+    expect(s.unreadableDays).toBe(1);
+    expect(s.days[1]).toMatchObject({ logged: true, totals: null, unreadable: "unknown-food" });
+    expect(s.days[0]?.totals?.nutrients.kcal.total).toBe(480);
+    expect(s.days[0]?.unreadable).toBeUndefined();
+    const missingRecipe = [...log, entry("l8", "2026-03-02", { kind: "recipe", recipeId: "gone", servings: 1 })];
+    expect(value(intakeSeries(missingRecipe, day("2026-03-01"), day("2026-03-03"), foods, recipes)).days[1]?.unreadable).toBe("unknown-recipe");
+  });
+
   it("rejects bad ranges and does not mutate frozen input", () => {
     const frozen = deepFreeze([...log]);
     expect(errorOf(intakeSeries(frozen, day("2026-03-03"), day("2026-03-01"), foods, recipes))).toBe("invalid-range");
@@ -328,6 +353,14 @@ describe("adherence", () => {
 
 describe("dietReport", () => {
   const report = () => value(dietReport(plan, log, day("2026-03-01"), day("2026-03-03"), foods, recipes, prices, { minimumCoverage: 0.8 }));
+
+  it("reports on the readable days when one meal is orphaned (SNW-316)", () => {
+    const orphan = [...log, entry("l9", "2026-03-02", food("gone", 100))];
+    const r = value(dietReport(plan, orphan, day("2026-03-01"), day("2026-03-03"), foods, recipes, prices, { minimumCoverage: 0.8 }));
+    expect(r.loggedDays).toBe(2);
+    expect(r.unreadableDays).toBe(1);
+    expect(r.averages.kcal.perDay).toBe(479);
+  });
 
   it("averages per LOGGED day, with coverage and reliability", () => {
     const r = report();
@@ -411,6 +444,8 @@ describe("createGoal", () => {
     expect(g).toMatchObject({ target: 80, deadline: "2026-06-01" });
     expect(Object.isFrozen(g)).toBe(true);
     expect(value(createGoal(base))).not.toHaveProperty("deadline");
+    expect(value(createGoal(base))).not.toHaveProperty("subject");
+    expect(value(createGoal({ ...base, subject: " Pull-up " })).subject).toBe("Pull-up");
   });
 
   it("rejects hostile or contradictory input", () => {
@@ -423,6 +458,7 @@ describe("createGoal", () => {
     expect(errorOf(createGoal({ ...base, direction: "sideways" as "decrease" }))).toBe("invalid-direction");
     expect(errorOf(createGoal({ ...base, unit: " " }))).toBe("invalid-unit");
     expect(errorOf(createGoal({ ...base, id: "" }))).toBe("invalid-id");
+    expect(errorOf(createGoal({ ...base, subject: "  " }))).toBe("invalid-subject");
     expect(errorOf(createGoal({ ...base, startDay: "2026-02-30" as IsoDate }))).toBe("invalid-day");
     expect(errorOf(createGoal({ ...base, deadline: day("2026-02-01") }))).toBe("invalid-deadline");
     expect(errorOf(createGoal({ ...base, achievedOn: "2026-02-31" as IsoDate }))).toBe("invalid-achieved-on");

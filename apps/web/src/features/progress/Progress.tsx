@@ -8,12 +8,13 @@ import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill, formatNumber, formatShortDay, formatSigned, todayIso } from "../checkin/format";
+import { CompositionTrend } from "./CompositionTrend";
 import { GoalsCard } from "./GoalsCard";
 import { useBodyData, type BodyData } from "./data";
 import { observedEnergy } from "./energy";
 import { BALANCE_DAYS, BALANCE_MIN_DAYS, bodyMassIndex, weeklyBalance, type WeeklyBalance } from "./indicators";
 import { PROGRESS_MESSAGES } from "./messages";
-import { nutritionSummary } from "./nutrition";
+import { nutritionSummary, proteinReference } from "./nutrition";
 import { weightTrend, WEEKLY_MIN_SAMPLES, type WeightTrend } from "./trend";
 import { LifestyleLinks } from "../lifestyle/Links";
 import styles from "./Progress.module.css";
@@ -73,7 +74,7 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
   // What cannot be shown yet is one quiet list at the end, each row saying what is missing and where to fix it: not a card of its own.
   const waiting: WaitingRow[] = [];
   if (average !== null && bmi === null) waiting.push({ title: t("progress.bmi"), note: t("progress.bmiNeedHeight"), to: "/energy/profile" });
-  if (summary.ok && summary.value.loggedDays === 0) waiting.push({ title: t("progress.nutrition"), note: [t("progress.nutritionEmpty"), t("progress.nutritionEmptyBody")], to: "/meals" });
+  if (summary.ok && summary.value.loggedDays === 0 && summary.value.unreadableDays === 0) waiting.push({ title: t("progress.nutrition"), note: [t("progress.nutritionEmpty"), t("progress.nutritionEmptyBody")], to: "/meals" });
   if (balance !== null && balance.status !== "ok") {
     waiting.push({
       title: t("progress.balance"),
@@ -98,9 +99,14 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
       {data.rejected > 0 && <p className={styles["small"]}>{fill(t("progress.rejected"), { count: data.rejected })}</p>}
       <div className={styles["cards"]}>
         {trend.ok && <WeightCard trend={trend.value} skipped={skipped} locale={locale} />}
+        <CompositionTrend runtime={runtime} locale={locale} />
         {bmi !== null && <BmiCard bmi={bmi} locale={locale} />}
         {summary.ok ? (
-          summary.value.loggedDays > 0 && <NutritionCard report={summary.value} target={target} days={range} locale={locale} />
+          summary.value.loggedDays > 0 ? (
+            <NutritionCard report={summary.value} target={target} protein={proteinReference(average, data.profile.status === "ok" ? data.profile.profile.energyOffsetKcal : undefined)} days={range} locale={locale} />
+          ) : (
+            summary.value.unreadableDays > 0 && <ErrorState title={t("progress.nutritionBlocked")}>{fill(t("progress.unreadableDays"), { count: summary.value.unreadableDays })}</ErrorState>
+          )
         ) : (
           <ErrorState title={t("progress.nutritionBlocked")}>{t("progress.nutritionBlockedBody")}</ErrorState>
         )}
@@ -224,8 +230,9 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
           formatX={(iso) => formatShortDay(iso as IsoDate, locale)}
           formatY={(v) => formatNumber(v, locale, 1)}
           series={[
-            { id: "weight", label: t("progress.series.weight"), connectGaps: true, points: trend.daily.map((p) => ({ x: p.day, y: p.weightKg })) },
+            // The first series takes the accent: the moving average is the figure, the raw weigh-ins are the neutral points behind it.
             { id: "average", label: t("progress.series.average"), points: trend.average.map((p) => ({ x: p.day, y: p.average })) },
+            { id: "weight", label: t("progress.series.weight"), connectGaps: true, points: trend.daily.map((p) => ({ x: p.day, y: p.weightKg })) },
           ]}
         />
       ) : (
@@ -255,7 +262,7 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
   );
 }
 
-function NutritionCard({ report, target, days, locale }: { readonly report: DietReport; readonly target: number | null; readonly days: number; readonly locale: string }) {
+function NutritionCard({ report, target, protein, days, locale }: { readonly report: DietReport; readonly target: number | null; readonly protein: ReturnType<typeof proteinReference>; readonly days: number; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
 
   const average = (key: "kcal" | "protein" | "carbs" | "fat", unit: "kcalDay" | "gramsDay"): string => {
@@ -289,11 +296,15 @@ function NutritionCard({ report, target, days, locale }: { readonly report: Diet
                 </Link>
               ),
           },
+          ...(protein === null
+            ? []
+            : [{ label: t("progress.proteinRef"), value: fill(t("progress.proteinRefValue"), { low: formatNumber(protein.low, locale, 0), high: formatNumber(protein.high, locale, 0), mid: formatNumber(protein.perDay, locale, 0) }) }]),
           ...(target !== null && kcal !== null
             ? [{ label: t("progress.targetDiffer"), value: fill(t("progress.targetDifferValue"), { value: formatSigned(kcal - target, locale, 0) }) }]
             : []),
         ]}
       />
+      {report.unreadableDays > 0 && <p className={styles["small"]}>{fill(t("progress.unreadableDays"), { count: report.unreadableDays })}</p>}
       {!report.averages.kcal.reliable && <p className={styles["small"]}>{t("progress.incompleteBody")}</p>}
       <BarChart
         label={fill(t("progress.chart.intake"), { days })}
@@ -346,10 +357,20 @@ function BalanceCard({ balance, locale }: { readonly balance: Extract<WeeklyBala
       />
       <Facts
         items={[
+          { label: t("progress.balanceTotal"), value: fill(t("progress.balanceKcal"), { value: formatSigned(balance.totalKcal, locale, 0) }) },
+          {
+            label: t("progress.balanceKg"),
+            value: fill(t("progress.balanceKgValue"), {
+              value: formatSigned(balance.equivalentKg.value, locale, 2),
+              low: formatSigned(balance.equivalentKg.low, locale, 2),
+              high: formatSigned(balance.equivalentKg.high, locale, 2),
+            }),
+          },
           { label: t("progress.balanceNeed"), value: fill(t("progress.balanceKcal"), { value: formatNumber(balance.tdeeKcal, locale, 0) }) },
           { label: t("progress.balanceDays"), value: fill(t("progress.outOf"), { count: balance.loggedDays, days: BALANCE_DAYS }) },
         ]}
       />
+      <p className={styles["small"]}>{t("progress.balanceKgNote")}</p>
     </Card>
   );
 }
