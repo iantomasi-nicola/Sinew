@@ -4,6 +4,7 @@ import type { Catalog } from "../../i18n/catalog";
 export const MEALPLAN_CORE_IT = {
   "mp.undo": "Annulla",
   "rec.proposed": "Ricorrenti di oggi",
+  "rec.proposedWeek": "Ricorrenti della settimana",
   "mp.failed": "Non sono riuscito a salvare. Il piano è rimasto com'era: riprova.",
   "act.move-day": "sposta {from} → {to}",
   "act.swap-days": "scambia {a} ↔ {b}",
@@ -79,6 +80,7 @@ export type MealPlanCoreKey = keyof typeof MEALPLAN_CORE_IT;
 
 export const MEALPLAN_CORE_EN: Record<MealPlanCoreKey, string> = {
   "rec.proposed": "Recurring today",
+  "rec.proposedWeek": "Recurring this week",
   "mp.undo": "Undo",
   "mp.failed": "Could not save. The plan stayed as it was: try again.",
   "act.move-day": "move {from} → {to}",

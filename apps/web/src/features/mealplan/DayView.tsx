@@ -87,7 +87,7 @@ export function DayView({ controls }: { readonly controls: Controls }) {
 
   return (
     <Split aside={summary}>
-      <Proposals controls={controls} />
+      <Proposals controls={controls} days={[place.date]} />
       {model.slots.map((slot) => {
         const addLabel = fill(t("mp.addTo"), { slot: format.slot(slot.slot) });
         const addHref = controls.href({ sheet: "add", slot: slot.slot });

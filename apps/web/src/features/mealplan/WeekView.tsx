@@ -14,6 +14,7 @@ import { Gaps } from "./Deltas";
 import { buildWeek, type DayModel, type SlotModel } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { mealKey, parseMeal } from "./planKeys";
+import { Proposals } from "./Proposals";
 import { QuietLink } from "./QuietLink";
 
 const DAY_TYPE = "application/x-sinew-day";
@@ -101,6 +102,8 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
   const accepts = (event: DragEvent, type: string): boolean => event.dataTransfer.types.includes(type);
 
   return (
+    <>
+    <Proposals controls={controls} days={week.map((d) => d.day)} />
     <div className={styles["weekLayout"]} data-library={place.library || undefined}>
     <div className={styles["week"]}>
       {week.map((day) => {
@@ -199,6 +202,7 @@ export function WeekView({ controls }: { readonly controls: Controls }) {
     </div>
     {place.library && <Library controls={controls} onDragging={(active) => setDragging(active ? "item" : null)} />}
     </div>
+    </>
   );
 }
 
