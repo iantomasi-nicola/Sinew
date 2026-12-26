@@ -1,5 +1,8 @@
 import { expect, test } from "./support/test";
-import { noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
+import type { Json } from "@sinew/data";
+import { backupWith } from "./support/backup-file";
+import { dayAt, nowMs } from "./support/clock";
+import { importBackup, noSidewaysScroll, shot, smallTargets, watchErrors } from "./support/page-checks";
 
 /* The structured editor of a script (SNW-444): strength steps in numbers, the time of the whole script scaled, a step taken out of its block. */
 const SCRIPT = "10m Z1\n3x (4m Z4, 2m Z1)\n3x8 Squat 60kg rest 90s";
@@ -101,4 +104,40 @@ test("a problem in the script is said in Italian, with the line and the spot (SN
   await page.getByRole("textbox", { name: "Script" }).fill("10m Z1\n10m Z9");
   await expect(page.getByText("La zona deve essere da Z1 a Z7.")).toBeVisible();
   await expect(page.locator('[lang="en"]', { hasText: "Zone must be" })).toHaveCount(0);
+});
+
+test.describe("swipe a workout of the week (SNW-3102)", () => {
+  test.use({ hasTouch: true });
+
+  test("swiping a row duplicates it on the same day, with undo; a short swipe does nothing", async ({ page }, info) => {
+    test.skip(info.project.name !== "phone", "the swipe is a touch gesture of the phone layout");
+    const id = "00000000-0000-4000-8000-00000000b701";
+    await importBackup(
+      page,
+      backupWith([], [{ collection: "planned_workouts", id, data: { id, day: dayAt(0), title: "Corsa da duplicare", sport: "running", script: "30m Z2\n", source: "local", sync: "local-only" } as Json, hlc: `${String(nowMs() - 120_000).padStart(15, "0")}:000000:e2e`, deleted: false }]),
+    );
+    await page.goto("/training");
+    const rows = page.locator("li", { hasText: "Corsa da duplicare" });
+    await expect(rows).toHaveCount(1);
+    const row = rows.first();
+    await row.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    const box = (await row.boundingBox())!;
+    const y = box.y + box.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    const drag = async (distances: readonly number[], release: boolean): Promise<void> => {
+      const start = box.x + box.width * 0.5;
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: start, y }] });
+      for (const dx of distances) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: start - dx, y }] });
+      if (release) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    await drag([10, 20, 30, 40], true);
+    await expect(rows).toHaveCount(1);
+    await drag([20, 60, 110, 150], false);
+    await expect(row.getByText("Duplica", { exact: true })).toBeVisible();
+    await shot(page, "training-swipe-duplicate");
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect(rows).toHaveCount(2);
+    await page.getByRole("status").getByRole("button", { name: "Annulla" }).click();
+    await expect(rows).toHaveCount(1);
+  });
 });
