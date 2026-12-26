@@ -13,7 +13,7 @@ import { useBodyData, type BodyData } from "./data";
 import { observedEnergy } from "./energy";
 import { BALANCE_DAYS, BALANCE_MIN_DAYS, bodyMassIndex, weeklyBalance, type WeeklyBalance } from "./indicators";
 import { PROGRESS_MESSAGES } from "./messages";
-import { nutritionSummary } from "./nutrition";
+import { nutritionSummary, proteinReference } from "./nutrition";
 import { weightTrend, WEEKLY_MIN_SAMPLES, type WeightTrend } from "./trend";
 import { LifestyleLinks } from "../lifestyle/Links";
 import styles from "./Progress.module.css";
@@ -101,7 +101,7 @@ function ProgressView({ runtime, today, data }: { readonly runtime: AppRuntime; 
         {bmi !== null && <BmiCard bmi={bmi} locale={locale} />}
         {summary.ok ? (
           summary.value.loggedDays > 0 ? (
-            <NutritionCard report={summary.value} target={target} days={range} locale={locale} />
+            <NutritionCard report={summary.value} target={target} protein={proteinReference(average, data.profile.status === "ok" ? data.profile.profile.energyOffsetKcal : undefined)} days={range} locale={locale} />
           ) : (
             summary.value.unreadableDays > 0 && <ErrorState title={t("progress.nutritionBlocked")}>{fill(t("progress.unreadableDays"), { count: summary.value.unreadableDays })}</ErrorState>
           )
@@ -259,7 +259,7 @@ function WeightCard({ trend, skipped, locale }: { readonly trend: WeightTrend; r
   );
 }
 
-function NutritionCard({ report, target, days, locale }: { readonly report: DietReport; readonly target: number | null; readonly days: number; readonly locale: string }) {
+function NutritionCard({ report, target, protein, days, locale }: { readonly report: DietReport; readonly target: number | null; readonly protein: ReturnType<typeof proteinReference>; readonly days: number; readonly locale: string }) {
   const t = useCatalog(PROGRESS_MESSAGES);
 
   const average = (key: "kcal" | "protein" | "carbs" | "fat", unit: "kcalDay" | "gramsDay"): string => {
@@ -293,6 +293,9 @@ function NutritionCard({ report, target, days, locale }: { readonly report: Diet
                 </Link>
               ),
           },
+          ...(protein === null
+            ? []
+            : [{ label: t("progress.proteinRef"), value: fill(t("progress.proteinRefValue"), { low: formatNumber(protein.low, locale, 0), high: formatNumber(protein.high, locale, 0), mid: formatNumber(protein.perDay, locale, 0) }) }]),
           ...(target !== null && kcal !== null
             ? [{ label: t("progress.targetDiffer"), value: fill(t("progress.targetDifferValue"), { value: formatSigned(kcal - target, locale, 0) }) }]
             : []),
