@@ -16,7 +16,7 @@ import { SupplementsRow } from "../supplements/Row";
 import { LifestyleRow } from "../lifestyle/Links";
 import { clearDraft, loadDraft, saveDraft } from "./draft";
 import { latestRow, NOTE_MAX, valuesFor, validate, WEIGHT_MAX_KG, WEIGHT_MIN_KG, type FieldError, type FormValues } from "./form";
-import { fill, formatDay, formatNumber, parseDecimal, todayIso } from "./format";
+import { fill, formatDay, formatNumber, todayIso } from "./format";
 import { CHECKIN_MESSAGES } from "./messages";
 import { editableOn, readWeighIns, replacedIds, WEIGH_INS, type WeighInRow } from "./records";
 import { CHECKIN_SKIPS, readSkips, skipToData, type SkippedDay } from "./skips";

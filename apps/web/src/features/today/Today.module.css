@@ -99,9 +99,40 @@
     align-items: center;
     gap: var(--space-1) var(--space-2);
   }
-  /* A weight is four characters: on a wide screen its field does not run across the panel. */
-  .quickField {
-    max-inline-size: 22rem;
+  /* The weight card: the field and its one button are as wide as a weight needs (never across a desktop panel); the figures and the trend under them use the card. */
+  .weightCard {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .weightForm {
+    display: grid;
+    gap: var(--space-2);
+    max-inline-size: 26rem;
+  }
+  .weightForm .note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+  /* The one action of the card: full width of its field on a phone, where the thumb is; as wide as its words from a tablet up. */
+  .weightSubmit {
+    inline-size: 100%;
+    margin-block-start: var(--space-2);
+  }
+  @media (min-width: 37.5rem) {
+    .weightSubmit {
+      inline-size: auto;
+      justify-self: start;
+    }
+  }
+  /* Today's weight once it is there: the figure, and «Annulla» at the far end for as long as it can be taken back. */
+  .weightDone {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
   }
   .actions {
     display: flex;

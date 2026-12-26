@@ -1,36 +1,51 @@
-import type { IsoDate } from "@sinew/domain";
-import { buttonClassName, Card, EmptyState, ErrorState, Facts, Metric, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { putRecord, removeRecord, weighInToData } from "@sinew/data";
+import { createWeighIn, type IsoDate } from "@sinew/domain";
+import { Button, buttonClassName, Card, ErrorState, Metric, ProvenanceBadge, Section, Skeleton } from "@sinew/ui";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
-import { formatNumber, formatSigned } from "../checkin/format";
+import { WEIGHT_MAX_KG, WEIGHT_MIN_KG } from "../checkin/form";
+import { formatNumber, parseDecimal } from "../checkin/format";
 import { readWeighIns, WEIGH_INS } from "../checkin/records";
-import { useFormat } from "../icu/format";
-import { ICU_CORE } from "../icu/messages-core";
+import { CHECKIN_SKIPS, readSkips, skipToData } from "../checkin/skips";
+import { WeightField } from "../checkin/WeightField";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
 import { useReserved } from "./reserved";
-import { weightSummary } from "./today";
+import { WEIGHT_STALE_DAYS, weightSummary } from "./today";
+import { SOURCE_KEY, submitLabel, WeighCaption, WeightFigures, WeightTrend } from "./WeightParts";
 import styles from "./Today.module.css";
 
 const CHECKIN_HREF = "/checkin";
 
-const QuickWeight = lazy(async () => ({ default: (await import("./QuickWeight")).QuickWeight }));
+/** What one «Annulla» puts back: the weigh-in just written, and the «I record nothing today» it took away. */
+interface Saved {
+  readonly id: string;
+  readonly skip: string | null;
+}
 
-/** The latest weight with its date, the 7-day mean and the change over a week; a field to type today's when it is not logged yet. */
+/**
+ * The weight of the morning, as one field: filled in with the last weight, moved with − and +, saved with the one button under it (which says
+ * what it will save). Once today has a weight the card shows it with the mean of 7 days, the change of the week and, with enough readings, a
+ * small trend. A weight that is not recent says how old it is, in words, and asks for a new one. Everything else of the day is in the Check-in.
+ */
 export function Weight({ runtime, today }: { readonly runtime: AppRuntime; readonly today: IsoDate }) {
   const t = useCatalog(TODAY_MESSAGES);
   const { locale } = useLocale();
-  const format = useFormat(ICU_CORE);
   const state = useCollection(runtime, WEIGH_INS);
   const reserved = useReserved("weight");
-  // Once a weight was typed here the part stays, closed, to say it is saved and to take it back.
-  const [typed, setTyped] = useState(false);
+  // `null` while the person has not touched the field: it then shows the last weight, and one tap confirms it.
+  const [typed, setTyped] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState<Saved | null>(null);
+  const [failed, setFailed] = useState(false);
   const read = useMemo(() => (state.status === "ready" ? readWeighIns(state.records) : null), [state]);
   const summary = useMemo(() => (read === null ? null : weightSummary(read.rows.map((row) => row.weighIn), today)), [read, today]);
+  const ctx = runtime.data.ctx;
 
   if (state.status === "failed") {
     return (
@@ -51,56 +66,104 @@ export function Weight({ runtime, today }: { readonly runtime: AppRuntime; reado
 
   const kg = (value: number): string => formatNumber(value, locale, 1);
   const { latest } = summary;
-  const sameAsAverage = summary.average !== null && latest !== null && kg(summary.average) === kg(latest.weightKg);
+  const prefill = latest === null ? "" : formatNumber(latest.weightKg, locale, 1, 1);
+  const value = typed ?? prefill;
+  const parsed = parseDecimal(value);
+  const stale = summary.daysAgo !== null && summary.daysAgo > WEIGHT_STALE_DAYS;
+
+  const save = async (): Promise<void> => {
+    if (busy) return;
+    const range = { min: String(WEIGHT_MIN_KG), max: String(WEIGHT_MAX_KG) };
+    if (parsed === null) return setError(t("td.errWeight"));
+    if (parsed < WEIGHT_MIN_KG || parsed > WEIGHT_MAX_KG) return setError(fill(t("td.errWeightRange"), range));
+    setBusy(true);
+    setFailed(false);
+    const id = ctx.newId();
+    const made = createWeighIn({ id, day: today, weightKg: parsed, source: "manual" });
+    const written = made.ok ? await putRecord(ctx, { collection: WEIGH_INS, id }, weighInToData(made.value)) : null;
+    if (written === null || !written.ok) {
+      setBusy(false);
+      setFailed(true);
+      return;
+    }
+    // A day with something recorded is no longer a skipped day (the Check-in does the same).
+    const skip = readSkips(await ctx.store.list(CHECKIN_SKIPS)).skips.get(today)?.id ?? null;
+    if (skip !== null) await removeRecord(ctx, { collection: CHECKIN_SKIPS, id: skip });
+    setBusy(false);
+    setSaved({ id, skip });
+    setTyped(null);
+  };
+
+  const undo = async (last: Saved): Promise<void> => {
+    const removed = await removeRecord(ctx, { collection: WEIGH_INS, id: last.id });
+    if (!removed.ok) return setFailed(true);
+    if (last.skip !== null) await putRecord(ctx, { collection: CHECKIN_SKIPS, id: last.skip }, skipToData(today));
+    setSaved(null);
+    setFailed(false);
+  };
+
   const checkin = <Link className={buttonClassName("text")} to={CHECKIN_HREF}>{t("td.checkin")}</Link>;
   return (
     <Section title={t("td.weight")} action={checkin}>
       <div ref={reserved.ref}>
-      <Card>
-        {latest === null ? (
-          <EmptyState bare title={t("td.noWeight")}>{t("td.noWeightBody")}</EmptyState>
-        ) : (
-          <div className={styles["hero"]} role="group" aria-label={t("td.weight")}>
-            <Metric
-              label={t("td.lastWeight")}
-              value={kg(latest.weightKg)}
-              unit="kg"
-              size="display"
-              {...(summary.weeklyChangeKg === null ? {} : { trend: fill(t("td.weekly"), { value: formatSigned(summary.weeklyChangeKg, locale, 1) }) })}
-              note={
-                <>
-                  <span>{summary.recordedToday ? t("td.today") : format.day(latest.day)}</span>
-                  <ProvenanceBadge provenance="measured" label={t("td.measured")} />
-                </>
-              }
-            />
-            {/* The mean is one quiet row under the latest weight, not a tile of its own: when it equals the latest weight it says so instead of repeating the number. */}
-            {summary.average === null ? (
-              <p className={styles["note"]}>{t("td.noAverage")}</p>
+        <Card>
+          <div className={styles["weightCard"]} role="group" aria-label={t("td.weight")}>
+            {summary.recordedToday && latest !== null ? (
+              <div className={styles["weightDone"]}>
+                <Metric
+                  value={kg(latest.weightKg)}
+                  unit="kg"
+                  size="display"
+                  note={
+                    <>
+                      <span>{saved === null ? t("td.todayWeight") : t("td.savedToday")}</span>
+                      {summary.source !== null && <ProvenanceBadge provenance="measured" label={t(SOURCE_KEY[summary.source])} />}
+                    </>
+                  }
+                />
+                {saved !== null && (
+                  <Button variant="text" busy={busy} onClick={() => void undo(saved)}>
+                    {t("td.undo")}
+                  </Button>
+                )}
+              </div>
             ) : (
-              <Facts
-                items={[
-                  {
-                    label: t("td.average"),
-                    value: sameAsAverage ? t("td.sameAsLast") : `${kg(summary.average)} kg`,
-                    note: (
-                      <span className={styles["inline"]}>
-                        <span>{fill(t("td.samples"), { count: String(summary.samples) })}</span>
-                        <ProvenanceBadge provenance="derived" label={t("td.derived")} />
-                      </span>
-                    ),
-                  },
-                ]}
-              />
+              <form
+                className={styles["weightForm"]}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void save();
+                }}
+              >
+                <WeightField
+                  label={t("td.weightField")}
+                  lessLabel={t("td.weightLess")}
+                  moreLabel={t("td.weightMore")}
+                  value={value}
+                  onChange={(next) => {
+                    setTyped(next);
+                    setError(null);
+                  }}
+                  locale={locale}
+                  fallbackKg={latest?.weightKg ?? null}
+                  {...(error === null ? {} : { error })}
+                />
+                <WeighCaption summary={summary} stale={stale} />
+                {/* Nothing to save while the field is empty, or still holds an old weight nobody touched. */}
+                <Button type="submit" variant="filled" busy={busy} disabled={value.trim() === "" || (typed === null && stale)} className={styles["weightSubmit"]}>
+                  {submitLabel(t, typed === null, typed === null && stale ? null : parsed, locale)}
+                </Button>
+              </form>
             )}
+            {failed && (
+              <p className={styles["note"]} role="alert">
+                {t("td.saveFailed")}
+              </p>
+            )}
+            <WeightFigures summary={summary} />
+            {summary.chart !== null && <WeightTrend chart={summary.chart} />}
           </div>
-        )}
-        {(!summary.recordedToday || typed) && (
-          <Suspense fallback={<Skeleton height="4.25rem" />}>
-            <QuickWeight runtime={runtime} today={today} open={!summary.recordedToday} onSave={() => setTyped(true)} />
-          </Suspense>
-        )}
-      </Card>
+        </Card>
       </div>
       {read.rejected > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(read.rejected) })}</p>}
     </Section>

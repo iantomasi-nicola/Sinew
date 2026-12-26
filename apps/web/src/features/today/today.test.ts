@@ -99,8 +99,33 @@ describe("weightSummary", () => {
     expect(weightSummary(rows, MON).weeklyChangeKg).toBeCloseTo(-1, 10);
   });
 
+  it("counts the days since the latest weigh-in and says where it came from (a stale one is the card's reason to ask)", () => {
+    const week = weightSummary([kg(1, "2026-11-01", 80)], MON);
+    expect(week.daysAgo).toBe(1);
+    expect(week.source).toBe("manual");
+    expect(weightSummary([kg(1, "2026-11-02", 80)], MON).daysAgo).toBe(0);
+    // Saturday 12 September is 51 days before Monday 2 November
+    expect(weightSummary([kg(1, "2026-09-12", 80)], MON).daysAgo).toBe(51);
+    const scale: WeighIn = { id: uuid(2), day: day("2026-11-01"), weightKg: 80, source: "scale" };
+    expect(weightSummary([scale], MON).source).toBe("scale");
+  });
+
+  it("draws a trend of 30 days only with three weigh-ins in them: the 7-day mean for the line, the raw readings for the dots", () => {
+    expect(weightSummary([kg(1, "2026-10-30", 81), kg(2, "2026-11-01", 80)], MON).chart).toBeNull();
+    // three readings, but the oldest is out of the 30 days: still no chart
+    expect(weightSummary([kg(1, "2026-09-20", 82), kg(2, "2026-10-30", 81), kg(3, "2026-11-01", 80)], MON).chart).toBeNull();
+    const chart = weightSummary([kg(1, "2026-10-20", 82), kg(2, "2026-10-30", 81), kg(3, "2026-11-01", 80)], MON).chart;
+    expect(chart?.points).toHaveLength(30);
+    expect(chart?.points[0]?.day).toBe("2026-10-04");
+    expect(chart?.points.at(-1)).toMatchObject({ day: "2026-11-02", raw: null });
+    expect(chart?.points.find((p) => p.day === "2026-11-01")).toMatchObject({ raw: 80, average: (81 + 80) / 2 });
+    expect(chart?.points.find((p) => p.day === "2026-10-20")).toMatchObject({ raw: 82, average: 82 });
+    // the mean has no value before the first weigh-in
+    expect(chart?.points[0]?.average).toBeNull();
+  });
+
   it("is empty without weigh-ins, and ignores one older than the look-back or in the future", () => {
-    const none = { latest: null, recordedToday: false, average: null, samples: 0, weeklyChangeKg: null };
+    const none = { latest: null, recordedToday: false, daysAgo: null, source: null, average: null, samples: 0, weeklyChangeKg: null, chart: null };
     expect(weightSummary([], MON)).toEqual(none);
     expect(weightSummary([kg(1, "2026-06-01", 80), kg(2, "2026-11-09", 70)], MON)).toEqual(none);
   });

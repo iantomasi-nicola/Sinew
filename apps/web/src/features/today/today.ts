@@ -1,4 +1,4 @@
-import { parseScript, workoutDuration, type Activity, type DailySteps, type IsoDate, type PlannedWorkout, type WeighIn } from "@sinew/domain";
+import { daysBetween, parseScript, workoutDuration, type Activity, type DailySteps, type IsoDate, type PlannedWorkout, type WeighIn, type WeighInSource } from "@sinew/domain";
 import type { GrandTotal, Kitchen, Problem } from "../pantry/kitchen";
 import type { DayModel, Figure, Line } from "../mealplan/mealplan";
 import { weightTrend } from "../progress/trend";
@@ -86,28 +86,61 @@ export const WEIGHT_LOOKBACK_DAYS = 90;
 /** A mean of one weigh-in is that weigh-in again: the average is shown from two. */
 export const MIN_AVERAGE_SAMPLES = 2;
 
+/** The trend on the card is the last 30 days, and only when there are enough readings in them to be a shape. */
+export const WEIGHT_CHART_DAYS = 30;
+export const WEIGHT_CHART_MIN_READINGS = 3;
+
+/** A latest weigh-in older than this many days is no longer «the weight»: the card says how old it is and asks for a new one. */
+export const WEIGHT_STALE_DAYS = 3;
+
+export interface WeightChartPoint {
+  readonly day: IsoDate;
+  /** The 7-day mean ending that day. */
+  readonly average: number | null;
+  /** The reading of that day, if there is one. */
+  readonly raw: number | null;
+}
+
 export interface WeightSummary {
   /** The most recent day with a weight inside the look-back, as the domain's series resolves it. */
   readonly latest: { readonly day: IsoDate; readonly weightKg: number } | null;
   readonly recordedToday: boolean;
+  /** Calendar days from the latest weigh-in to today (0 = today); `null` without one. */
+  readonly daysAgo: number | null;
+  /** Where the latest weight came from. */
+  readonly source: WeighInSource | null;
   /** Mean of the last 7 days; `null` with fewer than `MIN_AVERAGE_SAMPLES` weigh-ins in them. */
   readonly average: number | null;
   readonly samples: number;
   /** This week's mean minus last week's; `null` when either week has too few weigh-ins. */
   readonly weeklyChangeKg: number | null;
+  /** The last 30 days, or `null` with fewer than `WEIGHT_CHART_MIN_READINGS` readings in them. */
+  readonly chart: { readonly points: readonly WeightChartPoint[] } | null;
 }
 
 export function weightSummary(weighIns: readonly WeighIn[], today: IsoDate): WeightSummary {
   const trend = weightTrend(weighIns, today, WEIGHT_LOOKBACK_DAYS);
-  if (!trend.ok) return { latest: null, recordedToday: false, average: null, samples: 0, weeklyChangeKg: null };
+  if (!trend.ok) return { latest: null, recordedToday: false, daysAgo: null, source: null, average: null, samples: 0, weeklyChangeKg: null, chart: null };
   let latest: WeightSummary["latest"] = null;
   for (const point of trend.value.daily) if (point.weightKg !== null) latest = { day: point.day, weightKg: point.weightKg };
+  const recent = trend.value.daily.slice(-WEIGHT_CHART_DAYS);
+  const readings = recent.filter((p) => p.weightKg !== null).length;
+  const means = trend.value.average.slice(-WEIGHT_CHART_DAYS);
+  // The series keeps a reading typed or taken on the scale over one from intervals.icu on the same day: the source says the same.
+  const ofLatest = latest === null ? [] : weighIns.filter((w) => w.day === latest?.day && w.outOfProtocol !== true);
+  const source = ofLatest.find((w) => w.source !== "intervals")?.source ?? ofLatest[0]?.source ?? null;
   return {
     latest,
     recordedToday: latest?.day === today,
+    daysAgo: latest === null ? null : daysBetween(latest.day, today),
+    source,
     average: trend.value.currentSamples >= MIN_AVERAGE_SAMPLES ? trend.value.currentAverage : null,
     samples: trend.value.currentSamples,
     weeklyChangeKg: trend.value.weeklyChangeKg,
+    chart:
+      readings < WEIGHT_CHART_MIN_READINGS
+        ? null
+        : { points: recent.map((p, i) => ({ day: p.day, average: means[i]?.average ?? null, raw: p.weightKg })) },
   };
 }
 

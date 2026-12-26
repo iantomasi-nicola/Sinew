@@ -26,7 +26,6 @@ export interface WeightFieldProps {
   readonly name?: string;
   readonly hint?: string;
   readonly error?: string;
-  readonly hideLabel?: boolean;
 }
 
 /**
@@ -34,7 +33,7 @@ export interface WeightFieldProps {
  * everywhere. Tap = 0,1 kg; hold = repeats and speeds up; arrow keys step as well (the buttons stay out of the tab order: the keyboard
  * keeps its short path).
  */
-export function WeightField({ label, lessLabel, moreLabel, value, onChange, locale, fallbackKg, name, hint, error, hideLabel }: WeightFieldProps) {
+export function WeightField({ label, lessLabel, moreLabel, value, onChange, locale, fallbackKg, name, hint, error }: WeightFieldProps) {
   // The newest text, kept in a ref too: a held button steps several times between two renders.
   const current = useRef(value);
   current.current = value;
@@ -105,8 +104,7 @@ export function WeightField({ label, lessLabel, moreLabel, value, onChange, loca
   return (
     <Field
       label={label}
-      name={name}
-      hideLabel={hideLabel}
+      {...(name === undefined ? {} : { name })}
       inputMode="decimal"
       autoComplete="off"
       enterKeyHint="done"
