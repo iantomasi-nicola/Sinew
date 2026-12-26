@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildDay, type Data } from "../mealplan/mealplan";
 import { computeKitchen } from "../pantry/kitchen";
 import { day, FOODS, ID, MON, must, PANTRY, PLAN, PRICES, RECIPE, TUE, uuid } from "../../test-support/kitchen";
-import { icuToday, nextMeal, shoppingProblems, shoppingSummary, weightSummary, workoutSeconds, workoutsToday, slotAt } from "./today";
+import { icuToday, laterMeals, nextMeal, shoppingProblems, shoppingSummary, weightSummary, workoutSeconds, workoutsToday, slotAt } from "./today";
 
 /*
   Every expected number is worked out by hand from the synthetic week of test-support/kitchen.ts (Monday 2 Nov 2026 is «today»).
@@ -41,6 +41,18 @@ describe("nextMeal", () => {
     const noRecipe: Data = { ...data(), recipes: new Map() };
     expect(nextMeal(buildDay(MON, noRecipe, {}))?.slot).toBe("breakfast");
     expect(nextMeal(buildDay(MON, { ...noRecipe, log: [ate(1, ID.monBreakfast)] }, {}))).toBeNull();
+  });
+});
+
+describe("laterMeals", () => {
+  it("lists the meals after the next one, with what is left of each", () => {
+    expect(laterMeals(buildDay(MON, data(), {})).map((m) => [m.slot, m.kcal])).toEqual([["lunch", { amount: 360, partial: false }]]);
+  });
+
+  it("is empty when the next meal is the last one, when all is eaten and on a day without a plan", () => {
+    expect(laterMeals(buildDay(MON, data([ate(1, ID.monBreakfast)]), {}))).toEqual([]);
+    expect(laterMeals(buildDay(MON, data([ate(1, ID.monBreakfast), ate(2, ID.monLunch)]), {}))).toEqual([]);
+    expect(laterMeals(buildDay(day("2026-11-10"), data(), {}))).toEqual([]);
   });
 });
 

@@ -15,7 +15,7 @@ import { useMealPlan } from "../mealplan/useMealPlan";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
 import { useReserved } from "./reserved";
-import { nextMeal, slotAt, type NextMeal } from "./today";
+import { laterMeals, nextMeal, slotAt, type NextMeal } from "./today";
 import styles from "./Today.module.css";
 
 /** Today is always the day view of the plan. */
@@ -61,6 +61,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   const targets = state.targets.status === "ok" ? state.targets.targets : {};
   const day = buildDay(today, data, targets);
   const next = nextMeal(day);
+  const later = laterMeals(day);
   const eaten = day.consumed;
   // «I ate something else» opens on the meal of this hour: the usual case has nothing to change there.
   const otherHref = `${OTHER_HREF}${slotAt(new Date(ctx.now()).getHours())}`;
@@ -180,6 +181,21 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
               />
             </List>
           )}
+        </Section>
+      )}
+
+      {later.length > 0 && (
+        <Section title={t("td.later")}>
+          <List label={t("td.later")}>
+            {later.map((meal) => (
+              <ListItem
+                key={meal.slot}
+                title={format.slot(meal.slot)}
+                description={<span>{meal.lines.map((line) => (line.name === "" ? format.t("mp.unknownFood") : line.name)).join(" · ")}</span>}
+                value={meal.kcal === null ? "?" : `${format.figure(meal.kcal)} kcal`}
+              />
+            ))}
+          </List>
         </Section>
       )}
 

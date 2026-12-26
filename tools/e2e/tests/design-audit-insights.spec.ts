@@ -95,8 +95,8 @@ async function look(page: Page, mode: string, name: string): Promise<void> {
   for (const s of await layoutProblems(page, { noNesting: true })) problems.push(`${where}: ${s}`);
   for (const s of await rhythmProblems(page)) problems.push(`${where}: rhythm ${s}`);
   for (const s of await unevenRows(page)) problems.push(`${where}: uneven ${s}`);
-  // The summary is the only screen here that flows areas in columns; the areas keep their figures-beside-charts layout.
-  if (name.startsWith("summary")) for (const s of [...(await columnHoles(page)), ...(await columnBottoms(page))]) problems.push(`${where}: hole ${s}`);
+  // The summary flows its areas in columns; the area pages put figures and charts side by side: both are measured for holes.
+  for (const s of [...(await columnHoles(page)), ...(await columnBottoms(page))]) problems.push(`${where}: hole ${s}`);
   for (const s of await clippedChartText(page)) problems.push(`${where}: chart ${s}`);
   if (DIR !== undefined) await page.screenshot({ path: `${DIR}/${project}-${mode}-${name}.png`, fullPage: true });
 }
