@@ -1,6 +1,6 @@
 import { createFood, createQuantity, createRecipe, type Food, type Quantity, type Recipe, type Unit } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
-import { arrangeRecipes, copyRecipeForm, energyOf, scaleRecipeForm } from "./recipe-tools";
+import { arrangeRecipes, copyRecipeForm, energyOf, moveItem, scaleRecipeForm } from "./recipe-tools";
 import type { RecipeForm } from "./recipe-form";
 
 const q = (amount: number, unit: Unit): Quantity => {
@@ -106,5 +106,18 @@ describe("arrangeRecipes", () => {
   it("an unknown energy is unknown, not zero", () => {
     expect(energyOf(unknown, foods)).toEqual({ kcal: null, partial: true });
     expect(energyOf(light, foods)).toEqual({ kcal: 350, partial: false });
+  });
+});
+
+describe("moveItem (SNW-1458)", () => {
+  it("moves one row up or down and leaves the others in order", () => {
+    expect(moveItem(["a", "b", "c"], 1, -1)).toEqual(["b", "a", "c"]);
+    expect(moveItem(["a", "b", "c"], 1, 1)).toEqual(["a", "c", "b"]);
+  });
+  it("does nothing at the ends or for a row that is not there, and returns the same list", () => {
+    const rows = ["a", "b", "c"];
+    expect(moveItem(rows, 0, -1)).toBe(rows);
+    expect(moveItem(rows, 2, 1)).toBe(rows);
+    expect(moveItem(rows, 5, -1)).toBe(rows);
   });
 });

@@ -296,3 +296,29 @@ describe("Recipe from a meal (SNW-954)", () => {
     expect(screen.getByRole("link", { name: "Pasta e olio" }).getAttribute("href")).toBe(`/recipes/${id(7)}`);
   });
 });
+
+describe("Reordering ingredients (SNW-1458)", () => {
+  it("moves a row with the buttons and with Alt+arrow, and saves the new order", async () => {
+    const test = await createTestRuntime();
+    await seedFood(test, PASTA);
+    await seedFood(test, OLIO);
+    const saved = await seedRecipe(test, "Condita", 1, [{ foodId: PASTA.id, quantity: quantity(100, "g") }, { foodId: OLIO.id, quantity: quantity(10, "g") }], 8);
+    const user = userEvent.setup();
+    await openAt(`/recipes/${saved.id}`, test);
+    const names = () => screen.getAllByText(/finta|finto/, { selector: "span[class*=ingredientName]" }).map((n) => n.textContent);
+    await screen.findByText("Pasta finta", { selector: "span" });
+    expect(names()).toEqual(["Pasta finta", "Olio finto"]);
+    expect((screen.getByRole("button", { name: "Sposta su Pasta finta" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Sposta su Olio finto" }));
+    expect(names()).toEqual(["Olio finto", "Pasta finta"]);
+    screen.getByRole("button", { name: "Sposta giù Olio finto" }).focus();
+    await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(names()).toEqual(["Pasta finta", "Olio finto"]);
+    await user.click(screen.getByRole("button", { name: "Sposta su Olio finto" }));
+    expect(names()).toEqual(["Olio finto", "Pasta finta"]);
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText(/Salvato/);
+    const stored = (await test.runtime.data.store.list("recipes"))[0]?.data as { ingredients: { foodId: string }[] };
+    expect(stored.ingredients.map((i) => i.foodId)).toEqual([OLIO.id, PASTA.id]);
+  });
+});

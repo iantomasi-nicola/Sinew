@@ -99,3 +99,13 @@ export function arrangeRecipes(
     .filter((r) => options.filter === "all" || (options.filter === "complete") === !(energy.get(r.id)?.partial ?? true))
     .sort(compare);
 }
+
+/** The list with the row at `index` moved one place (`-1` up, `1` down); the same list when it cannot move. */
+export function moveItem<T>(items: T[], index: number, delta: -1 | 1): T[] {
+  const target = index + delta;
+  if (index < 0 || index >= items.length || target < 0 || target >= items.length) return items;
+  const next = [...items];
+  const [row] = next.splice(index, 1);
+  next.splice(target, 0, row as T);
+  return next;
+}

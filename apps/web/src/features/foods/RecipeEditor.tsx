@@ -14,7 +14,7 @@ import { deleteRecords } from "./lib/flash";
 import { parseDecimal } from "./lib/numbers";
 import { buildRecipe, previewRecipe, RecipeDraftSchema, sameRecipeForm, unitsFor, type RecipeDraft, type RecipeForm, type RecipeProblem } from "./lib/recipe-form";
 import { summarizeRecipe } from "./lib/recipe-totals";
-import { scaleRecipeForm } from "./lib/recipe-tools";
+import { moveItem, scaleRecipeForm } from "./lib/recipe-tools";
 import { matchesFood } from "./lib/search";
 import { useDraft } from "./lib/use-draft";
 import { FoodNutriBadge } from "./photo/FoodNutriBadge";
@@ -205,13 +205,28 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, recipes, ro
             </p>
           )}
           <ul className={styles["list"]}>
-            {form.ingredients.map((row) => {
+            {form.ingredients.map((row, index) => {
               const food = foodById.get(row.foodId);
               const rowProblem = problems.some((p) => p.rowId === row.rowId);
               return (
-                <li key={row.rowId} className={styles["ingredient"]}>
+                <li
+                  key={row.rowId}
+                  className={styles["ingredient"]}
+                  onKeyDown={(event) => {
+                    // Alt+↑ / Alt+↓ on any control of the row moves it, as the buttons do.
+                    if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+                    event.preventDefault();
+                    change({ ingredients: moveItem(form.ingredients, index, event.key === "ArrowUp" ? -1 : 1) });
+                  }}
+                >
                   <div className={styles["ingredientHead"]}>
                     <span className={styles["ingredientName"]}>{food === undefined ? t("recipe.foodGone") : food.name}</span>
+                    <IconButton label={`${t("recipe.moveUp")} ${food?.name ?? t("recipe.foodGone")}`} disabled={index === 0} onClick={() => change({ ingredients: moveItem(form.ingredients, index, -1) })}>
+                      <Icon name="up" />
+                    </IconButton>
+                    <IconButton label={`${t("recipe.moveDown")} ${food?.name ?? t("recipe.foodGone")}`} disabled={index === form.ingredients.length - 1} onClick={() => change({ ingredients: moveItem(form.ingredients, index, 1) })}>
+                      <Icon name="down" />
+                    </IconButton>
                     <IconButton label={`${t("recipe.remove")} ${food?.name ?? t("recipe.foodGone")}`} onClick={() => removeRow(row.rowId)}>
                       <Icon name="trash" />
                     </IconButton>
