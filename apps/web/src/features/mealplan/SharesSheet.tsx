@@ -49,9 +49,7 @@ export function SharesSheet({ controls }: { readonly controls: Controls }) {
   };
 
   const restore = async (): Promise<void> => {
-    const removed = await resetFillPreferences(controls.ctx);
-    if (!removed.ok) return setError(fill(t("mp.failed"), { reason: removed.error }));
-    controls.say(t("sh.resetDone"));
+    if (!(await controls.resetShares())) return;
     void navigate(back, { replace: true });
   };
 

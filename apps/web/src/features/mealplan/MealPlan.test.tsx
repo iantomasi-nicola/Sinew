@@ -621,6 +621,9 @@ describe("Meal plan — limits and states", () => {
     expect(await screen.findByRole("textbox", { name: "Pranzo (%)" })).toHaveProperty("value", "50");
     await userEvent.click(screen.getByRole("button", { name: "Ripristina predefinite" }));
     await waitFor(async () => expect((await test.runtime.data.store.list("fill_preferences")).every((r) => r.deleted)).toBe(true));
+    // «Annulla» of the snackbar puts the choice back.
+    await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect((await test.runtime.data.store.list("fill_preferences")).find((r) => !r.deleted)?.data).toEqual({ shares: { lunch: 50 } }));
   });
 
   it("saves the person's limits as a record and shows the gap", async () => {
