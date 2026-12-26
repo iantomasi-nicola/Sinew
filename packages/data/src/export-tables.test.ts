@@ -86,6 +86,7 @@ const fixture = (): StoredRecord[] => [
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
   live("spending_settings", 60, { every: "week", amount: { minor: 8050, currency: "EUR" } }),
   live("food_micros", 61, { foodId: FOOD_A, per100: { vitaminD: { value: 1.3, source: "reference" }, calcium: { value: 0, source: "label" } } }),
+  live("script_references", 62, { paceSecondsPerKm: 300, ftpWatts: 250 }),
   live("fill_preferences", 54, { shares: { Pranzo: 40, Colazione: 30 } }),
   live("nutrition_targets", 52, { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
   live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
@@ -167,6 +168,13 @@ describe("exportTables: examples by hand", () => {
     const shares = table(result, "fill_preferences");
     expect(column(shares, "meal")).toEqual([T("Colazione"), T("Pranzo")]);
     expect(column(shares, "sharePercent")).toEqual([N("30"), N("40")]);
+  });
+
+  it("script references: one row per value that is set, with its unit", () => {
+    const refs = table(result, "script_references");
+    expect(column(refs, "reference")).toEqual([T("ftpWatts"), T("paceSecondsPerKm")]);
+    expect(column(refs, "value")).toEqual([N("250"), N("300")]);
+    expect(column(refs, "unit")).toEqual([T("W"), T("s/km")]);
   });
 
   it("micronutrients: one row per value with its unit and source, a true zero stays 0; the budget in decimal money", () => {

@@ -79,6 +79,7 @@ export function everyCollectionRecords(): StoredRecord[] {
     live("supplement_intakes", uuid(61), { id: uuid(61), supplementId: uuid(60), day: "2026-10-01", slot: "08:00", takenAt: "08:05" }),
     live("custom_exercises", uuid(64), { id: uuid(64), name: "Ring row", equipment: "rings", muscles: ["back", "arms"], note: "feet forward" }),
     live("journal_entries", uuid(63), { id: uuid(63), day: "2026-10-02", time: "21:15", text: "Gambe pesanti dopo le ripetute", tags: ["corsa", "recupero"] }),
+    live("script_references", "5e1f0000-0000-4000-8000-000000000005", { paceSecondsPerKm: 300, ftpWatts: 250, defaultRestSeconds: 90 }),
     live("run_tests", uuid(68), { id: uuid(68), day: "2026-10-04", kind: "5k", durationSeconds: 1290 }),
     live("soreness_days", uuid(64), { id: uuid(64), day: "2026-10-02", groups: { quadriceps: 2, calves: 1 } }),
     live("gear_items", uuid(65), { id: uuid(65), name: "Pegasus 41", kind: "shoes", sports: ["running"], startMeters: 120000, startSeconds: 0, limitMeters: 700000, since: "2026-01-10" }),

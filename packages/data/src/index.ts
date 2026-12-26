@@ -193,6 +193,16 @@ export {
 } from "./nutrition-targets-records";
 export type { KcalSource, NutritionLimits, NutritionTargetKey, NutritionTargets, NutritionTargetsLookup } from "./nutrition-targets-records";
 export {
+  findScriptReferences,
+  SCRIPT_REFERENCE_KEYS,
+  SCRIPT_REFERENCES_COLLECTION,
+  SCRIPT_REFERENCES_COLLECTION_SCHEMAS,
+  SCRIPT_REFERENCES_ID,
+  scriptReferencesFromData,
+  scriptReferencesToData,
+} from "./script-references-records";
+export type { ScriptReferenceKey, ScriptReferences, ScriptReferencesLookup } from "./script-references-records";
+export {
   FILL_PREFERENCES_COLLECTION,
   FILL_PREFERENCES_COLLECTION_SCHEMAS,
   FILL_PREFERENCES_ID,

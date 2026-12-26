@@ -44,3 +44,54 @@ test("a strength step is edited in numbers, the time is scaled by 10 %, a step l
   expect(await smallTargets(page)).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+/* The reference values are a synced record now (SNW-445): the ones an older version kept on the device move into it, and a change survives a reload. */
+interface StoredReferences { readonly ftpWatts?: number; readonly hrBpm?: number }
+
+async function storedReferences(page: import("@playwright/test").Page): Promise<StoredReferences | null> {
+  return page.evaluate(
+    () =>
+      new Promise<StoredReferences | null>((resolve, reject) => {
+        const open = indexedDB.open("sinew");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const all = open.result.transaction("records").objectStore("records").getAll();
+          all.onsuccess = () => {
+            const row = (all.result as { collection: string; deleted: boolean; data: StoredReferences }[]).find((r) => r.collection === "script_references" && !r.deleted);
+            open.result.close();
+            resolve(row?.data ?? null);
+          };
+          all.onerror = () => reject(all.error);
+        };
+      }),
+  );
+}
+
+test("the editor's reference values move from the device into a record, and a change is still there after a reload", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/training/new");
+  await page.evaluate(() => localStorage.setItem("sinew.training.references", JSON.stringify({ ftpWatts: 250 })));
+  await page.reload();
+  await page.getByText("Riferimenti e tempi", { exact: true }).click();
+  await expect(page.getByRole("textbox", { name: /FTP/ })).toHaveValue("250");
+  await expect.poll(() => storedReferences(page)).toEqual({ ftpWatts: 250 });
+  expect(await page.evaluate(() => localStorage.getItem("sinew.training.references"))).toBeNull();
+
+  const hr = page.getByRole("textbox", { name: /FC di riferimento/ });
+  await hr.fill("185");
+  await hr.blur();
+  await expect.poll(() => storedReferences(page)).toEqual({ ftpWatts: 250, hrBpm: 185 });
+  await page.reload();
+  await page.getByText("Riferimenti e tempi", { exact: true }).click();
+  await expect(page.getByRole("textbox", { name: /FC di riferimento/ })).toHaveValue("185");
+  await expect(page.getByRole("textbox", { name: /FTP/ })).toHaveValue("250");
+
+  // Emptying every value resets: the record is deleted, the defaults are back.
+  for (const name of [/FTP/, /FC di riferimento/]) {
+    const field = page.getByRole("textbox", { name });
+    await field.fill("");
+    await field.blur();
+  }
+  await expect.poll(() => storedReferences(page)).toBeNull();
+  expect(errors).toEqual([]);
+});
