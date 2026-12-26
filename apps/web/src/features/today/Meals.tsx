@@ -65,6 +65,8 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   const eaten = day.consumed;
   // «I ate something else» opens on the meal of this hour: the usual case has nothing to change there.
   const otherHref = `${OTHER_HREF}${slotAt(new Date(ctx.now()).getHours())}`;
+  const plannedKcal = day.planned.kcal;
+  const kcalShare = eaten === null || eaten.kcal === null || plannedKcal === null || plannedKcal.amount <= 0 ? 0 : Math.min(1, eaten.kcal.amount / plannedKcal.amount);
   const unit = (key: (typeof NUTRITION_TARGET_KEYS)[number]): string => format.unit(key);
 
   const mark = async (meal: NextMeal): Promise<void> => {
@@ -93,6 +95,31 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
 
   return (
     <div ref={reserved.ref} className={styles["room"]}>
+      {day.items > 0 && (
+        <Section title={t("td.next")}>
+          {next === null ? (
+            <p className={styles["note"]}>{t("td.allEaten")}</p>
+          ) : (
+            <List label={t("td.next")}>
+              <ListItem
+                title={format.slot(next.slot)}
+                description={
+                  <>
+                    <span>{next.lines.map((line) => (line.name === "" ? format.t("mp.unknownFood") : line.name)).join(" · ")}</span>
+                    <span>{next.kcal === null ? "?" : `${format.figure(next.kcal)} kcal`}</span>
+                  </>
+                }
+                action={
+                  <Button aria-label={fill(t("td.nextAria"), { meal: format.slot(next.slot) })} busy={busy} onClick={() => void mark(next)}>
+                    {format.t("eat.mark")}
+                  </Button>
+                }
+              />
+            </List>
+          )}
+        </Section>
+      )}
+
       <Section
         title={t("td.meals")}
         action={
@@ -117,12 +144,15 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
           ) : (
             <Card>
               <Metric
-                size="display"
+                size="figure"
                 label={format.t("mp.eaten")}
                 value={eaten === null ? "0" : eaten.kcal === null ? null : format.figure(eaten.kcal)}
                 unit="kcal"
                 {...(day.items === 0 ? {} : { note: fill(t(eaten === null ? "td.notLoggedOf" : "td.eatenOf"), { value: format.figure(day.planned.kcal) }) })}
               />
+              {day.items > 0 && (
+                <span className={`${styles["bar"]} ${styles["kcalBar"]}`} aria-hidden="true" style={{ "--share": kcalShare } as CSSProperties} />
+              )}
               <dl className={styles["macros"]}>
                 {NUTRITION_TARGET_KEYS.filter((key) => key !== "kcal").map((key) => {
                   const done = eaten === null ? null : eaten[key];
@@ -158,31 +188,6 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
         </div>
         {state.unreadable.length > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(state.unreadable.length) })}</p>}
       </Section>
-
-      {day.items > 0 && (
-        <Section title={t("td.next")}>
-          {next === null ? (
-            <p className={styles["note"]}>{t("td.allEaten")}</p>
-          ) : (
-            <List label={t("td.next")}>
-              <ListItem
-                title={format.slot(next.slot)}
-                description={
-                  <>
-                    <span>{next.lines.map((line) => (line.name === "" ? format.t("mp.unknownFood") : line.name)).join(" · ")}</span>
-                    <span>{next.kcal === null ? "?" : `${format.figure(next.kcal)} kcal`}</span>
-                  </>
-                }
-                action={
-                  <Button aria-label={fill(t("td.nextAria"), { meal: format.slot(next.slot) })} busy={busy} onClick={() => void mark(next)}>
-                    {format.t("eat.mark")}
-                  </Button>
-                }
-              />
-            </List>
-          )}
-        </Section>
-      )}
 
       {later.length > 0 && (
         <Section title={t("td.later")}>

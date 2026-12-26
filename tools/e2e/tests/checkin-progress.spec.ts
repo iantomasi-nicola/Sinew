@@ -150,7 +150,7 @@ test("energy: the profile gives the resting energy, the observed need waits for 
   await recordAll(page);
   await page.goto("/energy");
   await expect(page.getByRole("heading", { level: 1, name: "Energia" })).toBeVisible();
-  await expect(page.getByText(/Serve il profilo/)).toBeVisible();
+  await expect(page.getByText(/Inserisci altezza, nascita e sesso/)).toBeVisible();
   await expect(page.getByText(/Servono almeno 14 giorni di dati/)).toBeVisible();
   await page.getByRole("link", { name: "A riposo (RMR)" }).click();
   await expect(page).toHaveURL("/energy/profile");

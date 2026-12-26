@@ -42,11 +42,11 @@ describe("Energy", () => {
     // What cannot be calculated yet is one list of gaps at the end (SNW-1200), each row a link to where it is filled.
     const gaps = within(await screen.findByRole("list", { name: "Da completare" }));
     expect(gaps.getByRole("link", { name: "A riposo (RMR)" }).getAttribute("href")).toBe("/energy/profile");
-    expect(gaps.getByText(/Serve il profilo/)).toBeTruthy();
+    expect(gaps.getByText(/Inserisci altezza, nascita e sesso/)).toBeTruthy();
     expect(gaps.getByRole("link", { name: "Fabbisogno giornaliero osservato (TDEE)" }).getAttribute("href")).toBe("/checkin");
     expect(gaps.getByText(/Servono almeno 14 giorni di dati/)).toBeTruthy();
-    expect(gaps.getByText(/0 pesate \(ne servono 10\)/)).toBeTruthy();
-    expect(gaps.getByText(/0 giorni con pasti completi \(ne servono 12\)/)).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "Pesate" }).getAttribute("aria-valuemax")).toBe("10");
+    expect(screen.getByText("0 su 12")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "A riposo (RMR)" })).toBeNull();
   });
 

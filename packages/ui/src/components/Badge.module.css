@@ -15,6 +15,10 @@
     background: var(--color-accent-fill);
     color: var(--color-primary);
   }
+  .alert {
+    background: var(--color-error-container);
+    color: var(--color-on-error-container);
+  }
   /* For assistive technology only: the sentence is read after the badge. */
   .description {
     position: absolute;
