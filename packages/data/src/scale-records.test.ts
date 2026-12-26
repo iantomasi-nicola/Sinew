@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import { createScaleMeasurement, type ScaleMeasurement, type ScaleMeasurementInput } from "@sinew/domain";
 import { validateRecord, type StoredRecord } from "./record";
 import {
+  BODY_COMPOSITION_REFERENCES_COLLECTION,
+  bodyCompositionReferenceFromData,
+  bodyCompositionReferenceToData,
+  findBodyCompositionReferences,
   BODY_COMPOSITION_SETTINGS_COLLECTION,
   BODY_COMPOSITION_SETTINGS_ID,
   bodyCompositionSettingsFromData,
@@ -99,7 +103,7 @@ describe("scale_measurements: hostile data is refused with one line", () => {
   });
 });
 
-describe("body_composition_settings: the switch and the external references (version 2, SCI-BC-05)", () => {
+describe("body_composition_settings: the switch (version 3) and the references an older record still holds (SCI-BC-05, SNW-1302)", () => {
   const rec = (data: unknown, deleted = false): StoredRecord => ({
     collection: BODY_COMPOSITION_SETTINGS_COLLECTION,
     id: BODY_COMPOSITION_SETTINGS_ID,
@@ -110,13 +114,14 @@ describe("body_composition_settings: the switch and the external references (ver
   const dxa = { id: uuid(11), day: "2026-10-12" as never, bodyFatPercent: 14.5, source: "dxa" as const };
   const app = { id: uuid(12), day: "2026-11-02" as never, bodyFatPercent: 16, source: "xiaomi_app" as const };
 
-  it("round trips with none, one and several references of every source, and writes version 2", () => {
-    for (const references of [[], [dxa], [dxa, app, { ...dxa, id: uuid(13), source: "skinfold" as const }, { ...app, id: uuid(14), source: "other" as const }]]) {
-      const settings = { estimateEnabled: true, references };
-      const data = bodyCompositionSettingsToData(settings) as Record<string, unknown>;
-      expect(data["version"]).toBe(2);
-      expect(bodyCompositionSettingsFromData(json(data))).toEqual({ ok: true, value: settings });
+  it("writes version 3 with the switch only, and reads version 2 with its references (still there, to be migrated)", () => {
+    for (const estimateEnabled of [true, false]) {
+      const data = bodyCompositionSettingsToData({ estimateEnabled }) as Record<string, unknown>;
+      expect(data).toEqual({ version: 3, estimateEnabled });
+      expect(bodyCompositionSettingsFromData(json(data))).toEqual({ ok: true, value: { estimateEnabled, references: [] } });
     }
+    const v2 = { version: 2, estimateEnabled: true, references: [dxa, app, { ...dxa, id: uuid(13), source: "skinfold" }, { ...app, id: uuid(14), source: "other" }] };
+    expect(bodyCompositionSettingsFromData(json(v2))).toEqual({ ok: true, value: { estimateEnabled: true, references: v2.references } });
   });
 
   it("migrates version 1 (one reference with method) without losing it: same day and value, skinfolds -> skinfold, fixed id", () => {
@@ -126,9 +131,9 @@ describe("body_composition_settings: the switch and the external references (ver
     expect(skin.ok && skin.value.references[0]?.source).toBe("skinfold");
     const other = bodyCompositionSettingsFromData(old("other"));
     expect(other.ok && other.value.references[0]?.source).toBe("other");
-    // The next save is version 2 and reads back identically.
+    // The next save is version 3 (switch only): the reference has gone to its own record by then.
     if (!skin.ok) throw new Error(skin.error);
-    expect(bodyCompositionSettingsFromData(json(bodyCompositionSettingsToData(skin.value)))).toEqual(skin);
+    expect(bodyCompositionSettingsFromData(json(bodyCompositionSettingsToData(skin.value)))).toEqual({ ok: true, value: { estimateEnabled: true, references: [] } });
     // A version 1 record with no reference, and the bare switch, still read.
     expect(bodyCompositionSettingsFromData({ estimateEnabled: false })).toEqual({ ok: true, value: { estimateEnabled: false, references: [] } });
     // An old invalid reference is still refused (quarantine), not repaired.
@@ -140,7 +145,7 @@ describe("body_composition_settings: the switch and the external references (ver
     expect(findBodyCompositionSettings([rec({ estimateEnabled: true }, true)])).toEqual({ status: "missing" });
     expect(findBodyCompositionSettings([rec({ estimateEnabled: true })])).toEqual({ status: "ok", settings: { estimateEnabled: true, references: [] } });
     expect(findBodyCompositionSettings([rec({ estimateEnabled: "yes" })]).status).toBe("invalid");
-    expect(findBodyCompositionSettings([rec({ version: 3, estimateEnabled: true, references: [] })]).status).toBe("invalid");
+    expect(findBodyCompositionSettings([rec({ version: 4, estimateEnabled: true })]).status).toBe("invalid");
   });
 
   it("refuses an unreal day, a body fat outside 2..70, an unknown source, a duplicated id, a bad id and too many references", () => {
@@ -158,7 +163,40 @@ describe("body_composition_settings: the switch and the external references (ver
   });
 
   it("both collections are registered with the domain bridges", () => {
-    expect(Object.keys(SCALE_COLLECTION_SCHEMAS)).toEqual([SCALE_MEASUREMENTS_COLLECTION, BODY_COMPOSITION_SETTINGS_COLLECTION]);
+    expect(Object.keys(SCALE_COLLECTION_SCHEMAS)).toEqual([SCALE_MEASUREMENTS_COLLECTION, BODY_COMPOSITION_SETTINGS_COLLECTION, BODY_COMPOSITION_REFERENCES_COLLECTION]);
     for (const name of Object.keys(SCALE_COLLECTION_SCHEMAS)) expect(Object.keys(ALL_DOMAIN_COLLECTION_SCHEMAS)).toContain(name);
+  });
+});
+
+describe("body_composition_references: one record per reference (SNW-1302)", () => {
+  const dxa = { id: uuid(11), day: "2026-10-12" as never, bodyFatPercent: 14.5, source: "dxa" as const };
+  const app = { id: uuid(12), day: "2026-11-02" as never, bodyFatPercent: 16, source: "xiaomi_app" as const };
+  const settingsRecord = (data: unknown): StoredRecord => ({ collection: BODY_COMPOSITION_SETTINGS_COLLECTION, id: BODY_COMPOSITION_SETTINGS_ID, data: data as StoredRecord["data"], hlc: stamp(1), deleted: false });
+  const refRecord = (r: typeof dxa, deleted = false): StoredRecord => ({ collection: BODY_COMPOSITION_REFERENCES_COLLECTION, id: r.id, data: deleted ? null : (bodyCompositionReferenceToData(r) as StoredRecord["data"]), hlc: stamp(2), deleted });
+
+  it("round trips and refuses what the old list refused", () => {
+    expect(bodyCompositionReferenceFromData(json(bodyCompositionReferenceToData(dxa)))).toEqual({ ok: true, value: dxa });
+    for (const patch of [{ day: "2026-13-01" }, { bodyFatPercent: 1.9 }, { bodyFatPercent: 70.1 }, { source: "guess" }, { id: "x" }]) {
+      expect(bodyCompositionReferenceFromData({ ...dxa, ...patch }).ok).toBe(false);
+    }
+  });
+
+  it("two devices adding one reference each offline both survive: they are two records, not one overwritten list", () => {
+    const merged = findBodyCompositionReferences([], [refRecord(dxa), refRecord(app)]);
+    expect(merged.map((r) => r.id).sort()).toEqual([dxa.id, app.id].sort());
+  });
+
+  it("an older settings record's references still count until a record of the same id exists, and a deleted record keeps its id out", () => {
+    const old = settingsRecord({ version: 2, estimateEnabled: true, references: [dxa, app] });
+    expect(findBodyCompositionReferences([old], []).map((r) => r.id)).toEqual([dxa.id, app.id]);
+    // A migrated one is not counted twice (the record wins).
+    expect(findBodyCompositionReferences([old], [refRecord({ ...dxa, bodyFatPercent: 15 })]).filter((r) => r.id === dxa.id)).toEqual([{ ...dxa, bodyFatPercent: 15 }]);
+    // Deleting a reference whose copy is still in the old record does not bring it back.
+    expect(findBodyCompositionReferences([old], [refRecord(dxa, true)]).map((r) => r.id)).toEqual([app.id]);
+  });
+
+  it("skips an unreadable record instead of failing the others", () => {
+    const broken: StoredRecord = { ...refRecord(dxa), data: { id: dxa.id } as StoredRecord["data"] };
+    expect(findBodyCompositionReferences([], [broken, refRecord(app)]).map((r) => r.id)).toEqual([app.id]);
   });
 });

@@ -90,6 +90,7 @@ const fixture = (): StoredRecord[] => [
   live("nutrition_targets", 52, { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
   live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
   live("scale_measurements", 57, { id: uuid(57), day: "2026-10-01", minuteOfDay: 430, weightKg: 70.3, impedance50kHzOhm: 512.3, impedance250kHzOhm: 401.1, standard: true, provenance: "measured" }),
+  live("body_composition_references", 56, { id: uuid(56), day: "2026-10-12", bodyFatPercent: 15.1, source: "skinfold" }),
   live("body_composition_settings", 58, { version: 2, estimateEnabled: true, references: [{ id: "5e1f0000-0000-4000-8000-0000000000b2", day: "2026-09-30", bodyFatPercent: 14.5, source: "dxa" }, { id: "5e1f0000-0000-4000-8000-0000000000b3", day: "2026-10-05", bodyFatPercent: 16.2, source: "xiaomi_app" }] }),
 ];
 

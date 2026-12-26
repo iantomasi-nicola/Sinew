@@ -206,6 +206,10 @@ export {
 export type { FillPreferences, FillPreferencesLookup } from "./fill-preferences-records";
 
 export {
+  BODY_COMPOSITION_REFERENCES_COLLECTION,
+  bodyCompositionReferenceFromData,
+  bodyCompositionReferenceToData,
+  findBodyCompositionReferences,
   BODY_COMPOSITION_SETTINGS_COLLECTION,
   BODY_COMPOSITION_SETTINGS_ID,
   BodyCompositionSettingsDataSchema,

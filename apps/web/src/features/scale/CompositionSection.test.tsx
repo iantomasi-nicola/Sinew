@@ -1,4 +1,12 @@
-import { BODY_COMPOSITION_SETTINGS_COLLECTION, BODY_COMPOSITION_SETTINGS_ID, findBodyCompositionSettings, putRecord, scaleMeasurementToData } from "@sinew/data";
+import {
+  BODY_COMPOSITION_REFERENCES_COLLECTION,
+  BODY_COMPOSITION_SETTINGS_COLLECTION,
+  BODY_COMPOSITION_SETTINGS_ID,
+  findBodyCompositionReferences,
+  findBodyCompositionSettings,
+  putRecord,
+  scaleMeasurementToData,
+} from "@sinew/data";
 import { createScaleMeasurement, type IsoDate } from "@sinew/domain";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -133,11 +141,28 @@ describe("/settings/scale: body composition estimate", () => {
     await userEvent.click(screen.getByRole("button", { name: "Annulla" }));
     expect(await screen.findByText("Riferimento ripristinato.")).toBeTruthy();
     expect(await screen.findByText("Grasso calibrato")).toBeTruthy();
-    const stored = findBodyCompositionSettings(await test.runtime.data.store.list(BODY_COMPOSITION_SETTINGS_COLLECTION));
-    expect(stored.status === "ok" && stored.settings.references.map((r) => [r.day, r.bodyFatPercent, r.source])).toEqual([["2026-11-09", 15, "dxa"]]);
-    // What is stored is version 2.
+    // Each reference is a record of its own (SNW-1302); the settings record keeps only the switch, in version 3.
+    const stored = findBodyCompositionReferences([], await test.runtime.data.store.list(BODY_COMPOSITION_REFERENCES_COLLECTION));
+    expect(stored.map((r) => [r.day, r.bodyFatPercent, r.source])).toEqual([["2026-11-09", 15, "dxa"]]);
     const record = (await test.runtime.data.store.list(BODY_COMPOSITION_SETTINGS_COLLECTION))[0];
-    expect((record?.data as { version?: number }).version).toBe(2);
+    expect(record?.data).toEqual({ version: 3, estimateEnabled: true });
+  });
+
+  it("an older record that holds its references in a list is migrated into one record each, without losing any, on the first save (SNW-1302)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    const old = [
+      { id: "5e1f0000-0000-4000-8000-0000000000b2", day: "2026-11-01", bodyFatPercent: 14.5, source: "dxa" },
+      { id: "5e1f0000-0000-4000-8000-0000000000b3", day: "2026-11-05", bodyFatPercent: 16, source: "xiaomi_app" },
+    ];
+    await putRecord(test.runtime.data.ctx, { collection: BODY_COMPOSITION_SETTINGS_COLLECTION, id: BODY_COMPOSITION_SETTINGS_ID }, { version: 2, estimateEnabled: true, references: old });
+    await openScale(test, createFakePort());
+    await userEvent.click(await screen.findByText("Riferimenti esterni"));
+    await addReference("2026-11-09", "15", "DXA");
+    await waitFor(async () => expect((await test.runtime.data.store.list(BODY_COMPOSITION_REFERENCES_COLLECTION)).length).toBe(3));
+    const records = await test.runtime.data.store.list(BODY_COMPOSITION_REFERENCES_COLLECTION);
+    expect(records.map((r) => r.id)).toEqual(expect.arrayContaining(old.map((r) => r.id)));
+    expect((await test.runtime.data.store.list(BODY_COMPOSITION_SETTINGS_COLLECTION))[0]?.data).toEqual({ version: 3, estimateEnabled: true });
   });
 
   it("a single reference saved before the list existed (version 1, skinfolds) is still there and used", async () => {

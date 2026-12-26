@@ -84,8 +84,12 @@ export type ReferenceSource = (typeof REFERENCE_SOURCES)[number];
 export const REFERENCE_BODY_FAT_RANGE = Object.freeze({ min: 2, max: 70 });
 /** Most references one record holds (a few a year; the cap keeps the record small and a runaway import out). */
 export const MAX_REFERENCES = 60;
-/** Current version of the stored settings (SCI-BC-05). Version 1 had ONE `reference` with `method`; it is still read. */
-export const BODY_COMPOSITION_SETTINGS_VERSION = 2;
+/**
+ * Current version of the stored settings (SCI-BC-05). Version 3 holds only the switch: every reference is a record of its own in
+ * `body_composition_references` (SNW-1302), so two devices adding one each offline no longer overwrite each other. Version 1 (ONE
+ * `reference` with `method`) and version 2 (a `references` list) are still read, and their references are migrated into records by the app.
+ */
+export const BODY_COMPOSITION_SETTINGS_VERSION = 3;
 /** The id the single reference of a version 1 record gets when read: fixed, so two devices migrating it agree. */
 export const LEGACY_REFERENCE_ID = "5e1f0000-0000-4000-8000-0000000000b1";
 
@@ -94,17 +98,18 @@ export type BodyCompositionReference = Readonly<{ id: string; day: IsoDate; body
 export type BodyCompositionSettings = Readonly<{
   /** The person turned the estimate on. Absent record = off. */
   estimateEnabled: boolean;
-  /** External body-fat values over time, in the order they were saved. */
+  /** References an OLDER record (version 1 or 2) still holds, waiting to be migrated into their own records; always empty in version 3. */
   references: readonly BodyCompositionReference[];
 }>;
 
 const ReferenceV2Schema = z.object({ id: IdSchema, day: z.string(), bodyFatPercent: z.number(), source: z.enum(REFERENCE_SOURCES) });
-const SettingsV2Schema = z.object({ version: z.literal(BODY_COMPOSITION_SETTINGS_VERSION), estimateEnabled: z.boolean(), references: z.array(ReferenceV2Schema).max(MAX_REFERENCES) });
+const SettingsV2Schema = z.object({ version: z.literal(2), estimateEnabled: z.boolean(), references: z.array(ReferenceV2Schema).max(MAX_REFERENCES) });
+const SettingsV3Schema = z.object({ version: z.literal(BODY_COMPOSITION_SETTINGS_VERSION), estimateEnabled: z.boolean() });
 const SettingsV1Schema = z.object({
   estimateEnabled: z.boolean(),
   reference: z.object({ day: z.string(), bodyFatPercent: z.number(), method: z.enum(["dxa", "skinfolds", "other"]) }).optional(),
 });
-export const BodyCompositionSettingsDataSchema = SettingsV2Schema;
+export const BodyCompositionSettingsDataSchema = SettingsV3Schema;
 /** A record with a `version` key is read as that version ONLY (an unknown or broken one is refused, never read as the old shape). */
 const hasVersion = (data: unknown): boolean => typeof data === "object" && data !== null && "version" in data;
 
@@ -128,6 +133,12 @@ export function bodyCompositionSettingsFromData(data: unknown): Result<BodyCompo
   let value: { estimateEnabled: boolean };
   let incoming: readonly { id: string; day: string; bodyFatPercent: number; source: ReferenceSource }[];
   if (hasVersion(data)) {
+    const version = (data as { version: unknown }).version;
+    if (version === BODY_COMPOSITION_SETTINGS_VERSION) {
+      const parsed = parseWith(SettingsV3Schema, data);
+      if (!parsed.ok) return parsed;
+      return ok({ estimateEnabled: parsed.value.estimateEnabled, references: [] });
+    }
     const parsed = parseWith(SettingsV2Schema, data);
     if (!parsed.ok) return parsed;
     value = parsed.value;
@@ -149,12 +160,44 @@ export function bodyCompositionSettingsFromData(data: unknown): Result<BodyCompo
   return ok({ estimateEnabled: value.estimateEnabled, references });
 }
 
-export function bodyCompositionSettingsToData(settings: BodyCompositionSettings): Json {
-  return {
-    version: BODY_COMPOSITION_SETTINGS_VERSION,
-    estimateEnabled: settings.estimateEnabled,
-    references: settings.references.map((r) => ({ id: r.id, day: r.day, bodyFatPercent: r.bodyFatPercent, source: r.source })),
-  };
+/** Always version 3: the references are not written here. Save an older record's references as their own records BEFORE writing this. */
+export function bodyCompositionSettingsToData(settings: Pick<BodyCompositionSettings, "estimateEnabled">): Json {
+  return { version: BODY_COMPOSITION_SETTINGS_VERSION, estimateEnabled: settings.estimateEnabled };
+}
+
+// ---------------------------------------------------------------- one external reference = one record (SNW-1302)
+
+export const BODY_COMPOSITION_REFERENCES_COLLECTION = "body_composition_references";
+
+export const BodyCompositionReferenceDataSchema = ReferenceV2Schema;
+
+export function bodyCompositionReferenceToData(r: BodyCompositionReference): Json {
+  return { id: r.id, day: r.day, bodyFatPercent: r.bodyFatPercent, source: r.source };
+}
+
+export function bodyCompositionReferenceFromData(data: unknown): Result<BodyCompositionReference, string> {
+  const parsed = parseWith(BodyCompositionReferenceDataSchema, data);
+  if (!parsed.ok) return parsed;
+  return checkedReference(parsed.value, "reference");
+}
+
+/**
+ * Every reference the person has: the live records of `body_composition_references`, plus the ones an older settings record still holds
+ * that no record has yet (by id). A record that was deleted (a tombstone) keeps its id out of the older list too, so a deleted reference
+ * does not come back from the old record. Unreadable records are skipped here (the write gate already refuses them). Order: as stored.
+ */
+export function findBodyCompositionReferences(settingsRecords: readonly StoredRecord[], referenceRecords: readonly StoredRecord[]): readonly BodyCompositionReference[] {
+  const own = referenceRecords.filter((r) => r.collection === BODY_COMPOSITION_REFERENCES_COLLECTION);
+  const known = new Set(own.map((r) => r.id));
+  const out: BodyCompositionReference[] = [];
+  for (const record of own) {
+    if (record.deleted) continue;
+    const read = bodyCompositionReferenceFromData(record.data);
+    if (read.ok) out.push(read.value);
+  }
+  const legacy = findBodyCompositionSettings(settingsRecords);
+  if (legacy.status === "ok") for (const r of legacy.settings.references) if (!known.has(r.id)) out.push(r);
+  return out;
 }
 
 export type BodyCompositionSettingsLookup =
@@ -174,4 +217,5 @@ export function findBodyCompositionSettings(records: readonly StoredRecord[]): B
 export const SCALE_COLLECTION_SCHEMAS: CollectionSchemas = {
   [SCALE_MEASUREMENTS_COLLECTION]: viaFactory(scaleMeasurementFromData),
   [BODY_COMPOSITION_SETTINGS_COLLECTION]: viaFactory(bodyCompositionSettingsFromData),
+  [BODY_COMPOSITION_REFERENCES_COLLECTION]: viaFactory(bodyCompositionReferenceFromData),
 };

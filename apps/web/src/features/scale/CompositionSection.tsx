@@ -1,10 +1,14 @@
 import {
+  BODY_COMPOSITION_REFERENCES_COLLECTION,
   BODY_COMPOSITION_SETTINGS_COLLECTION,
   BODY_COMPOSITION_SETTINGS_ID,
+  bodyCompositionReferenceToData,
   bodyCompositionSettingsFromData,
   bodyCompositionSettingsToData,
+  findBodyCompositionReferences,
   findBodyCompositionSettings,
   putRecord,
+  removeRecord,
   MAX_REFERENCES,
   REFERENCE_SOURCES,
   scaleMeasurementFromData,
@@ -37,12 +41,13 @@ export function CompositionSection({ runtime }: { readonly runtime: AppRuntime }
   const t = useCatalog(SCALE_MESSAGES);
   const raw = useCollection(runtime, SCALE_MEASUREMENTS_COLLECTION);
   const stored = useCollection(runtime, BODY_COMPOSITION_SETTINGS_COLLECTION);
+  const refs = useCollection(runtime, BODY_COMPOSITION_REFERENCES_COLLECTION);
   const profile = useCollection(runtime, PROFILE_COLLECTION);
   const [notice, setNotice] = useState<Notice | null>(null);
   /** The reference just deleted, kept in memory so «Undo» can put it back. */
   const [removed, setRemoved] = useState<BodyCompositionReference | null>(null);
 
-  const ready = raw.status === "ready" && stored.status === "ready" && profile.status === "ready";
+  const ready = raw.status === "ready" && stored.status === "ready" && refs.status === "ready" && profile.status === "ready";
   const measurements = useMemo<ScaleMeasurement[]>(() => {
     if (raw.status !== "ready") return [];
     return raw.records.filter((r) => !r.deleted).flatMap((r) => {
@@ -51,24 +56,50 @@ export function CompositionSection({ runtime }: { readonly runtime: AppRuntime }
     });
   }, [raw]);
 
-  const failed = [raw, stored, profile].find((s) => s.status === "failed");
+  const failed = [raw, stored, refs, profile].find((s) => s.status === "failed");
   if (failed !== undefined && failed.status === "failed") return <ErrorState title={t("scale.bc.loadFailed")} />;
   if (!ready) return <Skeleton height="8rem" />;
 
   const lookup = findBodyCompositionSettings(stored.records);
-  const current = lookup.status === "ok" ? lookup.settings : OFF;
-  const view = compositionView(measurements, lookup, readProfile(profile.records));
+  // Every reference the person has: their own records, plus the ones an older settings record still holds (SNW-1302).
+  const references = findBodyCompositionReferences(stored.records, refs.records);
+  const current: BodyCompositionSettings = { estimateEnabled: lookup.status === "ok" ? lookup.settings.estimateEnabled : OFF.estimateEnabled, references };
+  const view = compositionView(measurements, lookup.status === "ok" ? { status: "ok", settings: current } : lookup, readProfile(profile.records));
 
-  async function write(next: BodyCompositionSettings, success: Notice | null, failure: Notice): Promise<boolean> {
-    const put = await putRecord(runtime.data.ctx, { collection: BODY_COMPOSITION_SETTINGS_COLLECTION, id: BODY_COMPOSITION_SETTINGS_ID }, bodyCompositionSettingsToData(next));
-    setNotice(put.ok ? success : failure);
+  /** An older settings record (version 1 or 2) holds references in its own list: each becomes a record of its own (same id on every device) before anything else is written. */
+  async function migrateOlder(): Promise<boolean> {
+    if (lookup.status !== "ok" || lookup.settings.references.length === 0) return true;
+    const have = new Set(refs.status === "ready" ? refs.records.map((r) => r.id) : []);
+    for (const reference of lookup.settings.references) {
+      if (have.has(reference.id)) continue;
+      const put = await putRecord(runtime.data.ctx, { collection: BODY_COMPOSITION_REFERENCES_COLLECTION, id: reference.id }, bodyCompositionReferenceToData(reference));
+      if (!put.ok) return false;
+    }
+    const put = await putRecord(runtime.data.ctx, { collection: BODY_COMPOSITION_SETTINGS_COLLECTION, id: BODY_COMPOSITION_SETTINGS_ID }, bodyCompositionSettingsToData(lookup.settings));
     return put.ok;
+  }
+
+  async function writeSwitch(on: boolean): Promise<void> {
+    const put = (await migrateOlder()) && (await putRecord(runtime.data.ctx, { collection: BODY_COMPOSITION_SETTINGS_COLLECTION, id: BODY_COMPOSITION_SETTINGS_ID }, bodyCompositionSettingsToData({ estimateEnabled: on }))).ok;
+    setNotice(put ? null : "settingFailed");
+  }
+
+  async function addReference(reference: BodyCompositionReference, success: Notice): Promise<boolean> {
+    const done = (await migrateOlder()) && (await putRecord(runtime.data.ctx, { collection: BODY_COMPOSITION_REFERENCES_COLLECTION, id: reference.id }, bodyCompositionReferenceToData(reference))).ok;
+    setNotice(done ? success : "failed");
+    return done;
+  }
+
+  async function removeReference(reference: BodyCompositionReference): Promise<boolean> {
+    const done = (await migrateOlder()) && (await removeRecord(runtime.data.ctx, { collection: BODY_COMPOSITION_REFERENCES_COLLECTION, id: reference.id })).ok;
+    setNotice(done ? "removed" : "failed");
+    return done;
   }
 
   return (
     <Section title={t("scale.bc.title")}>
       <div className={styles["stack"]}>
-        <Switch checked={current.estimateEnabled} onChange={(on) => void write({ ...current, estimateEnabled: on }, null, "settingFailed")}>
+        <Switch checked={current.estimateEnabled} onChange={(on) => void writeSwitch(on)}>
           {t("scale.bc.switch")}
         </Switch>
         <Body view={view} />
@@ -79,10 +110,10 @@ export function CompositionSection({ runtime }: { readonly runtime: AppRuntime }
               statuses={view.kind === "ready" ? view.references : null}
               onAdd={async (reference) => {
                 setRemoved(null);
-                return write({ ...current, references: [...current.references, reference] }, "saved", "failed");
+                return addReference(reference, "saved");
               }}
               onRemove={async (reference) => {
-                const done = await write({ ...current, references: current.references.filter((r) => r.id !== reference.id) }, "removed", "failed");
+                const done = await removeReference(reference);
                 setRemoved(done ? reference : null);
               }}
             />
@@ -101,7 +132,7 @@ export function CompositionSection({ runtime }: { readonly runtime: AppRuntime }
               onClick={() => {
                 const back = removed;
                 setRemoved(null);
-                void write({ ...current, references: [...current.references, back] }, "restored", "failed");
+                void addReference(back, "restored");
               }}
             >
               {t("scale.bc.ref.undo")}
