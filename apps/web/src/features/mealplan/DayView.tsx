@@ -6,6 +6,7 @@ import { swipeOf } from "../gestures/swipeOf";
 import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
+import { Gaps } from "./Deltas";
 import { detailFigures, diaryBars, eatenInSlot } from "./diary";
 import { DIARY_MESSAGES } from "./diary-messages";
 import { EatToggle } from "./EatToggle";
@@ -51,7 +52,7 @@ export function DayView({ controls }: { readonly controls: Controls }) {
         )}
         <QuietLink icon="more" label={`${format.dayLabel(place.date)}: ${t("mp.dayActions")}`} to={controls.href({ sheet: "day" })} />
       </div>
-      <MacroBars bars={bars} format={format} open={open} limitsHref={controls.href({ sheet: "targets" })} />
+      <MacroBars bars={bars} format={format} open={open} />
       {model.items > 0 && model.planned.kcal !== null && (
         <p className={styles["muted"]}>
           {fill(d("dy.planned"), { value: format.figure(model.planned.kcal) })}
@@ -90,8 +91,17 @@ export function DayView({ controls }: { readonly controls: Controls }) {
             <Callout flat title={t("mp.emptyDay")}>
               {t("mp.emptyDayBody")}
             </Callout>
-            {!controls.limitsSet && place.sheet !== "targets" && <LimitsInvite controls={controls} nested />}
           </Card>
+        )}
+        {!controls.limitsSet && place.sheet !== "targets" && (
+          <Card>
+            <LimitsInvite controls={controls} nested />
+          </Card>
+        )}
+        {place.detail && model.items + model.offPlan.length > 0 && (
+          <Section title={d("dy.gapTitle")}>
+            <Gaps model={model} format={format} open={open} />
+          </Section>
         )}
         {place.detail && (
           <Section title={d("dy.detailTitle")}>
@@ -118,7 +128,8 @@ export function DayView({ controls }: { readonly controls: Controls }) {
           const addHref = controls.href({ sheet: "add", slot: slot.slot });
           const done = eatenInSlot(place.date, slot.slot, data);
           const totals = done ?? slot.totals;
-          const shown = done !== null || slot.lines.length > 0;
+          // One entry already says its kcal and macros on its row: the total of the meal is for two or more.
+          const shown = slot.lines.length >= 2;
           return (
             <div key={slot.slot} className={styles["slotGroup"]} data-plan-meal={mealKey({ day: place.date, slot: slot.slot })}>
               <Section

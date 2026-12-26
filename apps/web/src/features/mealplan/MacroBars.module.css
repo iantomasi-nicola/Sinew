@@ -61,13 +61,13 @@
   }
   /* Three tints that tell the macros apart without blue; the words and numbers carry the meaning, the tint only helps. */
   [data-key="carbs"] .track {
-    --tone: var(--color-tertiary);
+    --tone: var(--color-macro-carbs, var(--color-tertiary));
   }
   [data-key="protein"] .track {
-    --tone: var(--color-primary);
+    --tone: var(--color-macro-protein, var(--color-primary));
   }
   [data-key="fat"] .track {
-    --tone: var(--color-secondary);
+    --tone: var(--color-macro-fat, var(--color-secondary));
   }
   [data-state="over"] .track {
     --tone: var(--color-error);

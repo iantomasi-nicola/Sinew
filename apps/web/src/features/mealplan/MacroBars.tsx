@@ -74,10 +74,12 @@ export function MacroBars({ bars, format, open, limitsHref }: MacroBarsProps) {
           aria-valuetext={text}
           style={{ "--share": bar.share } as CSSProperties}
         />
-        <p className={styles["words"]}>
-          {bar.state === "over" && <span aria-hidden="true">▲ </span>}
-          {words(bar, !large)}
-        </p>
+        {(large || (bar.state !== "none" && bar.state !== "empty")) && (
+          <p className={styles["words"]}>
+            {bar.state === "over" && <span aria-hidden="true">▲ </span>}
+            {words(bar, !large)}
+          </p>
+        )}
       </div>
     );
   };

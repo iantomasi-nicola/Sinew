@@ -11,7 +11,7 @@ import { DIARY_MESSAGES } from "../mealplan/diary-messages";
 import { MacroBars } from "../mealplan/MacroBars";
 import { useMealFormat } from "../mealplan/format";
 import { MEALPLAN_CORE } from "../mealplan/messages-core";
-import { buildDay } from "../mealplan/mealplan";
+import { buildDay, verdictOf } from "../mealplan/mealplan";
 import { useMealPlan } from "../mealplan/useMealPlan";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
@@ -62,6 +62,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   const { data } = state;
   const targets = state.targets.status === "ok" ? state.targets.targets : {};
   const day = buildDay(today, data, targets);
+  const planVerdict = verdictOf(day.deltas);
   const next = nextMeal(day);
   const later = laterMeals(day);
   const eaten = day.consumed;
@@ -118,7 +119,7 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
           ) : (
             <Card>
               <MacroBars bars={diaryBars(day, targets)} format={format} open limitsHref={LIMITS_HREF} />
-              {day.items > 0 && day.planned.kcal !== null && <p className={styles["note"]}>{fill(d("dy.planned"), { value: format.figure(day.planned.kcal) })}</p>}
+              {day.items > 0 && day.planned.kcal !== null && <p className={styles["note"]}>{fill(d("dy.planned"), { value: format.figure(day.planned.kcal) })}{planVerdict !== null && planVerdict !== "ok" && ` · ${format.verdictWord(planVerdict)}`}</p>}
               <QuietRow>
                 <Link to={otherHref}>{format.t("other.open")}</Link>
               </QuietRow>
