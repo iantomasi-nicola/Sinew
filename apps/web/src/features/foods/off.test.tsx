@@ -124,7 +124,7 @@ describe("Open Food Facts preview and import", () => {
     expect(screen.getByText("Energia calcolata dai kJ (÷ 4,184)")).toBeTruthy();
     expect(screen.getByText("Sale calcolato dal sodio (× 2,5)")).toBeTruthy();
     expect(screen.getAllByText("Mancante")).toHaveLength(3);
-    expect(screen.getByText(/Porzione indicata: 80 g/)).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /Usa la porzione \(80 g\) come pezzo/ })).toBeTruthy();
     expect(screen.getByText("Una confezione: 500 g")).toBeTruthy();
   });
 
@@ -162,6 +162,28 @@ describe("Open Food Facts preview and import", () => {
     const direct = await saveFrom(["Salva"]);
     expect(direct).toMatchObject({ name: "Pasta di semola", barcode: CODE, source: "open-food-facts" });
     expect(await saveFrom(["Modifica", "Salva"])).toEqual(direct);
+  });
+
+  it("offers the serving as the size of one piece, only when the person turns it on (SNW-333)", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    const saved = async (turnOn: boolean): Promise<{ pieceSize: unknown }> => {
+      const off = fakeOff();
+      off.state.products.set(CODE, incomplete);
+      const { router } = await openAt(`/foods/off/${CODE}`, test, { off });
+      const toggle = await screen.findByRole("switch", { name: /Usa la porzione \(80 g\) come pezzo/ });
+      expect(toggle.getAttribute("aria-checked")).toBe("false");
+      if (turnOn) await user.click(toggle);
+      await user.click(screen.getByRole("button", { name: "Salva" }));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/foods"));
+      const stored = await test.runtime.data.store.list("foods");
+      const { id, ...rest } = stored[0]?.data as { id: string; pieceSize: unknown };
+      await removeRecord(test.runtime.data.ctx, { collection: "foods", id });
+      cleanup();
+      return rest;
+    };
+    expect((await saved(false)).pieceSize ?? null).toBeNull();
+    expect((await saved(true)).pieceSize).toEqual({ amount: 80, unit: "g" });
   });
 
   it("imports into the editor with the form already filled, the draft kept, and saves with one tap", async () => {

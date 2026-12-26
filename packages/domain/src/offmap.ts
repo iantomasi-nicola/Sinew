@@ -101,7 +101,7 @@ export type OffImport = Readonly<{
   discarded: readonly NutrientKey[];
   /** Extras the product sent that were left out because they cannot be right; the letter and the picture are simply missing from `input`. */
   ignored: readonly OffIgnored[];
-  /** What one serving weighs, when OFF says. Food has no field for it yet: the screen may offer it as a portion. */
+  /** What one serving weighs, when OFF says. It is never imported on its own: the preview offers it as the size of one piece and the person chooses (SNW-333). */
   servingSize: Quantity | null;
 }>;
 
