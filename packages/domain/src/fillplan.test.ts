@@ -273,6 +273,16 @@ describe("what is at home", () => {
   });
 });
 
+describe("the favourites the athlete marked", () => {
+  it("are preferred when choosing between foods of the same role", () => {
+    const days = WEEK;
+    const withTofu = (seeds: readonly number[], favourite: boolean): number =>
+      seeds.filter((seed) => run(input({ days, seed, slots: ["lunch"], limits: { kcal: { max: 2400 } }, ...(favourite ? { favouriteFoods: ["tofu"] } : {}) })).entries.some((e) => e.ref.kind === "food" && e.ref.foodId === "tofu")).length;
+    const seeds = [1, 2, 3, 4, 5, 6, 7, 8];
+    expect(withTofu(seeds, true)).toBeGreaterThan(withTofu(seeds, false));
+  });
+});
+
 describe("why a day stays short of its limit", () => {
   const kcalShort = (r: FillLimitsResult): { total: number; goal: number } | undefined => r.days[0]?.short.find((s) => s.nutrient === "kcal");
 

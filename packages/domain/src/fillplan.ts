@@ -1,4 +1,4 @@
-import { autoPlan, type AutoPlanCandidate, type AutoPlanError, type AutoPlanInput, type AutoPlanPart, type AutoPlanSlot } from "./autoplan";
+import { autoPlan, type AutoPlanCandidate, type AutoPlanError, type AutoPlanInput, type AutoPlanPart, type AutoPlanPreferences, type AutoPlanSlot } from "./autoplan";
 import { isIsoDate, type IsoDate } from "./calendar";
 import type { MealLogEntry } from "./checkin";
 import { nutrientsOf, type Food, type FoodRole } from "./food";
@@ -161,6 +161,9 @@ export type FillLimitsInput = Readonly<{
   habits?: Readonly<{ log: readonly MealLogEntry[]; window: HabitWindow }>;
   excludedFoods?: readonly string[];
   excludedRecipes?: readonly string[];
+  /** Preferred when two foods or recipes fit the same part (never required). */
+  favouriteFoods?: readonly string[];
+  favouriteRecipes?: readonly string[];
   /** What is at home: food still in stock is preferred (never required). */
   pantry?: AutoPlanInput["pantry"];
   /** Shares of the day the athlete chose, by meal label, in any positive unit (percent): they replace the plan's and the defaults for those meals. */
@@ -456,6 +459,12 @@ export function fillTowardLimits(input: FillLimitsInput): Result<FillLimitsResul
   const byRef = new Map(candidates.used.map((c) => [keyOf(c), c]));
   const aim = aimOf(input.limits);
 
+  const preferences: AutoPlanPreferences = {
+    ...(input.excludedFoods === undefined ? {} : { excludedFoods: input.excludedFoods }),
+    ...(input.excludedRecipes === undefined ? {} : { excludedRecipes: input.excludedRecipes }),
+    ...(input.favouriteFoods === undefined ? {} : { favouriteFoods: input.favouriteFoods }),
+    ...(input.favouriteRecipes === undefined ? {} : { favouriteRecipes: input.favouriteRecipes }),
+  };
   const missing = new Set<IsoDate>();
   const alreadyOver = new Map<IsoDate, NutrientKey[]>();
   for (const day of days) {
@@ -492,9 +501,7 @@ export function fillTowardLimits(input: FillLimitsInput): Result<FillLimitsResul
       variety: { maxPerDay: 1, maxConsecutiveDays: 3 },
       ...(input.habits === undefined ? {} : { habits: input.habits }),
       ...(input.pantry === undefined ? {} : { pantry: input.pantry }),
-      ...(input.excludedFoods === undefined && input.excludedRecipes === undefined
-        ? {}
-        : { preferences: { ...(input.excludedFoods === undefined ? {} : { excludedFoods: input.excludedFoods }), ...(input.excludedRecipes === undefined ? {} : { excludedRecipes: input.excludedRecipes }) } }),
+      ...(Object.keys(preferences).length === 0 ? {} : { preferences }),
     });
     if (!planned.ok) return planned;
     used += planned.value.report.added.length;
