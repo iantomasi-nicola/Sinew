@@ -12,7 +12,7 @@ Ruoli generati da `packages/tokens` (`node src/build.ts`), mai scritti a mano: *
 - **Nessun blu**: test su tinta HSL 190–260° e HCT 200–285° per ogni ruolo.
 
 ## Tipografia
-Roboto Flex auto-ospitato (assi **peso** e **larghezza**; niente CDN: privacy, offline, CSP `font-src 'self'`), cifre tabulari; mono di sistema per equazioni e micro-dati. La larghezza è la voce del sistema: `--font-stretch-text` 100%, `-title` 130%, `-figure` 140%, `-display` 151% con peso 380. Chi scrive una classe con il corpo di un titolo o di una cifra imposta anche la sua larghezza. Scala completa nella sezione «Pattern».
+Roboto Flex auto-ospitato (assi **peso** e **larghezza**; niente CDN: privacy, offline, CSP `font-src 'self'`), cifre tabulari; mono di sistema per equazioni e micro-dati. La larghezza è la voce del sistema: `--font-stretch-text` 100%, `-title` 130%, `-figure` 140%, `-display` 151% con peso 400. I file coprono solo peso 400–600 e larghezza 100–151% (`tools/fonts/limit-axes.py`): un token fuori da lì fa fallire `font.test.ts`. Chi scrive una classe con il corpo di un titolo o di una cifra imposta anche la sua larghezza. Scala completa nella sezione «Pattern».
 
 ## Token, componenti, layout e movimento
 

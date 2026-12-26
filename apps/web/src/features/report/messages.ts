@@ -44,7 +44,7 @@ const it = {
   "report.chart.loading": "Caricamento del grafico",
   "report.chart.empty": "Nessun giorno registrato",
   "report.chart.inLimit": "Giorni nell'obiettivo",
-  "report.chart.vsPrev": "Rispetto alla settimana scorsa",
+  "report.chart.vsPrev": "Sulla settimana scorsa",
   "report.chart.noPrev": "Settimana scorsa non registrata",
 
   "report.of": "{count} di {total}",

@@ -873,7 +873,8 @@
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-l);
-    background: var(--color-surface-container-high);
+    background: var(--color-surface-container-low);
+    box-shadow: var(--elevation-panel);
   }
   .diaryNav {
     display: flex;

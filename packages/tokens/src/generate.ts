@@ -119,7 +119,7 @@ export const SCALE = {
     headline: "1.625rem",
     display: "2.75rem",
   },
-  weight: { regular: "400", medium: "520", strong: "600", display: "380" },
+  weight: { regular: "400", medium: "520", strong: "600", display: "400" },
   /** Width axis of the typeface: the voice of the system. Text is set at its natural width; titles open slightly, figures are wide like the digits of a dial. */
   stretch: { text: "100%", title: "130%", figure: "140%", display: "151%" },
   leading: { tight: "1.15", snug: "1.3", body: "1.45" },

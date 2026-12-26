@@ -17,7 +17,7 @@ export interface DateFieldFormat {
   readonly placeholder: string;
   /** The day as typed, in that order («05/11/2026»). */
   readonly typed: (day: IsoDate) => string;
-  /** The day in words, shown when the field is not being edited («gio 5 nov 2026»). */
+  /** The day in words, shown when the field is not being edited («5 nov 2026»). */
   readonly long: (day: IsoDate) => string;
   /** The day as read aloud on its button («giovedì 5 novembre 2026»). */
   readonly dayLabel: (day: IsoDate) => string;
@@ -66,7 +66,7 @@ const DatePicker = lazy(() => import("./DatePicker"));
 
 /**
  * A calendar day, the same in every browser and in the language of the app (the native date input follows the language of the browser:
- * «mm/dd/yyyy» in an Italian app). Written in words when at rest («gio 5 nov 2026»), typed as numbers in the order of the language
+ * «mm/dd/yyyy» in an Italian app). Written in words when at rest («5 nov 2026»), typed as numbers in the order of the language
  * (the text switches to that form on focus), or chosen from a picker that opens under the field and is loaded only when asked for.
  * Outside the value is always `YYYY-MM-DD`. Errors are said in words once the field is left.
  */

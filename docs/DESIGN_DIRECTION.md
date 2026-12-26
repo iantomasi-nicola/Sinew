@@ -18,7 +18,7 @@ restano in `docs/DESIGN_SYSTEM.md`; i valori sono generati da `packages/tokens`.
 ## La direzione
 **Uno strumento di misura per atleti**: preciso, quieto, con le cifre in primo piano. Il coraggio sta in un posto solo, le cifre; il resto tace.
 
-1. **Voce: l'asse larghezza di Roboto Flex.** Testo alla larghezza naturale (100%), titoli a 130%, cifre a 140%, dato chiave a 151% e peso 380:
+1. **Voce: l'asse larghezza di Roboto Flex.** Testo alla larghezza naturale (100%), titoli a 130%, cifre a 140%, dato chiave a 151% e peso 400:
    largo e leggero come i numeri di un quadrante. Cifre sempre tabulari.
 2. **Gerarchia.** I titoli di sezione sono titoli (16 px, colore del testo). Il maiuscoletto spaziato resta solo alle etichette dei dati e alle testate.
 3. **Luce dall'alto.** Tre elevazioni: `panel` (luce interna sul bordo alto, nessuna ombra), `raised` (segmento scelto, bottoni pieni e tonali),
@@ -35,17 +35,38 @@ restano in `docs/DESIGN_SYSTEM.md`; i valori sono generati da `packages/tokens`.
 10. **La pagina affonda nel buio prima della barra in basso** (telefono): nessuna riga si legge attraverso il vetro.
 
 ## Scelte tra alternative
-- **Seconda famiglia per le cifre** (un grottesco da display): scartata. Un altro file, un altro ritmo, e il carattere c'era già nell'asse larghezza. Costo: il font latino passa da 34 a 60 KB (non è negli script; `font-display: swap`).
+- **Seconda famiglia per le cifre** (un grottesco da display): scartata. Un altro file, un altro ritmo, e il carattere c'era già nell'asse larghezza. Costo: nessuno, vedi «Il peso del font».
 - **Cifre strette** (80%) contro **larghe** (151%): le strette sono il tabellone sportivo, già visto ovunque; le larghe e leggere sono lo strumento.
 - **Scala graduata anche negli stati vuoti**: provata, guardata, tolta. Copriva la prima riga di testo e su Oggi compariva quattro volte: decorazione.
 - **Sfumature di sfondo sui pannelli**: scartate (axe non misura più il contrasto sopra una sfumatura).
 - **Spunta verde in ogni messaggio in basso**: scartata, perché alcuni messaggi non annunciano un successo.
 - **Verde come colore di stato in tutte le palette**: tenuto, perché lo stato non deve cambiare senso quando si cambia palette.
 
+- **Titolo della sezione in maiuscoletto**: tolto ovunque, anche nelle schermate degli altri rami.
+- **Animare ogni cifra che cambia**: provato, tolto dagli orologi. Un cronometro che sfuma ogni secondo non si legge (`Metric ticking`).
+- **Data con il giorno della settimana nei campi**: tolto. «sab 26 dic 2026» non entra in mezza riga di telefono e si leggeva «sab 26 dic 20»; il giorno lo dice il calendario.
+- **«Oltre il limite» nel Cibo resta rosso** (è un limite che l'utente si è dato), l'anello di un obiettivo superato è ambra (non è un errore).
+
+## Il peso del font (misurato il 26/12/2026)
+Il file con l'asse larghezza completo pesa 60 KB contro i 34 di prima. `tools/fonts/limit-axes.py` lo taglia a ciò che i token usano (peso 400–600,
+larghezza 100–151%): **33,5 KB**, e 23 KB (non 43) per le lettere estese, scaricate solo se servono. Per questo il peso del dato chiave è 400 e non 380:
+400 è il valore di partenza del font e partire da lì elimina un disegno intero (con 380 sarebbero 39 KB).
+
+Oggi, prima apertura vuota, telefono 390, CPU 4 volte più lenta, 1,6 Mbit/s e 150 ms, stessa build con tre file diversi, 10 aperture ciascuno a giri alternati (mediana, minimo–massimo in ms):
+
+| Variante | Primo disegno (FCP) | Contenuto principale (LCP) | Font arrivato | Spostamento (CLS) |
+|---|---|---|---|---|
+| **34 KB (scelta)** | 426 (412–452) | **2272** (2204–2456) | 1186 | 0,004 |
+| 60 KB | 444 (412–492) | 2444 (2364–2648) | 1582 | 0,004 |
+| 34 KB con preload | 556 (528–620) | 2276 (2200–2592) | 567 | 0,004 |
+
+Il preload fa comparire prima il carattere giusto ma ritarda il primo disegno e non migliora l'LCP: scartato. Il cambio di carattere non sposta nulla. Sono misure emulate, non di un Pixel.
+
 ## Come si controlla
 `packages/tokens/src/tokens.test.ts`: contrasto per palette (testo 4,5:1, componenti 3:1), testo sul pannello illuminato, nessun blu (190–260° HSL e
 200–285° HCT), distanza tra i livelli, macro distinguibili anche in protanopia e deuteranopia, movimento ridotto. `packages/ui/src/styles.test.ts`:
-cifre e titoli sull'asse larghezza, pressione da token, cifre tabulari. `tools/e2e/tests/design-premium.spec.ts`: le stesse regole nel browser.
+cifre e titoli sull'asse larghezza, pressione da token, cifre tabulari. `apps/web/src/styles/type.test.ts` e `font.test.ts`:
+ogni regola con il corpo di un titolo o di una cifra dichiara la larghezza, il tono dei contorni non scrive mai testo, il file del font copre i token e resta leggero. `tools/e2e/tests/design-premium.spec.ts`: le stesse regole nel browser.
 
 ## Non provato qui
 Resa su Pixel 9a e iPad Air 4 (neri OLED, sfocatura, fluidità): punti in `docs/ACCEPTANCE.md`.

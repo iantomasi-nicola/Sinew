@@ -54,7 +54,8 @@ export function dateFieldFormat(locale: Locale): DateFieldFormat {
     order,
     placeholder: PLACEHOLDER[locale],
     typed: (day) => (order === "dmy" ? `${day.slice(8)}/${day.slice(5, 7)}/${day.slice(0, 4)}` : `${day.slice(5, 7)}/${day.slice(8)}/${day.slice(0, 4)}`),
-    long: (day) => dateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(utc(day)),
+    // No weekday: with it the date does not fit half a row of a phone, and the calendar says it.
+    long: (day) => dateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(utc(day)),
     dayLabel: (day) => dateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(utc(day)),
     monthTitle: (day) => dateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" }).format(utc(day)),
     weekdays: Array.from({ length: 7 }, (_, i) => weekday(i)),

@@ -46,13 +46,25 @@
     text-align: center;
   }
   .value {
-    /* The hole is 74% of the ring: «100 %» fits inside it with a margin whatever the diameter. */
-    font-size: min(var(--font-size-figure), 19cqi);
+    /* The hole is 74% of the ring: «100 %» fits inside it with a margin whatever the diameter, in steps of the type scale. */
+    font-size: var(--font-size-title-s);
     white-space: nowrap;
     font-weight: var(--font-weight-medium);
     font-stretch: var(--font-stretch-figure);
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
+  }
+  @container (min-width: 6.5rem) {
+    .value {
+      font-size: var(--font-size-title);
+      font-stretch: var(--font-stretch-figure);
+    }
+  }
+  @container (min-width: 7.5rem) {
+    .value {
+      font-size: var(--font-size-figure);
+      font-stretch: var(--font-stretch-figure);
+    }
   }
   .caption {
     font-size: var(--font-size-caption);

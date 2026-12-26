@@ -1,6 +1,7 @@
 import { expect, test } from "./support/test";
 import { kitchenBackup } from "./support/kitchen-backup";
 import { importBackup } from "./support/page-checks";
+import { trainingBackup } from "./support/training-backup";
 
 /*
   The visual language (docs/DESIGN_DIRECTION.md) measured in the browser, where the cascade, the font file and the glass are real:
@@ -64,6 +65,23 @@ test("two or three choices stay on one line, and a title alone sits on the axis 
   const action = await page.getByRole("link", { name: "Aggiungi alimento" }).boundingBox();
   const middle = (box: { y: number; height: number } | null): number => (box === null ? Number.NaN : box.y + box.height / 2);
   expect(Math.abs(middle(title) - middle(action))).toBeLessThanOrEqual(1);
+});
+
+test("a date fits its field in half a row, and a workout of the week stands out of its day", async ({ page }) => {
+  await importBackup(page, trainingBackup({ withIntervals: true }));
+  await page.goto("/training/records?sheet=add");
+  const date = page.getByRole("dialog").getByLabel("Giorno", { exact: true });
+  await expect(date).toHaveValue(/20\d\d$/);
+  expect(await date.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await page.goto("/training");
+  const tile = page.locator("[data-swipe-face]").first();
+  await expect(tile).toBeVisible();
+  const [own, day] = await tile.evaluate((el) => {
+    const panel = el.parentElement?.closest("section, article, [class*=weekDay]");
+    return [getComputedStyle(el).backgroundColor, panel === null || panel === undefined ? "none" : getComputedStyle(panel).backgroundColor];
+  });
+  expect(day).not.toBe("none");
+  expect(own).not.toBe(day);
 });
 
 test("phone: the strip under the navigation capsule is the colour of the page, whatever scrolls there", async ({ page, context }, info) => {
