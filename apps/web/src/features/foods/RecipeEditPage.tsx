@@ -15,11 +15,11 @@ import { FOODS_MESSAGES } from "./messages";
 import { RecipeEditor } from "./RecipeEditor";
 
 /** `/recipes/new` (`id` is `null`) and `/recipes/:id`. */
-export function RecipeEditPage({ id }: { readonly id: string | null }) {
+export function RecipeEditPage({ id, embedded = false }: { readonly id: string | null; readonly embedded?: boolean }) {
   const t = useCatalog(FOODS_MESSAGES);
   return (
     <>
-      <PageHeader back={<BackLink to="/recipes">{t("nav.recipes")}</BackLink>} title={id === null ? t("recipe.titleNew") : t("recipe.title")} />
+      {!embedded && <PageHeader back={<BackLink to="/recipes">{t("nav.recipes")}</BackLink>} title={id === null ? t("recipe.titleNew") : t("recipe.title")} />}
       <WithRuntime>{(runtime) => <RecipeEditLoader runtime={runtime} id={id} />}</WithRuntime>
     </>
   );

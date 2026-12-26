@@ -2,7 +2,8 @@ import { AISLES, FOOD_ROLES, mayCountFibreAsCarbs, mayCountFibreInOffCarbs, type
 import type { StoredRecord } from "@sinew/data";
 import { buttonClassName, Chevron, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader, QuietRow, Select, WindowedList } from "@sinew/ui";
 import { memo, useDeferredValue, useMemo } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
+import { useListParams } from "./components/MasterDetail";
 import { useCollection } from "../../data/useCollection";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -51,7 +52,7 @@ export function FoodsPage() {
 
 function FoodsBody({ runtime }: { readonly runtime: AppRuntime }) {
   const { locale } = useLocale();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useListParams();
   const query = params.get("q") ?? "";
   const sort: Sort = params.get("sort") === "recent" ? "recent" : "name";
   const state = useCollection(runtime, "foods");
@@ -74,7 +75,7 @@ function FoodsBody({ runtime }: { readonly runtime: AppRuntime }) {
     else if (next.q !== undefined) merged.set("q", next.q);
     if (next.sort === "name") merged.delete("sort");
     else if (next.sort !== undefined) merged.set("sort", next.sort);
-    setParams(merged, { replace: true });
+    setParams(merged);
   };
 
   return (
@@ -219,7 +220,7 @@ function FoodRowView({ food, locale }: { readonly food: Food; readonly locale: s
       {...swipeOf("food.toMeal")}
       onSwipeAway={() => void navigate(addToPlanHref({ kind: "food", id: food.id }))}
       leading={<FoodThumb photo={food.photo} />}
-      title={<Link to={`/foods/${food.id}`}>{food.name}</Link>}
+      title={<NavLink to={`/foods/${food.id}`}>{food.name}</NavLink>}
       value={kcalFigure(food.per100, locale, "?")}
       description={
         <>

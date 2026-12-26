@@ -2,7 +2,7 @@ import type { StoredRecord } from "@sinew/data";
 import type { Food, Recipe } from "@sinew/domain";
 import { buttonClassName, Chevron, Chip, Disclosure, EmptyState, ListBar, ListItem, PageHeader, WindowedList } from "@sinew/ui";
 import { useDeferredValue, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, NavLink, useNavigate } from "react-router";
 import { useRowAddKey } from "./lib/row-keys";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -121,7 +121,7 @@ function RecipeList({ recipeRecords, foodRecords, locale }: { readonly recipeRec
             <ListItem
               {...swipeOf("recipe.toPlan")}
               onSwipeAway={() => void navigate(addToPlanHref({ kind: "recipe", id: recipe.id }))}
-              title={<Link to={`/recipes/${recipe.id}`}>{recipe.name}</Link>}
+              title={<NavLink to={`/recipes/${recipe.id}`}>{recipe.name}</NavLink>}
               description={t("recipes.meta").replace("{servings}", String(recipe.servings)).replace("{ingredients}", String(recipe.ingredients.length))}
               value={kcalPerServing(recipe, foods, locale, t("totals.unavailable"))}
               action={<Chevron />}

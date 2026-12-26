@@ -19,11 +19,11 @@ import { FOODS_MESSAGES } from "./messages";
 const SeedStateSchema = z.object({ draft: FoodDraftSchema });
 
 /** `/foods/new` (`id` is `null`) and `/foods/:id`: the same screen, empty or filled with the stored food. */
-export function FoodEditPage({ id }: { readonly id: string | null }) {
+export function FoodEditPage({ id, embedded = false }: { readonly id: string | null; readonly embedded?: boolean }) {
   const t = useCatalog(FOODS_MESSAGES);
   return (
     <>
-      <PageHeader back={<BackLink to="/foods">{t("nav.foods")}</BackLink>} title={id === null ? t("edit.titleNew") : t("edit.title")} />
+      {!embedded && <PageHeader back={<BackLink to="/foods">{t("nav.foods")}</BackLink>} title={id === null ? t("edit.titleNew") : t("edit.title")} />}
       <WithRuntime>{(runtime) => <FoodEditLoader runtime={runtime} id={id} />}</WithRuntime>
     </>
   );

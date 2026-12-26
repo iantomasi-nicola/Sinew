@@ -292,6 +292,20 @@
     outline: 0.125rem solid var(--color-primary);
     outline-offset: -0.125rem;
   }
+  /* Master and detail (SNW-4907): the list as wide as a list needs, the open item takes the rest and scrolls with the page. */
+  .split {
+    display: grid;
+    grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+  .splitMaster,
+  .splitDetail {
+    min-inline-size: 0;
+  }
+  .splitMaster a[aria-current="page"] {
+    color: var(--color-primary);
+  }
   .choiceRow {
     display: flex;
     flex-wrap: wrap;
