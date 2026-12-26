@@ -104,6 +104,26 @@ describe("structured edits", () => {
     expect(apply({ kind: "unwrap", path: [1] })).not.toContain("5x (");
   });
 
+  it("edits a strength step's sets, reps, load and rest (SNW-444)", () => {
+    const T = "3x8 Squat 60kg rest 90s\n10m Z1\n";
+    const r = applyOp(T, { kind: "strength", path: [0], patch: { sets: 5, reps: 5, load: { kg: 80 }, restSeconds: 180 } });
+    expect(r).toEqual({ ok: true, value: "5x5 Squat +80kg rest 3m\n10m Z1\n" });
+    expect(applyOp(T, { kind: "strength", path: [1], patch: { sets: 2 } })).toMatchObject({ ok: false, error: { kind: "edit", error: { code: "wrong-kind" } } });
+  });
+
+  it("scales the time of the whole script by a percentage with a declared rounding: strength stays (SNW-444)", () => {
+    const T = "10m Z1\n5x (3m Z4, 2m Z1)\n3x8 Squat 60kg rest 90s\n";
+    const r = applyOp(T, { kind: "scale", factor: 1.1, roundSeconds: 15 });
+    expect(r.ok && lines(r.value)).toEqual(["11m Z1", "5x (", "  3m15s Z4", "  2m15s Z1", ")", "3x8 Squat +60kg rest 1m30s", ""]);
+    expect(applyOp(T, { kind: "scale", factor: 0, roundSeconds: 15 })).toMatchObject({ ok: false });
+  });
+
+  it("takes a step out of its block, right after it, and refuses it at the top level (SNW-444)", () => {
+    const out = applyOp(S, { kind: "out", path: [1, 1] });
+    expect(out.ok && lines(out.value).slice(1, 7)).toEqual(['10m Z1 "warm-up"', "5x (", "  3m Z4", ")", "2m Z1", '5m Z1 "cool-down"']);
+    expect(applyOp(S, { kind: "out", path: [0] })).toMatchObject({ ok: false, error: { kind: "edit", error: { code: "invalid-path" } } });
+  });
+
   it("refuses what the language cannot hold, with the reason, and leaves the text alone", () => {
     const r = applyOp(S, { kind: "unwrap", path: [0] });
     expect(r).toMatchObject({ ok: false, error: { kind: "edit", error: { code: "wrong-kind" } } });
