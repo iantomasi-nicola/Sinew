@@ -13,6 +13,7 @@ import { makeFmt } from "../report/format";
 import { REPORT_MESSAGES } from "../report/messages";
 import { buildWeekReport, isEmptyWeek } from "../report/report";
 import { TODAY_MESSAGES } from "./messages";
+import { useReserved } from "./reserved";
 import styles from "./Today.module.css";
 
 const REPORT_HREF = "/report";
@@ -26,6 +27,7 @@ export function Week({ runtime, today }: { readonly runtime: AppRuntime; readonl
   const t = useCatalog(TODAY_MESSAGES);
   const reportT = useCatalog(REPORT_MESSAGES);
   const { locale } = useLocale();
+  const reserved = useReserved("week");
   const state = useReportData(runtime);
   const f = useMemo(() => makeFmt(locale, reportT), [locale, reportT]);
   const report = useMemo(() => (state.status === "ready" ? buildWeekReport({ ...state.data, week: mondayOf(today), today }) : null), [state, today]);
@@ -39,7 +41,7 @@ export function Week({ runtime, today }: { readonly runtime: AppRuntime; readonl
   if (report === null) {
     return (
       <Section title={t("td.week")} action={link}>
-        <div className={styles["weekRoom"]}>
+        <div className={styles["weekRoom"]} style={reserved.room} aria-busy="true">
           <Skeleton height="100%" />
         </div>
       </Section>
@@ -48,16 +50,18 @@ export function Week({ runtime, today }: { readonly runtime: AppRuntime; readonl
   if (isEmptyWeek(report) || report.nutrition.status !== "ready") return null;
   return (
     <Section title={t("td.week")} action={link}>
-      <Card>
-        {report.nutrition.loggedDays > 0 && <EnergyChart nutrition={report.nutrition} f={f} />}
-        {lines.length > 0 && (
-          <ul className={styles["brief"]}>
-            {lines.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <div ref={reserved.ref}>
+        <Card>
+          {report.nutrition.loggedDays > 0 && <EnergyChart nutrition={report.nutrition} f={f} />}
+          {lines.length > 0 && (
+            <ul className={styles["brief"]}>
+              {lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
     </Section>
   );
 }

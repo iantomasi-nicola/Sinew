@@ -2,6 +2,7 @@ import type { Json } from "@sinew/data";
 import { expect, test, type Page } from "./support/test";
 import { dayAt, ids, kitchenBackup, record } from "./support/kitchen-backup";
 import { importBackup } from "./support/page-checks";
+import { todayBackup } from "./support/today-backup";
 
 /*
   Today on a desktop (1440): the column of the meals and the column of the rest end at about the same height. The meals column used
@@ -17,9 +18,9 @@ const DIR = process.env["E2E_SHOTS"];
 const uuid = (n: number): string => `00000000-0000-4000-8000-${(0xb000 + n).toString(16).padStart(12, "0")}`;
 const plan = (n: number, slot: string, ref: Json) => record("plan_items", uuid(n), { id: uuid(n), day: dayAt(0), slot, ref });
 
-/** A full day of meals (four slots) on top of the week of the shared fixture. */
+/** A full day of meals (four slots) on top of the week of the shared fixture, with a workout and two weigh-ins (so «Questa settimana» has its sentence). */
 function fullDay(): Buffer {
-  return kitchenBackup({
+  return todayBackup({
     extra: [
       plan(1, "snack", { kind: "food", foodId: ids.milk, quantity: { amount: 200, unit: "ml" } }),
       plan(2, "dinner", { kind: "food", foodId: ids.pasta, quantity: { amount: 80, unit: "g" } }),
