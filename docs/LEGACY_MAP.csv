@@ -1083,3 +1083,5 @@ SNW-7601,DONE,"Telefono: il testo passava dietro il vetro della barra di navigaz
 SNW-7602,DONE,"Ring: «100 %» toccava l'anello. FATTO: la cifra si misura sul diametro (container query) e resta dentro il foro; test di misura.",S,V2.0,"packages/ui charts/Ring",n/a
 SNW-7603,DONE,"Scheda obiettivo: «Elimina» rientrato rispetto alla griglia. FATTO: allineato a sinistra, nome accessibile «Elimina obiettivo: …», Annulla dopo l'eliminazione.",K,V2.0,"apps/web/src/features/progress",n/a
 SNW-7604,DONE,"Barra in alto: il contenuto spariva sotto il bordo senza stacco. FATTO: dissolvenza sotto la barra quando la pagina è scorsa.",K,V2.0,"apps/web/src/shell",n/a
+SNW-7605,NEW,"Dettaglio di una seduta (390): il titolo «Serie e fasi» è attaccato al blocco sopra (0 px sopra, 8 px sotto). Già presente sulla base 62d420d: design-audit-corpo «rich data» fallisce sul telefono.",K,V2.0,"apps/web/src/features/training",n/a
+SNW-7606,NEW,"Progressi (1440): la scheda Obiettivi sta da sola in metà riga e lascia un vuoto a destra (visto da goals-nav); da risolvere con il nuovo disegno delle schermate.",K,V2.0,"apps/web/src/features/progress",n/a
