@@ -292,6 +292,18 @@ describe("intakeSeries", () => {
     expect(s.days[2]?.totals?.nutrients.kcal.total).toBe(478); // 88 + 390
   });
 
+  it("declares a day whose meal points to a missing food, and keeps the others readable (SNW-316)", () => {
+    const orphan = [...log, entry("l9", "2026-03-02", food("gone", 100))];
+    const s = value(intakeSeries(orphan, day("2026-03-01"), day("2026-03-03"), foods, recipes));
+    expect(s.loggedDays).toBe(2);
+    expect(s.unreadableDays).toBe(1);
+    expect(s.days[1]).toMatchObject({ logged: true, totals: null, unreadable: "unknown-food" });
+    expect(s.days[0]?.totals?.nutrients.kcal.total).toBe(480);
+    expect(s.days[0]?.unreadable).toBeUndefined();
+    const missingRecipe = [...log, entry("l8", "2026-03-02", { kind: "recipe", recipeId: "gone", servings: 1 })];
+    expect(value(intakeSeries(missingRecipe, day("2026-03-01"), day("2026-03-03"), foods, recipes)).days[1]?.unreadable).toBe("unknown-recipe");
+  });
+
   it("rejects bad ranges and does not mutate frozen input", () => {
     const frozen = deepFreeze([...log]);
     expect(errorOf(intakeSeries(frozen, day("2026-03-03"), day("2026-03-01"), foods, recipes))).toBe("invalid-range");
@@ -328,6 +340,14 @@ describe("adherence", () => {
 
 describe("dietReport", () => {
   const report = () => value(dietReport(plan, log, day("2026-03-01"), day("2026-03-03"), foods, recipes, prices, { minimumCoverage: 0.8 }));
+
+  it("reports on the readable days when one meal is orphaned (SNW-316)", () => {
+    const orphan = [...log, entry("l9", "2026-03-02", food("gone", 100))];
+    const r = value(dietReport(plan, orphan, day("2026-03-01"), day("2026-03-03"), foods, recipes, prices, { minimumCoverage: 0.8 }));
+    expect(r.loggedDays).toBe(2);
+    expect(r.unreadableDays).toBe(1);
+    expect(r.averages.kcal.perDay).toBe(479);
+  });
 
   it("averages per LOGGED day, with coverage and reliability", () => {
     const r = report();

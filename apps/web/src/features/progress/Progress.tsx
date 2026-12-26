@@ -294,6 +294,7 @@ function NutritionCard({ report, target, days, locale }: { readonly report: Diet
             : []),
         ]}
       />
+      {report.unreadableDays > 0 && <p className={styles["small"]}>{fill(t("progress.unreadableDays"), { count: report.unreadableDays })}</p>}
       {!report.averages.kcal.reliable && <p className={styles["small"]}>{t("progress.incompleteBody")}</p>}
       <BarChart
         label={fill(t("progress.chart.intake"), { days })}
