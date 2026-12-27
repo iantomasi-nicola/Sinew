@@ -101,6 +101,7 @@ export function Go() {
       quick("weight", tg("go.weighIn"), "/checkin"),
       quick("log", tg("go.logWorkout"), "/training/log?sheet=add"),
       quick("scan", tg("go.scan"), "/foods/photo"),
+      quick("supplements", tg("go.supplementsToday"), "/checkin/supplements"),
     ];
     const items = (group: "go.foods" | "go.recipes", list: typeof library.foods, base: string): Command[] =>
       list.map((item) => go(`${group}:${item.id}`, group, item.brand === null || item.brand === "" ? item.name : `${item.name} · ${item.brand}`, `${base}/${item.id}`));
