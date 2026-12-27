@@ -23,6 +23,7 @@ import { useReferenceClient } from "../reference/ReferenceClientContext";
 import { ReferenceSource } from "../reference/ReferenceSource";
 import { candidateInMl, referenceErrorKey, type ReferenceCandidate } from "../reference/usda";
 import { runEstimate } from "./estimate";
+import { dropAnswer, keepAnswer, keptAnswer } from "./kept";
 import { ManualUsda } from "./ManualUsda";
 import { OffCompare } from "./OffCompare";
 import { FillReview, type FillItem, type FillReviewLabels } from "./FillReview";
@@ -74,7 +75,7 @@ type Phase =
   | { readonly kind: "sending"; readonly via: Via }
   | { readonly kind: "failed"; readonly text: string; readonly via: Via; readonly detail?: string; readonly fix?: string }
   | { readonly kind: "nomatch"; readonly why: "no-candidates" | "none-suitable"; readonly reason: string | null }
-  | { readonly kind: "review"; readonly answered: Answered };
+  | { readonly kind: "review"; readonly answered: Answered; readonly again?: boolean };
 type Key = "checking" | "yes" | "no";
 
 /** The fields a person sees as «values» (brand and barcode go out as context but are not checked). */
@@ -116,13 +117,18 @@ function Flow({ runtime, id, form: opened, onApply, onClose, withPrice = true }:
   const context = useMemo(() => foodAiContext(draftFromForm(form, id)), [form, id]);
   const available = useMemo(() => ({ fill: context.missing.length > 0, correct: context.known.some(isValue), reference: context.missing.some((field) => (NUTRIENT_KEYS as readonly string[]).includes(field)) }), [context]);
   const [asked, setAsked] = useState<Asked>({ fill: available.fill, correct: available.correct, price: withPrice && form.priceAmount.trim() === "" });
-  const [phase, setPhase] = useState<Phase>({ kind: "setup" });
+  // Closed with Discard a moment ago and nothing changed since: the same answer is shown again, without asking twice.
+  const [phase, setPhase] = useState<Phase>(() => {
+    const again = keptAnswer<Answered>(runtime, id, opened);
+    return again === null ? { kind: "setup" } : { kind: "review", answered: again, again: true };
+  });
   const [key, setKey] = useState<Key>("checking");
   const [online, setOnline] = useState(() => env.isOnline());
   const [seconds, setSeconds] = useState(0);
   const [cancelled, setCancelled] = useState(false);
   const [demo, setDemo] = useState(false);
   const stopper = useRef<AbortController | null>(null);
+  const applied = useRef(false);
   const words: Words = useMemo(() => ({ food: tf, fill: t }), [tf, t]);
 
   useEffect(() => {
@@ -144,6 +150,11 @@ function Flow({ runtime, id, form: opened, onApply, onClose, withPrice = true }:
       alive = false;
     };
   }, [reference]);
+
+  // What came back is kept for a few minutes, in case the sheet is closed with Discard and opened again.
+  useEffect(() => {
+    if (phase.kind === "review" && !applied.current) keepAnswer(runtime, id, opened, phase.answered);
+  }, [phase, runtime, id, opened]);
 
   // Nothing goes on after the sheet is closed.
   useEffect(() => () => stopper.current?.abort(), []);
@@ -272,7 +283,20 @@ function Flow({ runtime, id, form: opened, onApply, onClose, withPrice = true }:
     await showRecord(controller, started, grounded.candidate, { reason: grounded.reason, queries: grounded.queries, model: grounded.model.slice(0, 80) });
   }, [begin, client, reference, context, locale, id, form, runtime, failWith, env, tr, showRecord]);
 
-  if (phase.kind === "review") return <Loaded answered={phase.answered} onApply={onApply} onClose={onClose} />;
+  if (phase.kind === "review") {
+    return (
+      <Loaded
+        answered={phase.answered}
+        again={phase.again === true}
+        onApply={(done) => {
+          applied.current = true;
+          dropAnswer(runtime, id);
+          onApply(done);
+        }}
+        onClose={onClose}
+      />
+    );
+  }
 
   if (key === "no") {
     return (
@@ -447,11 +471,11 @@ function Flow({ runtime, id, form: opened, onApply, onClose, withPrice = true }:
   );
 }
 
-function Loaded({ answered, onApply, onClose }: { readonly answered: Answered; readonly onApply: (applied: Applied) => void; readonly onClose: () => void }) {
+function Loaded({ answered, again, onApply, onClose }: { readonly answered: Answered; readonly again: boolean; readonly onApply: (applied: Applied) => void; readonly onClose: () => void }) {
   const t = useCatalog(FILL_MESSAGES);
   const built = useMemo(() => buildFillReview(answered.state), [answered]);
   if (!built.ok) return <ErrorState title={t("review.unreadableTitle")}>{t("review.unreadableBody")}</ErrorState>;
-  return <Proposals answered={answered} review={built.value} onApply={onApply} onClose={onClose} />;
+  return <Proposals answered={answered} again={again} review={built.value} onApply={onApply} onClose={onClose} />;
 }
 
 /**
@@ -459,7 +483,7 @@ function Loaded({ answered, onApply, onClose }: { readonly answered: Answered; r
  * exactly those, written on the form as it is now (nothing is saved yet). What the person confirmed by hand is not offered,
  * only mentioned.
  */
-function Proposals({ answered, review, onApply, onClose }: { readonly answered: Answered; readonly review: FillReviewModel; readonly onApply: (applied: Applied) => void; readonly onClose: () => void }) {
+function Proposals({ answered, again, review, onApply, onClose }: { readonly answered: Answered; readonly again: boolean; readonly review: FillReviewModel; readonly onApply: (applied: Applied) => void; readonly onClose: () => void }) {
   const t = useCatalog(FILL_MESSAGES);
   const tf = useCatalog(FOODS_MESSAGES);
   const tr = useCatalog(REFERENCE_MESSAGES);
@@ -538,6 +562,7 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
   return (
     <>
       <p className={capture["note"]}>{t(source.via === "reference" ? "review.leadRef" : "review.lead")}</p>
+      {again && <p className={capture["note"]}>{t("review.again")}</p>}
       {source.via === "reference" && (
         <Card level="container" aria-label={tr("ref.provider")}>
           <ReferenceSource reference={{ provider: "usda-fdc", id: source.match.candidate.id, name: source.match.candidate.name, dataType: source.match.candidate.dataType, accessedAt: review.today }} generic />
