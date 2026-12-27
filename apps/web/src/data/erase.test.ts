@@ -19,6 +19,7 @@ async function used() {
   await photos.putBlob({ path: "a.webp", blob: new Blob(["x"]), updatedAt: 1 });
   localStorage.setItem("sinew.auth", "session");
   localStorage.setItem("sinew.draft./foods/new", "{}");
+  localStorage.setItem("sinew.usda.searches.v1", "{}");
   localStorage.setItem("another-app", "kept");
   return { runtime, photos };
 }
