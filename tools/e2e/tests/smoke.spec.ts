@@ -123,13 +123,14 @@ test("serves the manifest and the security headers expected by the PWA install",
   expect(manifest.name).toBe("Sinew");
   expect(manifest.display).toBe("standalone");
   expect(manifest.icons.length).toBeGreaterThanOrEqual(2);
-  // Long-press on the installed icon: the four daily actions, each a real screen of the app.
+  // Long-press on the installed icon: the daily actions, each a real screen of the app.
   const shortcuts = manifest.shortcuts as { name: string; short_name: string; url: string }[];
   expect(shortcuts.map((s) => [s.short_name, s.url])).toEqual([
     ["Check-in", "/checkin"],
     ["Scansiona", "/foods/photo"],
     ["Piano pasti", "/meals"],
     ["Spesa", "/shopping"],
+    ["Integratori", "/checkin/supplements"],
   ]);
   for (const shortcut of shortcuts) {
     const opened = await page.goto(shortcut.url);

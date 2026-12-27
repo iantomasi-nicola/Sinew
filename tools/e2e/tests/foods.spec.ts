@@ -176,11 +176,12 @@ test("the action bar of a stored food is reached in the order discard, save, del
   await page.getByLabel("Marca", { exact: true }).fill("Una marca");
   await page.getByLabel("Note", { exact: true }).focus();
   const order: string[] = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     await page.keyboard.press("Tab");
     order.push(await focusedName(page));
   }
-  expect(order).toEqual(["Scarta le modifiche", "Salva", "Elimina"]);
+  // The merge of a duplicate sits between save and delete: delete is still the last of the bar.
+  expect(order).toEqual(["Scarta le modifiche", "Salva", "Unisci un doppione…", "Elimina"]);
 });
 
 // ---------------------------------------------------------------- Open Food Facts
@@ -347,7 +348,8 @@ test("the food editor has no collapsible section: every field and the actions ar
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     expect(await page.locator("main details, main summary").count(), `${path}: collapsible sections`).toBe(0);
-    for (const label of EDITOR_FIELDS) await expect(page.getByLabel(label, { exact: true }), `${path}: ${label}`).toBeVisible();
+    // From 90rem the list of foods is beside the editor and has its own «Corsia» filter: the editor's one is in the «Alimento» panel.
+    for (const label of EDITOR_FIELDS) await expect(label === "Corsia" ? page.getByRole("region", { name: "Alimento", exact: true }).getByLabel(label, { exact: true }) : page.getByLabel(label, { exact: true }), `${path}: ${label}`).toBeVisible();
     await expect(page.getByRole("button", { name: "Salva", exact: true })).toBeVisible();
     await expect(page.getByRole("radio", { name: "100 g" })).toBeChecked();
     await expectNoSidewaysScroll(page, path);
@@ -368,13 +370,13 @@ test("the button beside a field is level with the input, not with its label, at 
   await createFood(page, { name: "Allineato finto", kcal: "100", protein: "1", carbs: "1", fat: "1" });
 
   await page.goto("/foods/new");
-  await expect(page.getByLabel("Codice a barre")).toBeVisible();
-  await expectLevel(page.getByLabel("Codice a barre"), page.getByRole("button", { name: "Scansiona" }), "barcode and Scan");
+  await expect(page.getByRole("textbox", { name: "Codice a barre", exact: true })).toBeVisible();
+  await expectLevel(page.getByRole("textbox", { name: "Codice a barre", exact: true }), page.getByRole("button", { name: "Scansiona" }), "barcode and Scan");
   // With an error under the pair the button stays level with the input.
-  await page.getByLabel("Codice a barre").fill("8001234567890");
+  await page.getByRole("textbox", { name: "Codice a barre", exact: true }).fill("8001234567890");
   await page.getByRole("button", { name: "Salva", exact: true }).click();
   await expect(page.getByText("L'ultima cifra non torna")).toBeVisible();
-  await expectLevel(page.getByLabel("Codice a barre"), page.getByRole("button", { name: "Scansiona" }), "barcode and Scan with an error");
+  await expectLevel(page.getByRole("textbox", { name: "Codice a barre", exact: true }), page.getByRole("button", { name: "Scansiona" }), "barcode and Scan with an error");
 
   // A hint under the field (the Open Food Facts search) does not pull the button down either.
   await page.goto("/foods/off");

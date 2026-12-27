@@ -28,9 +28,10 @@ test("limits: «Minimo» and «Massimo» are written once, and the four nutrient
 
 test("the plan toolbar is one row from a tablet width: view, dates and tools share a line", async ({ page }) => {
   await importBackup(page, todayBackup());
-  await page.goto("/meals?view=day");
   const width = page.viewportSize()?.width ?? 0;
-  const view = await page.getByRole("radiogroup", { name: "Vista" }).boundingBox();
+  // The day keeps its dates inside the diary card (the day, its arrows and its goal bars are one block); the week keeps them on the toolbar.
+  await page.goto("/meals?view=week");
+  const view = await page.getByRole("radiogroup", { name: "Vista", exact: true }).boundingBox();
   const fill = await page.getByRole("link", { name: "Riempi i buchi" }).boundingBox();
   const models = await page.getByRole("link", { name: "Modelli" }).boundingBox();
   const next = await page.getByRole("button", { name: "Successivo" }).boundingBox();
@@ -40,6 +41,10 @@ test("the plan toolbar is one row from a tablet width: view, dates and tools sha
     }
   }
   expect(models?.width ?? 0, "«Modelli» is a 44 px target").toBeGreaterThanOrEqual(44);
+  await page.goto("/meals?view=day");
+  const dayView = await page.getByRole("radiogroup", { name: "Vista", exact: true }).boundingBox();
+  const dayFill = await page.getByRole("link", { name: "Riempi i buchi" }).boundingBox();
+  if (width >= 640) expect(Math.abs((dayFill?.y ?? 0) + (dayFill?.height ?? 0) / 2 - ((dayView?.y ?? 0) + (dayView?.height ?? 0) / 2)), "fill on the line of the view, in the day").toBeLessThanOrEqual(12);
 });
 
 test("the plan toolbar stays one row when Undo and Redo appear (SNW-1192): they are 44 px glyphs on the same line", async ({ page }) => {
@@ -54,7 +59,7 @@ test("the plan toolbar stays one row when Undo and Redo appear (SNW-1192): they 
   await undo.click();
   const redo = page.getByRole("button", { name: /^Ripeti: / }).first();
   await expect(redo).toBeVisible();
-  const view = await page.getByRole("radiogroup", { name: "Vista" }).boundingBox();
+  const view = await page.getByRole("radiogroup", { name: "Vista", exact: true }).boundingBox();
   const width = page.viewportSize()?.width ?? 0;
   const redoBox = await redo.boundingBox();
   expect(redoBox?.width ?? 0, "«Ripeti» is a 44 px target").toBeGreaterThanOrEqual(44);

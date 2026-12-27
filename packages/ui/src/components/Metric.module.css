@@ -37,6 +37,9 @@
     font-stretch: var(--font-stretch-display);
     line-height: var(--leading-tight);
     letter-spacing: var(--tracking-display);
+    /* A display figure with words («almeno 28 min 30 s») is wider than a phone: it wraps balanced instead of pushing the page sideways. */
+    white-space: normal;
+    text-wrap: balance;
   }
   .figure .value {
     font-size: var(--font-size-figure);

@@ -80,7 +80,7 @@ test("no limits yet: a compact invitation inside the panel, not a panel in the p
 test("the Day/Week selector is a compact control on every width and, on a phone, shares its row with «Riempi i buchi»", async ({ page }) => {
   await importBackup(page, todayBackup());
   await page.goto("/meals?view=day");
-  const group = page.getByRole("radiogroup", { name: "Vista" });
+  const group = page.getByRole("radiogroup", { name: "Vista", exact: true });
   await expect(group).toBeVisible();
   const box = await group.boundingBox();
   expect(box?.width ?? 0).toBeLessThanOrEqual(16 * 16);
@@ -106,9 +106,10 @@ test("Today: the secondary gestures of the meal panel start at the panel's own e
   const link = page.getByRole("link", { name: "Ho mangiato altro" });
   await expect(link).toBeVisible();
   const edges = await page.evaluate(() => {
-    const dt = document.querySelector("main dl dt");
     const row = Array.from(document.querySelectorAll("main a")).find((a) => a.textContent?.trim() === "Ho mangiato altro");
-    return { dt: Math.round((dt?.getBoundingClientRect().left ?? -1) * 2) / 2, row: Math.round((row?.getBoundingClientRect().left ?? -2) * 2) / 2 };
+    // The panel's own edge: where the text of its first row («Energia») starts, in the same section as the gesture.
+    const energy = Array.from(row?.closest("section")?.querySelectorAll("*") ?? []).find((e) => e.childElementCount === 0 && e.textContent?.trim() === "Energia");
+    return { dt: Math.round((energy?.getBoundingClientRect().left ?? -1) * 2) / 2, row: Math.round((row?.getBoundingClientRect().left ?? -2) * 2) / 2 };
   });
   expect(edges.row).toBe(edges.dt);
 });

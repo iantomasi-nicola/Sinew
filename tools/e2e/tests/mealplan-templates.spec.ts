@@ -121,7 +121,7 @@ test("the gap from the limits is evident in the week and in the day: a verdict i
   expect(await noSidewaysScroll(page)).toBe(true);
   await shot(page, "week-gap");
 
-  await page.goto("/meals?view=day");
+  await page.goto("/meals?view=day&detail=1");
   const eat = page.getByRole("button", { name: "Segna mangiato", exact: true });
   await eat.first().click();
   await expect(eat).toHaveCount(1);
@@ -136,9 +136,9 @@ test("the gap from the limits is evident in the week and in the day: a verdict i
   expect(await axeViolations(page)).toEqual([]);
   await shot(page, "day-gap");
 
-  // Today shows the same eaten gap, once.
+  // Today shows the same eaten gap, once, as the energy bar of the day (the diary bars replaced the gap list there).
   await page.goto("/");
-  await expect(page.getByRole("list", { name: "Scarto del mangiato" })).toContainText("+80 kcal");
+  await expect(page.getByRole("meter", { name: /^Energia: Oltre l'obiettivo di 80 kcal/ })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 

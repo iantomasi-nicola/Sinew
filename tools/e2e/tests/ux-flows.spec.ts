@@ -172,7 +172,7 @@ test("4 after the workout: the session, then the food", async ({ page }) => {
 test("5 Today answers without a tap", async ({ page }) => {
   await openToday(page);
   const walk = new Walk(page, "5 consultare Oggi");
-  await expect(part(page, "Alimentazione")).toContainText("480 kcal pianificate");
+  await expect(part(page, "Alimentazione")).toContainText("Pianificato 480 kcal");
   await expect(part(page, "Allenamento")).toContainText("Lungo di prova");
   await expect(part(page, "Spesa")).toContainText("3 voci");
   await walk.done();

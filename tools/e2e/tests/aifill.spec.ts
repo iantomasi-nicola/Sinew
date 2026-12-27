@@ -98,7 +98,7 @@ test("fills the empty fields: ask, choose which to take, apply, save, reload —
   await expect(page.getByLabel("Carboidrati (g)")).toHaveValue("20");
   await expect(page.getByLabel("Grassi (g)")).toHaveValue("1.2");
   await expect(page.getByLabel("Proteine (g)")).toHaveValue("");
-  await expect(page.getByLabel("Corsia")).toHaveValue("");
+  await expect(page.getByRole("region", { name: "Alimento" }).getByLabel("Corsia")).toHaveValue("");
   await expect(page.getByLabel("Prezzo (EUR)")).toHaveValue("2.30");
   await expect(page.getByText("Valori stimati dall'AI")).toBeVisible();
   await expect(page.getByRole("switch", { name: "Valori verificati" })).toHaveAttribute("aria-checked", "false");
@@ -118,7 +118,7 @@ test("fills the empty fields: ask, choose which to take, apply, save, reload —
   await expect(page.getByLabel("Carboidrati (g)")).toHaveValue("20");
   await expect(page.getByLabel("Grassi (g)")).toHaveValue("1.2");
   await expect(page.getByLabel("Proteine (g)")).toHaveValue("");
-  await expect(page.getByLabel("Corsia")).toHaveValue("");
+  await expect(page.getByRole("region", { name: "Alimento" }).getByLabel("Corsia")).toHaveValue("");
   await expect(page.getByLabel("Prezzo (EUR)")).toHaveValue("2.30");
   await expect(page.getByText("Valori stimati dall'AI")).toBeVisible();
   await expect(page.getByRole("switch", { name: "Valori verificati" })).toHaveAttribute("aria-checked", "false");
@@ -137,7 +137,10 @@ test("the sheet is a route over an editor that stays: Back, Escape and a reload 
     window.scrollTo(0, 120);
     return window.scrollY;
   });
-  await page.getByRole("button", { name: "Compila con AI" }).click();
+  // The capture strip is at the top of the editor: on a desktop it is above the scrolled page, and a click of Playwright would scroll it into view
+  // first (that is the test moving the page, not the sheet). Press it with the keyboard, without scrolling to it.
+  await page.getByRole("button", { name: "Compila con AI" }).evaluate((button) => (button as HTMLElement).focus({ preventScroll: true }));
+  await page.keyboard.press("Enter");
   await expect(sheet(page)).toBeVisible();
   await expect(page).toHaveURL("/foods/new#ai-fill");
   expect(await page.evaluate(() => window.scrollY), "the page below did not scroll").toBe(scrolled);

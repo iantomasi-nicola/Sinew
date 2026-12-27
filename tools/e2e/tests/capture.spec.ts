@@ -189,7 +189,7 @@ test("photos → AI → review with read and estimated values → editor, the co
   await page.screenshot({ path: info.outputPath(`photo-review-${info.project.name}.png`), fullPage: true });
   await checkScreen(page, "review");
 
-  await page.getByRole("button", { name: "Applica le scelte" }).click();
+  await page.getByRole("button", { name: "Applica", exact: true }).click();
   await expect(page).toHaveURL("/foods/new");
   await expect(page.getByText(/Applicate \d+ modifiche dalla foto/)).toBeVisible();
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Biscotti Frollini Finti");
@@ -307,7 +307,7 @@ test("«Photo of the label» in the values opens the label mode, reads, and come
   await expect(page.getByRole("heading", { level: 1, name: "Controlla cosa ho letto" })).toBeVisible();
   await expect(page.getByText(/^Risposta di .+ in \d+([.,]\d)? s$/)).toBeVisible();
   await page.screenshot({ path: info.outputPath(`label-review-${info.project.name}.png`), fullPage: true });
-  await page.getByRole("button", { name: "Applica le scelte" }).click();
+  await page.getByRole("button", { name: "Applica", exact: true }).click();
   await expect(page).toHaveURL("/foods/new");
   await expect(page.getByLabel("Nome", { exact: true })).toHaveValue("Frollini miei");
   await expect(page.getByLabel("Energia (kcal)")).toHaveValue("452");

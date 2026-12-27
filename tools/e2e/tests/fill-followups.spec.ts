@@ -27,7 +27,7 @@ test("the sheet says why the day stops under the limit, and the gesture it point
   const dialog = page.getByRole("dialog");
   const after = dialog.getByRole("list", { name: "Dopo" }).getByRole("listitem").first();
   await expect(after).toContainText(/su 2\.?200/);
-  const before = kcalOf(await after.innerText());
+  const before = kcalOf((await after.textContent()) ?? "");
   // The ranges of the foods keep the day well under its minimum: the sheet names the foods already at the top of their range.
   expect(before).toBeLessThan(1800);
   await expect(dialog.getByRole("heading", { name: "Perché non arrivo al limite" })).toBeVisible();
@@ -48,7 +48,7 @@ test("the sheet says why the day stops under the limit, and the gesture it point
   await expect(page.getByText(/^Salvato/)).toBeVisible();
   await page.goto("/meals?view=day&sheet=fill&from=limits");
   await expect(after).toContainText(/su 2\.?200/);
-  const closer = kcalOf(await after.innerText());
+  const closer = kcalOf((await after.textContent()) ?? "");
   expect(closer).toBeGreaterThan(before);
   expect(closer).toBeLessThanOrEqual(2200);
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);
@@ -74,7 +74,7 @@ test("a recipe with a role in the plan is proposed too, and the role is kept aft
   await expect(dialog.getByRole("list", { name: "Voci proposte" })).toContainText("Pasta al sugo di prova");
   // Servings, not grams, and never above a limit.
   await expect(dialog.getByRole("list", { name: "Voci proposte" })).toContainText(/porz/);
-  for (const text of await dialog.getByRole("list", { name: "Dopo" }).getByRole("listitem").allInnerTexts()) expect(kcalOf(text)).toBeLessThanOrEqual(2200);
+  for (const text of await dialog.getByRole("list", { name: "Dopo" }).getByRole("listitem").allTextContents()) expect(kcalOf(text)).toBeLessThanOrEqual(2200);
 
   await page.goto(`/recipes/${RECIPE}`);
   await page.getByText("Tempo, procedimento e ruolo nel piano").click();
@@ -169,7 +169,7 @@ test("«Altra proposta» is another numbered proposal that can be undone, and th
     await page.goto(`/meals?view=week&sheet=fill&from=limits&seed=${String(seed)}`);
     await expect(dialog.getByRole("list", { name: "Voci proposte" })).toBeVisible();
     seen.add(await proposedText(page));
-    for (const text of await dialog.getByRole("list", { name: "Dopo" }).getByRole("listitem").allInnerTexts()) expect(kcalOf(text)).toBeLessThanOrEqual(2200);
+    for (const text of await dialog.getByRole("list", { name: "Dopo" }).getByRole("listitem").allTextContents()) expect(kcalOf(text)).toBeLessThanOrEqual(2200);
   }
   expect(seen.size).toBeGreaterThan(1);
   expect(errors.filter((e) => !ignorable(e))).toEqual([]);

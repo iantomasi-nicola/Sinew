@@ -87,7 +87,7 @@ test("the invitation to set the limits is made once: on the plan, not on Today (
   await seed(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-  await expect(page.getByText("Mangiato", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Alimentazione", exact: true, level: 2 })).toBeVisible();
   await expect(page.getByRole("link", { name: /Imposta i limiti/ })).toHaveCount(0);
   await page.goto("/meals");
   await expect(page.getByRole("link", { name: "Imposta i limiti" })).toHaveCount(1);

@@ -130,6 +130,8 @@ describe("Today", () => {
     expect(within(workout).getByRole("link", { name: "Avvia: Lungo di prova" }).getAttribute("href")).toBe(`/workout?planned=${uuid(120)}`);
 
     const weight = await sectionOf("Peso");
+    // The card is lazy: its heading is there before its content, so wait for the field.
+    await within(weight).findByLabelText("Oggi (kg)");
     expect(weight.textContent).toMatch(/Media 7 giorni80,5 kg/);
     expect(weight.textContent).toMatch(/2 pesate/);
     expect(weight.textContent).toMatch(/Ultima pesata ieri · dom 1 nov/);
