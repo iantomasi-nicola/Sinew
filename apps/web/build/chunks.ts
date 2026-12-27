@@ -31,7 +31,7 @@ export const START = ["routes/Today.tsx", "data/runtime.ts", "shell/SyncIndicato
  * - `data-core`: the domain, data and zod modules the first visit itself reads (the record schemas are not among them: `createLazySchemas`); `data-more` holds the ones four screens or more share;
  * - `ui`: the shared components more than two screens use;
  * - `start`: what Today, the local archive and the late parts of the shell (`START`) add to those.
- * Whatever only a later screen uses stays in the chunk of that screen.
+ * Whatever only a later screen uses stays in the chunk of that screen, but for the ones of intervals.icu (below).
  */
 export function startupChunks(root: string): Rolldown.CodeSplittingGroup[] {
   const source = (path: string): string => join(root, "src", path);
@@ -45,10 +45,14 @@ export function startupChunks(root: string): Rolldown.CodeSplittingGroup[] {
   };
   return [
     // Vite's helper for `import()` is all the boot script in index.html needs: inside `main` it would pull the whole shell before the first paint.
-    { name: "boot", test: /vite\/preload-helper|\/index\.html/, priority: 4 },
-    { debugName: "shell", name: (id, graph) => (startup(graph).shell.has(id) ? "main" : null), priority: 3 },
-    { name: "ui", test: /packages\/ui\/src\//, minShareCount: 3, priority: 2 },
+    { name: "boot", test: /vite\/preload-helper|\/index\.html/, priority: 5 },
+    { debugName: "shell", name: (id, graph) => (startup(graph).shell.has(id) ? "main" : null), priority: 4 },
+    { name: "ui", test: /packages\/ui\/src\//, minShareCount: 3, priority: 3 },
     // The workspace packages are read through an index that names every module, so being reachable says nothing about being used there.
-    { debugName: "start", name: (id, graph) => (startup(graph).start.has(id) && !/packages\/(domain|data|ui)\/src\//.test(id) ? "start" : null), priority: 1 },
+    { debugName: "start", name: (id, graph) => (startup(graph).start.has(id) && !/packages\/(domain|data|ui)\/src\//.test(id) ? "start" : null), priority: 2 },
+    // Conflicts, removed sessions and what the other screens show of them, in one file, and the reading screens of intervals.icu in another: the shell lists every chunk by name for the preload,
+    // so ten small ones would cost the first visit more than their code costs a later screen.
+    { name: "icu-sessions", test: /features\/icu\/(?:Conflicts|Removed|removals|session-(?:actions|messages)|sessionText|useNotice|useSessions|SessionDoors|SessionOrigin|Sessions\.module)\./, priority: 1 },
+    { name: "icu-screens", test: /features\/icu\/(?:Icu|Issues|Planned|Wellness|Activities|WithIcuData|SimilarSessions|ActivityDetail|Send|Connected|connected-messages|RouteMap|StreamChart|streams|pace)\./, priority: 0 },
   ];
 }
