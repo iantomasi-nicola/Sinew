@@ -40,8 +40,8 @@ export function mealAt(minutes: number, meals: MealTimes): MealSlotAt {
   const at = (meal: keyof MealTimes): number => clockMinutes(meals[meal]) ?? clockMinutes(DEFAULT_MEAL_TIMES[meal]) ?? 0;
   const [b, l, d] = [at("b"), at("l"), at("d")];
   const lunchStart = (b + l) / 2;
-  const lunchEnd = Math.min(l + MEAL_WINDOW, (l + d) / 2);
-  const dinnerStart = Math.max(d - MEAL_WINDOW, lunchEnd);
+  const lunchEnd = l + MEAL_WINDOW < (l + d) / 2 ? l + MEAL_WINDOW : (l + d) / 2;
+  const dinnerStart = d - MEAL_WINDOW > lunchEnd ? d - MEAL_WINDOW : lunchEnd;
   if (minutes < NIGHT_UNTIL) return "snack";
   if (minutes < lunchStart) return "breakfast";
   if (minutes < lunchEnd) return "lunch";
