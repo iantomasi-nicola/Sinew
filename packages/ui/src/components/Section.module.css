@@ -29,6 +29,8 @@
     font-stretch: var(--font-stretch-title);
     line-height: var(--leading-snug);
     color: var(--color-on-surface);
+    /* A long title breaks into even lines, never one short word alone on the last. */
+    text-wrap: balance;
   }
   .meta {
     font-size: var(--font-size-caption);
