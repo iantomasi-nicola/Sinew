@@ -548,7 +548,8 @@ export async function listBarShape(page: Page): Promise<ListBarShape> {
   return page.evaluate(() => {
     const round = (n: number): number => Math.round(n * 2) / 2;
     const search = document.querySelector<HTMLElement>("main input[type='search']");
-    const sort = document.querySelector<HTMLElement>("main select");
+    // The order is the last select of the bar: Foods has the «Corsia» and role filters before it.
+    const sort = Array.from(document.querySelectorAll<HTMLElement>("main select")).at(-1) ?? null;
     const list = document.querySelector<HTMLElement>("main ul");
     const box = search?.getBoundingClientRect();
     return {

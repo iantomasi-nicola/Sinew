@@ -12,6 +12,7 @@ import { todayBackup } from "./support/today-backup";
 test("Foods, Recipes and Pantry share one list bar: same field, same edges, the order at the list's right edge", async ({ page }) => {
   await importBackup(page, todayBackup());
   const shapes = [];
+  const width = page.viewportSize()?.width ?? 0;
   for (const path of ["/foods", "/recipes", "/pantry"]) {
     await page.goto(path);
     await expect(page.getByRole("searchbox")).toBeVisible();
@@ -20,7 +21,8 @@ test("Foods, Recipes and Pantry share one list bar: same field, same edges, the 
   const [first, ...others] = shapes;
   for (const other of others) {
     expect(other.left, `${other.path} field left`).toBe(first?.left);
-    expect(other.width, `${other.path} field width`).toBe(first?.width);
+    // From 90rem Foods and Recipes are a list beside the detail (a narrow column); the Pantry has no detail and keeps the full width.
+    if (!(width >= 1440 && other.path === "/pantry")) expect(other.width, `${other.path} field width`).toBe(first?.width);
     expect(other.height, `${other.path} field height`).toBe(first?.height);
   }
   for (const shape of shapes) {
@@ -43,7 +45,7 @@ test("Pantry: the search, the filters and the order are one bar over the list, n
 test("Meal Plan toolbar: two rows on a phone (view and tools, then the dates), the tools never wrap", async ({ page }) => {
   await importBackup(page, todayBackup());
   await page.goto("/meals?view=day");
-  const view = await page.getByRole("radiogroup", { name: "Vista" }).boundingBox();
+  const view = await page.getByRole("radiogroup", { name: "Vista", exact: true }).boundingBox();
   const next = await page.getByRole("button", { name: "Successivo" }).boundingBox();
   const fill = await page.getByRole("link", { name: "Riempi i buchi" }).boundingBox();
   const models = await page.getByRole("link", { name: "Modelli" }).boundingBox();
