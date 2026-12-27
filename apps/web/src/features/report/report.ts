@@ -6,6 +6,7 @@ import {
   dietReport,
   dismissedKeys,
   pairWorkouts,
+  suggestRecords,
   sortHealth,
   spendBy,
   targetDeltas,
@@ -33,7 +34,7 @@ import {
 } from "@sinew/domain";
 import { mondayOf, TARGET_OPTIONS } from "../mealplan/mealplan";
 import { todayOf } from "../pantry/kitchen";
-import { buildLog, doneOf } from "../training/log";
+import { buildLog, doneOf, type Entry } from "../training/log";
 import { meanRmssd } from "@sinew/science";
 import { WELLNESS_SWITCHES } from "../insights/model";
 import { weightTrend } from "../progress/trend";
@@ -289,6 +290,35 @@ function nutritionOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed
   };
 }
 
+/**
+ * Records beaten by the activities of the week (SNW-880): the longest distance of each sport against the longest before the week
+ * (earlier activities and stored records of that sport), through the domain's `suggestRecords`. A first result is not a record beaten.
+ */
+function activityRecordsBeaten(entries: readonly Entry[], monday: IsoDate, sunday: IsoDate, stored: readonly PersonalRecord[], dismissed: ReturnType<typeof dismissedKeys>): number {
+  const longest = (list: readonly Entry[]): Map<string, Entry & { readonly kind: "activity" }> => {
+    const best = new Map<string, Entry & { readonly kind: "activity" }>();
+    for (const e of list) {
+      if (e.kind !== "activity" || e.meters === undefined || e.meters <= 0) continue;
+      const known = best.get(e.sport.trim().toLowerCase());
+      if (known === undefined || (known.meters ?? 0) < e.meters) best.set(e.sport.trim().toLowerCase(), e);
+    }
+    return best;
+  };
+  const before = longest(entries.filter((e) => e.day < monday));
+  const week = longest(entries.filter((e) => inRange(e.day, monday, sunday)));
+  let count = 0;
+  for (const [sport, entry] of week) {
+    const meters = entry.meters ?? 0;
+    const history: PersonalRecord[] = stored.filter((r) => r.kind === "max-distance" && r.unit === "m" && r.subject.trim().toLowerCase() === sport && r.day < monday);
+    const earlier = before.get(sport);
+    if (earlier?.meters !== undefined) history.push({ id: `activity:${earlier.id}`, kind: "max-distance", subject: sport, value: earlier.meters, unit: "m", day: earlier.day });
+    if (history.length === 0) continue;
+    const made = suggestRecords(history, [{ subject: sport, kind: "max-distance", value: meters, unit: "m", day: entry.day }], dismissed);
+    if (made.ok) count += made.value.filter((s) => s.previousBest !== null).length;
+  }
+  return count;
+}
+
 function trainingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate, elapsed: number): Training {
   const log = buildLog(input.sessions, input.activities);
   const entries = log.entries.filter((e) => inRange(e.day, monday, sunday));
@@ -315,6 +345,7 @@ function trainingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate, elapse
     }
     beaten += recap.value.records?.length ?? 0;
   }
+  beaten += activityRecordsBeaten(log.entries, monday, sunday, input.records, dismissed);
   return {
     done,
     planned: weekPlan.length,

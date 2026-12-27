@@ -216,3 +216,21 @@ describe("buildWeekReport: extended wellbeing (SNW-885)", () => {
     expect(buildWeekReport(base).body.doms).toBeNull();
   });
 });
+
+describe("buildWeekReport: records from activities (SNW-880)", () => {
+  it("counts the longest distance of a sport that beats everything before the week, never a first result", () => {
+    // Runs before the week: 8 km (Oct 20) and 10 km (Oct 27). This week: 10.5 km (Nov 3) beats them; the ride (Nov 2) is the first of its sport.
+    const ride = unwrap(createActivity({ id: "r1", source: "manual", sport: "ride", day: D(2), durationSeconds: 3600, distanceMeters: 30000 }));
+    const activities = [run("2026-10-20" as IsoDate, 2400, 8000), run("2026-10-27" as IsoDate, 3000, 10000), run(D(3), 3300, 10500), ride];
+    expect(buildWeekReport({ ...base, activities }).training.recordsBeaten).toBe(1);
+    expect(buildWeekReport({ ...base, activities: activities.slice(0, 2) }).training.recordsBeaten).toBe(0);
+  });
+
+  it("does not count an equal distance, and a stored record of the same sport raises the bar", () => {
+    const activities = [run("2026-10-27" as IsoDate, 3000, 10000), run(D(3), 3300, 10000)];
+    expect(buildWeekReport({ ...base, activities }).training.recordsBeaten).toBe(0);
+    const higher = [run("2026-10-27" as IsoDate, 3000, 10000), run(D(3), 3300, 10500)];
+    const stored = { id: "pr", kind: "max-distance" as const, subject: "run", value: 12000, unit: "m" as const, day: "2026-09-01" as IsoDate };
+    expect(buildWeekReport({ ...base, activities: higher, records: [stored] }).training.recordsBeaten).toBe(0);
+  });
+});
