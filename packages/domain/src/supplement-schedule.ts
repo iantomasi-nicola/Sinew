@@ -1,4 +1,5 @@
 import { addDays, weekdayIndex, type IsoDate } from "./calendar";
+import { err, ok, type Result } from "./result";
 import { SUPPLEMENT_LATE, type Supplement, type SupplementIntake } from "./supplement";
 
 /**
@@ -12,6 +13,40 @@ export type MealTimes = Readonly<{ b: string; l: string; d: string; bed: string 
 
 /** Used until the person sets their own (SNW-1101): a choice of Sinew, not a measured value. */
 export const DEFAULT_MEAL_TIMES: MealTimes = Object.freeze({ b: "07:30", l: "12:30", d: "19:30", bed: "22:30" });
+
+export type MealTimesError = "invalid-b" | "invalid-l" | "invalid-d" | "invalid-bed" | "out-of-order";
+
+const INVALID = { b: "invalid-b", l: "invalid-l", d: "invalid-d", bed: "invalid-bed" } as const;
+
+/** The person's own times (SNW-1101): each a real `HH:MM`, and the day in order (breakfast, lunch, dinner, bed), so «after dinner» never lands before lunch. */
+export function createMealTimes(input: MealTimes): Result<MealTimes, MealTimesError> {
+  const parts = [["b", input.b], ["l", input.l], ["d", input.d], ["bed", input.bed]] as const;
+  for (const [key, clock] of parts) if (typeof clock !== "string" || clockMinutes(clock) === null) return err(INVALID[key]);
+  const [b, l, d, bed] = parts.map(([, clock]) => clockMinutes(clock) ?? 0);
+  if (!((b ?? 0) < (l ?? 0) && (l ?? 0) < (d ?? 0) && (d ?? 0) < (bed ?? 0))) return err("out-of-order");
+  return ok({ b: input.b, l: input.l, d: input.d, bed: input.bed });
+}
+
+/** The meals a log entry can be filed under at a given hour. */
+export type MealSlotAt = "breakfast" | "lunch" | "snack" | "dinner";
+const NIGHT_UNTIL = 4 * 60;
+const MEAL_WINDOW = 120;
+
+/**
+ * The meal a person is most likely logging at a minute of the day, from THEIR usual times: breakfast up to halfway to lunch, lunch for two
+ * hours after its time, dinner from two hours before its time, a snack in between and in the small hours. A starting choice, changed with one tap.
+ */
+export function mealAt(minutes: number, meals: MealTimes): MealSlotAt {
+  const at = (meal: keyof MealTimes): number => clockMinutes(meals[meal]) ?? clockMinutes(DEFAULT_MEAL_TIMES[meal]) ?? 0;
+  const [b, l, d] = [at("b"), at("l"), at("d")];
+  const lunchStart = (b + l) / 2;
+  const lunchEnd = Math.min(l + MEAL_WINDOW, (l + d) / 2);
+  const dinnerStart = Math.max(d - MEAL_WINDOW, lunchEnd);
+  if (minutes < NIGHT_UNTIL) return "snack";
+  if (minutes < lunchStart) return "breakfast";
+  if (minutes < lunchEnd) return "lunch";
+  return minutes < dinnerStart ? "snack" : "dinner";
+}
 
 /** «After a meal» is this many minutes after the usual time of that meal. */
 export const AFTER_MEAL_MINUTES = 30;

@@ -88,6 +88,7 @@ const fixture = (): StoredRecord[] => [
   live("food_micros", 61, { foodId: FOOD_A, per100: { vitaminD: { value: 1.3, source: "reference" }, calcium: { value: 0, source: "label" } } }),
   live("food_marks", 1, { kind: "food", mark: "excluded" }),
   live("fill_preferences", 54, { shares: { Pranzo: 40, Colazione: 30 }, ignorePantry: true, skippedMeals: ["Spuntino"], maxConsecutiveDays: 2 }),
+  live("meal_times", 63, { b: "07:00", l: "13:00", d: "20:00", bed: "23:00" }),
   live("script_references", 62, { paceSecondsPerKm: 300, ftpWatts: 250 }),
   live("nutrition_targets", 52, { kcal: { min: 2000, max: 2400 }, protein: { min: 140 }, kcalSource: "derived" }),
   live("profile", 51, { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),

@@ -78,6 +78,17 @@ describe("Today", () => {
     expect(within(meals).getByRole("link", { name: "Ho mangiato altro" }).getAttribute("href")).toBe("/meals?view=day&sheet=other&slot=lunch");
   });
 
+  it("«I ate something else» opens on the meal of this hour by the person's own meal times (SNW-1101): lunch at 09:00 makes 12:00 a snack", async () => {
+    const test = await createTestRuntime();
+    await seed(test, { foods: [], recipes: [], plan: [] });
+    await put(test, "meal_log", uuid(300), mealLogToData(must(createMealLogEntry({ id: uuid(300), day: MON, slot: "snack", free: { kcal: 640, protein: null, carbs: null, fat: null, source: "estimated" } }))));
+    await put(test, "meal_times", "5e1f0000-0000-4000-8000-000000000007", { b: "05:00", l: "09:00", d: "18:00", bed: "22:00" });
+    await open("/", test);
+    await waitFor(async () => expect((await sectionOf("Alimentazione")).textContent).toMatch(/640\s*kcal/));
+    const meals = await sectionOf("Alimentazione");
+    await waitFor(() => expect(within(meals).getByRole("link", { name: "Ho mangiato altro" }).getAttribute("href")).toBe("/meals?view=day&sheet=other&slot=snack"));
+  });
+
   it("shows planned against the limits, the next meal, the workout, the weight and the shopping, with the numbers worked out by hand", async () => {
     const test = await createTestRuntime();
     await withWeek(test);

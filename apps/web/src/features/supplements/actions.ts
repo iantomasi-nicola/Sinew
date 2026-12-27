@@ -1,5 +1,8 @@
 import {
   checkRecord, ensureSchemas,
+  MEAL_TIMES_COLLECTION,
+  MEAL_TIMES_ID,
+  mealTimesToData,
   nameUuid,
   putRecord,
   removeRecord,
@@ -11,7 +14,7 @@ import {
   type Json,
   type StoredRecord,
 } from "@sinew/data";
-import { err, ok, stockAfter, takenAtFor, type IsoDate, type Moment, type Result, type Supplement, type SupplementIntake } from "@sinew/domain";
+import { err, ok, stockAfter, takenAtFor, type IsoDate, type MealTimes, type Moment, type Result, type Supplement, type SupplementIntake } from "@sinew/domain";
 import { SUPPLEMENT_INTAKES, SUPPLEMENTS } from "./useSupplements";
 
 /** Namespace of the ids derived by this screen. Fixed forever: changing it would change every id. */
@@ -113,5 +116,18 @@ export async function saveSupplement(ctx: DataContext, supplement: Supplement): 
 /** Delete a supplement (a tombstone). The ticks of the past stay: they are what was taken. */
 export async function removeSupplement(ctx: DataContext, id: string): Promise<Result<true, string>> {
   const removed = await removeRecord(ctx, { collection: SUPPLEMENTS, id });
+  return removed.ok ? ok(true) : err(removed.error.code);
+}
+
+/** Writes the person's usual times of the day: the one record every screen reads (supplements, reminders, the meal of the hour). */
+export async function saveMealTimes(ctx: DataContext, times: MealTimes): Promise<Result<true, string>> {
+  const written = await putRecord(ctx, { collection: MEAL_TIMES_COLLECTION, id: MEAL_TIMES_ID }, mealTimesToData(times));
+  if (written.ok) return ok(true);
+  return err(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
+}
+
+/** Back to the defaults: the record goes (a tombstone, other devices learn of it). */
+export async function resetMealTimes(ctx: DataContext): Promise<Result<true, string>> {
+  const removed = await removeRecord(ctx, { collection: MEAL_TIMES_COLLECTION, id: MEAL_TIMES_ID });
   return removed.ok ? ok(true) : err(removed.error.code);
 }

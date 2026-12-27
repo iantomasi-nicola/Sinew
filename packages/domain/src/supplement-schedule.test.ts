@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import { isIsoDate, type IsoDate } from "./calendar";
 import { createSupplement, createSupplementIntake, type Supplement, type SupplementInput, type SupplementIntake } from "./supplement";
 import {
+  createMealTimes,
   supplementAdherence,
   clockMinutes,
   daysOfStock,
+  DEFAULT_MEAL_TIMES,
   dosesOn,
   groupByClock,
   isDueOn,
+  mealAt,
   minutesClock,
   remaining,
   resolveSupplementTime,
@@ -205,5 +208,41 @@ describe("adherence", () => {
     expect(r.expected).toBe(2); // one dose at 08:00 on the 12th (missed) and on the 13th (overdue at 10:00); nothing before the start day
     expect(r.taken).toBe(0);
     expect(r.ratio).toBe(0);
+  });
+});
+
+describe("createMealTimes (SNW-1101)", () => {
+  it("accepts four clock times and returns them as they are", () => {
+    expect(createMealTimes({ b: "06:45", l: "13:15", d: "20:00", bed: "23:30" })).toEqual({ ok: true, value: { b: "06:45", l: "13:15", d: "20:00", bed: "23:30" } });
+  });
+  it("refuses a time that is not HH:MM, naming the field", () => {
+    expect(createMealTimes({ b: "7:30", l: "12:30", d: "19:30", bed: "22:30" })).toEqual({ ok: false, error: "invalid-b" });
+    expect(createMealTimes({ b: "07:30", l: "12:30", d: "19:30", bed: "24:00" })).toEqual({ ok: false, error: "invalid-bed" });
+  });
+  it("refuses a day that does not run in order: breakfast < lunch < dinner < bed", () => {
+    expect(createMealTimes({ b: "13:00", l: "12:30", d: "19:30", bed: "22:30" })).toEqual({ ok: false, error: "out-of-order" });
+    expect(createMealTimes({ b: "07:30", l: "12:30", d: "19:30", bed: "19:30" })).toEqual({ ok: false, error: "out-of-order" });
+  });
+  it("a changed lunch moves «after lunch» (the doses follow the person's own times)", () => {
+    const made = createMealTimes({ b: "07:30", l: "14:00", d: "19:30", bed: "22:30" });
+    if (!made.ok) throw new Error("fixture");
+    expect(resolveSupplementTime("~l+", made.value)).toBe("14:30");
+  });
+});
+
+describe("mealAt: the meal of the hour from the person's own times (SNW-1101)", () => {
+  const at = (clock: string, meals: MealTimes = DEFAULT_MEAL_TIMES): string => mealAt(clockMinutes(clock) ?? 0, meals);
+  it("with the default times it matches the old fixed hours within the half hour", () => {
+    expect([at("02:00"), at("08:00"), at("12:30"), at("14:00"), at("16:00"), at("19:30"), at("23:00")]).toEqual(["snack", "breakfast", "lunch", "lunch", "snack", "dinner", "dinner"]);
+  });
+  it("follows a person who eats late: lunch at 14:30 is still lunch at 15:30, a 17:30 hour is a snack", () => {
+    const late: MealTimes = { b: "08:30", l: "14:30", d: "21:00", bed: "23:59" };
+    expect([at("11:00", late), at("15:30", late), at("17:30", late), at("19:15", late)]).toEqual(["breakfast", "lunch", "snack", "dinner"]);
+  });
+  it("never leaves a gap or goes backwards for meals close together", () => {
+    const tight: MealTimes = { b: "07:00", l: "17:00", d: "18:00", bed: "22:00" };
+    const slots = Array.from({ length: 24 }, (_, h) => mealAt(h * 60, tight));
+    expect(slots.every((s) => ["breakfast", "lunch", "snack", "dinner"].includes(s))).toBe(true);
+    expect(mealAt(18 * 60, tight)).toBe("dinner");
   });
 });

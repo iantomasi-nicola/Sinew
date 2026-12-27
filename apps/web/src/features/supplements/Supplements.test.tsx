@@ -59,6 +59,32 @@ describe("Supplements screen", () => {
     expect(rowOf("Creatina", "08:00").textContent).not.toMatch(/Scorta bassa/);
   });
 
+  it("says the meal times are examples until the person sets theirs, and «after lunch» then follows the new lunch (SNW-1101, SNW-1175)", async () => {
+    const test = await createTestRuntime();
+    await seedSupplements(test);
+    await open("/checkin/supplements?sheet=times", test);
+    expect(await screen.findByText(/orari di esempio \(colazione 07:30, pranzo 12:30/)).toBeTruthy();
+    const lunch = await screen.findByLabelText("Pranzo");
+    await userEvent.clear(lunch);
+    await userEvent.type(lunch, "14:00");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    await waitFor(async () => expect((await test.runtime.data.store.list("meal_times")).filter((r) => !r.deleted)).toHaveLength(1));
+    expect(await screen.findByRole("region", { name: "14:30 · Dopo pranzo" })).toBeTruthy();
+    expect(screen.getByText(/usano i tuoi orari soliti dei pasti: colazione 07:30, pranzo 14:00/)).toBeTruthy();
+  });
+
+  it("refuses a day out of order and keeps what was stored", async () => {
+    const test = await createTestRuntime();
+    await seedSupplements(test);
+    await open("/checkin/supplements?sheet=times", test);
+    const lunch = await screen.findByLabelText("Pranzo");
+    await userEvent.clear(lunch);
+    await userEvent.type(lunch, "06:00");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(await test.runtime.data.store.list("meal_times")).toEqual([]);
+  });
+
   it("ticks a dose with one tap (clock time, stock one less) and takes it back (stock back, tick gone)", async () => {
     const test = await createTestRuntime();
     await seedSupplements(test);

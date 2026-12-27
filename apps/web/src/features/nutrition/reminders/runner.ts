@@ -1,5 +1,5 @@
-import { activityFromData, bodyMeasurementFromData, healthMeasureFromData, journalEntryFromData, plannedWorkoutFromData, progressPhotoFromData, runTestFromData, sorenessDayFromData, supplementFromData, supplementIntakeFromData, workoutSessionFromData } from "@sinew/data";
-import { addDays, clockMinutes, DEFAULT_MEAL_TIMES, dosesOn, dueReminders, isIsoDate, isReminderOn, type DueReminder, type IsoDate, type LastDone, type Moment, type PlannedWorkout } from "@sinew/domain";
+import { MEAL_TIMES_COLLECTION, activityFromData, bodyMeasurementFromData, healthMeasureFromData, journalEntryFromData, plannedWorkoutFromData, progressPhotoFromData, runTestFromData, sorenessDayFromData, supplementFromData, supplementIntakeFromData, workoutSessionFromData } from "@sinew/data";
+import { addDays, clockMinutes, dosesOn, dueReminders, isIsoDate, isReminderOn, type DueReminder, type IsoDate, type LastDone, type Moment, type PlannedWorkout } from "@sinew/domain";
 import type { AppRuntime } from "../../../data/types";
 import { readWeighIns, WEIGH_INS } from "../../checkin/records";
 import { todayIso } from "../../checkin/format";
@@ -8,7 +8,7 @@ import { CHECKIN_SKIPS, readSkips } from "../../checkin/skips";
 import { fill } from "../../pantry/format";
 import { readRows } from "../../pantry/read";
 import { takeDoses } from "../../supplements/actions";
-import { momentOf, SUPPLEMENT_INTAKES, SUPPLEMENTS } from "../../supplements/useSupplements";
+import { mealTimesOf, momentOf, SUPPLEMENT_INTAKES, SUPPLEMENTS } from "../../supplements/useSupplements";
 import { latestTestDay, RUN_TESTS, RUN_TESTS_PATH } from "../../runtests/data";
 import { migrateLastTest } from "./legacy-test";
 import { REMINDER_MESSAGES } from "./messages";
@@ -79,14 +79,14 @@ export async function lookOnce(runtime: AppRuntime, notifier: Notifier, now: Mom
   writeLast(now);
   if (last === null || (last.day === now.day && last.minutes >= now.minutes)) return;
   const { store } = runtime.data;
-  const [supplements, intakes, weighIns, skips] = await Promise.all([store.list(SUPPLEMENTS), store.list(SUPPLEMENT_INTAKES), store.list(WEIGH_INS), store.list(CHECKIN_SKIPS)]);
+  const [supplements, intakes, weighIns, skips, times] = await Promise.all([store.list(SUPPLEMENTS), store.list(SUPPLEMENT_INTAKES), store.list(WEIGH_INS), store.list(CHECKIN_SKIPS), store.list(MEAL_TIMES_COLLECTION)]);
   const [lastDone, workouts] = await Promise.all([readLastDone(runtime, settings, weighIns), readWorkouts(runtime, settings, now.day)]);
   const due = dueReminders(
     {
       settings,
       supplements: readRows(SUPPLEMENTS, supplements, supplementFromData).items,
       intakes: readRows(SUPPLEMENT_INTAKES, intakes, supplementIntakeFromData).items,
-      meals: DEFAULT_MEAL_TIMES,
+      meals: mealTimesOf(times),
       checkinDone: readSkips(skips).skips.has(now.day) || readWeighIns(weighIns).rows.some((r) => r.weighIn.day === now.day),
       lastDone,
       workouts,
@@ -106,8 +106,8 @@ export async function takeDosesAt(runtime: AppRuntime, day: unknown, clock: unkn
   if (typeof day !== "string" || !isIsoDate(day) || typeof clock !== "string" || clockMinutes(clock) === null) return 0;
   if (day !== now.day && momentOf(runtime.data.ctx.now() - 86_400_000).day !== day) return 0;
   const { store } = runtime.data;
-  const [supplements, intakes] = await Promise.all([store.list(SUPPLEMENTS), store.list(SUPPLEMENT_INTAKES)]);
-  const doses = dosesOn(day, readRows(SUPPLEMENTS, supplements, supplementFromData).items, readRows(SUPPLEMENT_INTAKES, intakes, supplementIntakeFromData).items, DEFAULT_MEAL_TIMES, now).filter((d) => d.clock === clock && d.intake === null);
+  const [supplements, intakes, times] = await Promise.all([store.list(SUPPLEMENTS), store.list(SUPPLEMENT_INTAKES), store.list(MEAL_TIMES_COLLECTION)]);
+  const doses = dosesOn(day, readRows(SUPPLEMENTS, supplements, supplementFromData).items, readRows(SUPPLEMENT_INTAKES, intakes, supplementIntakeFromData).items, mealTimesOf(times), now).filter((d) => d.clock === clock && d.intake === null);
   if (doses.length === 0) return 0;
   const written = await takeDoses(runtime.data.ctx, doses.map((d) => ({ supplementId: d.supplement.id, slot: d.slot })), day, now);
   return written.ok ? doses.length : 0;

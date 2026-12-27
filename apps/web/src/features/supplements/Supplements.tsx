@@ -14,12 +14,14 @@ import { swipeOf } from "../gestures/swipeOf";
 import { GestureHint } from "../gestures/Hint";
 import { saveSupplement, takeDoses, untakeDoses, type Target } from "./actions";
 import { SUPPLEMENT_MESSAGES } from "./messages";
+import { MealTimesSheet } from "./MealTimesSheet";
 import { SupplementSheet } from "./SupplementSheet";
 import styles from "./Supplements.module.css";
 import { isMealToken, slotText } from "./tokens";
 import { useMoment, useSupplements } from "./useSupplements";
 
 const NEW = "new";
+const TIMES = "times";
 const WEEKDAY_KEYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 /** `/checkin/supplements` — the supplements of a day by time, ticked with one tap, with the stock and the adherence of the week. */
@@ -67,7 +69,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const sheet = params.get("sheet");
-  const editing = sheet === null || sheet === NEW || ready === null ? null : (ready.supplements.find((s) => s.id === sheet) ?? null);
+  const editing = sheet === null || sheet === NEW || sheet === TIMES || ready === null ? null : (ready.supplements.find((s) => s.id === sheet) ?? null);
   const closeSheet = (): void => void navigate("/checkin/supplements", { replace: true });
   const undoRemoval = (removed: Supplement) => async (): Promise<void> => {
     const back = await saveSupplement(ctx, removed);
@@ -253,19 +255,31 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           {dayView}
           <GestureHint />
           {ready.unreadable > 0 && <p className={styles["note"]}>{fill(t("sup.unreadable"), { count: String(ready.unreadable) })}</p>}
-          {usesMeals && <p className={styles["note"]}>{fill(t("sup.mealTimes"), ready.meals)}</p>}
+          {usesMeals && (
+            <p className={styles["note"]}>
+              {fill(t(ready.mealsOwn ? "sup.mealTimes" : "sup.mealTimesDefault"), ready.meals)}
+              {!ready.mealsOwn && (
+                <>
+                  {" "}
+                  <Link to={`?sheet=${TIMES}`}>{t("sup.mealTimesChange")}</Link>
+                </>
+              )}
+            </p>
+          )}
         </div>
         <div className={styles["column"]}>
           {adherence}
           {yours}
           <Section title={t("sup.more")}>
             <List label={t("sup.more")}>
+              <ListItem title={<Link to={`?sheet=${TIMES}`}>{t("sup.meals.title")}</Link>} description={t("sup.meals.lead")} action={<Chevron />} />
               <ListItem title={<Link to="/meals/reminders">{t("sup.reminders")}</Link>} description={t("sup.remindersBody")} action={<Chevron />} />
               <ListItem title={<Link to="/meals/supplements">{t("sup.evidence")}</Link>} description={t("sup.evidenceBody")} action={<Chevron />} />
             </List>
           </Section>
         </div>
       </div>
+      {sheet === TIMES && <MealTimesSheet key={TIMES} ctx={ctx} times={ready.meals} own={ready.mealsOwn} onClose={closeSheet} onDone={(text) => setNotice({ text })} />}
       {(sheet === NEW || editing !== null) && (
         <SupplementSheet
           key={sheet}
