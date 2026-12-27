@@ -23,8 +23,9 @@ test("titles and key figures are set wide with the self-hosted font, and digits 
   const found = await figure.evaluate((el) => {
     const width = (stretch: string): number => {
       const probe = document.createElement("span");
-      probe.textContent = "2480";
-      probe.style.cssText = `position:absolute;font-family:"Roboto Flex";font-size:44px;font-stretch:${stretch}`;
+      probe.textContent = "24802480";
+      // Large on purpose: where glyph advances are rounded to whole pixels (CI's Linux Chrome: 100 px against 108 px at 44 px, a ratio of exactly 1.08), a small probe measures the rounding, not the axis.
+      probe.style.cssText = `position:absolute;font-family:"Roboto Flex";font-size:400px;font-stretch:${stretch}`;
       document.body.append(probe);
       const w = probe.getBoundingClientRect().width;
       probe.remove();
