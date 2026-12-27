@@ -151,7 +151,7 @@ function RestoreBody({ runtime }: { readonly runtime: AppRuntime }) {
     <>
       <div className={page["stack"]}>
         {/* The browser's own file button cannot be translated or styled: it stays hidden and this button opens it. */}
-        <input ref={picker} hidden type="file" accept="application/json,.json" aria-label={t("restore.choose")} onChange={(event) => void pick(event.target.files?.[0])} />
+        <input ref={picker} hidden type="file" accept="application/json,.json,application/gzip,.gz" aria-label={t("restore.choose")} onChange={(event) => void pick(event.target.files?.[0])} />
         <ActionBar
           primary={
             <Button variant={chosen === null ? "filled" : "tonal"} onClick={() => picker.current?.click()}>
