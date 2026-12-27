@@ -99,6 +99,7 @@ export {
   SUPPLEMENT_ADHERENCE_DAYS,
   AFTER_MEAL_MINUTES,
   clockMinutes,
+  createMealTimes,
   daysOfStock,
   DEFAULT_MEAL_TIMES,
   dosesOn,
@@ -107,15 +108,21 @@ export {
   isDueOn,
   isPending,
   LOW_STOCK_DAYS,
+  mealAt,
   minutesClock,
+  missedOn,
   OVERDUE_AFTER_MINUTES,
   remaining,
   resolveSupplementTime,
-  stockAfter,
+  countStock,
+  stockLeft,
+  STREAK_MAX_DAYS,
   stockState,
+  supplementStreak,
+  withStockLeft,
   takenAtFor,
 } from "./supplement-schedule";
-export type { DaySupplementAdherence, Dose, DoseGroup, DoseStatus, MealTimes, Moment, Remaining, StockState, SupplementAdherence } from "./supplement-schedule";
+export type { DaySupplementAdherence, Dose, DoseGroup, DoseStatus, MealSlotAt, MealTimes, MealTimesError, Moment, Remaining, StockState, SupplementAdherence } from "./supplement-schedule";
 
 export { enduranceStats, isEnduranceSport } from "./endurancestats";
 export type { EnduranceSport, EnduranceStats, EnduranceTotal } from "./endurancestats";

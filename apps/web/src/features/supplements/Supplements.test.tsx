@@ -1,5 +1,5 @@
-import { supplementIntakeToData, supplementToData } from "@sinew/data";
-import { createSupplement, type SupplementInput } from "@sinew/domain";
+import { supplementFromData, supplementIntakeFromData, supplementIntakeToData, supplementToData } from "@sinew/data";
+import { createSupplement, stockLeft, type SupplementInput } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,9 +29,16 @@ async function seedSupplements(test: TestRuntime): Promise<void> {
   await put(test, "supplements", ID.omega, make({ id: ID.omega, name: "Omega 3", times: ["~d"], active: false }));
 }
 
-const stockOf = async (test: TestRuntime, id: string): Promise<unknown> => {
+/** The doses left as every screen works them out: the counted stock minus the ticks since the count (SNW-1173). */
+const stockOf = async (test: TestRuntime, id: string): Promise<number | undefined> => {
   const row = await test.runtime.data.store.get({ collection: "supplements", id });
-  return (row?.data as Record<string, unknown> | null | undefined)?.["stock"];
+  const read = supplementFromData(row?.data);
+  if (!read.ok) return undefined;
+  const ticks = (await test.runtime.data.store.list("supplement_intakes")).flatMap((r) => {
+    const i = supplementIntakeFromData(r.data);
+    return i.ok ? [i.value] : [];
+  });
+  return stockLeft(read.value, ticks);
 };
 const intakes = async (test: TestRuntime) => (await test.runtime.data.store.list("supplement_intakes")).map((r) => r.data as Record<string, unknown>);
 
@@ -57,6 +64,59 @@ describe("Supplements screen", () => {
     // Three doses of Vitamin D at one a day: low, said in days.
     expect(rowOf("Vitamina D", "08:00").textContent).toMatch(/Scorta bassa: circa 3 giorni/);
     expect(rowOf("Creatina", "08:00").textContent).not.toMatch(/Scorta bassa/);
+  });
+
+  it("says the meal times are examples until the person sets theirs, and «after lunch» then follows the new lunch (SNW-1101, SNW-1175)", async () => {
+    const test = await createTestRuntime();
+    await seedSupplements(test);
+    await open("/checkin/supplements?sheet=times", test);
+    expect(await screen.findByText(/orari di esempio \(colazione 07:30, pranzo 12:30/)).toBeTruthy();
+    const lunch = await screen.findByLabelText("Pranzo");
+    await userEvent.clear(lunch);
+    await userEvent.type(lunch, "14:00");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    await waitFor(async () => expect((await test.runtime.data.store.list("meal_times")).filter((r) => !r.deleted)).toHaveLength(1));
+    expect(await screen.findByRole("region", { name: "14:30 · Dopo pranzo" })).toBeTruthy();
+    expect(screen.getByText(/usano i tuoi orari soliti dei pasti: colazione 07:30, pranzo 14:00/)).toBeTruthy();
+  });
+
+  it("says how many days in a row every dose was taken, from two days on (SNW-1172)", async () => {
+    const test = await createTestRuntime();
+    await put(test, "supplements", ID.vitd, supplementToData(must(createSupplement({ id: ID.vitd, name: "Vitamina D", times: ["08:00"], since: "2026-10-30" as never }))));
+    for (const [n, day] of [[1, "2026-11-01"], [2, "2026-10-31"]] as const) await put(test, "supplement_intakes", uuid(200 + n), supplementIntakeToData({ id: uuid(200 + n), supplementId: ID.vitd, day: day as never, slot: "08:00", takenAt: "08:05" }));
+    await open("/checkin/supplements", test);
+    expect(await screen.findByText("2 giorni di fila con tutte le dosi prese.")).toBeTruthy();
+  });
+
+  it("refuses a day out of order and keeps what was stored", async () => {
+    const test = await createTestRuntime();
+    await seedSupplements(test);
+    await open("/checkin/supplements?sheet=times", test);
+    const lunch = await screen.findByLabelText("Pranzo");
+    await userEvent.clear(lunch);
+    await userEvent.type(lunch, "06:00");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(await test.runtime.data.store.list("meal_times")).toEqual([]);
+  });
+
+  it("a tick does not rewrite the supplement: the stock is worked out from the ticks, so two devices cannot lose a dose (SNW-1173)", async () => {
+    const test = await createTestRuntime();
+    await seedSupplements(test);
+    await open("/checkin/supplements", test);
+    await screen.findByRole("region", { name: /^08:00/ });
+    await userEvent.click(screen.getByRole("button", { name: "Segna preso: Creatina, 08:00" }));
+    await waitFor(async () => expect(await intakes(test)).toHaveLength(1));
+    // A supplement counted by an older version gets its count day at the first tick, with the number it had.
+    const row = (await test.runtime.data.store.get({ collection: "supplements", id: ID.creatine }))?.data as Record<string, unknown>;
+    expect(row).toMatchObject({ stock: 40, stockCountedOn: "2026-11-02" });
+    expect(await stockOf(test, ID.creatine)).toBe(39);
+    // A second tick of another dose does not touch the definition again.
+    const before = (await test.runtime.data.store.get({ collection: "supplements", id: ID.creatine }))?.hlc;
+    await userEvent.click(screen.getByRole("button", { name: "Segna preso: Creatina, 13:00" }));
+    await waitFor(async () => expect(await intakes(test)).toHaveLength(2));
+    expect((await test.runtime.data.store.get({ collection: "supplements", id: ID.creatine }))?.hlc).toEqual(before);
+    expect(await stockOf(test, ID.creatine)).toBe(38);
   });
 
   it("ticks a dose with one tap (clock time, stock one less) and takes it back (stock back, tick gone)", async () => {
@@ -171,18 +231,20 @@ describe("Supplements screen", () => {
 });
 
 describe("the quiet rows", () => {
-  it("Today says how many doses are still to take, once, and Check-in leads to the screen", async () => {
+  it("Today lists the doses still to take by time in its reminders (not as a count), and Check-in says the count once and leads to the screen", async () => {
     const test = await createTestRuntime();
     await seedSupplements(test);
     await open("/", test);
-    const link = await screen.findByRole("link", { name: "Integratori: 3 da prendere" });
-    expect(link.getAttribute("href")).toBe("/checkin/supplements");
+    const card = await screen.findByRole("region", { name: "Promemoria" });
+    expect(within(card).getByRole("button", { name: "Segna preso: Creatina, Vitamina D, 08:00" })).toBeTruthy();
+    expect(within(card).getByRole("button", { name: "Segna preso: Creatina, 13:00" })).toBeTruthy();
+    expect(within(card).getByRole("link", { name: "Integratori" }).getAttribute("href")).toBe("/checkin/supplements");
     cleanup();
     await open("/checkin", test);
     expect(await screen.findByRole("link", { name: "Integratori: 3 da prendere" })).toBeTruthy();
   });
 
-  it("Today says nothing when no supplement is due; Check-in invites to add the first", async () => {
+  it("Today says nothing when no supplement exists; Check-in invites to add the first", async () => {
     const test = await createTestRuntime();
     await open("/", test);
     await screen.findByRole("heading", { level: 1, name: "Oggi" });

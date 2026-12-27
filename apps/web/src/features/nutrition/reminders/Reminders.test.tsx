@@ -196,6 +196,27 @@ describe("the runner: periodic reminders and the one before a session (SNW-2514)
   });
 });
 
+describe("the person's own meal times (SNW-1101)", () => {
+  const afterLunch = () => put(test, "supplements", uuid(510), supplementToData(must(createSupplement({ id: uuid(510), name: "Omega 3", times: ["~l+"], days: [], withFood: true, active: true }))));
+  const mealTimes = () => put(test, "meal_times", "5e1f0000-0000-4000-8000-000000000007", { b: "07:00", l: "14:00", d: "20:00", bed: "23:00" });
+  it("rings «after lunch» at the person's lunch time plus 30 minutes, not at the example one", async () => {
+    await afterLunch();
+    await mealTimes();
+    writeSettings({ ...NO_REMINDERS, supplements: true });
+    writeLast({ day: today, minutes: 779 });
+    await lookOnce(test.runtime, fake("granted"), { day: today, minutes: 780 });
+    expect(shown).toHaveLength(0);
+    writeLast({ day: today, minutes: 869 });
+    await lookOnce(test.runtime, fake("granted"), { day: today, minutes: 870 });
+    expect(shown.map((n) => n.title)).toEqual(["Integratori delle 14:30"]);
+  });
+  it("«Taken» on that notification ticks the dose at the person's time", async () => {
+    await afterLunch();
+    await mealTimes();
+    expect(await takeDosesAt(test.runtime, "2026-11-02", "14:30", { day: today, minutes: 870 })).toBe(1);
+  });
+});
+
 describe("«Taken» on the notification (SNW-2512)", () => {
   const intakes = async () => (await test.runtime.data.store.list("supplement_intakes")).filter((r) => !r.deleted).map((r) => (r.data as { supplementId: string; slot: string; day: string }));
   it("ticks the doses of that time that have no tick yet, once, and nothing for a time without doses", async () => {
@@ -227,6 +248,31 @@ describe("«Taken» on the notification (SNW-2512)", () => {
     stop();
     expect(listeners.size).toBe(0);
     Reflect.deleteProperty(navigator, "serviceWorker");
+  });
+});
+
+describe("the screen: a read that fails (SNW-5300)", () => {
+  it("says so and offers «Riprova», which reads again and shows the screen", async () => {
+    const list = test.runtime.data.store.list.bind(test.runtime.data.store);
+    let broken = true;
+    vi.spyOn(test.runtime.data.store, "list").mockImplementation(async (collection: string) => {
+      if (broken && collection === "supplements") throw new Error("disk");
+      return list(collection);
+    });
+    const router = createMemoryRouter(routes, { initialEntries: ["/meals/reminders"] });
+    render(
+      <LocaleProvider initial="it">
+        <NotifierProvider notifier={fake("granted")}>
+          <DataProvider boot={async () => test.runtime}>
+            <RouterProvider router={router} />
+          </DataProvider>
+        </NotifierProvider>
+      </LocaleProvider>,
+    );
+    const retry = await screen.findByRole("button", { name: "Riprova" });
+    broken = false;
+    await user.click(retry);
+    expect(await screen.findByRole("heading", { level: 1, name: "Promemoria" })).toBeTruthy();
   });
 });
 

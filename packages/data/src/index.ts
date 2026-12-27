@@ -146,7 +146,8 @@ export { GEAR_COLLECTION_SCHEMAS, GearDataSchema, GearUseDataSchema, gearFromDat
 export { HEALTH_COLLECTION_SCHEMAS, HealthMeasureDataSchema, healthMeasureFromData, healthMeasureToData } from "./health-records";
 export { RUN_TEST_COLLECTION_SCHEMAS, RunTestDataSchema, runTestFromData, runTestToData } from "./run-test-records";
 export { JournalEntryDataSchema, LIFESTYLE_COLLECTION_SCHEMAS, SorenessDayDataSchema, journalEntryFromData, journalEntryToData, sorenessDayFromData, sorenessDayToData } from "./lifestyle-records";
-export { SUPPLEMENT_COLLECTION_SCHEMAS, SupplementDataSchema, SupplementIntakeDataSchema, supplementFromData, supplementIntakeFromData, supplementIntakeToData, supplementToData } from "./supplement-records";
+export { findMealTimes, MEAL_TIMES_COLLECTION, MEAL_TIMES_ID, mealTimesFromData, mealTimesToData, SUPPLEMENT_COLLECTION_SCHEMAS, SupplementDataSchema, SupplementIntakeDataSchema, supplementFromData, supplementIntakeFromData, supplementIntakeToData, supplementToData } from "./supplement-records";
+export type { MealTimesLookup } from "./supplement-records";
 export { PROGRESS_PHOTO_COLLECTION_SCHEMAS, ProgressPhotoDataSchema, progressPhotoFromData, progressPhotoToData } from "./progress-photo-records";
 export {
   PersonalRecordDataSchema,

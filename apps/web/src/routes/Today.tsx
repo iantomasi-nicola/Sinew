@@ -1,5 +1,6 @@
 import { PageHeader, Section, Skeleton, Split } from "@sinew/ui";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { BackupReminder } from "../features/backup/BackupReminder";
@@ -8,10 +9,9 @@ import { Meals } from "../features/today/Meals";
 import { TODAY_MESSAGES } from "../features/today/messages";
 import { Shopping } from "../features/today/Shopping";
 import styles from "../features/today/Today.module.css";
-import { useReserved } from "../features/today/reserved";
+import { reservedRem, useReserved } from "../features/today/reserved";
 import { Weight } from "../features/today/Weight";
 import { useToday } from "../features/pantry/useKitchen";
-import { SupplementsRow } from "../features/supplements/Row";
 import { useCatalog } from "../i18n/catalog";
 import { useLocale } from "../i18n/LocaleProvider";
 import { dateTimeFormat } from "../i18n/intl";
@@ -22,6 +22,10 @@ const Workout = lazy(async () => ({ default: (await loadWorkout()).Workout }));
 /** The week at a glance (chart and sentences) is a chunk of its own, last in the column, so it never pushes what comes before it. */
 const loadWeek = () => import("../features/today/Week");
 const Week = lazy(async () => ({ default: (await loadWeek()).Week }));
+/** The reminders (doses to take, low stock, what was missed) are a chunk of their own: they read the supplements, which the first visit does not need. */
+/** The need of the day reads the weight, the diary and the profile: a chunk of its own, last, drawn only when the need can be calculated. */
+const EnergyTile = lazy(async () => ({ default: (await import("../features/today/Energy")).EnergyTile }));
+const Reminders = lazy(async () => ({ default: (await import("../features/today/Reminders")).Reminders }));
 /** The two chunks start loading with the screen, before the meals are read, so waiting for the meals costs no download time. */
 const preload = (): void => void Promise.all([loadWorkout(), loadWeek()]);
 
@@ -50,6 +54,8 @@ function Parts({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(TODAY_MESSAGES);
   const today = useToday(runtime);
   const workoutRoom = useReserved("workout");
+  // The reminders come last from the data; on a device that has shown them before, their room is kept while the chunk arrives.
+  const [remindersRoom] = useState(() => reservedRem("reminders"));
   // The meals column is the one whose height is not known before its data: it is read first and what follows is drawn after it, so a day with
   // a full plan (taller than the room kept for it) pushes nothing that is already on the screen. The chunks load meanwhile.
   const [mealsSettled, setMealsSettled] = useState(false);
@@ -80,11 +86,14 @@ function Parts({ runtime }: { readonly runtime: AppRuntime }) {
               <Workout runtime={runtime} today={today} />
             </Suspense>
             <Weight runtime={runtime} today={today} />
-            <SupplementsRow runtime={runtime} quiet />
+            <Suspense fallback={remindersRoom === null ? null : <div className={styles["remindersRoom"]} style={{ "--room": `${remindersRoom}rem` } as CSSProperties} aria-hidden="true" />}>
+              <Reminders runtime={runtime} />
+            </Suspense>
             <Shopping runtime={runtime} />
             <Activity runtime={runtime} today={today} />
             <Suspense fallback={null}>
               <Week runtime={runtime} today={today} />
+              <EnergyTile runtime={runtime} today={today} />
             </Suspense>
           </>
         )}

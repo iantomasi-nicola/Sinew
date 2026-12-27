@@ -1,8 +1,9 @@
-import { supplementFromData, supplementIntakeFromData } from "@sinew/data";
-import { DEFAULT_MEAL_TIMES, type MealTimes, type Moment, type Supplement, type SupplementIntake } from "@sinew/domain";
+import { findMealTimes, MEAL_TIMES_COLLECTION, supplementFromData, supplementIntakeFromData } from "@sinew/data";
+import { DEFAULT_MEAL_TIMES, withStockLeft, type MealTimes, type Moment, type Supplement, type SupplementIntake } from "@sinew/domain";
 import { useEffect, useMemo, useState } from "react";
 import { useCollection, type CollectionState } from "../../data/useCollection";
 import type { AppRuntime } from "../../data/types";
+import type { StoredRecord } from "@sinew/data";
 import { todayOf } from "../pantry/kitchen";
 import { readRows } from "../pantry/read";
 
@@ -36,6 +37,12 @@ export function useMoment(runtime: AppRuntime): Moment {
   return moment;
 }
 
+/** The person's usual times among the records of `meal_times`: their own when there is a readable record, the defaults otherwise. */
+export function mealTimesOf(records: readonly StoredRecord[]): MealTimes {
+  const own = findMealTimes(records);
+  return own.status === "ok" ? own.times : DEFAULT_MEAL_TIMES;
+}
+
 export type SupplementsState =
   | { readonly status: "loading" }
   | { readonly status: "failed"; readonly message: string }
@@ -45,8 +52,10 @@ export type SupplementsState =
       readonly intakes: readonly SupplementIntake[];
       /** Rows the bridges refused: left out of every figure and counted for a quiet note. */
       readonly unreadable: number;
-      /** The person's usual times of the day: the defaults until SNW-1101 gives them a setting. */
+      /** The person's usual times of the day: their own (SNW-1101), the defaults until they set them. */
       readonly meals: MealTimes;
+      /** True when `meals` are the person's own, false while they are the defaults (the screens say which, once). */
+      readonly mealsOwn: boolean;
     };
 
 function failure(states: readonly CollectionState[]): string | null {
@@ -58,12 +67,14 @@ function failure(states: readonly CollectionState[]): string | null {
 export function useSupplements(runtime: AppRuntime): SupplementsState {
   const defs = useCollection(runtime, SUPPLEMENTS);
   const ticks = useCollection(runtime, SUPPLEMENT_INTAKES);
+  const times = useCollection(runtime, MEAL_TIMES_COLLECTION);
   return useMemo<SupplementsState>(() => {
-    const failed = failure([defs, ticks]);
+    const failed = failure([defs, ticks, times]);
     if (failed !== null) return { status: "failed", message: failed };
-    if (defs.status !== "ready" || ticks.status !== "ready") return { status: "loading" };
+    if (defs.status !== "ready" || ticks.status !== "ready" || times.status !== "ready") return { status: "loading" };
+    const own = findMealTimes(times.records);
     const s = readRows(SUPPLEMENTS, defs.records, supplementFromData);
     const i = readRows(SUPPLEMENT_INTAKES, ticks.records, supplementIntakeFromData);
-    return { status: "ready", supplements: s.items, intakes: i.items, unreadable: s.unreadable.length + i.unreadable.length, meals: DEFAULT_MEAL_TIMES };
-  }, [defs, ticks]);
+    return { status: "ready", supplements: withStockLeft(s.items, i.items), intakes: i.items, unreadable: s.unreadable.length + i.unreadable.length + (own.status === "invalid" ? 1 : 0), meals: mealTimesOf(times.records), mealsOwn: own.status === "ok" };
+  }, [defs, ticks, times]);
 }

@@ -1,4 +1,4 @@
-import { dosesOn, groupByClock, stockState, supplementAdherence, type Dose, type DoseGroup, type IsoDate, type Supplement, type SupplementMealToken } from "@sinew/domain";
+import { dosesOn, groupByClock, stockState, supplementAdherence, supplementStreak, type Dose, type DoseGroup, type IsoDate, type Supplement, type SupplementMealToken } from "@sinew/domain";
 import { Badge, BarChart, Button, buttonClassName, Card, Chevron, DayStrip, EmptyState, ErrorState, List, ListItem, Metric, PageHeader, Section, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -14,12 +14,14 @@ import { swipeOf } from "../gestures/swipeOf";
 import { GestureHint } from "../gestures/Hint";
 import { saveSupplement, takeDoses, untakeDoses, type Target } from "./actions";
 import { SUPPLEMENT_MESSAGES } from "./messages";
+import { MealTimesSheet } from "./MealTimesSheet";
 import { SupplementSheet } from "./SupplementSheet";
 import styles from "./Supplements.module.css";
 import { isMealToken, slotText } from "./tokens";
 import { useMoment, useSupplements } from "./useSupplements";
 
 const NEW = "new";
+const TIMES = "times";
 const WEEKDAY_KEYS = [0, 1, 2, 3, 4, 5, 6] as const;
 
 /** `/checkin/supplements` — the supplements of a day by time, ticked with one tap, with the stock and the adherence of the week. */
@@ -53,6 +55,8 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const groups = useMemo(() => groupByClock(doses), [doses]);
   const week = useMemo(() => (ready === null ? null : supplementAdherence(ready.supplements, ready.intakes, ready.meals, now)), [ready, now]);
 
+  const streak = useMemo(() => (ready === null ? 0 : supplementStreak(ready.supplements, ready.intakes, ready.meals, now)), [ready, now]);
+
   const failed = (reason: string): void => setNotice({ text: fill(t("sup.failedWrite"), { reason }), error: true });
 
   const untake = async (targets: readonly Target[], text: string): Promise<void> => {
@@ -67,7 +71,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const sheet = params.get("sheet");
-  const editing = sheet === null || sheet === NEW || ready === null ? null : (ready.supplements.find((s) => s.id === sheet) ?? null);
+  const editing = sheet === null || sheet === NEW || sheet === TIMES || ready === null ? null : (ready.supplements.find((s) => s.id === sheet) ?? null);
   const closeSheet = (): void => void navigate("/checkin/supplements", { replace: true });
   const undoRemoval = (removed: Supplement) => async (): Promise<void> => {
     const back = await saveSupplement(ctx, removed);
@@ -198,6 +202,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           missing="?"
           note={week.ratio === null ? t("sup.adherenceNone") : fill(t("sup.adherenceNote"), { taken: String(week.taken), expected: String(week.expected) })}
         />
+        {streak >= 2 && <p className={styles["note"]}>{fill(t("sup.streak"), { count: String(streak) })}</p>}
         {week.days.some((d) => d.taken > 0) && (
           <BarChart
             label={t("sup.chart.label")}
@@ -253,25 +258,38 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           {dayView}
           <GestureHint />
           {ready.unreadable > 0 && <p className={styles["note"]}>{fill(t("sup.unreadable"), { count: String(ready.unreadable) })}</p>}
-          {usesMeals && <p className={styles["note"]}>{fill(t("sup.mealTimes"), ready.meals)}</p>}
+          {usesMeals && (
+            <p className={styles["note"]}>
+              {fill(t(ready.mealsOwn ? "sup.mealTimes" : "sup.mealTimesDefault"), ready.meals)}
+              {!ready.mealsOwn && (
+                <>
+                  {" "}
+                  <Link to={`?sheet=${TIMES}`}>{t("sup.mealTimesChange")}</Link>
+                </>
+              )}
+            </p>
+          )}
         </div>
         <div className={styles["column"]}>
           {adherence}
           {yours}
           <Section title={t("sup.more")}>
             <List label={t("sup.more")}>
+              <ListItem title={<Link to={`?sheet=${TIMES}`}>{t("sup.meals.title")}</Link>} description={t("sup.meals.lead")} action={<Chevron />} />
               <ListItem title={<Link to="/meals/reminders">{t("sup.reminders")}</Link>} description={t("sup.remindersBody")} action={<Chevron />} />
               <ListItem title={<Link to="/meals/supplements">{t("sup.evidence")}</Link>} description={t("sup.evidenceBody")} action={<Chevron />} />
             </List>
           </Section>
         </div>
       </div>
+      {sheet === TIMES && <MealTimesSheet key={TIMES} ctx={ctx} times={ready.meals} own={ready.mealsOwn} onClose={closeSheet} onDone={(text) => setNotice({ text })} />}
       {(sheet === NEW || editing !== null) && (
         <SupplementSheet
           key={sheet}
           ctx={ctx}
           supplement={editing}
           today={now.day}
+          intakes={ready.intakes}
           onClose={closeSheet}
           onDone={(text, removed) => setNotice(removed === undefined ? { text } : { text, undo: undoRemoval(removed) })}
         />

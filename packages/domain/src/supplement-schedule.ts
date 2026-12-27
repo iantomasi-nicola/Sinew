@@ -1,4 +1,5 @@
 import { addDays, weekdayIndex, type IsoDate } from "./calendar";
+import { err, ok, type Result } from "./result";
 import { SUPPLEMENT_LATE, type Supplement, type SupplementIntake } from "./supplement";
 
 /**
@@ -12,6 +13,40 @@ export type MealTimes = Readonly<{ b: string; l: string; d: string; bed: string 
 
 /** Used until the person sets their own (SNW-1101): a choice of Sinew, not a measured value. */
 export const DEFAULT_MEAL_TIMES: MealTimes = Object.freeze({ b: "07:30", l: "12:30", d: "19:30", bed: "22:30" });
+
+export type MealTimesError = "invalid-b" | "invalid-l" | "invalid-d" | "invalid-bed" | "out-of-order";
+
+const INVALID = { b: "invalid-b", l: "invalid-l", d: "invalid-d", bed: "invalid-bed" } as const;
+
+/** The person's own times (SNW-1101): each a real `HH:MM`, and the day in order (breakfast, lunch, dinner, bed), so «after dinner» never lands before lunch. */
+export function createMealTimes(input: MealTimes): Result<MealTimes, MealTimesError> {
+  const parts = [["b", input.b], ["l", input.l], ["d", input.d], ["bed", input.bed]] as const;
+  for (const [key, clock] of parts) if (typeof clock !== "string" || clockMinutes(clock) === null) return err(INVALID[key]);
+  const [b, l, d, bed] = parts.map(([, clock]) => clockMinutes(clock) ?? 0);
+  if (!((b ?? 0) < (l ?? 0) && (l ?? 0) < (d ?? 0) && (d ?? 0) < (bed ?? 0))) return err("out-of-order");
+  return ok({ b: input.b, l: input.l, d: input.d, bed: input.bed });
+}
+
+/** The meals a log entry can be filed under at a given hour. */
+export type MealSlotAt = "breakfast" | "lunch" | "snack" | "dinner";
+const NIGHT_UNTIL = 4 * 60;
+const MEAL_WINDOW = 120;
+
+/**
+ * The meal a person is most likely logging at a minute of the day, from THEIR usual times: breakfast up to halfway to lunch, lunch for two
+ * hours after its time, dinner from two hours before its time, a snack in between and in the small hours. A starting choice, changed with one tap.
+ */
+export function mealAt(minutes: number, meals: MealTimes): MealSlotAt {
+  const at = (meal: keyof MealTimes): number => clockMinutes(meals[meal]) ?? clockMinutes(DEFAULT_MEAL_TIMES[meal]) ?? 0;
+  const [b, l, d] = [at("b"), at("l"), at("d")];
+  const lunchStart = (b + l) / 2;
+  const lunchEnd = l + MEAL_WINDOW < (l + d) / 2 ? l + MEAL_WINDOW : (l + d) / 2;
+  const dinnerStart = d - MEAL_WINDOW > lunchEnd ? d - MEAL_WINDOW : lunchEnd;
+  if (minutes < NIGHT_UNTIL) return "snack";
+  if (minutes < lunchStart) return "breakfast";
+  if (minutes < lunchEnd) return "lunch";
+  return minutes < dinnerStart ? "snack" : "dinner";
+}
 
 /** «After a meal» is this many minutes after the usual time of that meal. */
 export const AFTER_MEAL_MINUTES = 30;
@@ -140,10 +175,34 @@ export function takenAtFor(day: IsoDate, now: Moment): string {
 // Stock
 // ---------------------------------------------------------------------------------------------
 
-/** The stock after a tick (`-1`) or the undo of one (`+1`); never below 0; an unknown stock stays unknown (`null` is not 0). */
-export function stockAfter(stock: number | undefined, step: 1 | -1): number | undefined {
-  if (stock === undefined) return undefined;
-  return stock + step < 0 ? 0 : stock + step;
+/**
+ * The doses left: the counted stock minus the ticks of this supplement from the count day on (never below 0). An unknown stock stays unknown
+ * (`null` is not 0); a stock with no count day is the number as it was written. A tick taken back is simply not there any more.
+ */
+export function stockLeft(s: Supplement, intakes: readonly SupplementIntake[]): number | undefined {
+  if (s.stock === undefined) return undefined;
+  const from = s.stockCountedOn;
+  if (from === undefined) return s.stock;
+  const taken = intakes.filter((i) => i.supplementId === s.id && i.day >= from).length;
+  return taken > s.stock ? 0 : s.stock - taken;
+}
+
+/** The supplements with their stock replaced by the doses left now (and no count day): what every screen shows and every figure (days of stock, «low») is worked out from. */
+export function withStockLeft(supplements: readonly Supplement[], intakes: readonly SupplementIntake[]): readonly Supplement[] {
+  return supplements.map((s) => {
+    const left = stockLeft(s, intakes);
+    if (left === undefined) return s;
+    // The count day goes: this stock is already net of the ticks, taking it again would take them off twice.
+    return Object.fromEntries(Object.entries({ ...s, stock: left }).filter(([key]) => key !== "stockCountedOn")) as Supplement;
+  });
+}
+
+/**
+ * What to store when the person says «I have `declared` doses» on `day`: the count day, and the number as of the START of that day, so the
+ * doses already ticked on that day (`ofThis`: the ticks of this supplement) are added back and a tick made later the same day still comes off.
+ */
+export function countStock(declared: number, day: IsoDate, ofThis: readonly SupplementIntake[]): Readonly<{ stock: number; stockCountedOn: IsoDate }> {
+  return { stock: declared + ofThis.filter((i) => i.day >= day).length, stockCountedOn: day };
 }
 
 /** Doses per day on average: the times of a day times the share of weekdays. */
@@ -198,4 +257,33 @@ export function supplementAdherence(supplements: readonly Supplement[], intakes:
   const expected = days.reduce((sum, d) => sum + d.expected, 0);
   const taken = days.reduce((sum, d) => sum + d.taken, 0);
   return { days, expected, taken, ratio: expected === 0 ? null : taken / expected };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Streak and misses
+// ---------------------------------------------------------------------------------------------
+
+/** The streak looks back at most this many days (a year): a number that is never read further. */
+export const STREAK_MAX_DAYS = 365;
+
+/** The doses of a day that are over and were not taken: what «not taken yesterday» lists. A day that is not over has none. */
+export function missedOn(day: IsoDate, supplements: readonly Supplement[], intakes: readonly SupplementIntake[], meals: MealTimes, now: Moment): readonly Dose[] {
+  return dosesOn(day, supplements, intakes, meals, now).filter((d) => d.status === "missed");
+}
+
+/**
+ * The days in a row, ending today or yesterday, in which every dose due was taken (a tick taken afterwards counts). A day with nothing due is
+ * skipped (it neither adds nor breaks); today counts only once all its doses are taken, and while some are still to come it neither adds nor
+ * breaks, so a morning never shows a lost streak. Meant as a quiet number, not a score.
+ */
+export function supplementStreak(supplements: readonly Supplement[], intakes: readonly SupplementIntake[], meals: MealTimes, now: Moment): number {
+  let streak = 0;
+  for (let back = 0; back < STREAK_MAX_DAYS; back++) {
+    const day = addDays(now.day, -back);
+    const doses = dosesOn(day, supplements, intakes, meals, now);
+    if (doses.length === 0) continue;
+    if (doses.every((d) => d.intake !== null)) streak += 1;
+    else if (back > 0) return streak;
+  }
+  return streak;
 }

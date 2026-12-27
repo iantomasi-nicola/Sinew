@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { createSupplement, createSupplementIntake, isIsoDate, type Result, type Supplement, type SupplementIntake } from "@sinew/domain";
+import { createMealTimes, createSupplement, createSupplementIntake, isIsoDate, type MealTimes, type Result, type Supplement, type SupplementIntake } from "@sinew/domain";
 import { fail, IdSchema, parseWith, viaFactory } from "./domain-records";
 import type { Json } from "./json";
-import type { CollectionSchemas } from "./record";
+import type { CollectionSchemas, StoredRecord } from "./record";
 
 /**
  * The bridge for supplements: `supplements` (a definition: name, dose, times, days, stock) and `supplement_intakes` (a tick: one per
@@ -17,6 +17,7 @@ export const SupplementDataSchema = z.object({
   times: z.array(z.string()),
   days: z.array(z.number()).optional(),
   stock: z.number().optional(),
+  stockCountedOn: z.string().optional(),
   withFood: z.boolean().optional(),
   active: z.boolean().optional(),
   since: z.string().optional(),
@@ -30,6 +31,7 @@ export function supplementToData(s: Supplement): Json {
     times: [...s.times],
     days: [...s.days],
     ...(s.stock === undefined ? {} : { stock: s.stock }),
+    ...(s.stockCountedOn === undefined ? {} : { stockCountedOn: s.stockCountedOn }),
     withFood: s.withFood,
     active: s.active,
     ...(s.since === undefined ? {} : { since: s.since }),
@@ -41,6 +43,7 @@ export function supplementFromData(data: unknown): Result<Supplement, string> {
   if (!parsed.ok) return parsed;
   const raw = parsed.value;
   if (raw.since !== undefined && !isIsoDate(raw.since)) return fail("since", "not a real calendar date (YYYY-MM-DD)");
+  if (raw.stockCountedOn !== undefined && !isIsoDate(raw.stockCountedOn)) return fail("stockCountedOn", "not a real calendar date (YYYY-MM-DD)");
   const made = createSupplement({
     id: raw.id,
     name: raw.name,
@@ -48,6 +51,7 @@ export function supplementFromData(data: unknown): Result<Supplement, string> {
     ...(raw.dose === undefined ? {} : { dose: raw.dose }),
     ...(raw.days === undefined ? {} : { days: raw.days }),
     ...(raw.stock === undefined ? {} : { stock: raw.stock }),
+    ...(raw.stockCountedOn === undefined ? {} : { stockCountedOn: raw.stockCountedOn }),
     ...(raw.withFood === undefined ? {} : { withFood: raw.withFood }),
     ...(raw.active === undefined ? {} : { active: raw.active }),
     ...(raw.since === undefined ? {} : { since: raw.since }),
@@ -76,8 +80,37 @@ export function supplementIntakeFromData(data: unknown): Result<SupplementIntake
   return made.ok ? made : fail("supplement intake", made.error);
 }
 
+export const MEAL_TIMES_COLLECTION = "meal_times";
+/** The id of the one record of the person's usual times. Fixed forever. */
+export const MEAL_TIMES_ID = "5e1f0000-0000-4000-8000-000000000007";
+
+export const MealTimesDataSchema = z.object({ b: z.string(), l: z.string(), d: z.string(), bed: z.string() });
+
+/** The person's usual times (SNW-1101), checked by the domain: four real clock times in the order of the day. */
+export function mealTimesFromData(data: unknown): Result<MealTimes, string> {
+  const parsed = parseWith(MealTimesDataSchema, data);
+  if (!parsed.ok) return parsed;
+  const made = createMealTimes(parsed.value);
+  return made.ok ? made : fail("meal times", made.error);
+}
+
+export function mealTimesToData(times: MealTimes): Json {
+  return { b: times.b, l: times.l, d: times.d, bed: times.bed };
+}
+
+export type MealTimesLookup = { readonly status: "missing" } | { readonly status: "invalid"; readonly reason: string } | { readonly status: "ok"; readonly times: MealTimes };
+
+/** The person's times among the records: none (or a deleted one) is `missing` and the defaults apply; one the schema refuses is `invalid` and stays in the store. */
+export function findMealTimes(records: readonly StoredRecord[]): MealTimesLookup {
+  const record = records.find((r) => r.collection === MEAL_TIMES_COLLECTION && r.id === MEAL_TIMES_ID);
+  if (record === undefined || record.deleted) return { status: "missing" };
+  const read = mealTimesFromData(record.data);
+  return read.ok ? { status: "ok", times: read.value } : { status: "invalid", reason: read.error };
+}
+
 /** Ready for `validateRecord` and `DataContext.schemas`. */
 export const SUPPLEMENT_COLLECTION_SCHEMAS: CollectionSchemas = {
   supplements: viaFactory(supplementFromData),
   supplement_intakes: viaFactory(supplementIntakeFromData),
+  [MEAL_TIMES_COLLECTION]: viaFactory(mealTimesFromData),
 };
