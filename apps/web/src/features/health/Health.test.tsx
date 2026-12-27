@@ -61,9 +61,9 @@ describe("Health: pressure", () => {
     await userEvent.type(field("Massima (mmHg)"), "135");
     await userEvent.type(field("Minima (mmHg)"), "72");
     await userEvent.click(screen.getByText("Intervallo indicato da te o dal medico"));
-    await userEvent.type(field("Massima (mmHg): A"), "130");
-    await userEvent.type(field("Minima (mmHg): Da"), "60");
-    await userEvent.type(field("Minima (mmHg): A"), "80");
+    await userEvent.type(field("Massima, valore massimo"), "130");
+    await userEvent.type(field("Minima, valore minimo"), "60");
+    await userEvent.type(field("Minima, valore massimo"), "80");
     await userEvent.click(screen.getByRole("button", { name: "Salva" }));
     await screen.findByText("Misura salvata");
     expect(await list(test)).toEqual([expect.objectContaining({ systolicRange: { high: 130 }, diastolicRange: { low: 60, high: 80 } })]);

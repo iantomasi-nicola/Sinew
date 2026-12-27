@@ -282,12 +282,12 @@ export function HealthSheet({ ctx, today, kind, editing, measures, onClose, onSa
           <Disclosure title={t("hf.pressureRangeTitle")} open={editing?.kind === "pressure" && (editing.systolicRange !== undefined || editing.diastolicRange !== undefined)}>
             <div className={styles["group"]}>
               <div className={styles["pair"]}>
-                <Field label={`${t("hf.systolic")}: ${t("hf.low")}`} value={sysLow} onChange={(e) => setSysLow(e.target.value)} {...numeric} {...error("sys-low")} />
-                <Field label={`${t("hf.systolic")}: ${t("hf.high")}`} value={sysHigh} onChange={(e) => setSysHigh(e.target.value)} {...numeric} {...error("sys-high")} />
+                <Field label={t("hf.sysFrom")} value={sysLow} onChange={(e) => setSysLow(e.target.value)} {...numeric} {...error("sys-low")} />
+                <Field label={t("hf.sysTo")} value={sysHigh} onChange={(e) => setSysHigh(e.target.value)} {...numeric} {...error("sys-high")} />
               </div>
               <div className={styles["pair"]}>
-                <Field label={`${t("hf.diastolic")}: ${t("hf.low")}`} value={diaLow} onChange={(e) => setDiaLow(e.target.value)} {...numeric} {...error("dia-low")} />
-                <Field label={`${t("hf.diastolic")}: ${t("hf.high")}`} value={diaHigh} onChange={(e) => setDiaHigh(e.target.value)} {...numeric} {...error("dia-high")} />
+                <Field label={t("hf.diaFrom")} value={diaLow} onChange={(e) => setDiaLow(e.target.value)} {...numeric} {...error("dia-low")} />
+                <Field label={t("hf.diaTo")} value={diaHigh} onChange={(e) => setDiaHigh(e.target.value)} {...numeric} {...error("dia-high")} />
               </div>
               <p className={styles["small"]}>{t("hf.pressureRangeHint")}</p>
             </div>
