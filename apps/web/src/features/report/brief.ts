@@ -27,7 +27,7 @@ export function weekBrief(report: WeekReport, f: Fmt): readonly string[] {
     if (nutrition.daysInLimit !== null && nutrition.daysInLimit.of > 0) lines.push(tf("report.brief.inLimit", { count: nutrition.daysInLimit.count, of: nutrition.daysInLimit.of }));
     const protein = nutrition.rows.find((row) => row.key === "protein")?.perDay ?? null;
     if (protein !== null) lines.push(tf("report.brief.protein", { value: f.num(protein, 0) }));
-    if (mean !== null && nutrition.previous.kcal !== null) lines.push(tf("report.brief.vsPrev", { diff: signed(mean - nutrition.previous.kcal, f, 0) }));
+    if (nutrition.kcalChange !== null) lines.push(tf("report.brief.vsPrev", { diff: signed(nutrition.kcalChange, f, 0) }));
   }
   if (body.weightMean !== null) {
     lines.push(body.weightChange === null ? tf("report.brief.weightNow", { value: f.num(body.weightMean, 1) }) : tf("report.brief.weight", { value: f.num(body.weightMean, 1), diff: signed(body.weightChange, f, 1) }));

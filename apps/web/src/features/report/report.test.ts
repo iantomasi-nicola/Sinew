@@ -1,4 +1,4 @@
-import { createActivity, createDailyWellness, createFood, createHealthMeasure, createMealLogEntry, createMoney, createQuantity, createWeighIn, type Activity, type DailyWellness, type Food, type IsoDate, type MealLogEntry, type Money, type StockMovement, type WeighIn } from "@sinew/domain";
+import { createActivity, createPlannedWorkout, type PlannedWorkout, createDailyWellness, createFood, createHealthMeasure, createMealLogEntry, createMoney, createQuantity, createWeighIn, type Activity, type DailyWellness, type Food, type IsoDate, type MealLogEntry, type Money, type StockMovement, type WeighIn } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { buildWeekReport, isEmptyWeek, type ReportInput } from "./report";
 
@@ -153,5 +153,34 @@ describe("buildWeekReport: days, limit and previous week", () => {
     if (r.nutrition.status !== "ready") throw new Error(r.nutrition.status);
     expect(r.nutrition.daysInLimit).toBeNull();
     expect(r.nutrition.previous).toEqual({ kcal: null, protein: null, loggedDays: 0 });
+  });
+});
+
+describe("buildWeekReport: the plan, one by one, and the week before (SNW-1041, SNW-881)", () => {
+  const plan = (id: string, day: IsoDate, sport: string, title = id): PlannedWorkout => unwrap(createPlannedWorkout({ id, day, title, sport, script: "", source: "local", sync: "local-only" }));
+
+  it("names the planned workouts of the days already over that nothing done covers; today and the future are not missed", () => {
+    const planned = [plan("p-run", D(2), "run"), plan("p-ride", D(3), "ride", "Easy ride"), plan("p-today", D(5), "run"), plan("p-next", D(7), "run")];
+    const r = buildWeekReport({ ...base, planned, activities: [run(D(2), 1800)] });
+    expect(r.training.missed).toEqual([{ id: "p-ride", day: D(3), title: "Easy ride", sport: "ride" }]);
+    expect(r.training.planned).toBe(4);
+  });
+
+  it("compares sessions and time with the same days of the week before, only when the week before has something recorded", () => {
+    // Today Thu 5 Nov: the same four days before are 26-29 Oct. One run on 27 Oct (3600 s); this week two runs (1800 + 1800 s).
+    const activities = [run("2026-10-27" as IsoDate, 3600), run("2026-11-01" as IsoDate, 600), run(D(2), 1800), run(D(4), 1800)];
+    const r = buildWeekReport({ ...base, activities });
+    expect(r.training.previous).toEqual({ sessions: 1, seconds: 3600 });
+    expect(buildWeekReport({ ...base, activities: [run(D(2), 1800)] }).training.previous).toBeNull();
+  });
+
+  it("shows the energy change only when both periods have at least half of their days logged", () => {
+    const week = (monday: string, n: number) => Array.from({ length: n }, (_, i) => ate(`${monday.slice(0, 8)}${String(Number(monday.slice(8)) + i).padStart(2, "0")}` as IsoDate, "rice", 100));
+    const few = buildWeekReport({ ...base, meals: [ate("2026-10-26" as IsoDate, "rice", 50), ...week("2026-11-02", 4)] });
+    if (few.nutrition.status !== "ready") throw new Error("status");
+    expect(few.nutrition.kcalChange).toBeNull();
+    const enough = buildWeekReport({ ...base, meals: [...Array.from({ length: 4 }, (_, i) => ate(`2026-10-2${6 + i}` as IsoDate, "rice", 50)), ...week("2026-11-02", 4)] });
+    if (enough.nutrition.status !== "ready") throw new Error("status");
+    expect(enough.nutrition.kcalChange).toBe(200);
   });
 });

@@ -5,6 +5,7 @@ import {
   daysBetween,
   dietReport,
   dismissedKeys,
+  pairWorkouts,
   sortHealth,
   spendBy,
   targetDeltas,
@@ -30,7 +31,7 @@ import {
 } from "@sinew/domain";
 import { mondayOf, TARGET_OPTIONS } from "../mealplan/mealplan";
 import { todayOf } from "../pantry/kitchen";
-import { buildLog } from "../training/log";
+import { buildLog, doneOf } from "../training/log";
 import { weightTrend } from "../progress/trend";
 
 /*
@@ -42,6 +43,9 @@ import { weightTrend } from "../progress/trend";
 
 /** Below this share of known energy an average is shown as incomplete (the same choice as the Progress screen). */
 export const MIN_COVERAGE = 0.8;
+
+/** A comparison between two periods needs at least this share of the days of each one logged; below it the comparison is not shown (SNW-881). */
+export const MIN_COMPARE_DAYS = 0.5;
 
 export interface ReportInput {
   /** Any day of the wanted week; the report is for the Monday-to-Sunday week that contains it. */
@@ -108,6 +112,8 @@ export type Nutrition =
       /** Logged days whose energy is inside the limit, over the logged days that can be judged; `null` without an energy limit. */
       readonly daysInLimit: { readonly count: number; readonly of: number } | null;
       readonly previous: PreviousWeek;
+      /** This week's mean minus the week before's, in kcal per logged day; `null` unless both periods have at least half of their days logged (SNW-881). */
+      readonly kcalChange: number | null;
       /** Entries logged, and the ones that do not come from the plan (they are counted in the figures). */
       readonly entries: number;
       readonly offPlanEntries: number;
@@ -115,10 +121,28 @@ export type Nutrition =
       readonly topFoods: readonly { readonly foodId: string; readonly days: number }[];
     };
 
+/** A planned workout of a day already over that nothing done covers (by `pairWorkouts`, one by one). */
+export interface MissedWorkout {
+  readonly id: string;
+  readonly day: IsoDate;
+  readonly title: string;
+  readonly sport: string;
+}
+
+/** What was done in the same days of the week before; the comparison exists only when that week has something recorded. */
+export interface PreviousTraining {
+  readonly sessions: number;
+  readonly seconds: number;
+}
+
 export interface Training {
   /** Sessions and activities of the week, one source per real session. */
   readonly done: number;
   readonly planned: number;
+  /** Planned workouts of days already over that nothing done covers, in day order (today and the future are not missed). */
+  readonly missed: readonly MissedWorkout[];
+  /** The same days of the week before; `null` when it had nothing recorded. */
+  readonly previous: PreviousTraining | null;
   /** Total time of what was done; `null` when nothing was done. */
   readonly seconds: number | null;
   /** Metres of the activities that have a distance; `null` when none has one. */
@@ -228,6 +252,9 @@ function nutritionOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed
   const previous: PreviousWeek = before.ok
     ? { kcal: before.value.averages.kcal.perDay, protein: before.value.averages.protein.perDay, loggedDays: before.value.loggedDays }
     : { kcal: null, protein: null, loggedDays: 0 };
+  const thisMean = week.averages.kcal.perDay;
+  const prevMean = previous.kcal;
+  const covered = week.loggedDays / elapsed >= MIN_COMPARE_DAYS && previous.loggedDays / 7 >= MIN_COMPARE_DAYS;
   return {
     status: "ready",
     elapsedDays: elapsed,
@@ -238,16 +265,21 @@ function nutritionOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed
     days,
     daysInLimit: kcalLimit === undefined ? null : { count: judged.filter((d) => d.inLimit === true).length, of: judged.length },
     previous,
+    kcalChange: covered && thisMean !== null && prevMean !== null ? thisMean - prevMean : null,
     entries: inWeek.length,
     offPlanEntries: inWeek.filter((e) => e.plannedItemId === undefined).length,
     topFoods: week.topByFrequency.map((f) => ({ foodId: f.foodId, days: f.days })),
   };
 }
 
-function trainingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate): Training {
+function trainingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate, elapsed: number): Training {
   const log = buildLog(input.sessions, input.activities);
   const entries = log.entries.filter((e) => inRange(e.day, monday, sunday));
   const done = entries.length;
+  const weekPlan = input.planned.filter((p) => inRange(p.day, monday, sunday));
+  const pairing = pairWorkouts(weekPlan, entries.map(doneOf));
+  const missed = pairing.pairs.flatMap((pair) => (pair.done === null && pair.planned.day < input.today ? [{ id: pair.planned.id, day: pair.planned.day, title: pair.planned.title, sport: pair.planned.sport }] : []));
+  const before = elapsed === 0 ? [] : log.entries.filter((e) => inRange(e.day, addDays(monday, -7), addDays(monday, elapsed - 8)));
   const meters = entries.flatMap((e) => (e.kind === "activity" && e.meters !== undefined && e.meters > 0 ? [e.meters] : []));
   const dismissed = dismissedKeys(input.dismissed);
   let volume = 0;
@@ -268,7 +300,9 @@ function trainingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate): Train
   }
   return {
     done,
-    planned: input.planned.filter((p) => inRange(p.day, monday, sunday)).length,
+    planned: weekPlan.length,
+    missed,
+    previous: before.length === 0 ? null : { sessions: before.length, seconds: before.reduce((sum, e) => sum + e.seconds, 0) },
     seconds: done === 0 ? null : entries.reduce((sum, e) => sum + e.seconds, 0),
     meters: meters.length === 0 ? null : meters.reduce((sum, m) => sum + m, 0),
     volumeKg: withVolume === 0 ? null : volume,
@@ -361,7 +395,7 @@ export function buildWeekReport(input: ReportInput): WeekReport {
     current: inRange(input.today, monday, sunday),
     elapsed,
     nutrition: nutritionOf(input, monday, last, elapsed),
-    training: trainingOf(input, monday, sunday),
+    training: trainingOf(input, monday, sunday, elapsed),
     body: bodyOf(input, monday, last, elapsed),
     health: healthOf(input, monday, sunday),
     spending: spendingOf(input, monday, sunday),

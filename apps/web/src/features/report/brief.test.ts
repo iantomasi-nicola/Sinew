@@ -16,13 +16,18 @@ const base: ReportInput = { week: D(3), today: D(5), meals: [], foods: new Map([
 const f = makeFmt("en", (key) => REPORT_MESSAGES.en[key]);
 
 describe("weekBrief", () => {
+  it("leaves the comparison out when the week before has too few days logged", () => {
+    const meals = [ate("a", "2026-10-26" as IsoDate, 100), ate("b", D(2), 200), ate("c", D(3), 150)];
+    expect(weekBrief(buildWeekReport({ ...base, meals }), f).join(" ")).not.toContain("Against last week");
+  });
+
   it("says nothing when the week has nothing, never a zero", () => {
     expect(weekBrief(buildWeekReport(base), f)).toEqual([]);
   });
 
   it("states the mean against the goal in words, the days inside it, and the change on last week", () => {
-    // Mon 800 kcal, Tue 600 kcal -> mean 700 against a 600 ceiling: 100 above. Last week (Mon 26 Oct) 400 kcal: +300.
-    const meals = [ate("a", "2026-10-26" as IsoDate, 100), ate("b", D(2), 200), ate("c", D(3), 150)];
+    // Mon 800 kcal, Tue 600 kcal -> mean 700 against a 600 ceiling: 100 above. Last week: 400 kcal on four days (enough to compare): +300.
+    const meals = [...[26, 27, 28, 29].map((d) => ate(`a${d}`, `2026-10-${d}` as IsoDate, 100)), ate("b", D(2), 200), ate("c", D(3), 150)];
     const lines = weekBrief(buildWeekReport({ ...base, meals, limits: { kcal: { max: 600 } } }), f);
     expect(lines[0]).toBe("You ate 700 kcal a day on average: 100 kcal above your goal.");
     expect(lines).toContain("Inside your energy goal on 1 of 2 days.");

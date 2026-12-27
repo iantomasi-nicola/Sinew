@@ -45,7 +45,7 @@ const it = {
   "report.chart.empty": "Nessun giorno registrato",
   "report.chart.inLimit": "Giorni nell'obiettivo",
   "report.chart.vsPrev": "Rispetto a prima",
-  "report.chart.noPrev": "Settimana scorsa non registrata",
+  "report.chart.noPrev": "Confronto non disponibile: pochi giorni registrati",
 
   "report.of": "{count} di {total}",
 
@@ -88,6 +88,11 @@ const it = {
   "report.training.distance": "Distanza",
   "report.training.volume": "Volume forza",
   "report.training.volumeNote": "{count} serie senza carico non contate",
+  "report.training.missed": "Pianificati e non fatti",
+  "report.training.missedRow": "{day} · {title}",
+  "report.training.missedNote": "{count} pianificati nei giorni passati senza una seduta corrispondente",
+  "report.training.vsPrev": "Rispetto agli stessi giorni prima",
+  "report.training.vsPrevValue": "{sessions} sedute, {time}",
   "report.training.records": "Record battuti",
   "report.training.empty": "Nessun allenamento registrato",
   "report.training.emptyBody": "Appena finisci una seduta o arriva un'attività da intervals.icu, la trovi qui.",
@@ -205,7 +210,7 @@ const en: Readonly<Record<ReportKey, string>> = {
   "report.chart.empty": "No day logged",
   "report.chart.inLimit": "Days inside the goal",
   "report.chart.vsPrev": "Against last week",
-  "report.chart.noPrev": "Last week not logged",
+  "report.chart.noPrev": "No comparison: too few days logged",
 
   "report.of": "{count} of {total}",
 
@@ -248,6 +253,11 @@ const en: Readonly<Record<ReportKey, string>> = {
   "report.training.distance": "Distance",
   "report.training.volume": "Gym volume",
   "report.training.volumeNote": "{count} sets without a load not counted",
+  "report.training.missed": "Planned and not done",
+  "report.training.missedRow": "{day} · {title}",
+  "report.training.missedNote": "{count} planned on days already over with no matching session",
+  "report.training.vsPrev": "Against the same days before",
+  "report.training.vsPrevValue": "{sessions} sessions, {time}",
   "report.training.records": "Records beaten",
   "report.training.empty": "No workout recorded",
   "report.training.emptyBody": "Finish a session or let an intervals.icu activity arrive and it shows up here.",

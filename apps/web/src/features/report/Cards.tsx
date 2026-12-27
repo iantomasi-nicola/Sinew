@@ -59,7 +59,7 @@ export function reportGaps(report: WeekReport, f: Fmt): readonly Gap[] {
     gaps.push({
       heading: t("report.training"),
       title: t("report.training.empty"),
-      body: `${planned}${t("report.training.emptyBody")}`,
+      body: `${planned}${training.missed.length > 0 ? `${f.tf("report.training.missedNote", { count: training.missed.length })}. ` : ""}${t("report.training.emptyBody")}`,
       to: "/workout",
     });
   }
@@ -256,9 +256,9 @@ export function NutritionCard({
           {
             label: t("report.chart.vsPrev"),
             value:
-              nutrition.previous.kcal === null || kcal?.perDay == null
+              nutrition.kcalChange === null
                 ? t("report.chart.noPrev")
-                : `${kcal.perDay - nutrition.previous.kcal > 0 ? "+" : kcal.perDay - nutrition.previous.kcal < 0 ? "−" : ""}${num(Math.abs(kcal.perDay - nutrition.previous.kcal), 0)} kcal`,
+                : `${signedNum(nutrition.kcalChange, f, 0)} kcal`,
           },
         ]}
       />
@@ -280,6 +280,12 @@ export function NutritionCard({
     </Card>
   );
 }
+
+const signedNum = (value: number, f: Fmt, digits: number): string =>
+  `${value > 0 ? "+" : value < 0 ? "−" : ""}${f.num(Math.abs(value), digits)}`;
+
+const signedDuration = (seconds: number, f: Fmt): string =>
+  `${seconds > 0 ? "+" : seconds < 0 ? "−" : ""}${f.duration(Math.abs(seconds))}`;
 
 export function TrainingCard({
   training,
@@ -333,6 +339,31 @@ export function TrainingCard({
           },
         ]}
       />
+      {training.previous !== null && (
+        <Facts
+          items={[
+            {
+              label: t("report.training.vsPrev"),
+              value: tf("report.training.vsPrevValue", {
+                sessions: signedNum(training.done - training.previous.sessions, f, 0),
+                time: signedDuration((training.seconds ?? 0) - training.previous.seconds, f),
+              }),
+            },
+          ]}
+        />
+      )}
+      {training.missed.length > 0 && (
+        <Disclosure
+          title={`${t("report.training.missed")} (${training.missed.length})`}
+        >
+          <Facts
+            items={training.missed.map((m) => ({
+              label: f.day(m.day),
+              value: m.title,
+            }))}
+          />
+        </Disclosure>
+      )}
       {training.uncountedSets > 0 && (
         <p className={styles["small"]}>
           {tf("report.training.volumeNote", { count: training.uncountedSets })}
