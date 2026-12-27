@@ -123,6 +123,8 @@ export type IcuUntranslated = Readonly<{ kind: IcuItemKind; icuId: string; reaso
 
 export type IcuActivityImport = Readonly<{
   activity: Activity;
+  /** The name the session has on intervals.icu; absent when it has none. */
+  name?: string;
   /** intervals.icu id of the planned event this activity fulfilled, when intervals.icu paired them. */
   pairedEventId?: string;
   /** The uploader recorded by intervals.icu, kept as given (e.g. a device service or a manual entry). */
@@ -552,6 +554,7 @@ function icuActivity(a: IcuActivity, options: IcuImportOptions): Converted<IcuAc
     if (made.ok) {
       const value: IcuActivityImport = {
         activity: made.value,
+        ...(a.name === undefined || a.name.trim() === "" ? {} : { name: a.name.trim() }),
         ...(a.paired_event_id === undefined ? {} : { pairedEventId: a.paired_event_id }),
         ...(a.source === undefined ? {} : { origin: a.source }),
       };

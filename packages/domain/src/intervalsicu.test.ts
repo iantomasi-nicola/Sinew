@@ -292,6 +292,7 @@ describe("activities", () => {
           energyKcal: 410,
           externalId: "i5001",
         },
+        name: "Evening run",
         pairedEventId: "9001",
         origin: "GARMIN_CONNECT",
       },
