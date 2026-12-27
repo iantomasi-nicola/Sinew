@@ -18,14 +18,14 @@ Dopo il deploy la release è «pubblicata / in attesa di collaudo», non «appro
 ## Cronologia
 | Data | Versione | SHA | Ambiente | Note |
 |---|---|---|---|---|
-| 25/12/2026 | 2.0 (`0.6.0-beta.1` nel pacchetto) | vedi sezione | staging | Assistente (V2.0), Salute misurata, Cronologia, Circonferenze, test di corsa, carico sRPE, riepilogo stampabile, rilettura carboidrati USDA/OFF, prima visita 213 KB, accessibilità a 320 px |
+| 25/12/2026 | 2.0 (`2.0.0-rc.1` nel pacchetto) | vedi sezione | staging | Assistente (V2.0), Salute misurata, Cronologia, Circonferenze, test di corsa, carico sRPE, riepilogo stampabile, rilettura carboidrati USDA/OFF, prima visita 213 KB, accessibilità a 320 px |
 | 18/11/2026 | 1.0.0-beta.N (N da confermare) | da riportare dal deploy | staging | Integratori, Workout Live rifatto, calendario con azioni, foto e Nutri-Score, energia fattoriale e MET, bilancia S400 con riferimenti, piano pasti con azioni veloci, import Engine con quarantena (sezione «Staging del 18/11/2026») |
 
 ## Staging del 25/12/2026 — 2.0
 
 Stato: **su staging, in attesa di collaudo**. Non è approvata: l'approvazione la dà l'utente dopo la checklist (`docs/ACCEPTANCE.md`, tabella di stato, blocco I per Safari/iPad). Produzione solo con conferma esplicita dell'utente.
 
-1. **Versione, URL, SHA, branch, deploy.** 2.0 (nel pacchetto `0.6.0-beta.1`). URL: https://staging.sinew-bsh.pages.dev. Branch `claude/sinew-engine2-setup-0xhk4t`; SHA verificato sulla build di staging: `f182fd8` (CI verde per intero, deploy riuscito), più una correzione successiva dei segmentati dell'Assistente e del Piano (vedi sotto) pubblicata subito dopo. Lo staging serve lo stesso file `index-1mYkgnaO.js` della build locale verificata.
+1. **Versione, URL, SHA, branch, deploy.** 2.0 (nel pacchetto `2.0.0-rc.1`). URL: https://staging.sinew-bsh.pages.dev. Branch `claude/sinew-engine2-setup-0xhk4t`; SHA verificato sulla build di staging: `f182fd8` (CI verde per intero, deploy riuscito), più una correzione successiva dei segmentati dell'Assistente e del Piano (vedi sotto) pubblicata subito dopo. Lo staging serve lo stesso file `index-1mYkgnaO.js` della build locale verificata.
 2. **Novità (dal 18/11).**
    - **Assistente** (Altro › Assistente): domande sui tuoi dati con la tua chiave AI; l'IA scrive solo segnaposto e i numeri li inserisce l'app; sola lettura, consenso a ogni richiesta, cronologia solo sul dispositivo. Provato con un client finto: serve la tua chiave Gemini.
    - **Salute misurata** (Progressi › Salute): pressione, glicemia ed esami, senza interpretazione.
