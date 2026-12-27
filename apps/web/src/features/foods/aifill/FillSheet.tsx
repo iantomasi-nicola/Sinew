@@ -21,8 +21,9 @@ import { groundFood } from "../reference/ground";
 import { REFERENCE_MESSAGES } from "../reference/messages";
 import { useReferenceClient } from "../reference/ReferenceClientContext";
 import { ReferenceSource } from "../reference/ReferenceSource";
-import { candidateInMl, referenceErrorKey } from "../reference/usda";
+import { candidateInMl, referenceErrorKey, type ReferenceCandidate } from "../reference/usda";
 import { runEstimate } from "./estimate";
+import { ManualUsda } from "./ManualUsda";
 import { FillReview, type FillItem, type FillReviewLabels } from "./FillReview";
 import { fieldName, valueText, type Words } from "./format";
 import { FILL_MESSAGES } from "./messages";
@@ -206,6 +207,40 @@ function Flow({ runtime, id, form: opened, onApply, onClose, withPrice = true }:
     setPhase({ kind: "review", answered: { state, ms: Math.round(performance.now() - started), demoKey: false } });
   }, [begin, client, context, asked, locale, id, form, runtime, failWith]);
 
+  /** A record chosen (by the AI or by the person) becomes the review: for a food in ml its values are per 100 g, so they are converted with the density the same record gives, or not at all. */
+  const showRecord = useCallback(
+    async (controller: AbortController, started: number, chosen: ReferenceCandidate, how: { readonly reason: string | null; readonly queries: readonly string[]; readonly model: string | null }): Promise<void> => {
+      let candidate = chosen;
+      let density: number | null = null;
+      if (form.basis !== "ml") stopper.current = null;
+      else {
+        const measured = await reference.density(candidate.id, controller.signal);
+        if (stopper.current !== controller) return;
+        stopper.current = null;
+        if (!measured.ok) {
+          setPhase({ kind: "failed", text: tr(referenceErrorKey(measured.error)), via: "reference", ...(measured.error.kind === "auth" ? { fix: USDA_KEY_PATH } : {}), ...(measured.error.detail === undefined ? {} : { detail: measured.error.detail }) });
+          return;
+        }
+        if (measured.value === null) {
+          setPhase({ kind: "failed", text: t("review.noDensity"), via: "reference" });
+          return;
+        }
+        density = measured.value;
+        candidate = candidateInMl(candidate, density);
+      }
+      const state: FillReviewState = {
+        via: "reference",
+        id,
+        form,
+        asked: { fill: true, correct: false, price: false },
+        at: today(),
+        match: { candidate, reason: how.reason, queries: how.queries, model: how.model, ...(density === null ? {} : { density }) },
+      };
+      setPhase({ kind: "review", answered: { state, ms: Math.round(performance.now() - started), demoKey: await reference.usesDemoKey() } });
+    },
+    [reference, form, id, tr, t, today],
+  );
+
   /** «Generate from USDA»: the AI finds the record, the numbers are the record's. */
   const sendReference = useCallback(async (): Promise<void> => {
     const controller = begin("reference");
@@ -233,49 +268,34 @@ function Flow({ runtime, id, form: opened, onApply, onClose, withPrice = true }:
       setPhase({ kind: "nomatch", why: grounded.why, reason: grounded.reason });
       return;
     }
-    // A food in ml: the record's values are per 100 g, so they are converted with the density the same record gives, or not at all.
-    let candidate = grounded.candidate;
-    let density: number | null = null;
-    if (form.basis === "ml") {
-      const measured = await reference.density(candidate.id, controller.signal);
-      if (stopper.current !== controller) return;
-      stopper.current = null;
-      if (!measured.ok) {
-        setPhase({ kind: "failed", text: tr(referenceErrorKey(measured.error)), via: "reference", ...(measured.error.kind === "auth" ? { fix: USDA_KEY_PATH } : {}), ...(measured.error.detail === undefined ? {} : { detail: measured.error.detail }) });
-        return;
-      }
-      if (measured.value === null) {
-        setPhase({ kind: "failed", text: t("review.noDensity"), via: "reference" });
-        return;
-      }
-      density = measured.value;
-      candidate = candidateInMl(candidate, density);
-    }
-    const state: FillReviewState = {
-      via: "reference",
-      id,
-      form,
-      asked: { fill: true, correct: false, price: false },
-      at: today(),
-      match: { candidate, reason: grounded.reason, queries: grounded.queries, model: grounded.model.slice(0, 80), ...(density === null ? {} : { density }) },
-    };
-    setPhase({ kind: "review", answered: { state, ms: Math.round(performance.now() - started), demoKey: await reference.usesDemoKey() } });
-  }, [begin, client, reference, context, locale, id, form, runtime, failWith, env, tr]);
+    await showRecord(controller, started, grounded.candidate, { reason: grounded.reason, queries: grounded.queries, model: grounded.model.slice(0, 80) });
+  }, [begin, client, reference, context, locale, id, form, runtime, failWith, env, tr, showRecord]);
 
   if (phase.kind === "review") return <Loaded answered={phase.answered} onApply={onApply} onClose={onClose} />;
 
   if (key === "no") {
     return (
-      <EmptyState
-        title={t("ask.noKeyTitle")}
-        action={
-          <Link to={AI_KEYS_PATH} className={buttonClassName("filled")}>
-            {t("ask.noKeyLink")}
-          </Link>
-        }
-      >
-        {t("ask.noKeyBody")}
-      </EmptyState>
+      <>
+        <EmptyState
+          title={t("ask.noKeyTitle")}
+          action={
+            <Link to={AI_KEYS_PATH} className={buttonClassName("filled")}>
+              {t("ask.noKeyLink")}
+            </Link>
+          }
+        >
+          {t("ask.noKeyBody")}
+        </EmptyState>
+        <ManualUsda
+          reference={reference}
+          initial={context.userText.name ?? ""}
+          online={online}
+          onChoose={(candidate, query) => {
+            const controller = begin("reference");
+            if (controller !== null) void showRecord(controller, performance.now(), candidate, { reason: null, queries: [query], model: null });
+          }}
+        />
+      </>
     );
   }
 
@@ -551,7 +571,7 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
           </List>
         </Section>
       )}
-      <p className={capture["note"]}>{t(source.via === "reference" ? "review.refModel" : "review.model").replace("{model}", models).replace("{s}", seconds)}</p>
+      <p className={capture["note"]}>{t(source.via === "reference" ? (source.match.model === null ? "review.refManual" : "review.refModel") : "review.model").replace("{model}", models ?? "").replace("{s}", seconds)}</p>
       {problem !== null && <Snackbar error>{problem}</Snackbar>}
     </>
   );

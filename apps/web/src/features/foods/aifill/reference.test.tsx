@@ -98,6 +98,26 @@ describe("Generate from USDA", () => {
     expect(screen.queryByRole("button", { name: "Applica" })).toBeNull();
   });
 
+  it("without a Gemini key searches USDA directly and lets the person pick the record; no AI is asked (SNW-727)", async () => {
+    const ai = fakeAi({ key: false });
+    const { user, reference } = await openSheet({ ai });
+    expect(await screen.findByText("Serve una chiave AI")).toBeTruthy();
+    const box = screen.getByLabelText("Cerca nella banca dati USDA (in inglese)") as HTMLInputElement;
+    await user.clear(box);
+    await user.type(box, "yogurt, Greek");
+    await user.click(screen.getByRole("button", { name: "Cerca su USDA" }));
+    const list = await screen.findByRole("list", { name: "Schede trovate" });
+    expect(reference.searches).toEqual(["yogurt, Greek"]);
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    await user.click(within(within(list).getByText("Yogurt, Greek, plain, nonfat").closest("li") as HTMLElement).getByRole("button", { name: "Usa questa scheda" }));
+    await screen.findByText(/Scheda scelta da te/);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(7);
+    expect(ai.requests).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Applica" }));
+    await screen.findByText(/Applicate 7 modifiche/);
+    expect(field("Energia (kcal)").value).toBe("61");
+  });
+
   it("says so when no record is the same food, and offers the Gemini estimate instead", async () => {
     const ai = fakeAi();
     ai.script = [QUERIES, '{"fdcId":null,"reason":"sono tutti aromatizzati"}'];
