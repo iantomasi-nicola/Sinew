@@ -1,6 +1,6 @@
 import type { IsoDate, MealLogEntry } from "@sinew/domain";
 import { Button, buttonClassName, Card, EmptyState, ErrorState, List, ListItem, QuietRow, Section, Skeleton, Snackbar } from "@sinew/ui";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCollection } from "../../data/useCollection";
@@ -30,7 +30,7 @@ type Undo = { readonly entries: readonly MealLogEntry[]; readonly meal: string }
 type Notice = { readonly text: string; readonly error?: boolean; readonly undo?: Undo };
 
 /** What was eaten against what is planned and the limits, the next meal, and the one tap that marks it eaten (with undo). */
-export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readonly today: IsoDate }) {
+export function Meals({ runtime, today, onSettled }: { readonly runtime: AppRuntime; readonly today: IsoDate; /** Called once the meals have been read (drawn or failed): what comes below can be drawn without being pushed. */ readonly onSettled: () => void }) {
   const t = useCatalog(TODAY_MESSAGES);
   const d = useCatalog(DIARY_MESSAGES);
   const format = useMealFormat(MEALPLAN_CORE);
@@ -40,6 +40,10 @@ export function Meals({ runtime, today }: { readonly runtime: AppRuntime; readon
   const [busy, setBusy] = useState(false);
   const ctx = runtime.data.ctx;
   const reserved = useReserved("meals");
+  const settled = state.status !== "loading";
+  useEffect(() => {
+    if (settled) onSettled();
+  }, [settled, onSettled]);
 
   // The whole column keeps its room (the meals, the next meal to mark, the recurring ones): whatever the data adds below the meals would push the parts under them.
   if (state.status === "loading") {

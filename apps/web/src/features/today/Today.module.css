@@ -4,6 +4,10 @@
     display: grid;
     gap: var(--space-5);
   }
+  /* A few rows, always on the first screen: they are laid out at their real height at once (a list row would first take its 4 rem guess, `content-visibility: auto`, and push what is below by 15 px a frame later). */
+  .room li {
+    content-visibility: visible;
+  }
   .reserving {
     min-block-size: var(--room, 16.5rem);
     align-content: start;

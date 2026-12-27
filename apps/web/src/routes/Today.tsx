@@ -1,5 +1,5 @@
 import { PageHeader, Section, Skeleton, Split } from "@sinew/ui";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { WithRuntime } from "../data/Ready";
 import type { AppRuntime } from "../data/types";
 import { BackupReminder } from "../features/backup/BackupReminder";
@@ -17,9 +17,13 @@ import { useLocale } from "../i18n/LocaleProvider";
 import { dateTimeFormat } from "../i18n/intl";
 
 /** The workout reads the whole log to know what is done: it is a chunk of its own, below the food, with its room kept while it arrives. */
-const Workout = lazy(async () => ({ default: (await import("../features/today/Workout")).Workout }));
+const loadWorkout = () => import("../features/today/Workout");
+const Workout = lazy(async () => ({ default: (await loadWorkout()).Workout }));
 /** The week at a glance (chart and sentences) is a chunk of its own, last in the column, so it never pushes what comes before it. */
-const Week = lazy(async () => ({ default: (await import("../features/today/Week")).Week }));
+const loadWeek = () => import("../features/today/Week");
+const Week = lazy(async () => ({ default: (await loadWeek()).Week }));
+/** The two chunks start loading with the screen, before the meals are read, so waiting for the meals costs no download time. */
+const preload = (): void => void Promise.all([loadWorkout(), loadWeek()]);
 
 /**
  * Today: the screen that is opened and nothing else. Food first (what was eaten, the next meal, one tap to mark it), then the
@@ -29,7 +33,11 @@ const Week = lazy(async () => ({ default: (await import("../features/today/Week"
 export function Today() {
   const t = useCatalog(TODAY_MESSAGES);
   const { locale } = useLocale();
-  const date = dateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  const date = dateTimeFormat(locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date());
   return (
     <>
       <PageHeader title={t("td.title")} subtitle={date} />
@@ -42,30 +50,47 @@ function Parts({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(TODAY_MESSAGES);
   const today = useToday(runtime);
   const workoutRoom = useReserved("workout");
+  // The meals column is the one whose height is not known before its data: it is read first and what follows is drawn after it, so a day with
+  // a full plan (taller than the room kept for it) pushes nothing that is already on the screen. The chunks load meanwhile.
+  const [mealsSettled, setMealsSettled] = useState(false);
+  const settle = useCallback(() => setMealsSettled(true), []);
+  useEffect(preload, []);
   return (
     <>
-      <Split asideStart tiles aside={<Meals runtime={runtime} today={today} />}>
-      <Suspense
-        fallback={
-          <Section title={t("td.workout")}>
-            <div className={styles["workoutRoom"]} style={workoutRoom.room} aria-busy="true">
-              <Skeleton height="100%" />
-            </div>
-          </Section>
-        }
+      <Split
+        asideStart
+        tiles
+        aside={<Meals runtime={runtime} today={today} onSettled={settle} />}
       >
-        <Workout runtime={runtime} today={today} />
-      </Suspense>
-      <Weight runtime={runtime} today={today} />
-      <SupplementsRow runtime={runtime} quiet />
-      <Shopping runtime={runtime} />
-      <Activity runtime={runtime} today={today} />
-      <Suspense fallback={null}>
-        <Week runtime={runtime} today={today} />
-      </Suspense>
+        {mealsSettled && (
+          <>
+            <Suspense
+              fallback={
+                <Section title={t("td.workout")}>
+                  <div
+                    className={styles["workoutRoom"]}
+                    style={workoutRoom.room}
+                    aria-busy="true"
+                  >
+                    <Skeleton height="100%" />
+                  </div>
+                </Section>
+              }
+            >
+              <Workout runtime={runtime} today={today} />
+            </Suspense>
+            <Weight runtime={runtime} today={today} />
+            <SupplementsRow runtime={runtime} quiet />
+            <Shopping runtime={runtime} />
+            <Activity runtime={runtime} today={today} />
+            <Suspense fallback={null}>
+              <Week runtime={runtime} today={today} />
+            </Suspense>
+          </>
+        )}
       </Split>
       {/* After the content, not before it: it is decided once the device has read its last change, and a line that arrives above the meals pushes them down. */}
-      <BackupReminder runtime={runtime} />
+      {mealsSettled && <BackupReminder runtime={runtime} />}
     </>
   );
 }
