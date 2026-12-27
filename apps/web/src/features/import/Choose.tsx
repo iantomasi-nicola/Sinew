@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useCatalog } from "../../i18n/catalog";
 import { useFlow } from "./flow";
+import { UndoSection } from "./UndoSection";
 import styles from "./Import.module.css";
 import { IMPORT_MESSAGES } from "./messages";
 
@@ -53,6 +54,7 @@ export function Choose() {
           {problem.kind === "unreadable" ? t("choose.readFailed") : t(`choose.code.${problem.error.code}`)} {t("choose.kept")}
         </ErrorState>
       )}
+      <UndoSection />
       <Card>
         <div className={styles["stack"]}>
           <h2 className={styles["heading"]}>{t("choose.safe")}</h2>

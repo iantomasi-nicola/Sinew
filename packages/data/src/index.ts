@@ -99,8 +99,8 @@ export type { LegacyDayParity, LegacyFileError, LegacyImportOptions, LegacyImpor
 export { applyLegacyImport, LEGACY_MARKS_COLLECTION, LegacyMarkSchema } from "./legacy-apply";
 export { compareEngineToSinew } from "./legacy-compare";
 export type { DifferenceCause, EngineComparison, MacroComparison, ValueComparison } from "./legacy-compare";
-export { captureLegacyPreImage, undoLegacyImport } from "./legacy-undo";
-export type { LegacyPreImage, LegacyUndoError, LegacyUndoSummary } from "./legacy-undo";
+export { captureLegacyPreImage, clearLegacyPreImage, loadLegacyPreImage, saveLegacyPreImage, sealLegacyPreImage, undoLegacyImport } from "./legacy-undo";
+export type { LegacyPreImage, LegacyUndoError, SavedLegacyPreImage, LegacyUndoSummary } from "./legacy-undo";
 export { BOTH_COLLECTIONS, classifyQuarantine, differences, downloadTextOf, ignoreQuarantineRow, redactForDownload, resolveConflict } from "./legacy-resolve";
 export type { ConflictChoice, FieldDifference, LegacyQuarantineConflict, LegacyQuarantineItem, LegacyQuarantineRow, ResolveError } from "./legacy-resolve";
 export type { LegacyApplyError, LegacyApplySummary, LegacyConflict } from "./legacy-apply";

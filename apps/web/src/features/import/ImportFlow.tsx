@@ -1,4 +1,4 @@
-import { captureLegacyPreImage, DEFAULT_TARGET_TOLERANCE_PERCENT, planLegacyImport, undoLegacyImport, type LegacyImportPlan, type LegacyPreImage } from "@sinew/data";
+import { captureLegacyPreImage, clearLegacyPreImage, DEFAULT_TARGET_TOLERANCE_PERCENT, loadLegacyPreImage, planLegacyImport, saveLegacyPreImage, sealLegacyPreImage, undoLegacyImport, type LegacyImportPlan, type LegacyPreImage } from "@sinew/data";
 import { PageHeader } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
@@ -39,7 +39,22 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
   const photoService = usePhotoService();
   const controller = useRef<AbortController | null>(null);
   const preImage = useRef<LegacyPreImage | null>(null);
+  /** The pre-image of THIS file is taken once, before its first write; a resume keeps it. A pre-image kept from an earlier import stays until this one replaces it. */
+  const captured = useRef(false);
   const [undo, setUndo] = useState<UndoState>({ status: "unavailable" });
+
+  // The way back of the last import survives leaving the page: it is read from the device.
+  useEffect(() => {
+    let live = true;
+    void loadLegacyPreImage(runtime.data.ctx).then((saved) => {
+      if (!live || saved === null || preImage.current !== null) return;
+      preImage.current = saved.preImage;
+      setUndo({ status: "available" });
+    });
+    return () => {
+      live = false;
+    };
+  }, [runtime]);
 
   const choose = useCallback(
     async (file: File | undefined): Promise<boolean> => {
@@ -56,8 +71,7 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
           return false;
         }
         setSource({ name: file.name, size: file.size, text });
-        preImage.current = null;
-        setUndo({ status: "unavailable" });
+        captured.current = false;
         setPlan(planned.value);
         setPhase({ kind: "idle" });
         return true;
@@ -126,8 +140,11 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
     const fail = (cause: unknown) => setPhase({ kind: "failed", error: { code: "write-failed", collection: "-", id: "-", reason: cause instanceof Error ? cause.message : String(cause) } });
     void (async () => {
       // The state before the first write of this visit, kept so the import can be taken back; a resume keeps the first one.
-      if (preImage.current === null) {
-        preImage.current = await captureLegacyPreImage(runtime.data.ctx, plan);
+      if (!captured.current) {
+        captured.current = true;
+        const pre = await captureLegacyPreImage(runtime.data.ctx, plan);
+        preImage.current = pre;
+        await saveLegacyPreImage(runtime.data.ctx, pre, false);
         setUndo({ status: "available" });
       }
       const result = await applyInChunks(runtime.data.ctx, plan, { signal: abort.signal, onProgress: (done) => setPhase({ kind: "running", done, total, stage: "records", stopping: abort.signal.aborted }) });
@@ -139,6 +156,11 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
           signal: abort.signal,
           onProgress: (done) => setPhase({ kind: "running", done: plan.records.length + done, total, stage: "photos", stopping: abort.signal.aborted }),
         });
+      }
+      // What the import left on each record is noted, so that an undo later never overwrites what was edited since.
+      if (preImage.current !== null) {
+        preImage.current = await sealLegacyPreImage(runtime.data.ctx, preImage.current);
+        await saveLegacyPreImage(runtime.data.ctx, preImage.current, true);
       }
       setPhase({ kind: "done", summary: result.value, photos: outcome, interrupted: abort.signal.aborted, at: new Date(runtime.data.ctx.now()) });
       // What came in is waiting to be sent: do not wait for the next trigger.
@@ -160,6 +182,7 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
       (result) => {
         if (!result.ok) return setUndo({ status: "failed", reason: `${result.error.collection}: ${result.error.reason}` });
         preImage.current = null;
+        void clearLegacyPreImage(runtime.data.ctx);
         setUndo({ status: "done", summary: result.value });
         void runtime.sync.syncNow();
       },
@@ -172,8 +195,7 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
     setPlan(null);
     setProblem(null);
     setPhase({ kind: "idle" });
-    preImage.current = null;
-    setUndo({ status: "unavailable" });
+    captured.current = false;
   }, []);
 
   const flow = useMemo<Flow>(

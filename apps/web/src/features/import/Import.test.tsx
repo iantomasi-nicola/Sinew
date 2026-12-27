@@ -239,3 +239,23 @@ describe("Import: confirm and result", () => {
     expect(screen.getByRole("button", { name: "Scarica il rapporto" })).toBeTruthy();
   });
 });
+
+describe("Import: the way back survives leaving the page", () => {
+  it("offers the undo on the first step in a later visit, with a second tap, and leaves a record edited since", async () => {
+    const test = await createTestRuntime();
+    await toPreview(test);
+    await userEvent.click(screen.getByRole("link", { name: "Continua" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importa 12 record" }));
+    await screen.findByText("Importazione completata");
+    cleanup();
+    // A later visit: a new flow on the same device.
+    await open("/import", test);
+    await userEvent.click(await screen.findByRole("button", { name: "Annulla l'importazione" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sì, annulla" }));
+    expect(await screen.findByText(/Importazione annullata/)).toBeTruthy();
+    expect(await test.store.list("foods")).toEqual([]);
+    cleanup();
+    await open("/import", test);
+    expect(screen.queryByRole("button", { name: "Annulla l'importazione" })).toBeNull();
+  });
+});

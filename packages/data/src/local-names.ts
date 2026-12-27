@@ -5,3 +5,4 @@
 export const ASSISTANT_COLLECTION = "assistant_exchanges";
 export const HISTORY_COLLECTION = "record_history";
 export const OFF_CACHE_COLLECTION = "off_cache";
+export const LEGACY_UNDO_COLLECTION = "legacy_undo";
