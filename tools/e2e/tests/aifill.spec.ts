@@ -98,7 +98,7 @@ test("fills the empty fields: ask, choose which to take, apply, save, reload —
   await expect(page.getByLabel("Carboidrati (g)")).toHaveValue("20");
   await expect(page.getByLabel("Grassi (g)")).toHaveValue("1.2");
   await expect(page.getByLabel("Proteine (g)")).toHaveValue("");
-  await expect(page.getByLabel("Corsia")).toHaveValue("");
+  await expect(page.getByRole("region", { name: "Alimento" }).getByLabel("Corsia")).toHaveValue("");
   await expect(page.getByLabel("Prezzo (EUR)")).toHaveValue("2.30");
   await expect(page.getByText("Valori stimati dall'AI")).toBeVisible();
   await expect(page.getByRole("switch", { name: "Valori verificati" })).toHaveAttribute("aria-checked", "false");
@@ -118,7 +118,7 @@ test("fills the empty fields: ask, choose which to take, apply, save, reload —
   await expect(page.getByLabel("Carboidrati (g)")).toHaveValue("20");
   await expect(page.getByLabel("Grassi (g)")).toHaveValue("1.2");
   await expect(page.getByLabel("Proteine (g)")).toHaveValue("");
-  await expect(page.getByLabel("Corsia")).toHaveValue("");
+  await expect(page.getByRole("region", { name: "Alimento" }).getByLabel("Corsia")).toHaveValue("");
   await expect(page.getByLabel("Prezzo (EUR)")).toHaveValue("2.30");
   await expect(page.getByText("Valori stimati dall'AI")).toBeVisible();
   await expect(page.getByRole("switch", { name: "Valori verificati" })).toHaveAttribute("aria-checked", "false");

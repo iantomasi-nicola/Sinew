@@ -14,7 +14,12 @@ test("titles and key figures are set wide with the self-hosted font, and digits 
   await page.goto("/shopping");
   const figure = page.locator("dl dd span span", { hasText: "€" }).first();
   await expect(figure).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
+  // `fonts.ready` only waits for what the page already asked for: ask for the probe's face and stretch before measuring.
+  await page.evaluate(async () => {
+    await document.fonts.load('44px "Roboto Flex"', "2480");
+    await document.fonts.load('stretch 151% 44px "Roboto Flex"', "2480").catch(() => undefined);
+    await document.fonts.ready;
+  });
   const found = await figure.evaluate((el) => {
     const width = (stretch: string): number => {
       const probe = document.createElement("span");

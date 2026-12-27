@@ -40,6 +40,12 @@
     color: var(--color-on-surface);
     overflow-wrap: anywhere;
   }
+  /* A phone has 22 rem of text: a title of 28 letters in the wide width («Chiave USDA FoodData Central») keeps one line at this size. */
+  @media (max-width: 30rem) {
+    .title {
+      font-size: calc(var(--font-size-headline) * 0.85);
+    }
+  }
   .subtitle {
     margin: var(--space-1) 0 0;
     text-wrap: pretty;
