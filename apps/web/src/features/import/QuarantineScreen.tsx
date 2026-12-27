@@ -1,10 +1,12 @@
 import {
   BOTH_COLLECTIONS,
+  canRetryRow,
   classifyQuarantine,
   differences,
   downloadTextOf,
   ignoreQuarantineRow,
   resolveConflict,
+  retryQuarantineRow,
   type ConflictChoice,
   type LegacyQuarantineConflict,
   type LegacyQuarantineItem,
@@ -84,9 +86,11 @@ function Body({ runtime }: { readonly runtime: AppRuntime }) {
   return (
     <div className={styles["stack"]}>
       <p className={styles["lead"]}>{t("qr.lead")}</p>
-      <p className={`${styles["lead"]} ${styles["status"]}`} role="status">
-        {note === null ? "" : fill(t(note.key), note.values ?? {})}
-      </p>
+      {note !== null && (
+        <p className={`${styles["lead"]} ${styles["status"]}`} role="status">
+          {fill(t(note.key), note.values ?? {})}
+        </p>
+      )}
       {items.length === 0 && (
         <EmptyState
           title={t("qr.empty")}
@@ -108,7 +112,22 @@ function Body({ runtime }: { readonly runtime: AppRuntime }) {
           </List>
         </Section>
       )}
-      {rows.length > 0 && <RowGroups rows={rows} busy={busy} onIgnore={(list) => run({ key: "qr.ignored", values: { count: list.length } }, async () => {
+      {rows.length > 0 && <RowGroups rows={rows} busy={busy} onRetry={async (row) => {
+        setBusy(true);
+        try {
+          const done = await retryQuarantineRow(ctx, row);
+          if (!done.ok) setNote({ key: "qr.failed" });
+          else if (done.value.outcome === "imported") {
+            setNote({ key: "qr.retried" });
+            void runtime.sync.syncNow();
+          } else setNote({ key: "qr.stillWaiting", values: { reason: done.value.reason } });
+        } catch {
+          setNote({ key: "qr.failed" });
+        } finally {
+          setBusy(false);
+          await refresh();
+        }
+      }} onIgnore={(list) => run({ key: "qr.ignored", values: { count: list.length } }, async () => {
         for (const row of list) {
           const done = await ignoreQuarantineRow(ctx, row);
           if (!done.ok) return done;
@@ -169,7 +188,7 @@ interface Group {
   readonly rows: readonly LegacyQuarantineRow[];
 }
 
-function RowGroups({ rows, busy, onIgnore }: { readonly rows: readonly LegacyQuarantineRow[]; readonly busy: boolean; readonly onIgnore: (rows: readonly LegacyQuarantineRow[]) => void }) {
+function RowGroups({ rows, busy, onIgnore, onRetry }: { readonly rows: readonly LegacyQuarantineRow[]; readonly busy: boolean; readonly onIgnore: (rows: readonly LegacyQuarantineRow[]) => void; readonly onRetry: (row: LegacyQuarantineRow) => void }) {
   const t = useCatalog(IMPORT_MESSAGES);
   const groups = useMemo(() => {
     const map = new Map<string, Group>();
@@ -190,7 +209,7 @@ function RowGroups({ rows, busy, onIgnore }: { readonly rows: readonly LegacyQua
             {groups
               .filter((g) => g.area === area)
               .map((g) => (
-                <GroupRow key={g.code} group={g} busy={busy} onIgnore={onIgnore} />
+                <GroupRow key={g.code} group={g} busy={busy} onIgnore={onIgnore} onRetry={onRetry} />
               ))}
           </List>
         </Section>
@@ -199,7 +218,7 @@ function RowGroups({ rows, busy, onIgnore }: { readonly rows: readonly LegacyQua
   );
 }
 
-function GroupRow({ group, busy, onIgnore }: { readonly group: Group; readonly busy: boolean; readonly onIgnore: (rows: readonly LegacyQuarantineRow[]) => void }) {
+function GroupRow({ group, busy, onIgnore, onRetry }: { readonly group: Group; readonly busy: boolean; readonly onIgnore: (rows: readonly LegacyQuarantineRow[]) => void; readonly onRetry: (row: LegacyQuarantineRow) => void }) {
   const t = useCatalog(IMPORT_MESSAGES);
   const [shown, setShown] = useState(PAGE);
   const label = labelOf(t, "reason", group.code);
@@ -231,9 +250,16 @@ function GroupRow({ group, busy, onIgnore }: { readonly group: Group; readonly b
               <ActionBar
                 label={row.path}
                 secondary={
-                  <Button variant="tonal" onClick={() => download(downloadTextOf(row), `sinew-quarantine-${row.entry.id.slice(0, 8)}.json`)}>
-                    {t("qr.download")}
-                  </Button>
+                  <>
+                    {canRetryRow(row) && (
+                      <Button variant="tonal" disabled={busy} onClick={() => onRetry(row)}>
+                        {t("qr.retryRow")}
+                      </Button>
+                    )}
+                    <Button variant="tonal" onClick={() => download(downloadTextOf(row), `sinew-quarantine-${row.entry.id.slice(0, 8)}.json`)}>
+                      {t("qr.download")}
+                    </Button>
+                  </>
                 }
                 tertiary={
                   <Button variant="text" disabled={busy} onClick={() => onIgnore([row])}>

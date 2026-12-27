@@ -1,4 +1,4 @@
-import { exportBackup } from "@sinew/data";
+import { exportBackup, quarantineId } from "@sinew/data";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -257,5 +257,27 @@ describe("Import: the way back survives leaving the page", () => {
     cleanup();
     await open("/import", test);
     expect(screen.queryByRole("button", { name: "Annulla l'importazione" })).toBeNull();
+  });
+});
+
+describe("Quarantine: retry one row from the payload kept", () => {
+  it("imports a row the importer accepts now, without choosing a file, and the row leaves the list", async () => {
+    const test = await createTestRuntime();
+    const path = "foods/t-oats";
+    await test.store.quarantine([
+      {
+        id: quarantineId(path),
+        source: "backup",
+        code: "invalid-record",
+        reason: `old Engine ${path}: not accepted then`,
+        payload: { id: "t-oats", name: "Oats", unit: "g", per: { kcal: 370, p: 13, c: 60, f: 7 }, source: "custom" },
+        quarantinedAt: 1,
+      },
+    ]);
+    await open("/settings/import/quarantine", test);
+    await userEvent.click(await screen.findByRole("button", { name: "Riprova questa riga" }));
+    expect(await screen.findByText("Riga importata.")).toBeTruthy();
+    expect((await test.store.list("foods")).length).toBe(1);
+    expect(await test.store.listQuarantine()).toEqual([]);
   });
 });

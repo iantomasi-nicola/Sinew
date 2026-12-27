@@ -96,9 +96,11 @@ export type { IcuPayloadKind, IcuQuarantined, IcuRecords, IcuRecordsInput, IcuRe
 export { INTERVALS_NAMESPACE, nameUuid } from "./name-uuid";
 export { planLegacyImport } from "./legacy-import";
 export type { LegacyDayParity, LegacyFileError, LegacyImportOptions, LegacyImportPlan, LegacyParityCheck } from "./legacy-import";
-export { applyLegacyImport, LEGACY_MARKS_COLLECTION, LegacyMarkSchema } from "./legacy-apply";
+export { applyLegacyImport, LEGACY_MARKS_COLLECTION, LegacyMarkSchema, quarantineId } from "./legacy-apply";
 export { compareEngineToSinew } from "./legacy-compare";
 export type { DifferenceCause, EngineComparison, MacroComparison, ValueComparison } from "./legacy-compare";
+export { canRetryRow, retryQuarantineRow } from "./legacy-retry";
+export type { RetryError, RetryOutcome } from "./legacy-retry";
 export { captureLegacyPreImage, clearLegacyPreImage, loadLegacyPreImage, saveLegacyPreImage, sealLegacyPreImage, undoLegacyImport } from "./legacy-undo";
 export type { LegacyPreImage, LegacyUndoError, SavedLegacyPreImage, LegacyUndoSummary } from "./legacy-undo";
 export { BOTH_COLLECTIONS, classifyQuarantine, differences, downloadTextOf, ignoreQuarantineRow, redactForDownload, resolveConflict } from "./legacy-resolve";
