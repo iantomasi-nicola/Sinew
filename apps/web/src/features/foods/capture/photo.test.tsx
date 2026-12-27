@@ -72,6 +72,20 @@ describe("the photo screen", () => {
     expect(ai.requests).toHaveLength(0);
   });
 
+  it("changes the kind of a photo already taken from its row, without taking it again (SNW-806)", async () => {
+    const { env, ai } = await openPhoto();
+    ai.script = [LABEL_ANSWER];
+    await screen.findByRole("button", { name: "Dalla galleria" });
+    await addPhotos(env, "a.jpg");
+    const row = (await screen.findByRole("combobox", { name: "Tipo della foto 1" })).closest("li") as HTMLElement;
+    expect((within(row).getByRole("combobox") as HTMLSelectElement).value).toBe("label");
+    await userEvent.setup().selectOptions(within(row).getByRole("combobox"), "product");
+    expect((screen.getByRole("combobox", { name: "Tipo della foto 1" }) as HTMLSelectElement).value).toBe("product");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Riconosci il prodotto" }));
+    await waitFor(() => expect(ai.requests).toHaveLength(1));
+    expect(ai.requests[0]?.text).toContain('"photoKinds":["product"]');
+  });
+
   it("takes several photos one after the other, shows them, lets one be removed, and reads them with ONE request", async () => {
     const user = userEvent.setup();
     const ai = fakeAi();
@@ -279,11 +293,26 @@ describe("the photo screen", () => {
 
   it("reminds the editor that photos are waiting", async () => {
     const env = fakeEnv();
+    env.state.online = false;
     env.kept.set("/foods/new", [photo("k1")]);
     const user = userEvent.setup();
     const { router } = await openCapture("/foods/new", await createTestRuntime(), { env });
     expect(await screen.findByText("Hai delle foto in attesa di essere inviate.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Apri" }));
+    expect(router.state.location.pathname).toBe("/foods/photo");
+  });
+
+  it("tells the editor when the connection is back, so the waiting photos can go (SNW-344)", async () => {
+    const env = fakeEnv();
+    env.state.online = false;
+    env.kept.set("/foods/new", [photo("k1")]);
+    const user = userEvent.setup();
+    const { router } = await openCapture("/foods/new", await createTestRuntime(), { env });
+    expect(await screen.findByText("Hai delle foto in attesa di essere inviate.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Invia ora" })).toBeNull();
+    act(() => env.goOnline());
+    expect(await screen.findByText("Sei di nuovo online: le foto in attesa possono partire.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Invia ora" }));
     expect(router.state.location.pathname).toBe("/foods/photo");
   });
 });
@@ -315,11 +344,10 @@ describe("the review of what the photos gave", () => {
     expect(items.length).toBeGreaterThanOrEqual(10);
     expect(within(review).getAllByText("Letto dall'etichetta · da verificare").length).toBeGreaterThanOrEqual(9);
     expect(within(review).getAllByText("Stimato")).toHaveLength(2);
-    for (const radio of within(review).getAllByRole("radio", { name: /Applica/ })) expect((radio as HTMLInputElement).checked).toBe(true);
-    expect(within(review).getByText("Energia (kcal) · compila")).toBeTruthy();
-    
+    for (const box of within(review).getAllByRole("checkbox")) expect((box as HTMLInputElement).checked).toBe(true);
+    expect(within(within(review).getByText("Energia (kcal)").closest("li") as HTMLElement).getByText("compila")).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "Applica le scelte" }));
+    await user.click(screen.getByRole("button", { name: "Applica" }));
     expect(await screen.findByText(/Applicate \d+ modifiche dalla foto/)).toBeTruthy();
     expect(router.state.location.pathname).toBe("/foods/new");
     expect(field("Nome").value).toBe("Biscotti Frollini");
@@ -335,10 +363,10 @@ describe("the review of what the photos gave", () => {
   it("applies only what is chosen, and leaves the rest of the form as it was", async () => {
     const { user } = await readLabel({ brand: "Mia marca" });
     const review = screen.getByRole("region", { name: "Proposte dalle foto" });
-    const kcal = within(review).getByText("Energia (kcal) · compila").closest("li") as HTMLElement;
-    await user.click(within(kcal).getByRole("radio", { name: /Salta/ }));
-    expect(within(review).getByText(/di .* da applicare/)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Applica le scelte" }));
+    const kcal = within(review).getByText("Energia (kcal)").closest("li") as HTMLElement;
+    await user.click(within(kcal).getByRole("checkbox"));
+    expect(within(review).getByText(/di .* selezionati/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Applica" }));
     await screen.findByText(/Applicate \d+ modifiche dalla foto/);
     expect(field("Energia (kcal)").value).toBe("");
     expect(field("Proteine (g)").value).toBe("7.1");
@@ -346,13 +374,16 @@ describe("the review of what the photos gave", () => {
     expect(field("Marca").value).toBe("Mia marca");
   });
 
-  it("never offers to overwrite a value confirmed by hand: the doubt is shown, and the value stays", async () => {
+  it("does not overwrite a value confirmed by hand unless chosen: it starts unselected, and the value stays", async () => {
     const { user } = await readLabel({ name: "Biscotti miei", source: "user", confirmed: true, per100: { ...emptyForm().per100, kcal: "500" } });
     const review = screen.getByRole("region", { name: "Proposte dalle foto" });
-    expect(within(review).queryByText("Energia (kcal) · corregge un valore")).toBeNull();
-    expect(screen.getByText("Valori che hai confermato tu")).toBeTruthy();
-    expect(screen.getByText(/Energia \(kcal\): tu 500, foto 452/)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Applica le scelte" }));
+    // One list: the value confirmed by hand is there, starts unselected and says why.
+    const kcal = within(review).getByText("Energia (kcal)").closest("li") as HTMLElement;
+    expect((within(kcal).getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
+    expect(within(kcal).getByText(/l'hai confermato tu a mano/)).toBeTruthy();
+    expect(within(kcal).getByText("500")).toBeTruthy();
+    expect(within(kcal).getByText("452")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Applica" }));
     await screen.findByText(/Applicate \d+ modifiche dalla foto/);
     expect(field("Energia (kcal)").value).toBe("500");
     expect(field("Nome").value).toBe("Biscotti miei");
@@ -361,7 +392,9 @@ describe("the review of what the photos gave", () => {
   it("offers a correction of a value that was not confirmed, marked as a correction", async () => {
     await readLabel({ source: "ai-estimate", confirmed: false, per100: { ...emptyForm().per100, kcal: "400" } });
     const review = screen.getByRole("region", { name: "Proposte dalle foto" });
-    expect(within(review).getByText("Energia (kcal) · corregge un valore")).toBeTruthy();
+    const kcal = within(review).getByText("Energia (kcal)").closest("li") as HTMLElement;
+    expect(within(kcal).getByText("corregge un valore")).toBeTruthy();
+    expect((within(kcal).getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
   });
 
   it("lets the code decoded on the device win over the digits the model read, and says so", async () => {
@@ -370,7 +403,7 @@ describe("the review of what the photos gave", () => {
     expect(screen.getByText("Il codice a barre è stato decodificato sul dispositivo: vale più di quello letto dall'AI.")).toBeTruthy();
     expect(screen.getByText("L'AI ha letto un codice diverso da quello scansionato: vale quello scansionato.")).toBeTruthy();
     const review = screen.getByRole("region", { name: "Proposte dalle foto" });
-    const barcode = within(review).getByText("Codice a barre · compila").closest("li") as HTMLElement;
+    const barcode = within(review).getByText("Codice a barre").closest("li") as HTMLElement;
     expect(within(barcode).getByText(CODE)).toBeTruthy();
     expect(within(barcode).getByText("Scansionato")).toBeTruthy();
     expect(within(review).queryByText("4006381333931")).toBeNull();
@@ -381,7 +414,7 @@ describe("the review of what the photos gave", () => {
     await readLabel({}, "/foods/new", null, guessed);
     expect(screen.getByText("Il codice a barre non si legge nelle foto: un codice non si stima.")).toBeTruthy();
     const review = screen.getByRole("region", { name: "Proposte dalle foto" });
-    expect(within(review).queryByText("Codice a barre · compila")).toBeNull();
+    expect(within(review).queryByText("Codice a barre")).toBeNull();
     expect(within(review).queryByText(/Energia/)).toBeNull();
   });
 
@@ -409,7 +442,7 @@ describe("the review of what the photos gave", () => {
     // (the editor keeps what is typed as a draft per address, which is what the form shows on return)
     localStorage.setItem("sinew.draft./foods/new", JSON.stringify({ form: { ...emptyForm(), name: "Resta così" }, origin: null }));
     const { user, router } = await readLabel({ name: "Resta così" });
-    await user.click(screen.getByRole("button", { name: "Annulla" }));
+    await user.click(screen.getByRole("button", { name: "Scarta" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/foods/new"));
     expect(field("Nome").value).toBe("Resta così");
     expect(field("Energia (kcal)").value).toBe("");
@@ -418,7 +451,7 @@ describe("the review of what the photos gave", () => {
   it("applies to a stored food on its own address and comes back to it", async () => {
     // The route key is kept, so the draft of this food is the one that now holds the result.
     const { user, router } = await readLabel({ name: "Già salvato" }, "/foods/00000000-0000-4000-8000-000000000999", "00000000-0000-4000-8000-000000000999");
-    await user.click(screen.getByRole("button", { name: "Applica le scelte" }));
+    await user.click(screen.getByRole("button", { name: "Applica" }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/foods/00000000-0000-4000-8000-000000000999"));
   });
 });

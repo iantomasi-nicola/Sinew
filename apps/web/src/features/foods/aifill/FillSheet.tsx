@@ -21,8 +21,11 @@ import { groundFood } from "../reference/ground";
 import { REFERENCE_MESSAGES } from "../reference/messages";
 import { useReferenceClient } from "../reference/ReferenceClientContext";
 import { ReferenceSource } from "../reference/ReferenceSource";
-import { referenceErrorKey } from "../reference/usda";
+import { candidateInMl, referenceErrorKey, type ReferenceCandidate } from "../reference/usda";
 import { runEstimate } from "./estimate";
+import { dropAnswer, keepAnswer, keptAnswer } from "./kept";
+import { ManualUsda } from "./ManualUsda";
+import { OffCompare } from "./OffCompare";
 import { FillReview, type FillItem, type FillReviewLabels } from "./FillReview";
 import { fieldName, valueText, type Words } from "./format";
 import { FILL_MESSAGES } from "./messages";
@@ -39,6 +42,8 @@ export interface FillSheetProps {
   /** The person kept some proposals: the editor writes them in its draft and closes the sheet. */
   readonly onApply: (applied: Applied) => void;
   readonly onClose: () => void;
+  /** Whether the price is asked and proposed (a new food of a recipe import has none to keep, so it is not). Default: yes. */
+  readonly withPrice?: boolean;
 }
 
 /**
@@ -47,11 +52,11 @@ export interface FillSheetProps {
  * then it waits (with the time that passed and a stop), then shows the proposals one by one to keep or drop. It is an
  * action of the moment: offline it says so and queues nothing. It writes nothing itself: Apply hands the editor the new form.
  */
-export function FillSheet({ runtime, id, form, onApply, onClose }: FillSheetProps) {
+export function FillSheet({ runtime, id, form, onApply, onClose, withPrice = true }: FillSheetProps) {
   const t = useCatalog(FILL_MESSAGES);
   return (
     <Sheet title={t("ask.title")} closeLabel={t("ask.dismiss")} onClose={onClose}>
-      <Flow runtime={runtime} id={id} form={form} onApply={onApply} onClose={onClose} />
+      <Flow runtime={runtime} id={id} form={form} onApply={onApply} onClose={onClose} withPrice={withPrice} />
     </Sheet>
   );
 }
@@ -70,7 +75,7 @@ type Phase =
   | { readonly kind: "sending"; readonly via: Via }
   | { readonly kind: "failed"; readonly text: string; readonly via: Via; readonly detail?: string; readonly fix?: string }
   | { readonly kind: "nomatch"; readonly why: "no-candidates" | "none-suitable"; readonly reason: string | null }
-  | { readonly kind: "review"; readonly answered: Answered };
+  | { readonly kind: "review"; readonly answered: Answered; readonly again?: boolean };
 type Key = "checking" | "yes" | "no";
 
 /** The fields a person sees as «values» (brand and barcode go out as context but are not checked). */
@@ -98,7 +103,7 @@ export function formWithDescription(form: FoodForm, text: string): FoodForm {
   return { ...form, description: rest };
 }
 
-function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
+function Flow({ runtime, id, form: opened, onApply, onClose, withPrice = true }: FillSheetProps) {
   const t = useCatalog(FILL_MESSAGES);
   const ta = useCatalog(AI_MESSAGES);
   const tf = useCatalog(FOODS_MESSAGES);
@@ -111,14 +116,19 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
   const form = useMemo(() => formWithDescription(opened, described), [opened, described]);
   const context = useMemo(() => foodAiContext(draftFromForm(form, id)), [form, id]);
   const available = useMemo(() => ({ fill: context.missing.length > 0, correct: context.known.some(isValue), reference: context.missing.some((field) => (NUTRIENT_KEYS as readonly string[]).includes(field)) }), [context]);
-  const [asked, setAsked] = useState<Asked>({ fill: available.fill, correct: available.correct, price: form.priceAmount.trim() === "" });
-  const [phase, setPhase] = useState<Phase>({ kind: "setup" });
+  const [asked, setAsked] = useState<Asked>({ fill: available.fill, correct: available.correct, price: withPrice && form.priceAmount.trim() === "" });
+  // Closed with Discard a moment ago and nothing changed since: the same answer is shown again, without asking twice.
+  const [phase, setPhase] = useState<Phase>(() => {
+    const again = keptAnswer<Answered>(runtime, id, opened);
+    return again === null ? { kind: "setup" } : { kind: "review", answered: again, again: true };
+  });
   const [key, setKey] = useState<Key>("checking");
   const [online, setOnline] = useState(() => env.isOnline());
   const [seconds, setSeconds] = useState(0);
   const [cancelled, setCancelled] = useState(false);
   const [demo, setDemo] = useState(false);
   const stopper = useRef<AbortController | null>(null);
+  const applied = useRef(false);
   const words: Words = useMemo(() => ({ food: tf, fill: t }), [tf, t]);
 
   useEffect(() => {
@@ -140,6 +150,11 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
       alive = false;
     };
   }, [reference]);
+
+  // What came back is kept for a few minutes, in case the sheet is closed with Discard and opened again.
+  useEffect(() => {
+    if (phase.kind === "review" && !applied.current) keepAnswer(runtime, id, opened, phase.answered);
+  }, [phase, runtime, id, opened]);
 
   // Nothing goes on after the sheet is closed.
   useEffect(() => () => stopper.current?.abort(), []);
@@ -204,6 +219,40 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
     setPhase({ kind: "review", answered: { state, ms: Math.round(performance.now() - started), demoKey: false } });
   }, [begin, client, context, asked, locale, id, form, runtime, failWith]);
 
+  /** A record chosen (by the AI or by the person) becomes the review: for a food in ml its values are per 100 g, so they are converted with the density the same record gives, or not at all. */
+  const showRecord = useCallback(
+    async (controller: AbortController, started: number, chosen: ReferenceCandidate, how: { readonly reason: string | null; readonly queries: readonly string[]; readonly model: string | null }): Promise<void> => {
+      let candidate = chosen;
+      let density: number | null = null;
+      if (form.basis !== "ml") stopper.current = null;
+      else {
+        const measured = await reference.density(candidate.id, controller.signal);
+        if (stopper.current !== controller) return;
+        stopper.current = null;
+        if (!measured.ok) {
+          setPhase({ kind: "failed", text: tr(referenceErrorKey(measured.error)), via: "reference", ...(measured.error.kind === "auth" ? { fix: USDA_KEY_PATH } : {}), ...(measured.error.detail === undefined ? {} : { detail: measured.error.detail }) });
+          return;
+        }
+        if (measured.value === null) {
+          setPhase({ kind: "failed", text: t("review.noDensity"), via: "reference" });
+          return;
+        }
+        density = measured.value;
+        candidate = candidateInMl(candidate, density);
+      }
+      const state: FillReviewState = {
+        via: "reference",
+        id,
+        form,
+        asked: { fill: true, correct: false, price: false },
+        at: today(),
+        match: { candidate, reason: how.reason, queries: how.queries, model: how.model, ...(density === null ? {} : { density }) },
+      };
+      setPhase({ kind: "review", answered: { state, ms: Math.round(performance.now() - started), demoKey: await reference.usesDemoKey() } });
+    },
+    [reference, form, id, tr, t, today],
+  );
+
   /** «Generate from USDA»: the AI finds the record, the numbers are the record's. */
   const sendReference = useCallback(async (): Promise<void> => {
     const controller = begin("reference");
@@ -211,7 +260,8 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
     const started = performance.now();
     const grounded = await groundFood({ ai: client, reference }, { name: context.userText.name ?? "", description: context.userText.description }, locale, controller.signal);
     if (stopper.current !== controller) return;
-    stopper.current = null;
+    // A food in ml still has the density to ask for: the stop button keeps working until then.
+    if (!(grounded.kind === "matched" && form.basis === "ml")) stopper.current = null;
     if (grounded.kind === "failed" && grounded.step === "ai") {
       failWith(grounded.failure, "reference");
       return;
@@ -230,31 +280,47 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
       setPhase({ kind: "nomatch", why: grounded.why, reason: grounded.reason });
       return;
     }
-    const state: FillReviewState = {
-      via: "reference",
-      id,
-      form,
-      asked: { fill: true, correct: false, price: false },
-      at: today(),
-      match: { candidate: grounded.candidate, reason: grounded.reason, queries: grounded.queries, model: grounded.model.slice(0, 80) },
-    };
-    setPhase({ kind: "review", answered: { state, ms: Math.round(performance.now() - started), demoKey: await reference.usesDemoKey() } });
-  }, [begin, client, reference, context, locale, id, form, runtime, failWith, env, tr]);
+    await showRecord(controller, started, grounded.candidate, { reason: grounded.reason, queries: grounded.queries, model: grounded.model.slice(0, 80) });
+  }, [begin, client, reference, context, locale, id, form, runtime, failWith, env, tr, showRecord]);
 
-  if (phase.kind === "review") return <Loaded answered={phase.answered} onApply={onApply} onClose={onClose} />;
+  if (phase.kind === "review") {
+    return (
+      <Loaded
+        answered={phase.answered}
+        again={phase.again === true}
+        onApply={(done) => {
+          applied.current = true;
+          dropAnswer(runtime, id);
+          onApply(done);
+        }}
+        onClose={onClose}
+      />
+    );
+  }
 
   if (key === "no") {
     return (
-      <EmptyState
-        title={t("ask.noKeyTitle")}
-        action={
-          <Link to={AI_KEYS_PATH} className={buttonClassName("filled")}>
-            {t("ask.noKeyLink")}
-          </Link>
-        }
-      >
-        {t("ask.noKeyBody")}
-      </EmptyState>
+      <>
+        <EmptyState
+          title={t("ask.noKeyTitle")}
+          action={
+            <Link to={AI_KEYS_PATH} className={buttonClassName("filled")}>
+              {t("ask.noKeyLink")}
+            </Link>
+          }
+        >
+          {t("ask.noKeyBody")}
+        </EmptyState>
+        <ManualUsda
+          reference={reference}
+          initial={context.userText.name ?? ""}
+          online={online}
+          onChoose={(candidate, query) => {
+            const controller = begin("reference");
+            if (controller !== null) void showRecord(controller, performance.now(), candidate, { reason: null, queries: [query], model: null });
+          }}
+        />
+      </>
     );
   }
 
@@ -317,7 +383,7 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
   const knownText = context.known.map((k) => `${fieldName(k.field, words)} ${valueText(k.field, k.value, locale, words)}`);
   const common = !named ? t("ask.needName") : !online ? t("ask.offline") : null;
   const geminiProblem = common ?? (!anything ? t("ask.noTask") : null);
-  const referenceProblem = common ?? (form.basis !== "g" ? t("ask.ref.ml") : !available.reference ? t("ask.ref.full") : null);
+  const referenceProblem = common ?? (!available.reference ? t("ask.ref.full") : null);
 
   return (
     <>
@@ -371,10 +437,12 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
           {t("ask.task.correct")}
         </Switch>
         {!available.correct && <p className={capture["note"]}>{t("ask.task.correctNone")}</p>}
-        <Switch checked={asked.price} onChange={(price) => setAsked({ ...asked, price })}>
-          {t("ask.task.price")}
-        </Switch>
-        {form.priceAmount.trim() !== "" && <p className={capture["note"]}>{t("ask.task.priceHave")}</p>}
+        {withPrice && (
+          <Switch checked={asked.price} onChange={(price) => setAsked({ ...asked, price })}>
+            {t("ask.task.price")}
+          </Switch>
+        )}
+        {withPrice && form.priceAmount.trim() !== "" && <p className={capture["note"]}>{t("ask.task.priceHave")}</p>}
       </Card>
       <ActionBar
         primary={
@@ -403,11 +471,11 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
   );
 }
 
-function Loaded({ answered, onApply, onClose }: { readonly answered: Answered; readonly onApply: (applied: Applied) => void; readonly onClose: () => void }) {
+function Loaded({ answered, again, onApply, onClose }: { readonly answered: Answered; readonly again: boolean; readonly onApply: (applied: Applied) => void; readonly onClose: () => void }) {
   const t = useCatalog(FILL_MESSAGES);
   const built = useMemo(() => buildFillReview(answered.state), [answered]);
   if (!built.ok) return <ErrorState title={t("review.unreadableTitle")}>{t("review.unreadableBody")}</ErrorState>;
-  return <Proposals answered={answered} review={built.value} onApply={onApply} onClose={onClose} />;
+  return <Proposals answered={answered} again={again} review={built.value} onApply={onApply} onClose={onClose} />;
 }
 
 /**
@@ -415,7 +483,7 @@ function Loaded({ answered, onApply, onClose }: { readonly answered: Answered; r
  * exactly those, written on the form as it is now (nothing is saved yet). What the person confirmed by hand is not offered,
  * only mentioned.
  */
-function Proposals({ answered, review, onApply, onClose }: { readonly answered: Answered; readonly review: FillReviewModel; readonly onApply: (applied: Applied) => void; readonly onClose: () => void }) {
+function Proposals({ answered, again, review, onApply, onClose }: { readonly answered: Answered; readonly again: boolean; readonly review: FillReviewModel; readonly onApply: (applied: Applied) => void; readonly onClose: () => void }) {
   const t = useCatalog(FILL_MESSAGES);
   const tf = useCatalog(FOODS_MESSAGES);
   const tr = useCatalog(REFERENCE_MESSAGES);
@@ -484,6 +552,7 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
     ...(review.kept.length > 0 ? [t("review.kept").replace("{list}", keptList)] : []),
     ...review.notes.map((note) => t(`review.note.${note}`)),
     ...derived,
+    ...(source.via === "reference" && source.match.density !== undefined ? [t("review.density").replace("{d}", numberFormat(locale, { maximumFractionDigits: 3 }).format(source.match.density))] : []),
     ...(source.via === "reference" && answered.demoKey ? [t("review.demoKey")] : []),
     ...(source.via === "gemini" ? [t(source.models.length > 1 ? "review.models.two" : "review.models.one")] : []),
   ];
@@ -493,12 +562,14 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
   return (
     <>
       <p className={capture["note"]}>{t(source.via === "reference" ? "review.leadRef" : "review.lead")}</p>
+      {again && <p className={capture["note"]}>{t("review.again")}</p>}
       {source.via === "reference" && (
         <Card level="container" aria-label={tr("ref.provider")}>
           <ReferenceSource reference={{ provider: "usda-fdc", id: source.match.candidate.id, name: source.match.candidate.name, dataType: source.match.candidate.dataType, accessedAt: review.today }} generic />
           {source.match.reason !== null && <p className={capture["note"]}>{t("review.refChosen").replace("{reason}", source.match.reason)}</p>}
         </Card>
       )}
+      {source.via === "reference" && source.match.density === undefined && <OffCompare name={answered.state.form.name} per100={source.match.candidate.per100} />}
       <FillReview items={review.rows.map(item)} summary={summary === "" ? null : summary} labels={labels} onConfirm={apply} onCancel={onClose} />
       {lines.length > 0 && (
         <Card level="container">
@@ -527,7 +598,7 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
           </List>
         </Section>
       )}
-      <p className={capture["note"]}>{t(source.via === "reference" ? "review.refModel" : "review.model").replace("{model}", models).replace("{s}", seconds)}</p>
+      <p className={capture["note"]}>{t(source.via === "reference" ? (source.match.model === null ? "review.refManual" : "review.refModel") : "review.model").replace("{model}", models ?? "").replace("{s}", seconds)}</p>
       {problem !== null && <Snackbar error>{problem}</Snackbar>}
     </>
   );

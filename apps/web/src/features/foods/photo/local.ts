@@ -10,6 +10,8 @@ export interface CachedPhoto {
   readonly blob: Blob;
   /** `Food.photo.updatedAt` of the version this blob is. */
   readonly updatedAt: number;
+  /** When the picture was last shown or kept (epoch ms): the least recently used go first when the device is full. Absent in older copies. */
+  readonly usedAt?: number;
 }
 
 /** One pending thing per path; the newest intention for a path replaces the older. */
@@ -27,8 +29,8 @@ export interface PhotoJob {
 
 export interface PhotoLocal {
   getBlob(path: string): Promise<CachedPhoto | undefined>;
-  /** What is kept, without loading the pictures: the path and the size of each. */
-  blobSizes(): Promise<readonly { readonly path: string; readonly size: number }[]>;
+  /** What is kept, without loading the pictures: the path, the size and the last use of each. */
+  blobSizes(): Promise<readonly { readonly path: string; readonly size: number; readonly usedAt: number }[]>;
   putBlob(entry: CachedPhoto): Promise<void>;
   /** The paths of every thumbnail kept here. */
   paths(): Promise<readonly string[]>;
@@ -45,7 +47,7 @@ export function createMemoryPhotoLocal(): PhotoLocal {
   const jobs = new Map<string, PhotoJob>();
   return {
     getBlob: async (path) => blobs.get(path),
-    blobSizes: async () => [...blobs.values()].map((entry) => ({ path: entry.path, size: entry.blob.size })),
+    blobSizes: async () => [...blobs.values()].map((entry) => ({ path: entry.path, size: entry.blob.size, usedAt: entry.usedAt ?? entry.updatedAt })),
     putBlob: async (entry) => void blobs.set(entry.path, entry),
     paths: async () => [...blobs.keys()],
     deleteBlob: async (path) => void blobs.delete(path),
@@ -75,21 +77,40 @@ function open(): Promise<IDBDatabase> {
   });
 }
 
-/** IndexedDB, opened on first use. The caller falls back to memory when the browser refuses (private window). */
+/**
+ * IndexedDB, opened on first use. It lets go of its connection when another tab upgrades the database (otherwise the
+ * upgrade, and the update of the app, would wait for this tab) and opens again on the next use. A database made by a newer
+ * build is never touched: the pictures then stay in memory until the page closes. Any other refusal of the browser is passed on,
+ * and the caller falls back to memory (private window).
+ */
 export function createIdbPhotoLocal(): PhotoLocal {
   let database: Promise<IDBDatabase> | null = null;
+  let fallback: PhotoLocal | null = null;
+  function connect(): Promise<IDBDatabase> {
+    const opening = open();
+    void opening.then((db) => {
+      db.onversionchange = () => {
+        db.close();
+        if (database === opening) database = null;
+      };
+    }, () => undefined);
+    return opening;
+  }
   async function run<T>(store: string, mode: IDBTransactionMode, work: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-    database ??= open();
-    const db = await database;
+    database ??= connect();
+    const db = await database.catch((error: unknown) => {
+      database = null;
+      throw error;
+    });
     return new Promise<T>((resolve, reject) => {
       const request = work(db.transaction(store, mode).objectStore(store));
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
   }
-  return {
+  const real: PhotoLocal = {
     getBlob: (path) => run<CachedPhoto | undefined>(BLOBS, "readonly", (s) => s.get(path)),
-    blobSizes: async () => (await run<CachedPhoto[]>(BLOBS, "readonly", (s) => s.getAll())).map((entry) => ({ path: entry.path, size: entry.blob.size })),
+    blobSizes: async () => (await run<CachedPhoto[]>(BLOBS, "readonly", (s) => s.getAll())).map((entry) => ({ path: entry.path, size: entry.blob.size, usedAt: entry.usedAt ?? entry.updatedAt })),
     putBlob: async (entry) => void (await run(BLOBS, "readwrite", (s) => s.put(entry))),
     paths: async () => (await run(BLOBS, "readonly", (s) => s.getAllKeys())).map(String),
     deleteBlob: async (path) => void (await run(BLOBS, "readwrite", (s) => s.delete(path))),
@@ -100,6 +121,29 @@ export function createIdbPhotoLocal(): PhotoLocal {
       await run(BLOBS, "readwrite", (s) => s.clear());
       await run(JOBS, "readwrite", (s) => s.clear());
     },
+  };
+  // Every call goes to the database, or to memory once a newer database has been found.
+  const guarded = <A extends unknown[], R>(call: (local: PhotoLocal) => (...args: A) => Promise<R>) =>
+    async (...args: A): Promise<R> => {
+      if (fallback !== null) return call(fallback)(...args);
+      try {
+        return await call(real)(...args);
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "VersionError")) throw error;
+        fallback = createMemoryPhotoLocal();
+        return call(fallback)(...args);
+      }
+    };
+  return {
+    getBlob: guarded((l) => l.getBlob),
+    blobSizes: guarded((l) => l.blobSizes),
+    putBlob: guarded((l) => l.putBlob),
+    paths: guarded((l) => l.paths),
+    deleteBlob: guarded((l) => l.deleteBlob),
+    jobs: guarded((l) => l.jobs),
+    putJob: guarded((l) => l.putJob),
+    deleteJob: guarded((l) => l.deleteJob),
+    eraseAll: guarded((l) => l.eraseAll),
   };
 }
 

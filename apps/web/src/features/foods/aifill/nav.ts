@@ -19,8 +19,10 @@ export interface ReferenceMatch {
   /** Why the AI chose it, one line (the AI chose the record; it wrote no number). */
   readonly reason: string | null;
   readonly queries: readonly string[];
-  /** The model that wrote the search texts and chose the record. */
-  readonly model: string;
+  /** The model that wrote the search texts and chose the record; `null` when the person searched and chose it by hand. */
+  readonly model: string | null;
+  /** For a food measured in ml: the density (g/ml) of the record itself that turned its values per 100 g into values per 100 ml. */
+  readonly density?: number;
 }
 
 /** One answer of a model: the text it gave and the model as the provider names it. */

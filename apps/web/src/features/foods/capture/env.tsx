@@ -25,6 +25,10 @@ export interface CameraSession {
   readonly torch: boolean;
   /** Switches the torch; says whether it is on now. */
   setTorch(on: boolean): Promise<boolean>;
+  /** The most the camera can zoom in (1 = it cannot), when the browser exposes it. */
+  readonly zoomMax: number;
+  /** Zooms to `factor` (1 = none); says the factor now in force. */
+  setZoom(factor: number): Promise<number>;
   stop(): void;
 }
 

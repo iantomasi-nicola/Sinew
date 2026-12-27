@@ -242,6 +242,11 @@ describe("a reference record", () => {
     expect(r.values.get(r.rows[0]?.id ?? "")?.proposed).toBe(61);
   });
 
+  it("carries the record as the origin of every proposal, not an AI model (SNW-726)", () => {
+    const r = build({});
+    expect(r.foodProposals.every((p) => p.origin.source === "reference" && p.origin.provider === "usda-fdc" && p.origin.id === "330137" && p.origin.at === AT)).toBe(true);
+  });
+
   it("asks for no price and corrects nothing: only the empty nutrient fields", () => {
     const r = build({ per100: { ...emptyForm().per100, kcal: "70" } });
     expect(r.rows.map((row) => row.field)).not.toContain("kcal");

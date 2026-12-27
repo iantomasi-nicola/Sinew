@@ -106,6 +106,7 @@ export interface TestPhotosOptions {
   /** The photos the records show. By default: every photo kept here that is not waiting to be removed. */
   readonly references?: PhotoServiceDeps["references"];
   readonly mayFetchAhead?: () => Promise<boolean>;
+  readonly cacheLimitBytes?: number;
 }
 
 export function testPhotos(options: TestPhotosOptions = {}): TestPhotos {
@@ -135,6 +136,7 @@ export function testPhotos(options: TestPhotosOptions = {}): TestPhotos {
       },
       objectUrl: (blob) => `blob:test/${blob.size}-${blob.type}`,
       ...(options.mayFetchAhead === undefined ? {} : { mayFetchAhead: options.mayFetchAhead }),
+      ...(options.cacheLimitBytes === undefined ? {} : { cacheLimitBytes: options.cacheLimitBytes }),
     }),
   };
   return handle;

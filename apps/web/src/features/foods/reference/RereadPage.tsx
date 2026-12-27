@@ -59,7 +59,10 @@ type Reading =
 
 const isOff = (food: Food): boolean => food.reference === null;
 
-function RereadBody({ runtime, foods }: { readonly runtime: AppRuntime; readonly foods: readonly Food[] }) {
+/** Products asked for in one pass: the service takes one at a time, so a long list is read in turns (after an update the next ones are read). */
+export const MAX_OFF_PER_PASS = 25;
+
+function RereadBody({ runtime, foods: all }: { readonly runtime: AppRuntime; readonly foods: readonly Food[] }) {
   const t = useCatalog(REREAD_MESSAGES);
   const foodsT = useCatalog(FOODS_MESSAGES);
   const reference = useCatalog(REFERENCE_MESSAGES);
@@ -68,8 +71,13 @@ function RereadBody({ runtime, foods }: { readonly runtime: AppRuntime; readonly
   const { locale } = useLocale();
   const [reading, setReading] = useState<Reading>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [progress, setProgress] = useState(0);
+  // Open Food Facts is asked one product at a time: only the first products of this pass are read, the others wait for the next one.
+  const allCodes = [...new Set(all.filter(isOff).map((food) => food.barcode ?? ""))].sort();
+  const codes = allCodes.slice(0, MAX_OFF_PER_PASS);
+  const waiting = all.filter((food) => isOff(food) && !codes.includes(food.barcode ?? "")).length;
+  const foods = all.filter((food) => !isOff(food) || codes.includes(food.barcode ?? ""));
   const usdaIds = [...new Set(foods.filter((food) => !isOff(food)).map((food) => food.reference?.id ?? ""))].sort();
-  const codes = [...new Set(foods.filter(isOff).map((food) => food.barcode ?? ""))].sort();
   const wantedKey = [...usdaIds.map((id) => `u:${id}`), ...codes.map((code) => `o:${code}`)].join(",");
 
   useEffect(() => {
@@ -78,6 +86,7 @@ function RereadBody({ runtime, foods }: { readonly runtime: AppRuntime; readonly
     if (wanted.length === 0 || wanted.every((key) => reading.status === "ready" && reading.asked.includes(key))) return;
     const stop = new AbortController();
     setReading({ status: "loading" });
+    setProgress(0);
     void (async () => {
       const records = usdaIds.length === 0 ? null : await client.carbs(usdaIds, stop.signal);
       if (stop.signal.aborted) return;
@@ -89,13 +98,14 @@ function RereadBody({ runtime, foods }: { readonly runtime: AppRuntime; readonly
         if (stop.signal.aborted) return;
         if (answer.ok) products.set(code, answer.value.data);
         else if (answer.error.kind !== "not-found") return setReading({ status: "failed", error: { from: "off", error: answer.error } });
+        setProgress((n) => n + 1);
       }
       setReading({ status: "ready", asked: wanted, records: records?.value ?? new Map(), products });
     })();
     return () => stop.abort();
   }, [client, off, locale, wantedKey, attempt]);
 
-  if (foods.length === 0) {
+  if (all.length === 0) {
     return (
       <EmptyState title={t("emptyTitle")} action={<Link to="/foods" className={buttonClassName("tonal")}>{t("back")}</Link>}>
         {t("emptyBody")}
@@ -128,9 +138,13 @@ function RereadBody({ runtime, foods }: { readonly runtime: AppRuntime; readonly
           <Skeleton height="4.5rem" />
           <Skeleton height="4.5rem" />
           <VisuallyHidden>{t("loading")}</VisuallyHidden>
+          {codes.length > 0 && <p className={styles["lead"]}>{t("progress").replace("{done}", String(progress)).replace("{total}", String(codes.length))}</p>}
         </div>
       ) : (
-        <Proposal runtime={runtime} rereads={[...compareWithRecords(foods.filter((food) => !isOff(food)), reading.records), ...compareWithOff(foods.filter(isOff), reading.products)]} />
+        <>
+          {waiting > 0 && <p className={styles["lead"]}>{t(`waiting.${pluralOf(waiting, locale)}`).replace("{n}", String(waiting))}</p>}
+          <Proposal runtime={runtime} rereads={[...compareWithRecords(foods.filter((food) => !isOff(food)), reading.records), ...compareWithOff(foods.filter(isOff), reading.products)]} />
+        </>
       )}
     </div>
   );

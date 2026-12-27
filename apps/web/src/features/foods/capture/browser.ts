@@ -28,7 +28,17 @@ export function classifyCameraError(error: unknown): CameraProblem {
   return "failed";
 }
 
-type TorchCapabilities = MediaTrackCapabilities & { torch?: boolean };
+type TorchCapabilities = MediaTrackCapabilities & { torch?: boolean; zoom?: { min: number; max: number } };
+
+/** The most the track can zoom in, when the browser says (Chrome on Android does; Safari does not): 1 when it cannot. */
+function zoomMaxOf(track: MediaStreamTrack | undefined): number {
+  try {
+    const zoom = (track?.getCapabilities?.() as TorchCapabilities | undefined)?.zoom;
+    return zoom !== undefined && Number.isFinite(zoom.max) ? zoom.max : 1;
+  } catch {
+    return 1;
+  }
+}
 
 function hasTorch(track: MediaStreamTrack | undefined): boolean {
   try {
@@ -83,6 +93,15 @@ async function openCamera(): Promise<Result<CameraSession, CameraProblem>> {
         return on;
       } catch {
         return false;
+      }
+    },
+    zoomMax: zoomMaxOf(track),
+    async setZoom(factor) {
+      try {
+        await track?.applyConstraints({ advanced: [{ zoom: factor } as MediaTrackConstraintSet] });
+        return factor;
+      } catch {
+        return 1;
       }
     },
     stop() {

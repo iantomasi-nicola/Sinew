@@ -126,6 +126,25 @@ describe("scanning a code live", () => {
     expect(env.camera.torchOn).toBe(false);
   });
 
+  it("brings the product closer (2×) and back when the camera can zoom, and offers nothing when it cannot (SNW-743)", async () => {
+    const env = fakeEnv();
+    env.camera.zoomMax = 4;
+    const user = userEvent.setup();
+    await openScan([blank], { env });
+    await user.click(await screen.findByRole("button", { name: "Avvicina" }));
+    expect(env.camera.zoom).toBe(2);
+    await user.click(screen.getByRole("button", { name: "Allontana" }));
+    expect(env.camera.zoom).toBe(1);
+  });
+
+  it("does not offer zoom when the camera cannot reach 2×", async () => {
+    const env = fakeEnv();
+    env.camera.zoomMax = 1.5;
+    await openScan([blank], { env });
+    await cameraLive();
+    expect(screen.queryByRole("button", { name: "Avvicina" })).toBeNull();
+  });
+
   it("has no torch button when the camera has no torch", async () => {
     await openScan([blank]);
     await cameraLive();

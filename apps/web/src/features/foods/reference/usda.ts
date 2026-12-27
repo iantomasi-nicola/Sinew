@@ -2,6 +2,7 @@ import type { CarbsOfRecord, MicroKey, NutrientKey, ReferenceDataType } from "@s
 import { err, MICRO_UNITS, netCarbs, ok, REFERENCE_DATA_TYPES, type Result } from "@sinew/domain";
 import { retinolEquivalents } from "@sinew/science";
 import { MEGABYTE, readTextUpTo } from "../../../net/read-text";
+import { SEARCH_CACHE_DAYS, type SearchCache } from "./search-cache";
 
 /*
   USDA FoodData Central, read from the browser. `ReferenceClient` is the port the screens depend on: tests hand them a
@@ -273,6 +274,13 @@ export function densityFromPortions(food: unknown): number | null {
   return round3(lead.density);
 }
 
+/** The same record with its values per 100 ml instead of per 100 g: each value times the density of that record (g/ml), rounded as the database prints. */
+export function candidateInMl(candidate: ReferenceCandidate, density: number): ReferenceCandidate {
+  const scale = <K extends string>(values: Readonly<Partial<Record<K, number>>>): Partial<Record<K, number>> =>
+    Object.fromEntries(Object.entries<number | undefined>(values).flatMap(([key, value]) => (value === undefined ? [] : [[key, round3(value * density)]]))) as Partial<Record<K, number>>;
+  return { ...candidate, per100: scale(candidate.per100), micros: scale(candidate.micros) };
+}
+
 // ---------------------------------------------------------------- the real client
 
 export interface FdcDeps {
@@ -282,6 +290,9 @@ export interface FdcDeps {
   readonly timeoutMs?: number;
   /** Whether the device says it is connected (default: `navigator.onLine`). */
   readonly isOnline?: () => boolean;
+  /** Where searches are kept per query (SNW-723); without it every search goes to the service. */
+  readonly searchCache?: SearchCache;
+  readonly now?: () => number;
 }
 
 async function keyOf(deps: FdcDeps): Promise<{ readonly key: string; readonly demo: boolean }> {
@@ -292,6 +303,7 @@ async function keyOf(deps: FdcDeps): Promise<{ readonly key: string; readonly de
 
 export function createFdcClient(deps: FdcDeps): ReferenceClient {
   const timeoutMs = deps.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const now = deps.now ?? Date.now;
   const isOnline = deps.isOnline ?? ((): boolean => typeof navigator === "undefined" || navigator.onLine !== false);
   /** One GET to FoodData Central: the key goes in the address, every failure becomes one readable kind, the answer is parsed JSON. */
   const get = async (address: (key: string) => string, outer: AbortSignal | undefined): Promise<Result<unknown, ReferenceError>> => {
@@ -344,8 +356,17 @@ export function createFdcClient(deps: FdcDeps): ReferenceClient {
       return (await keyOf(deps)).demo;
     },
     async search(query, outer) {
+      const kept = await deps.searchCache?.read(query).catch(() => null);
+      const fresh = kept != null && now() - kept.at < SEARCH_CACHE_DAYS * 24 * 60 * 60 * 1000;
+      if (kept != null && fresh) return ok(candidatesFromSearch(kept.body));
       const answer = await get((key) => `${FDC_HOST}/fdc/v1/foods/search?api_key=${encodeURIComponent(key)}&query=${encodeURIComponent(query)}&dataType=Foundation,SR%20Legacy&pageSize=${SEARCH_PAGE_SIZE}`, outer);
-      return answer.ok ? ok(candidatesFromSearch(answer.value)) : answer;
+      if (answer.ok) {
+        await deps.searchCache?.write(query, answer.value).catch(() => undefined);
+        return ok(candidatesFromSearch(answer.value));
+      }
+      // The request did not arrive (offline, blocked): an older copy of this very search is better than nothing. A refusal of the service is not hidden.
+      if (kept != null && (answer.error.kind === "offline" || answer.error.kind === "network" || answer.error.kind === "timeout")) return ok(candidatesFromSearch(kept.body));
+      return answer;
     },
     async density(id, outer) {
       if (!RECORD_ID.test(id)) return err({ kind: "invalid", demoKey: (await keyOf(deps)).demo });
