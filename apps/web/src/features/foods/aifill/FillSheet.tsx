@@ -39,6 +39,8 @@ export interface FillSheetProps {
   /** The person kept some proposals: the editor writes them in its draft and closes the sheet. */
   readonly onApply: (applied: Applied) => void;
   readonly onClose: () => void;
+  /** Whether the price is asked and proposed (a new food of a recipe import has none to keep, so it is not). Default: yes. */
+  readonly withPrice?: boolean;
 }
 
 /**
@@ -47,11 +49,11 @@ export interface FillSheetProps {
  * then it waits (with the time that passed and a stop), then shows the proposals one by one to keep or drop. It is an
  * action of the moment: offline it says so and queues nothing. It writes nothing itself: Apply hands the editor the new form.
  */
-export function FillSheet({ runtime, id, form, onApply, onClose }: FillSheetProps) {
+export function FillSheet({ runtime, id, form, onApply, onClose, withPrice = true }: FillSheetProps) {
   const t = useCatalog(FILL_MESSAGES);
   return (
     <Sheet title={t("ask.title")} closeLabel={t("ask.dismiss")} onClose={onClose}>
-      <Flow runtime={runtime} id={id} form={form} onApply={onApply} onClose={onClose} />
+      <Flow runtime={runtime} id={id} form={form} onApply={onApply} onClose={onClose} withPrice={withPrice} />
     </Sheet>
   );
 }
@@ -98,7 +100,7 @@ export function formWithDescription(form: FoodForm, text: string): FoodForm {
   return { ...form, description: rest };
 }
 
-function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
+function Flow({ runtime, id, form: opened, onApply, onClose, withPrice = true }: FillSheetProps) {
   const t = useCatalog(FILL_MESSAGES);
   const ta = useCatalog(AI_MESSAGES);
   const tf = useCatalog(FOODS_MESSAGES);
@@ -111,7 +113,7 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
   const form = useMemo(() => formWithDescription(opened, described), [opened, described]);
   const context = useMemo(() => foodAiContext(draftFromForm(form, id)), [form, id]);
   const available = useMemo(() => ({ fill: context.missing.length > 0, correct: context.known.some(isValue), reference: context.missing.some((field) => (NUTRIENT_KEYS as readonly string[]).includes(field)) }), [context]);
-  const [asked, setAsked] = useState<Asked>({ fill: available.fill, correct: available.correct, price: form.priceAmount.trim() === "" });
+  const [asked, setAsked] = useState<Asked>({ fill: available.fill, correct: available.correct, price: withPrice && form.priceAmount.trim() === "" });
   const [phase, setPhase] = useState<Phase>({ kind: "setup" });
   const [key, setKey] = useState<Key>("checking");
   const [online, setOnline] = useState(() => env.isOnline());
@@ -371,10 +373,12 @@ function Flow({ runtime, id, form: opened, onApply, onClose }: FillSheetProps) {
           {t("ask.task.correct")}
         </Switch>
         {!available.correct && <p className={capture["note"]}>{t("ask.task.correctNone")}</p>}
-        <Switch checked={asked.price} onChange={(price) => setAsked({ ...asked, price })}>
-          {t("ask.task.price")}
-        </Switch>
-        {form.priceAmount.trim() !== "" && <p className={capture["note"]}>{t("ask.task.priceHave")}</p>}
+        {withPrice && (
+          <Switch checked={asked.price} onChange={(price) => setAsked({ ...asked, price })}>
+            {t("ask.task.price")}
+          </Switch>
+        )}
+        {withPrice && form.priceAmount.trim() !== "" && <p className={capture["note"]}>{t("ask.task.priceHave")}</p>}
       </Card>
       <ActionBar
         primary={

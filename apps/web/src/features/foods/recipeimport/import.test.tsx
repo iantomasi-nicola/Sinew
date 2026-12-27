@@ -141,6 +141,42 @@ describe("importing a recipe", () => {
     expect(saved.value.timeMinutes).toBe(35);
   });
 
+  it("completes a new food with the AI without leaving the review; the values are saved as an unconfirmed estimate (SNW-861)", async () => {
+    const user = userEvent.setup();
+    const ai = fakeAi();
+    ai.script = [ANSWER, JSON.stringify({ kcal: 120, protein: 6.5, carbs: 20, fat: 1.2, corrections: {}, confidence: "medium", reason: "olio" })];
+    const { test } = await open({ ai, foods: [PASTA] });
+    await user.type(screen.getByLabelText("Testo della ricetta"), RECIPE);
+    await user.click(screen.getByRole("button", { name: "Leggi la ricetta" }));
+    await screen.findByText(/Risposta di/);
+    const tomato = screen.getByText("pomodoro", { selector: "span" }).closest("li") as HTMLElement;
+    await user.click(within(tomato).getByRole("switch", { name: "Includi" }));
+
+    const row = screen.getByText("1 cucchiaio di olio", { selector: "span" }).closest("li") as HTMLElement;
+    await user.click(within(row).getByRole("button", { name: "Compila con AI" }));
+    const sheet = within(await screen.findByRole("dialog", { name: "Compila con AI" }));
+    // The ingredient's name goes as the food's name; the price is not asked here (a new food of an import has none).
+    expect(sheet.getByText("olio")).toBeTruthy();
+    expect(sheet.queryByRole("switch", { name: "Stima il prezzo" })).toBeNull();
+    await user.click(sheet.getByRole("button", { name: "Genera con IA Gemini (stima)" }));
+    await sheet.findByRole("button", { name: "Applica" });
+    await user.click(sheet.getByRole("button", { name: "Applica" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(within(row).getByText("Valori proposti, da verificare")).toBeTruthy();
+    expect(within(row).queryByText("Nuovo, senza valori")).toBeNull();
+    // Still on the review, and nothing was saved yet.
+    expect(await test.store.list("recipes")).toHaveLength(0);
+
+    await user.click(screen.getByRole("button", { name: "Crea la ricetta" }));
+    await waitFor(async () => expect(await test.store.list("recipes")).toHaveLength(1));
+    const foods = (await test.store.list("foods")).map((r) => foodFromData(r.data)).flatMap((f) => (f.ok ? [f.value] : []));
+    const oil = foods.find((f) => f.name.toLowerCase() === "olio");
+    expect(oil?.per100.kcal).toBe(120);
+    expect(oil?.per100.fibre).toBeNull();
+    expect(oil?.confirmed).toBe(false);
+    expect(oil?.source).toBe("ai-estimate");
+  });
+
   it("without a key says so and does not ask", async () => {
     const ai = fakeAi({ key: false });
     await open({ ai });

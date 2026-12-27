@@ -11,6 +11,8 @@ import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
 import { CollectionGate, SelectField, TextAreaField } from "../components/controls";
 import styles from "../Foods.module.css";
+import { FillSheet } from "../aifill/FillSheet";
+import { emptyForm, type FoodForm } from "../lib/food-form";
 import { parseDecimal } from "../lib/numbers";
 import { readFoods, together } from "../lib/records";
 import { FOODS_MESSAGES } from "../messages";
@@ -80,6 +82,9 @@ function Review({ runtime, state, reading, foods }: { readonly runtime: AppRunti
   const [time, setTime] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  // New foods completed on this review (food id → the form the AI or a reference record filled); saved with the recipe, not before.
+  const [completions, setCompletions] = useState<ReadonlyMap<string, FoodForm>>(new Map());
+  const [completing, setCompleting] = useState<{ readonly foodId: string; readonly form: FoodForm } | null>(null);
 
   const typedServings = servings === null ? null : parseDecimal(servings);
   const servingsValue = typedServings?.kind === "number" && Number.isSafeInteger(typedServings.value) && typedServings.value >= 1 ? typedServings.value : null;
@@ -102,7 +107,7 @@ function Review({ runtime, state, reading, foods }: { readonly runtime: AppRunti
     if (busy || proposal === null) return;
     setBusy(true);
     setFailure(null);
-    const saved = await saveImport(runtime, proposal);
+    const saved = await saveImport(runtime, proposal, completions);
     if (!saved.ok) {
       setFailure(saved.error);
       setBusy(false);
@@ -186,7 +191,18 @@ function Review({ runtime, state, reading, foods }: { readonly runtime: AppRunti
                         options={options}
                         onChange={(value) => setChoice(line.index, { use: value === NEW ? "new-food" : value.startsWith("food:") ? { foodId: value.slice(5) } : undefined })}
                       />
-                      {line.use.kind === "new-food" && line.quantityStatus !== "to-taste" && <Badge>{t("line.newBadge")}</Badge>}
+                      {line.use.kind === "new-food" && line.quantityStatus !== "to-taste" && <Badge>{completions.has(line.use.foodId) ? t("line.completedBadge") : t("line.newBadge")}</Badge>}
+                      {line.use.kind === "new-food" && line.quantityStatus !== "to-taste" && (
+                        <Button
+                          variant="text"
+                          onClick={() => {
+                            if (line.use.kind !== "new-food") return;
+                            setCompleting({ foodId: line.use.foodId, form: completions.get(line.use.foodId) ?? { ...emptyForm(basis ?? "g"), name: line.name } });
+                          }}
+                        >
+                          {t("line.complete")}
+                        </Button>
+                      )}
                       {(line.use.kind === "food" || line.use.kind === "new-food") && line.amount.kind !== "to-taste" && (
                         <QuantityField
                           key={`${line.index}-${selectorOf(line)}`}
@@ -245,6 +261,19 @@ function Review({ runtime, state, reading, foods }: { readonly runtime: AppRunti
             {tf("edit.saveFailed")} {failure}
           </span>
         </p>
+      )}
+      {completing !== null && (
+        <FillSheet
+          runtime={runtime}
+          id={null}
+          form={completing.form}
+          withPrice={false}
+          onApply={(applied) => {
+            setCompletions((current) => new Map(current).set(completing.foodId, applied.form));
+            setCompleting(null);
+          }}
+          onClose={() => setCompleting(null)}
+        />
       )}
       <ActionBar
         sticky

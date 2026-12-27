@@ -15,6 +15,7 @@ import {
   type Unit,
 } from "@sinew/domain";
 import type { AppRuntime } from "../../../data/types";
+import { buildFood, type FoodForm } from "../lib/food-form";
 import { unitsFor } from "../lib/recipe-form";
 
 /** Where the ids of the foods a recipe import creates come from: the same name in the same import always gives the same id. */
@@ -74,13 +75,34 @@ export function unitsOfLine(food: Food | undefined, newBasis: "g" | "ml" | null)
 
 export type ImportSaveError = "not-ready" | "invalid-food" | WriteError["code"];
 
+/**
+ * The new foods of the import as they will be saved: the ones the person completed on the review (with the AI or a reference
+ * record) take the values of their form, the others stay empty. Only values travel: the id and the basis are the import's own.
+ */
+function withCompletions(foods: readonly Food[], completions: ReadonlyMap<string, FoodForm>): Result<readonly Food[], ImportSaveError> {
+  const out: Food[] = [];
+  for (const food of foods) {
+    const form = completions.get(food.id);
+    if (form === undefined) {
+      out.push(food);
+      continue;
+    }
+    const built = buildFood({ ...form, basis: food.basis }, food.id);
+    if (!built.ok) return err("invalid-food");
+    out.push(built.value);
+  }
+  return ok(out);
+}
+
 /** Saves the recipe and the new foods it needs, together or not at all. Refused while anything blocks: an incomplete import is never saved. */
-export async function saveImport(runtime: AppRuntime, proposal: RecipeImportProposal): Promise<Result<string, ImportSaveError>> {
+export async function saveImport(runtime: AppRuntime, proposal: RecipeImportProposal, completions: ReadonlyMap<string, FoodForm> = new Map()): Promise<Result<string, ImportSaveError>> {
   const accepted = acceptRecipeImport(proposal);
   if (!accepted.ok) return err(accepted.error.code === "not-ready" ? "not-ready" : "invalid-food");
-  const { recipe, foods } = accepted.value;
+  const { recipe } = accepted.value;
+  const foods = withCompletions(accepted.value.foods, completions);
+  if (!foods.ok) return foods;
   const written = await putRecords(runtime.data.ctx, [
-    ...foods.map((food) => ({ key: { collection: "foods" as const, id: food.id }, data: foodToData(food) })),
+    ...foods.value.map((food) => ({ key: { collection: "foods" as const, id: food.id }, data: foodToData(food) })),
     { key: { collection: "recipes" as const, id: recipe.id }, data: recipeToData(recipe) },
   ]);
   return written.ok ? ok(recipe.id) : err(written.error.code);
