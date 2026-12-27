@@ -30,9 +30,11 @@ function IcuHome({ runtime }: { readonly runtime: AppRuntime }) {
   const t = useCatalog(ICU_MESSAGES);
   const { state } = useCredentials(runtime);
   const data = useIcuData(runtime);
+  const status = useIcuStatus();
   const shared = useSessions(runtime);
   // The connection link is the header's one action only once connected; before that the empty state below has the one primary action.
-  const connected = state.phase === "ready" && state.credentials !== null;
+  // While the key is being read, a read that succeeded before says so already: the page does not move when the link would arrive.
+  const connected = state.phase === "ready" ? state.credentials !== null : state.phase === "loading" && status.state.lastOkAt !== null;
   const header = (
     <PageHeader
       back={<BackLink to="/settings">{t("icu.backSettings")}</BackLink>}

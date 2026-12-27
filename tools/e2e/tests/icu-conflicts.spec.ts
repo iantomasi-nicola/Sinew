@@ -142,10 +142,15 @@ test("deleted there, removed here with a way back; an empty answer removes nothi
 
 test("the new screens do not jump while they load", async ({ page }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as { shift: number };
+    const w = window as unknown as { shift: number; moved: string[] };
     w.shift = 0;
+    w.moved = [];
     new PerformanceObserver((list) => {
-      for (const entry of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[]) if (!entry.hadRecentInput) w.shift += entry.value;
+      for (const entry of list.getEntries() as unknown as { value: number; hadRecentInput: boolean; sources: { node: Element | null; previousRect: DOMRectReadOnly; currentRect: DOMRectReadOnly }[] }[]) {
+        if (entry.hadRecentInput) continue;
+        w.shift += entry.value;
+        for (const s of entry.sources) w.moved.push(`${s.node?.nodeName ?? "?"} «${(s.node?.textContent ?? "").slice(0, 30)}» y ${String(Math.round(s.previousRect.y))}→${String(Math.round(s.currentRect.y))}`);
+      }
     }).observe({ type: "layout-shift", buffered: true });
   });
   let there = Array.from({ length: 12 }, (_, i) => remoteRun(i + 1));
@@ -159,6 +164,10 @@ test("the new screens do not jump while they load", async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeAttached();
     await page.waitForTimeout(600);
-    expect(await page.evaluate(() => (window as unknown as { shift: number }).shift), path).toBeLessThan(0.01);
+    const { shift, moved } = await page.evaluate(() => {
+      const w = window as unknown as { shift: number; moved: string[] };
+      return { shift: w.shift, moved: w.moved.join("; ") };
+    });
+    expect(shift, `${path}: ${moved}`).toBeLessThan(0.01);
   }
 });

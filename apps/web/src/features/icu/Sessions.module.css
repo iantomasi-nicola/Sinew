@@ -12,6 +12,7 @@
     margin: 0;
     font-size: var(--font-size-title);
     font-weight: var(--font-weight-medium);
+    font-stretch: var(--font-stretch-title);
     overflow-wrap: anywhere;
   }
   .note {
