@@ -136,7 +136,7 @@ export const SCALE = {
 
 /** Colours derived from the palette roles: they follow the chosen palette because they are computed on the same element. */
 const DERIVED_COLOURS = {
-  "glass-bar": "color-mix(in srgb, var(--color-surface-container-high) 72%, transparent)",
+  "glass-bar": "color-mix(in srgb, var(--color-surface-container-high) 80%, transparent)",
   "glass-header": "color-mix(in srgb, var(--color-surface-container-lowest) 78%, transparent)",
   "glass-sheet": "color-mix(in srgb, var(--color-surface-container) 86%, transparent)",
   hairline: "color-mix(in srgb, var(--color-on-surface) 12%, transparent)",
