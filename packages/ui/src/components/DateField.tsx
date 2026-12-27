@@ -93,7 +93,8 @@ export function DateField({ value, onChange, format, today, min, max, label, err
     if (max !== undefined && parsed > max) return format.messages.tooLate;
     return null;
   };
-  const wrong = error ?? (touched ? problem(text) : null);
+  // At rest the text is the day in words, which is not a way of typing it: what is judged is the day itself.
+  const wrong = error ?? (touched ? problem(editing ?? value) : null);
 
   const pick = (next: IsoDate): void => {
     setEditing(null);

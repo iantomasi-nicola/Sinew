@@ -77,6 +77,15 @@ describe("parseDateText", () => {
 });
 
 describe("DateField", () => {
+  it("says no error once a valid day is left and shown in words", async () => {
+    render(<Harness />);
+    const field = screen.getByRole("textbox", { name: "Nascita" });
+    await userEvent.type(field, "05/11/2026");
+    await userEvent.tab();
+    expect(field).toHaveProperty("value", "gio 5 nov 2026");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(field.getAttribute("aria-invalid")).not.toBe("true");
+  });
   it("shows the day in words in the language of the app, and hands out ISO", async () => {
     render(<Harness initial="2026-11-05" />);
     expect((screen.getByLabelText("Nascita") as HTMLInputElement).value).toBe("gio 5 nov 2026");
