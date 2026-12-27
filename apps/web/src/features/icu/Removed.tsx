@@ -61,8 +61,8 @@ function Body({ runtime }: { readonly runtime: AppRuntime }) {
     say({ text: tookText(t, gone.length), undo: async () => (await restoreSessions(ctx, gone)).ok, undone: t("ss.backAgain") });
   };
   const left = (removedAt: number): string => {
-    const days = Math.floor((removedAt + RESTORE_DAYS * DAY_MS - ctx.now()) / DAY_MS);
-    return days < 2 ? t("ss.removed.lastDay") : fill(t("ss.removed.left"), { days: String(days) });
+    const days = Math.ceil((removedAt + RESTORE_DAYS * DAY_MS - ctx.now()) / DAY_MS);
+    return days <= 1 ? t("ss.removed.lastDay") : fill(t("ss.removed.left"), { days: String(days) });
   };
   return (
     <div className={styles["form"]}>

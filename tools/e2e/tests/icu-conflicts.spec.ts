@@ -81,7 +81,7 @@ test("a session corrected here keeps the correction; changed there too, the pers
   await page.getByText("Scegli dato per dato").click();
   await look(page, "conflicts");
   await context.setOffline(true);
-  await page.getByRole("radiogroup", { name: "Durata" }).getByText(/intervals\.icu/).click();
+  await page.getByRole("radiogroup", { name: "Durata" }).getByRole("radio", { name: /intervals\.icu/ }).check();
   await page.getByRole("button", { name: "Applica le scelte" }).click();
   await expect(page.getByText("Nessun conflitto")).toBeVisible();
   await look(page, "conflicts-none");
@@ -95,7 +95,8 @@ test("a session corrected here keeps the correction; changed there too, the pers
   await expect(page.getByText("Tutto già aggiornato.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Conflitti" })).toHaveCount(0);
   expect(seen.every((s) => s.method === "GET")).toBe(true);
-  expect(errors).toEqual([]);
+  // Going offline may catch the service worker still storing the app: the browser logs those downloads, and only those are left out.
+  expect(errors.filter((e) => !e.includes("ERR_INTERNET_DISCONNECTED"))).toEqual([]);
 });
 
 test("deleted there, removed here with a way back; an empty answer removes nothing; too many ask first", async ({ page }) => {
@@ -127,6 +128,7 @@ test("deleted there, removed here with a way back; an empty answer removes nothi
   await page.getByRole("link", { name: "Sparite da intervals.icu" }).click();
   await look(page, "removed-confirm");
   await page.getByRole("button", { name: "Togli da Sinew (12)" }).click();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await look(page, "removed-confirm-ask");
   await page.getByRole("button", { name: "Togli", exact: true }).click();
   await expect(page.getByText("Tolte 12 sessioni che non sono più su intervals.icu.")).toBeVisible();

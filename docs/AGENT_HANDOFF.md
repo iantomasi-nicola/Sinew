@@ -362,3 +362,10 @@ Per la principale. Stesso gesto del Piano (`ListItem.onSwipeAway`: solo touch/pe
 - **SNW-6204:** `/foods/usda` ora controlla anche gli alimenti da Open Food Facts (titolo «Carboidrati con la fibra»). Dominio: `mayCountFibreInOffCarbs` (età = ultima scrittura del record, prima del 25/12/2026) e `rereadOffCarbs` (usa lo stesso `offToFoodInput`). La pagina legge un prodotto per volta con l'`OffClient` e non scrive mai da sola; anteprima prima/dopo e annulla come per USDA. `CarbUndo.accessedAt` può essere `null` (OFF non ha data di lettura).
 - **Numeri che cambiano (solo con conferma):** alimenti OFF con etichetta USA salvati prima del 25/12 il cui valore salvato è il totale con fibra: carboidrati → totale − fibra (kcal invariate; cambiano i totali di giorni, piani, ricette che li usano). Nessuna formula nuova.
 - **Saltati:** SNW-4203 (serve la chiave Gemini dell'utente), SNW-4205 (scelta di prodotto: proposta in Settimana/Oggi, porzioni per giorno). Aperti: SNW-6700 … SNW-6702.
+
+## intervals.icu: conflitti e sessioni cancellate (claim `icu-conflicts`, ramo locale `ai/lot/icu-conflicts`, 27/12/2026)
+- **Dominio** `sessionsync.ts`: merge a tre vie per campo (`edits[campo] = {imported, incoming?}`, presente solo sui campi modificati), `planRemovals`, `canRestore`. **Dati** `session-records.ts`: campi facoltativi nel record `activities` (nessuna migrazione) e nuova collezione sincronizzata `removed_activities` (Zod, export).
+- **Regola**: chi modifica una sessione di intervals.icu passa da `saveSession` (`features/icu/session-actions.ts`), mai da `activityToData`, che perderebbe `edits`.
+- **Cancellazioni** (`session-sync.ts`): elenco → `planRemovals` → ogni mancante chiesta per id (`IcuClient.exists`, solo 404 vale) → piano ricalcolato → scrittura atomica.
+- **Prima visita**: gli schermi di intervals.icu stanno in due chunk (`build/chunks.ts`); margine circa 130 byte sotto i 208 KB. Un gruppo con `priority` negativa cattura tutto: usare solo valori da 0 in su.
+- Limiti aperti: SNW-8103 (prova reale), 8104 (dispositivi con versione vecchia), 8105 (allenamenti pianificati).

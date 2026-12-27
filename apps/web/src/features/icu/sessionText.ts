@@ -42,14 +42,16 @@ export function valueText(format: SessionFormat, field: SessionField, value: Fie
 /** «Morning run», or the sport when intervals.icu gave no name. */
 export const sessionTitle = (format: SessionFormat, s: SyncedSession): string => s.name ?? format.sport(s.activity.sport);
 
-/** The line under the title: the sport (unless it is the title), when, how long, how far. */
+/** The line under the title: the sport (unless it is the title), when, how long, how far. It breaks between two facts, never inside one («10,2 / km»). */
 export function sessionFacts(format: SessionFormat, { name, activity: a }: SyncedSession): string {
   return [
     ...(name === undefined ? [] : [format.sport(a.sport)]),
     format.day(a.day) + (a.startMinute === undefined ? "" : ` ${clock(a.startMinute)}`),
     format.duration(a.durationSeconds),
     ...(a.distanceMeters === undefined ? [] : [format.distance(a.distanceMeters)]),
-  ].join(" · ");
+  ]
+    .map((fact) => fact.replaceAll(" ", "\u00a0"))
+    .join(" · ");
 }
 
 /** «Removed 2 sessions…», after a refresh or an answer. */

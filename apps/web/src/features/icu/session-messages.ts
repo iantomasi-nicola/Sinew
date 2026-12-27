@@ -29,7 +29,7 @@ const it = {
   "ss.decide": "Scegli la versione",
 
   "ss.conflicts": "Conflitti",
-  "ss.conflictsBody": "Sessioni cambiate qui e su intervals.icu: scegli tu",
+  "ss.conflictsBody": "Cambiate qui e su intervals.icu",
   "ss.conflicts.lead": "Queste sessioni sono cambiate sia qui sia su intervals.icu. Finché non scegli resta la tua versione. Su intervals.icu non viene scritto niente.",
   "ss.conflicts.none": "Nessun conflitto",
   "ss.conflicts.noneBody": "Se una sessione che hai modificato cambia anche su intervals.icu, la trovi qui.",
@@ -103,7 +103,7 @@ const en: Record<SessionKey, string> = {
   "ss.decide": "Choose the version",
 
   "ss.conflicts": "Conflicts",
-  "ss.conflictsBody": "Sessions changed here and on intervals.icu: you choose",
+  "ss.conflictsBody": "Changed here and on intervals.icu",
   "ss.conflicts.lead": "These sessions changed both here and on intervals.icu. Until you choose, your version stays. Nothing is written to intervals.icu.",
   "ss.conflicts.none": "No conflicts",
   "ss.conflicts.noneBody": "If a session you edited also changes on intervals.icu, you will find it here.",
