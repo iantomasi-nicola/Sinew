@@ -103,7 +103,7 @@ export { canRetryRow, retryQuarantineRow } from "./legacy-retry";
 export type { RetryError, RetryOutcome } from "./legacy-retry";
 export { captureLegacyPreImage, clearLegacyPreImage, loadLegacyPreImage, saveLegacyPreImage, sealLegacyPreImage, undoLegacyImport } from "./legacy-undo";
 export type { LegacyPreImage, LegacyUndoError, SavedLegacyPreImage, LegacyUndoSummary } from "./legacy-undo";
-export { BOTH_COLLECTIONS, classifyQuarantine, differences, downloadTextOf, ignoreQuarantineRow, redactForDownload, resolveConflict } from "./legacy-resolve";
+export { BOTH_COLLECTIONS, classifyQuarantine, differences, downloadTextOf, fillGaps, ignoreQuarantineRow, redactForDownload, resolveConflict } from "./legacy-resolve";
 export type { ConflictChoice, FieldDifference, LegacyQuarantineConflict, LegacyQuarantineItem, LegacyQuarantineRow, ResolveError } from "./legacy-resolve";
 export type { LegacyApplyError, LegacyApplyOptions, LegacyApplySummary, LegacyConflict } from "./legacy-apply";
 export { legacyRecordId } from "./legacy-ids";

@@ -96,7 +96,7 @@ export async function ignoreQuarantineRow(ctx: DataContext, row: LegacyQuarantin
 
 // ---------------------------------------------------------------- conflicts
 
-export type ConflictChoice = "mine" | "engine" | "both";
+export type ConflictChoice = "mine" | "engine" | "both" | "fill";
 
 /** Collections where keeping both means two real things (two foods, two recipes). A day-keyed record cannot be doubled. */
 export const BOTH_COLLECTIONS: readonly string[] = ["foods", "recipes"];
@@ -122,7 +122,21 @@ export function differences(mine: Json | null, engine: Json): readonly FieldDiff
   return names.filter((n) => canonicalJson(a[n] ?? null) !== canonicalJson(b[n] ?? null) || (a[n] === undefined) !== (b[n] === undefined)).map((field) => ({ field, mine: mine === null ? null : short(a[field]), engine: short(b[field]) }));
 }
 
-export type ResolveError = { readonly code: "not-a-conflict" } | { readonly code: "both-not-allowed"; readonly collection: string } | { readonly code: "write-failed"; readonly reason: string };
+const isRecordData = (v: Json | undefined): v is Record<string, Json> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * «Fill the gaps»: Sinew's record stays as it is and takes from the old row only the fields it does not have (the body fat Engine
+ * knew for a day that Sinew weighed by hand, the note of a planned item). A field both have is never changed, so nothing the person
+ * wrote is overwritten. `null` when the old row has nothing to add (the choice would change nothing) or either side is not a plain record.
+ */
+export function fillGaps(mine: Json | null, incoming: Json): Json | null {
+  if (!isRecordData(mine) || !isRecordData(incoming)) return null;
+  const extra = Object.keys(incoming).filter((k) => mine[k] === undefined);
+  if (extra.length === 0) return null;
+  return { ...mine, ...Object.fromEntries(extra.map((k) => [k, incoming[k] as Json])) };
+}
+
+export type ResolveError = { readonly code: "not-a-conflict" } | { readonly code: "both-not-allowed"; readonly collection: string } | { readonly code: "nothing-to-fill" } | { readonly code: "write-failed"; readonly reason: string };
 
 const copyId = (collection: string, id: string, incoming: Json): string => uuidV5(LEGACY_NAMESPACE, `both\u0000${collection}\u0000${id}\u0000${fingerprintOf(incoming)}`);
 
@@ -136,7 +150,13 @@ export async function resolveConflict(ctx: DataContext, item: LegacyQuarantineCo
   const { collection, id, legacyPath, incoming } = item.conflict;
   const key = { collection, id };
   if (choice === "both" && !BOTH_COLLECTIONS.includes(collection)) return err({ code: "both-not-allowed", collection });
-  if (choice === "engine") {
+  if (choice === "fill") {
+    const current = await ctx.store.get(key);
+    const filled = current === undefined || current.deleted ? null : fillGaps(current.data as Json, incoming);
+    if (filled === null) return err({ code: "nothing-to-fill" });
+    const written = await putRecord(ctx, key, filled);
+    if (!written.ok) return err({ code: "write-failed", reason: written.error.code === "invalid-record" ? written.error.reason : written.error.code });
+  } else if (choice === "engine") {
     const written = await putRecord(ctx, key, incoming);
     if (!written.ok) return err({ code: "write-failed", reason: written.error.code === "invalid-record" ? written.error.reason : written.error.code });
   } else if (choice === "both") {

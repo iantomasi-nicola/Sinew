@@ -4,7 +4,7 @@ import { putRecord, removeRecord } from "./context";
 import { applyLegacyImport, LEGACY_MARKS_COLLECTION, type LegacyApplySummary } from "./legacy-apply";
 import { legacyRecordId } from "./legacy-ids";
 import { planLegacyImport, type LegacyImportOptions, type LegacyImportPlan } from "./legacy-import";
-import { BOTH_COLLECTIONS, classifyQuarantine, differences, downloadTextOf, ignoreQuarantineRow, redactForDownload, resolveConflict, type LegacyQuarantineConflict, type LegacyQuarantineRow } from "./legacy-resolve";
+import { BOTH_COLLECTIONS, classifyQuarantine, differences, downloadTextOf, fillGaps, ignoreQuarantineRow, redactForDownload, resolveConflict, type LegacyQuarantineConflict, type LegacyQuarantineRow } from "./legacy-resolve";
 import { createMemoryStore } from "./memory-store";
 import { NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID } from "./nutrition-targets-records";
 import { FAKE_KEY, legacyBackup } from "./test-support/legacy-fixture";
@@ -89,6 +89,39 @@ describe("conflicts are kept, then decided", () => {
     const weigh: LegacyQuarantineConflict = { ...item, conflict: { ...item.conflict, collection: "weigh_ins" } };
     expect(await resolveConflict(ctx, weigh, "both")).toEqual({ ok: false, error: { code: "both-not-allowed", collection: "weigh_ins" } });
     expect(BOTH_COLLECTIONS).toEqual(["foods", "recipes"]);
+  });
+
+  it("fill: Sinew's weigh-in keeps every value it has and takes only what it lacks from the old row (SNW-944); nothing to add is said, not written", async () => {
+    const ctx = context();
+    const base = plan();
+    await apply(ctx, base);
+    const weigh = base.records.find((r) => r.collection === "weigh_ins");
+    if (weigh === undefined) throw new Error("fixture has a weigh-in");
+    const key = { collection: "weigh_ins", id: weigh.id };
+    const original = weigh.data as Record<string, unknown>;
+    // Sinew: the weight was corrected by hand. Engine: the same day now also carries a note (and other values).
+    await putRecord(ctx, key, { ...original, weightKg: 70.1 } as never);
+    const incoming = { ...original, weightKg: 69.9, bodyFatPercent: 17.5, note: "from Engine" };
+    const changed: LegacyImportPlan = { ...base, records: base.records.map((r) => (r === weigh ? { ...r, data: incoming as never } : r)) };
+    expect((await apply(ctx, changed)).conflicts.map((c) => c.id)).toEqual([weigh.id]);
+    const item = (await ctx.store.listQuarantine()).map(classifyQuarantine).find((i): i is LegacyQuarantineConflict => i?.kind === "conflict");
+    if (item === undefined) throw new Error("conflict kept");
+    const done = await resolveConflict(ctx, item, "fill");
+    expect(done).toEqual({ ok: true, value: undefined });
+    const now = (await ctx.store.get(key))?.data as Record<string, unknown>;
+    expect(now["weightKg"]).toBe(70.1);
+    expect(now["bodyFatPercent"]).toBe(original["bodyFatPercent"]); // a field both have is never changed
+    expect(now["note"]).toBe("from Engine");
+    expect(await apply(ctx, changed)).toMatchObject({ conflicts: [] });
+  });
+
+  it("fill with nothing to add, or on a deleted record, changes nothing and says so", async () => {
+    expect(fillGaps({ a: 1 }, { a: 2 })).toBeNull();
+    expect(fillGaps({ a: 1 }, { a: 2, b: 3 })).toEqual({ a: 1, b: 3 });
+    expect(fillGaps(null, { a: 2 })).toBeNull();
+    const { ctx, item } = await conflictOnRice();
+    const same: LegacyQuarantineConflict = { ...item, conflict: { ...item.conflict, incoming: (await ctx.store.get(riceKey))?.data as never } };
+    expect(await resolveConflict(ctx, same, "fill")).toEqual({ ok: false, error: { code: "nothing-to-fill" } });
   });
 
   it("a record deleted in Sinew is a conflict too; taking Engine's brings it back", async () => {

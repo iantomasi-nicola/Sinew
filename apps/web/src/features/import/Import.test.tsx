@@ -313,3 +313,28 @@ describe("Quarantine: retry one row from the payload kept", () => {
     expect(await test.store.listQuarantine()).toEqual([]);
   });
 });
+
+describe("Quarantine: conflicts", () => {
+  it("offers «Completa i campi vuoti» only when the old row has something Sinew lacks, and fills without overwriting", async () => {
+    const test = await createTestRuntime();
+    const path = "body/w/2026-10-01";
+    const key = { collection: "weigh_ins", id: "00000000-0000-4000-8000-0000000000e1" };
+    const mine = { id: key.id, day: "2026-10-01", weightKg: 70.1, source: "manual" };
+    await test.store.write([{ ...key, data: mine, hlc: test.runtime.data.ctx.clock.tick(), deleted: false }]);
+    await test.store.quarantine([
+      {
+        id: "conflict-1",
+        source: "backup",
+        code: "import-conflict",
+        reason: "edited in Sinew",
+        payload: { collection: "weigh_ins", id: key.id, legacyPath: path, reason: "edited-in-sinew", incoming: { ...mine, weightKg: 69.9, note: "from Engine" } },
+        quarantinedAt: 1,
+      },
+    ]);
+    await open("/settings/import/quarantine", test);
+    await userEvent.click(await screen.findByRole("button", { name: "Completa i campi vuoti" }));
+    expect(await screen.findByText(/ha preso da Engine solo ciò che gli mancava/)).toBeTruthy();
+    expect((await test.store.get(key))?.data).toEqual({ ...mine, note: "from Engine" });
+    expect(await test.store.listQuarantine()).toEqual([]);
+  });
+});

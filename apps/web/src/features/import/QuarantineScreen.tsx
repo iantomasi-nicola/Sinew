@@ -4,6 +4,7 @@ import {
   classifyQuarantine,
   differences,
   downloadTextOf,
+  fillGaps,
   ignoreQuarantineRow,
   resolveConflict,
   retryQuarantineRow,
@@ -107,7 +108,7 @@ function Body({ runtime }: { readonly runtime: AppRuntime }) {
         <Section title={t("qr.conflicts")} description={t("qr.conflictsBody")}>
           <List label={t("qr.conflicts")}>
             {conflicts.map((c) => (
-              <ConflictRow key={c.entry.id} item={c} current={mine.get(c.entry.id) ?? null} busy={busy} onChoose={(choice) => run({ key: choice === "mine" ? "qr.kept" : choice === "engine" ? "qr.taken" : "qr.both" }, () => resolveConflict(ctx, c, choice))} />
+              <ConflictRow key={c.entry.id} item={c} current={mine.get(c.entry.id) ?? null} busy={busy} onChoose={(choice) => run({ key: choice === "mine" ? "qr.kept" : choice === "engine" ? "qr.taken" : choice === "fill" ? "qr.filled" : "qr.both" }, () => resolveConflict(ctx, c, choice))} />
             ))}
           </List>
         </Section>
@@ -165,6 +166,11 @@ function ConflictRow({ item, current, busy, onChoose }: { readonly item: LegacyQ
             <Button variant="tonal" disabled={busy} onClick={() => onChoose("engine")}>
               {t("qr.takeEngine")}
             </Button>
+            {fillGaps(current as Parameters<typeof fillGaps>[0], c.incoming) !== null && (
+              <Button variant="tonal" disabled={busy} onClick={() => onChoose("fill")}>
+                {t("qr.fill")}
+              </Button>
+            )}
             {BOTH_COLLECTIONS.includes(c.collection) && (
               <Button variant="tonal" disabled={busy} onClick={() => onChoose("both")}>
                 {t("qr.keepBoth")}
