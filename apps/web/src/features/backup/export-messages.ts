@@ -1,0 +1,61 @@
+import type { Catalog } from "../../i18n/catalog";
+
+/** Texts of the export to tables (`/settings/export`). They load with the screen, not with the app. */
+const it = {
+  "xt.title": "Esporta in tabelle",
+  "xt.back": "Impostazioni",
+  "xt.intro": "Un file CSV per ogni tipo di dato (alimenti, pasti, pesate, pressione, glicemia, esami…), da aprire in un foglio di calcolo. Prima vedi che cosa contiene ogni file; poi scarichi quello che vuoi.",
+  "xt.noSecrets": "Chiavi, segreti e foto non entrano mai nei file: sono solo i dati che hai scritto.",
+  "xt.format": "Formato del file",
+  "xt.formatIt": "Excel italiano",
+  "xt.formatIntl": "Internazionale",
+  "xt.formatItHint": "Separatore «;» e virgola decimale.",
+  "xt.formatIntlHint": "Separatore «,» e punto decimale.",
+  "xt.ids": "Includi gli identificativi interni",
+  "xt.idsHint": "Utili solo per collegare le righe tra file diversi.",
+  "xt.emptyTitle": "Non c'è ancora niente da esportare",
+  "xt.emptyBody": "Appena inserisci alimenti, pasti, pesate o altro, qui compaiono le tabelle.",
+  "xt.tables": "Tabelle pronte",
+  "xt.rows": "{n} righe",
+  "xt.row1": "1 riga",
+  "xt.columns": "{n} colonne",
+  "xt.download": "Scarica",
+  "xt.downloadName": "Scarica {name}",
+  "xt.downloadAll": "Scarica tutte ({n})",
+  "xt.downloaded": "Scaricati {n} file. Se il browser ne blocca alcuni, consentili e riprova.",
+  "xt.skippedTitle": "Righe non esportate ({n})",
+  "xt.skippedBody": "Questi dati non si leggono più nella forma in cui sono salvati: restano nell'app, ma non sono nei file.",
+  "xt.failed": "Non riesco a preparare le tabelle. Nessun dato è stato modificato.",
+  "xt.retry": "Riprova",
+};
+
+const en: Readonly<Record<keyof typeof it, string>> = {
+  "xt.title": "Export to tables",
+  "xt.back": "Settings",
+  "xt.intro": "One CSV file for each kind of data (foods, meals, weigh-ins, blood pressure, glucose, lab results…), to open in a spreadsheet. You see what each file holds first; then you download what you want.",
+  "xt.noSecrets": "Keys, secrets and photos never go in the files: only the data you wrote.",
+  "xt.format": "File format",
+  "xt.formatIt": "Italian Excel",
+  "xt.formatIntl": "International",
+  "xt.formatItHint": "«;» separator and decimal comma.",
+  "xt.formatIntlHint": "«,» separator and decimal point.",
+  "xt.ids": "Include the internal identifiers",
+  "xt.idsHint": "Only useful to link rows across files.",
+  "xt.emptyTitle": "Nothing to export yet",
+  "xt.emptyBody": "As soon as you add foods, meals, weigh-ins or anything else, the tables appear here.",
+  "xt.tables": "Tables ready",
+  "xt.rows": "{n} rows",
+  "xt.row1": "1 row",
+  "xt.columns": "{n} columns",
+  "xt.download": "Download",
+  "xt.downloadName": "Download {name}",
+  "xt.downloadAll": "Download all ({n})",
+  "xt.downloaded": "{n} files downloaded. If the browser blocks some, allow them and try again.",
+  "xt.skippedTitle": "Rows not exported ({n})",
+  "xt.skippedBody": "These records can no longer be read in the shape they were saved in: they stay in the app, but are not in the files.",
+  "xt.failed": "I cannot prepare the tables. Nothing was changed.",
+  "xt.retry": "Try again",
+};
+
+export type ExportKey = keyof typeof it;
+export const EXPORT_MESSAGES: Catalog<ExportKey> = { it, en };

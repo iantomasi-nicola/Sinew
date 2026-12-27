@@ -146,6 +146,9 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
         <Link to="/settings/keys">{t("data.keys")}</Link>
       </QuietRow>
       <QuietRow>
+        <Link to="/settings/export">{t("data.exportTables")}</Link>
+      </QuietRow>
+      <QuietRow>
         <Link to="/settings/history">{t("data.history")}</Link>
       </QuietRow>
       {quarantine.length > 0 && (
