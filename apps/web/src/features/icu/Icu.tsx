@@ -116,7 +116,7 @@ function Connected({ runtime, data, sessions }: { readonly runtime: AppRuntime; 
           <p className={line.problem ? styles["problem"] : styles["status"]} role={line.problem ? "alert" : "status"}>
             {line.text}
           </p>
-          {!syncing && state.lastError === null && changed !== null && <p className={styles["note"]}>{changed === 0 ? t("icu.updatedNone") : fill(t("icu.updated"), { count: format.number(changed, 0) })}</p>}
+          {!syncing && state.lastError === null && changed !== null && !(changed === 0 && snackbar !== null) && <p className={styles["note"]}>{changed === 0 ? t("icu.updatedNone") : fill(t("icu.updated"), { count: format.number(changed, 0) })}</p>}
           {!syncing && (removals.kind === "incomplete" || removals.kind === "empty-answer") && <p className={styles["note"]}>{s(`ss.notice.${removals.kind}`)}</p>}
           <ActionBar compact primary={<Button busy={syncing} onClick={() => void refresh()}>{syncing ? t("icu.syncing") : t("icu.syncNow")}</Button>} />
           <p className={styles["note"]}>{t("icu.auto")}</p>

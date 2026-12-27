@@ -10,9 +10,10 @@ import { useToDecide } from "./useSessions";
 export function IcuSettingsLink() {
   const t = useCatalog(ICU_MESSAGES);
   const s = useCatalog(SESSION_MESSAGES);
-  const { conflicts, gone } = useToDecide();
+  const waiting = useToDecide();
+  const count = waiting === null ? 0 : waiting.conflicts + waiting.gone;
   return (
-    <Disclosure title={t("icu.title")} {...(conflicts + gone === 0 ? {} : { meta: s("ss.toDecide").replace("{count}", String(conflicts + gone)) })}>
+    <Disclosure title={t("icu.title")} {...(count === 0 ? {} : { meta: s("ss.toDecide").replace("{count}", String(count)) })}>
       <div className={styles["stack"]}>
         <p className={styles["lead"]}>{t("icu.lead")}</p>
         <Link className={buttonClassName("tonal")} to="/intervals">

@@ -125,7 +125,7 @@ function Body({ recap, session, activity, imported, format, runtime }: { readonl
   const origin = imported === undefined ? null : originKey(imported);
   const badge = (provenance: "measured" | "derived" | "estimated") => <ProvenanceBadge provenance={provenance} label={t(`p.${provenance}`)} />;
   return (
-    <>
+    <div className={shared["stack"]}>
       <MetricGrid label={t("log.figures")}>
         {recap.duration !== undefined && <Metric label={t("log.time")} value={recap.duration.totalText} note={session === undefined ? undefined : badge("measured")} />}
         {recap.distance !== undefined && <Metric label={t("log.distance")} value={recap.distance.kmText} unit="km" note={badge("measured")} />}
@@ -167,7 +167,7 @@ function Body({ recap, session, activity, imported, format, runtime }: { readonl
         </Section>
       )}
       {session !== undefined && session.closeReason === "stopped-early" && <p className={shared["note"]}>{t("log.stoppedEarly")}</p>}
-    </>
+    </div>
   );
 }
 

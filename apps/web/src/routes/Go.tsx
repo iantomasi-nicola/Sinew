@@ -101,7 +101,7 @@ export function Go() {
     const wait = (id: string, label: string, count: number, to: string): Command[] =>
       // Not remembered among the recent choices: the number would be old, and later there is nothing there.
       count === 0 ? [] : [{ id: `quick:${id}`, group: "go.quick", label: label.replace("{count}", String(count)), run: () => void navigate(to, { replace: true }) }];
-    const waiting: Command[] = [...wait("icu-conflicts", tg("go.icuConflicts"), toDecide.conflicts, "/intervals/conflicts"), ...wait("icu-gone", tg("go.icuGone"), toDecide.gone, "/intervals/removed")];
+    const waiting: Command[] = [...wait("icu-conflicts", tg("go.icuConflicts"), toDecide?.conflicts ?? 0, "/intervals/conflicts"), ...wait("icu-gone", tg("go.icuGone"), toDecide?.gone ?? 0, "/intervals/removed")];
     const gestures: Command[] = [
       ...waiting,
       quick("shopping", tg("go.addShopping"), "/shopping?sheet=add"),
@@ -154,7 +154,7 @@ export function Go() {
         autoComplete="off"
         enterKeyHint="go"
         role="combobox"
-        aria-expanded="true"
+        aria-expanded={toDecide !== null}
         aria-controls="go-list"
         aria-activedescendant={current === undefined ? undefined : `go-${current.id}`}
         value={query}
@@ -163,7 +163,8 @@ export function Go() {
           setActive(0);
         }}
       />
-      {shown.length === 0 ? (
+      {/* The first rows depend on the archive: the list waits for it (an instant) instead of moving under the finger. */}
+      {toDecide === null ? null : shown.length === 0 ? (
         <p className={styles["empty"]}>{tg("go.empty")}</p>
       ) : (
         <div id="go-list" role="listbox" aria-label={tg("go.placeholder")} className={styles["list"]}>

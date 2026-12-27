@@ -13,7 +13,7 @@ import { confirmRemovals, linkedSessions } from "./session-actions";
 import styles from "./Sessions.module.css";
 import { SESSION_CATALOG, sessionFacts, sessionTitle, tookText } from "./sessionText";
 import { useNotice } from "./useNotice";
-import { useSessions } from "./useSessions";
+import { byDay, useSessions } from "./useSessions";
 
 const DAY_MS = 86_400_000;
 /** A year of sessions can be waiting here: they are shown this many at a time. */
@@ -46,7 +46,7 @@ function Body({ runtime }: { readonly runtime: AppRuntime }) {
   const waiting = ids.flatMap((id) => {
     const session = byId.get(id);
     return session?.activity.source === "intervals" ? [session] : [];
-  });
+  }).sort(byDay);
   const restore = async (id: string): Promise<void> => {
     const back = await restoreSessions(ctx, [id]);
     if (back.ok) say({ text: t("ss.restored") });

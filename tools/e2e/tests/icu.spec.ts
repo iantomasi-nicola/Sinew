@@ -40,7 +40,7 @@ test("connect, read, see activities, planned workouts and steps, persist after a
   await expect(row(page, "Peso e passi")).toContainText("2");
 
   await page.getByRole("link", { name: "Attività", exact: true }).click();
-  await expect(page.getByText("Corsa")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Morning run" })).toBeVisible();
   await expect(page.getByText("kcal del dispositivo")).toBeVisible();
   await shot(page, "icu-activities");
   await expectClean(page);
@@ -97,11 +97,11 @@ test("offline: what was read is still there, and refreshing says so", async ({ p
   // Let the service worker finish caching the app before the connection goes.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await page.goto("/intervals/activities");
-  await expect(page.getByText("Corsa")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Morning run" })).toBeVisible();
   await context.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event("offline")));
   await page.reload();
-  await expect(page.getByText("Corsa")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Morning run" })).toBeVisible();
   await page.goto("/intervals");
   await page.getByRole("button", { name: "Aggiorna ora" }).click();
   await expect(page.getByText("Sei offline: mostro i dati già salvati.")).toBeVisible();

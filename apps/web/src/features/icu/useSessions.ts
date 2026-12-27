@@ -16,7 +16,8 @@ export interface SharedSessions {
 }
 export type SharedSessionsState = { readonly status: "loading" } | { readonly status: "failed" } | { readonly status: "ready"; readonly sessions: SharedSessions };
 
-const byDay = (a: SyncedSession, b: SyncedSession): number => (a.activity.day < b.activity.day ? 1 : a.activity.day > b.activity.day ? -1 : (b.activity.startMinute ?? 0) - (a.activity.startMinute ?? 0));
+/** Newest first. */
+export const byDay = (a: SyncedSession, b: SyncedSession): number => (a.activity.day < b.activity.day ? 1 : a.activity.day > b.activity.day ? -1 : (b.activity.startMinute ?? 0) - (a.activity.startMinute ?? 0));
 
 const parse = (data: unknown): readonly SyncedSession[] => {
   const made = sessionFromData(data);
@@ -51,21 +52,21 @@ export interface ToDecide {
 }
 const NOTHING: ToDecide = { conflicts: 0, gone: 0 };
 
-/** How many choices wait for the person, for the places that only point there (Settings, search-and-go). Read once when they open; zero until known. */
-export function useToDecide(): ToDecide {
+/** How many choices wait for the person, for the places that only point there (Settings, search-and-go). Read once when they open; `null` until known, nothing when the archive cannot be read. */
+export function useToDecide(): ToDecide | null {
   const state = useAppData();
   const runtime = state.phase === "ready" ? state.runtime : null;
-  const [count, setCount] = useState<ToDecide>(NOTHING);
+  const [count, setCount] = useState<ToDecide | null>(null);
   useEffect(() => {
     if (runtime === null) return;
     let current = true;
     void runtime.data.store.list(ACTIVITIES).then(
       (rows) => current && setCount({ conflicts: rows.flatMap((r) => parse(r.data)).filter(inConflict).length, gone: getRemovals().ids.length }),
-      () => undefined,
+      () => current && setCount(NOTHING),
     );
     return () => {
       current = false;
     };
   }, [runtime]);
-  return count;
+  return state.phase === "failed" ? NOTHING : count;
 }
