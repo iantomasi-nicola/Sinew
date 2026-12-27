@@ -24,7 +24,8 @@ test("the day shows quantities, kcal and macros and the gap from the limits as n
   await importBackup(page, kitchenBackup());
   await setLimits(page);
 
-  await page.goto("/meals?view=day");
+  // The gap from the limits is in the «Dettagli» mode of the day (the essentials show the goal bars).
+  await page.goto("/meals?view=day&detail=1");
   await expect(page.getByRole("heading", { level: 1, name: "Piano pasti" })).toBeVisible();
   const lunch = page.locator("section", { has: page.getByRole("heading", { name: "Pranzo" }) });
   await expect(lunch).toContainText("Pasta al sugo di prova");
@@ -183,7 +184,7 @@ test("an empty day of the week is one thin row, and the add and day actions are 
   const box = (await menu.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(43.5);
   expect(box.height).toBeGreaterThanOrEqual(43.5);
-  await expect(empty.getByRole("link", { name: /Aggiungi alimento a Colazione/ })).toBeVisible();
+  await expect(empty.getByRole("link", { name: /Aggiungi a Colazione/ })).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await smallTargets(page)).toEqual([]);
   expect(await axeViolations(page)).toEqual([]);

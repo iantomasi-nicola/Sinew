@@ -57,7 +57,8 @@ export function DayView({ controls }: { readonly controls: Controls }) {
       {model.items > 0 && model.planned.kcal !== null && (
         <p className={styles["muted"]}>
           {fill(d("dy.planned"), { value: format.figure(model.planned.kcal) })}
-          {planVerdict !== null && planVerdict !== "ok" && ` · ${format.verdictWord(planVerdict)}`}
+          {/* In the details the gap section says the verdict; said here too it would be the same words twice. */}
+          {!place.detail && planVerdict !== null && planVerdict !== "ok" && ` · ${format.verdictWord(planVerdict)}`}
         </p>
       )}
       {model.cost !== null && (
