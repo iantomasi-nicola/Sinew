@@ -41,6 +41,7 @@ const base: ReportInput = {
   movements: [],
   extraPurchases: [],
   health: [],
+  photoDays: [],
 };
 
 describe("buildWeekReport: measured health", () => {
@@ -261,5 +262,13 @@ describe("buildWeekReport: spending by aisle and by food (SNW-884)", () => {
     expect(r.spending.byAisle.map((g) => [g.aisle, g.spent.minor, g.purchases])).toEqual([["pantry", 600, 2], ["dairy", 500, 1]]);
     expect(r.spending.byFood.map((g) => [g.name, g.spent.minor])).toEqual([["rice", 600], ["milk", 500]]);
     expect(r.spending.unpriced).toBe(1);
+  });
+});
+
+describe("buildWeekReport: photos of the week (SNW-934)", () => {
+  it("counts the progress photos taken Monday to Sunday", () => {
+    const photoDays = [D(2), D(2), D(8), "2026-11-09" as IsoDate, "2026-11-01" as IsoDate];
+    expect(buildWeekReport({ ...base, photoDays }).photos).toBe(3);
+    expect(buildWeekReport(base).photos).toBe(0);
   });
 });

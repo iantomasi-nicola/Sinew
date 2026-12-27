@@ -108,7 +108,7 @@ function ReportView({ today, data, sharing }: { readonly today: IsoDate; readonl
         <GapList title={t("report.gaps")} items={gaps.map((gap) => ({ id: gap.to, title: <Link to={gap.to}>{gap.heading}</Link>, lines: [gap.title, gap.body] }))} />
       )}
       <List>
-        <ListItem title={<Link to="/progress/photos">{t("report.photos")}</Link>} description={t("report.photosBody")} action={<Chevron />} />
+        <ListItem title={<Link to="/progress/photos">{t("report.photos")}</Link>} description={report.photos > 0 ? f.tf("report.photosWeek", { count: report.photos }) : t("report.photosBody")} action={<Chevron />} />
       </List>
       {sharing && <ShareSheet report={report} f={f} closeTo={`/report?week=${week}`} />}
     </>

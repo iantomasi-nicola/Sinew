@@ -73,6 +73,8 @@ export interface ReportInput {
   readonly movements: readonly StockMovement[];
   readonly extraPurchases: readonly ExtraPurchase[];
   readonly health: readonly HealthMeasure[];
+  /** Day of each progress photo (the photos themselves stay on the Photos screen). */
+  readonly photoDays: readonly IsoDate[];
 }
 
 export type MacroKey = "kcal" | "protein" | "carbs" | "fat";
@@ -263,6 +265,8 @@ export interface WeekReport {
   readonly health: Health | null;
   readonly spending: Spending;
   readonly habits: Habits;
+  /** Progress photos taken in the week (a count: 0 is a real zero, the photos are always local). */
+  readonly photos: number;
 }
 
 const inRange = (day: IsoDate, from: IsoDate, to: IsoDate): boolean => day >= from && day <= to;
@@ -510,6 +514,7 @@ export function buildWeekReport(input: ReportInput): WeekReport {
     health: healthOf(input, monday, sunday),
     spending: spendingOf(input, monday, sunday),
     habits: habitsOf(input, monday, input.today),
+    photos: input.photoDays.filter((day) => inRange(day, monday, sunday)).length,
   };
 }
 

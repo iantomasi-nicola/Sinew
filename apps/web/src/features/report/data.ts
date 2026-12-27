@@ -8,6 +8,7 @@ import {
   movementFromData,
   NUTRITION_TARGETS_COLLECTION,
   personalRecordFromData,
+  progressPhotoFromData,
   plannedWorkoutFromData,
   recipeFromData,
   recordDismissalFromData,
@@ -47,11 +48,12 @@ export function useReportData(runtime: AppRuntime): ReportState {
   const movements = useCollection(runtime, "stock_movements");
   const extras = useCollection(runtime, "extra_purchases");
   const health = useCollection(runtime, "health_measurements");
+  const photos = useCollection(runtime, "progress_photos");
   return useMemo<ReportState>(() => {
-    const all: readonly CollectionState[] = [meals, foods, recipes, skips, targets, weighIns, wellness, sessions, activities, planned, records, dismissals, movements, extras, health];
+    const all: readonly CollectionState[] = [meals, foods, recipes, skips, targets, weighIns, wellness, sessions, activities, planned, records, dismissals, movements, extras, health, photos];
     const failed = all.find((s) => s.status === "failed");
     if (failed !== undefined) return { status: "failed", message: failed.message };
-    if (meals.status !== "ready" || foods.status !== "ready" || recipes.status !== "ready" || skips.status !== "ready" || targets.status !== "ready" || weighIns.status !== "ready" || wellness.status !== "ready" || sessions.status !== "ready" || activities.status !== "ready" || planned.status !== "ready" || records.status !== "ready" || dismissals.status !== "ready" || movements.status !== "ready" || extras.status !== "ready" || health.status !== "ready") return { status: "loading" };
+    if (meals.status !== "ready" || foods.status !== "ready" || recipes.status !== "ready" || skips.status !== "ready" || targets.status !== "ready" || weighIns.status !== "ready" || wellness.status !== "ready" || sessions.status !== "ready" || activities.status !== "ready" || planned.status !== "ready" || records.status !== "ready" || dismissals.status !== "ready" || movements.status !== "ready" || extras.status !== "ready" || health.status !== "ready" || photos.status !== "ready") return { status: "loading" };
     const m = readRows("meal_log", meals.records, mealLogFromData);
     const f = readRows("foods", foods.records, foodFromData);
     const r = readRows("recipes", recipes.records, recipeFromData);
@@ -66,6 +68,7 @@ export function useReportData(runtime: AppRuntime): ReportState {
     const mv = readRows("stock_movements", movements.records, movementFromData);
     const ex = readRows("extra_purchases", extras.records, extraPurchaseFromData);
     const hm = readRows("health_measurements", health.records, healthMeasureFromData);
+    const ph = readRows("progress_photos", photos.records, progressPhotoFromData);
     const lookup = findNutritionTargets(targets.records);
     return {
       status: "ready",
@@ -85,8 +88,9 @@ export function useReportData(runtime: AppRuntime): ReportState {
         movements: mv.items,
         extraPurchases: ex.items,
         health: hm.items,
-        rejected: m.unreadable.length + f.unreadable.length + r.unreadable.length + k.rejected + w.rejected + wl.rejected + s.unreadable.length + a.unreadable.length + p.unreadable.length + pr.unreadable.length + d.unreadable.length + mv.unreadable.length + ex.unreadable.length + hm.unreadable.length,
+        photoDays: ph.items.map((photo) => photo.day),
+        rejected: m.unreadable.length + f.unreadable.length + r.unreadable.length + k.rejected + w.rejected + wl.rejected + s.unreadable.length + a.unreadable.length + p.unreadable.length + pr.unreadable.length + d.unreadable.length + mv.unreadable.length + ex.unreadable.length + hm.unreadable.length + ph.unreadable.length,
       },
     };
-  }, [meals, foods, recipes, skips, targets, weighIns, wellness, sessions, activities, planned, records, dismissals, movements, extras, health]);
+  }, [meals, foods, recipes, skips, targets, weighIns, wellness, sessions, activities, planned, records, dismissals, movements, extras, health, photos]);
 }

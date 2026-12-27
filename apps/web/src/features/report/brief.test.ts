@@ -12,7 +12,7 @@ const unwrap = <T,>(r: { ok: true; value: T } | { ok: false; error: unknown }): 
 const D = (n: number): IsoDate => `2026-11-0${n}` as IsoDate;
 const rice = unwrap(createFood({ id: "rice", name: "rice", basis: "g", per100: { kcal: 400, protein: 8 }, source: "user" }));
 const ate = (id: string, day: IsoDate, grams: number) => unwrap(createMealLogEntry({ id, day, slot: "lunch", ref: { kind: "food", foodId: "rice", quantity: unwrap(createQuantity(grams, "g")) } }));
-const base: ReportInput = { week: D(3), today: D(5), meals: [], foods: new Map([["rice", rice]]), recipes: new Map(), skippedDays: new Set(), limits: null, weighIns: [], wellness: [], sessions: [], activities: [], planned: [], records: [], dismissed: [], movements: [], extraPurchases: [], health: [] };
+const base: ReportInput = { week: D(3), today: D(5), meals: [], foods: new Map([["rice", rice]]), recipes: new Map(), skippedDays: new Set(), limits: null, weighIns: [], wellness: [], sessions: [], activities: [], planned: [], records: [], dismissed: [], movements: [], extraPurchases: [], health: [], photoDays: [] };
 const f = makeFmt("en", (key) => REPORT_MESSAGES.en[key]);
 
 describe("weekBrief", () => {
