@@ -50,15 +50,19 @@ test("supplements: today's doses by time, one tap, take-all, undo, reload and of
   const errors = watchErrors(page);
   await importBackup(page, backup());
 
-  // Today and the Check-in each say it once, in one quiet line that leads to the screen.
+  // Today lists the doses by time in its reminders, with one tap per time and what was not taken yesterday in one quiet line; the Check-in says the count once.
   await page.goto("/");
-  const row = page.getByRole("link", { name: "Integratori: 3 da prendere" });
+  const card = page.getByRole("region", { name: "Promemoria" });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("button", { name: "Segna preso: Creatina, Vitamina D, 00:00" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Segna preso: Creatina, 23:59" })).toBeVisible();
+  const row = card.getByRole("link", { name: /^Ieri non presi: / });
   await expect(row).toBeVisible();
-  const gesture = await quietGesture(page, "Integratori: 3 da prendere");
+  const gesture = await quietGesture(page, (await row.textContent()) ?? "");
   expect(gesture.weight).toBeLessThan(600);
   expect(gesture.height).toBeGreaterThanOrEqual(44);
   await measure(page, "today");
-  await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
   await shot(page, "supplements-today");
   await page.goto("/checkin");
   await expect(page.getByRole("link", { name: "Integratori: 3 da prendere" })).toBeVisible();
