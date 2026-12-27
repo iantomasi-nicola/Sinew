@@ -1,10 +1,11 @@
 import { acceptPhotoProposals, type Aisle, type PhotoField, type PhotoFoodProposal, type PhotoWarning, type Provenance } from "@sinew/domain";
-import { Card, Disclosure, EmptyState, ErrorState, List, ListItem, PageHeader, ProposalReview, Section, Snackbar, type Proposal, type ProposalReviewLabels } from "@sinew/ui";
+import { Card, Disclosure, EmptyState, ErrorState, PageHeader, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { BackLink } from "../../../components/BackLink";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
+import { FillReview, type FillItem, type FillReviewLabels } from "../aifill/FillReview";
 import { formatAmount } from "../lib/numbers";
 import { FOODS_MESSAGES, type FoodsKey } from "../messages";
 import styles from "./Capture.module.css";
@@ -86,36 +87,35 @@ function Proposals({ state, review }: { readonly state: ReviewState; readonly re
     return `${formatAmount(value.amount, locale, 2)} ${tf(`unit.${value.unit}`)}`;
   };
 
-  const offered = outcome.proposals.filter((p) => p.preselected);
-  const doubts = outcome.proposals.filter((p) => !p.preselected);
-  const items: Proposal[] = offered.map((p) => ({
+  // What the person confirmed by hand is offered too, but starts unselected and says why: one list, one way to choose.
+  const items: FillItem[] = outcome.proposals.map((p) => ({
     id: p.id,
-    field: `${tf(fieldKey(p.field))} · ${t(`review.kind.${p.kind}`)}`,
+    field: tf(fieldKey(p.field)),
+    kind: p.kind,
+    kindLabel: t(`review.kind.${p.kind}`),
     current: show(p.field, p.current),
     proposed: show(p.field, p.proposed) ?? "",
+    confidence: null,
+    reason: null,
     provenance: PROVENANCE_OF[p.source],
+    provenanceLabel: t(`review.prov.${PROVENANCE_OF[p.source]}`),
+    warning: p.preselected ? null : t("review.labels.doubt"),
   }));
 
-  const labels: ProposalReviewLabels = {
+  const labels: FillReviewLabels = {
     title: t("review.labels.title"),
-    current: t("review.labels.current"),
-    proposed: t("review.labels.proposed"),
-    noCurrent: t("review.labels.noCurrent"),
-    accept: t("review.labels.accept"),
-    reject: t("review.labels.reject"),
-    confirm: t("review.labels.confirm"),
-    cancel: t("review.labels.cancel"),
-    loading: t("review.labels.loading"),
+    counter: (selected, total) => t("review.labels.counter").replace("{n}", String(selected)).replace("{total}", String(total)),
+    acceptAll: t("review.labels.acceptAll"),
+    rejectAll: t("review.labels.rejectAll"),
+    apply: t("review.labels.apply"),
+    discard: t("review.labels.discard"),
+    empty: t("review.labels.empty"),
     emptyTitle: t("review.labels.emptyTitle"),
     emptyBody: t("review.labels.emptyBody"),
-    errorTitle: t("review.labels.errorTitle"),
-    retry: t("review.labels.retry"),
-    summary: (accepted, total) => t("review.labels.summary").replace("{n}", String(accepted)).replace("{total}", String(total)),
-    provenance: { measured: t("review.prov.measured"), derived: t("review.prov.derived"), estimated: t("review.prov.estimated") },
   };
 
-  function apply(accepted: readonly Proposal[]): void {
-    const result = acceptPhotoProposals(outcome, accepted.map((p) => p.id), draft);
+  function apply(accepted: readonly string[]): void {
+    const result = acceptPhotoProposals(outcome, accepted, draft);
     if (!result.ok) {
       setProblem(t("review.impossible"));
       return;
@@ -148,22 +148,7 @@ function Proposals({ state, review }: { readonly state: ReviewState; readonly re
           {t("review.answered").replace("{model}", review.model).replace("{s}", numberFormat(locale, { maximumFractionDigits: 1 }).format(state.ms / 1000))}
         </p>
       )}
-      <ProposalReview proposals={items} labels={labels} onConfirm={apply} onCancel={() => void navigate(state.entry.from, { replace: true })} />
-      {doubts.length > 0 && (
-        <Section title={t("review.doubtsTitle")} description={t("review.doubtsBody")}>
-          <List label={t("review.doubtsTitle")}>
-            {doubts.map((p) => (
-              <ListItem
-                key={p.id}
-                title={t("review.doubt")
-                  .replace("{field}", tf(fieldKey(p.field)))
-                  .replace("{current}", show(p.field, p.current) ?? "")
-                  .replace("{proposed}", show(p.field, p.proposed) ?? "")}
-              />
-            ))}
-          </List>
-        </Section>
-      )}
+      <FillReview items={items} labels={labels} onConfirm={apply} onCancel={() => void navigate(state.entry.from, { replace: true })} />
       <Disclosure title={t("review.seenTitle")}>
         <ul className={styles["plainList"]}>
           {summary.read.length > 0 && <li>{t("review.seen.read").replace("{list}", list(summary.read))}</li>}

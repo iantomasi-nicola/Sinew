@@ -23,7 +23,6 @@ export { WINDOW_STEP, WindowedList, type WindowedListProps } from "./components/
 export { Facts, Metric, MetricGrid, type FactsProps, type MetricProps } from "./components/Metric";
 export { NutriScoreBadge, type NutriScoreBadgeProps } from "./components/NutriScoreBadge";
 export { PageHeader, type PageHeaderProps } from "./components/PageHeader";
-export { ProposalReview, type Proposal, type ProposalReviewLabels, type ProposalReviewProps } from "./components/ProposalReview";
 export { ProvenanceBadge, type ProvenanceBadgeProps } from "./components/ProvenanceBadge";
 export { QuantityField, type QuantityAlternative, type QuantityFieldMessages, type QuantityFieldProps, type QuantityStatus } from "./components/QuantityField";
 export { Section, type SectionProps } from "./components/Section";

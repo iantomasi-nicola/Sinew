@@ -29,7 +29,7 @@ export const START = ["routes/Today.tsx", "data/runtime.ts", "shell/SyncIndicato
  * (`ui-more`), loaded with the first screen that needs one. A list and not a deduction, because every screen reads the components through one index.
  * If Today takes one of these the whole chunk joins the first visit: `src/startup.test.ts` says so, take it off the list then.
  */
-export const LATER_UI = /packages\/ui\/src\/components\/(charts\/|(ProposalReview|QuantityField|DayStrip|DateField|DatePicker|TimeField|ListBar|WindowedList|NutriScoreBadge|GapList)\.)/;
+export const LATER_UI = /packages\/ui\/src\/components\/(charts\/|(QuantityField|DayStrip|DateField|DatePicker|TimeField|ListBar|WindowedList|NutriScoreBadge|GapList)\.)/;
 
 /**
  * The files of the first visit:
