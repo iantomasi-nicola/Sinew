@@ -57,7 +57,7 @@ test("«Verso i limiti del giorno»: a preview to choose from, never above the l
   await expect(dialog.getByText(/uso l'intervallo prudente del ruolo/)).toBeVisible();
   const after = dialog.getByRole("list", { name: "Dopo" }).getByRole("listitem").first();
   await expect(after).toContainText(/su 2\.?200/);
-  expect(kcalOf(await after.innerText())).toBeLessThanOrEqual(2200);
+  expect(kcalOf((await after.textContent()) ?? "")).toBeLessThanOrEqual(2200);
 
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
