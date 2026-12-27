@@ -38,6 +38,15 @@ describe("glucose units (SCI-UN-01)", () => {
   });
 });
 
+describe("blood pressure reference ranges, written by the person (SNW-4001)", () => {
+  it("keeps the range of each number as typed, drops an empty one and refuses an inverted one", () => {
+    const made = make({ ...pressure, systolicRange: { high: 130 }, diastolicRange: { low: 60, high: 80 } });
+    expect(made).toMatchObject({ systolicRange: { high: 130 }, diastolicRange: { low: 60, high: 80 } });
+    expect(make({ ...pressure, systolicRange: {} })).not.toHaveProperty("systolicRange");
+    expect(failure({ ...pressure, diastolicRange: { low: 90, high: 80 } })).toBe("invalid-range");
+  });
+});
+
 describe("createHealthMeasure", () => {
   it("keeps what was typed, marked as measured, and drops empty texts", () => {
     expect(make({ ...pressure, pulse: 58, time: "07:10", note: "  seduto ", attachment: " " })).toEqual({ ...pressure, pulse: 58, time: "07:10", note: "seduto", provenance: "measured", source: "user" });

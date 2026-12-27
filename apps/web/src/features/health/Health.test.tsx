@@ -54,6 +54,22 @@ describe("Health: pressure", () => {
     expect(screen.getByText("misurato")).toBeTruthy();
     expect(screen.getByText(/non sostituisce il medico/)).toBeTruthy();
   });
+  it("compares each number with the range the person wrote, in words, and keeps it when saved (SNW-4001)", async () => {
+    const test = await createTestRuntime();
+    await open("/progress/health?view=pressure&sheet=add", test);
+    await screen.findByRole("dialog");
+    await userEvent.type(field("Massima (mmHg)"), "135");
+    await userEvent.type(field("Minima (mmHg)"), "72");
+    await userEvent.click(screen.getByText("Intervallo indicato da te o dal medico"));
+    await userEvent.type(field("Massima (mmHg): A"), "130");
+    await userEvent.type(field("Minima (mmHg): Da"), "60");
+    await userEvent.type(field("Minima (mmHg): A"), "80");
+    await userEvent.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Misura salvata");
+    expect(await list(test)).toEqual([expect.objectContaining({ systolicRange: { high: 130 }, diastolicRange: { low: 60, high: 80 } })]);
+    expect(screen.getAllByText(/Massima: Fuori dall'intervallo che hai indicato: sopra/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Minima: Dentro l'intervallo che hai indicato/).length).toBeGreaterThan(0);
+  });
   it("says on the field what is wrong and writes nothing", async () => {
     const test = await createTestRuntime();
     await open("/progress/health?view=pressure&sheet=add", test);

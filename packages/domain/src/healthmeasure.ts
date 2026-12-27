@@ -71,7 +71,16 @@ type Common = Readonly<{
   source: "user";
 }>;
 
-export type PressureMeasure = Common & Readonly<{ kind: "pressure"; /** mmHg. */ systolic: number; /** mmHg. */ diastolic: number; /** Beats per minute. */ pulse?: number }>;
+export type PressureMeasure = Common &
+  Readonly<{
+    kind: "pressure";
+    /** mmHg. */ systolic: number;
+    /** mmHg. */ diastolic: number;
+    /** Beats per minute. */ pulse?: number;
+    /** The ranges the person wrote (for example given by the doctor), in mmHg; compared with `rangePlace`, never interpreted. */
+    systolicRange?: ReferenceRange;
+    diastolicRange?: ReferenceRange;
+  }>;
 /** Value and range stay in the unit they were typed in: a conversion is only for showing. */
 export type GlucoseMeasure = Common & Readonly<{ kind: "glucose"; value: number; unit: GlucoseUnit; moment: GlucoseMoment; range?: ReferenceRange }>;
 export type LabPanel = Common & Readonly<{ kind: "labs"; results: readonly LabResult[] }>;
@@ -79,7 +88,7 @@ export type HealthMeasure = PressureMeasure | GlucoseMeasure | LabPanel;
 
 type CommonInput = Readonly<{ id: string; day: IsoDate; time?: string; note?: string; attachment?: string }>;
 export type HealthMeasureInput =
-  | (CommonInput & Readonly<{ kind: "pressure"; systolic: number; diastolic: number; pulse?: number }>)
+  | (CommonInput & Readonly<{ kind: "pressure"; systolic: number; diastolic: number; pulse?: number; systolicRange?: ReferenceRange; diastolicRange?: ReferenceRange }>)
   | (CommonInput & Readonly<{ kind: "glucose"; value: number; unit: GlucoseUnit; moment: GlucoseMoment; range?: ReferenceRange }>)
   | (CommonInput & Readonly<{ kind: "labs"; results: readonly LabResult[] }>);
 
@@ -156,7 +165,21 @@ export function createHealthMeasure(input: HealthMeasureInput): Result<HealthMea
       if (!between(input.systolic, 40, 300) || !between(input.diastolic, 20, 200)) return err("invalid-pressure");
       if (input.diastolic >= input.systolic) return err("diastolic-not-below");
       if (input.pulse !== undefined && !between(input.pulse, 20, 250)) return err("invalid-pulse");
-      return ok(Object.freeze({ ...common, kind: "pressure", systolic: input.systolic, diastolic: input.diastolic, ...(input.pulse === undefined ? {} : { pulse: input.pulse }) }));
+      const systolicRange = rangeOf(input.systolicRange);
+      if (!systolicRange.ok) return systolicRange;
+      const diastolicRange = rangeOf(input.diastolicRange);
+      if (!diastolicRange.ok) return diastolicRange;
+      return ok(
+        Object.freeze({
+          ...common,
+          kind: "pressure",
+          systolic: input.systolic,
+          diastolic: input.diastolic,
+          ...(input.pulse === undefined ? {} : { pulse: input.pulse }),
+          ...(systolicRange.value === undefined ? {} : { systolicRange: systolicRange.value }),
+          ...(diastolicRange.value === undefined ? {} : { diastolicRange: diastolicRange.value }),
+        }),
+      );
     }
     case "glucose": {
       if (!GLUCOSE_UNITS.includes(input.unit)) return err("invalid-unit");

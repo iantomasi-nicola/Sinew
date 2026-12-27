@@ -19,6 +19,12 @@ describe("health_measurements bridge", () => {
       expect(healthMeasureFromData(data)).toEqual({ ok: true, value: made.value });
     }
   });
+  it("keeps the ranges the person wrote for a blood pressure (SNW-4001)", () => {
+    const made = createHealthMeasure({ ...base, kind: "pressure", systolic: 135, diastolic: 85, systolicRange: { high: 130 }, diastolicRange: { low: 60, high: 80 } });
+    if (!made.ok) throw new Error(made.error);
+    const data: unknown = JSON.parse(JSON.stringify(healthMeasureToData(made.value)));
+    expect(healthMeasureFromData(data)).toEqual({ ok: true, value: made.value });
+  });
   it("ignores fields it does not know and reads null as absent", () => {
     expect(healthMeasureFromData({ ...inputs[0], pulse: null, futureField: 1 })).toMatchObject({ ok: true, value: { systolic: 121 } });
   });
