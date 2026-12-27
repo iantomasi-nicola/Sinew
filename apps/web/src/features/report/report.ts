@@ -12,6 +12,7 @@ import {
   targetDeltas,
   workoutRecapModel,
   type Activity,
+  type Aisle,
   type DailyWellness,
   type Food,
   type HrvMethod,
@@ -198,6 +199,14 @@ export interface Health {
   readonly labs: { readonly count: number; readonly results: number } | null;
 }
 
+/** What was paid for the foods of one aisle (`aisle` is `null` for a food with no aisle) or one food, from the purchases that carry a price. */
+export interface SpendRow {
+  readonly aisle: Aisle | null;
+  readonly name: string;
+  readonly spent: Money;
+  readonly purchases: number;
+}
+
 export type Spending =
   | { readonly status: "error" }
   | {
@@ -208,6 +217,9 @@ export type Spending =
       readonly total: Money | null;
       /** Purchases with no price: the total is a lower bound. */
       readonly unpriced: number;
+      /** Foods only (extras are not in these two), biggest first; empty when no food purchase has a price. */
+      readonly byAisle: readonly SpendRow[];
+      readonly byFood: readonly SpendRow[];
     };
 
 export interface HabitDay {
@@ -441,7 +453,12 @@ function spendingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate): Spend
   const joined = addExtraSpend(stock.value, input.extraPurchases);
   if (!joined.ok) return { status: "error" };
   const { report, purchases } = joined.value;
-  return { status: "ready", purchases: report.groups.reduce((sum, g) => sum + g.purchases, 0) + stock.value.unpriced.count + purchases, total: report.total, unpriced: report.unpriced.count };
+  const aisles = spendBy(input.movements, input.foods, { from: monday, to: sunday }, "aisle");
+  const names = new Map([...input.foods].map(([id, food]) => [id, food.name]));
+  const byAisle = aisles.ok ? aisles.value.groups.map((g): SpendRow => ({ aisle: g.key as Aisle | null, name: g.key ?? "", spent: g.spent, purchases: g.purchases })) : [];
+  const foodsReport = spendBy(input.movements, input.foods, { from: monday, to: sunday }, "food");
+  const byFood = (foodsReport.ok ? foodsReport.value.groups : []).map((g): SpendRow => ({ aisle: input.foods.get(g.key ?? "")?.aisle ?? null, name: names.get(g.key ?? "") ?? "", spent: g.spent, purchases: g.purchases }));
+  return { status: "ready", byAisle, byFood, purchases: report.groups.reduce((sum, g) => sum + g.purchases, 0) + stock.value.unpriced.count + purchases, total: report.total, unpriced: report.unpriced.count };
 }
 
 function habitsOf(input: ReportInput, monday: IsoDate, today: IsoDate): Habits {

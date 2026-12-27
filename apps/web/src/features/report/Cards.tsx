@@ -570,6 +570,25 @@ export function SpendingCard({
         missing={t("report.missing")}
         note={`${t("report.spending.purchases")}: ${spending.purchases}`}
       />
+      {spending.byAisle.length > 0 && (
+        <Disclosure title={t("report.spending.breakdown")}>
+          <p className={styles["small"]}>{t("report.spending.byAisle")}</p>
+          <Facts
+            items={spending.byAisle.map((row) => ({
+              label: t(row.aisle === null ? "report.aisle.none" : `report.aisle.${row.aisle}`),
+              value: f.money(row.spent),
+            }))}
+          />
+          <p className={styles["small"]}>{t("report.spending.byFood")}</p>
+          <Facts
+            items={spending.byFood.slice(0, 5).map((row) => ({
+              label: row.name,
+              value: f.money(row.spent),
+            }))}
+          />
+          <p className={styles["small"]}>{t("report.spending.breakdownNote")}</p>
+        </Disclosure>
+      )}
       {spending.unpriced > 0 && (
         <Callout flat>
           {tf(

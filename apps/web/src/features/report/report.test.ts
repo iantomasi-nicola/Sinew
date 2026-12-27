@@ -248,3 +248,18 @@ describe("buildWeekReport: habit series over 4 and 12 weeks (SNW-886)", () => {
     ]);
   });
 });
+
+describe("buildWeekReport: spending by aisle and by food (SNW-884)", () => {
+  it("splits what was paid by aisle and by food, biggest first, the unpriced purchases staying out of both", () => {
+    const rice = { ...food("rice", 400, 8), aisle: "pantry" as const, aisleBy: "user" as const };
+    const milk = { ...food("milk", 60, 3), aisle: "dairy" as const, aisleBy: "user" as const };
+    const movement = (foodId: string, day: IsoDate, paid?: number): StockMovement => ({ ...buy(day, paid), foodId });
+    const foods: ReadonlyMap<string, Food> = new Map<string, Food>([["rice", rice], ["milk", milk]]);
+    const movements = [movement("rice", D(2), 300), movement("milk", D(3), 500), movement("rice", D(4), 300), movement("milk", D(4))];
+    const r = buildWeekReport({ ...base, foods, movements });
+    if (r.spending.status !== "ready") throw new Error("status");
+    expect(r.spending.byAisle.map((g) => [g.aisle, g.spent.minor, g.purchases])).toEqual([["pantry", 600, 2], ["dairy", 500, 1]]);
+    expect(r.spending.byFood.map((g) => [g.name, g.spent.minor])).toEqual([["rice", 600], ["milk", 500]]);
+    expect(r.spending.unpriced).toBe(1);
+  });
+});
