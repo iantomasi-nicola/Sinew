@@ -208,3 +208,38 @@ describe("photo service: free space", () => {
     expect(await t.service.freeCache()).toEqual({ count: 0, bytes: 0 });
   });
 });
+
+describe("photo service: the cache has a limit (SNW-554)", () => {
+  const at = (n: number) => ({ path: `food-${String(n)}.webp`, updatedAt: ref.updatedAt });
+
+  it("drops the least recently used copies the cloud holds once the device is over the limit, and keeps what waits to be sent", async () => {
+    const t = testPhotos({ cacheLimitBytes: 7_000 });
+    for (const n of [1, 2, 3]) {
+      t.clock.now += 1_000;
+      await t.service.stage(at(n), thumb(3_000, "image/webp", n));
+      await t.service.flush();
+    }
+    // The cloud knows all three by now; food-1 is shown again two hours later, so food-2 is the least recently used.
+    await t.service.sync();
+    t.clock.now += 2 * 60 * 60 * 1000;
+    await t.service.resolve(at(1));
+    t.signedIn = false;
+    await t.service.stage(at(4), thumb(3_000, "image/webp", 4));
+    t.signedIn = true;
+    await t.service.sync();
+    const left = await t.local.paths();
+    expect(left).not.toContain("food-2.webp");
+    expect(left).toContain("food-1.webp");
+    // food-4 waits to be sent: it is the only copy, so it stays even though the device is over the limit.
+    expect(left).toContain("food-4.webp");
+    expect((await t.local.blobSizes()).reduce((sum, e) => sum + e.size, 0)).toBeLessThanOrEqual(9_000);
+  });
+
+  it("does not touch the cache while it is under the limit", async () => {
+    const t = testPhotos({ cacheLimitBytes: 100_000 });
+    await t.service.stage(at(1), thumb(3_000));
+    await t.service.flush();
+    await t.service.sync();
+    expect(await t.local.paths()).toEqual(["food-1.webp"]);
+  });
+});

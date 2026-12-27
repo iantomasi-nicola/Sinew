@@ -88,6 +88,8 @@ export interface PhotoServiceDeps {
   readonly objectUrl: (blob: Blob) => string;
   /** False when the browser saves data or the device is short of space: photos are then fetched only when they are shown. */
   readonly mayFetchAhead?: () => Promise<boolean>;
+  /** The most the device keeps of pictures the cloud also holds; beyond it the least recently used are dropped (they come back when shown). */
+  readonly cacheLimitBytes?: number;
 }
 
 export interface PhotoRef {
@@ -130,6 +132,10 @@ const BACKOFF_MAX_MS = 60 * 60 * 1000;
 const COMPARE_EVERY_MS = 15 * 60 * 1000;
 const COMPARE_MISSING_MS = 60 * 1000;
 const MAX_FETCH_FAILURES = 3;
+/** Thumbnails are at most 256 KB; this holds a few hundred of the usual size. */
+export const CACHE_LIMIT_BYTES = 48 * 1024 * 1024;
+/** A picture shown again is marked as used only when its mark is older than this, so looking at a list does not write for each row. */
+const TOUCH_AFTER_MS = 60 * 60 * 1000;
 /** An upload whose record never came (another account's photo, a save that failed) waits this long, then only the copy here is kept for a while. */
 const UNCLAIMED_UPLOAD_MS = 24 * 60 * 60 * 1000;
 
@@ -312,7 +318,24 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
       }
     }
     await runJobs(due, refs, session);
+    if (session !== null) await trimCache(session);
     await refresh(refs);
+  }
+
+  /** Over the limit: drops the least recently used copies the cloud holds, never one that waits to be sent, is refused, or is not in the cloud. */
+  async function trimCache(session: StorageSession): Promise<void> {
+    if (cloud?.userId !== session.userId) return;
+    const held = cloud.paths;
+    const limit = deps.cacheLimitBytes ?? CACHE_LIMIT_BYTES;
+    const entries = await deps.local.blobSizes();
+    let total = entries.reduce((sum, entry) => sum + entry.size, 0);
+    if (total <= limit) return;
+    const waiting = new Set((await deps.local.jobs()).map((job) => job.path));
+    for (const entry of entries.filter((e) => held.has(e.path) && !waiting.has(e.path) && !rejected.has(e.path)).sort((a, b) => a.usedAt - b.usedAt)) {
+      if (total <= limit) break;
+      await deps.local.deleteBlob(entry.path);
+      total -= entry.size;
+    }
   }
 
   // A call that arrives while a run is going asks for one more pass, so a job queued meanwhile is never missed.
@@ -354,7 +377,7 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
       // Signed out (or everything erased) while it was arriving: it must not be left behind on this device.
       if (blob === null || deps.session()?.userId !== session.userId) return null;
       // A device without room still shows the picture; it is fetched again next time.
-      await deps.local.putBlob({ path: photo.path, blob, updatedAt: photo.updatedAt }).catch(() => undefined);
+      await deps.local.putBlob({ path: photo.path, blob, updatedAt: photo.updatedAt, usedAt: deps.now() }).catch(() => undefined);
       return blob;
     })()
       .catch(() => null)
@@ -387,7 +410,7 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
 
   return {
     async stage(photo, blob) {
-      await deps.local.putBlob({ path: photo.path, blob, updatedAt: photo.updatedAt });
+      await deps.local.putBlob({ path: photo.path, blob, updatedAt: photo.updatedAt, usedAt: deps.now() });
       shown.delete(keyOf(photo));
       await putJob(photo.path, "upload", 0);
       rejected.delete(photo.path);
@@ -424,6 +447,7 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
       if (known !== undefined) return known;
       const cached = await deps.local.getBlob(photo.path).catch(() => undefined);
       const current = cached !== undefined && isCurrent(cached.updatedAt, photo);
+      if (current && deps.now() - (cached.usedAt ?? cached.updatedAt) > TOUCH_AFTER_MS) await deps.local.putBlob({ ...cached, usedAt: deps.now() }).catch(() => undefined);
       const blob = current ? cached.blob : await fetchFromCloud(photo);
       if (blob === null) return null;
       const url = shown.get(key) ?? deps.objectUrl(blob);

@@ -14,6 +14,7 @@ const it = {
   "go.weighIn": "Registra il peso e il check-in",
   "go.logWorkout": "Registra una seduta già fatta",
   "go.scan": "Scansiona un prodotto",
+  "go.supplementsToday": "Integratori di oggi",
   "go.empty": "Nessun risultato",
   "go.screens": "Schermate",
   "go.actions": "Azioni",
@@ -25,6 +26,8 @@ const it = {
   "go.aiKey": "Chiave AI (Gemini)",
   "go.usdaKey": "Chiave USDA",
   "go.icuKey": "Chiave intervals.icu",
+  "go.icuConflicts": "Conflitti con intervals.icu ({count})",
+  "go.icuGone": "Sessioni sparite da intervals.icu ({count})",
 } as const;
 
 export type GoKey = keyof typeof it;
@@ -42,6 +45,7 @@ const en: Record<GoKey, string> = {
   "go.weighIn": "Log the weight and check-in",
   "go.logWorkout": "Log a workout already done",
   "go.scan": "Scan a product",
+  "go.supplementsToday": "Today's supplements",
   "go.empty": "No results",
   "go.screens": "Screens",
   "go.actions": "Actions",
@@ -53,6 +57,8 @@ const en: Record<GoKey, string> = {
   "go.aiKey": "AI key (Gemini)",
   "go.usdaKey": "USDA key",
   "go.icuKey": "intervals.icu key",
+  "go.icuConflicts": "Conflicts with intervals.icu ({count})",
+  "go.icuGone": "Sessions gone from intervals.icu ({count})",
 };
 
 export const GO_MESSAGES: Catalog<GoKey> = { it, en };

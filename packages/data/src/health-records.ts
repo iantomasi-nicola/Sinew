@@ -15,7 +15,7 @@ const RangeSchema = z.object({ low: optional(z.number()), high: optional(z.numbe
 const common = { id: IdSchema, day: z.string(), time: optional(z.string()), note: optional(z.string()), attachment: optional(z.string()) };
 
 export const HealthMeasureDataSchema = z.discriminatedUnion("kind", [
-  z.object({ ...common, kind: z.literal("pressure"), systolic: z.number(), diastolic: z.number(), pulse: optional(z.number()) }),
+  z.object({ ...common, kind: z.literal("pressure"), systolic: z.number(), diastolic: z.number(), pulse: optional(z.number()), systolicRange: optional(RangeSchema), diastolicRange: optional(RangeSchema) }),
   z.object({ ...common, kind: z.literal("glucose"), value: z.number(), unit: z.enum(GLUCOSE_UNITS), moment: z.enum(GLUCOSE_MOMENTS), range: optional(RangeSchema) }),
   z.object({
     ...common,
@@ -33,7 +33,14 @@ export function healthMeasureToData(m: HealthMeasure): Json {
   const base: Record<string, Json> = { id: m.id, day: m.day, ...present({ time: m.time, note: m.note, attachment: m.attachment }), kind: m.kind };
   switch (m.kind) {
     case "pressure":
-      return { ...base, systolic: m.systolic, diastolic: m.diastolic, ...present({ pulse: m.pulse }) };
+      return {
+        ...base,
+        systolic: m.systolic,
+        diastolic: m.diastolic,
+        ...present({ pulse: m.pulse }),
+        ...(m.systolicRange === undefined ? {} : { systolicRange: present(m.systolicRange) as Json }),
+        ...(m.diastolicRange === undefined ? {} : { diastolicRange: present(m.diastolicRange) as Json }),
+      };
     case "glucose":
       return { ...base, value: m.value, unit: m.unit, moment: m.moment, ...rangeTo(m.range) };
     case "labs":

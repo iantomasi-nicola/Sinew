@@ -1,5 +1,5 @@
 import { isIsoDate, type IsoDate } from "./calendar";
-import { AISLES, createFood, MAX_DESCRIPTION, type Aisle, type FoodError, type FoodInput, type FoodSource } from "./food";
+import { AISLES, createFood, MAX_DESCRIPTION, REFERENCE_PROVIDERS, type Aisle, type FoodError, type FoodInput, type FoodSource, type ReferenceProvider } from "./food";
 import { createMoney, createPrice, isCurrency, type Price } from "./money";
 import { NUTRIENT_KEYS, type NutrientAmounts, type NutrientKey } from "./nutrition";
 import { normalizeBarcode } from "./offmap";
@@ -27,6 +27,12 @@ export function isAiConfidence(value: unknown): value is AiConfidence {
 
 /** Every AI value is an estimate: which model gave it and on which day. */
 export type AiOrigin = Readonly<{ source: "ai-estimate"; model: string; at: IsoDate }>;
+
+/** A value that was read from a reference record (not estimated): which database, which record, which day. It is `derived`, never `estimated`. */
+export type ReferenceOrigin = Readonly<{ source: "reference"; provider: ReferenceProvider; id: string; at: IsoDate }>;
+
+/** Where a proposal comes from: an AI estimate or a reference record. */
+export type ProposalOrigin = AiOrigin | ReferenceOrigin;
 
 /** What a model adds to any answer: its declared confidence and its one-line reason, both optional. */
 export type AiNote = Readonly<{ confidence?: AiConfidence | null | undefined; reason?: string | null | undefined }>;
@@ -66,6 +72,15 @@ export function createAiOrigin(model: string, at: IsoDate): Result<AiOrigin, Pro
   return ok(Object.freeze({ source: "ai-estimate", model: name, at }));
 }
 
+const REFERENCE_RECORD_ID = /^[1-9][0-9]{0,11}$/;
+
+export function createReferenceOrigin(provider: ReferenceProvider, id: string, at: IsoDate): Result<ReferenceOrigin, ProposalError> {
+  if (!(REFERENCE_PROVIDERS as readonly string[]).includes(provider)) return fail("invalid-origin", "provider", "an unknown reference database");
+  if (!REFERENCE_RECORD_ID.test(id)) return fail("invalid-origin", "id", "not the id of a record");
+  if (!isIsoDate(at)) return fail("invalid-origin", "at", "not a real calendar date (YYYY-MM-DD)");
+  return ok(Object.freeze({ source: "reference", provider, id, at }));
+}
+
 /**
  * Any text to one line of at most `max` characters: control characters and runs of white space become one space.
  * Model output is data, so it is never interpreted, only shortened.
@@ -93,6 +108,11 @@ function noteOf(note: AiNote): { confidence: AiConfidence | null; reason: string
 
 function originOk(origin: AiOrigin): Result<AiOrigin, ProposalError> {
   return origin.source === "ai-estimate" ? createAiOrigin(origin.model, origin.at) : fail("invalid-origin", "source", "an AI value is always an ai-estimate");
+}
+
+/** The origin of a food fill: an AI estimate, or the record the values were read from; anything else is refused. */
+function fillOriginOk(origin: ProposalOrigin): Result<ProposalOrigin, ProposalError> {
+  return origin.source === "reference" ? createReferenceOrigin(origin.provider, origin.id, origin.at) : originOk(origin);
 }
 
 // ---------------------------------------------------------------- the proposal
@@ -138,7 +158,7 @@ export type Proposal<F extends string, V> = Readonly<{
   /** The value when the proposal was made; `null` when the field was empty. */
   current: V | null;
   proposed: V;
-  origin: AiOrigin;
+  origin: ProposalOrigin;
   confidence: AiConfidence | null;
   reason: string | null;
 }>;
@@ -325,8 +345,8 @@ export type FoodFillOutcome = Readonly<{
  * value anywhere in the answer refuses the whole answer (a model that writes −5 kcal or 1e9 g is not trusted for the
  * other fields either), and the food that would result if everything were accepted is checked as a whole.
  */
-export function proposeFoodFill(draft: FoodInput, answer: AiFoodFillAnswer, origin: AiOrigin): Result<FoodFillOutcome, ProposalError> {
-  const from = originOk(origin);
+export function proposeFoodFill(draft: FoodInput, answer: AiFoodFillAnswer, origin: ProposalOrigin): Result<FoodFillOutcome, ProposalError> {
+  const from = fillOriginOk(origin);
   if (!from.ok) return from;
   if (draft.basis !== "g" && draft.basis !== "ml") return fail("invalid-value", "basis", "the basis must be g or ml");
   const checked = checkFill(answer.fill, draft.basis);

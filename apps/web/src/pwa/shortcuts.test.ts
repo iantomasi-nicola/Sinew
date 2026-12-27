@@ -4,8 +4,8 @@ import { routes } from "../routes";
 import { SHORTCUTS } from "./shortcuts";
 
 describe("icon shortcuts", () => {
-  it("are the four daily actions, each pointing at its own screen", () => {
-    expect(SHORTCUTS.map((s) => s.url)).toEqual(["/checkin", "/foods/photo", "/meals", "/shopping"]);
+  it("are the daily actions, each pointing at its own screen (the supplements of today last: some launchers show four)", () => {
+    expect(SHORTCUTS.map((s) => s.url)).toEqual(["/checkin", "/foods/photo", "/meals", "/shopping", "/checkin/supplements"]);
   });
 
   it("lead to a real route, never to the «page not found» catch-all", () => {

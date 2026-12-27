@@ -176,3 +176,41 @@ export function toSearch(place: { readonly view: CalendarView; readonly date: Is
   const text = params.toString();
   return text === "" ? "" : `?${text}`;
 }
+
+/**
+ * Where a key moves the open day (SNW-974): arrows step a day (left/right) or a week (up/down), PageUp/PageDown a month (a week in the week
+ * view). A day that does not exist in the target month lands on its last day. `null` for any other key.
+ */
+export function keyTarget(key: string, current: IsoDate, view: CalendarView): IsoDate | null {
+  switch (key) {
+    case "ArrowLeft":
+      return addDays(current, -1);
+    case "ArrowRight":
+      return addDays(current, 1);
+    case "ArrowUp":
+      return addDays(current, -7);
+    case "ArrowDown":
+      return addDays(current, 7);
+    case "PageUp":
+    case "PageDown": {
+      const direction = key === "PageUp" ? -1 : 1;
+      if (view === "week") return addDays(current, 7 * direction);
+      const first = shiftMonth(current, direction);
+      const last = addDays(shiftMonth(first, 1), -1);
+      const wanted = addDays(first, Number(current.slice(8, 10)) - 1);
+      return wanted > last ? last : wanted;
+    }
+    default:
+      return null;
+  }
+}
+
+/** Minimum travel of a swipe, in pixels, and how much more horizontal than vertical it must be. */
+const SWIPE_DISTANCE = 60;
+const SWIPE_RATIO = 2;
+
+/** A horizontal swipe on the grid moves the period: left goes forward, right goes back; a short or mostly vertical one is a scroll or a tap. */
+export function swipeStep(dx: number, dy: number): 1 | -1 | null {
+  if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < SWIPE_RATIO * Math.abs(dy)) return null;
+  return dx < 0 ? 1 : -1;
+}

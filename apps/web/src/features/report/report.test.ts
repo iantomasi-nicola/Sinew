@@ -1,4 +1,4 @@
-import { createActivity, createDailyWellness, createFood, createHealthMeasure, createMealLogEntry, createMoney, createQuantity, createWeighIn, type Activity, type DailyWellness, type Food, type IsoDate, type MealLogEntry, type Money, type StockMovement, type WeighIn } from "@sinew/domain";
+import { createActivity, createPlannedWorkout, type PlannedWorkout, createDailyWellness, createFood, createHealthMeasure, createMealLogEntry, createMoney, createQuantity, createWeighIn, type Activity, type DailyWellness, type Food, type IsoDate, type MealLogEntry, type Money, type StockMovement, type WeighIn } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import { buildWeekReport, isEmptyWeek, type ReportInput } from "./report";
 
@@ -41,6 +41,7 @@ const base: ReportInput = {
   movements: [],
   extraPurchases: [],
   health: [],
+  photoDays: [],
 };
 
 describe("buildWeekReport: measured health", () => {
@@ -153,5 +154,121 @@ describe("buildWeekReport: days, limit and previous week", () => {
     if (r.nutrition.status !== "ready") throw new Error(r.nutrition.status);
     expect(r.nutrition.daysInLimit).toBeNull();
     expect(r.nutrition.previous).toEqual({ kcal: null, protein: null, loggedDays: 0 });
+  });
+});
+
+describe("buildWeekReport: the plan, one by one, and the week before (SNW-1041, SNW-881)", () => {
+  const plan = (id: string, day: IsoDate, sport: string, title = id): PlannedWorkout => unwrap(createPlannedWorkout({ id, day, title, sport, script: "", source: "local", sync: "local-only" }));
+
+  it("names the planned workouts of the days already over that nothing done covers; today and the future are not missed", () => {
+    const planned = [plan("p-run", D(2), "run"), plan("p-ride", D(3), "ride", "Easy ride"), plan("p-today", D(5), "run"), plan("p-next", D(7), "run")];
+    const r = buildWeekReport({ ...base, planned, activities: [run(D(2), 1800)] });
+    expect(r.training.missed).toEqual([{ id: "p-ride", day: D(3), title: "Easy ride", sport: "ride" }]);
+    expect(r.training.planned).toBe(4);
+  });
+
+  it("compares sessions and time with the same days of the week before, only when the week before has something recorded", () => {
+    // Today Thu 5 Nov: the same four days before are 26-29 Oct. One run on 27 Oct (3600 s); this week two runs (1800 + 1800 s).
+    const activities = [run("2026-10-27" as IsoDate, 3600), run("2026-11-01" as IsoDate, 600), run(D(2), 1800), run(D(4), 1800)];
+    const r = buildWeekReport({ ...base, activities });
+    expect(r.training.previous).toEqual({ sessions: 1, seconds: 3600 });
+    expect(buildWeekReport({ ...base, activities: [run(D(2), 1800)] }).training.previous).toBeNull();
+  });
+
+  it("shows the energy change only when both periods have at least half of their days logged", () => {
+    const week = (monday: string, n: number) => Array.from({ length: n }, (_, i) => ate(`${monday.slice(0, 8)}${String(Number(monday.slice(8)) + i).padStart(2, "0")}` as IsoDate, "rice", 100));
+    const few = buildWeekReport({ ...base, meals: [ate("2026-10-26" as IsoDate, "rice", 50), ...week("2026-11-02", 4)] });
+    if (few.nutrition.status !== "ready") throw new Error("status");
+    expect(few.nutrition.kcalChange).toBeNull();
+    const enough = buildWeekReport({ ...base, meals: [...Array.from({ length: 4 }, (_, i) => ate(`2026-10-2${6 + i}` as IsoDate, "rice", 50)), ...week("2026-11-02", 4)] });
+    if (enough.nutrition.status !== "ready") throw new Error("status");
+    expect(enough.nutrition.kcalChange).toBe(200);
+  });
+});
+
+describe("buildWeekReport: extended wellbeing (SNW-885)", () => {
+  const well = (day: IsoDate, input: Partial<Parameters<typeof createDailyWellness>[0]>): DailyWellness => unwrap(createDailyWellness({ id: `x${++n}`, day, ...input }));
+
+  it("keeps each HRV method on its own row: rMSSD as the geometric mean with at least three readings, the others as plain means", () => {
+    const wellness = [
+      well(D(2), { hrv: { value: 40, source: "device", method: "rmssd" } }),
+      well(D(3), { hrv: { value: 50, source: "device", method: "rmssd" } }),
+      well(D(4), { hrv: { value: 80, source: "device", method: "rmssd" } }),
+      well("2026-11-05" as IsoDate, { hrv: { value: 60, source: "intervals", method: "sdnn" } }),
+    ];
+    const hrv = buildWeekReport({ ...base, wellness }).body.hrv;
+    expect(hrv.map((row) => row.method)).toEqual(["rmssd", "sdnn"]);
+    expect(hrv[0]?.mean).toBeCloseTo(54.288, 3);
+    expect(hrv[0]?.derived).toBe(true);
+    expect(hrv[1]).toMatchObject({ mean: 60, days: 1, derived: false, provenance: "measured" });
+  });
+
+  it("gives no rMSSD number with fewer than three readings, and no row at all for a week without readings", () => {
+    const two = [well(D(2), { hrv: { value: 40, source: "user", method: "rmssd" } }), well(D(3), { hrv: { value: 50, source: "user", method: "rmssd" } })];
+    expect(buildWeekReport({ ...base, wellness: two }).body.hrv).toEqual([]);
+    expect(buildWeekReport(base).body.hrv).toEqual([]);
+  });
+
+  it("averages soreness and water over the days recorded, and leaves them missing otherwise", () => {
+    const wellness = [well(D(2), { doms: { value: 4, source: "user" }, waterMl: { value: 2000, source: "user" } }), well(D(3), { doms: { value: 2, source: "user" } })];
+    const body = buildWeekReport({ ...base, wellness }).body;
+    expect(body.doms).toMatchObject({ mean: 3, days: 2 });
+    expect(body.waterMl).toMatchObject({ mean: 2000, days: 1 });
+    expect(buildWeekReport(base).body.doms).toBeNull();
+  });
+});
+
+describe("buildWeekReport: records from activities (SNW-880)", () => {
+  it("counts the longest distance of a sport that beats everything before the week, never a first result", () => {
+    // Runs before the week: 8 km (Oct 20) and 10 km (Oct 27). This week: 10.5 km (Nov 3) beats them; the ride (Nov 2) is the first of its sport.
+    const ride = unwrap(createActivity({ id: "r1", source: "manual", sport: "ride", day: D(2), durationSeconds: 3600, distanceMeters: 30000 }));
+    const activities = [run("2026-10-20" as IsoDate, 2400, 8000), run("2026-10-27" as IsoDate, 3000, 10000), run(D(3), 3300, 10500), ride];
+    expect(buildWeekReport({ ...base, activities }).training.recordsBeaten).toBe(1);
+    expect(buildWeekReport({ ...base, activities: activities.slice(0, 2) }).training.recordsBeaten).toBe(0);
+  });
+
+  it("does not count an equal distance, and a stored record of the same sport raises the bar", () => {
+    const activities = [run("2026-10-27" as IsoDate, 3000, 10000), run(D(3), 3300, 10000)];
+    expect(buildWeekReport({ ...base, activities }).training.recordsBeaten).toBe(0);
+    const higher = [run("2026-10-27" as IsoDate, 3000, 10000), run(D(3), 3300, 10500)];
+    const stored = { id: "pr", kind: "max-distance" as const, subject: "run", value: 12000, unit: "m" as const, day: "2026-09-01" as IsoDate };
+    expect(buildWeekReport({ ...base, activities: higher, records: [stored] }).training.recordsBeaten).toBe(0);
+  });
+});
+
+describe("buildWeekReport: habit series over 4 and 12 weeks (SNW-886)", () => {
+  it("counts the days with a check-in, a meal and a workout in the last 28 and 84 days, with no score", () => {
+    // Window ends Thu 5 Nov: the 28 days start Fri 9 Oct; the 84 days start Fri 14 Aug.
+    const meals = [ate(D(2), "rice", 100), ate("2026-10-10" as IsoDate, "rice", 100), ate("2026-09-01" as IsoDate, "rice", 100)];
+    const weighIns = [weigh(D(4), 72), weigh("2026-10-09" as IsoDate, 73), weigh("2026-08-14" as IsoDate, 74)];
+    const activities = [run("2026-10-08" as IsoDate, 600), run(D(5), 600)];
+    const series = buildWeekReport({ ...base, meals, weighIns, activities }).habits.series;
+    expect(series).toEqual([
+      { weeks: 4, days: 28, checkinDays: 2, mealDays: 2, workoutDays: 1 },
+      { weeks: 12, days: 84, checkinDays: 3, mealDays: 3, workoutDays: 2 },
+    ]);
+  });
+});
+
+describe("buildWeekReport: spending by aisle and by food (SNW-884)", () => {
+  it("splits what was paid by aisle and by food, biggest first, the unpriced purchases staying out of both", () => {
+    const rice = { ...food("rice", 400, 8), aisle: "pantry" as const, aisleBy: "user" as const };
+    const milk = { ...food("milk", 60, 3), aisle: "dairy" as const, aisleBy: "user" as const };
+    const movement = (foodId: string, day: IsoDate, paid?: number): StockMovement => ({ ...buy(day, paid), foodId });
+    const foods: ReadonlyMap<string, Food> = new Map<string, Food>([["rice", rice], ["milk", milk]]);
+    const movements = [movement("rice", D(2), 300), movement("milk", D(3), 500), movement("rice", D(4), 300), movement("milk", D(4))];
+    const r = buildWeekReport({ ...base, foods, movements });
+    if (r.spending.status !== "ready") throw new Error("status");
+    expect(r.spending.byAisle.map((g) => [g.aisle, g.spent.minor, g.purchases])).toEqual([["pantry", 600, 2], ["dairy", 500, 1]]);
+    expect(r.spending.byFood.map((g) => [g.name, g.spent.minor])).toEqual([["rice", 600], ["milk", 500]]);
+    expect(r.spending.unpriced).toBe(1);
+  });
+});
+
+describe("buildWeekReport: photos of the week (SNW-934)", () => {
+  it("counts the progress photos taken Monday to Sunday", () => {
+    const photoDays = [D(2), D(2), D(8), "2026-11-09" as IsoDate, "2026-11-01" as IsoDate];
+    expect(buildWeekReport({ ...base, photoDays }).photos).toBe(3);
+    expect(buildWeekReport(base).photos).toBe(0);
   });
 });

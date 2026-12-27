@@ -10,8 +10,10 @@ import type { PhotoKind } from "./photo";
 
 /** How long a «I saw a code but it is no good» hint stays after the code leaves the frame. */
 const HINT_MS = 2000;
+/** «Closer» is one fixed step: the way to read a small code or a long label from a distance without a slider to drag. */
+const ZOOM_FACTOR = 2;
 
-type Phase = { readonly kind: "starting" } | { readonly kind: "live"; readonly torch: boolean } | { readonly kind: "problem"; readonly problem: CameraProblem };
+type Phase = { readonly kind: "starting" } | { readonly kind: "live"; readonly torch: boolean; readonly zoom: boolean } | { readonly kind: "problem"; readonly problem: CameraProblem };
 
 export interface CameraViewProps {
   /** What is being photographed: it sets the guide on the picture, and only the bar code mode looks for a code by itself. */
@@ -39,7 +41,7 @@ export function CameraView({ mode, onCode, onShot, onUsable, ignoreCode, aim, ch
   const t = useCatalog(CAPTURE_MESSAGES);
   const env = useCaptureEnv();
   const video = useRef<HTMLVideoElement>(null);
-  const session = useRef<{ snapshot: () => Promise<Blob | null>; setTorch: (on: boolean) => Promise<boolean> } | null>(null);
+  const session = useRef<{ snapshot: () => Promise<Blob | null>; setTorch: (on: boolean) => Promise<boolean>; setZoom: (factor: number) => Promise<number> } | null>(null);
   const onCodeRef = useRef(onCode);
   onCodeRef.current = onCode;
   const onUsableRef = useRef(onUsable);
@@ -53,6 +55,7 @@ export function CameraView({ mode, onCode, onShot, onUsable, ignoreCode, aim, ch
   const [hint, setHint] = useState<ScanError | null>(null);
   const [hit, setHit] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
+  const [closer, setCloser] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -62,6 +65,7 @@ export function CameraView({ mode, onCode, onShot, onUsable, ignoreCode, aim, ch
     setHint(null);
     setHit(false);
     setTorchOn(false);
+    setCloser(false);
     void (async () => {
       const opened = await env.openCamera();
       if (!alive) {
@@ -90,8 +94,8 @@ export function CameraView({ mode, onCode, onShot, onUsable, ignoreCode, aim, ch
       }
       if (!alive) return;
       if (video.current !== null) camera.attach(video.current);
-      session.current = { snapshot: () => camera.snapshot(), setTorch: (on) => camera.setTorch(on) };
-      setPhase({ kind: "live", torch: camera.torch });
+      session.current = { snapshot: () => camera.snapshot(), setTorch: (on) => camera.setTorch(on), setZoom: (factor) => camera.setZoom(factor) };
+      setPhase({ kind: "live", torch: camera.torch, zoom: camera.zoomMax >= ZOOM_FACTOR });
       onUsableRef.current(true);
       let lastIgnored = 0;
       const tick = async (): Promise<void> => {
@@ -139,6 +143,12 @@ export function CameraView({ mode, onCode, onShot, onUsable, ignoreCode, aim, ch
     setTorchOn(result === true && next);
   }
 
+  async function toggleZoom(): Promise<void> {
+    const next = !closer;
+    const now = await session.current?.setZoom(next ? ZOOM_FACTOR : 1);
+    setCloser(next && now === ZOOM_FACTOR);
+  }
+
   async function shoot(): Promise<void> {
     const still = await session.current?.snapshot();
     if (still !== null && still !== undefined) onShot(still);
@@ -170,11 +180,18 @@ export function CameraView({ mode, onCode, onShot, onUsable, ignoreCode, aim, ch
       <div className={styles["camera"]} data-hit={hit} data-mode={mode}>
         <video ref={video} className={styles["video"]} playsInline muted autoPlay aria-label={aim ?? t(`mode.${mode}.aim`)} />
         <div className={styles["viewfinder"]} aria-hidden="true" />
-        {phase.kind === "live" && phase.torch && (
+        {phase.kind === "live" && (phase.torch || phase.zoom) && (
           <div className={styles["cameraTools"]}>
-            <Button variant="tonal" onClick={() => void toggleTorch()} aria-pressed={torchOn}>
-              {torchOn ? t("scan.torchOff") : t("scan.torchOn")}
-            </Button>
+            {phase.torch && (
+              <Button variant="tonal" onClick={() => void toggleTorch()} aria-pressed={torchOn}>
+                {torchOn ? t("scan.torchOff") : t("scan.torchOn")}
+              </Button>
+            )}
+            {phase.zoom && (
+              <Button variant="tonal" onClick={() => void toggleZoom()} aria-pressed={closer}>
+                {closer ? t("scan.zoomOut") : t("scan.zoomIn")}
+              </Button>
+            )}
           </div>
         )}
       </div>

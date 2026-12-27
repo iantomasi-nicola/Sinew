@@ -1,15 +1,20 @@
-import { type Activity, type SessionSet, type WorkoutSession, type WorkoutRecapModel } from "@sinew/domain";
+import { type Activity, type SessionSet, type SyncedSession, type WorkoutSession, type WorkoutRecapModel } from "@sinew/domain";
 import { Button, buttonClassName, EmptyState, ErrorState, Facts, List, ListItem, Metric, MetricGrid, PageHeader, ProvenanceBadge, Section, Skeleton, Snackbar } from "@sinew/ui";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
 import { todayIso } from "../checkin/format";
+import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { fill } from "../pantry/format";
 import { useToday } from "../pantry/useKitchen";
 import { ActivityForm } from "./ActivityForm";
 import { EffortSection } from "./Effort";
+import { SessionEditsNote } from "../icu/SessionOrigin";
+import { SESSION_MESSAGES } from "../icu/session-messages";
+import { originKey } from "../icu/sessionText";
+import { useSessions } from "../icu/useSessions";
 import { useTrainingFormat, type TrainingFormat } from "./format";
 import print from "./Print.module.css";
 import shared from "./Training.module.css";
@@ -33,10 +38,11 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
   const format = useTrainingFormat();
   const { locale } = useLocale();
   const state = useLog(runtime);
+  const sessions = useSessions(runtime);
   const today = useToday(runtime);
   const [params] = useSearchParams();
   const [notice, setNotice] = useState<{ readonly text: string; readonly undo: () => void } | null>(null);
-  if (state.status === "loading") return <Skeleton />;
+  if (state.status === "loading" || sessions.status === "loading") return <Skeleton />;
   if (state.status === "failed") return <ErrorState retry title={format.fmt.t("loading.failed")}>{fill(format.fmt.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   const subject = recapFor(state, kind, id, ["title", "date", "duration", "sets", "volume", "distance", "pace", "heartRate", "elevation", "records"], locale);
   if (subject === null) {
@@ -48,12 +54,15 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
     );
   }
   const { session, activity, day, recap } = subject;
-  const title = session !== undefined ? (session.title ?? format.t("log.session")) : format.sport(activity?.sport ?? "");
+  const known = kind === "activity" && sessions.status === "ready" ? sessions.sessions.byId.get(id) : undefined;
+  const title = session !== undefined ? (session.title ?? format.t("log.session")) : (known?.name ?? format.sport(activity?.sport ?? ""));
+  // One that intervals.icu has, or had: its changes are kept field by field against what was imported.
+  const imported = known !== undefined && originKey(known) !== null ? known : undefined;
   const when = day === undefined ? undefined : format.dateTime(day, activity?.startMinute);
-  const editable = kind === "activity" && activity !== undefined && activity.source === "manual";
+  const editable = kind === "activity" && activity !== undefined && (activity.source === "manual" || imported !== undefined);
   return (
     <div className={print["paper"]}>
-      {editable && params.get("sheet") === "edit" && <ActivityForm runtime={runtime} today={today} format={format} existing={activity} backTo={`/training/log/activity/${id}`} onSaved={(text, undo) => setNotice({ text, undo })} />}
+      {editable && params.get("sheet") === "edit" && <ActivityForm runtime={runtime} today={today} format={format} existing={activity} imported={imported} backTo={`/training/log/activity/${id}`} onSaved={(text, undo) => setNotice({ text, undo })} />}
       <PrintWords title={title} when={when ?? ""} made={fill(format.t("log.printMade"), { date: format.fmt.day(todayIso(runtime.data.ctx.now())) })} />
       <PageHeader
         title={title}
@@ -77,7 +86,7 @@ function Detail({ runtime, kind, id }: { readonly runtime: AppRuntime; readonly 
           </span>
         }
       />
-      {!recap.ok ? <ErrorState title={format.t("log.recapFailed")}>{format.t("log.recapFailedBody")}</ErrorState> : <Body recap={recap.value} session={session} activity={activity} format={format} runtime={runtime} />}
+      {!recap.ok ? <ErrorState title={format.t("log.recapFailed")}>{format.t("log.recapFailedBody")}</ErrorState> : <Body recap={recap.value} session={session} activity={activity} imported={imported} format={format} runtime={runtime} />}
       {notice !== null && (
         <Snackbar
           action={
@@ -110,11 +119,13 @@ function PrintWords({ title, when, made }: { readonly title: string; readonly wh
   return null;
 }
 
-function Body({ recap, session, activity, format, runtime }: { readonly recap: WorkoutRecapModel; readonly runtime: AppRuntime; readonly session: WorkoutSession | undefined; readonly activity: Activity | undefined; readonly format: TrainingFormat }) {
+function Body({ recap, session, activity, imported, format, runtime }: { readonly imported: SyncedSession | undefined; readonly recap: WorkoutRecapModel; readonly runtime: AppRuntime; readonly session: WorkoutSession | undefined; readonly activity: Activity | undefined; readonly format: TrainingFormat }) {
   const { t, tf } = format;
+  const ts = useCatalog(SESSION_MESSAGES);
+  const origin = imported === undefined ? null : originKey(imported);
   const badge = (provenance: "measured" | "derived" | "estimated") => <ProvenanceBadge provenance={provenance} label={t(`p.${provenance}`)} />;
   return (
-    <>
+    <div className={shared["stack"]}>
       <MetricGrid label={t("log.figures")}>
         {recap.duration !== undefined && <Metric label={t("log.time")} value={recap.duration.totalText} note={session === undefined ? undefined : badge("measured")} />}
         {recap.distance !== undefined && <Metric label={t("log.distance")} value={recap.distance.kmText} unit="km" note={badge("measured")} />}
@@ -124,7 +135,7 @@ function Body({ recap, session, activity, format, runtime }: { readonly recap: W
       </MetricGrid>
       <Facts
         items={[
-          ...(activity === undefined ? [] : [{ label: t("log.origin"), value: t(`log.source.${activity.source}`) }]),
+          ...(activity === undefined ? [] : [{ label: t("log.origin"), value: origin === null ? t(`log.source.${activity.source}`) : ts(origin) }]),
           ...(activity?.elevationGainMeters === undefined ? [] : [{ label: t("log.elevation"), value: `${format.fmt.number(activity.elevationGainMeters, 0)} m` }]),
           ...(activity?.energyKcal === undefined ? [] : [{ label: t("log.energy"), value: <>{`${format.fmt.number(activity.energyKcal, 0)} kcal `}{badge("estimated")}</> }]),
           ...(recap.duration?.activeText == null ? [] : [{ label: t("log.active"), value: recap.duration.activeText }]),
@@ -133,6 +144,7 @@ function Body({ recap, session, activity, format, runtime }: { readonly recap: W
           ...(recap.volume === undefined || recap.volume.uncountedSets === 0 ? [] : [{ label: t("log.uncounted"), value: String(recap.volume.uncountedSets) }]),
         ]}
       />
+      {imported !== undefined && <SessionEditsNote session={imported} />}
       <div className={shared["noPrint"]}>
         <EffortSection runtime={runtime} session={session} activity={activity} format={format} />
       </div>
@@ -155,7 +167,7 @@ function Body({ recap, session, activity, format, runtime }: { readonly recap: W
         </Section>
       )}
       {session !== undefined && session.closeReason === "stopped-early" && <p className={shared["note"]}>{t("log.stoppedEarly")}</p>}
-    </>
+    </div>
   );
 }
 

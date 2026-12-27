@@ -3,6 +3,7 @@ import {
   acceptPriceProposal,
   acceptProposals,
   createAiOrigin,
+  createReferenceOrigin,
   createMoney,
   createPrice,
   createQuantity,
@@ -196,7 +197,8 @@ export function buildFillReview(state: FillReviewState): Result<FillReview, Revi
     originModel = last.answer.model;
     source = { via: "gemini", models: reads.map((r) => r.answer.model) };
   }
-  const origin = createAiOrigin(originModel, state.at);
+  // The values of a record are read, not estimated: its origin says so and names the record.
+  const origin = state.via === "reference" ? createReferenceOrigin("usda-fdc", state.match.candidate.id, state.at) : createAiOrigin(originModel, state.at);
   if (!origin.ok) return err("unreadable");
 
   let foodProposals: readonly FoodFillProposal[] = [];
@@ -215,6 +217,7 @@ export function buildFillReview(state: FillReviewState): Result<FillReview, Revi
     if (estimate.currency !== CURRENCY) notes.push("price-currency");
     else if (!PRICE_UNITS[draft.basis].includes(estimate.perUnit as Unit)) notes.push("price-unit");
     else {
+      if (origin.value.source !== "ai-estimate") return err("impossible");
       const made = proposePrice(estimate, { foodId: draft.id, current: currentPrice, origin: origin.value });
       if (!made.ok) return err("impossible");
       const same = currentPrice !== null && currentPrice.money.minor === made.value.proposed.money.minor && currentPrice.per.amount === made.value.proposed.per.amount && currentPrice.per.unit === made.value.proposed.per.unit;

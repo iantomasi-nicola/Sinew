@@ -1,12 +1,12 @@
 import type { FoodPhotoInput } from "@sinew/domain";
-import { Button, Card } from "@sinew/ui";
+import { Button, Card, Switch } from "@sinew/ui";
 import { useEffect, useRef, useState } from "react";
 import { useCatalog } from "../../../i18n/catalog";
 import formStyles from "../Foods.module.css";
 import { FoodThumb } from "./FoodThumb";
 import { PHOTO_MESSAGES, type PhotoKey } from "./messages";
 import styles from "./Photo.module.css";
-import { thumbnailFromFile } from "./resize";
+import { NO_FRAME, thumbnailFromFile, type Frame } from "./resize";
 
 /** What the person did with the photo in this editing session. Nothing is stored until the food is saved. */
 export type PhotoDraft =
@@ -35,18 +35,23 @@ export function PhotoField({ current, edit, onEdit, barcode }: PhotoFieldProps) 
   const input = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState<"unreadable" | "too-big" | null>(null);
   const [busy, setBusy] = useState(false);
+  // The file just chosen stays in memory while the person frames it, so every change is made again from the original, not from a thumbnail.
+  const [chosen, setChosen] = useState<{ readonly file: File; readonly frame: Frame } | null>(null);
   const chosenUrl = useBlobUrl(edit.kind === "own" ? edit.blob : null);
   const hasPhoto = edit.kind === "own" || (edit.kind === "keep" && current !== null);
 
-  async function choose(file: File | undefined): Promise<void> {
-    if (file === undefined) return;
+  async function make(file: File, frame: Frame): Promise<void> {
     setBusy(true);
     setProblem(null);
-    const made = await thumbnailFromFile(file);
+    const made = await thumbnailFromFile(file, frame);
     setBusy(false);
-    if (made.ok) onEdit({ kind: "own", blob: made.value });
-    else setProblem(made.error);
+    if (made.ok) {
+      setChosen({ file, frame });
+      onEdit({ kind: "own", blob: made.value });
+    } else setProblem(made.error);
   }
+
+  const framing = edit.kind === "own" ? chosen : null;
 
   const source = edit.kind === "keep" ? current?.source : edit.kind === "own" ? "own" : undefined;
   const status: PhotoKey =
@@ -101,6 +106,16 @@ export function PhotoField({ current, edit, onEdit, barcode }: PhotoFieldProps) 
               </Button>
             )}
           </div>
+          {framing !== null && (
+            <div className={styles["actions"]}>
+              <Button variant="text" busy={busy} onClick={() => void make(framing.file, { ...framing.frame, turns: ((framing.frame.turns + 1) % 4) as Frame["turns"] })}>
+                {t("photo.rotate")}
+              </Button>
+              <Switch checked={framing.frame.square} onChange={(square) => void make(framing.file, { ...framing.frame, square })}>
+                {t("photo.square")}
+              </Switch>
+            </div>
+          )}
           {offPage && (
             <a className={styles["pageLink"]} href={`https://world.openfoodfacts.org/product/${barcode}`} target="_blank" rel="noopener noreferrer">
               {t("photo.offLink")}
@@ -114,7 +129,8 @@ export function PhotoField({ current, edit, onEdit, barcode }: PhotoFieldProps) 
           accept="image/*"
           data-testid="photo-file"
           onChange={(event) => {
-            void choose(event.target.files?.[0]);
+            const file = event.target.files?.[0];
+            if (file !== undefined) void make(file, NO_FRAME);
             event.target.value = "";
           }}
         />

@@ -1,4 +1,4 @@
-import { ACTIVITY_COLLECTION_SCHEMAS } from "./activity-records";
+import { ACTIVITY_COLLECTION_SCHEMAS } from "./session-records";
 import { PRICE_COLLECTION_SCHEMAS } from "./price-records";
 import { TEMPLATE_COLLECTION_SCHEMAS } from "./template-records";
 import { RECURRING_COLLECTION_SCHEMAS } from "./recurring-records";
@@ -27,6 +27,7 @@ import { WORKOUT_SESSION_COLLECTION_SCHEMAS } from "./workout-session-records";
 import { ASSISTANT_COLLECTION_SCHEMAS } from "./assistant-records";
 import { OFF_COLLECTION_SCHEMAS } from "./off-records";
 import { HISTORY_COLLECTION_SCHEMAS } from "./history";
+import { LEGACY_UNDO_COLLECTION_SCHEMAS } from "./legacy-undo";
 import type { CollectionSchemas } from "./record";
 
 /** Every collection that has a domain bridge. The two sets never share a name. */
@@ -63,4 +64,4 @@ export const ALL_DOMAIN_COLLECTION_SCHEMAS: CollectionSchemas = {
  * Synced plus local schemas: the one map the app validates writes with. Which of them sync is decided by `LOCAL_ONLY_COLLECTIONS`, not here.
  * It has its own entry point (`@sinew/data/app-schemas`) so the app can fetch it on demand (`createLazySchemas`) instead of in the first download.
  */
-export const APP_COLLECTION_SCHEMAS: CollectionSchemas = { ...ALL_DOMAIN_COLLECTION_SCHEMAS, ...OFF_COLLECTION_SCHEMAS, ...ASSISTANT_COLLECTION_SCHEMAS, ...HISTORY_COLLECTION_SCHEMAS };
+export const APP_COLLECTION_SCHEMAS: CollectionSchemas = { ...ALL_DOMAIN_COLLECTION_SCHEMAS, ...OFF_COLLECTION_SCHEMAS, ...ASSISTANT_COLLECTION_SCHEMAS, ...HISTORY_COLLECTION_SCHEMAS, ...LEGACY_UNDO_COLLECTION_SCHEMAS };

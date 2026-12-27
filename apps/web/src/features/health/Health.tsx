@@ -227,6 +227,16 @@ function Measured({ f, children }: { readonly f: HealthFormat; readonly children
   );
 }
 
+/** Each number against the range the person wrote, in words; a number without a range says nothing. */
+function placeOf(m: PressureMeasure, f: HealthFormat): string {
+  return [
+    m.systolicRange === undefined ? "" : `${f.t("hm.systolic")}: ${f.place(m.systolic, m.systolicRange)}`,
+    m.diastolicRange === undefined ? "" : `${f.t("hm.diastolic")}: ${f.place(m.diastolic, m.diastolicRange)}`,
+  ]
+    .filter((x) => x !== "")
+    .join(" · ");
+}
+
 function Pressure({ f, from, href, measures, periodChoice }: AreaProps & { readonly measures: readonly PressureMeasure[]; readonly periodChoice: ReactNode }) {
   const { t } = f;
   const last = measures[0];
@@ -239,6 +249,9 @@ function Pressure({ f, from, href, measures, periodChoice }: AreaProps & { reado
       <div className={styles["column"]}>
       <Card>
         <Metric size="display" label={t("hm.last")} value={figure(last)} unit={t("hm.mmhg")} note={<Measured f={f}>{f.when(last)}</Measured>} />
+        {(last.systolicRange !== undefined || last.diastolicRange !== undefined) && (
+          <p className={styles["small"]}>{placeOf(last, f)}</p>
+        )}
         {last.pulse !== undefined && <Facts items={[{ label: t("hm.pulse"), value: f.tf("hm.bpm", { value: f.typed(last.pulse) }) }]} />}
         <Trend f={f} label={t("hm.chart.pressure")} series={[line("systolic"), line("diastolic")]} all={measures} drawn={drawn} digits={0} periodChoice={periodChoice}>
           {drawn.length > daysOf(drawn) && <p className={styles["small"]}>{t("hm.chart.mean")}</p>}
@@ -254,7 +267,7 @@ function Pressure({ f, from, href, measures, periodChoice }: AreaProps & { reado
           <ListItem
             key={m.id}
             title={<Link to={href({ edit: m.id })}>{f.when(m)}</Link>}
-            {...(m.note === undefined ? {} : { description: m.note })}
+            {...(m.note === undefined && m.systolicRange === undefined && m.diastolicRange === undefined ? {} : { description: [placeOf(m, f), m.note].filter((x) => x !== "" && x !== undefined).join(" · ") })}
             value={figure(m)}
             {...(m.pulse === undefined ? {} : { valueNote: f.tf("hm.bpm", { value: f.typed(m.pulse) }) })}
             action={<Chevron />}

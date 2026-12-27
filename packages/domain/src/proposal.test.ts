@@ -8,6 +8,7 @@ import {
   acceptPriceProposal,
   acceptProposals,
   createAiOrigin,
+  createReferenceOrigin,
   foodAiContext,
   FOOD_FILL_FIELDS,
   isAiEligibleField,
@@ -49,6 +50,20 @@ describe("createAiOrigin and oneLineText", () => {
     expect(errorOf(createAiOrigin("  ", DAY)).code).toBe("invalid-origin");
     expect(errorOf(createAiOrigin("m", "2026-02-30" as IsoDate)).code).toBe("invalid-origin");
     expect(errorOf(createAiOrigin("m".repeat(81), DAY)).code).toBe("invalid-origin");
+  });
+
+  it("names a reference record as the origin of a proposal, apart from an AI estimate (SNW-726)", () => {
+    const origin = value(createReferenceOrigin("usda-fdc", "330137", DAY));
+    expect(origin).toEqual({ source: "reference", provider: "usda-fdc", id: "330137", at: DAY });
+    expect(errorOf(createReferenceOrigin("usda-fdc", "", DAY)).code).toBe("invalid-origin");
+    expect(errorOf(createReferenceOrigin("usda-fdc", "33 0", DAY)).code).toBe("invalid-origin");
+    expect(errorOf(createReferenceOrigin("other" as "usda-fdc", "1", DAY)).code).toBe("invalid-origin");
+    expect(errorOf(createReferenceOrigin("usda-fdc", "1", "2026-02-30" as IsoDate)).code).toBe("invalid-origin");
+    const out = value(proposeFoodFill(food(), { fill: { fibre: 2 } }, origin));
+    expect(out.proposals.map((p) => p.origin)).toEqual([origin]);
+    // A made-up origin is still refused.
+    const forged = { source: "user", model: "x", at: DAY } as unknown as AiOrigin;
+    expect(errorOf(proposeFoodFill(food(), { fill: { fibre: 2 } }, forged)).code).toBe("invalid-origin");
   });
 
   it("flattens any text to one bounded line", () => {

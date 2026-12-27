@@ -2,7 +2,7 @@ import { addDays, createMealLogEntry, createPlanItem, createPlannedWorkout, type
 import { describe, expect, it } from "vitest";
 import { day, must, qty, uuid } from "../../test-support/kitchen";
 import type { Entry } from "../training/log";
-import { buildMarks, checkinDue, firstOfMonth, monthGrid, mealState, parsePlace, shiftMonth, toSearch, weekDays, workoutState, type CalendarInput } from "./calendar";
+import { keyTarget, swipeStep, buildMarks, checkinDue, firstOfMonth, monthGrid, mealState, parsePlace, shiftMonth, toSearch, weekDays, workoutState, type CalendarInput } from "./calendar";
 
 const TODAY = day("2026-11-11");
 const FOOD: PlanItem["ref"] = { kind: "food", foodId: uuid(1), quantity: qty(100, "g") };
@@ -140,5 +140,24 @@ describe("url", () => {
     expect(parsePlace(new URLSearchParams("act=shift"), TODAY).shift).toBe(false);
     expect(toSearch(place, TODAY)).toBe("?view=week&date=2026-11-23&day=2026-11-29");
     expect(toSearch({ view: "month", date: TODAY, day: null }, TODAY)).toBe("");
+  });
+});
+
+describe("keys and swipes (SNW-974)", () => {
+  it("moves by day, week and month, landing on the last day when the month is shorter", () => {
+    expect(keyTarget("ArrowRight", day("2026-12-31"), "month")).toBe("2027-01-01");
+    expect(keyTarget("ArrowUp", day("2026-12-03"), "month")).toBe("2026-11-26");
+    expect(keyTarget("PageDown", day("2026-01-31"), "month")).toBe("2026-02-28");
+    expect(keyTarget("PageUp", day("2026-03-15"), "month")).toBe("2026-02-15");
+    expect(keyTarget("PageDown", day("2026-12-31"), "month")).toBe("2027-01-31");
+    expect(keyTarget("PageDown", day("2026-12-31"), "week")).toBe("2027-01-07");
+    expect(keyTarget("a", day("2026-12-31"), "month")).toBeNull();
+  });
+
+  it("reads a swipe only when long enough and mostly horizontal", () => {
+    expect(swipeStep(-90, 10)).toBe(1);
+    expect(swipeStep(90, -10)).toBe(-1);
+    expect(swipeStep(-40, 0)).toBeNull();
+    expect(swipeStep(-90, 80)).toBeNull();
   });
 });

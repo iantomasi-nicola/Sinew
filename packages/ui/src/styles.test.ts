@@ -27,7 +27,6 @@ describe("stylesheets use design tokens only", () => {
   it("finds the stylesheets of the package, charts included", () => {
     const names = FILES.map((f) => f.path);
     expect(names).toContain("components/QuantityField.module.css");
-    expect(names).toContain("components/ProposalReview.module.css");
     expect(names).toContain("components/charts/Chart.module.css");
     expect(names).toContain("components/charts/Ring.module.css");
   });

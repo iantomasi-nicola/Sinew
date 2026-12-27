@@ -16,7 +16,10 @@ import { makeFmt, type Fmt } from "./format";
 import { REPORT_MESSAGES } from "./messages";
 import { buildWeekReport, isEmptyWeek, type WeekReport } from "./report";
 import { weekBrief } from "./brief";
+import { reportTable } from "./csv";
 import { reportText } from "./share";
+import { download } from "../../components/download";
+import { toCsv } from "@sinew/data";
 import styles from "./Report.module.css";
 
 /** `/report` — the week, Monday to Sunday: eaten against the limits, training, body, spending and the rhythm of the habits. */
@@ -108,7 +111,7 @@ function ReportView({ today, data, sharing }: { readonly today: IsoDate; readonl
         <GapList title={t("report.gaps")} items={gaps.map((gap) => ({ id: gap.to, title: <Link to={gap.to}>{gap.heading}</Link>, lines: [gap.title, gap.body] }))} />
       )}
       <List>
-        <ListItem title={<Link to="/progress/photos">{t("report.photos")}</Link>} description={t("report.photosBody")} action={<Chevron />} />
+        <ListItem title={<Link to="/progress/photos">{t("report.photos")}</Link>} description={report.photos > 0 ? f.tf("report.photosWeek", { count: report.photos }) : t("report.photosBody")} action={<Chevron />} />
       </List>
       {sharing && <ShareSheet report={report} f={f} closeTo={`/report?week=${week}`} />}
     </>
@@ -132,6 +135,11 @@ function ShareSheet({ report, f, closeTo }: { readonly report: WeekReport; reado
   const [said, setSaid] = useState<string | null>(null);
   const canShare = typeof navigator.share === "function";
   const close = (): void => void navigate(closeTo, { replace: true });
+  // Italian spreadsheets read «;» with a decimal comma; the byte order mark lets Excel read the accents.
+  const csv = (): void => {
+    const italian = f.locale.startsWith("it");
+    download(toCsv(reportTable(report, f), { delimiter: italian ? ";" : ",", decimal: italian ? "," : ".", bom: true }), `sinew-report-${report.monday}.csv`, "text/csv");
+  };
 
   const share = async (): Promise<void> => {
     const result = await shareText(f.tf("report.text.title", { from: f.day(report.monday), to: f.day(report.sunday) }), text);
@@ -162,6 +170,7 @@ function ShareSheet({ report, f, closeTo }: { readonly report: WeekReport; reado
       }
     >
       <pre className={styles["text"]} tabIndex={0} aria-label={t("report.shareSubtitle")}>{text}</pre>
+      <Button variant="text" onClick={csv}>{t("report.shareCsv")}</Button>
       {report.health !== null && <p className={styles["small"]}>{t("report.health.notShared")}</p>}
       {said !== null && (
         <div role="status">

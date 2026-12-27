@@ -44,6 +44,8 @@ const RULES: readonly (readonly [RegExp, string])[] = [
   [/intervals\.icu/, "intervals-icu"],
   [/not better than the best/, "not-a-record"],
   [/no sinew collection yet|without a sinew collection/, "no-collection"],
+  [/soreness by body area/, "soreness-zone"],
+  [/^steps: |not recorded/, "steps"],
   [/no sinew field|has no field for it yet|are not summed/, "no-field"],
   [/not a valid old engine id/, "bad-key"],
   [/not a calendar day|no valid day|no valid date|no start day|no export date/, "bad-date"],
@@ -62,7 +64,7 @@ const RULES: readonly (readonly [RegExp, string])[] = [
 const FAMILY_OF: Readonly<Record<LegacyTargetCollection, Area>> = {
   foods: "foods", recipes: "recipes", plan_items: "days", meal_log: "days", stock_movements: "shop", food_prices: "shop", shopping_extras: "shop",
   weigh_ins: "body", body_measurements: "body", daily_wellness: "logm", planned_workouts: "logm", activities: "logm",
-  goals: "train", personal_records: "train", record_dismissals: "train", profile: "settings", nutrition_targets: "settings", supplements: "settings", supplement_intakes: "logm",
+  goals: "train", personal_records: "train", record_dismissals: "train", profile: "settings", nutrition_targets: "settings", supplements: "settings", supplement_intakes: "logm", daily_steps: "logm", soreness_days: "logm",
 };
 
 export const FamilyRowSchema = z.object({ area: z.enum(AREAS), imported: z.number().int().nonnegative(), quarantined: z.number().int().nonnegative(), discarded: z.number().int().nonnegative(), skipped: z.number().int().nonnegative() });

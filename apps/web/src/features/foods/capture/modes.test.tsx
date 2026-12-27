@@ -95,7 +95,7 @@ describe("the three modes of the photo screen", () => {
     await user.upload(screen.getByTestId("photo-gallery"), file("l.jpg"));
     await screen.findByText("3 foto pronte");
     const rows = screen.getAllByRole("listitem").filter((row) => row.querySelector("img") !== null);
-    expect(rows.map((row) => within(row).getByText(/^(Codice a barre|Etichetta|Prodotto)$/).textContent)).toEqual(["Codice a barre", "Prodotto", "Etichetta"]);
+    expect(rows.map((row) => (within(row).getByRole("combobox") as HTMLSelectElement).selectedOptions[0]?.textContent)).toEqual(["Codice a barre", "Prodotto", "Etichetta"]);
     expect(screen.getAllByRole("button", { name: /^(Cerca il codice|Leggi l'etichetta|Riconosci il prodotto)$/ })).toHaveLength(1);
     await user.click(screen.getByRole("button", { name: "Leggi l'etichetta" }));
     await screen.findByRole("heading", { name: "Controlla cosa ho letto" });

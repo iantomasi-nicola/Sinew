@@ -1,5 +1,6 @@
-import { addDays, type IsoDate, type MealLogEntry } from "@sinew/domain";
-import { Button, buttonClassName, Card, EmptyState, ErrorState, List, ListItem, QuietRow, Section, Skeleton, Snackbar } from "@sinew/ui";
+import { MEAL_TIMES_COLLECTION } from "@sinew/data";
+import { addDays, mealAt, type IsoDate, type MealLogEntry } from "@sinew/domain";
+import { Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, List, ListItem, QuietRow, Section, Skeleton, Snackbar } from "@sinew/ui";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -16,7 +17,7 @@ import { useMealPlan } from "../mealplan/useMealPlan";
 import { fill } from "../pantry/format";
 import { TODAY_MESSAGES } from "./messages";
 import { useReserved } from "./reserved";
-import { slotAt } from "../mealplan/slotAt";
+import { mealTimesOf } from "../supplements/useSupplements";
 import { laterMeals, nextMeal, type NextMeal } from "./today";
 import styles from "./Today.module.css";
 
@@ -25,6 +26,7 @@ const PLAN_HREF = "/meals?view=day";
 const LIMITS_HREF = "/meals?view=day&sheet=targets";
 const OTHER_HREF = "/meals?view=day&sheet=other&slot=";
 
+const OffPlan = lazy(async () => ({ default: (await import("./OffPlan")).OffPlan }));
 const Recurring = lazy(async () => ({ default: (await import("./Recurring")).Recurring }));
 
 type Undo = { readonly entries: readonly MealLogEntry[]; readonly meal: string };
@@ -37,6 +39,7 @@ export function Meals({ runtime, today, onSettled }: { readonly runtime: AppRunt
   const format = useMealFormat(MEALPLAN_CORE);
   const state = useMealPlan(runtime);
   const recurring = useCollection(runtime, RECURRING_COLLECTION);
+  const mealTimes = useCollection(runtime, MEAL_TIMES_COLLECTION);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [busy, setBusy] = useState(false);
   const ctx = runtime.data.ctx;
@@ -71,8 +74,9 @@ export function Meals({ runtime, today, onSettled }: { readonly runtime: AppRunt
   const next = nextMeal(day);
   const later = laterMeals(day);
   const eaten = day.consumed;
-  // «I ate something else» opens on the meal of this hour: the usual case has nothing to change there.
-  const hereSlot = slotAt(new Date(ctx.now()).getHours());
+  // «I ate something else» opens on the meal of this hour, by the person's own meal times (SNW-1101): the usual case has nothing to change there.
+  const clock = new Date(ctx.now());
+  const hereSlot = mealAt(clock.getHours() * 60 + clock.getMinutes(), mealTimesOf(mealTimes.status === "ready" ? mealTimes.records : []));
   const otherHref = `${OTHER_HREF}${hereSlot}`;
   // «As yesterday»: only while this meal has nothing logged today, so the one tap can never double a meal.
   const asYesterdayOffered = !data.log.some((e) => e.day === today && e.slot === hereSlot) && data.log.some((e) => e.day === addDays(today, -1) && e.slot === hereSlot);
@@ -100,6 +104,11 @@ export function Meals({ runtime, today, onSettled }: { readonly runtime: AppRunt
     setBusy(false);
     if (!logged.ok) setNotice({ text: fill(format.t("mp.failed"), { reason: logged.error }), error: true });
     else setNotice({ text: fill(format.t("eat.done"), { name: format.slot(hereSlot) }), undo: { entries: logged.value, meal: format.slot(hereSlot) } });
+  };
+
+  const takeBack = async (entry: MealLogEntry): Promise<void> => {
+    const removed = await unmarkEaten(ctx, [entry], data.recipes, today);
+    setNotice(removed.ok ? { text: fill(format.t("eat.undone"), { name: format.slot(entry.slot) }) } : { text: fill(format.t("mp.failed"), { reason: removed.error }), error: true });
   };
 
   const undo = async (undone: Undo): Promise<void> => {
@@ -174,6 +183,13 @@ export function Meals({ runtime, today, onSettled }: { readonly runtime: AppRunt
             </Card>
           )}
         </div>
+        {day.offPlan.length > 0 && (
+          <Disclosure title={t("td.offPlan")} meta={String(day.offPlan.length)}>
+            <Suspense fallback={<Skeleton height="3.5rem" />}>
+              <OffPlan lines={day.offPlan} onTakeBack={(entry) => void takeBack(entry)} />
+            </Suspense>
+          </Disclosure>
+        )}
         {state.unreadable.length > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(state.unreadable.length) })}</p>}
       </Section>
 

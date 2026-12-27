@@ -1,4 +1,4 @@
-import { CADENCE_CHOICES, CADENCE_KINDS, DEFAULT_MEAL_TIMES, PRE_WORKOUT_LEADS, repeatingReminders, type CadenceKind, type ReminderSettings, type RepeatingReminder } from "@sinew/domain";
+import { CADENCE_CHOICES, CADENCE_KINDS, PRE_WORKOUT_LEADS, repeatingReminders, type CadenceKind, type ReminderSettings, type RepeatingReminder } from "@sinew/domain";
 import { Button, buttonClassName, Callout, Card, ErrorState, PageHeader, Section, SegmentedControl, Skeleton, Switch, TimeField } from "@sinew/ui";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -52,7 +52,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const [names, setNames] = useState(true);
   const [notice, setNotice] = useNotice();
 
-  if (state.status === "failed") return <ErrorState title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={format.t("loading.failed")}>{fill(format.t("loading.failedBody"), { message: state.message })}</ErrorState>;
   if (state.status === "loading") return <Skeleton height="12rem" />;
   const active = state.supplements.filter((s) => s.active);
 
@@ -72,7 +72,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const download = (): void => {
-    const list = repeatingReminders(settings, state.supplements, DEFAULT_MEAL_TIMES, now.day, { measures: null, health: null, photos: null, runTest: lastTest });
+    const list = repeatingReminders(settings, state.supplements, state.meals, now.day, { measures: null, health: null, photos: null, runTest: lastTest });
     if (list.length === 0) return setNotice({ text: t("rem.calendarNone") });
     const title = (r: RepeatingReminder): string => (r.kind === "supplements" ? (names ? r.names.join(", ") : fill(t("rem.note.supplements"), { clock: r.clock })) : t(`rem.note.${r.kind}`));
     save(reminderIcs(list, { stamp: new Date(runtime.data.ctx.now()).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), title }));

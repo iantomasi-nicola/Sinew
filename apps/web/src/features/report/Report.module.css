@@ -75,6 +75,10 @@
     font-size: var(--font-size-title-s);
     color: var(--color-on-surface-variant);
   }
+  .markGlyph {
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+  }
   .mark[data-state="done"] {
     background: var(--color-primary-container);
     color: var(--color-on-primary-container);

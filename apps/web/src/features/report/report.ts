@@ -5,13 +5,17 @@ import {
   daysBetween,
   dietReport,
   dismissedKeys,
+  pairWorkouts,
+  suggestRecords,
   sortHealth,
   spendBy,
   targetDeltas,
   workoutRecapModel,
   type Activity,
+  type Aisle,
   type DailyWellness,
   type Food,
+  type HrvMethod,
   type GlucoseMeasure,
   type HealthMeasure,
   type IsoDate,
@@ -26,11 +30,14 @@ import {
   type RecordDismissal,
   type StockMovement,
   type WeighIn,
+  type WellnessReading,
   type WorkoutSession,
 } from "@sinew/domain";
 import { mondayOf, TARGET_OPTIONS } from "../mealplan/mealplan";
 import { todayOf } from "../pantry/kitchen";
-import { buildLog } from "../training/log";
+import { buildLog, doneOf, type Entry } from "../training/log";
+import { meanRmssd } from "@sinew/science";
+import { WELLNESS_SWITCHES } from "../insights/model";
 import { weightTrend } from "../progress/trend";
 
 /*
@@ -42,6 +49,9 @@ import { weightTrend } from "../progress/trend";
 
 /** Below this share of known energy an average is shown as incomplete (the same choice as the Progress screen). */
 export const MIN_COVERAGE = 0.8;
+
+/** A comparison between two periods needs at least this share of the days of each one logged; below it the comparison is not shown (SNW-881). */
+export const MIN_COMPARE_DAYS = 0.5;
 
 export interface ReportInput {
   /** Any day of the wanted week; the report is for the Monday-to-Sunday week that contains it. */
@@ -63,6 +73,8 @@ export interface ReportInput {
   readonly movements: readonly StockMovement[];
   readonly extraPurchases: readonly ExtraPurchase[];
   readonly health: readonly HealthMeasure[];
+  /** Day of each progress photo (the photos themselves stay on the Photos screen). */
+  readonly photoDays: readonly IsoDate[];
 }
 
 export type MacroKey = "kcal" | "protein" | "carbs" | "fat";
@@ -108,6 +120,8 @@ export type Nutrition =
       /** Logged days whose energy is inside the limit, over the logged days that can be judged; `null` without an energy limit. */
       readonly daysInLimit: { readonly count: number; readonly of: number } | null;
       readonly previous: PreviousWeek;
+      /** This week's mean minus the week before's, in kcal per logged day; `null` unless both periods have at least half of their days logged (SNW-881). */
+      readonly kcalChange: number | null;
       /** Entries logged, and the ones that do not come from the plan (they are counted in the figures). */
       readonly entries: number;
       readonly offPlanEntries: number;
@@ -115,10 +129,28 @@ export type Nutrition =
       readonly topFoods: readonly { readonly foodId: string; readonly days: number }[];
     };
 
+/** A planned workout of a day already over that nothing done covers (by `pairWorkouts`, one by one). */
+export interface MissedWorkout {
+  readonly id: string;
+  readonly day: IsoDate;
+  readonly title: string;
+  readonly sport: string;
+}
+
+/** What was done in the same days of the week before; the comparison exists only when that week has something recorded. */
+export interface PreviousTraining {
+  readonly sessions: number;
+  readonly seconds: number;
+}
+
 export interface Training {
   /** Sessions and activities of the week, one source per real session. */
   readonly done: number;
   readonly planned: number;
+  /** Planned workouts of days already over that nothing done covers, in day order (today and the future are not missed). */
+  readonly missed: readonly MissedWorkout[];
+  /** The same days of the week before; `null` when it had nothing recorded. */
+  readonly previous: PreviousTraining | null;
   /** Total time of what was done; `null` when nothing was done. */
   readonly seconds: number | null;
   /** Metres of the activities that have a distance; `null` when none has one. */
@@ -138,6 +170,13 @@ export interface WellnessMean {
   readonly provenance: "measured" | "user";
 }
 
+/** One HRV row: each declared measure stays on its own row, never converted or mixed (SCI-WE-02). */
+export interface HrvRow extends WellnessMean {
+  readonly method: HrvMethod;
+  /** True for the rMSSD geometric mean (a derived figure); the other measures are plain means of the mornings recorded. */
+  readonly derived: boolean;
+}
+
 export interface Body {
   /** Mean of the weigh-ins of the 7 days ending on the last day that has started; `null` without any. */
   readonly weightMean: number | null;
@@ -146,6 +185,12 @@ export interface Body {
   readonly weightChange: number | null;
   readonly sleepMinutes: WellnessMean | null;
   readonly restingHeartRate: WellnessMean | null;
+  /** Rows by declared measure, rMSSD first; empty when nothing qualifies (rMSSD needs three readings in the week). */
+  readonly hrv: readonly HrvRow[];
+  /** Mean of the soreness scale (0..10) over the days it was typed. */
+  readonly doms: WellnessMean | null;
+  /** Mean of the water typed, in ml per day recorded. */
+  readonly waterMl: WellnessMean | null;
 }
 
 /** The health measures of the week: how many and the latest, as typed. Nothing is judged and no mean is taken. */
@@ -154,6 +199,14 @@ export interface Health {
   readonly glucose: { readonly count: number; readonly last: GlucoseMeasure } | null;
   /** Laboratory reports of the week and the results they hold. */
   readonly labs: { readonly count: number; readonly results: number } | null;
+}
+
+/** What was paid for the foods of one aisle (`aisle` is `null` for a food with no aisle) or one food, from the purchases that carry a price. */
+export interface SpendRow {
+  readonly aisle: Aisle | null;
+  readonly name: string;
+  readonly spent: Money;
+  readonly purchases: number;
 }
 
 export type Spending =
@@ -166,6 +219,9 @@ export type Spending =
       readonly total: Money | null;
       /** Purchases with no price: the total is a lower bound. */
       readonly unpriced: number;
+      /** Foods only (extras are not in these two), biggest first; empty when no food purchase has a price. */
+      readonly byAisle: readonly SpendRow[];
+      readonly byFood: readonly SpendRow[];
     };
 
 export interface HabitDay {
@@ -178,7 +234,17 @@ export interface HabitDay {
   readonly workout: boolean;
 }
 
+/** Days with each habit in the last `weeks` weeks ending on the last day that has started: plain counts, no score and no verdict (SNW-886). */
+export interface HabitWindow {
+  readonly weeks: 4 | 12;
+  readonly days: number;
+  readonly checkinDays: number;
+  readonly mealDays: number;
+  readonly workoutDays: number;
+}
+
 export interface Habits {
+  readonly series: readonly HabitWindow[];
   readonly days: readonly HabitDay[];
   readonly checkins: number;
   readonly mealDays: number;
@@ -199,6 +265,8 @@ export interface WeekReport {
   readonly health: Health | null;
   readonly spending: Spending;
   readonly habits: Habits;
+  /** Progress photos taken in the week (a count: 0 is a real zero, the photos are always local). */
+  readonly photos: number;
 }
 
 const inRange = (day: IsoDate, from: IsoDate, to: IsoDate): boolean => day >= from && day <= to;
@@ -228,6 +296,9 @@ function nutritionOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed
   const previous: PreviousWeek = before.ok
     ? { kcal: before.value.averages.kcal.perDay, protein: before.value.averages.protein.perDay, loggedDays: before.value.loggedDays }
     : { kcal: null, protein: null, loggedDays: 0 };
+  const thisMean = week.averages.kcal.perDay;
+  const prevMean = previous.kcal;
+  const covered = week.loggedDays / elapsed >= MIN_COMPARE_DAYS && previous.loggedDays / 7 >= MIN_COMPARE_DAYS;
   return {
     status: "ready",
     elapsedDays: elapsed,
@@ -238,16 +309,50 @@ function nutritionOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed
     days,
     daysInLimit: kcalLimit === undefined ? null : { count: judged.filter((d) => d.inLimit === true).length, of: judged.length },
     previous,
+    kcalChange: covered && thisMean !== null && prevMean !== null ? thisMean - prevMean : null,
     entries: inWeek.length,
     offPlanEntries: inWeek.filter((e) => e.plannedItemId === undefined).length,
     topFoods: week.topByFrequency.map((f) => ({ foodId: f.foodId, days: f.days })),
   };
 }
 
-function trainingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate): Training {
+/**
+ * Records beaten by the activities of the week (SNW-880): the longest distance of each sport against the longest before the week
+ * (earlier activities and stored records of that sport), through the domain's `suggestRecords`. A first result is not a record beaten.
+ */
+function activityRecordsBeaten(entries: readonly Entry[], monday: IsoDate, sunday: IsoDate, stored: readonly PersonalRecord[], dismissed: ReturnType<typeof dismissedKeys>): number {
+  const longest = (list: readonly Entry[]): Map<string, Entry & { readonly kind: "activity" }> => {
+    const best = new Map<string, Entry & { readonly kind: "activity" }>();
+    for (const e of list) {
+      if (e.kind !== "activity" || e.meters === undefined || e.meters <= 0) continue;
+      const known = best.get(e.sport.trim().toLowerCase());
+      if (known === undefined || (known.meters ?? 0) < e.meters) best.set(e.sport.trim().toLowerCase(), e);
+    }
+    return best;
+  };
+  const before = longest(entries.filter((e) => e.day < monday));
+  const week = longest(entries.filter((e) => inRange(e.day, monday, sunday)));
+  let count = 0;
+  for (const [sport, entry] of week) {
+    const meters = entry.meters ?? 0;
+    const history: PersonalRecord[] = stored.filter((r) => r.kind === "max-distance" && r.unit === "m" && r.subject.trim().toLowerCase() === sport && r.day < monday);
+    const earlier = before.get(sport);
+    if (earlier?.meters !== undefined) history.push({ id: `activity:${earlier.id}`, kind: "max-distance", subject: sport, value: earlier.meters, unit: "m", day: earlier.day });
+    if (history.length === 0) continue;
+    const made = suggestRecords(history, [{ subject: sport, kind: "max-distance", value: meters, unit: "m", day: entry.day }], dismissed);
+    if (made.ok) count += made.value.filter((s) => s.previousBest !== null).length;
+  }
+  return count;
+}
+
+function trainingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate, elapsed: number): Training {
   const log = buildLog(input.sessions, input.activities);
   const entries = log.entries.filter((e) => inRange(e.day, monday, sunday));
   const done = entries.length;
+  const weekPlan = input.planned.filter((p) => inRange(p.day, monday, sunday));
+  const pairing = pairWorkouts(weekPlan, entries.map(doneOf));
+  const missed = pairing.pairs.flatMap((pair) => (pair.done === null && pair.planned.day < input.today ? [{ id: pair.planned.id, day: pair.planned.day, title: pair.planned.title, sport: pair.planned.sport }] : []));
+  const before = elapsed === 0 ? [] : log.entries.filter((e) => inRange(e.day, addDays(monday, -7), addDays(monday, elapsed - 8)));
   const meters = entries.flatMap((e) => (e.kind === "activity" && e.meters !== undefined && e.meters > 0 ? [e.meters] : []));
   const dismissed = dismissedKeys(input.dismissed);
   let volume = 0;
@@ -266,9 +371,12 @@ function trainingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate): Train
     }
     beaten += recap.value.records?.length ?? 0;
   }
+  beaten += activityRecordsBeaten(log.entries, monday, sunday, input.records, dismissed);
   return {
     done,
-    planned: input.planned.filter((p) => inRange(p.day, monday, sunday)).length,
+    planned: weekPlan.length,
+    missed,
+    previous: before.length === 0 ? null : { sessions: before.length, seconds: before.reduce((sum, e) => sum + e.seconds, 0) },
     seconds: done === 0 ? null : entries.reduce((sum, e) => sum + e.seconds, 0),
     meters: meters.length === 0 ? null : meters.reduce((sum, m) => sum + m, 0),
     volumeKg: withVolume === 0 ? null : volume,
@@ -277,11 +385,17 @@ function trainingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate): Train
   };
 }
 
-function wellnessMean(entries: readonly DailyWellness[], field: "sleepMinutes" | "restingHeartRate", monday: IsoDate, last: IsoDate): WellnessMean | null {
+type MeanField = "sleepMinutes" | "restingHeartRate" | "doms" | "waterMl";
+
+function wellnessMean(entries: readonly DailyWellness[], field: MeanField, monday: IsoDate, last: IsoDate): WellnessMean | null {
   const readings = entries.flatMap((e) => {
     const reading = e[field];
     return inRange(e.day, monday, last) && reading !== undefined ? [reading] : [];
   });
+  return meanOf(readings);
+}
+
+function meanOf(readings: readonly WellnessReading[]): WellnessMean | null {
   if (readings.length === 0) return null;
   return {
     mean: readings.reduce((sum, r) => sum + r.value, 0) / readings.length,
@@ -290,8 +404,27 @@ function wellnessMean(entries: readonly DailyWellness[], field: "sleepMinutes" |
   };
 }
 
+const HRV_ORDER: readonly HrvMethod[] = ["rmssd", "sdnn", "unspecified"];
+
+function hrvRows(entries: readonly DailyWellness[], monday: IsoDate, last: IsoDate): readonly HrvRow[] {
+  const readings = entries.flatMap((e) => (inRange(e.day, monday, last) && e.hrv !== undefined ? [e.hrv] : []));
+  const rows: HrvRow[] = [];
+  for (const method of HRV_ORDER) {
+    const own = readings.filter((r) => (r.method ?? "unspecified") === method);
+    const plain = meanOf(own);
+    if (plain === null) continue;
+    if (method !== "rmssd") {
+      rows.push({ ...plain, method, derived: false });
+      continue;
+    }
+    const made = meanRmssd(own.map((r) => r.value), 7, { enabled: WELLNESS_SWITCHES["SCI-WE-02"] });
+    if (made.status === "ok") rows.push({ ...plain, mean: made.value.value, method, derived: true });
+  }
+  return rows;
+}
+
 function bodyOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed: number): Body {
-  if (elapsed === 0) return { weightMean: null, weightSamples: 0, weightChange: null, sleepMinutes: null, restingHeartRate: null };
+  if (elapsed === 0) return { weightMean: null, weightSamples: 0, weightChange: null, sleepMinutes: null, restingHeartRate: null, hrv: [], doms: null, waterMl: null };
   const trend = weightTrend(input.weighIns, last, 7);
   return {
     weightMean: trend.ok ? trend.value.currentAverage : null,
@@ -299,6 +432,9 @@ function bodyOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed: num
     weightChange: trend.ok ? trend.value.weeklyChangeKg : null,
     sleepMinutes: wellnessMean(input.wellness, "sleepMinutes", monday, last),
     restingHeartRate: wellnessMean(input.wellness, "restingHeartRate", monday, last),
+    hrv: hrvRows(input.wellness, monday, last),
+    doms: wellnessMean(input.wellness, "doms", monday, last),
+    waterMl: wellnessMean(input.wellness, "waterMl", monday, last),
   };
 }
 
@@ -321,7 +457,12 @@ function spendingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate): Spend
   const joined = addExtraSpend(stock.value, input.extraPurchases);
   if (!joined.ok) return { status: "error" };
   const { report, purchases } = joined.value;
-  return { status: "ready", purchases: report.groups.reduce((sum, g) => sum + g.purchases, 0) + stock.value.unpriced.count + purchases, total: report.total, unpriced: report.unpriced.count };
+  const aisles = spendBy(input.movements, input.foods, { from: monday, to: sunday }, "aisle");
+  const names = new Map([...input.foods].map(([id, food]) => [id, food.name]));
+  const byAisle = aisles.ok ? aisles.value.groups.map((g): SpendRow => ({ aisle: g.key as Aisle | null, name: g.key ?? "", spent: g.spent, purchases: g.purchases })) : [];
+  const foodsReport = spendBy(input.movements, input.foods, { from: monday, to: sunday }, "food");
+  const byFood = (foodsReport.ok ? foodsReport.value.groups : []).map((g): SpendRow => ({ aisle: input.foods.get(g.key ?? "")?.aisle ?? null, name: names.get(g.key ?? "") ?? "", spent: g.spent, purchases: g.purchases }));
+  return { status: "ready", byAisle, byFood, purchases: report.groups.reduce((sum, g) => sum + g.purchases, 0) + stock.value.unpriced.count + purchases, total: report.total, unpriced: report.unpriced.count };
 }
 
 function habitsOf(input: ReportInput, monday: IsoDate, today: IsoDate): Habits {
@@ -342,7 +483,14 @@ function habitsOf(input: ReportInput, monday: IsoDate, today: IsoDate): Habits {
       workout: trained.has(day),
     };
   });
+  const lastDay = addDays(monday, 6) < today ? addDays(monday, 6) : today;
+  const series = ([4, 12] as const).map((weeks): HabitWindow => {
+    const from = addDays(lastDay, -(weeks * 7 - 1));
+    const within = (set: ReadonlySet<IsoDate>): number => [...set].filter((day) => inRange(day, from, lastDay)).length;
+    return { weeks, days: weeks * 7, checkinDays: within(new Set([...weighed, ...wellnessDays])), mealDays: within(eaten), workoutDays: within(trained) };
+  });
   return {
+    series,
     days,
     checkins: days.filter((d) => d.checkin).length,
     mealDays: days.filter((d) => d.meals).length,
@@ -361,11 +509,12 @@ export function buildWeekReport(input: ReportInput): WeekReport {
     current: inRange(input.today, monday, sunday),
     elapsed,
     nutrition: nutritionOf(input, monday, last, elapsed),
-    training: trainingOf(input, monday, sunday),
+    training: trainingOf(input, monday, sunday, elapsed),
     body: bodyOf(input, monday, last, elapsed),
     health: healthOf(input, monday, sunday),
     spending: spendingOf(input, monday, sunday),
     habits: habitsOf(input, monday, input.today),
+    photos: input.photoDays.filter((day) => inRange(day, monday, sunday)).length,
   };
 }
 

@@ -9,7 +9,8 @@ import {
   type PlanRef,
   type Result,
 } from "@sinew/domain";
-import { activityFromData, dailyStepsFromData } from "./activity-records";
+import { dailyStepsFromData } from "./activity-records";
+import { removedSessionFromData, sessionFromData } from "./session-records";
 import {
   foodFromData,
   movementFromData,
@@ -29,7 +30,7 @@ import { bodyCompositionSettingsFromData, bodyCompositionReferenceFromData, scal
 import { nutritionTargetsFromData } from "./nutrition-targets-records";
 import { profileFromData } from "./profile-records";
 import { personalRecordFromData } from "./record-records";
-import { supplementFromData, supplementIntakeFromData } from "./supplement-records";
+import { mealTimesFromData, supplementFromData, supplementIntakeFromData } from "./supplement-records";
 import type { StoredRecord } from "./record";
 import { sessionEffortFromData } from "./effort-records";
 import { gearFromData, gearUseFromData } from "./gear-records";
@@ -37,7 +38,7 @@ import { healthMeasureFromData } from "./health-records";
 import { runTestFromData } from "./run-test-records";
 import { journalEntryFromData, sorenessDayFromData } from "./lifestyle-records";
 import { customExerciseFromData } from "./custom-exercise-records";
-import { SORENESS_GROUPS } from "@sinew/domain";
+import { SESSION_FIELDS, SORENESS_GROUPS, type SessionEdits } from "@sinew/domain";
 import { recurringMealFromData } from "./recurring-records";
 import { weekTemplateFromData } from "./template-records";
 import { dailyWellnessFromData } from "./wellness-records";
@@ -154,6 +155,8 @@ function isoInstant(ms: number): Cell {
   const minutes = ((rest % 3600) - (rest % 60)) / 60;
   return text(`${fromDayNumber(days)}T${pad(hours, 2)}:${pad(minutes, 2)}:${pad(rest % 60, 2)}Z`);
 }
+
+const importedValues = (edits: SessionEdits): string | null => SESSION_FIELDS.flatMap((f) => (edits[f] === undefined ? [] : [`${f}=${String(edits[f].imported ?? "(none)")}`])).join("; ") || null;
 
 const clock = (minuteOfDay: number | undefined): Cell => {
   if (minuteOfDay === undefined || !Number.isInteger(minuteOfDay) || minuteOfDay < 0 || minuteOfDay > 1439) return null;
@@ -557,12 +560,15 @@ const SPECS: readonly CollectionSpec[] = [
           { key: "avgHeartRate", unit: "bpm" },
           { key: "energyKcal", unit: "kcal" },
           { key: "external" },
+          { key: "name" },
+          { key: "importedValues" },
+          { key: "onIntervals" },
         ],
       },
     ],
-    activityFromData,
-    (a) => `${a.day} ${a.sport}`,
-    (a, id) => ({
+    sessionFromData,
+    ({ activity: a }) => `${a.day} ${a.sport}`,
+    ({ activity: a, name, edits, gone }, id) => ({
       activities: [
         {
           sort: dayRow(a.day, [sortNumber(a.startMinute ?? 0), ...sortText(a.sport)], id),
@@ -578,9 +584,23 @@ const SPECS: readonly CollectionSpec[] = [
             avgHeartRate: num(a.avgHeartRate),
             energyKcal: num(a.energyKcal),
             external: text(a.externalId),
+            name: text(name),
+            // The intervals.icu value of each field the person changed; `(none)` = it had no value there.
+            importedValues: text(importedValues(edits)),
+            onIntervals: a.externalId === undefined ? null : bool(gone !== true),
           },
         },
       ],
+    }),
+  ),
+  spec(
+    "removed_activities",
+    // Sessions taken away because intervals.icu no longer had them: recoverable for 30 days.
+    [{ name: "removed_activities", columns: [{ key: "id", id: true }, { key: "removedAt" }, { key: "day" }, { key: "sport" }, { key: "name" }, { key: "durationSeconds", unit: "s" }, { key: "distanceMeters", unit: "m" }, { key: "external" }] }],
+    removedSessionFromData,
+    () => null,
+    ({ session: { activity: a, name }, removedAt }, id) => ({
+      removed_activities: [{ sort: dayRow(a.day, [], id), cells: { id: text(id), removedAt: isoInstant(removedAt), day: text(a.day), sport: text(a.sport), name: text(name), durationSeconds: num(a.durationSeconds), distanceMeters: num(a.distanceMeters), external: text(a.externalId) } }],
     }),
   ),
   spec(
@@ -833,13 +853,22 @@ const SPECS: readonly CollectionSpec[] = [
   ),
   spec(
     "supplements",
-    [{ name: "supplements", columns: [{ key: "id", id: true }, { key: "name" }, { key: "dose" }, { key: "times" }, { key: "days" }, { key: "stock" }, { key: "withFood" }, { key: "active" }, { key: "since" }] }],
+    [{ name: "supplements", columns: [{ key: "id", id: true }, { key: "name" }, { key: "dose" }, { key: "times" }, { key: "days" }, { key: "stock" }, { key: "stockCountedOn" }, { key: "withFood" }, { key: "active" }, { key: "since" }] }],
     supplementFromData,
     (s) => s.name,
     (s, id) => ({
       supplements: [
-        { sort: [...sortText(s.name), id], cells: { id: text(id), name: text(s.name), dose: text(s.dose), times: text(s.times.join(" ")), days: text(s.days.length === 0 ? null : s.days.join(" ")), stock: num(s.stock), withFood: bool(s.withFood), active: bool(s.active), since: text(s.since) } },
+        { sort: [...sortText(s.name), id], cells: { id: text(id), name: text(s.name), dose: text(s.dose), times: text(s.times.join(" ")), days: text(s.days.length === 0 ? null : s.days.join(" ")), stock: num(s.stock), stockCountedOn: text(s.stockCountedOn), withFood: bool(s.withFood), active: bool(s.active), since: text(s.since) } },
       ],
+    }),
+  ),
+  spec(
+    "meal_times",
+    [{ name: "meal_times", columns: [{ key: "meal" }, { key: "time" }] }],
+    mealTimesFromData,
+    () => null,
+    (m) => ({
+      meal_times: (["b", "l", "d", "bed"] as const).map((meal, i) => ({ sort: [String(i)], cells: { meal: text(meal), time: text(m[meal]) } })),
     }),
   ),
   spec(

@@ -4,13 +4,13 @@ import type { IcuCredentials } from "./credentials";
 
 /*
   intervals.icu from the browser. `IcuClient` is the port the screens depend on: tests hand it a fake and never touch the
-  network. `createFetchIcuClient` is the real one. The READS (`read`, `check`, `streams`, `event`) only ever send GET. There is
+  network. `createFetchIcuClient` is the real one. The READS (`read`, `check`, `streams`, `exists`, `event`) only ever send GET. There is
   exactly ONE way to write, `sendEvent` (create or update a planned workout), and it is only called from the «Send to
   intervals.icu» screen after the person has seen what will be sent and tapped the confirm button. The key goes in the
   Authorization header (never in an address), every failure becomes one of the readable kinds of `IcuFetchError`, the text a
   server returns for an error is never read or shown, and nothing is logged.
   Endpoints and field names were checked against the public OpenAPI description (intervals.icu/api/v1/docs, 24/12/2026):
-  GET /athlete/{id}/{events,activities,wellness}, GET /activity/{id}/streams{ext}, GET|PUT /athlete/{id}/events/{eventId},
+  GET /athlete/{id}/{events,activities,wellness}, GET /activity/{id}, GET /activity/{id}/streams{ext}, GET|PUT /athlete/{id}/events/{eventId},
   POST /athlete/{id}/events. They were NOT exercised against the live service (see docs/SECURITY.md).
 */
 
@@ -41,6 +41,8 @@ export interface IcuClient {
   streams(credentials: IcuCredentials, activityId: string, signal?: AbortSignal): Promise<Result<unknown, IcuFetchError>>;
   /** One planned event as it is on intervals.icu now (read only): the base the domain diffs a local edit against. */
   event(credentials: IcuCredentials, eventId: string, signal?: AbortSignal): Promise<Result<unknown, IcuFetchError>>;
+  /** Whether one activity is still there: `false` only for a clear «not found» (read only). */
+  exists(credentials: IcuCredentials, activityId: string, signal?: AbortSignal): Promise<Result<boolean, IcuFetchError>>;
   /** THE write: used only after an explicit confirmation. Answers with the event as intervals.icu stored it. */
   sendEvent(credentials: IcuCredentials, send: IcuSend, signal?: AbortSignal): Promise<Result<unknown, IcuFetchError>>;
 }
@@ -135,6 +137,11 @@ export function createFetchIcuClient(deps: FetchIcuDeps): IcuClient {
     },
     async streams(credentials, activityId, signal) {
       return request(credentials, { method: "GET", path: `activity/${encodeURIComponent(activityId)}/streams.json`, query: { types: STREAM_TYPES.join(",") } }, signal);
+    },
+    async exists(credentials, activityId, signal) {
+      const answer = await request(credentials, { method: "GET", path: `activity/${encodeURIComponent(activityId)}` }, signal);
+      if (answer.ok) return ok(true);
+      return answer.error.kind === "not-found" ? ok(false) : answer;
     },
     async event(credentials, eventId, signal) {
       return request(credentials, { method: "GET", path: athletePath(credentials, `events/${encodeURIComponent(eventId)}`) }, signal);

@@ -15,6 +15,9 @@ import { paceText } from "./pace";
 import { RouteMap } from "./RouteMap";
 import { parseStreams, type ParsedStreams } from "./streams";
 import { StreamChart } from "./StreamChart";
+import { SessionEditsNote } from "./SessionOrigin";
+import { SESSION_CATALOG, originKey, sessionTitle } from "./sessionText";
+import { useSessions } from "./useSessions";
 import { WithIcuData } from "./WithIcuData";
 
 const CHART_POINTS = 240;
@@ -81,11 +84,20 @@ function Detail({ runtime, activity }: { readonly runtime: AppRuntime; readonly 
     return () => controller.abort();
   }, [run, attempt]);
 
-  const title = `${format.sport(activity.sport)} · ${format.day(activity.day)}`;
+  const words = useFormat(SESSION_CATALOG);
+  const shared = useSessions(runtime);
+  if (shared.status === "loading") return <Skeleton height="12rem" />;
+  const session = (shared.status === "ready" ? shared.sessions.byId.get(activity.id) : undefined) ?? { activity, edits: {} };
+  const origin = originKey(session);
+  const title = [sessionTitle(words, session), format.day(activity.day), ...(origin === null ? [] : [words.t(origin)])].join(" · ");
   return (
     <div className={styles["stack"]}>
       <p className={styles["note"]}>{title}</p>
+      <SessionEditsNote session={session} />
       <div className={styles["linkRow"]}>
+        <Link className={buttonClassName("tonal")} to={`/training/log/activity/${activity.id}?sheet=edit`}>
+          {words.t("ss.edit")}
+        </Link>
         <Link className={buttonClassName("tonal")} to={`/intervals/activities/${activity.id}/similar`}>
           {c("ad.similar.open")}
         </Link>

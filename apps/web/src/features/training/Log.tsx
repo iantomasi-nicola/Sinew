@@ -1,10 +1,14 @@
-import { addDays } from "@sinew/domain";
+import { addDays, type SyncedSession } from "@sinew/domain";
 import { ConnectedDoors } from "../icu/ConnectedDoors";
+import { SESSION_MESSAGES } from "../icu/session-messages";
+import { originKey } from "../icu/sessionText";
+import { useSessions } from "../icu/useSessions";
 import { Button, buttonClassName, EmptyState, ErrorState, List, ListItem, Metric, MetricGrid, PageHeader, Section, Select, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
+import { useCatalog } from "../../i18n/catalog";
 import { mondayOf } from "../mealplan/mealplan";
 import { fill } from "../pantry/format";
 import { Problems } from "../pantry/Problems";
@@ -40,13 +44,14 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const today = useToday(runtime);
   const state = useLog(runtime);
   const effort = useEfforts(runtime);
+  const synced = useSessions(runtime);
   const [params, setParams] = useSearchParams();
   const [shown, setShown] = useState(PAGE);
   const [notice, setNotice] = useState<Notice | null>(null);
   const model = useMemo(() => (state.status === "ready" ? buildLog(state.sessions, state.activities) : null), [state]);
   const loads = useMemo(() => (state.status === "ready" && effort.status === "ready" ? loadSessions(state.sessions, state.activities, effort.efforts) : null), [state, effort]);
 
-  if (state.status === "loading" || effort.status === "loading" || model === null) return <Skeleton />;
+  if (state.status === "loading" || effort.status === "loading" || synced.status === "loading" || model === null) return <Skeleton />;
   if (state.status === "failed" || effort.status === "failed") {
     const message = state.status === "failed" ? state.message : effort.status === "failed" ? effort.message : "";
     return <ErrorState retry title={fmt.t("loading.failed")}>{fill(fmt.t("loading.failedBody"), { message })}</ErrorState>;
@@ -128,7 +133,7 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
             <>
               <List label={t("log.title")}>
                 {visible.slice(0, shown).map((entry) => (
-                  <EntryRow key={`${entry.kind}:${entry.id}`} entry={entry} format={format} />
+                  <EntryRow key={`${entry.kind}:${entry.id}`} entry={entry} synced={synced.status === "ready" ? synced.sessions.byId.get(entry.id) : undefined} format={format} />
                 ))}
               </List>
               <div className={styles["more"]}>
@@ -170,8 +175,10 @@ function LogScreen({ runtime }: { readonly runtime: AppRuntime }) {
   );
 }
 
-function EntryRow({ entry, format }: { readonly entry: Entry; readonly format: TrainingFormat }) {
+function EntryRow({ entry, synced, format }: { readonly synced: SyncedSession | undefined; readonly entry: Entry; readonly format: TrainingFormat }) {
   const { t, tf } = format;
+  const ts = useCatalog(SESSION_MESSAGES);
+  const origin = synced === undefined ? null : originKey(synced);
   const to = `/training/log/${entry.kind}/${entry.id}`;
   if (entry.kind === "session") {
     return (
@@ -194,7 +201,7 @@ function EntryRow({ entry, format }: { readonly entry: Entry; readonly format: T
           {format.sport(entry.sport)}
         </Link>
       }
-      description={[format.dateTime(entry.day, entry.minute < 0 ? undefined : entry.minute), t(`log.source.${entry.source}`)].join(" · ")}
+      description={[format.dateTime(entry.day, entry.minute < 0 ? undefined : entry.minute), origin === null ? t(`log.source.${entry.source}`) : ts(origin)].join(" · ")}
       value={format.duration(entry.seconds)}
       valueNote={entry.meters === undefined ? t("log.noDistance") : format.distance(entry.meters)}
     />

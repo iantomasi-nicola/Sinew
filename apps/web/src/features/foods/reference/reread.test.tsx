@@ -195,6 +195,35 @@ describe("carbohydrates of foods saved from Open Food Facts before the correctio
     expect((await read(test2, cereal.id)).per100.carbs).toBe(75);
   });
 
+  it("reads at most 25 products in one pass, says how far it is, and says how many wait for the next one (SNW-6701)", async () => {
+    const ean = (n: number): string => {
+      const base = `800123${String(n).padStart(6, "0")}`;
+      const sum = [...base].reduce((acc, digit, i) => acc + Number(digit) * (i % 2 === 0 ? 1 : 3), 0);
+      return `${base}${String((10 - (sum % 10)) % 10)}`;
+    };
+    const many = Array.from({ length: 30 }, (_, i) => food({ name: `Cereali ${String(100 + i)}`, source: "open-food-facts", barcode: ean(i), per100: { kcal: 370, protein: 8, carbs: 75, fat: 3, fibre: 9 } }));
+    const test = await seeded(...many);
+    const fake = fakeOff();
+    for (const one of many) fake.state.products.set(one.barcode ?? "", offProduct({ code: one.barcode ?? "", nutrients: fresh() }));
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const slow = {
+      ...fake,
+      async product(code: string, locale: "it" | "en") {
+        if (fake.calls.length === 3) await gate;
+        return fake.product(code, locale);
+      },
+    };
+    await openAt("/foods/usda", test, { off: slow });
+    expect(await screen.findByText("Rileggo i prodotti: 3 di 25")).toBeTruthy();
+    release();
+    expect(await screen.findByText(/Altri 5 alimenti restano da controllare/)).toBeTruthy();
+    expect(fake.calls.filter((c) => c.startsWith("product:"))).toHaveLength(25);
+    expect(screen.getAllByRole("checkbox").length).toBe(25);
+  });
+
   it("a product Open Food Facts no longer has is said, and a failure writes nothing and can be tried again", async () => {
     const test = await seeded(cereal);
     const fake = off();

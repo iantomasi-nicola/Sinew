@@ -1,11 +1,13 @@
-import { activityToData, dailyStepsToData, mealLogToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, plannedWorkoutToData, recurringMealToData, weighInToData } from "@sinew/data";
-import { createMealLogEntry, createRecurringMeal } from "@sinew/domain";
+import { putRecord, supplementToData, activityToData, dailyStepsToData, mealLogToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, plannedWorkoutToData, recurringMealToData, weighInToData } from "@sinew/data";
+import { addDays, createMealLogEntry, createRecurringMeal, createSupplement } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ID, MON, NOON, day, ledger, must, open, put, qty, seed, uuid } from "../../test-support/kitchen";
 import { createTestRuntime, type TestRuntime } from "../../test-support/runtime";
 import { connect } from "../icu/test-support";
+import { seedFood, seedMeal, seedWeighIn } from "../checkin/test-render";
+import { PROFILE_COLLECTION, PROFILE_ID, profileToData } from "../progress/profile";
 
 /*
   Today on the synthetic week of test-support/kitchen.ts (Monday 2 Nov 2026, noon, is «now»). Worked out by hand, every food
@@ -76,6 +78,32 @@ describe("Today", () => {
     expect(meals.textContent).toMatch(/Proteine\s*–/);
     expect(meals.textContent).not.toMatch(/Proteine\s*0/);
     expect(within(meals).getByRole("link", { name: "Ho mangiato altro" }).getAttribute("href")).toBe("/meals?view=day&sheet=other&slot=lunch");
+  });
+
+  it("«I ate something else» opens on the meal of this hour by the person's own meal times (SNW-1101): lunch at 09:00 makes 12:00 a snack", async () => {
+    const test = await createTestRuntime();
+    await seed(test, { foods: [], recipes: [], plan: [] });
+    await put(test, "meal_log", uuid(300), mealLogToData(must(createMealLogEntry({ id: uuid(300), day: MON, slot: "snack", free: { kcal: 640, protein: null, carbs: null, fat: null, source: "estimated" } }))));
+    await put(test, "meal_times", "5e1f0000-0000-4000-8000-000000000007", { b: "05:00", l: "09:00", d: "18:00", bed: "22:00" });
+    await open("/", test);
+    await waitFor(async () => expect((await sectionOf("Alimentazione")).textContent).toMatch(/640\s*kcal/));
+    const meals = await sectionOf("Alimentazione");
+    await waitFor(() => expect(within(meals).getByRole("link", { name: "Ho mangiato altro" }).getAttribute("href")).toBe("/meals?view=day&sheet=other&slot=snack"));
+  });
+
+  it("lists what was eaten off the plan in a closed section, and «Togli» takes it back (SNW-3106)", async () => {
+    const test = await createTestRuntime();
+    await seed(test, { foods: [], recipes: [], plan: [] });
+    await put(test, "meal_log", uuid(300), mealLogToData(must(createMealLogEntry({ id: uuid(300), day: MON, slot: "snack", free: { kcal: 640, protein: null, carbs: null, fat: null, source: "estimated" } }))));
+    await open("/", test);
+    const summary = await screen.findByText("Mangiato fuori piano");
+    expect(summary.closest("details")?.open).toBe(false);
+    await userEvent.click(summary);
+    const row = (await screen.findByText("Kcal libere")).closest("li");
+    expect(row?.textContent).toMatch(/640 kcal/);
+    await userEvent.click(within(row as HTMLElement).getByRole("button", { name: "Togli dal mangiato: Kcal libere" }));
+    await waitFor(async () => expect((await test.runtime.data.store.list("meal_log")).filter((r) => !r.deleted)).toHaveLength(0));
+    await waitFor(() => expect(screen.queryByText("Mangiato fuori piano")).toBeNull());
   });
 
   it("shows planned against the limits, the next meal, the workout, the weight and the shopping, with the numbers worked out by hand", async () => {
@@ -380,5 +408,75 @@ describe("Today", () => {
       expect(room, name).not.toBeNull();
       expect(room?.querySelector("[aria-hidden='true']"), name).not.toBeNull();
     }
+  });
+});
+
+describe("Today: the reminders card (SNW-138, SNW-1172)", () => {
+  // NOON is Monday 2/11/2026 12:00. Creatine 08:00 and 20:00 (the morning one is late), Vitamin D 08:00 with 3 doses left (low), since a week ago.
+  const supplement = (n: number, name: string, times: string[], extra: object = {}) => put(test(), "supplements", uuid(n), supplementToData(must(createSupplement({ id: uuid(n), name, times, days: [], withFood: false, active: true, since: "2026-10-26" as never, ...extra }))));
+  let current: TestRuntime | null = null;
+  const test = (): TestRuntime => {
+    if (current === null) throw new Error("no runtime");
+    return current;
+  };
+  beforeEach(async () => {
+    current = await createTestRuntime();
+    await seed(current, { foods: [], recipes: [], plan: [] });
+  });
+
+  it("lists the doses still to take by time, ticks a whole time with one tap and offers the undo", async () => {
+    await supplement(401, "Creatina", ["08:00", "20:00"]);
+    await supplement(402, "Vitamina D", ["08:00"], { stock: 3 });
+    await open("/", test());
+    const card = await screen.findByRole("region", { name: "Promemoria" });
+    expect(within(card).getByText("Creatina, Vitamina D")).toBeTruthy();
+    expect(within(card).getByText("In ritardo")).toBeTruthy();
+    expect(within(card).getByText("Scorta bassa: circa 3 giorni")).toBeTruthy();
+    await userEvent.click(within(card).getByRole("button", { name: "Segna preso: Creatina, Vitamina D, 08:00" }));
+    await waitFor(async () => expect((await test().runtime.data.store.list("supplement_intakes")).filter((r) => !r.deleted)).toHaveLength(2));
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "Promemoria" })).queryByText("Creatina, Vitamina D")).toBeNull());
+    await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect((await test().runtime.data.store.list("supplement_intakes")).filter((r) => !r.deleted)).toHaveLength(0));
+  });
+
+  it("says in one quiet line what was not taken yesterday, and nothing when no supplement exists", async () => {
+    await supplement(401, "Creatina", ["08:00"]);
+    await open("/", test());
+    expect(await screen.findByRole("link", { name: "Ieri non presi: Creatina" })).toBeTruthy();
+  });
+
+  it("is absent on a day with nothing to say", async () => {
+    await open("/", test());
+    await screen.findByRole("region", { name: "Alimentazione" });
+    expect(screen.queryByRole("region", { name: "Promemoria" })).toBeNull();
+  });
+});
+
+describe("Today: the daily need (SNW-524)", () => {
+  it("shows the observed need and where the day stands against it, and nothing when the need cannot be calculated yet", async () => {
+    const test = await createTestRuntime();
+    await seed(test, { foods: [], recipes: [], plan: [] });
+    await open("/", test);
+    await screen.findByRole("region", { name: "Alimentazione" });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole("region", { name: "Fabbisogno" })).toBeNull();
+  });
+
+  it("14 days of 2800 kcal with the weight falling 0.05 kg a day make the need 3081 kcal (as in the Energy screen); today's 2800 is 281 under it", async () => {
+    const test = await createTestRuntime();
+    await seed(test, { foods: [], recipes: [], plan: [] });
+    const profile = await putRecord(test.runtime.data.ctx, { collection: PROFILE_COLLECTION, id: PROFILE_ID }, profileToData({ sex: "male", birthDate: "1996-11-02" as never, heightCm: 178 }));
+    expect(profile.ok).toBe(true);
+    const food = await seedFood(test, { kcal: 400 });
+    for (let i = 0; i < 14; i += 1) {
+      const dayN = addDays(MON, -13 + i);
+      await seedWeighIn(test, dayN, 72 - 0.05 * i);
+      await seedMeal(test, dayN, food, 700);
+    }
+    await open("/", test);
+    const tile = await screen.findByRole("region", { name: "Fabbisogno" });
+    expect(within(tile).getByText("3081")).toBeTruthy();
+    expect(within(tile).getByText("Derivato")).toBeTruthy();
+    expect(within(tile).getByText(/Finora oggi: .281 kcal rispetto al fabbisogno/)).toBeTruthy();
   });
 });

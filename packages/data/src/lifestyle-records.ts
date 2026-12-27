@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createJournalEntry, createSorenessDay, isIsoDate, soreGroups, type JournalEntry, type Result, type SorenessDay } from "@sinew/domain";
 import { fail, IdSchema, parseWith, viaFactory } from "./domain-records";
 import type { Json } from "./json";
+import { nameUuid } from "./name-uuid";
 import type { CollectionSchemas } from "./record";
 
 /**
@@ -41,6 +42,12 @@ export const SorenessDayDataSchema = z.object({
   /** Written only when `false`: the day holds an overall reading and no answer by group. Absent = answered by group (every record before the move). */
   groupsKnown: z.boolean().nullish().transform((v) => v ?? true),
 });
+
+/** Namespace of the ids derived for one-per-day answers. Fixed forever: changing it would change every id. */
+export const LIFESTYLE_NAMESPACE = "c7d2e9a4-3b15-4f86-9a0d-61e8b4f27c35";
+
+/** One soreness answer per day, whatever the device (and the importer from the old Engine): everyone writes the same record. */
+export const sorenessIdFor = (day: string): string => nameUuid(LIFESTYLE_NAMESPACE, `soreness:${day}`);
 
 export function sorenessDayToData(s: SorenessDay): Json {
   return {

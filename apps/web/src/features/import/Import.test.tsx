@@ -1,4 +1,4 @@
-import { exportBackup } from "@sinew/data";
+import { exportBackup, quarantineId } from "@sinew/data";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -86,6 +86,48 @@ describe("Import: preview", () => {
     expect(await test.store.list("foods")).toEqual([]);
   });
 
+  it("shows the Engine → Sinew comparison on request, with a reason for every difference and none unexplained", async () => {
+    const test = await createTestRuntime();
+    await toPreview(test);
+    expect(screen.queryByText("Nessuna differenza senza spiegazione.")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Mostra il confronto" }));
+    expect(await screen.findByText("Nessuna differenza senza spiegazione.")).toBeTruthy();
+    expect(screen.getByText("Piano, per giorno")).toBeTruthy();
+    expect(screen.getAllByText(/\d+ su \d+ uguali\./).length).toBeGreaterThan(0);
+  });
+
+  it("announces at the top that the file lists progress photos without their images, and how to get them", async () => {
+    const test = await createTestRuntime();
+    const backup = syntheticBackup() as unknown as { body: { photos: unknown[] } };
+    backup.body.photos = [{ id: "ph1", day: "2026-10-01", view: "front" }, { id: "ph2", day: "2026-10-08", view: "front" }];
+    const router = await open("/import", test);
+    await pick(file(JSON.stringify(backup)));
+    await screen.findByText("Record da importare");
+    expect(router.state.location.pathname).toBe("/import/preview");
+    expect(await screen.findByText("Foto dei progressi senza immagine")).toBeTruthy();
+    expect(screen.getByText(/Il file elenca 2 foto ma non contiene le immagini/)).toBeTruthy();
+  });
+
+  it("when the check against the device fails it offers «Riprova» without choosing the file again", async () => {
+    const test = await createTestRuntime();
+    const store = test.runtime.data.ctx.store;
+    const real = store.get.bind(store);
+    let failed = false;
+    vi.spyOn(store, "get").mockImplementation(async (key) => {
+      if (key.collection === "foods" && !failed) {
+        failed = true;
+        throw new Error("disk");
+      }
+      return real(key);
+    });
+    await open("/import", test);
+    await pick(file(backupText()));
+    await screen.findByText("Record da importare");
+    await userEvent.click(await screen.findByRole("button", { name: "Riprova" }));
+    expect(await screen.findByText("Nuovi")).toBeTruthy();
+    expect(fact("Nuovi")).toBe("12");
+  });
+
   it("compares with what the device holds: all new the first time, all already there after an import", async () => {
     const test = await createTestRuntime();
     await toPreview(test);
@@ -148,6 +190,16 @@ describe("Import: confirm and result", () => {
     expect((await test.store.list("foods")).length).toBe(2);
     expect((await test.store.list("recipes")).length).toBe(1);
     expect((await test.store.listQuarantine()).length).toBe(3);
+  });
+
+  it("shows the same comparison in the result, after the import", async () => {
+    const test = await createTestRuntime();
+    await toPreview(test);
+    await userEvent.click(screen.getByRole("link", { name: "Continua" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importa 12 record" }));
+    await screen.findByText("Importazione completata");
+    await userEvent.click(screen.getByRole("button", { name: "Mostra il confronto" }));
+    expect(await screen.findByText("Nessuna differenza senza spiegazione.")).toBeTruthy();
   });
 
   it("can be taken back after the result, with a second tap: the device returns to what it held, and the same file can be imported again", async () => {
@@ -217,5 +269,72 @@ describe("Import: confirm and result", () => {
     for (const leak of [MARKER, FAKE_KEY, "t-rice", "2026-10-01", "80.4", "pizza"]) expect(report).not.toContain(leak);
     expect(JSON.parse(report).apply).toMatchObject({ created: 12, quarantined: 3 });
     expect(screen.getByRole("button", { name: "Scarica il rapporto" })).toBeTruthy();
+  });
+});
+
+describe("Import: the way back survives leaving the page", () => {
+  it("offers the undo on the first step in a later visit, with a second tap, and leaves a record edited since", async () => {
+    const test = await createTestRuntime();
+    await toPreview(test);
+    await userEvent.click(screen.getByRole("link", { name: "Continua" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importa 12 record" }));
+    await screen.findByText("Importazione completata");
+    cleanup();
+    // A later visit: a new flow on the same device.
+    await open("/import", test);
+    await userEvent.click(await screen.findByRole("button", { name: "Annulla l'importazione" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sì, annulla" }));
+    expect(await screen.findByText(/Importazione annullata/)).toBeTruthy();
+    expect(await test.store.list("foods")).toEqual([]);
+    cleanup();
+    await open("/import", test);
+    expect(screen.queryByRole("button", { name: "Annulla l'importazione" })).toBeNull();
+  });
+});
+
+describe("Quarantine: retry one row from the payload kept", () => {
+  it("imports a row the importer accepts now, without choosing a file, and the row leaves the list", async () => {
+    const test = await createTestRuntime();
+    const path = "foods/t-oats";
+    await test.store.quarantine([
+      {
+        id: quarantineId(path),
+        source: "backup",
+        code: "invalid-record",
+        reason: `old Engine ${path}: not accepted then`,
+        payload: { id: "t-oats", name: "Oats", unit: "g", per: { kcal: 370, p: 13, c: 60, f: 7 }, source: "custom" },
+        quarantinedAt: 1,
+      },
+    ]);
+    await open("/settings/import/quarantine", test);
+    await userEvent.click(await screen.findByRole("button", { name: "Riprova questa riga" }));
+    expect(await screen.findByText("Riga importata.")).toBeTruthy();
+    expect((await test.store.list("foods")).length).toBe(1);
+    expect(await test.store.listQuarantine()).toEqual([]);
+  });
+});
+
+describe("Quarantine: conflicts", () => {
+  it("offers «Completa i campi vuoti» only when the old row has something Sinew lacks, and fills without overwriting", async () => {
+    const test = await createTestRuntime();
+    const path = "body/w/2026-10-01";
+    const key = { collection: "weigh_ins", id: "00000000-0000-4000-8000-0000000000e1" };
+    const mine = { id: key.id, day: "2026-10-01", weightKg: 70.1, source: "manual" };
+    await test.store.write([{ ...key, data: mine, hlc: test.runtime.data.ctx.clock.tick(), deleted: false }]);
+    await test.store.quarantine([
+      {
+        id: "conflict-1",
+        source: "backup",
+        code: "import-conflict",
+        reason: "edited in Sinew",
+        payload: { collection: "weigh_ins", id: key.id, legacyPath: path, reason: "edited-in-sinew", incoming: { ...mine, weightKg: 69.9, note: "from Engine" } },
+        quarantinedAt: 1,
+      },
+    ]);
+    await open("/settings/import/quarantine", test);
+    await userEvent.click(await screen.findByRole("button", { name: "Completa i campi vuoti" }));
+    expect(await screen.findByText(/ha preso da Engine solo ciò che gli mancava/)).toBeTruthy();
+    expect((await test.store.get(key))?.data).toEqual({ ...mine, note: "from Engine" });
+    expect(await test.store.listQuarantine()).toEqual([]);
   });
 });

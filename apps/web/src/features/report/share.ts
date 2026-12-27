@@ -27,6 +27,8 @@ export function reportText(report: WeekReport, f: Fmt): string {
   lines.push(tf("report.text.training", { done: tr.done, planned: tr.planned, time: tr.seconds === null ? none : f.duration(tr.seconds) }));
   if (tr.recordsBeaten > 0) lines.push(tf("report.text.records", { count: tr.recordsBeaten }));
 
+  if (report.photos > 0) lines.push(tf("report.text.photos", { count: report.photos }));
+
   if (report.body.weightMean !== null) lines.push(tf("report.text.weight", { value: tf("report.body.kg", { value: num(report.body.weightMean, 1) }) }));
 
   const s = report.spending;

@@ -96,14 +96,16 @@ export type { IcuPayloadKind, IcuQuarantined, IcuRecords, IcuRecordsInput, IcuRe
 export { INTERVALS_NAMESPACE, nameUuid } from "./name-uuid";
 export { planLegacyImport } from "./legacy-import";
 export type { LegacyDayParity, LegacyFileError, LegacyImportOptions, LegacyImportPlan, LegacyParityCheck } from "./legacy-import";
-export { applyLegacyImport, LEGACY_MARKS_COLLECTION, LegacyMarkSchema } from "./legacy-apply";
+export { applyLegacyImport, LEGACY_MARKS_COLLECTION, LegacyMarkSchema, quarantineId } from "./legacy-apply";
 export { compareEngineToSinew } from "./legacy-compare";
 export type { DifferenceCause, EngineComparison, MacroComparison, ValueComparison } from "./legacy-compare";
-export { captureLegacyPreImage, undoLegacyImport } from "./legacy-undo";
-export type { LegacyPreImage, LegacyUndoError, LegacyUndoSummary } from "./legacy-undo";
-export { BOTH_COLLECTIONS, classifyQuarantine, differences, downloadTextOf, ignoreQuarantineRow, redactForDownload, resolveConflict } from "./legacy-resolve";
+export { canRetryRow, retryQuarantineRow } from "./legacy-retry";
+export type { RetryError, RetryOutcome } from "./legacy-retry";
+export { captureLegacyPreImage, clearLegacyPreImage, loadLegacyPreImage, saveLegacyPreImage, sealLegacyPreImage, undoLegacyImport } from "./legacy-undo";
+export type { LegacyPreImage, LegacyUndoError, SavedLegacyPreImage, LegacyUndoSummary } from "./legacy-undo";
+export { BOTH_COLLECTIONS, classifyQuarantine, differences, downloadTextOf, fillGaps, ignoreQuarantineRow, redactForDownload, resolveConflict } from "./legacy-resolve";
 export type { ConflictChoice, FieldDifference, LegacyQuarantineConflict, LegacyQuarantineItem, LegacyQuarantineRow, ResolveError } from "./legacy-resolve";
-export type { LegacyApplyError, LegacyApplySummary, LegacyConflict } from "./legacy-apply";
+export type { LegacyApplyError, LegacyApplyOptions, LegacyApplySummary, LegacyConflict } from "./legacy-apply";
 export { legacyRecordId } from "./legacy-ids";
 export { DEFAULT_TARGET_TOLERANCE_PERCENT, legacyTargetCandidates, MAX_TARGET_TOLERANCE_PERCENT } from "./legacy-settings";
 export type { LegacySettingsOffer, LegacyTargetCandidate } from "./legacy-settings";
@@ -113,6 +115,17 @@ export { LEGACY_TARGET_COLLECTIONS } from "./legacy-plan";
 export type { LegacyNote, LegacyQuarantined, LegacyRecord, LegacyTargetCollection, LegacyUnmappedField, LegacyWarning } from "./legacy-plan";
 export {
   ACTIVITY_COLLECTION_SCHEMAS,
+  expiredRemovals,
+  mergeSessions,
+  REMOVED_ACTIVITIES_COLLECTION,
+  removalChange,
+  removedSessionFromData,
+  restoreSessions,
+  sessionFromData,
+  sessionToData,
+} from "./session-records";
+export type { RemovedSession, RestoreSessionError, SessionChange } from "./session-records";
+export {
   ActivityDataSchema,
   activityFromData,
   activityToData,
@@ -145,8 +158,9 @@ export { EFFORT_COLLECTION_SCHEMAS, SessionEffortDataSchema, sessionEffortFromDa
 export { GEAR_COLLECTION_SCHEMAS, GearDataSchema, GearUseDataSchema, gearFromData, gearToData, gearUseFromData, gearUseToData } from "./gear-records";
 export { HEALTH_COLLECTION_SCHEMAS, HealthMeasureDataSchema, healthMeasureFromData, healthMeasureToData } from "./health-records";
 export { RUN_TEST_COLLECTION_SCHEMAS, RunTestDataSchema, runTestFromData, runTestToData } from "./run-test-records";
-export { JournalEntryDataSchema, LIFESTYLE_COLLECTION_SCHEMAS, SorenessDayDataSchema, journalEntryFromData, journalEntryToData, sorenessDayFromData, sorenessDayToData } from "./lifestyle-records";
-export { SUPPLEMENT_COLLECTION_SCHEMAS, SupplementDataSchema, SupplementIntakeDataSchema, supplementFromData, supplementIntakeFromData, supplementIntakeToData, supplementToData } from "./supplement-records";
+export { JournalEntryDataSchema, LIFESTYLE_COLLECTION_SCHEMAS, SorenessDayDataSchema, journalEntryFromData, journalEntryToData, sorenessDayFromData, sorenessDayToData, LIFESTYLE_NAMESPACE, sorenessIdFor } from "./lifestyle-records";
+export { findMealTimes, MEAL_TIMES_COLLECTION, MEAL_TIMES_ID, mealTimesFromData, mealTimesToData, SUPPLEMENT_COLLECTION_SCHEMAS, SupplementDataSchema, SupplementIntakeDataSchema, supplementFromData, supplementIntakeFromData, supplementIntakeToData, supplementToData } from "./supplement-records";
+export type { MealTimesLookup } from "./supplement-records";
 export { PROGRESS_PHOTO_COLLECTION_SCHEMAS, ProgressPhotoDataSchema, progressPhotoFromData, progressPhotoToData } from "./progress-photo-records";
 export {
   PersonalRecordDataSchema,

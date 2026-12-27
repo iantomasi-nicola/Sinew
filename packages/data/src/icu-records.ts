@@ -165,6 +165,10 @@ export type IcuRecords = Readonly<{
   missingRemote: readonly string[];
   /** Domain values with stable ids, ready to cache once their collections have a bridge (none yet). */
   activities: readonly IcuActivityImport[];
+  /** Every activity id of the answer, converted or not: what is there is not missing. */
+  activityIds: ReadonlySet<string>;
+  /** The activities arrived as a list and every item of it was readable: only then can one be called missing. */
+  activitiesComplete: boolean;
   steps: readonly DailySteps[];
   untranslated: readonly IcuUntranslated[];
   quarantined: readonly IcuQuarantined[];
@@ -239,6 +243,8 @@ export function icuToRecords(input: IcuRecordsInput, options: IcuRecordsOptions)
       conflicts,
       missingRemote,
       activities: read.activities,
+      activityIds: new Set(activities.map((a) => a.id)),
+      activitiesComplete: Array.isArray(input.activities) && !quarantined.some((q) => q.kind === "activities"),
       steps: read.steps,
       untranslated: read.untranslated,
       quarantined: Object.freeze(quarantined),

@@ -420,8 +420,8 @@ Chiudi con il report chiesto nelle Regole comuni.
 | 127 | S | «Share my profile» (Settings › Profile): messaggio breve con nome, cognome, età, altezza, peso, sport, migliori ripetizioni a corpo libero e con zavorra per esercizio, PB | nessun «Condividi il profilo» |
 | 070 | M | Free Workout: suggerimenti per sport/carico/piano/recupero/tempo; salvare nel piano | nessun suggerimento per la seduta libera |
 | 4105 | S | Sessioni analoghe: oggi si confrontano le sessioni intervals.icu presenti sul dispositivo (finestra di lettura); estendere a tutta la cronologia e alle sessioni… | simili solo tra attività lette, non sessioni locali |
-| 393 | S | intervals.icu: conflitti (allenamento cambiato qui e su intervals.icu) e allenamenti spariti da intervals.icu sono solo contati in «Non importato»: serve la schermata… | conflitti icu solo contati |
-| 394 | S | intervals.icu: finestre di lettura fisse (allenamenti -14/+28 giorni, attivita e benessere -90 giorni) e un'attivita cancellata su intervals.icu resta qui come cache… | finestre di lettura fisse (icu/sync.ts:32) |
+| 8103 | S | intervals.icu: prova reale di conflitti e cancellazioni con la chiave dell'utente (ACCEPTANCE 29b-29f) | provato solo con un servizio finto |
+| 8105 | S | intervals.icu: schermata di scelta anche per gli allenamenti pianificati in conflitto o spariti (393 e 394 chiuse per le sessioni il 27/12/2026) | solo contati in «Non importato» |
 
 Da riguardare a schermo, non dimostrabili leggendo il codice: 164, 783, 1132, 1740, 3300, 3301.
 
@@ -434,7 +434,7 @@ Leggi CLAUDE.md, docs/BACKLOG_OPEN.md (§3 «Regole comuni» e la tabella del lo
 File tuoi, e solo questi: apps/web/src/features/training, apps/web/src/features/workout, apps/web/src/features/icu, apps/web/src/features/gear; packages/domain/src/{trainingplan,workoutedit,script,liveworkout,progression,records,workoutrecap,similar,activities,intervalsicu,gear}.ts; packages/data/src/{training,workout-session,record,activity,icu,gear}-records.ts; test e2e training*, workout*, icu*, gear*.
 Dipendenze: Il commit duplicato si adotta dopo la 603 del lotto 2; la 784 usa il DateField del lotto 10. È il lotto più grande: si può dividere in 7a (features/workout: 103, 158, 115, 113, 121, 3417, 1090, 149, 166, 070) e 7b (il resto), se 7a è l'unico a toccare liveworkout.ts e progression.ts.
 Obiettivo: preparare, correggere e rileggere una seduta senza uscire dal flusso.
-Ordine: 446, 444, 448, 441, 1090, 1092, 103 + 3417, 158 + 115, 121, 449, 445, 447, 393, 394, 149, 471, 1459, 784, 4105, 3102, 113, 166, 127, 070.
+Ordine: 446, 444, 448, 441, 1090, 1092, 103 + 3417, 158 + 115, 121, 449, 445, 447, 8103, 8105, 149, 471, 1459, 784, 4105, 3102, 113, 166, 127, 070.
 - 446: ricorda l'eliminazione in locale; non si cancella nulla su intervals.icu.
 - 1090 e 1092: solo i codici già letti in SCI-EN-04; dichiara prima/dopo delle kcal.
 - 103, 3417 e 121: regola SCI-TR-05; sono proposte, lo script cambia solo con conferma.

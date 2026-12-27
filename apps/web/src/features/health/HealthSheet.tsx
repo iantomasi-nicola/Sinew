@@ -85,6 +85,10 @@ export function HealthSheet({ ctx, today, kind, editing, measures, onClose, onSa
   const [moment, setMoment] = useState<GlucoseMoment>(glucose?.moment ?? "fasting");
   const [low, setLow] = useState(text(glucose?.range?.low));
   const [high, setHigh] = useState(text(glucose?.range?.high));
+  const [sysLow, setSysLow] = useState(text(editing?.kind === "pressure" ? editing.systolicRange?.low : undefined));
+  const [sysHigh, setSysHigh] = useState(text(editing?.kind === "pressure" ? editing.systolicRange?.high : undefined));
+  const [diaLow, setDiaLow] = useState(text(editing?.kind === "pressure" ? editing.diastolicRange?.low : undefined));
+  const [diaHigh, setDiaHigh] = useState(text(editing?.kind === "pressure" ? editing.diastolicRange?.high : undefined));
   const [rows, setRows] = useState<readonly Row[]>(() => (editing?.kind === "labs" ? editing.results.map((r, i) => rowOf(i, r)) : [blank(0)]));
   const [note, setNote] = useState(editing?.note ?? "");
   const [attachment, setAttachment] = useState(editing?.attachment ?? "");
@@ -119,7 +123,17 @@ export function HealthSheet({ ctx, today, kind, editing, measures, onClose, onSa
     let input: HealthMeasureInput;
     if (kind === "pressure") {
       const p = number("pulse", pulse, false);
-      input = { ...common, kind, systolic: number("systolic", systolic, true) ?? 0, diastolic: number("diastolic", diastolic, true) ?? 0, ...(p === undefined ? {} : { pulse: p }) };
+      const sys = range("sys-", sysLow, sysHigh).range;
+      const dia = range("dia-", diaLow, diaHigh).range;
+      input = {
+        ...common,
+        kind,
+        systolic: number("systolic", systolic, true) ?? 0,
+        diastolic: number("diastolic", diastolic, true) ?? 0,
+        ...(p === undefined ? {} : { pulse: p }),
+        ...(sys === undefined ? {} : { systolicRange: sys }),
+        ...(dia === undefined ? {} : { diastolicRange: dia }),
+      };
     } else if (kind === "glucose") {
       input = { ...common, kind, value: number("value", value, true) ?? 0, unit, moment, ...range("", low, high) };
     } else {
@@ -264,6 +278,21 @@ export function HealthSheet({ ctx, today, kind, editing, measures, onClose, onSa
           <DateField label={t("hf.day")} format={dateFormat} today={today} max={today} value={day} onChange={setDay} {...error("day")} />
           <TimeField label={t("hf.time")} invalid={t("hf.timeInvalid")} value={time} onChange={setTime} />
         </div>
+        {kind === "pressure" && (
+          <Disclosure title={t("hf.pressureRangeTitle")} open={editing?.kind === "pressure" && (editing.systolicRange !== undefined || editing.diastolicRange !== undefined)}>
+            <div className={styles["group"]}>
+              <div className={styles["pair"]}>
+                <Field label={t("hf.sysFrom")} value={sysLow} onChange={(e) => setSysLow(e.target.value)} {...numeric} {...error("sys-low")} />
+                <Field label={t("hf.sysTo")} value={sysHigh} onChange={(e) => setSysHigh(e.target.value)} {...numeric} {...error("sys-high")} />
+              </div>
+              <div className={styles["pair"]}>
+                <Field label={t("hf.diaFrom")} value={diaLow} onChange={(e) => setDiaLow(e.target.value)} {...numeric} {...error("dia-low")} />
+                <Field label={t("hf.diaTo")} value={diaHigh} onChange={(e) => setDiaHigh(e.target.value)} {...numeric} {...error("dia-high")} />
+              </div>
+              <p className={styles["small"]}>{t("hf.pressureRangeHint")}</p>
+            </div>
+          </Disclosure>
+        )}
         {kind === "glucose" && (
           <Disclosure title={t("hf.rangeTitle")} open={glucose?.range !== undefined || problems["low"] !== undefined || problems["high"] !== undefined}>
             <div className={styles["group"]}>

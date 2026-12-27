@@ -74,6 +74,8 @@ Senza sync pronta o dopo un guasto, l'Alpha funziona in **modalità locale dichi
 | Utenti | Multi-account (registrazioni chiuse) |
 | Lingua e unità | Italiano + inglese; metriche |
 | intervals.icu | Spostare/cambiare un workout può aggiornare anche intervals.icu, **solo con "Send to intervals.icu" esplicito e conferma** |
+| intervals.icu, conflitti (Q2, 26/12/2026) | Vince, campo per campo, ciò che l'utente ha modificato in Sinew; gli altri campi seguono intervals.icu. Se lo **stesso** campo cambia anche là dopo la modifica si apre un conflitto: resta la versione dell'utente finché non sceglie in «Conflitti». Su intervals.icu non si scrive |
+| intervals.icu, cancellazioni (Q3, 26/12/2026) | Una sessione cancellata là si toglie anche qui, ripristinabile per 30 giorni. Mai se la risposta è parziale, vuota o in errore, mai fuori dal periodo letto; se è modificata o collegata (scarpe, sforzo, record) diventa dell'utente e resta; oltre 10 sessioni o il 20% del periodo si chiede prima. Ogni sessione mancante viene verificata una per una |
 | Formule | Le sceglie l'AI dai gold standard, con fonti e rendiconto a ogni release; vecchie formule rivalutate da zero |
 | Workflow | 1–2 AI in parallelo; staging libero, produzione con conferma; release per milestone; report in chat |
 | Rimossi | Batteria energetica, stima del sonno, scontrino da foto, contaflessioni |

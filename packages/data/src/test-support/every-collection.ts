@@ -45,6 +45,8 @@ export function everyCollectionRecords(): StoredRecord[] {
     live("goals", uuid(42), { id: uuid(42), kind: "weight", direction: "decrease", target: 70, unit: "kg", startValue: 72.4, startDay: "2026-10-01" }),
     live("planned_workouts", uuid(43), { id: uuid(43), day: "2026-10-03", title: "Long run", sport: "run", script: "60m z2", source: "local", sync: "local-only" }),
     live("activities", uuid(44), { id: uuid(44), source: "manual", sport: "run", day: "2026-10-03", startMinute: 425, durationSeconds: 3600, distanceMeters: 10000 }),
+    live("activities", uuid(120), { id: uuid(120), source: "intervals", sport: "running", day: "2026-10-04", durationSeconds: 3000, distanceMeters: 10000, externalId: "i1", name: "Morning run", edits: { distanceMeters: { imported: 10200, incoming: null } } }),
+    live("removed_activities", uuid(121), { id: uuid(121), removedAt: 1_700_000_000_000, session: { id: uuid(121), source: "intervals", sport: "running", day: "2026-10-05", durationSeconds: 1800, externalId: "i2" } }),
     live("workout_sessions", uuid(45), {
       id: uuid(45),
       title: "Pull day",
@@ -76,6 +78,7 @@ export function everyCollectionRecords(): StoredRecord[] {
     live("food_marks", uuid(1), { kind: "food", mark: "favourite" }),
     live("fill_preferences", "5e1f0000-0000-4000-8000-000000000003", { shares: { Colazione: 30, Pranzo: 40, Cena: 30 } }),
     live("profile", uuid(57), { sex: "female", declaredAge: { years: 31, on: "2026-10-01" }, heightCm: 167.5, heightProvenance: "measured", energyOffsetKcal: 0 }),
+    live("meal_times", "5e1f0000-0000-4000-8000-000000000007", { b: "07:00", l: "13:00", d: "20:00", bed: "23:00" }),
     live("supplements", uuid(60), { id: uuid(60), name: "Creatine", dose: "5 g", times: ["08:00", "~l+"], days: [], withFood: true, active: true, stock: 40, since: "2026-09-01" }),
     live("supplement_intakes", uuid(61), { id: uuid(61), supplementId: uuid(60), day: "2026-10-01", slot: "08:00", takenAt: "08:05" }),
     live("custom_exercises", uuid(64), { id: uuid(64), name: "Ring row", equipment: "rings", muscles: ["back", "arms"], note: "feet forward" }),

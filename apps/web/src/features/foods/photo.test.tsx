@@ -180,6 +180,24 @@ describe("the photo of a food in its editor", () => {
     expect(photos.storage.objects.has(`${PHOTO_UID}/${path}`)).toBe(true);
   });
 
+  it("lets the person turn the photo and crop it square before it is saved, from the same file (SNW-555)", async () => {
+    makeThumbnail.mockResolvedValue({ ok: true, value: thumb(900) });
+    const test = await createTestRuntime();
+    const riso = food({ name: "Riso", per100 });
+    await seedFood(test, riso);
+    const user = userEvent.setup();
+    await openAt(`/foods/${riso.id}`, test, { photos: testPhotos().service });
+    await screen.findByLabelText("Nome");
+    expect(screen.queryByRole("button", { name: "Ruota" })).toBeNull();
+    await user.upload(screen.getByTestId("photo-file"), file);
+    await user.click(await screen.findByRole("button", { name: "Ruota" }));
+    await user.click(screen.getByRole("switch", { name: "Ritaglio quadrato" }));
+    await user.click(screen.getByRole("button", { name: "Ruota" }));
+    await waitFor(() => expect(makeThumbnail).toHaveBeenCalledTimes(4));
+    expect(makeThumbnail.mock.calls.map((c) => c[1])).toEqual([{ turns: 0, square: false }, { turns: 1, square: false }, { turns: 1, square: true }, { turns: 2, square: true }]);
+    expect(makeThumbnail.mock.calls.every((c) => c[0] === file)).toBe(true);
+  });
+
   it("says when an image cannot be read or cannot be made small enough, and changes nothing", async () => {
     makeThumbnail.mockResolvedValueOnce({ ok: false, error: "unreadable" }).mockResolvedValueOnce({ ok: false, error: "too-big" });
     const test = await createTestRuntime();

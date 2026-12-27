@@ -1,4 +1,4 @@
-import type { Food } from "@sinew/domain";
+import { convertGlucose, type Food, type GlucoseUnit } from "@sinew/domain";
 import {
   BarChart,
   Callout,
@@ -8,7 +8,9 @@ import {
   Metric,
   ProvenanceBadge,
   QuietRow,
+  SegmentedControl,
 } from "@sinew/ui";
+import { useState } from "react";
 import { Link } from "react-router";
 import type { Fmt } from "./format";
 import type {
@@ -23,6 +25,15 @@ import type {
 } from "./report";
 import styles from "./Report.module.css";
 import { dateTimeFormat } from "../../i18n/intl";
+
+/** Nothing of the body was recorded in the week (weight, sleep, resting heart rate, HRV, soreness or water). */
+const bodyEmpty = (body: Body): boolean =>
+  body.weightMean === null &&
+  body.sleepMinutes === null &&
+  body.restingHeartRate === null &&
+  body.hrv.length === 0 &&
+  body.doms === null &&
+  body.waterMl === null;
 
 /** A part of the week with nothing to show yet: what is missing and the one place that fills it (a row of the «Still empty» list, never an empty card). */
 export interface Gap {
@@ -59,15 +70,11 @@ export function reportGaps(report: WeekReport, f: Fmt): readonly Gap[] {
     gaps.push({
       heading: t("report.training"),
       title: t("report.training.empty"),
-      body: `${planned}${t("report.training.emptyBody")}`,
+      body: `${planned}${training.missed.length > 0 ? `${f.tf("report.training.missedNote", { count: training.missed.length })}. ` : ""}${t("report.training.emptyBody")}`,
       to: "/workout",
     });
   }
-  if (
-    body.weightMean === null &&
-    body.sleepMinutes === null &&
-    body.restingHeartRate === null
-  )
+  if (bodyEmpty(body))
     gaps.push({
       heading: t("report.body"),
       title: t("report.body.empty"),
@@ -256,9 +263,9 @@ export function NutritionCard({
           {
             label: t("report.chart.vsPrev"),
             value:
-              nutrition.previous.kcal === null || kcal?.perDay == null
+              nutrition.kcalChange === null
                 ? t("report.chart.noPrev")
-                : `${kcal.perDay - nutrition.previous.kcal > 0 ? "+" : kcal.perDay - nutrition.previous.kcal < 0 ? "−" : ""}${num(Math.abs(kcal.perDay - nutrition.previous.kcal), 0)} kcal`,
+                : `${signedNum(nutrition.kcalChange, f, 0)} kcal`,
           },
         ]}
       />
@@ -280,6 +287,12 @@ export function NutritionCard({
     </Card>
   );
 }
+
+const signedNum = (value: number, f: Fmt, digits: number): string =>
+  `${value > 0 ? "+" : value < 0 ? "−" : ""}${f.num(Math.abs(value), digits)}`;
+
+const signedDuration = (seconds: number, f: Fmt): string =>
+  `${seconds > 0 ? "+" : seconds < 0 ? "−" : ""}${f.duration(Math.abs(seconds))}`;
 
 export function TrainingCard({
   training,
@@ -333,6 +346,31 @@ export function TrainingCard({
           },
         ]}
       />
+      {training.previous !== null && (
+        <Facts
+          items={[
+            {
+              label: t("report.training.vsPrev"),
+              value: tf("report.training.vsPrevValue", {
+                sessions: signedNum(training.done - training.previous.sessions, f, 0),
+                time: signedDuration((training.seconds ?? 0) - training.previous.seconds, f),
+              }),
+            },
+          ]}
+        />
+      )}
+      {training.missed.length > 0 && (
+        <Disclosure
+          title={`${t("report.training.missed")} (${training.missed.length})`}
+        >
+          <Facts
+            items={training.missed.map((m) => ({
+              label: f.day(m.day),
+              value: m.title,
+            }))}
+          />
+        </Disclosure>
+      )}
       {training.uncountedSets > 0 && (
         <p className={styles["small"]}>
           {tf("report.training.volumeNote", { count: training.uncountedSets })}
@@ -371,12 +409,7 @@ export function BodyCard({
   readonly f: Fmt;
 }) {
   const { t, tf, num } = f;
-  if (
-    body.weightMean === null &&
-    body.sleepMinutes === null &&
-    body.restingHeartRate === null
-  )
-    return null;
+  if (bodyEmpty(body)) return null;
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("report.body")}</h2>
@@ -421,6 +454,33 @@ export function BodyCard({
           },
         ]}
       />
+      {(body.hrv.length > 0 || body.doms !== null || body.waterMl !== null) && (
+        <Disclosure title={t("report.body.more")}>
+          <Facts
+            items={[
+              ...body.hrv.map((row) => ({
+                label: t(`report.body.hrv.${row.method}`),
+                value: (
+                  <>
+                    {tf("report.body.hrvValue", { value: num(row.mean, 1) })}{" "}
+                    <ProvenanceBadge
+                      provenance={row.derived ? "derived" : row.provenance === "measured" ? "measured" : "estimated"}
+                      label={t(row.derived ? "report.p.derived" : row.provenance === "measured" ? "report.p.measured" : "report.p.user")}
+                    />
+                  </>
+                ),
+                note: tf("report.body.days", { count: row.days }),
+              })),
+              ...(body.doms === null
+                ? []
+                : [{ label: t("report.body.doms"), value: num(body.doms.mean, 1), note: tf("report.body.days", { count: body.doms.days }) }]),
+              ...(body.waterMl === null
+                ? []
+                : [{ label: t("report.body.water"), value: tf("report.body.waterValue", { value: num(body.waterMl.mean, 0) }), note: tf("report.body.days", { count: body.waterMl.days }) }]),
+            ]}
+          />
+        </Disclosure>
+      )}
     </Card>
   );
 }
@@ -439,9 +499,24 @@ export function HealthCard({
       ? t("report.health.count.one")
       : tf("report.health.count.other", { count: n });
   const { pressure, glucose, labs } = health;
+  // The unit the glucose is shown in: as typed, or converted for reading (SNW-4006); nothing stored changes.
+  const [unit, setUnit] = useState<"typed" | GlucoseUnit>("typed");
+  const shown = glucose === null ? null : unit === "typed" ? { value: glucose.last.value, unit: glucose.last.unit } : { value: convertGlucose(glucose.last.value, glucose.last.unit, unit), unit };
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("report.health")}</h2>
+      {glucose !== null && (
+        <SegmentedControl
+          label={t("report.health.unit")}
+          options={[
+            { value: "typed", label: t("report.health.unit.typed") },
+            { value: "mg/dL", label: "mg/dL" },
+            { value: "mmol/L", label: "mmol/L" },
+          ]}
+          value={unit}
+          onChange={setUnit}
+        />
+      )}
       <Facts
         items={[
           ...(pressure === null
@@ -458,7 +533,7 @@ export function HealthCard({
             : [
                 {
                   label: t("report.health.glucose"),
-                  value: `${num(glucose.last.value, 2)} ${glucose.last.unit}`,
+                  value: shown === null ? "" : `${num(shown.value, unit === "typed" || shown.unit === "mmol/L" ? 2 : 0)} ${shown.unit}`,
                   note: `${f.day(glucose.last.day)} · ${count(glucose.count)}`,
                 },
               ]),
@@ -512,6 +587,25 @@ export function SpendingCard({
         missing={t("report.missing")}
         note={`${t("report.spending.purchases")}: ${spending.purchases}`}
       />
+      {spending.byAisle.length > 0 && (
+        <Disclosure title={t("report.spending.breakdown")}>
+          <p className={styles["small"]}>{t("report.spending.byAisle")}</p>
+          <Facts
+            items={spending.byAisle.map((row) => ({
+              label: t(row.aisle === null ? "report.aisle.none" : `report.aisle.${row.aisle}`),
+              value: f.money(row.spent),
+            }))}
+          />
+          <p className={styles["small"]}>{t("report.spending.byFood")}</p>
+          <Facts
+            items={spending.byFood.slice(0, 5).map((row) => ({
+              label: row.name,
+              value: f.money(row.spent),
+            }))}
+          />
+          <p className={styles["small"]}>{t("report.spending.breakdownNote")}</p>
+        </Disclosure>
+      )}
       {spending.unpriced > 0 && (
         <Callout flat>
           {tf(
@@ -533,6 +627,25 @@ const ROWS = [
 ] as const;
 
 /** One mark per day and per habit. The glyph differs by shape as well as by tone, and each row reads as a sentence for screen readers. */
+/** The mark of a habit day as a SHAPE (filled circle, ring, dash, dot), never a font character; hidden from assistive technology (the row carries the words). */
+function HabitMark({ state }: { readonly state: "done" | "none" | "skipped" | "future" }) {
+  return (
+    <svg
+      className={styles["markGlyph"]}
+      viewBox="0 0 12 12"
+      aria-hidden="true"
+      focusable="false"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+    >
+      {state === "done" && <circle cx="6" cy="6" r="5" fill="currentColor" stroke="none" />}
+      {state === "none" && <circle cx="6" cy="6" r="4.25" fill="none" stroke="currentColor" />}
+      {state === "skipped" && <path d="M2.5 6h7" fill="none" stroke="currentColor" />}
+      {state === "future" && <circle cx="6" cy="6" r="1" fill="currentColor" stroke="none" />}
+    </svg>
+  );
+}
+
 export function HabitsCard({
   habits,
   f,
@@ -559,7 +672,6 @@ export function HabitsCard({
     skipped: t("report.habits.skipped"),
     future: t("report.habits.future"),
   };
-  const glyph = { done: "●", none: "○", skipped: "–", future: "·" };
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("report.habits")}</h2>
@@ -595,13 +707,26 @@ export function HabitsCard({
                   data-state={s}
                   aria-hidden="true"
                 >
-                  {glyph[s]}
+                  <HabitMark state={s} />
                 </span>
               );
             })}
           </div>
         ))}
       </div>
+      <Disclosure title={t("report.habits.series")}>
+        <Facts
+          items={habits.series.map((w) => ({
+            label: tf("report.habits.window", { weeks: w.weeks }),
+            value: tf("report.habits.windowValue", {
+              checkin: w.checkinDays,
+              meals: w.mealDays,
+              workout: w.workoutDays,
+              days: w.days,
+            }),
+          }))}
+        />
+      </Disclosure>
     </Card>
   );
 }

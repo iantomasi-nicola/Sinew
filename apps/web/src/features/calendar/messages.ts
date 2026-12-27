@@ -111,6 +111,10 @@ const it = {
 
   "ics.title": "Esporta in un file .ics",
   "ics.lead": "Un file per il calendario del telefono o del computer, creato qui sul dispositivo: dentro ci sono solo titoli, giorni e orari di ciò che è pianificato da oggi in poi. Niente peso, niente calorie, niente salute.",
+  "ics.range": "Periodo",
+  "ics.range.30": "30 giorni",
+  "ics.range.90": "90 giorni",
+  "ics.range.all": "Tutto",
   "ics.workouts": "Allenamenti pianificati",
   "ics.meals": "Pasti pianificati (uno per giorno)",
   "ics.download": "Scarica il file",
@@ -231,6 +235,10 @@ const en: Readonly<Record<CalendarKey, string>> = {
 
   "ics.title": "Export to an .ics file",
   "ics.lead": "A file for your phone or computer calendar, made here on this device: it holds only titles, days and times of what is planned from today on. No weight, no calories, no health data.",
+  "ics.range": "Period",
+  "ics.range.30": "30 days",
+  "ics.range.90": "90 days",
+  "ics.range.all": "Everything",
   "ics.workouts": "Planned workouts",
   "ics.meals": "Planned meals (one per day)",
   "ics.download": "Download the file",

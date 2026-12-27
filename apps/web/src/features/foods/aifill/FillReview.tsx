@@ -1,3 +1,4 @@
+import type { Provenance } from "@sinew/domain";
 import { ActionBar, Button, EmptyState, ProvenanceBadge } from "@sinew/ui";
 import { useId, useState } from "react";
 import styles from "./FillReview.module.css";
@@ -18,8 +19,8 @@ export interface FillItem {
   readonly confidence: string | null;
   /** The model's one-line reason, when it gave one. */
   readonly reason: string | null;
-  /** How the value is known: a reference record (derived) or an AI estimate; `provenanceLabel` says it in words. */
-  readonly provenance: "derived" | "estimated";
+  /** How the value is known: scanned (measured), read off a label or reference record (derived) or an AI estimate; `provenanceLabel` says it in words. */
+  readonly provenance: Provenance;
   readonly provenanceLabel: string;
   /** Why it does not start selected («numbers do not add up», «the two models disagree»); `null` when nothing is wrong. */
   readonly warning: string | null;

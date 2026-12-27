@@ -1,7 +1,8 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ACTIVITY_SOURCES, createActivity, createDailySteps, isIsoDate, type Activity, type IsoDate } from "@sinew/domain";
-import { activityFromData, activityToData, dailyStepsFromData, dailyStepsToData, ACTIVITY_COLLECTION_SCHEMAS } from "./activity-records";
+import { activityFromData, activityToData, dailyStepsFromData, dailyStepsToData } from "./activity-records";
+import { ACTIVITY_COLLECTION_SCHEMAS } from "./session-records";
 import { validateRecord } from "./record";
 import { stamp, uuid } from "./test-support/fixtures";
 

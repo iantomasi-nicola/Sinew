@@ -19,6 +19,10 @@
   .workoutRoom {
     block-size: var(--room, 12.5rem);
   }
+  /* The reminders keep the height they had last time while their chunk arrives (only on a device that has shown them). */
+  .remindersRoom {
+    block-size: var(--room);
+  }
   .weightRoom {
     block-size: var(--room, 13.47rem);
   }

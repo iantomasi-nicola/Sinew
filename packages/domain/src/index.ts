@@ -47,8 +47,8 @@ export type { BarcodeError, DuplicateCandidate, DuplicateMatch, DuplicateReason,
 export type { IcuActivity, IcuActivityImport, IcuEvent, IcuEventBody, IcuImport, IcuImportOptions, IcuItemKind, IcuPayload, IcuSport, IcuUntranslated, IcuUntranslatedReason, IcuUpdate, IcuUpdateError, IcuUpdateErrorCode, IcuWellness, IcuWorkoutConversion, ScriptGap } from "./intervalsicu";
 export { aes128Block, bytesFromHex, ccmDecrypt, ccmEncrypt, decodeBodyObject, groupWeighings, weighingToMeasurementInput, hexFromBytes, parseBindKey, parseMac, parseS400Frame, readingToMeasurementInput } from "./s400";
 export type { S400Context, S400Error, S400Frame, S400Object, S400Reading, S400Secrets, TimedReading, Weighing } from "./s400";
-export { AI_CONFIDENCES, CHEAT_MEAL_KEYS, FOOD_FILL_FIELDS, MAX_ESTIMATED_PRICE_MINOR, MAX_MEAL_GRAMS, MAX_MEAL_KCAL, acceptPriceProposal, acceptProposals, createAiOrigin, foodAiContext, isAiConfidence, isAiEligibleField, oneLineText, proposeCheatMeal, proposeFoodFill, proposeFoodFromLabel, proposeFoodFromText, proposePrice, validateCheatMeal, validateFoodEstimate, validateFoodFillAnswer, validatePriceEstimate } from "./proposal";
-export type { AcceptOutcome, AiCheatMeal, AiConfidence, AiFoodEstimate, AiFoodFillAnswer, AiNote, AiOrigin, AiPriceEstimate, CheatMealKey, CheatMealOptions, CheatMealProposal, FieldChange, FoodAiContext, FoodCorrections, FoodEstimateOptions, FoodFill, FoodFillField, FoodFillKey, FoodFillOutcome, FoodFillProposal, FoodSizeField, KnownFoodField, NewFoodProposal, PriceEstimateOptions, PriceProposal, Proposal, ProposalConflict, ProposalError, ProposalErrorCode, ProposalKind, ProposalSubject, ValueRange } from "./proposal";
+export { AI_CONFIDENCES, CHEAT_MEAL_KEYS, FOOD_FILL_FIELDS, MAX_ESTIMATED_PRICE_MINOR, MAX_MEAL_GRAMS, MAX_MEAL_KCAL, acceptPriceProposal, acceptProposals, createAiOrigin, createReferenceOrigin, foodAiContext, isAiConfidence, isAiEligibleField, oneLineText, proposeCheatMeal, proposeFoodFill, proposeFoodFromLabel, proposeFoodFromText, proposePrice, validateCheatMeal, validateFoodEstimate, validateFoodFillAnswer, validatePriceEstimate } from "./proposal";
+export type { AcceptOutcome, AiCheatMeal, AiConfidence, AiFoodEstimate, AiFoodFillAnswer, AiNote, AiOrigin, AiPriceEstimate, CheatMealKey, CheatMealOptions, CheatMealProposal, FieldChange, FoodAiContext, FoodCorrections, FoodEstimateOptions, FoodFill, FoodFillField, FoodFillKey, FoodFillOutcome, FoodFillProposal, FoodSizeField, KnownFoodField, NewFoodProposal, PriceEstimateOptions, PriceProposal, Proposal, ProposalConflict, ProposalError, ProposalErrorCode, ProposalKind, ProposalOrigin, ProposalSubject, ReferenceOrigin, ValueRange } from "./proposal";
 export { kcalFromKj } from "./offmap";
 export { PHOTO_FILL_ONLY_FIELDS, proposalId } from "./proposal";
 export { PHOTO_NUTRIENT_KEYS, READ_STATES, acceptPhotoProposals, foodFromPhotoSummary, gtinFromScan, mergePhotoReadings, proposeFoodFromPhotos } from "./photofood";
@@ -99,6 +99,7 @@ export {
   SUPPLEMENT_ADHERENCE_DAYS,
   AFTER_MEAL_MINUTES,
   clockMinutes,
+  createMealTimes,
   daysOfStock,
   DEFAULT_MEAL_TIMES,
   dosesOn,
@@ -107,15 +108,21 @@ export {
   isDueOn,
   isPending,
   LOW_STOCK_DAYS,
+  mealAt,
   minutesClock,
+  missedOn,
   OVERDUE_AFTER_MINUTES,
   remaining,
   resolveSupplementTime,
-  stockAfter,
+  countStock,
+  stockLeft,
+  STREAK_MAX_DAYS,
   stockState,
+  supplementStreak,
+  withStockLeft,
   takenAtFor,
 } from "./supplement-schedule";
-export type { DaySupplementAdherence, Dose, DoseGroup, DoseStatus, MealTimes, Moment, Remaining, StockState, SupplementAdherence } from "./supplement-schedule";
+export type { DaySupplementAdherence, Dose, DoseGroup, DoseStatus, MealSlotAt, MealTimes, MealTimesError, Moment, Remaining, StockState, SupplementAdherence } from "./supplement-schedule";
 
 export { enduranceStats, isEnduranceSport } from "./endurancestats";
 export type { EnduranceSport, EnduranceStats, EnduranceTotal } from "./endurancestats";
@@ -163,3 +170,5 @@ export { createRunTest, MAX_RUN_TEST_METERS, MAX_RUN_TEST_NOTE, MAX_RUN_TEST_SEC
 export type { RunTest, RunTestError, RunTestInput, RunTestKind } from "./runtest";
 export { EXPIRING_SOON_DAYS, expiringLots, expiryStatus, stockLots, stockLotsIndexed, useFirst } from "./expiry";
 export type { ExpiryState, ExpiryStatus, StockLot, UseFirst } from "./expiry";
+export { canRestore, conflictFields, createSyncedSession, editSession, fieldValue, isEdited, keepAsOwn, mergeSession, planRemovals, resolveConflicts, RESTORE_DAYS, SESSION_FIELDS } from "./sessionsync";
+export type { ConflictChoice, FieldEdit, FieldValue, RemovalPlan, SessionEdits, SyncedSessionError, SessionField, SessionInput, SyncedSession } from "./sessionsync";

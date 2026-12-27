@@ -1,4 +1,4 @@
-import { dailyWellnessToData, journalEntryToData, nameUuid, putRecord, removeRecord, sorenessDayToData, type DataContext } from "@sinew/data";
+import { dailyWellnessToData, journalEntryToData, LIFESTYLE_NAMESPACE, nameUuid, putRecord, removeRecord, sorenessDayToData, sorenessIdFor, type DataContext } from "@sinew/data";
 import {
   createDailyWellness,
   createJournalEntry,
@@ -17,11 +17,6 @@ import {
 import { carry, readWellness, WELLNESS } from "../checkin/wellness";
 import { JOURNAL, readSorenessDays, SORENESS } from "./data";
 
-/** Namespace of the ids derived here. Fixed forever: changing it would change every id. */
-export const LIFESTYLE_NAMESPACE = "c7d2e9a4-3b15-4f86-9a0d-61e8b4f27c35";
-
-/** One soreness answer per day, whatever the device: two devices answering the same day write the same record. */
-export const sorenessIdFor = (day: IsoDate): string => nameUuid(LIFESTYLE_NAMESPACE, `soreness:${day}`);
 /** The wellness record of a day when none exists yet (the Check-in reuses whatever record is already there). */
 const wellnessIdFor = (day: IsoDate): string => nameUuid(LIFESTYLE_NAMESPACE, `wellness:${day}`);
 

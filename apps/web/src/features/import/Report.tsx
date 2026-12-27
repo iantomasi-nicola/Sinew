@@ -6,6 +6,8 @@ import { Link, Navigate, useNavigate } from "react-router";
 import { download } from "../../components/download";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
+import { Comparison } from "./Comparison";
+import { UndoSection } from "./UndoSection";
 import { useFlow, type Phase } from "./flow";
 import styles from "./Import.module.css";
 import { SupportDetail } from "../../components/SupportDetail";
@@ -122,6 +124,7 @@ function Done({ summary, photos, interrupted, at, onRestart }: { readonly summar
           ))}
         </List>
       </Section>
+      {flow.source !== null && flow.plan !== null && <Comparison text={flow.source.text} plan={flow.plan} />}
       {photos !== null && (
         <Section title={t("report.photos")} description={t("report.photosNote")}>
           <Facts
@@ -183,42 +186,5 @@ function Done({ summary, photos, interrupted, at, onRestart }: { readonly summar
         }
       />
     </div>
-  );
-}
-
-/** Take the import back: only after something was written in this visit, with an explicit second tap. */
-function UndoSection() {
-  const t = useCatalog(IMPORT_MESSAGES);
-  const { locale } = useLocale();
-  const { undo, undoImport } = useFlow();
-  const [asking, setAsking] = useState(false);
-  const number = numberFormat(locale);
-  if (undo.status === "unavailable") return null;
-  if (undo.status === "running") return <p className={styles["lead"]} role="status">{t("report.undoRunning")}</p>;
-  if (undo.status === "done") {
-    const s = undo.summary;
-    return (
-      <p className={styles["lead"]} role="status">
-        {fill(t("report.undoDone"), { removed: number.format(s.removed), restored: number.format(s.restored), quarantine: number.format(s.quarantineRemoved + s.quarantineRestored) })}
-      </p>
-    );
-  }
-  return (
-    <Section title={t("report.undoTitle")} description={t("report.undoBody")}>
-      {undo.status === "failed" && (
-        <div className={styles["stack"]}>
-          <p className={styles["error"]} role="status">{t("report.undoFailed")}</p>
-          <SupportDetail detail={undo.reason} />
-        </div>
-      )}
-      {asking ? (
-        <ActionBar
-          primary={<Button onClick={() => { setAsking(false); undoImport(); }}>{t("report.undoConfirm")}</Button>}
-          tertiary={<Button variant="text" onClick={() => setAsking(false)}>{t("report.undoKeep")}</Button>}
-        />
-      ) : (
-        <ActionBar secondary={<Button variant="tonal" onClick={() => setAsking(true)}>{t("report.undo")}</Button>} />
-      )}
-    </Section>
   );
 }

@@ -2,17 +2,24 @@ import { describe, expect, it } from "vitest";
 import { isIsoDate, type IsoDate } from "./calendar";
 import { createSupplement, createSupplementIntake, type Supplement, type SupplementInput, type SupplementIntake } from "./supplement";
 import {
+  createMealTimes,
   supplementAdherence,
   clockMinutes,
   daysOfStock,
+  DEFAULT_MEAL_TIMES,
   dosesOn,
   groupByClock,
   isDueOn,
+  mealAt,
   minutesClock,
+  missedOn,
   remaining,
   resolveSupplementTime,
-  stockAfter,
+  countStock,
+  stockLeft,
   stockState,
+  supplementStreak,
+  withStockLeft,
   takenAtFor,
   type MealTimes,
   type Moment,
@@ -145,11 +152,37 @@ describe("takenAtFor", () => {
 });
 
 describe("stock", () => {
-  it("counts down and up, never below 0, and an unknown stock stays unknown", () => {
-    expect(stockAfter(10, -1)).toBe(9);
-    expect(stockAfter(0, -1)).toBe(0);
-    expect(stockAfter(9, 1)).toBe(10);
-    expect(stockAfter(undefined, -1)).toBeUndefined();
+  const tickOf = (id: string, day: string, slot = "08:00") => tick(id, d(day), slot, "08:00");
+  it("is counted on a day and what was taken from that day on comes off: a tick back puts the dose back, and it never goes below 0 (SNW-1173)", () => {
+    const counted = supp({ id: "a", name: "A", stock: 10, stockCountedOn: d("2026-11-10") });
+    expect(stockLeft(counted, [])).toBe(10);
+    expect(stockLeft(counted, [tickOf("a", "2026-11-10"), tickOf("a", "2026-11-11")])).toBe(8);
+    // Before the count day, and another supplement's tick, are not subtracted.
+    expect(stockLeft(counted, [tickOf("a", "2026-11-09"), tickOf("b", "2026-11-11")])).toBe(10);
+    expect(stockLeft(supp({ id: "a", name: "A", stock: 1, stockCountedOn: d("2026-11-10") }), [tickOf("a", "2026-11-10"), tickOf("a", "2026-11-11")])).toBe(0);
+  });
+  it("an unknown stock stays unknown; a stock without a count day is the number as stored", () => {
+    expect(stockLeft(supp({ id: "a", name: "A" }), [tickOf("a", "2026-11-11")])).toBeUndefined();
+    expect(stockLeft(supp({ id: "a", name: "A", stock: 7 }), [tickOf("a", "2026-11-11")])).toBe(7);
+  });
+  it("two devices that tick the same dose offline leave one tick, so one dose comes off (the ids are the same)", () => {
+    const counted = supp({ id: "a", name: "A", stock: 10, stockCountedOn: d("2026-11-10") });
+    const one = tickOf("a", "2026-11-11");
+    expect(stockLeft(counted, [...new Map([one, one].map((i) => [i.id, i])).values()])).toBe(9);
+  });
+  it("declaring the stock today leaves the doses already taken today out of the number, so a later tick of today still comes off", () => {
+    const today = d("2026-11-12");
+    const declared = countStock(20, today, [tickOf("a", "2026-11-12"), tickOf("a", "2026-11-11")]);
+    expect(declared).toEqual({ stock: 21, stockCountedOn: today });
+    const after = supp({ id: "a", name: "A", ...declared });
+    expect(stockLeft(after, [tickOf("a", "2026-11-12")])).toBe(20);
+    expect(stockLeft(after, [tickOf("a", "2026-11-12"), tickOf("a", "2026-11-12", "20:00")])).toBe(19);
+  });
+  it("withStockLeft gives every supplement its stock left and keeps the rest", () => {
+    const list = [supp({ id: "a", name: "A", stock: 10, stockCountedOn: d("2026-11-10") }), supp({ id: "b", name: "B" })];
+    const shown = withStockLeft(list, [tickOf("a", "2026-11-10")]);
+    expect(shown.map((x) => x.stock)).toEqual([9, undefined]);
+    expect(stockLeft(shown[0] as Supplement, [tickOf("a", "2026-11-10")])).toBe(9);
   });
 
   it("lasts stock / doses per day days: 2 times every day = 2 a day, 1 time on 3 weekdays = 3/7 a day", () => {
@@ -205,5 +238,71 @@ describe("adherence", () => {
     expect(r.expected).toBe(2); // one dose at 08:00 on the 12th (missed) and on the 13th (overdue at 10:00); nothing before the start day
     expect(r.taken).toBe(0);
     expect(r.ratio).toBe(0);
+  });
+});
+
+describe("createMealTimes (SNW-1101)", () => {
+  it("accepts four clock times and returns them as they are", () => {
+    expect(createMealTimes({ b: "06:45", l: "13:15", d: "20:00", bed: "23:30" })).toEqual({ ok: true, value: { b: "06:45", l: "13:15", d: "20:00", bed: "23:30" } });
+  });
+  it("refuses a time that is not HH:MM, naming the field", () => {
+    expect(createMealTimes({ b: "7:30", l: "12:30", d: "19:30", bed: "22:30" })).toEqual({ ok: false, error: "invalid-b" });
+    expect(createMealTimes({ b: "07:30", l: "12:30", d: "19:30", bed: "24:00" })).toEqual({ ok: false, error: "invalid-bed" });
+  });
+  it("refuses a day that does not run in order: breakfast < lunch < dinner < bed", () => {
+    expect(createMealTimes({ b: "13:00", l: "12:30", d: "19:30", bed: "22:30" })).toEqual({ ok: false, error: "out-of-order" });
+    expect(createMealTimes({ b: "07:30", l: "12:30", d: "19:30", bed: "19:30" })).toEqual({ ok: false, error: "out-of-order" });
+  });
+  it("a changed lunch moves «after lunch» (the doses follow the person's own times)", () => {
+    const made = createMealTimes({ b: "07:30", l: "14:00", d: "19:30", bed: "22:30" });
+    if (!made.ok) throw new Error("fixture");
+    expect(resolveSupplementTime("~l+", made.value)).toBe("14:30");
+  });
+});
+
+describe("mealAt: the meal of the hour from the person's own times (SNW-1101)", () => {
+  const at = (clock: string, meals: MealTimes = DEFAULT_MEAL_TIMES): string => mealAt(clockMinutes(clock) ?? 0, meals);
+  it("with the default times it matches the old fixed hours within the half hour", () => {
+    expect([at("02:00"), at("08:00"), at("12:30"), at("14:00"), at("16:00"), at("19:30"), at("23:00")]).toEqual(["snack", "breakfast", "lunch", "lunch", "snack", "dinner", "dinner"]);
+  });
+  it("follows a person who eats late: lunch at 14:30 is still lunch at 15:30, a 17:30 hour is a snack", () => {
+    const late: MealTimes = { b: "08:30", l: "14:30", d: "21:00", bed: "23:59" };
+    expect([at("11:00", late), at("15:30", late), at("17:30", late), at("19:15", late)]).toEqual(["breakfast", "lunch", "snack", "dinner"]);
+  });
+  it("never leaves a gap or goes backwards for meals close together", () => {
+    const tight: MealTimes = { b: "07:00", l: "17:00", d: "18:00", bed: "22:00" };
+    const slots = Array.from({ length: 24 }, (_, h) => mealAt(h * 60, tight));
+    expect(slots.every((s) => ["breakfast", "lunch", "snack", "dinner"].includes(s))).toBe(true);
+    expect(mealAt(18 * 60, tight)).toBe("dinner");
+  });
+});
+
+describe("streak of complete days and what was missed yesterday (SNW-1172)", () => {
+  const s = supp({ id: "a", name: "Creatina", times: ["08:00"] });
+  const t = supp({ id: "b", name: "Vitamina D", times: ["08:00", "20:00"] });
+  const NOW = at(d("2026-11-13"), "10:00");
+  const ticks = (...days: string[]) => days.flatMap((day) => [tick("a", d(day), "08:00", "08:00"), tick("b", d(day), "08:00", "08:00"), tick("b", d(day), "20:00", "20:00")]);
+  it("counts the days back in which every due dose was taken, today's unfinished doses neither count nor break it", () => {
+    expect(supplementStreak([s, t], ticks("2026-11-12", "2026-11-11", "2026-11-10"), DEFAULT_MEAL_TIMES, NOW)).toBe(3);
+  });
+  it("today counts once all its doses are taken", () => {
+    const done = [...ticks("2026-11-12"), tick("a", d("2026-11-13"), "08:00", "08:00"), tick("b", d("2026-11-13"), "08:00", "08:00"), tick("b", d("2026-11-13"), "20:00", "09:00")];
+    expect(supplementStreak([s, t], done, DEFAULT_MEAL_TIMES, NOW)).toBe(2);
+  });
+  it("a day with one dose missing breaks it; a day with nothing due is skipped, not broken", () => {
+    const gap = [...ticks("2026-11-12", "2026-11-10"), tick("a", d("2026-11-11"), "08:00", "08:00")];
+    expect(supplementStreak([s, t], gap, DEFAULT_MEAL_TIMES, NOW)).toBe(1);
+    const mondayOnly = supp({ id: "m", name: "Magnesio", days: [0] });
+    // 2026-11-13 is a Friday: nothing due on 12th (Thursday) for this one, so the streak is the days that had doses.
+    expect(supplementStreak([mondayOnly], [], DEFAULT_MEAL_TIMES, NOW)).toBe(0);
+  });
+  it("is 0 with nothing taken or nothing to take, never more than a year", () => {
+    expect(supplementStreak([], [], DEFAULT_MEAL_TIMES, NOW)).toBe(0);
+    expect(supplementStreak([s], [], DEFAULT_MEAL_TIMES, NOW)).toBe(0);
+  });
+  it("lists the doses of yesterday that were not taken, by time", () => {
+    const missed = missedOn(d("2026-11-12"), [s, t], [tick("a", d("2026-11-12"), "08:00", "08:00")], DEFAULT_MEAL_TIMES, NOW);
+    expect(missed.map((m) => `${m.clock} ${m.supplement.name}`)).toEqual(["08:00 Vitamina D", "20:00 Vitamina D"]);
+    expect(missedOn(d("2026-11-13"), [s], [], DEFAULT_MEAL_TIMES, NOW)).toEqual([]);
   });
 });

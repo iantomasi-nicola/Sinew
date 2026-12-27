@@ -1,9 +1,9 @@
 import { createConversion, createQuantity, type IsoDate, type Quantity, type Result, type Unit } from "@sinew/domain";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import {
-  ActionBar, Badge, BarChart, Button, Callout, Card, Chip, ConfirmAction, DateField, DayStrip, Disclosure, EmptyState, ErrorState, Facts, Field, IconButton, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, NutriScoreBadge, ProposalReview, ProvenanceBadge,
+  ActionBar, Badge, BarChart, Button, Callout, Card, Chip, ConfirmAction, DateField, DayStrip, Disclosure, EmptyState, ErrorState, Facts, Field, IconButton, LineChart, List, ListItem, Metric, MetricGrid, PageHeader, NutriScoreBadge, ProvenanceBadge,
   QuantityField, Ring, Section, SegmentedControl, Sheet, Skeleton, Sparkline, Switch, TimeField, ZoneBar,
-  type Proposal, type ProposalReviewLabels, type QuantityStatus,
+   type QuantityStatus,
 } from "@sinew/ui";
 import { useCatalog } from "../i18n/catalog";
 import { useDateFieldFormat } from "../i18n/datefield";
@@ -97,58 +97,6 @@ function QuantityDemo() {
           onChange={() => undefined}
         />
       </div>
-    </>
-  );
-}
-
-function ProposalDemo() {
-  const t = useCatalog(STYLE_MESSAGES);
-  const { locale } = useLocale();
-  const nf = fixedDigits(locale);
-  const [confirmed, setConfirmed] = useState<readonly Proposal[] | null>(null);
-  const labels: ProposalReviewLabels = {
-    title: t("style.prTitle"),
-    current: t("style.prNow"),
-    proposed: t("style.prProposed"),
-    noCurrent: t("style.prNoCurrent"),
-    accept: t("style.prAccept"),
-    reject: t("style.prReject"),
-    confirm: t("style.prConfirm"),
-    cancel: t("style.btnTonal"),
-    loading: t("style.loading"),
-    emptyTitle: t("style.prEmptyTitle"),
-    errorTitle: t("style.prErrorTitle"),
-    errorBody: t("style.prErrorBody"),
-    retry: t("style.errorAction"),
-    summary: (accepted, total) => `${accepted} ${t("style.prOf")} ${total} ${t("style.prAccepted")}`,
-    provenance: { measured: t("style.measured"), derived: t("style.derived"), estimated: t("style.estimated") },
-  };
-  const proposals: readonly Proposal[] = [
-    { id: "protein", field: t("style.prProtein"), current: `${nf(120)} g`, proposed: `${nf(140)} g`, provenance: "estimated" },
-    { id: "calories", field: t("style.prCalories"), current: null, proposed: `${nf(2600)} kcal`, provenance: "derived" },
-    { id: "sleep", field: t("style.prSleep"), current: `${fixedDigits(locale, 1)(7.5)} h`, proposed: `${nf(8)} h`, provenance: "estimated" },
-  ];
-  const nothing = () => undefined;
-
-  return (
-    <>
-      <p className={styles["muted"]}>{t("style.proposalsBody")}</p>
-      <Card level="container">
-        <ProposalReview proposals={proposals} labels={labels} onConfirm={setConfirmed} onCancel={nothing} />
-        {confirmed !== null && (
-          <p className={styles["muted"]} role="status">
-            {confirmed.map((p) => p.field).join(", ")} · {t("style.prAccepted")}
-          </p>
-        )}
-      </Card>
-      <Sub title={t("style.states")}>
-        <Card level="container">
-          <ProposalReview proposals={[]} labels={labels} onConfirm={nothing} onCancel={nothing} />
-        </Card>
-        <Card level="container">
-          <ProposalReview proposals={proposals} labels={labels} status="error" onConfirm={nothing} onCancel={nothing} onRetry={nothing} />
-        </Card>
-      </Sub>
     </>
   );
 }
@@ -463,10 +411,6 @@ export function StyleGuide() {
 
       <Disclosure title={t("style.quantity")}>
         <QuantityDemo />
-      </Disclosure>
-
-      <Disclosure title={t("style.proposals")}>
-        <ProposalDemo />
       </Disclosure>
 
       <Disclosure title={t("style.charts")}>

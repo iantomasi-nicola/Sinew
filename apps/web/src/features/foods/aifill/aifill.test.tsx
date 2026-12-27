@@ -304,6 +304,41 @@ describe("Fill in with AI: choosing what to take", () => {
     expect(field("Nome").value).toBe("Yogurt greco");
   });
 
+  it("after Discard the answer is kept for a few minutes: reopening shows the same proposals without asking again (SNW-571)", async () => {
+    const ai = fakeAi();
+    ai.script = [YOGURT];
+    const { user } = await openEditor({ ai });
+    await toReview(user);
+    const asked = ai.requests.length;
+    await user.click(screen.getByRole("button", { name: "Scarta" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Compila con AI" }));
+    await screen.findByRole("dialog", { name: "Compila con AI" });
+    expect(await screen.findByText(/Risposta di poco fa/)).toBeTruthy();
+    expect(ai.requests).toHaveLength(asked);
+    expect(screen.getAllByRole("checkbox").length).toBeGreaterThan(0);
+  });
+
+  it("the kept answer is not offered once the form changed, and is gone after Apply", async () => {
+    const ai = fakeAi();
+    ai.script = [YOGURT];
+    const { user } = await openEditor({ ai });
+    await toReview(user);
+    await user.click(screen.getByRole("button", { name: "Scarta" }));
+    await user.type(field("Marca"), "Latteria Finta");
+    await user.click(screen.getByRole("button", { name: "Compila con AI" }));
+    await screen.findByRole("dialog", { name: "Compila con AI" });
+    expect(screen.queryByText(/Risposta di poco fa/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Genera con IA Gemini (stima)" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Genera con IA Gemini (stima)" }));
+    await screen.findByText(/Risposta di gemini-test-001 in /);
+    await user.click(screen.getByRole("button", { name: "Applica" }));
+    await screen.findByText(/Applicate \d+ modifiche dall'AI/);
+    await user.click(screen.getByRole("button", { name: "Compila con AI" }));
+    await screen.findByRole("dialog", { name: "Compila con AI" });
+    expect(screen.queryByText(/Risposta di poco fa/)).toBeNull();
+  });
+
   it("opened by its address alone (#ai-fill) shows the sheet over the editor; closing it keeps the editor", async () => {
     const test = await createTestRuntime();
     const { router } = await openCapture("/foods/new#ai-fill", test);

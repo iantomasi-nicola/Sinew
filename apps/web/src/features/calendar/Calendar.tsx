@@ -1,6 +1,6 @@
 import { addDays, type IsoDate } from "@sinew/domain";
 import { Button, Card, Disclosure, EmptyState, ErrorState, IconButton, PageHeader, SegmentedControl, Sheet, Skeleton, Snackbar } from "@sinew/ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -8,7 +8,7 @@ import { Icon } from "../../icons/Icon";
 import { Problems } from "../pantry/Problems";
 import type { Problem } from "../pantry/kitchen";
 import { useToday } from "../pantry/useKitchen";
-import { buildMarks, monthGrid, parsePlace, sameMonth, shiftMonth, toSearch, weekDays, type CalendarView, type DayMarks, type Place } from "./calendar";
+import { buildMarks, keyTarget, monthGrid, parsePlace, sameMonth, shiftMonth, swipeStep, toSearch, weekDays, type CalendarView, type DayMarks, type Place } from "./calendar";
 import styles from "./Calendar.module.css";
 import { DaySummary } from "./DaySummary";
 import { ExportIcs } from "./ExportIcs";
@@ -63,7 +63,29 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
     [ctx, format],
   );
 
-  if (state.status === "failed") return <ErrorState title={t("title")}>{tf("failed", { message: state.message })}</ErrorState>;
+  const touch = useRef({ x: 0, y: 0 });
+  const refocus = useRef<IsoDate | null>(null);
+  // Keys move between days (SNW-974) only while a day of the grid has the focus, so the page still scrolls with the arrows elsewhere.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const from = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>("[data-day]")?.dataset["day"] : undefined;
+      if (event.altKey || event.ctrlKey || event.metaKey || from === undefined) return;
+      const next = keyTarget(event.key, from as IsoDate, place.view);
+      if (next === null) return;
+      event.preventDefault();
+      refocus.current = next;
+      void navigate({ pathname: "/calendar", search: toSearch({ view: place.view, date: next, day: next }, today) }, { replace: true });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate, place.view, today]);
+  useEffect(() => {
+    if (refocus.current === null) return;
+    document.querySelector<HTMLElement>(`[data-day="${refocus.current}"]`)?.focus();
+    refocus.current = null;
+  });
+
+  if (state.status === "failed") return <ErrorState retry title={t("title")}>{tf("failed", { message: state.message })}</ErrorState>;
   if (state.status === "loading" || marks === null) return <Skeleton />;
 
   const go = (next: { readonly view: CalendarView; readonly date: IsoDate; readonly day?: IsoDate | null; readonly shift?: boolean }): void => void navigate({ pathname: "/calendar", search: toSearch(next, today) }, { replace: true });
@@ -76,7 +98,19 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const hasAnything = state.input.plan.length + state.input.log.length + state.input.workouts.length + state.input.done.length + state.input.skipped.size > 0;
 
   const main = (
-    <>
+    <div
+      onTouchStart={(event) => {
+        const point = event.touches[0];
+        if (point !== undefined) {
+          touch.current = { x: point.clientX, y: point.clientY };
+        }
+      }}
+      onTouchEnd={(event) => {
+        const point = event.changedTouches[0];
+        const direction = point === undefined ? null : swipeStep(point.clientX - touch.current.x, point.clientY - touch.current.y);
+        if (direction !== null) step(direction);
+      }}
+    >
       <div className={styles["bar"]}>
         <div className={styles["nav"]}>
           <IconButton label={t(place.view === "month" ? "prev.month" : "prev.week")} onClick={() => step(-1)}>
@@ -141,7 +175,7 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
       </Disclosure>
       <ExportIcs input={state.input} today={today} now={ctx.now} format={format} />
       <Problems problems={problems} foods={new Map()} />
-    </>
+    </div>
   );
 
   const panel = openDay !== null && openMarks !== null ? <DayPanel day={openDay} marks={openMarks} today={today} format={format} shiftHref={shiftHref(openDay)} /> : null;
@@ -265,6 +299,7 @@ function MonthGrid({ place, selected, today, marks, format, open }: GridProps) {
                   <Link
                     to={open(day)}
                     replace
+                    data-day={day}
                     className={styles["day"]}
                     data-outside={sameMonth(day, place.date) ? undefined : "true"}
                     data-today={day === today ? "true" : undefined}
@@ -295,6 +330,7 @@ function WeekList({ place, selected, days, today, marks, format, open }: GridPro
             <Link
               to={open(day)}
               replace
+              data-day={day}
               className={styles["row"]}
               data-today={day === today ? "true" : undefined}
               data-selected={day === selected ? "true" : undefined}

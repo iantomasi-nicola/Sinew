@@ -1,6 +1,6 @@
 import { MAX_PHOTO_BYTES } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
-import { extensionOf, shrinkToLimit, THUMB_QUALITIES, THUMB_SIDES } from "./resize";
+import { extensionOf, framedSize, NO_FRAME, shrinkToLimit, THUMB_QUALITIES, THUMB_SIDES } from "./resize";
 
 const blob = (bytes: number): Blob => new Blob([new Uint8Array(bytes)], { type: "image/webp" });
 
@@ -42,5 +42,23 @@ describe("shrinkToLimit", () => {
   it("names the file by the type that was written", () => {
     expect(extensionOf("image/webp")).toBe("webp");
     expect(extensionOf("image/jpeg")).toBe("jpg");
+  });
+});
+
+describe("framedSize (rotation and square crop before the thumbnail, SNW-555)", () => {
+  it("keeps the proportions without a frame", () => {
+    expect(framedSize(400, 300, NO_FRAME)).toEqual({ width: 400, height: 300 });
+  });
+
+  it("swaps the sides for a quarter turn and keeps them for a half turn", () => {
+    expect(framedSize(400, 300, { turns: 1, square: false })).toEqual({ width: 300, height: 400 });
+    expect(framedSize(400, 300, { turns: 2, square: false })).toEqual({ width: 400, height: 300 });
+    expect(framedSize(400, 300, { turns: 3, square: false })).toEqual({ width: 300, height: 400 });
+  });
+
+  it("crops to the shorter side, centred, whatever the turn", () => {
+    expect(framedSize(400, 300, { turns: 0, square: true })).toEqual({ width: 300, height: 300 });
+    expect(framedSize(400, 300, { turns: 1, square: true })).toEqual({ width: 300, height: 300 });
+    expect(framedSize(200, 500, { turns: 0, square: true })).toEqual({ width: 200, height: 200 });
   });
 });

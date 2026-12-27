@@ -117,7 +117,7 @@ test("the backup reminder on Today is quiet, one tap away, and goes away for goo
   await look(page, "backup-stale", "forest");
   const downloading = page.waitForEvent("download");
   await page.getByRole("button", { name: "Esporta backup completo" }).click();
-  expect((await downloading).suggestedFilename()).toMatch(/^sinew-backup-completo-\d{4}-\d{2}-\d{2}\.json$/);
+  expect((await downloading).suggestedFilename()).toMatch(/^sinew-backup-completo-\d{4}-\d{2}-\d{2}\.json\.gz$/);
   await expect(page.getByText("Backup completo scaricato.")).toBeVisible();
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

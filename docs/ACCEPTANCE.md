@@ -66,6 +66,12 @@ Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare
 
 ## E. Allenamento (giorni 3–7)
 29. **intervals.icu** (solo lettura): Intervals › Collega con ID atleta e chiave API (restano sul dispositivo). «Aggiorna ora»: attività, allenamenti pianificati e benessere compaiono; nessuno viene scritto su intervals.icu.
+    Conflitti e cancellazioni: provati solo con un intervals.icu finto, **qui serve la tua chiave** (SNW-8103). Usa una sessione di prova, non una vera.
+    - 29b. Apri una sessione di intervals.icu › «Modifica», cambia la distanza, «Aggiorna ora»: la tua distanza resta e la pagina dice «da intervals.icu, modificata da te».
+    - 29c. Cambia la distanza della stessa sessione anche su intervals.icu, «Aggiorna ora»: compare «Conflitti 1» (anche in Collegamento, Impostazioni e Ctrl K); scegli, poi «Annulla» riporta il conflitto.
+    - 29d. Cancella su intervals.icu una sessione di prova non modificata, «Aggiorna ora»: «Tolta 1 sessione», con Annulla; la ritrovi in «Rimosse da intervals.icu» con «Ripristina». Se invece leggi «non posso dire con certezza», scrivimelo: intervals.icu risponde in modo diverso dal previsto e non è stato tolto nulla.
+    - 29e. Cancella su intervals.icu una sessione che avevi modificato: resta in Sinew come «tua, non più su intervals.icu».
+    - 29f. Con un periodo lungo (730 giorni) «Aggiorna ora» due volte: nessuna sessione sparisce e la seconda volta dice «Tutto già aggiornato».
 30. **Allenamenti**: crea un allenamento da uno script (es. `10m z1, 5x(3m z4, 2m z1), 10m z1`); l'anteprima e la spiegazione sono corrette; sposta il giorno nel planner e annulla.
 31. **Workout Live**: avvia un EMOM o un circuito; pausa, salta una serie, termina. La seduta compare nello storico con durata e serie fatte. Con lo schermo che si spegne o l'app in secondo piano, il cronometro riprende al punto giusto.
 32. ~~**Gara**~~ — *rimossa il 24/12/2026 (il modulo gara non serve più)*: l'URL `/training/race` porta alla settimana di Allenamenti; nessuna scheda «Gara».
@@ -185,6 +191,18 @@ Non provabile nemmeno a mano su iPad: Web Bluetooth (la bilancia S400 funziona s
 | Abitudini, costi alimenti, report allenamento | non pronta | — | |
 | Migrazione completa (foto incluse) | non pronta | — | |
 | Sync con utente reale su dev | non pronta | — | serve un utente creato nel progetto dev |
+
+## Lotto 9 — Importazione Engine, dati e sincronizzazione (27/12/2026, `ai/lot/l9-data`)
+Con il **tuo backup vero** (mai in git): cose che non ho potuto provare con dati sintetici.
+1. **Passi**: dopo l'import, i passi di un giorno che ricordi coincidono con Engine? Se avevi già scritto i passi nel Check-in lo stesso giorno, controlla che non ci siano due valori.
+2. **Zone dei dolori (DOMS)**: in quarantena restano le zone che non conosco per nome. Aprile e dimmi i nomi che vedi: li mappo.
+3. **Confronto** («Mostra il confronto» in anteprima): i numeri «uguali» sono la gran parte? Le differenze hanno una causa spiegata?
+4. **Strada di ritorno**: importa, esci dalla pagina, riapri `Impostazioni › Importa da Engine`: l'annullamento è ancora lì? Modifica un alimento dopo l'import e annulla: la tua modifica deve restare.
+5. **File grande** (due anni): la lettura non blocca la pagina e «Annulla la lettura» funziona. Segna quanti secondi ci mette sul Pixel 9a e sull'iPad.
+6. **Foto**: se il file elenca foto ma non le contiene compare l'avviso in anteprima.
+7. **Backup completo**: il file è `.json.gz`; ripristinalo su un altro dispositivo. Con foto solo nel cloud, dopo «Backup completo» il messaggio dice quante sono state prese dal cloud e quante mancano (provato solo con client finti).
+8. **Esporta in tabelle**: `Impostazioni › Dati › Esporta in tabelle (CSV)` si apre in Excel/LibreOffice con numeri e accenti corretti.
+9. **Sincronizzazione**: con due dispositivi aperti, una modifica arriva sull'altro entro ~2 minuti senza toccarlo. Se il cloud è pieno compare l'avviso con «Salva un backup» e non sparisce da solo.
 
 ## Cosa mi serve a fine settimana
 - Per ogni `no`: numero, dispositivo, cosa hai visto (uno screenshot basta; **senza chiavi o dati personali visibili**).
