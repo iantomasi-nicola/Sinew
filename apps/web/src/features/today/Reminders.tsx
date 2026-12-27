@@ -58,12 +58,12 @@ export function Reminders({ runtime }: { readonly runtime: AppRuntime }) {
     const targets = group.doses.filter((d) => d.intake === null).map(targetOf);
     const names = unique(group.doses.map((d) => d.supplement.name)).join(", ");
     const done = await takeDoses(ctx, targets, now.day, now);
-    if (!done.ok) return setNotice({ text: fill(t("rm.failed"), { reason: done.error }), error: true });
+    if (!done.ok) return setNotice({ text: t("rm.failed"), error: true });
     setNotice({
       text: fill(t("rm.noted"), { names }),
       undo: async () => {
         const back = await untakeDoses(ctx, targets, now.day);
-        setNotice(back.ok ? { text: t("rm.undone") } : { text: fill(t("rm.failed"), { reason: back.error }), error: true });
+        setNotice(back.ok ? { text: t("rm.undone") } : { text: t("rm.failed"), error: true });
       },
     });
   };

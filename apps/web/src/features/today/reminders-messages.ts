@@ -17,7 +17,7 @@ const it = {
   "rm.noted": "Segnato: {names}.",
   "rm.undo": "Annulla",
   "rm.undone": "Fatto, tolto.",
-  "rm.failed": "Non sono riuscito a salvare: {reason}",
+  "rm.failed": "Non sono riuscito a salvare. Riprova: i dati sono rimasti com'erano.",
 } as const;
 
 export type ReminderKey = keyof typeof it;
@@ -38,7 +38,7 @@ const en: Record<ReminderKey, string> = {
   "rm.noted": "Marked: {names}.",
   "rm.undo": "Undo",
   "rm.undone": "Done, removed.",
-  "rm.failed": "Could not save: {reason}",
+  "rm.failed": "Could not save. Try again: the data stayed as it was.",
 };
 
 export const REMINDER_MESSAGES: Catalog<ReminderKey> = { it, en };
