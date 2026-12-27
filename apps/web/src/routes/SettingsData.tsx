@@ -43,7 +43,7 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
   const [quarantine, setQuarantine] = useState<readonly QuarantineEntry[]>([]);
   const [exporting, setExporting] = useState(false);
   const [exportResult, setExportResult] = useState<"done" | "failed" | null>(null);
-  const [fullResult, setFullResult] = useState<{ readonly images: number; readonly missing: number } | null>(null);
+  const [fullResult, setFullResult] = useState<{ readonly images: number; readonly missing: number; readonly fetched: number } | null>(null);
 
   const refresh = useCallback(async (): Promise<void> => {
     const [all, storage, held] = await Promise.all([runtime.data.store.allRecords(), readStorageStatus(runtime.storage), runtime.data.store.listQuarantine()]);
@@ -138,7 +138,7 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
         {exportResult === "done"
           ? fullResult === null
             ? t("data.exported")
-            : `${t("data.exportedFull")} ${fullResult.images}${fullResult.missing > 0 ? ` · ${fullResult.missing} ${t("data.exportedFullMissing")}` : ""}`
+            : `${t("data.exportedFull")} ${fullResult.images}${fullResult.fetched > 0 ? ` (${fullResult.fetched} ${t("data.exportedFullFetched")})` : ""}${fullResult.missing > 0 ? ` · ${fullResult.missing} ${t("data.exportedFullMissing")}` : ""}`
           : exportResult === "failed"
             ? t("data.exportFailed")
             : t("data.exportHint")}
