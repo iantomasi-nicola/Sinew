@@ -1,6 +1,6 @@
 import { MEAL_TIMES_COLLECTION } from "@sinew/data";
 import { addDays, mealAt, type IsoDate, type MealLogEntry } from "@sinew/domain";
-import { Button, buttonClassName, Card, EmptyState, ErrorState, List, ListItem, QuietRow, Section, Skeleton, Snackbar } from "@sinew/ui";
+import { Button, buttonClassName, Card, Disclosure, EmptyState, ErrorState, List, ListItem, QuietRow, Section, Skeleton, Snackbar } from "@sinew/ui";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router";
 import type { AppRuntime } from "../../data/types";
@@ -26,6 +26,7 @@ const PLAN_HREF = "/meals?view=day";
 const LIMITS_HREF = "/meals?view=day&sheet=targets";
 const OTHER_HREF = "/meals?view=day&sheet=other&slot=";
 
+const OffPlan = lazy(async () => ({ default: (await import("./OffPlan")).OffPlan }));
 const Recurring = lazy(async () => ({ default: (await import("./Recurring")).Recurring }));
 
 type Undo = { readonly entries: readonly MealLogEntry[]; readonly meal: string };
@@ -105,6 +106,11 @@ export function Meals({ runtime, today, onSettled }: { readonly runtime: AppRunt
     else setNotice({ text: fill(format.t("eat.done"), { name: format.slot(hereSlot) }), undo: { entries: logged.value, meal: format.slot(hereSlot) } });
   };
 
+  const takeBack = async (entry: MealLogEntry): Promise<void> => {
+    const removed = await unmarkEaten(ctx, [entry], data.recipes, today);
+    setNotice(removed.ok ? { text: fill(format.t("eat.undone"), { name: format.slot(entry.slot) }) } : { text: fill(format.t("mp.failed"), { reason: removed.error }), error: true });
+  };
+
   const undo = async (undone: Undo): Promise<void> => {
     const removed = await unmarkEaten(ctx, undone.entries, data.recipes, today);
     setNotice(removed.ok ? { text: fill(format.t("eat.undone"), { name: undone.meal }) } : { text: fill(format.t("mp.failed"), { reason: removed.error }), error: true });
@@ -177,6 +183,13 @@ export function Meals({ runtime, today, onSettled }: { readonly runtime: AppRunt
             </Card>
           )}
         </div>
+        {day.offPlan.length > 0 && (
+          <Disclosure title={t("td.offPlan")} meta={String(day.offPlan.length)}>
+            <Suspense fallback={<Skeleton height="3.5rem" />}>
+              <OffPlan lines={day.offPlan} onTakeBack={(entry) => void takeBack(entry)} />
+            </Suspense>
+          </Disclosure>
+        )}
         {state.unreadable.length > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(state.unreadable.length) })}</p>}
       </Section>
 

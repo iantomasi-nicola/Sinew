@@ -12,11 +12,13 @@ import {
   isDueOn,
   mealAt,
   minutesClock,
+  missedOn,
   remaining,
   resolveSupplementTime,
   countStock,
   stockLeft,
   stockState,
+  supplementStreak,
   withStockLeft,
   takenAtFor,
   type MealTimes,
@@ -272,5 +274,35 @@ describe("mealAt: the meal of the hour from the person's own times (SNW-1101)", 
     const slots = Array.from({ length: 24 }, (_, h) => mealAt(h * 60, tight));
     expect(slots.every((s) => ["breakfast", "lunch", "snack", "dinner"].includes(s))).toBe(true);
     expect(mealAt(18 * 60, tight)).toBe("dinner");
+  });
+});
+
+describe("streak of complete days and what was missed yesterday (SNW-1172)", () => {
+  const s = supp({ id: "a", name: "Creatina", times: ["08:00"] });
+  const t = supp({ id: "b", name: "Vitamina D", times: ["08:00", "20:00"] });
+  const NOW = at(d("2026-11-13"), "10:00");
+  const ticks = (...days: string[]) => days.flatMap((day) => [tick("a", d(day), "08:00", "08:00"), tick("b", d(day), "08:00", "08:00"), tick("b", d(day), "20:00", "20:00")]);
+  it("counts the days back in which every due dose was taken, today's unfinished doses neither count nor break it", () => {
+    expect(supplementStreak([s, t], ticks("2026-11-12", "2026-11-11", "2026-11-10"), DEFAULT_MEAL_TIMES, NOW)).toBe(3);
+  });
+  it("today counts once all its doses are taken", () => {
+    const done = [...ticks("2026-11-12"), tick("a", d("2026-11-13"), "08:00", "08:00"), tick("b", d("2026-11-13"), "08:00", "08:00"), tick("b", d("2026-11-13"), "20:00", "09:00")];
+    expect(supplementStreak([s, t], done, DEFAULT_MEAL_TIMES, NOW)).toBe(2);
+  });
+  it("a day with one dose missing breaks it; a day with nothing due is skipped, not broken", () => {
+    const gap = [...ticks("2026-11-12", "2026-11-10"), tick("a", d("2026-11-11"), "08:00", "08:00")];
+    expect(supplementStreak([s, t], gap, DEFAULT_MEAL_TIMES, NOW)).toBe(1);
+    const mondayOnly = supp({ id: "m", name: "Magnesio", days: [0] });
+    // 2026-11-13 is a Friday: nothing due on 12th (Thursday) for this one, so the streak is the days that had doses.
+    expect(supplementStreak([mondayOnly], [], DEFAULT_MEAL_TIMES, NOW)).toBe(0);
+  });
+  it("is 0 with nothing taken or nothing to take, never more than a year", () => {
+    expect(supplementStreak([], [], DEFAULT_MEAL_TIMES, NOW)).toBe(0);
+    expect(supplementStreak([s], [], DEFAULT_MEAL_TIMES, NOW)).toBe(0);
+  });
+  it("lists the doses of yesterday that were not taken, by time", () => {
+    const missed = missedOn(d("2026-11-12"), [s, t], [tick("a", d("2026-11-12"), "08:00", "08:00")], DEFAULT_MEAL_TIMES, NOW);
+    expect(missed.map((m) => `${m.clock} ${m.supplement.name}`)).toEqual(["08:00 Vitamina D", "20:00 Vitamina D"]);
+    expect(missedOn(d("2026-11-13"), [s], [], DEFAULT_MEAL_TIMES, NOW)).toEqual([]);
   });
 });

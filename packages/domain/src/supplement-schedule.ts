@@ -258,3 +258,32 @@ export function supplementAdherence(supplements: readonly Supplement[], intakes:
   const taken = days.reduce((sum, d) => sum + d.taken, 0);
   return { days, expected, taken, ratio: expected === 0 ? null : taken / expected };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Streak and misses
+// ---------------------------------------------------------------------------------------------
+
+/** The streak looks back at most this many days (a year): a number that is never read further. */
+export const STREAK_MAX_DAYS = 365;
+
+/** The doses of a day that are over and were not taken: what «not taken yesterday» lists. A day that is not over has none. */
+export function missedOn(day: IsoDate, supplements: readonly Supplement[], intakes: readonly SupplementIntake[], meals: MealTimes, now: Moment): readonly Dose[] {
+  return dosesOn(day, supplements, intakes, meals, now).filter((d) => d.status === "missed");
+}
+
+/**
+ * The days in a row, ending today or yesterday, in which every dose due was taken (a tick taken afterwards counts). A day with nothing due is
+ * skipped (it neither adds nor breaks); today counts only once all its doses are taken, and while some are still to come it neither adds nor
+ * breaks, so a morning never shows a lost streak. Meant as a quiet number, not a score.
+ */
+export function supplementStreak(supplements: readonly Supplement[], intakes: readonly SupplementIntake[], meals: MealTimes, now: Moment): number {
+  let streak = 0;
+  for (let back = 0; back < STREAK_MAX_DAYS; back++) {
+    const day = addDays(now.day, -back);
+    const doses = dosesOn(day, supplements, intakes, meals, now);
+    if (doses.length === 0) continue;
+    if (doses.every((d) => d.intake !== null)) streak += 1;
+    else if (back > 0) return streak;
+  }
+  return streak;
+}

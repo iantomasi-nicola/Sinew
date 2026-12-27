@@ -110,6 +110,7 @@ export {
   LOW_STOCK_DAYS,
   mealAt,
   minutesClock,
+  missedOn,
   OVERDUE_AFTER_MINUTES,
   remaining,
   resolveSupplementTime,

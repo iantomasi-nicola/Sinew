@@ -89,6 +89,21 @@ describe("Today", () => {
     await waitFor(() => expect(within(meals).getByRole("link", { name: "Ho mangiato altro" }).getAttribute("href")).toBe("/meals?view=day&sheet=other&slot=snack"));
   });
 
+  it("lists what was eaten off the plan in a closed section, and «Togli» takes it back (SNW-3106)", async () => {
+    const test = await createTestRuntime();
+    await seed(test, { foods: [], recipes: [], plan: [] });
+    await put(test, "meal_log", uuid(300), mealLogToData(must(createMealLogEntry({ id: uuid(300), day: MON, slot: "snack", free: { kcal: 640, protein: null, carbs: null, fat: null, source: "estimated" } }))));
+    await open("/", test);
+    const summary = await screen.findByText("Mangiato fuori piano");
+    expect(summary.closest("details")?.open).toBe(false);
+    await userEvent.click(summary);
+    const row = (await screen.findByText("Kcal libere")).closest("li");
+    expect(row?.textContent).toMatch(/640 kcal/);
+    await userEvent.click(within(row as HTMLElement).getByRole("button", { name: "Togli dal mangiato: Kcal libere" }));
+    await waitFor(async () => expect((await test.runtime.data.store.list("meal_log")).filter((r) => !r.deleted)).toHaveLength(0));
+    await waitFor(() => expect(screen.queryByText("Mangiato fuori piano")).toBeNull());
+  });
+
   it("shows planned against the limits, the next meal, the workout, the weight and the shopping, with the numbers worked out by hand", async () => {
     const test = await createTestRuntime();
     await withWeek(test);
