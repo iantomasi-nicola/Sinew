@@ -22,6 +22,7 @@ function files(dir: string, test: (name: string) => boolean): string[] {
 
 /** `file:key` pairs whose placeholder holds reviewed or user-made text, each with the reason. */
 const ALLOWED = new Set([
+  "features/import/messages.ts:qr.stillWaiting", // the importer's own reason for the row, the same text the quarantine list already shows
   "features/workout/messages.ts:pick.issue", // a line of the script the person typed
   "features/foods/aifill/messages.ts:ask.nomatch.reason", // the model's own explanation
   "features/foods/aifill/messages.ts:review.refChosen", // the model's own explanation

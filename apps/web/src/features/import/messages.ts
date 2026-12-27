@@ -452,7 +452,7 @@ const en: Record<keyof typeof it, string> = {
   "compare.total": "Total",
   "compare.agree": "{same} of {total} equal.",
   "compare.more": "And {n} more.",
-  "compare.kcal": "Engine {engine} kcal · Sinew {sinew} kcal",
+  "compare.kcal": "Engine says {engine} kcal, Sinew {sinew} kcal",
   "compare.values": "Engine {engine} · Sinew {sinew}",
   "preview.parityDiff": "{count} checks do not add up: the difference is usually in the quarantine below.",
   "preview.parityCheck": "Engine {legacy}, Sinew {imported}",
