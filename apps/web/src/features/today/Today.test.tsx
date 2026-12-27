@@ -321,9 +321,10 @@ describe("Today", () => {
     const test = await createTestRuntime();
     await open("/", test);
     expect(await screen.findByText("Niente in programma oggi")).toBeTruthy();
-    expect(screen.getByText("Nessun allenamento oggi")).toBeTruthy();
-    expect(screen.getByText(/Scrivi la prima pesata/)).toBeTruthy();
-    expect(screen.getByText("Niente da comprare")).toBeTruthy();
+    // What follows the meals is drawn after them (nothing is pushed): it arrives a moment later.
+    expect(await screen.findByText("Nessun allenamento oggi")).toBeTruthy();
+    expect(await screen.findByText(/Scrivi la prima pesata/)).toBeTruthy();
+    expect(await screen.findByText("Niente da comprare")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Prossimo pasto" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Attività" })).toBeNull();
   });
