@@ -40,7 +40,7 @@ describe("supplements: the day the stock was counted (SNW-1173)", () => {
     const read = supplementFromData(JSON.parse(JSON.stringify(supplementToData(must(supplementFromData({ ...base, stockCountedOn: "2026-11-10" }))))));
     expect(read).toMatchObject({ ok: true, value: { stock: 30, stockCountedOn: "2026-11-10" } });
     expect(supplementFromData({ ...base, stockCountedOn: "2026-13-40" }).ok).toBe(false);
-    const { stock: _stock, ...noStock } = base;
+    const noStock = { id: base.id, name: base.name, times: base.times };
     expect(supplementFromData({ ...noStock, stockCountedOn: "2026-11-10" }).ok).toBe(false);
     // A record written before the field existed still reads.
     expect(supplementFromData(base)).toMatchObject({ ok: true });
