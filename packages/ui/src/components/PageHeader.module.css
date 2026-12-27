@@ -32,14 +32,20 @@
   }
   .title {
     margin: 0;
-    /* On a phone the size follows the width (5.6 vw): a title of 28 letters in the wide width («Chiave USDA FoodData Central») keeps one line. */
-    font-size: min(var(--font-size-headline), 5.6vw);
+    font-size: var(--font-size-headline);
     font-weight: var(--font-weight-strong);
     font-stretch: var(--font-stretch-title);
     line-height: var(--leading-tight);
     letter-spacing: var(--tracking-tight);
     color: var(--color-on-surface);
     overflow-wrap: anywhere;
+  }
+  /* A phone has 22 rem of text: a title of 28 letters in the wide width («Chiave USDA FoodData Central») keeps one line one step down the scale. */
+  @media (max-width: 30rem) {
+    .title {
+      font-size: var(--font-size-figure);
+      font-stretch: var(--font-stretch-title);
+    }
   }
   .subtitle {
     margin: var(--space-1) 0 0;

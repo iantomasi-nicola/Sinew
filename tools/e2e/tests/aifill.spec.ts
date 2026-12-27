@@ -137,7 +137,10 @@ test("the sheet is a route over an editor that stays: Back, Escape and a reload 
     window.scrollTo(0, 120);
     return window.scrollY;
   });
-  await page.getByRole("button", { name: "Compila con AI" }).click();
+  // The capture strip is at the top of the editor: on a desktop it is above the scrolled page, and a click of Playwright would scroll it into view
+  // first (that is the test moving the page, not the sheet). Press it with the keyboard, without scrolling to it.
+  await page.getByRole("button", { name: "Compila con AI" }).evaluate((button) => (button as HTMLElement).focus({ preventScroll: true }));
+  await page.keyboard.press("Enter");
   await expect(sheet(page)).toBeVisible();
   await expect(page).toHaveURL("/foods/new#ai-fill");
   expect(await page.evaluate(() => window.scrollY), "the page below did not scroll").toBe(scrolled);
