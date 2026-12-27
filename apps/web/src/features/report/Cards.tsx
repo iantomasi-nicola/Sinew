@@ -1,4 +1,4 @@
-import type { Food } from "@sinew/domain";
+import { convertGlucose, type Food, type GlucoseUnit } from "@sinew/domain";
 import {
   BarChart,
   Callout,
@@ -8,7 +8,9 @@ import {
   Metric,
   ProvenanceBadge,
   QuietRow,
+  SegmentedControl,
 } from "@sinew/ui";
+import { useState } from "react";
 import { Link } from "react-router";
 import type { Fmt } from "./format";
 import type {
@@ -497,9 +499,24 @@ export function HealthCard({
       ? t("report.health.count.one")
       : tf("report.health.count.other", { count: n });
   const { pressure, glucose, labs } = health;
+  // The unit the glucose is shown in: as typed, or converted for reading (SNW-4006); nothing stored changes.
+  const [unit, setUnit] = useState<"typed" | GlucoseUnit>("typed");
+  const shown = glucose === null ? null : unit === "typed" ? { value: glucose.last.value, unit: glucose.last.unit } : { value: convertGlucose(glucose.last.value, glucose.last.unit, unit), unit };
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("report.health")}</h2>
+      {glucose !== null && (
+        <SegmentedControl
+          label={t("report.health.unit")}
+          options={[
+            { value: "typed", label: t("report.health.unit.typed") },
+            { value: "mg/dL", label: "mg/dL" },
+            { value: "mmol/L", label: "mmol/L" },
+          ]}
+          value={unit}
+          onChange={setUnit}
+        />
+      )}
       <Facts
         items={[
           ...(pressure === null
@@ -516,7 +533,7 @@ export function HealthCard({
             : [
                 {
                   label: t("report.health.glucose"),
-                  value: `${num(glucose.last.value, 2)} ${glucose.last.unit}`,
+                  value: shown === null ? "" : `${num(shown.value, unit === "typed" || shown.unit === "mmol/L" ? 2 : 0)} ${shown.unit}`,
                   note: `${f.day(glucose.last.day)} · ${count(glucose.count)}`,
                 },
               ]),

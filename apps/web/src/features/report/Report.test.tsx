@@ -6,6 +6,7 @@ import { createTestRuntime } from "../../test-support/runtime";
 import { todayIso } from "../checkin/format";
 import { openRoute, seedFood, seedMeal, seedWeighIn } from "../checkin/test-render";
 import { mondayOf } from "../mealplan/mealplan";
+import { put, uuid } from "../../test-support/kitchen";
 
 const today = (): ReturnType<typeof todayIso> => todayIso(Date.now());
 const card = async (title: string): Promise<HTMLElement> => (await screen.findByRole("heading", { name: title })).closest("section") as HTMLElement;
@@ -49,6 +50,16 @@ describe("Report", () => {
     const text = Array.from(habits.querySelectorAll("[data-state]")).map((m) => m.textContent ?? "").join("");
     expect(text).toBe("");
     expect(habits.querySelectorAll("[data-state] svg").length).toBe(21);
+  });
+
+  it("shows the glucose of the week in the unit chosen, converted only for reading (SNW-4006)", async () => {
+    const test = await createTestRuntime();
+    await put(test, "health_measurements", uuid(1), { id: uuid(1), day: today(), kind: "glucose", value: 91, unit: "mg/dL", moment: "fasting" });
+    await openRoute("/report", test);
+    const health = await card("Salute misurata");
+    expect(facts(health)["Glicemia, ultima"]).toContain("91 mg/dL");
+    await userEvent.click(within(health).getByRole("radio", { name: "mmol/L" }));
+    expect(facts(health)["Glicemia, ultima"]).toContain("5,05 mmol/L");
   });
 
   it("moves between weeks through the URL and goes back to this week", async () => {
