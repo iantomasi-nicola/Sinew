@@ -3,6 +3,7 @@ import type { Food, Recipe } from "@sinew/domain";
 import { buttonClassName, Chevron, Chip, Disclosure, EmptyState, ListBar, ListItem, PageHeader, WindowedList } from "@sinew/ui";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
+import { useInPane } from "./components/MasterDetail";
 import { useRowAddKey } from "./lib/row-keys";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -64,6 +65,7 @@ function RecipeList({ recipeRecords, foodRecords, locale }: { readonly recipeRec
   const foods = useMemo(() => new Map(readFoods(foodRecords).items.map((f) => [f.id, f])), [foodRecords]);
   const navigate = useNavigate();
   useRowAddKey();
+  const inPane = useInPane();
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<RecipeOrder>("name");
   const [filter, setFilter] = useState<RecipeFilter>("all");
@@ -116,7 +118,7 @@ function RecipeList({ recipeRecords, foodRecords, locale }: { readonly recipeRec
       {shown.length === 0 ? (
         <EmptyState title={t("foods.noMatchTitle")}>{t("recipes.noMatchBody")}</EmptyState>
       ) : (
-        <WindowedList wide items={shown} itemKey={(recipe) => recipe.id} resetKey={`${wanted}|${order}|${filter}`} moreLabel={(n) => t("foods.more").replace("{n}", String(n))}>
+        <WindowedList wide={!inPane} items={shown} itemKey={(recipe) => recipe.id} resetKey={`${wanted}|${order}|${filter}`} moreLabel={(n) => t("foods.more").replace("{n}", String(n))}>
           {(recipe) => (
             <ListItem
               {...swipeOf("recipe.toPlan")}

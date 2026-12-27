@@ -1,5 +1,5 @@
 import { commitRecords, type StoredRecord } from "@sinew/data";
-import { findDuplicates, type Food } from "@sinew/domain";
+import { findDuplicates, normalizeName, type Food } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, Card, Chevron, EmptyState, List, ListBar, ListItem, PageHeader, Skeleton, VisuallyHidden } from "@sinew/ui";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -69,9 +69,19 @@ function MergeBody({ runtime, keep, foods }: { readonly runtime: AppRuntime; rea
 function Picker({ keep, foods }: { readonly keep: Food; readonly foods: readonly Food[] }) {
   const t = useCatalog(MERGE_MESSAGES);
   const [query, setQuery] = useState("");
-  const likely = useMemo(() => findDuplicates(keep, foods), [keep, foods]);
+  // Same barcode, same name or same values (the domain's rule), then the foods whose name holds this one's or the other way round («Riso» and «Riso integrale»).
+  const likely = useMemo(() => {
+    const matches = findDuplicates(keep, foods).map((m) => m.food);
+    const known = new Set(matches.map((f) => f.id));
+    const own = normalizeName(keep.name);
+    const close = foods.filter((f) => {
+      const other = normalizeName(f.name);
+      return f.id !== keep.id && !known.has(f.id) && own !== "" && other !== "" && (other.includes(own) || own.includes(other));
+    });
+    return [...matches, ...close];
+  }, [keep, foods]);
   const shown: readonly Food[] = useMemo(() => {
-    if (query.trim() === "") return likely.map((m) => m.food);
+    if (query.trim() === "") return likely;
     return foods.filter((f) => f.id !== keep.id && matchesFood(f, query)).slice(0, MAX_LISTED);
   }, [query, likely, foods, keep.id]);
   return (

@@ -20,7 +20,7 @@ describe("merging two foods (SNW-337)", () => {
     const test = await seed();
     const user = userEvent.setup();
     await openAt(`/foods/${KEEP}/merge`, test);
-    await user.type(await screen.findByLabelText("Cerca un alimento da unire"), "doppione");
+    // Its name holds the other's: it is suggested without typing anything.
     await user.click(await screen.findByRole("link", { name: "Riso (doppione)" }));
     expect(await screen.findByText("Resta: Riso")).toBeTruthy();
     expect(screen.getByText("Sparisce: Riso (doppione)")).toBeTruthy();

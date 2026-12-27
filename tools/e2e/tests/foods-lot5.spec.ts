@@ -32,10 +32,10 @@ for (const palette of PALETTES) {
     await page.getByLabel("Ruolo nel pasto").selectOption("none");
     await expect(page.getByText("2 alimenti")).toBeVisible();
     await page.getByLabel("Ruolo nel pasto").selectOption("P");
-    await expect(page.getByText("Nessun alimento")).toBeVisible();
+    await expect(page.getByText("Nessun risultato")).toBeVisible();
     await page.getByLabel("Ruolo nel pasto").selectOption("");
 
-    await page.getByRole("link", { name: /^Riso finto 3/ }).click();
+    await page.getByRole("link", { name: /^Riso finto$/ }).click();
     await page.getByRole("link", { name: "Unisci un doppione…" }).click();
     await shot(page, "merge-pick", project, palette);
     await expect(page.getByRole("link", { name: "Riso finto doppione" })).toBeVisible();
@@ -55,7 +55,7 @@ for (const palette of PALETTES) {
 test("merge: Undo brings the duplicate back", async ({ page }) => {
   await createFood(page, "Latte finto", "46");
   await createFood(page, "Latte finto bis", "47");
-  await page.getByRole("link", { name: /^Latte finto 4/ }).click();
+  await page.getByRole("link", { name: /^Latte finto$/ }).click();
   await page.getByRole("link", { name: "Unisci un doppione…" }).click();
   await page.getByRole("link", { name: "Latte finto bis" }).click();
   await page.getByRole("button", { name: "Unisci", exact: true }).click();

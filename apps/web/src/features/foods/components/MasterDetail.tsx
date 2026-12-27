@@ -31,6 +31,11 @@ interface ListParams {
 }
 const ListParamsContext = createContext<ListParams | null>(null);
 
+/** True for a list that sits beside a detail: it is one column, because the pane is narrow. */
+export function useInPane(): boolean {
+  return useContext(ListParamsContext) !== null;
+}
+
 /** The list's parameters: from the address on a screen of its own, from the pane when it sits beside a detail. */
 export function useListParams(): readonly [URLSearchParams, (next: URLSearchParams) => void] {
   const pane = useContext(ListParamsContext);

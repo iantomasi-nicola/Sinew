@@ -3,7 +3,7 @@ import type { StoredRecord } from "@sinew/data";
 import { buttonClassName, Chevron, Disclosure, EmptyState, List, ListBar, ListItem, PageHeader, QuietRow, Select, WindowedList } from "@sinew/ui";
 import { memo, useDeferredValue, useMemo } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
-import { useListParams } from "./components/MasterDetail";
+import { useInPane, useListParams } from "./components/MasterDetail";
 import { useCollection } from "../../data/useCollection";
 import { WithRuntime } from "../../data/Ready";
 import type { AppRuntime } from "../../data/types";
@@ -90,6 +90,7 @@ function FoodsBody({ runtime }: { readonly runtime: AppRuntime }) {
 
 function FoodList({ records, query, sort, filter, locale, onQuery, onSort, onFilter }: { readonly records: readonly StoredRecord[]; readonly query: string; readonly sort: Sort; readonly filter: FoodFilter; readonly locale: string; readonly onQuery: (q: string) => void; readonly onSort: (s: Sort) => void; readonly onFilter: (next: { aisle?: string; role?: string }) => void }) {
   const t = useCatalog(FOODS_MESSAGES);
+  const inPane = useInPane();
   // Reading 5 000 records through Zod happens when the records change, not on every key.
   const loaded = useMemo(() => readFoods(records), [records]);
   // The field answers at once (its own state); the list follows when the thread is free, and the address is written without blocking.
@@ -151,7 +152,7 @@ function FoodList({ records, query, sort, filter, locale, onQuery, onSort, onFil
           label: t("foods.filter"),
           children: (
             <>
-              <Select variant="quiet" fit aria-label={t("foods.filterAisle")} value={filter.aisle} onChange={(event) => onFilter({ aisle: event.target.value })}>
+              <Select fit aria-label={t("foods.filterAisle")} value={filter.aisle} onChange={(event) => onFilter({ aisle: event.target.value })}>
                 <option value="">{t("foods.filterAisleAny")}</option>
                 {AISLES.map((aisle) => (
                   <option key={aisle} value={aisle}>
@@ -160,7 +161,7 @@ function FoodList({ records, query, sort, filter, locale, onQuery, onSort, onFil
                 ))}
                 <option value="none">{t("foods.filterNone")}</option>
               </Select>
-              <Select variant="quiet" fit aria-label={t("foods.filterRole")} value={filter.role} onChange={(event) => onFilter({ role: event.target.value })}>
+              <Select fit aria-label={t("foods.filterRole")} value={filter.role} onChange={(event) => onFilter({ role: event.target.value })}>
                 <option value="">{t("foods.filterRoleAny")}</option>
                 {FOOD_ROLES.map((role) => (
                   <option key={role} value={role}>
@@ -196,7 +197,7 @@ function FoodList({ records, query, sort, filter, locale, onQuery, onSort, onFil
         </EmptyState>
       ) : (
         <>
-          <WindowedList wide items={shown} itemKey={(food) => food.id} resetKey={`${wanted}|${sort}|${filter.aisle}|${filter.role}`} moreLabel={(n) => t("foods.more").replace("{n}", String(n))}>
+          <WindowedList wide={!inPane} items={shown} itemKey={(food) => food.id} resetKey={`${wanted}|${sort}|${filter.aisle}|${filter.role}`} moreLabel={(n) => t("foods.more").replace("{n}", String(n))}>
             {(food) => <FoodRow food={food} locale={locale} />}
           </WindowedList>
           <GestureHint />

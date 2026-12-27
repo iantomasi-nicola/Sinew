@@ -210,13 +210,13 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
               </div>
             )}
             {letter !== null && <div className={`${styles["fieldHint"]} ${styles["wide"]}`}>{letter}</div>}
-            {letterField !== undefined && <div className={styles["wide"]}>{letterField}</div>}
             {staleLetter !== null && (
               <p className={`${styles["fieldHint"]} ${styles["wide"]}`} role="status">
                 {t(`form.nutriScoreStale.${staleLetter}`)}
               </p>
             )}
           </div>
+          {letterField}
         </Card>
       </div>
 

@@ -303,6 +303,10 @@
   .splitDetail {
     min-inline-size: 0;
   }
+  /* The open item is already beside the list: its own two columns would squeeze both, so inside the pane the editor is one column. */
+  .splitDetail .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .splitMaster a[aria-current="page"] {
     color: var(--color-primary);
   }
