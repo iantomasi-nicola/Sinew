@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "./support/test";
 import { axeViolations } from "./support/axe";
+import { dayAt } from "./support/clock";
 import { kitchenBackup } from "./support/kitchen-backup";
 
 /*
@@ -86,11 +87,7 @@ test("the pantry can be projected to a day and the Delete key finishes a food, w
   await expect(field).toBeHidden();
   await page.getByText("Cosa avrò il…", { exact: true }).click();
   await expect(field).toBeVisible();
-  const target = await page.evaluate(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 20);
-    return `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  });
+  const target = dayAt(20);
   await field.fill(target);
   await expect(page.getByText(/prossimi 21 giorni/)).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);

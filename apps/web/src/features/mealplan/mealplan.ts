@@ -1,8 +1,6 @@
 import { NUTRITION_TARGET_KEYS, type FoodMarkSets, type NutritionLimits, type NutritionTargetKey } from "@sinew/data";
 import {
   addDays,
-  lastDays,
-  usualAt,
   mondayOf,
   addQuantities,
   activePlan,
@@ -36,7 +34,6 @@ import {
   type TargetOptions,
 } from "@sinew/domain";
 import type { OtherMeal } from "./actions";
-import { slotsNear } from "./slotAt";
 
 /*
   The model of the Meal Plan screen. It is a PURE view: it reads the plan, the meal log, the foods and the recipes and works out,
@@ -229,7 +226,8 @@ export function buildDay(day: IsoDate, data: Data, targets: NutritionLimits, ext
   const ofDay = data.plan.filter((i) => i.day === day);
   const lines = ofDay.map((item) => lineOf(item, data, eaten));
   // What is skipped is not planned any more as far as totals and gaps go; it stays in `lines` to be shown.
-  const usable = activePlan(ofDay).filter((item) => lines.find((l) => l.item === item)?.problem === null);
+  const active = activePlan(ofDay);
+  const usable = active.filter((item) => lines.find((l) => l.item === item)?.problem === null);
   const names = [...slotsOf(data.plan.filter((i) => i.day === day)), ...extraSlots.filter((s) => !slotsOf(ofDay).includes(s))];
   const slots: SlotModel[] = names.map((slot) => ({
     slot,
@@ -260,7 +258,7 @@ export function buildDay(day: IsoDate, data: Data, targets: NutritionLimits, ext
       if (Object.keys(targets).length > 0) deltas = targetDeltas(totals.value.nutrients, targets, TARGET_OPTIONS) as Partial<Record<NutritionTargetKey, TargetDelta>>;
     }
   }
-  return { day, slots, items: ofDay.length, active: activePlan(ofDay).length, planned, cost: costOf(usable, day, data), consumed, deltas, eatenDeltas, coverage: { planned: plannedCoverage, eaten: eatenCoverage }, problems: lines.filter((l) => l.problem !== null), offPlan: offPlanOf(day, data), treat: dayTreat(usable, day) };
+  return { day, slots, items: ofDay.length, active: active.length, planned, cost: costOf(usable, day, data), consumed, deltas, eatenDeltas, coverage: { planned: plannedCoverage, eaten: eatenCoverage }, problems: lines.filter((l) => l.problem !== null), offPlan: offPlanOf(day, data), treat: dayTreat(usable, day) };
 }
 
 export function buildWeek(start: IsoDate, data: Data, targets: NutritionLimits): readonly DayModel[] {
@@ -420,7 +418,7 @@ export function addItems(items: readonly PlanItem[], added: readonly PlanItem[])
 }
 
 /** The item without one of its optional flags: an unset flag leaves no trace (a record from before it existed reads the same). */
-function without(item: PlanItem, flag: "locked" | "skipped"): PlanItem {
+export function without(item: PlanItem, flag: "locked" | "skipped"): PlanItem {
   const copy: { -readonly [K in keyof PlanItem]: PlanItem[K] } = { ...item };
   delete copy[flag];
   return copy;
@@ -431,17 +429,6 @@ export function setLocked(items: readonly PlanItem[], id: string, locked: boolea
   const target = items.find((i) => i.id === id);
   if (target === undefined) return err("unknown-item");
   const next: PlanItem = Object.freeze({ ...without(target, "locked"), ...(locked ? { locked: true } : {}) });
-  return ok(items.map((i) => (i === target ? next : i)));
-}
-
-/**
- * Skips an entry (a meal planned and not eaten) or puts it back to be eaten; putting back leaves no trace of the flag. The screen
- * does not offer it for an entry already eaten: that is a fact, the person takes it back first.
- */
-export function setSkipped(items: readonly PlanItem[], id: string, skipped: boolean): Result<readonly PlanItem[], PlanError> {
-  const target = items.find((i) => i.id === id);
-  if (target === undefined) return err("unknown-item");
-  const next: PlanItem = Object.freeze({ ...without(target, "skipped"), ...(skipped ? { skipped: true } : {}) });
   return ok(items.map((i) => (i === target ? next : i)));
 }
 
@@ -578,46 +565,3 @@ export function usualOffPlan(log: readonly MealLogEntry[], slot: string, data: D
   return usual.slice(0, limit);
 }
 
-/** Days of log that tell what the person usually eats at an hour, and the times it must have been logged for it to be a habit. */
-export const USUAL_DAYS = 60;
-export const USUAL_MIN = 3;
-
-/** The food or recipe the person usually eats around this hour, ready to be logged with one tap in the amount they usually eat. */
-export interface UsualNow {
-  readonly meal: Extract<OtherMeal, { kind: "ref" }>;
-  readonly name: string;
-  /** How many times it was logged in those meals in the last `USUAL_DAYS` days. */
-  readonly count: number;
-}
-
-/**
- * «What I usually eat around now» (D3): the food or recipe logged most often in the meals that `minutes` since midnight touch
- * (±90 min), over the last 60 days up to `today`, in the amount usually eaten. `null` below 3 times, or when the food or recipe is gone.
- * Pure: it reads the log and writes nothing; the log keeps the meal, not the minute, so the hour is read as meals (`slotsNear`).
- */
-export function usualNow(log: readonly MealLogEntry[], data: Pick<Data, "foods" | "recipes">, today: IsoDate, minutes: number): UsualNow | null {
-  const window = lastDays(today, USUAL_DAYS);
-  if (!window.ok) return null;
-  const found = usualAt(log, slotsNear(minutes), window.value, USUAL_MIN);
-  if (!found.ok || found.value === null) return null;
-  const ref = found.value.ref;
-  const name = ref.kind === "food" ? data.foods.get(ref.foodId)?.name : data.recipes.get(ref.recipeId)?.name;
-  return name === undefined ? null : { meal: { kind: "ref", ref }, name, count: found.value.entries };
-}
-
-/** «As yesterday»: what was eaten in `slot` on the day before `day`, each in the amount eaten, to be logged again as it was. Foods and recipes that are gone are left out. */
-export function sameMealYesterday(log: readonly MealLogEntry[], data: Pick<Data, "foods" | "recipes">, day: IsoDate, slot: string): readonly (OtherMeal & { readonly label: string })[] {
-  const before = addDays(day, -1);
-  const meals: (OtherMeal & { readonly label: string })[] = [];
-  for (const entry of log) {
-    if (entry.day !== before || entry.slot !== slot) continue;
-    if (entry.ref === undefined) {
-      meals.push({ kind: "free", free: entry.free, label: entry.free.label ?? "" });
-      continue;
-    }
-    const ref = entry.ref;
-    const label = ref.kind === "food" ? data.foods.get(ref.foodId)?.name : ref.kind === "recipe" ? data.recipes.get(ref.recipeId)?.name : undefined;
-    if (label !== undefined) meals.push({ kind: "ref", ref, label });
-  }
-  return meals;
-}

@@ -37,6 +37,5 @@ describe("swipe arithmetic", () => {
     expect(directionOf(5, false)).toBe("end");
     expect(directionOf(5, true)).toBe("start");
     expect(directionOf(-5, true)).toBe("end");
-    expect(directionOf(0, false)).toBeNull();
   });
 });

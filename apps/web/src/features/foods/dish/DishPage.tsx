@@ -14,7 +14,7 @@ import { KeyFixLink } from "../../ai/KeyFixLink";
 import { useAiClient } from "../../ai/AiClientContext";
 import { askHedged, photoReaders } from "../../ai/ask";
 import { aiErrorKey, AI_MESSAGES } from "../../ai/messages";
-import { logOther } from "../../mealplan/actions";
+import { logOther } from "../../mealplan/others";
 import capture from "../capture/Capture.module.css";
 import { useCaptureEnv } from "../capture/env";
 import type { PreparedImage } from "../capture/photo";

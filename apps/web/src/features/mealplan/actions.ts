@@ -19,14 +19,14 @@ function consumptionsOf(entry: MealLogEntry, recipes: ReadonlyMap<string, Recipe
   return movements.ok ? ok(movements.value) : err(String(movements.error));
 }
 
-async function writeAll(ctx: DataContext, records: readonly StoredRecord[]): Promise<Result<true, string>> {
+export async function writeAll(ctx: DataContext, records: readonly StoredRecord[]): Promise<Result<true, string>> {
   const outcomes = await ctx.store.write(records);
   // «stale» means a newer version of the same record is already here: for ids derived from the action that is the same fact.
   return outcomes.length === records.length ? ok(true) : err("stale");
 }
 
 /** The log entry and the consumptions it takes out of the pantry, as the records of ONE atomic write. */
-async function entryRecords(ctx: DataContext, entry: MealLogEntry, recipes: ReadonlyMap<string, Recipe>): Promise<Result<readonly StoredRecord[], string>> {
+export async function entryRecords(ctx: DataContext, entry: MealLogEntry, recipes: ReadonlyMap<string, Recipe>): Promise<Result<readonly StoredRecord[], string>> {
   const consumptions = consumptionsOf(entry, recipes);
   if (!consumptions.ok) return err(consumptions.error);
   await ensureSchemas(ctx);
@@ -68,35 +68,6 @@ export async function markEaten(ctx: DataContext, item: PlanItem, recipes: Reado
 export type OtherMeal =
   | { readonly kind: "ref"; readonly ref: PlanRef }
   | { readonly kind: "free"; readonly free: FreeIntakeInput };
-
-/**
- * Records something eaten OFF the plan, in ONE atomic write: the log entry and, for a food or recipe, the consumptions that leave the
- * pantry (a food that is not in the pantry gets its consumption movement all the same, like a planned meal does). Free energy has no
- * food, so it takes nothing out of any stock. It touches no plan item.
- */
-export async function logOther(ctx: DataContext, input: { readonly day: IsoDate; readonly slot: string; readonly meal: OtherMeal }, recipes: ReadonlyMap<string, Recipe>): Promise<Result<MealLogEntry, string>> {
-  const logged = await logOthers(ctx, { day: input.day, slot: input.slot, meals: [input.meal] }, recipes);
-  const entry = logged.ok ? logged.value[0] : undefined;
-  return logged.ok ? (entry === undefined ? err("empty") : ok(entry)) : logged;
-}
-
-/** Several things eaten off the plan in one meal («as yesterday»): every entry and every consumption in ONE atomic write, so a half-logged meal never exists. */
-export async function logOthers(ctx: DataContext, input: { readonly day: IsoDate; readonly slot: string; readonly meals: readonly OtherMeal[] }, recipes: ReadonlyMap<string, Recipe>): Promise<Result<readonly MealLogEntry[], string>> {
-  const entries: MealLogEntry[] = [];
-  const records: StoredRecord[] = [];
-  for (const meal of input.meals) {
-    const base = { id: ctx.newId(), day: input.day, slot: input.slot };
-    const entry = createMealLogEntry(meal.kind === "ref" ? { ...base, ref: meal.ref } : { ...base, free: meal.free });
-    if (!entry.ok) return err(entry.error);
-    const written = await entryRecords(ctx, entry.value, recipes);
-    if (!written.ok) return err(written.error);
-    entries.push(entry.value);
-    records.push(...written.value);
-  }
-  if (records.length === 0) return err("empty");
-  const done = await writeAll(ctx, records);
-  return done.ok ? ok(entries) : done;
-}
 
 /** The records that take back «eaten» for some entries: a tombstone for each log entry and a reversal for each consumption it wrote. */
 async function takeBackRecords(ctx: DataContext, entries: readonly MealLogEntry[], recipes: ReadonlyMap<string, Recipe>, today: IsoDate): Promise<Result<readonly StoredRecord[], string>> {

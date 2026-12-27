@@ -92,7 +92,7 @@ function swipeHandlers(gesture: { current: Gesture | null }, swallow: { current:
         // The row goes the way the finger first went, if it offers an action that way; the other way is not a swipe.
         const rtl = getComputedStyle(li).direction === "rtl";
         const direction = directionOf(dx, rtl);
-        if (direction === null || offers[direction] === undefined) {
+        if (offers[direction] === undefined) {
           gesture.current = null;
           return;
         }

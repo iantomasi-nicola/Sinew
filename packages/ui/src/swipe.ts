@@ -29,19 +29,16 @@ export interface Follow {
 
 export type Direction = "start" | "end";
 
-/** Which way a movement along the line goes, for a row that reads left to right (`rtl` false) or right to left. `null` when it has not moved. */
-export function directionOf(dx: number, rtl: boolean): Direction | null {
-  if (dx === 0) return null;
+/** Which way a movement along the line goes, for a row that reads left to right (`rtl` false) or right to left; only asked once the finger has moved (`axisOf`). */
+export function directionOf(dx: number, rtl: boolean): Direction {
   return dx < 0 !== rtl ? "start" : "end";
 }
 
 /** `dx` is the movement along the line (positive to the right); `rtl` flips it so «start» and «end» follow the reading direction. */
 export function follow(dx: number, width: number, rtl: boolean, direction: Direction = "start"): Follow {
-  const towardsStart = rtl ? dx : -dx;
-  const pulled = Math.min(Math.max(0, direction === "start" ? towardsStart : -towardsStart), width);
-  const needed = Math.max(SWIPE_MIN, width * SWIPE_SHARE);
-  const progress = Math.min(1, pulled / needed);
-  const sign = (direction === "start" ? -1 : 1) * (rtl ? -1 : 1);
-  const offset = pulled === 0 ? 0 : sign * pulled;
-  return { offset, progress, armed: progress >= 1 };
+  // The sign of a movement TOWARDS `direction`: left for «start» in a left-to-right line, right for «end», and the other way round in a right-to-left one.
+  const sign = (direction === "start") !== rtl ? -1 : 1;
+  const pulled = Math.min(Math.max(0, sign * dx), width);
+  const progress = Math.min(1, pulled / Math.max(SWIPE_MIN, width * SWIPE_SHARE));
+  return { offset: pulled === 0 ? 0 : sign * pulled, progress, armed: progress >= 1 };
 }

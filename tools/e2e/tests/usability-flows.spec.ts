@@ -187,7 +187,7 @@ test("U2b the meal of this hour as yesterday: one tap on Today, with undo", asyn
   const errors = await openToday(page, MILK_AT_LUNCH);
   const walk = new Walk(page, "U2b fuori piano: come ieri", MAX["U2b fuori piano: come ieri"]);
   await walk.tap(page.getByRole("button", { name: "Pranzo come ieri" }), "Pranzo come ieri");
-  await expect(page.getByText("Pranzo: registrato come ieri.")).toBeVisible();
+  await expect(page.getByText("Pranzo: segnato come mangiato.")).toBeVisible();
   // It cannot be done twice by mistake: the meal now has something logged, so the row is gone.
   await expect(page.getByRole("button", { name: "Pranzo come ieri" })).toHaveCount(0);
   await walk.done();

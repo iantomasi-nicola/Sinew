@@ -2,7 +2,9 @@ import { createFood, createMealLogEntry, createPlanItem, createRecipe, type Food
 import { describe, expect, it } from "vitest";
 import { createMoney, createPrice } from "@sinew/domain";
 import { day, must, qty, uuid } from "../../test-support/kitchen";
-import { addItem, buildDay, buildWeek, weekGap, changesBetween, deltaList, mondayOf, removeItem, sameGap, sameMealYesterday, setRef, setLocked, setSkipped, slotsOf, usualNow, usualOffPlan, verdictOf, type Data } from "./mealplan";
+import { addItem, buildDay, buildWeek, weekGap, changesBetween, deltaList, mondayOf, removeItem, sameGap, setRef, setLocked, slotsOf, usualOffPlan, verdictOf, type Data } from "./mealplan";
+import { sameMealYesterday } from "./others";
+import { setSkipped } from "./skip";
 import { perform, redoStep, undoStep, type PlanHistory } from "./planHistory";
 
 /*
@@ -375,30 +377,6 @@ describe("a skipped entry (Q1 a)", () => {
 
   it("is a change that the history can see (undo puts it back)", () => {
     expect(changesBetween(PLAN, skipDinner()).put).toHaveLength(1);
-  });
-});
-
-describe("usualNow: what is usually eaten around this hour (D3)", () => {
-  const eat = (n: number, d: string, slot: string, foodId: string, grams: number): MealLogEntry =>
-    must(createMealLogEntry({ id: uuid(500 + n), day: day(d), slot, ref: { kind: "food", foodId, quantity: qty(grams, "g") } }));
-  const TODAY = day("2026-11-10");
-  const log = [
-    eat(1, "2026-11-05", "breakfast", RICE.id, 40),
-    eat(2, "2026-11-06", "breakfast", RICE.id, 60),
-    eat(3, "2026-11-07", "breakfast", RICE.id, 60),
-    eat(4, "2026-11-07", "breakfast", CHICKEN.id, 100),
-    eat(5, "2026-11-09", "lunch", CHICKEN.id, 100),
-  ];
-  const at = (h: number, m = 0): number => h * 60 + m;
-
-  it("proposes the most eaten food of the meals the hour touches, in the usual amount, with how many times", () => {
-    const usual = usualNow(log, data(), TODAY, at(8));
-    expect(usual).toEqual({ meal: { kind: "ref", ref: { kind: "food", foodId: RICE.id, quantity: qty(60, "g") } }, name: "Riso di prova", count: 3 });
-  });
-  it("proposes nothing below three times, or when the food is gone, and only looks at the last 60 days", () => {
-    expect(usualNow(log, data(), TODAY, at(13))).toBeNull();
-    expect(usualNow(log, data({ foods: new Map() }), TODAY, at(8))).toBeNull();
-    expect(usualNow(log, data(), day("2027-02-01"), at(8))).toBeNull();
   });
 });
 
