@@ -1,11 +1,13 @@
-import { supplementToData, activityToData, dailyStepsToData, mealLogToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, plannedWorkoutToData, recurringMealToData, weighInToData } from "@sinew/data";
-import { createMealLogEntry, createRecurringMeal, createSupplement } from "@sinew/domain";
+import { putRecord, supplementToData, activityToData, dailyStepsToData, mealLogToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, plannedWorkoutToData, recurringMealToData, weighInToData } from "@sinew/data";
+import { addDays, createMealLogEntry, createRecurringMeal, createSupplement } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ID, MON, NOON, day, ledger, must, open, put, qty, seed, uuid } from "../../test-support/kitchen";
 import { createTestRuntime, type TestRuntime } from "../../test-support/runtime";
 import { connect } from "../icu/test-support";
+import { seedFood, seedMeal, seedWeighIn } from "../checkin/test-render";
+import { PROFILE_COLLECTION, PROFILE_ID, profileToData } from "../progress/profile";
 
 /*
   Today on the synthetic week of test-support/kitchen.ts (Monday 2 Nov 2026, noon, is «now»). Worked out by hand, every food
@@ -445,5 +447,34 @@ describe("Today: the reminders card (SNW-138, SNW-1172)", () => {
     await open("/", test());
     await screen.findByRole("region", { name: "Alimentazione" });
     expect(screen.queryByRole("region", { name: "Promemoria" })).toBeNull();
+  });
+});
+
+describe("Today: the daily need (SNW-524)", () => {
+  it("shows the observed need and where the day stands against it, and nothing when the need cannot be calculated yet", async () => {
+    const test = await createTestRuntime();
+    await seed(test, { foods: [], recipes: [], plan: [] });
+    await open("/", test);
+    await screen.findByRole("region", { name: "Alimentazione" });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole("region", { name: "Fabbisogno" })).toBeNull();
+  });
+
+  it("14 days of 2800 kcal with the weight falling 0.05 kg a day make the need 3081 kcal (as in the Energy screen); today's 2800 is 281 under it", async () => {
+    const test = await createTestRuntime();
+    await seed(test, { foods: [], recipes: [], plan: [] });
+    const profile = await putRecord(test.runtime.data.ctx, { collection: PROFILE_COLLECTION, id: PROFILE_ID }, profileToData({ sex: "male", birthDate: "1996-11-02" as never, heightCm: 178 }));
+    expect(profile.ok).toBe(true);
+    const food = await seedFood(test, { kcal: 400 });
+    for (let i = 0; i < 14; i += 1) {
+      const dayN = addDays(MON, -13 + i);
+      await seedWeighIn(test, dayN, 72 - 0.05 * i);
+      await seedMeal(test, dayN, food, 700);
+    }
+    await open("/", test);
+    const tile = await screen.findByRole("region", { name: "Fabbisogno" });
+    expect(within(tile).getByText("3081")).toBeTruthy();
+    expect(within(tile).getByText("Derivato")).toBeTruthy();
+    expect(within(tile).getByText(/Finora oggi: .281 kcal rispetto al fabbisogno/)).toBeTruthy();
   });
 });

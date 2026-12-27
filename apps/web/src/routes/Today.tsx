@@ -23,6 +23,8 @@ const Workout = lazy(async () => ({ default: (await loadWorkout()).Workout }));
 const loadWeek = () => import("../features/today/Week");
 const Week = lazy(async () => ({ default: (await loadWeek()).Week }));
 /** The reminders (doses to take, low stock, what was missed) are a chunk of their own: they read the supplements, which the first visit does not need. */
+/** The need of the day reads the weight, the diary and the profile: a chunk of its own, last, drawn only when the need can be calculated. */
+const EnergyTile = lazy(async () => ({ default: (await import("../features/today/Energy")).EnergyTile }));
 const Reminders = lazy(async () => ({ default: (await import("../features/today/Reminders")).Reminders }));
 /** The two chunks start loading with the screen, before the meals are read, so waiting for the meals costs no download time. */
 const preload = (): void => void Promise.all([loadWorkout(), loadWeek()]);
@@ -91,6 +93,7 @@ function Parts({ runtime }: { readonly runtime: AppRuntime }) {
             <Activity runtime={runtime} today={today} />
             <Suspense fallback={null}>
               <Week runtime={runtime} today={today} />
+              <EnergyTile runtime={runtime} today={today} />
             </Suspense>
           </>
         )}
