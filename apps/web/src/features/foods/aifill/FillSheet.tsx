@@ -24,6 +24,7 @@ import { ReferenceSource } from "../reference/ReferenceSource";
 import { candidateInMl, referenceErrorKey, type ReferenceCandidate } from "../reference/usda";
 import { runEstimate } from "./estimate";
 import { ManualUsda } from "./ManualUsda";
+import { OffCompare } from "./OffCompare";
 import { FillReview, type FillItem, type FillReviewLabels } from "./FillReview";
 import { fieldName, valueText, type Words } from "./format";
 import { FILL_MESSAGES } from "./messages";
@@ -543,6 +544,7 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
           {source.match.reason !== null && <p className={capture["note"]}>{t("review.refChosen").replace("{reason}", source.match.reason)}</p>}
         </Card>
       )}
+      {source.via === "reference" && source.match.density === undefined && <OffCompare name={answered.state.form.name} per100={source.match.candidate.per100} />}
       <FillReview items={review.rows.map(item)} summary={summary === "" ? null : summary} labels={labels} onConfirm={apply} onCancel={onClose} />
       {lines.length > 0 && (
         <Card level="container">
