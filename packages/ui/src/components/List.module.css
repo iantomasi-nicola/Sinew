@@ -30,6 +30,11 @@
     /* A row outside the screen is not laid out or painted until it nears it; it keeps the last height it had. */
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--space-16);
+    transition: background-color var(--motion-fast) var(--easing-standard);
+  }
+  /* The light of a panel falls on the group, so on its first row only. */
+  .item:first-child > .row {
+    box-shadow: var(--elevation-panel);
   }
   /* The end of a windowed list: one quiet button over the full width, in the tone of the rows. */
   .more {
@@ -194,9 +199,11 @@
   }
   .large .title {
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-text);
   }
   .large .figure {
     font-size: var(--font-size-figure);
+    font-stretch: var(--font-stretch-figure);
   }
   .large .description,
   .large .note {

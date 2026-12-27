@@ -8,6 +8,7 @@
   .state {
     margin: 0;
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-title);
     font-weight: var(--font-weight-medium);
     color: var(--color-on-surface);
   }
@@ -27,15 +28,16 @@
   }
   .sideTitle {
     margin: 0;
-    font-size: var(--font-size-eyebrow);
+    font-size: var(--font-size-title-s);
     font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
+    font-stretch: var(--font-stretch-title);
+    line-height: var(--leading-snug);
+    color: var(--color-on-surface);
   }
   .figure {
     margin: 0;
     font-size: var(--font-size-display);
+    font-stretch: var(--font-stretch-display);
     font-weight: var(--font-weight-display);
     line-height: var(--leading-tight);
     letter-spacing: var(--tracking-display);

@@ -24,7 +24,7 @@ test("keys: arrows move between entries and meals, A, C, V, S and Delete act on 
   await page.keyboard.press("ArrowDown");
   await expect(pasta).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("link", { name: "Aggiungi a Cena" }).first()).toBeFocused();
+  await expect(page.getByRole("link", { name: "Aggiungi alimento a Cena" }).first()).toBeFocused();
   await page.keyboard.press("ArrowUp");
   await expect(pasta).toBeFocused();
   expect(await noSidewaysScroll(page)).toBe(true);

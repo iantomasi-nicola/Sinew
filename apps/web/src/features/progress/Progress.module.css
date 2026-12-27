@@ -1,6 +1,14 @@
 @layer components {
-  /* The title of a panel: a label in small capitals; the number under it is the visual element. */
-  .heading,
+  /* The title of a panel, in the voice of every section title. */
+  .heading {
+    margin: 0;
+    font-size: var(--font-size-title-s);
+    font-weight: var(--font-weight-strong);
+    font-stretch: var(--font-stretch-title);
+    line-height: var(--leading-snug);
+    color: var(--color-on-surface);
+  }
+  /* The name of a figure: small capitals; the number under it is the visual element. */
   .label {
     margin: 0;
     font-size: var(--font-size-eyebrow);

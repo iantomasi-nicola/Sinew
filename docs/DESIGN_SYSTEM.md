@@ -5,11 +5,14 @@ Stato: direzione definita, **implementazione in R5**. Identità e naming in `doc
 ## Direzione
 Tecnico/sobrio, premium, minimale. Riferimenti dichiarati dall'utente: app Google e Samsung (organizzazione, usabilità, velocità, cura), intervals.icu come esempio di serietà tecnica con grafica da evitare. **Solo tema scuro. Nessun blu** nelle interfacce (né blu scuro né sfumature). Accento come richiede Material Design: ruoli colore generati con *Material Color Utilities* (HCT) da un seed non blu.
 
-## Colore (concept Sinew, seed rame `#B8641F`)
-Ruoli generati (tema scuro): primary `#FFB786`, onPrimary `#502400`, primaryContainer `#723600`, secondaryContainer `#5B4130`, tertiary `#C9CA94`, surface `#18120F`, surfaceContainerLowest `#120D0A` … Highest `#3A3330`, onSurface `#ECE0DA`, onSurfaceVariant `#D7C3B7`, outline `#9F8D83`. Contrasti verificati: primary/surface 10,9:1; onSurface/surface 14,3:1; onPrimary/primary 7,8:1; outline/surface 5,8:1. Neutri caldi (tinta 25–140°, nessuna nella fascia blu). Il colore di errore (`#FFB4AB`) non coincide con alcun accento. **La palette definitiva si rigenera dal seed con lo script dei token, non si scrive a mano.**
+## Colore: tre palette, tre materiali (26/12/2026, perché in `docs/DESIGN_DIRECTION.md`)
+Ruoli generati da `packages/tokens` (`node src/build.ts`), mai scritti a mano: *Foresta* (smeraldo su nero verde, predefinita), *Accattivante* (arancio brace su espresso), *Minimal* (grafite, l'accento è la luce). Struttura, misure e forme sono identiche.
+- **Livelli**: pagina `surface-container-lowest`, pannello `-low`, blocco annidato `container`, controllo `-high`, massimo `-highest`: tra uno e l'altro almeno 3,5 toni (test).
+- **Significati, uguali in ogni palette**: `--color-success`, `--color-warning`, `--color-macro-protein`, `--color-macro-carbs`, `--color-macro-fat`. Lo stato non si dice mai con il colore primario, le macro non si colorano mai con primary/secondary/tertiary; accanto al colore c'è sempre il nome.
+- **Nessun blu**: test su tinta HSL 190–260° e HCT 200–285° per ogni ruolo.
 
 ## Tipografia
-Roboto Flex (variabile, asse peso, latin + latin-ext) per titoli, testo e dati con cifre tabulari; mono di sistema (`ui-monospace`) per equazioni e micro-dati, senza scaricare un secondo font. Font auto-ospitati da npm (niente CDN: privacy, offline, CSP `font-src 'self'`). Scala completa nella sezione «Pattern».
+Roboto Flex auto-ospitato (assi **peso** e **larghezza**; niente CDN: privacy, offline, CSP `font-src 'self'`), cifre tabulari; mono di sistema per equazioni e micro-dati. La larghezza è la voce del sistema: `--font-stretch-text` 100%, `-title` 130%, `-figure` 140%, `-display` 151% con peso 400. I file coprono solo peso 400–600 e larghezza 100–151% (`tools/fonts/limit-axes.py`): un token fuori da lì fa fallire `font.test.ts`. Chi scrive una classe con il corpo di un titolo o di una cifra imposta anche la sua larghezza. Scala completa nella sezione «Pattern».
 
 ## Token, componenti, layout e movimento
 
@@ -48,20 +51,20 @@ Direzione «strumento di precisione» con vetro sobrio (vedi sopra): superfici g
 
 **Token** (`packages/tokens`, generati e testati):
 - Spaziatura su griglia 4 px: `--space-1…16` (4, 8, 12, 16, 20, 24, 32, 40, 48, 64 px).
-- Raggi contenuti, niente pillole: `xs` 4 px (indicatori), `s` 8, `m` 10 (bottoni, campi), `l` 14 (pannelli, gruppi di righe), `xl` 22 (vetro flottante); `full` solo per punti.
-- Tipografia (Roboto Flex auto-ospitato, solo asse peso, latin + latin-ext ≈ 57 KB): `eyebrow` 11 px maiuscoletto spaziato per le etichette; `caption` 13; `label` 14 (bottoni); `body` 15; `input` 16 (niente zoom su iOS); `title-s` 16; `title` 18; `figure` 22; `headline` 26 (titolo di pagina, peso medio, colore neutro); `display` 44 (un dato chiave per schermata). Cifre tabulari per ogni dato; mono di sistema per equazioni e micro-dati.
-- Vetro: `--color-glass-bar/-header/-sheet` (superfici traslucide derivate dalla palette), `--glass-filter` (saturazione 1,6 + blur 24 px), `--color-hairline` (filetto di luce), `--elevation-float` (unica ombra, solo sotto il vetro flottante). Un solo interruttore li rende **opachi** se manca `backdrop-filter` o con `prefers-reduced-transparency`. Test: testo e accento AA sul vetro sopra la superficie più scura **e** più chiara.
+- Raggi contenuti, niente pillole: `xs` 4 px (indicatori), `s` 8, `m` 12 (bottoni, campi), `l` 16 (pannelli, gruppi di righe), `xl` 24 (vetro flottante); `full` solo per punti.
+- Tipografia (Roboto Flex auto-ospitato, assi peso e larghezza): `eyebrow` 11 px maiuscoletto spaziato **solo** per l'etichetta di un dato, mai per il titolo di una sezione; `caption` 13; `label` 14 (bottoni); `body` 15; `input` 16 (niente zoom su iOS); `title-s` 16; `title` 18; `figure` 22; `headline` 26 (titolo di pagina, peso medio, colore neutro); `display` 44 (un dato chiave per schermata). Cifre tabulari per ogni dato; mono di sistema per equazioni e micro-dati.
+- Vetro: `--color-glass-bar/-header/-sheet` (superfici traslucide derivate dalla palette), `--glass-filter` (saturazione 1,6 + blur 24 px), `--color-hairline` (filetto di luce), `--elevation-float` (solo ciò che sta sopra la pagina). Le altre due elevazioni sono `panel` (luce interna sul bordo alto, nessuna ombra) e `raised` (segmento scelto, bottoni pieni e tonali): ombre interne, mai sfumature di sfondo, così il contrasto resta misurabile. Un solo interruttore li rende **opachi** se manca `backdrop-filter` o con `prefers-reduced-transparency`. Test: testo e accento AA sul vetro sopra la superficie più scura **e** più chiara.
 - Layout: `--layout-content` 46 rem (moduli), `--layout-wide` 76 rem (desktop), `--layout-rail` 4,5 rem, `--layout-sidebar` 16 rem, `--layout-topbar`, `--layout-navbar`, `--layout-bottom-inset` (spazio che la capsula occupa su telefono).
 
 **Componenti condivisi** (`packages/ui`, ognuno con test tastiera e axe):
 | Pattern | Regola |
 |---|---|
 | `PageHeader` | Sempre in cima: link «su» (solo nelle pagine di dettaglio) · titolo · sottotitolo · al massimo **un'azione** a fine riga. |
-| `Section` | Gruppo titolato: etichetta in maiuscoletto a sinistra, conteggio o un'azione testuale a destra. |
+| `Section` | Gruppo titolato: titolo da 16 px a sinistra (non maiuscoletto), conteggio o un'azione testuale a destra. |
 | `Card` | Pannello tonale a livelli: pagina `lowest` → pannelli `low` → annidati `container` → controlli `high/highest`. Nessun bordo. |
 | `List` / `ListItem` | Righe a **slot fissi**: [icona] · testo primario/secondario · dato a destra (cifre tabulari) + nota · **una sola azione** a destra. Le righe sono tessere dello stesso gruppo separate da 2 px di pagina. Un link nel titolo rende cliccabile tutta la riga; l'azione resta un bersaglio a sé. |
 | `ActionBar` | Ordine immutabile: distruttiva a sinistra (a parte), poi terziaria, secondaria, **primaria per ultima**. Su telefono i bottoni si dividono la larghezza; con `sticky` diventa un vassoio di vetro sopra la capsula finché il modulo è visibile. |
-| `Button` | Altezza unica 44 px, raggio 10: `filled` (una per vista), `tonal`, `text`, `danger` (colore d'errore sul testo, mai un blocco rosso). `IconButton` quadrato con nome accessibile e tooltip; `buttonClassName()` per i link che navigano. |
+| `Button` | Altezza unica 44 px, raggio 12, si abbassa a 0,98 quando è premuto (`--press-scale`, 1 con «riduci movimento»): `filled` (una per vista), `tonal`, `text`, `danger` (colore d'errore sul testo, mai un blocco rosso). `IconButton` quadrato con nome accessibile e tooltip; `buttonClassName()` per i link che navigano. |
 | `SegmentedControl` | Una scelta tra poche (periodo, vista, modo, lingua, palette) su radio nativi: frecce da tastiera, «n di m» letto dai lettori di schermo, segmenti a 8 px di distanza. |
 | `Metric`, `MetricGrid`, `Facts` | Il numero come elemento visivo: etichetta, valore tabulare, unità in tono secondario, provenienza sotto. `display` per **un** dato chiave per schermata. `Facts` per coppie etichetta/valore allineate. |
 | `Split` | Desktop: colonna principale + pannello laterale sticky (filtri, totale, modulo); telefono/tablet: il pannello viene prima. |

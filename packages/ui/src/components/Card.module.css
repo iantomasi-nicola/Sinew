@@ -10,6 +10,7 @@
     padding: var(--space-4);
     border-radius: var(--radius-l);
     color: var(--color-on-surface);
+    box-shadow: var(--elevation-panel);
   }
   .low {
     background: var(--color-surface-container-low);

@@ -20,9 +20,12 @@ export interface PaletteSpec {
 }
 
 export const PALETTES = {
-  vivid: { seed: "#FF6A13", accentChroma: 90, primaryTone: 70, secondaryChroma: 24, tertiaryHue: 95, tertiaryChroma: 60, neutralChroma: 2 },
-  minimal: { seed: "#9A9A94", accentChroma: 4, secondaryChroma: 4, tertiaryHue: 70, tertiaryChroma: 18, neutralChroma: 0.8 },
-  forest: { seed: "#2F9E6A", tertiaryHue: 80 },
+  // Ember: a saturated orange on espresso surfaces.
+  vivid: { seed: "#FF6A13", accentChroma: 90, primaryTone: 72, secondaryChroma: 24, tertiaryHue: 95, tertiaryChroma: 60, neutralChroma: 6 },
+  // Graphite: no colour at all, so the accent is light itself (a platinum far brighter than the text it sits beside).
+  minimal: { seed: "#9A9A94", accentChroma: 3, primaryTone: 96, secondaryChroma: 4, tertiaryHue: 70, tertiaryChroma: 18, neutralChroma: 0.5 },
+  // Forest: an emerald deeper than Material's pastel mint, on surfaces that carry a trace of it.
+  forest: { seed: "#2F9E6A", accentChroma: 58, primaryTone: 74, secondaryChroma: 16, tertiaryHue: 80, neutralChroma: 6 },
 } as const satisfies Record<string, PaletteSpec>;
 
 export type PaletteId = keyof typeof PALETTES;

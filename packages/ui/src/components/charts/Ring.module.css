@@ -13,20 +13,28 @@
     inline-size: 100%;
     block-size: 100%;
   }
+  /* A graduated scale, forty marks: the part not reached yet is read like the dial of an instrument. */
   .track {
     fill: none;
-    stroke: var(--color-surface-container-highest);
-    stroke-width: 10;
+    stroke: var(--color-outline);
+    stroke-width: 6;
+    stroke-dasharray: 0.5 2;
   }
   .arc {
     fill: none;
     stroke: var(--color-primary);
-    stroke-width: 10;
+    stroke-width: 8;
+    animation: fill var(--motion-slow) var(--easing-emphasized);
     stroke-linecap: butt;
     transition: stroke-dasharray var(--motion-slow) var(--easing-emphasized);
   }
+  @keyframes fill {
+    from {
+      stroke-dasharray: 0 100;
+    }
+  }
   .over {
-    stroke: var(--color-tertiary);
+    stroke: var(--color-warning);
   }
   .centre {
     position: absolute;
@@ -38,12 +46,25 @@
     text-align: center;
   }
   .value {
-    /* The hole is 74% of the ring: «100 %» fits inside it with a margin whatever the diameter. */
-    font-size: min(var(--font-size-figure), 19cqi);
+    /* The hole is 74% of the ring: «100 %» fits inside it with a margin whatever the diameter, in steps of the type scale. */
+    font-size: var(--font-size-title-s);
     white-space: nowrap;
     font-weight: var(--font-weight-medium);
+    font-stretch: var(--font-stretch-figure);
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
+  }
+  @container (min-width: 6.5rem) {
+    .value {
+      font-size: var(--font-size-title);
+      font-stretch: var(--font-stretch-figure);
+    }
+  }
+  @container (min-width: 7.5rem) {
+    .value {
+      font-size: var(--font-size-figure);
+      font-stretch: var(--font-stretch-figure);
+    }
   }
   .caption {
     font-size: var(--font-size-caption);

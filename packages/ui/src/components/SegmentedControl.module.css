@@ -10,6 +10,7 @@
     padding: var(--space-1);
     border-radius: var(--radius-l);
     background: var(--color-surface-container);
+    box-shadow: inset 0 0 0 0.0625rem var(--color-sheen);
   }
   /* Equal columns across the whole width; a narrow row wraps to a second line of equal columns, never to ragged chips. */
   .fill {
@@ -24,6 +25,15 @@
     .fill[data-count="4"] {
       grid-template-columns: repeat(auto-fit, minmax(max(5.25rem, 45%), 1fr));
     }
+  }
+  /* Two or three choices share one line for as long as their words fit it: only a word that would not fit (large text) makes them stack. */
+  .fill:is([data-count="2"], [data-count="3"]) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .fill:is([data-count="2"], [data-count="3"]) .segment {
+    flex: 1 1 0;
+    min-inline-size: min-content;
   }
   /* Equal columns while the words fit one row (short labels: a number of weeks); when large text or a narrow screen makes them too wide the row wraps to a second line, never over its neighbour. */
   .row {
@@ -73,7 +83,8 @@
     cursor: pointer;
     transition:
       background-color var(--motion-fast) var(--easing-standard),
-      color var(--motion-fast) var(--easing-standard);
+      color var(--motion-fast) var(--easing-standard),
+      scale var(--motion-fast) var(--easing-standard);
   }
   .segment:hover {
     color: var(--color-on-surface);
@@ -81,6 +92,10 @@
   .segment:has(:checked) {
     background: var(--color-surface-container-highest);
     color: var(--color-on-surface);
+    box-shadow: var(--elevation-raised);
+  }
+  .segment:active {
+    scale: var(--press-scale);
   }
   .segment:has(:focus-visible) {
     outline: 0.125rem solid var(--color-primary);

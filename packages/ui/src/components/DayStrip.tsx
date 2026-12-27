@@ -2,6 +2,7 @@ import { addDays, addMonths, isIsoDate, mondayOf, type IsoDate } from "@sinew/do
 import { useEffect, useId, useState } from "react";
 import { cx } from "../cx";
 import { Button, IconButton } from "./Button";
+import { Glyph } from "./Glyph";
 import styles from "./DayStrip.module.css";
 
 export interface DayStripFormat {
@@ -33,14 +34,6 @@ export interface DayStripJump {
   readonly previousMonthShort: string;
   readonly nextMonthShort: string;
   readonly nextYearShort: string;
-}
-
-function Chevron({ back = false }: { readonly back?: boolean }) {
-  return (
-    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d={back ? "M12 5l-5 5 5 5" : "M8 5l5 5-5 5"} />
-    </svg>
-  );
 }
 
 export interface DayStripProps {
@@ -88,37 +81,33 @@ export function DayStrip({ label, anchor, value, onChange, format, origin, max, 
         </span>
         <div className={styles["pager"]}>
           <IconButton label={format.previous} onClick={() => onPage(-1)}>
-            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 5l-5 5 5 5" />
-            </svg>
+            <Glyph name="back" />
           </IconButton>
           <span className={styles["range"]} aria-live="polite">
             {range}
           </span>
           <IconButton label={format.next} onClick={() => onPage(1)}>
-            <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M8 5l5 5-5 5" />
-            </svg>
+            <Glyph name="forward" />
           </IconButton>
         </div>
       </div>
       {jump !== undefined && (
         <div className={styles["jumps"]}>
           <Button variant="tonal" className={styles["jump"]} aria-label={jump.previousYear} onClick={() => onJump(-12)}>
-            <Chevron back />
+            <Glyph name="back" size={16} />
             {jump.previousYearShort}
           </Button>
           <Button variant="tonal" className={styles["jump"]} aria-label={jump.previousMonth} onClick={() => onJump(-1)}>
-            <Chevron back />
+            <Glyph name="back" size={16} />
             {jump.previousMonthShort}
           </Button>
           <Button variant="tonal" className={styles["jump"]} aria-label={jump.nextMonth} onClick={() => onJump(1)}>
             {jump.nextMonthShort}
-            <Chevron />
+            <Glyph name="forward" size={16} />
           </Button>
           <Button variant="tonal" className={styles["jump"]} aria-label={jump.nextYear} onClick={() => onJump(12)}>
             {jump.nextYearShort}
-            <Chevron />
+            <Glyph name="forward" size={16} />
           </Button>
         </div>
       )}

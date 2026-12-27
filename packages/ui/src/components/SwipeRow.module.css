@@ -8,6 +8,9 @@
   }
   .swipeable > [data-swipe-face] {
     position: relative;
+  }
+  /* Opaque over the word of the gesture, in the tone of a panel row; `:where` lets a face with a tone of its own (a nested tile) keep it. */
+  :where(.swipeable > [data-swipe-face]) {
     background: var(--color-surface-container-low);
   }
   .swipeable[data-swiping] > [data-swipe-face] {

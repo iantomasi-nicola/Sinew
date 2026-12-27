@@ -1,7 +1,7 @@
 import { argbFromHex, Hct } from "@material/material-color-utilities";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildCss, buildPalette, NUTRI_SCORE_COLOURS, type ColorRole } from "./generate";
+import { buildCss, buildPalette, MEANING_COLOURS, NUTRI_SCORE_COLOURS, SCALE, type ColorRole } from "./generate";
 import { DEFAULT_PALETTE, PALETTE_IDS, PALETTES, type PaletteSpec } from "./palettes";
 
 function luminance(hex: string): number {
@@ -63,6 +63,16 @@ const GLASS: readonly (readonly [string, ColorRole, number])[] = [
   ["sheet", "surfaceContainer", 0.86],
 ];
 
+/** Blue by HSL (190-260 degrees, as the design rule is written) or by the perceptual hue of HCT (200-285); near-greys have no hue. */
+function isBluish(hex: string): boolean {
+  const [r, g, b] = [0, 1, 2].map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255) as [number, number, number];
+  const max = Math.max(r, g, b);
+  const range = max - Math.min(r, g, b);
+  const sextant = range === 0 ? 0 : max === r ? ((g - b) / range + 6) % 6 : max === g ? (b - r) / range + 2 : (r - g) / range + 4;
+  const hct = Hct.fromInt(argbFromHex(hex));
+  return (range > 0.03 && sextant * 60 >= 190 && sextant * 60 <= 260) || (hct.hue >= 200 && hct.hue <= 285 && hct.chroma > 5);
+}
+
 describe.each(PALETTE_IDS)("colour tokens: %s", (id) => {
   const spec: PaletteSpec = PALETTES[id];
   const palette = buildPalette(spec);
@@ -104,12 +114,29 @@ describe.each(PALETTE_IDS)("colour tokens: %s", (id) => {
     expect([...lum].sort((a, b) => a - b)).toEqual(lum);
   });
 
-  it("no visible colour sits in the blue hue band (200-280 degrees)", () => {
-    for (const [role, hex] of Object.entries(palette)) {
-      const hct = Hct.fromInt(argbFromHex(hex));
-      const bluish = hct.hue >= 200 && hct.hue <= 280 && hct.chroma > 8;
-      expect(bluish, `${role} ${hex} hue ${Math.round(hct.hue)} chroma ${Math.round(hct.chroma)}`).toBe(false);
+  it("no visible colour sits in the blue hue band, in either way of counting hues", () => {
+    for (const [role, hex] of Object.entries(palette)) expect(isBluish(hex), `${role} ${hex}`).toBe(false);
+  });
+
+  /** The light on the top edge of a panel (`--color-sheen`, 4%) lies under the text: it must not cost it its contrast. */
+  it("text reads on a lit panel", () => {
+    for (const base of ["surfaceContainerLow", "surfaceContainer", "surfaceContainerHigh"] as const) {
+      const lit = mix(palette.onSurface, palette[base], 0.04);
+      for (const text of ["onSurface", "onSurfaceVariant", "primary", "error"] as const) expect(contrast(palette[text], lit), `${text} on lit ${base}`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it("states and macronutrients read as text on the panels and stand out as bars on their track", () => {
+    for (const [name, hex] of Object.entries(MEANING_COLOURS)) {
+      for (const base of ["surfaceContainerLowest", "surfaceContainerLow", "surfaceContainer"] as const) expect(contrast(hex, palette[base]), `${name} on ${base}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(hex, palette.surfaceContainerHighest), `${name} on a track`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("the levels of the page are steps an eye can see: page, panel, nested block, control", () => {
+    const tone = (role: ColorRole): number => Hct.fromInt(argbFromHex(palette[role])).tone;
+    const steps: ColorRole[] = ["surfaceContainerLowest", "surfaceContainerLow", "surfaceContainer", "surfaceContainerHigh", "surfaceContainerHighest"];
+    steps.slice(1).forEach((role, i) => expect(tone(role) - tone(steps[i] as ColorRole), role).toBeGreaterThanOrEqual(3.5));
   });
 
   it("the error colour is not close to any accent", () => {
@@ -143,7 +170,13 @@ describe("generated css", () => {
   });
 
   it("collapses motion durations under reduced motion", () => {
-    expect(buildCss()).toMatch(/prefers-reduced-motion: reduce[\s\S]*--motion-base: 0ms/);
+    const block = buildCss().split("@media (prefers-reduced-motion: reduce)")[1]?.split("@supports")[0] ?? "";
+    for (const name of Object.keys(SCALE.motion).filter((k) => k !== "instant")) expect(block).toContain(`--motion-${name}: 0ms;`);
+    expect(block).toContain("--press-scale: 1;");
+  });
+
+  it("a pressed control gives way by 2% at most", () => {
+    expect(Number(/--press-scale: ([\d.]+);/.exec(buildCss())?.[1])).toBeGreaterThanOrEqual(0.98);
   });
 
   it("turns glass opaque where blur is missing and under reduced transparency", () => {
@@ -159,13 +192,43 @@ describe("generated css", () => {
   });
 });
 
+describe("colours with a meaning", () => {
+  /** Machado et al. 2009, severity 1, on linear RGB: what a person without red or green cones sees. */
+  const CVD = {
+    normal: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+    protan: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
+    deutan: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.01182, 0.04294, 0.968881],
+  } as const;
+
+  function lab(hex: string, m: readonly number[]): readonly [number, number, number] {
+    const lin = [0, 1, 2].map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+    const row = (i: number): number => Math.min(1, Math.max(0, (m[i] ?? 0) * lin[0] + (m[i + 1] ?? 0) * lin[1] + (m[i + 2] ?? 0) * lin[2]));
+    const [r, g, b] = [row(0), row(3), row(6)];
+    const f = (t: number): number => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const [x, y, z] = [f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047), f(0.2126 * r + 0.7152 * g + 0.0722 * b), f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883)];
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
+
+  it.each(Object.entries(CVD))("the three macronutrients stay apart (%s vision)", (_name, matrix) => {
+    const macros = [MEANING_COLOURS["macro-protein"], MEANING_COLOURS["macro-carbs"], MEANING_COLOURS["macro-fat"]].map((hex) => lab(hex, matrix));
+    for (const [i, j] of [[0, 1], [0, 2], [1, 2]] as const) {
+      const [a, b] = [macros[i], macros[j]];
+      if (a === undefined || b === undefined) throw new Error("three macros expected");
+      expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), `${String(i)}-${String(j)}`).toBeGreaterThan(20);
+    }
+  });
+
+  it("none is blue", () => {
+    for (const [name, hex] of Object.entries(MEANING_COLOURS)) expect(isBluish(hex), name).toBe(false);
+  });
+});
+
 describe("Nutri-Score colours", () => {
   it("every letter reads on its own fill (4.5:1), none is blue, and all are in the generated stylesheet", () => {
     const css = buildCss();
     for (const [grade, { fill, on }] of Object.entries(NUTRI_SCORE_COLOURS)) {
       expect(contrast(on, fill), grade).toBeGreaterThanOrEqual(4.5);
-      const hct = Hct.fromInt(argbFromHex(fill));
-      expect(hct.hue >= 200 && hct.hue <= 280 && hct.chroma > 8, `${grade} ${fill} is bluish`).toBe(false);
+      expect(isBluish(fill), `${grade} ${fill} is bluish`).toBe(false);
       expect(css).toContain(`--color-nutri-${grade}: ${fill};`);
       expect(css).toContain(`--color-nutri-${grade}-on: ${on};`);
     }

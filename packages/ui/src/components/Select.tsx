@@ -1,5 +1,6 @@
 import type { ReactNode, SelectHTMLAttributes } from "react";
 import { cx } from "../cx";
+import { Glyph } from "./Glyph";
 import styles from "./Select.module.css";
 
 export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "className" | "multiple" | "size"> {
@@ -22,9 +23,7 @@ export function Select({ variant = "field", fit = false, className, children, ..
       <select className={styles["select"]} {...rest}>
         {children}
       </select>
-      <svg className={styles["caret"]} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-        <path d="m6 9.5 6 6 6-6" />
-      </svg>
+      <Glyph name="down" size={16} className={styles["caret"]} />
     </span>
   );
 }

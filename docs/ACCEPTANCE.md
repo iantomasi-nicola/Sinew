@@ -87,6 +87,10 @@ Funzioni aggiunte dopo la prima tabella (stesso stato `su staging, da collaudare
 36. Impostazioni › Lingua: Italiano ↔ English; tutte le schermate cambiano, nessun testo resta mezzo tradotto.
 37. Impostazioni › Palette: prova ogni palette; nessuna ha blu; testo sempre leggibile.
 38. **I** in verticale e orizzontale, **C** a finestra stretta: nessuno scorrimento orizzontale, nessun pulsante troppo piccolo da toccare.
+38a. **P** (OLED), in una stanza buia: su Oggi pagina, pannelli e bottoni secondari si distinguono in ognuna delle tre palette; nessuna macchia o scalino nei neri. *(Qui non è provabile: schermi emulati.)*
+38b. **P, I**: scorri in fretta Oggi e Alimenti: la barra in vetro resta fluida e sotto di essa non si leggono righe tagliate.
+38c. **P, I**: chiudi e riapri l'app installata: titoli e cifre sono larghi (non il carattere di sistema) e il testo non salta mentre compare. La barra di stato ha lo stesso colore della pagina.
+38d. **P, I** con «Riduci movimento» attivo nel sistema: premendo un bottone nulla si rimpicciolisce e gli anelli compaiono già pieni.
 
 ## H. Novità dal 12/11 (staging del 18/11/2026)
 Stesso stato delle righe sopra: `su staging, da collaudare`. Provale dopo A–G; i punti 31 e 34–35 restano validi e vanno ripetuti sulla versione nuova.

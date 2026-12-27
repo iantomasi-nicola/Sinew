@@ -167,3 +167,18 @@ Il worker si registra 2 s dopo il load (`AFTER_FIRST_SCREEN_MS`) e scarica 234 f
 - Apertura di Alimenti con 5 000 record: 357 ms di long task massimo per la lettura Zod all'apertura (non più a ogni tasto). Prossimo passo: Web Worker o lettura per finestra (SNW-7505).
 - `zod/mini`: non si fa (stima ~5 KB gzip, riscrittura di tutti gli schemi: sotto la soglia del compito; SNW-6300).
 - Scorrimento fluido di liste lunghe e memoria sul Pixel 9a / iPad: non misurati (non ho i dispositivi); l'heap dopo l'apertura passa da 74-118 MB a 29-57 MB sul Chromium desktop.
+
+## Prima visita 207,4 → 198,4 KB gzip (SNW-7806, 27/12/2026)
+Metodo: `pnpm build` + `pnpm --filter @sinew/web budget`, più il peso gzip per modulo ricavato dalle sourcemap. Stessa macchina, stesso albero.
+
+| Build | Prima visita (KB gzip) |
+|---|---|
+| `eb62b5f` (ramo principale, primo confronto) | 203,6 |
+| `25f1a5a` (ramo principale dopo diario, recap e scheda peso) | 207,3 |
+| `25f1a5a` + design premium | 207,4 (il design pesa **+0,1**; CSS critico 2,5 → 2,8) |
+| + chunk `ui-more` | **198,4** (−9,0; 5 script, invariati) |
+| unito a `19177d3` (che da solo dà 208,1 in CI) | **199,1** |
+
+**Causa**: `ui` conteneva ogni componente condiviso da tre schermate o più, quindi alla prima visita di Oggi arrivavano anche grafici, campo data, striscia dei giorni, campo quantità e revisione delle proposte, che Oggi non disegna. Ora stanno in `ui-more`, caricato con la prima schermata che ne usa uno.
+**Due condizioni** perché funzioni: i moduli di `packages/ui` sono dichiarati senza effetti collaterali (`moduleSideEffects`, solo `.ts`/`.tsx`: i fogli di stile no), altrimenti l'indice del pacchetto li richiama tutti; `ui-more` non si porta dietro le proprie dipendenze (`includeDependenciesRecursively: false`), altrimenti ruba al primo avvio i moduli del dominio su giorni e quantità.
+**Costo**: una richiesta in più alla prima apertura di una schermata con quei componenti (8 KB gzip di JS + 3 di CSS), nulla col service worker installato. Il limite resta 208: ci sono lotti in arrivo.

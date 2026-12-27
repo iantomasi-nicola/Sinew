@@ -60,4 +60,16 @@ test.describe("Today's layout shift on a slow device", () => {
     const found = await today(page);
     expect(total(found), found.join("\n")).toBeLessThan(REMEMBERED_LIMIT);
   });
+
+  test("the first visit with a full plan, after an empty one, moves nothing (the room kept was the empty state's)", async ({ page }) => {
+    test.setTimeout(180_000);
+    // The device has seen Today empty (it remembers that height), then receives a plan, and Today is opened with it for the first time.
+    await page.goto("/");
+    await expect(page.getByText("Niente in programma oggi")).toBeVisible();
+    await page.waitForTimeout(500);
+    await importBackup(page, kitchenBackup({ withPlan: true, withPrices: true }));
+    await slowDevice(page);
+    const found = await today(page);
+    expect(total(found), found.join("\n")).toBeLessThan(REMEMBERED_LIMIT);
+  });
 });

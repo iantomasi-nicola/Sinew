@@ -47,6 +47,7 @@
   }
   .energy .figure {
     font-size: var(--font-size-figure);
+    font-stretch: var(--font-stretch-figure);
   }
   .track {
     --tone: var(--color-primary);
@@ -69,13 +70,13 @@
   }
   /* Three tints that tell the macros apart without blue; the words and numbers carry the meaning, the tint only helps. */
   [data-key="carbs"] .track {
-    --tone: var(--color-macro-carbs, var(--color-tertiary));
+    --tone: var(--color-macro-carbs);
   }
   [data-key="protein"] .track {
-    --tone: var(--color-macro-protein, var(--color-primary));
+    --tone: var(--color-macro-protein);
   }
   [data-key="fat"] .track {
-    --tone: var(--color-macro-fat, var(--color-secondary));
+    --tone: var(--color-macro-fat);
   }
   [data-state="over"] .track {
     --tone: var(--color-error);

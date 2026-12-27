@@ -34,23 +34,37 @@
   .display .value {
     font-size: var(--font-size-display);
     font-weight: var(--font-weight-display);
+    font-stretch: var(--font-stretch-display);
     line-height: var(--leading-tight);
     letter-spacing: var(--tracking-display);
   }
   .figure .value {
     font-size: var(--font-size-figure);
     font-weight: var(--font-weight-medium);
+    font-stretch: var(--font-stretch-figure);
     line-height: var(--leading-tight);
     letter-spacing: var(--tracking-tight);
+  }
+  /* A figure that changes while it is on screen settles into its new value; it does not animate when the page opens. */
+  .changed {
+    animation: settle var(--motion-base) var(--easing-emphasized);
+  }
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: translateY(0.25em);
+    }
   }
   .unit {
     font-size: var(--font-size-caption);
     font-weight: var(--font-weight-medium);
+    font-stretch: var(--font-stretch-text);
     letter-spacing: 0;
     color: var(--color-on-surface-variant);
   }
   .display .unit {
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-text);
   }
   .trend {
     font-size: var(--font-size-caption);
@@ -74,6 +88,9 @@
     gap: 0.125rem;
     border-radius: var(--radius-l);
     overflow: hidden;
+  }
+  .grid > .metric:first-child {
+    box-shadow: var(--elevation-panel);
   }
   .grid > .metric {
     min-inline-size: 0;

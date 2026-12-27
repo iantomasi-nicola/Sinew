@@ -4,8 +4,12 @@
     display: grid;
     gap: var(--space-5);
   }
+  /* A few rows, always on the first screen: they are laid out at their real height at once (a list row would first take its 4 rem guess, `content-visibility: auto`, and push what is below by 15 px a frame later). */
+  .room li {
+    content-visibility: visible;
+  }
   .reserving {
-    min-block-size: var(--room, 16.5rem);
+    min-block-size: var(--room, 13.5rem);
     align-content: start;
   }
   /*
@@ -36,7 +40,7 @@
   /* The meals panel keeps at least the height of its empty state, so what is below it does not jump when the data arrives. */
   .mealsBody {
     display: grid;
-    min-block-size: 14rem;
+    min-block-size: 11rem;
   }
   /* Its one child (the empty state or the card) takes the whole room: no void is left under a shorter one (SNW-5501). */
   .mealsBody > * {
@@ -215,11 +219,21 @@
     block-size: 100%;
     inline-size: calc(var(--share) * 100%);
     border-radius: inherit;
-    background: var(--color-primary);
+    background: var(--macro, var(--color-primary));
   }
-  /* The room of the week card while its data arrives: the height of a chart and a few sentences. */
+  /* Each macronutrient keeps its colour on every screen; the name over the bar says it without colour. */
+  .macro:nth-child(1) {
+    --macro: var(--color-macro-protein);
+  }
+  .macro:nth-child(2) {
+    --macro: var(--color-macro-carbs);
+  }
+  .macro:nth-child(3) {
+    --macro: var(--color-macro-fat);
+  }
+  /* The room of the week card while its data arrives: the height it had last time (`--room`), else that of a card with a sentence or two (the chart comes with a week of meals). */
   .weekRoom {
-    block-size: 22rem;
+    block-size: var(--room, 4.5rem);
   }
   .brief {
     display: grid;

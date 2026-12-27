@@ -44,6 +44,7 @@
   .name {
     margin: 0;
     font-size: var(--font-size-headline);
+    font-stretch: var(--font-stretch-title);
     font-weight: var(--font-weight-medium);
     line-height: var(--leading-tight);
     overflow-wrap: anywhere;
@@ -62,6 +63,7 @@
   .pausedTitle {
     margin: 0;
     font-size: var(--font-size-figure);
+    font-stretch: var(--font-stretch-figure);
     font-weight: var(--font-weight-strong);
     color: var(--color-primary);
   }
@@ -139,6 +141,7 @@
     flex: 2 1 0;
     min-block-size: calc(var(--touch-target) * 1.25);
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-text);
   }
   .quiet {
     display: grid;
@@ -187,6 +190,7 @@
     min-block-size: calc(var(--touch-target) * 1.5);
     padding: 0;
     font-size: var(--font-size-figure);
+    font-stretch: var(--font-stretch-text);
   }
   .hint {
     margin: 0;
@@ -202,6 +206,7 @@
   .confirmTitle {
     margin: 0;
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-title);
     font-weight: var(--font-weight-strong);
   }
 

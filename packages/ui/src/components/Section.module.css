@@ -21,14 +21,14 @@
     margin-block: calc((var(--space-8) - var(--touch-target)) / 2);
     margin-inline-end: calc(var(--space-3) * -1);
   }
-  /* Small capitals with tracking: labels, not headlines. */
+  /* A heading in the text colour. Small capitals are kept for the labels of figures (Metric), so the two never stack as two lines of the same voice. */
   .title {
     margin: 0;
-    font-size: var(--font-size-eyebrow);
+    font-size: var(--font-size-title-s);
     font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
+    font-stretch: var(--font-stretch-title);
+    line-height: var(--leading-snug);
+    color: var(--color-on-surface);
   }
   .meta {
     font-size: var(--font-size-caption);

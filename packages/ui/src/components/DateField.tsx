@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { lazy, Suspense, useId, useRef, useState } from "react";
 import { Field, type FieldProps } from "./Field";
 import { IconButton } from "./Button";
+import { Glyph } from "./Glyph";
 import type { DatePickerMessages } from "./DatePicker";
 import styles from "./DateField.module.css";
 
@@ -16,7 +17,7 @@ export interface DateFieldFormat {
   readonly placeholder: string;
   /** The day as typed, in that order («05/11/2026»). */
   readonly typed: (day: IsoDate) => string;
-  /** The day in words, shown when the field is not being edited («gio 5 nov 2026»). */
+  /** The day in words, shown when the field is not being edited («5 nov 2026»). */
   readonly long: (day: IsoDate) => string;
   /** The day as read aloud on its button («giovedì 5 novembre 2026»). */
   readonly dayLabel: (day: IsoDate) => string;
@@ -63,18 +64,9 @@ export interface DateFieldProps extends Omit<FieldProps, "type" | "value" | "onC
 
 const DatePicker = lazy(() => import("./DatePicker"));
 
-function CalendarIcon() {
-  return (
-    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <rect x="3" y="4.5" width="14" height="12.5" rx="2" />
-      <path d="M3 8.5h14M7 3v3M13 3v3" />
-    </svg>
-  );
-}
-
 /**
  * A calendar day, the same in every browser and in the language of the app (the native date input follows the language of the browser:
- * «mm/dd/yyyy» in an Italian app). Written in words when at rest («gio 5 nov 2026»), typed as numbers in the order of the language
+ * «mm/dd/yyyy» in an Italian app). Written in words when at rest («5 nov 2026»), typed as numbers in the order of the language
  * (the text switches to that form on focus), or chosen from a picker that opens under the field and is loaded only when asked for.
  * Outside the value is always `YYYY-MM-DD`. Errors are said in words once the field is left.
  */
@@ -101,7 +93,8 @@ export function DateField({ value, onChange, format, today, min, max, label, err
     if (max !== undefined && parsed > max) return format.messages.tooLate;
     return null;
   };
-  const wrong = error ?? (touched ? problem(text) : null);
+  // At rest the text is the day in words, which is not a way of typing it: what is judged is the day itself.
+  const wrong = error ?? (touched ? problem(editing ?? value) : null);
 
   const pick = (next: IsoDate): void => {
     setEditing(null);
@@ -126,7 +119,7 @@ export function DateField({ value, onChange, format, today, min, max, label, err
         {...(wrong !== null ? { error: wrong } : {})}
         action={
           <IconButton label={format.messages.open} variant="tonal" aria-expanded={open} aria-controls={panel} disabled={rest.disabled === true} onClick={() => setOpen((o) => !o)}>
-            <CalendarIcon />
+            <Glyph name="calendar" />
           </IconButton>
         }
         onFocus={(event) => {

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { cx } from "../cx";
 import { Button, IconButton } from "./Button";
 import type { DateFieldFormat } from "./DateField";
+import { Glyph } from "./Glyph";
 import styles from "./DatePicker.module.css";
 
 export interface DatePickerMessages {
@@ -27,18 +28,6 @@ interface DatePickerProps {
   readonly onPick: (day: IsoDate) => void;
   readonly onClose: () => void;
 }
-
-function Arrow({ path }: { readonly path: string }) {
-  return (
-    <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d={path} />
-    </svg>
-  );
-}
-const BACK = "M12 5l-5 5 5 5";
-const FORWARD = "M8 5l5 5-5 5";
-const BACK_2 = "M10 5l-5 5 5 5M16 5l-5 5 5 5";
-const FORWARD_2 = "M4 5l5 5-5 5M10 5l5 5-5 5";
 
 /** The calendar of one month under a date field: loaded only when someone asks for it. */
 export default function DatePicker({ id, value, today, min, max, format, onPick, onClose }: DatePickerProps) {
@@ -96,19 +85,19 @@ export default function DatePicker({ id, value, today, min, max, format, onPick,
     <div ref={root} id={id} role="group" aria-label={messages.picker} className={styles["picker"]} onKeyDown={onKeyDown}>
       <div className={styles["bar"]}>
         <IconButton label={messages.previousYear} disabled={!monthAllowed(-12)} onClick={() => go(addMonths(cursor, -12), false)}>
-          <Arrow path={BACK_2} />
+          <Glyph name="backFar" />
         </IconButton>
         <IconButton label={messages.previousMonth} disabled={!monthAllowed(-1)} onClick={() => go(addMonths(cursor, -1), false)}>
-          <Arrow path={BACK} />
+          <Glyph name="back" />
         </IconButton>
         <span className={styles["title"]} aria-live="polite">
           {format.monthTitle(first)}
         </span>
         <IconButton label={messages.nextMonth} disabled={!monthAllowed(1)} onClick={() => go(addMonths(cursor, 1), false)}>
-          <Arrow path={FORWARD} />
+          <Glyph name="forward" />
         </IconButton>
         <IconButton label={messages.nextYear} disabled={!monthAllowed(12)} onClick={() => go(addMonths(cursor, 12), false)}>
-          <Arrow path={FORWARD_2} />
+          <Glyph name="forwardFar" />
         </IconButton>
       </div>
       <div className={styles["grid"]}>
@@ -145,10 +134,10 @@ export default function DatePicker({ id, value, today, min, max, format, onPick,
           {messages.yesterday}
         </Button>
         <IconButton label={messages.previousDay} variant="tonal" disabled={!allowed(addDays(base, -1))} onClick={() => onPick(addDays(base, -1))}>
-          <Arrow path={BACK} />
+          <Glyph name="back" />
         </IconButton>
         <IconButton label={messages.nextDay} variant="tonal" disabled={!allowed(addDays(base, 1))} onClick={() => onPick(addDays(base, 1))}>
-          <Arrow path={FORWARD} />
+          <Glyph name="forward" />
         </IconButton>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { START } from "../build/chunks";
+import { LATER_UI, START } from "../build/chunks";
 
 const SRC = resolve(import.meta.dirname);
 
@@ -36,6 +36,19 @@ describe("the first visit (apps/web/scripts/budget.mjs counts its size; this say
   it("carries only the features Today shows", () => {
     const features = new Set(closure.flatMap((file) => /^features\/([^/]+)\//.exec(file)?.[1] ?? []));
     expect([...features].filter((name) => !FEATURES_AT_START.includes(name))).toEqual([]);
+  });
+
+  it("draws none of the shared components kept for later screens: one import would bring the whole `ui-more` file into the first download", () => {
+    const index = readFileSync(join(SRC, "../../../packages/ui/src/index.ts"), "utf8");
+    const home = new Map([...index.matchAll(/^export \{([^}]*)\} from "\.\/([^"]+)"/gm)].flatMap((m) => (m[1] ?? "").split(",").map((name) => [name.trim(), `packages/ui/src/${m[2] ?? ""}.tsx`] as const)));
+    expect([...home.values()].filter((path) => LATER_UI.test(path)).length).toBeGreaterThan(8);
+    const offenders = closure.flatMap((file) =>
+      [...readFileSync(join(SRC, file), "utf8").matchAll(/^import \{([^}]*)\} from "@sinew\/ui"/gm)]
+        .flatMap((m) => (m[1] ?? "").split(",").map((name) => name.trim()))
+        .filter((name) => LATER_UI.test(home.get(name) ?? ""))
+        .map((name) => `${file}: ${name}`),
+    );
+    expect(offenders).toEqual([]);
   });
 
   it("reads the short catalogs (`*-core`), never a feature's whole catalog: those load with their screens", () => {

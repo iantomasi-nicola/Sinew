@@ -60,6 +60,7 @@
   .title {
     margin: 0;
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-title);
     font-weight: var(--font-weight-strong);
     color: var(--color-on-surface);
     overflow-wrap: anywhere;
@@ -77,6 +78,8 @@
     padding-block-start: var(--space-1);
   }
   .body {
+    /* The sheet itself is one level up from a panel: what is laid on it (a note, the track of a choice) goes one further, or it would vanish. */
+    --color-surface-container: var(--color-surface-container-high);
     flex: 1 1 auto;
     display: grid;
     align-content: start;

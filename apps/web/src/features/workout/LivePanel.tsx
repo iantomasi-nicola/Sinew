@@ -124,7 +124,7 @@ function PhaseCard({ view, phase, live, text, confirmingEnd, setConfirmingEnd }:
   if (phase.kind === "set") {
     hero = <SetEditor values={values} onChange={setValues} bodyweight={phase.load !== undefined && "bodyweight" in phase.load} text={text} />;
   } else if (view.remainingSeconds !== null) {
-    hero = <Metric size="display" label={t("live.remaining")} value={formatClock(view.remainingSeconds, "down")} />;
+    hero = <Metric size="display" ticking label={t("live.remaining")} value={formatClock(view.remainingSeconds, "down")} />;
   } else if (phase.distanceMeters !== undefined) {
     hero = <Metric size="display" value={distanceText(phase.distanceMeters, text.words)} />;
   } else {

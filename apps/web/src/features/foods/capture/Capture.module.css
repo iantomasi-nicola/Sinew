@@ -84,7 +84,7 @@
     outline-style: dashed;
   }
   .camera[data-hit="true"] .viewfinder {
-    outline-color: var(--color-tertiary);
+    outline-color: var(--color-success);
   }
 
   /* What is being photographed: three choices and one sentence about the one chosen. */

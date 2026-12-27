@@ -3,7 +3,7 @@
     display: block;
     border-radius: var(--radius-s);
     background: var(--color-surface-container-high);
-    animation: pulse var(--motion-slow) var(--easing-standard) infinite alternate;
+    animation: pulse var(--motion-ambient) var(--easing-standard) infinite alternate;
   }
   .circle {
     border-radius: var(--radius-full);

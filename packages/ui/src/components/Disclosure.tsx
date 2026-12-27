@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "../cx";
+import { Glyph } from "./Glyph";
 import styles from "./Disclosure.module.css";
 
 export interface DisclosureProps {
@@ -21,9 +22,7 @@ export function Disclosure({ title, meta, open, flush = false, children }: Discl
       <summary className={styles["summary"]}>
         {title}
         {meta !== undefined && <span className={styles["meta"]}>{meta}</span>}
-        <svg className={styles["chevron"]} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="m9 6 6 6-6 6" />
-        </svg>
+        <Glyph name="forward" className={styles["chevron"]} />
       </summary>
       <div className={styles["body"]}>{children}</div>
     </details>

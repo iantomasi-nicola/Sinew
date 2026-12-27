@@ -61,7 +61,14 @@
     cursor: pointer;
     transition:
       background-color var(--motion-fast) var(--easing-standard),
-      color var(--motion-fast) var(--easing-standard);
+      color var(--motion-fast) var(--easing-standard),
+      scale var(--motion-fast) var(--easing-standard);
+  }
+  .day:active {
+    scale: var(--press-scale);
+  }
+  .off:active {
+    scale: none;
   }
   .day:hover {
     color: var(--color-on-surface);
@@ -74,6 +81,7 @@
   .number {
     font-size: var(--font-size-figure);
     font-weight: var(--font-weight-medium);
+    font-stretch: var(--font-stretch-text);
     line-height: 1;
     color: var(--color-on-surface);
   }
@@ -86,6 +94,7 @@
   .day:has(:checked) {
     background: var(--color-accent-fill);
     color: var(--color-primary);
+    box-shadow: inset 0 0 0 0.0625rem var(--color-primary);
   }
   .day:has(:checked) .number {
     color: var(--color-primary);

@@ -76,7 +76,11 @@
 
 @layer components {
   /* The printed session: a sheet that may shrink to the paper, and no figure or row is cut across two pages. */
+  /* The wrapper of the whole detail takes the place of the page content, so it keeps the page's gap between blocks (without it they touch). */
   .paper {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
     min-inline-size: 0;
   }
   @media print {

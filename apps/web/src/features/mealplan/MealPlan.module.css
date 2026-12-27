@@ -227,7 +227,7 @@
     border: 0;
     border-radius: var(--radius-m);
     background: var(--color-surface-container-high);
-    color: var(--color-outline);
+    color: var(--color-on-surface-variant);
     font: inherit;
     font-size: var(--font-size-label);
     font-weight: var(--font-weight-medium);
@@ -506,6 +506,7 @@
   }
   .dayNumber {
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-figure);
     font-weight: var(--font-weight-display);
   }
   .weekDay[data-today] .weekday,
@@ -797,10 +798,11 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .cell {
-      padding: 0 var(--space-1) var(--space-3) var(--space-3);
+      padding: var(--space-2) var(--space-1) var(--space-3) var(--space-3);
       background: var(--color-surface-container-high);
     }
     .cell[data-empty] {
+      padding-block-start: 0;
       background: transparent;
     }
     .cellLine > .lineLink {
@@ -879,7 +881,8 @@
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-l);
-    background: var(--color-surface-container-high);
+    background: var(--color-surface-container-low);
+    box-shadow: var(--elevation-panel);
   }
   .diaryNav {
     display: flex;

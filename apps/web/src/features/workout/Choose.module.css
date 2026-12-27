@@ -12,6 +12,7 @@
   .runningTitle {
     margin: 0;
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-title);
     font-weight: var(--font-weight-strong);
   }
   .hint {

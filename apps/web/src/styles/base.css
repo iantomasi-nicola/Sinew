@@ -1,23 +1,27 @@
 @layer reset, tokens, base, components;
 
 /*
- * Roboto Flex, self-hosted (no CDN: privacy, offline, CSP font-src 'self'). Only the weight axis and the two Latin
- * subsets the app needs (Italian, English, accented names): about 57 KB, fetched once and cached by the service worker.
+ * Roboto Flex, self-hosted (no CDN: privacy, offline, CSP font-src 'self'). Only the weight and width
+ * axes and the two Latin subsets the app needs (Italian, English, accented names): 34 KB for Latin, 23 KB more only when a page holds an
+ * extended letter; fetched once and cached by the service worker. The width axis is what makes titles and figures ours (--font-stretch-*);
+ * the files are cut to the ranges in use by tools/fonts/limit-axes.py.
  */
 @font-face {
   font-family: "Roboto Flex";
   font-style: normal;
   font-display: swap;
-  font-weight: 100 1000;
-  src: url("@fontsource-variable/roboto-flex/files/roboto-flex-latin-ext-wght-normal.woff2") format("woff2-variations");
+  font-weight: 400 600;
+  font-stretch: 100% 151%;
+  src: url("./fonts/roboto-flex-latin-ext.woff2") format("woff2-variations");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
   font-family: "Roboto Flex";
   font-style: normal;
   font-display: swap;
-  font-weight: 100 1000;
-  src: url("@fontsource-variable/roboto-flex/files/roboto-flex-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 400 600;
+  font-stretch: 100% 151%;
+  src: url("./fonts/roboto-flex-latin.woff2") format("woff2-variations");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -47,6 +51,7 @@
     font-size: var(--font-size-body);
     line-height: var(--leading-body);
     font-optical-sizing: auto;
+    font-stretch: var(--font-stretch-text);
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
@@ -80,6 +85,10 @@
     outline: 0.125rem solid var(--color-primary);
     outline-offset: 0.125rem;
   }
+  ::selection {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
 
   /* The launch screen in index.html: the brand on the page background, so the first paint does not wait for the scripts. */
   .launch {
@@ -90,6 +99,7 @@
     min-block-size: 100dvh;
     font-size: var(--font-size-title-s);
     font-weight: var(--font-weight-strong);
+    font-stretch: var(--font-stretch-title);
     letter-spacing: var(--tracking-tight);
   }
   .launch-mark {

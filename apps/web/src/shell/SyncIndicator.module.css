@@ -18,10 +18,10 @@
     color: var(--color-on-surface);
   }
   .pill[data-tone="good"] {
-    --tone: var(--color-primary);
+    --tone: var(--color-success);
   }
   .pill[data-tone="warn"] {
-    --tone: var(--color-tertiary);
+    --tone: var(--color-warning);
   }
   .pill[data-tone="error"] {
     --tone: var(--color-error);

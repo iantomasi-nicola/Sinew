@@ -140,15 +140,6 @@
     margin-block-start: var(--space-2);
     margin-inline-start: calc(-1 * var(--space-3));
   }
-  .dayHeading {
-    display: block;
-    margin: 0 0 var(--space-1);
-    font-size: var(--font-size-eyebrow);
-    font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
-  }
   /* One feeling: its name, the five steps across the width, then the two ends of the scale in words. */
   .feeling {
     display: grid;
@@ -274,6 +265,7 @@
   .figure {
     margin: 0;
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-figure);
     font-weight: var(--font-weight-strong);
     font-variant-numeric: tabular-nums;
   }
@@ -287,11 +279,13 @@
     min-inline-size: var(--touch-target);
     padding-inline: 0;
     font-size: var(--font-size-figure);
+    font-stretch: var(--font-stretch-text);
   }
   .periodName {
     margin: 0;
     text-align: center;
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-title);
     font-weight: var(--font-weight-strong);
     text-transform: capitalize;
   }

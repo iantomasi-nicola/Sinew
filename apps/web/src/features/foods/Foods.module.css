@@ -25,11 +25,11 @@
   }
   .sectionTitle {
     margin: 0;
-    font-size: var(--font-size-eyebrow);
+    font-size: var(--font-size-title-s);
     font-weight: var(--font-weight-strong);
-    letter-spacing: var(--tracking-eyebrow);
-    text-transform: uppercase;
-    color: var(--color-on-surface-variant);
+    font-stretch: var(--font-stretch-title);
+    line-height: var(--leading-snug);
+    color: var(--color-on-surface);
   }
   /* The name of one product: content, so it is written as it is, not as the label of a panel. */
   .productName {
@@ -54,7 +54,7 @@
     font-weight: var(--font-weight-strong);
     letter-spacing: var(--tracking-eyebrow);
     text-transform: uppercase;
-    color: var(--color-tertiary);
+    color: var(--color-warning);
   }
 
   /* Messages the screen puts above its content: a quiet panel; a small mark carries the kind (information, warning, problem). */
@@ -82,7 +82,7 @@
     background: var(--color-on-surface-variant);
   }
   .warning::before {
-    background: var(--color-tertiary);
+    background: var(--color-warning);
   }
   .problem::before {
     background: var(--color-error);
@@ -167,7 +167,7 @@
   }
   /* A value the source did not give: said in words and tinted, never by colour alone. */
   .missing {
-    color: var(--color-tertiary);
+    color: var(--color-warning);
   }
 
   /* The food editor: three tonal panels, every field in view. One column on a phone and a tablet; on a wide desktop identity and values on the left, pack, price and the actions on the right. */
@@ -492,6 +492,7 @@
   .total dd {
     margin: 0;
     font-size: var(--font-size-figure);
+    font-stretch: var(--font-stretch-figure);
     font-weight: var(--font-weight-medium);
     letter-spacing: var(--tracking-tight);
     font-variant-numeric: tabular-nums;

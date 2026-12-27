@@ -363,9 +363,20 @@ Per la principale. Stesso gesto del Piano (`ListItem.onSwipeAway`: solo touch/pe
 - **Numeri che cambiano (solo con conferma):** alimenti OFF con etichetta USA salvati prima del 25/12 il cui valore salvato è il totale con fibra: carboidrati → totale − fibra (kcal invariate; cambiano i totali di giorni, piani, ricette che li usano). Nessuna formula nuova.
 - **Saltati:** SNW-4203 (serve la chiave Gemini dell'utente), SNW-4205 (scelta di prodotto: proposta in Settimana/Oggi, porzioni per giorno). Aperti: SNW-6700 … SNW-6702.
 
+## Ripresa notturna verso la 2.0 (27/12/2026, orchestratore)
+
+Stato a 01:30 UTC. Integrazione: ramo `claude/sinew-engine2-setup-0xhk4t` (HEAD 4e38204, repo pubblico, CI GitHub funzionante). Staging pubblicato dalla CI quando gli e2e passano. **Produzione solo con il «sì» esplicito dell'utente.**
+
+Agenti in corso (rami locali nei worktree `.claude/worktrees/agent-*`, NON pushati; riprenderli con SendMessage, uniti con `git merge --no-edit <ramo>`):
+- `ai/lot/icu-conflicts` (Q2 b: vince la modifica dell'utente per campo, conflitto solo se cambiata anche su intervals.icu; Q3 b: cancellate si tolgono con Annulla 30 giorni, solo con aggiornamento completo, tetto 10 sessioni/20%).
+- `ai/lot/l3-today`, `ai/lot/l6-ai`, `ai/lot/l8-calendar`, `ai/lot/l9-data`.
+- Da lanciare quando il carico è <8: lotto 10 (guscio, gesti, qualità).
+
+Ordine al risveglio: 1) `git status`, `uptime`, `gh api .../actions/runs?branch=...` (CI su HEAD, staging); 2) SendMessage di ripresa agli agenti fermati dal limite; 3) unire ogni ramo finito (dedupe `docs/LEGACY_MAP.csv`, `tsc` di apps/web, push, CI); 4) lotto 10; 5) e2e tablet/desktop sulla build unita (SNW-7808) e screenshot guardati; 6) difetti aperti (SNW-7804, 7904, 7902, 7901, Training.test); 7) ROADMAP, percentuali, Release Report; 8) fermarsi prima della produzione e chiedere il «sì».
+
 ## intervals.icu: conflitti e sessioni cancellate (claim `icu-conflicts`, ramo locale `ai/lot/icu-conflicts`, 27/12/2026)
 - **Dominio** `sessionsync.ts`: merge a tre vie per campo (`edits[campo] = {imported, incoming?}`, presente solo sui campi modificati), `planRemovals`, `canRestore`. **Dati** `session-records.ts`: campi facoltativi nel record `activities` (nessuna migrazione) e nuova collezione sincronizzata `removed_activities` (Zod, export).
 - **Regola**: chi modifica una sessione di intervals.icu passa da `saveSession` (`features/icu/session-actions.ts`), mai da `activityToData`, che perderebbe `edits`.
 - **Cancellazioni** (`session-sync.ts`): elenco → `planRemovals` → ogni mancante chiesta per id (`IcuClient.exists`, solo 404 vale) → piano ricalcolato → scrittura atomica.
-- **Prima visita**: gli schermi di intervals.icu stanno in due chunk (`build/chunks.ts`); margine circa 130 byte sotto i 208 KB. Un gruppo con `priority` negativa cattura tutto: usare solo valori da 0 in su.
+- **Prima visita**: gli schermi di intervals.icu stanno in due chunk (`build/chunks.ts`); 199,1 KB su 208 dopo l'unione con il design premium. Un gruppo con `priority` negativa cattura tutto: usare solo valori da 0 in su.
 - Limiti aperti: SNW-8103 (prova reale), 8104 (dispositivi con versione vecchia), 8105 (allenamenti pianificati).

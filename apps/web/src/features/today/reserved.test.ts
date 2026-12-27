@@ -16,6 +16,12 @@ describe("the room Today keeps for a part while its data arrives", () => {
     expect(reservedRem("workout")).toBeNull();
   });
 
+  it("keeps the room of the week card too, so it does not stand 22 rem tall for one line of text", () => {
+    expect(reservedRem("week")).toBeNull();
+    rememberRem("week", 5.5);
+    expect(reservedRem("week")).toBe(5.5);
+  });
+
   it("does not keep a height a part cannot have (hidden, collapsed or broken layout)", () => {
     rememberRem("weight", 0);
     rememberRem("weight", Number.NaN);

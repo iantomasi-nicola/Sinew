@@ -98,9 +98,10 @@
     flex: none;
   }
 
+  /* Day and time side by side; when the date field with its calendar button no longer fits in half the width (200 % text), they stack. */
   .pair {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
     gap: var(--space-3);
   }
   .selectRow {
@@ -174,6 +175,7 @@
   }
   .dayNumber {
     font-size: var(--font-size-title);
+    font-stretch: var(--font-stretch-figure);
     font-weight: var(--font-weight-display);
   }
   .weekDay[data-today] .weekday,
@@ -234,6 +236,11 @@
     color: var(--color-on-surface-variant);
   }
 
+  @media (max-width: 39.9375rem) {
+    .weekDay[data-empty] .dayLoad {
+      padding-block-end: var(--space-2);
+    }
+  }
   /* A day of rest is one thin row from a tablet up: the name, then the word, side by side (SNW-4906). */
   @media (min-width: 40rem) {
     .weekDay[data-empty] {
