@@ -236,6 +236,11 @@
     color: var(--color-on-surface-variant);
   }
 
+  @media (max-width: 39.9375rem) {
+    .weekDay[data-empty] .dayLoad {
+      padding-block-end: var(--space-2);
+    }
+  }
   /* A day of rest is one thin row from a tablet up: the name, then the word, side by side (SNW-4906). */
   @media (min-width: 40rem) {
     .weekDay[data-empty] {

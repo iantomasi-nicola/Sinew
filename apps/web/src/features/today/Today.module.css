@@ -5,7 +5,7 @@
     gap: var(--space-5);
   }
   .reserving {
-    min-block-size: var(--room, 16.5rem);
+    min-block-size: var(--room, 13.5rem);
     align-content: start;
   }
   /*
@@ -36,7 +36,7 @@
   /* The meals panel keeps at least the height of its empty state, so what is below it does not jump when the data arrives. */
   .mealsBody {
     display: grid;
-    min-block-size: 14rem;
+    min-block-size: 11rem;
   }
   /* Its one child (the empty state or the card) takes the whole room: no void is left under a shorter one (SNW-5501). */
   .mealsBody > * {
