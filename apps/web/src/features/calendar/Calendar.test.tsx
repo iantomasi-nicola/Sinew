@@ -63,6 +63,22 @@ describe("Calendar", () => {
     await waitFor(() => expect(screen.getByRole("table", { name: "Giorni del mese novembre 2026" })).toBeTruthy());
   });
 
+  it("with a day of the grid focused, the arrows and PageDown move between days and months", async () => {
+    const test = await createTestRuntime();
+    await open("/calendar", test);
+    const grid = await screen.findByRole("table", { name: "Giorni del mese novembre 2026" });
+    within(grid).getByRole("link", { name: /^lunedì 2 novembre 2026/ }).focus();
+    await userEvent.keyboard("{ArrowRight}");
+    const dialog = await screen.findByRole("dialog", { name: /martedì 3 novembre 2026/ });
+    expect(dialog).toBeTruthy();
+    // Back on the grid the focus follows the day, and PageDown goes to the same day of the next month.
+    await userEvent.keyboard("{Escape}");
+    const again = await screen.findByRole("table", { name: "Giorni del mese novembre 2026" });
+    within(again).getByRole("link", { name: /^martedì 3 novembre 2026/ }).focus();
+    await userEvent.keyboard("{PageDown}");
+    await waitFor(() => expect(screen.getByRole("table", { name: "Giorni del mese dicembre 2026" })).toBeTruthy());
+  });
+
   it("the week view lists seven days", async () => {
     const test = await createTestRuntime();
     await seed(test);
