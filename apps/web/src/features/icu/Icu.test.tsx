@@ -142,9 +142,11 @@ describe("detail screens", () => {
   it("activities: sport, day, duration, distance and the device's kcal, with the note on energy", async () => {
     const test = await seeded();
     await openIcu("/intervals/activities", test, () => answers());
-    const run = (await screen.findByText("Corsa")).closest("li");
-    expect(run?.textContent).toContain("50 min");
-    expect(run?.textContent).toContain("9 km");
+    const run = (await screen.findByText("Morning run")).closest("li");
+    const facts = run?.textContent?.replaceAll("\u00a0", " ");
+    expect(facts).toContain("Corsa · ");
+    expect(facts).toContain("50 min");
+    expect(facts).toContain("9 km");
     expect(run?.textContent).toContain("600");
     expect(run?.textContent).toContain("kcal del dispositivo");
     expect(screen.getByText(/non si sommano ai passi/)).toBeTruthy();

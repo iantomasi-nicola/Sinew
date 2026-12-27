@@ -45,6 +45,8 @@ export function everyCollectionRecords(): StoredRecord[] {
     live("goals", uuid(42), { id: uuid(42), kind: "weight", direction: "decrease", target: 70, unit: "kg", startValue: 72.4, startDay: "2026-10-01" }),
     live("planned_workouts", uuid(43), { id: uuid(43), day: "2026-10-03", title: "Long run", sport: "run", script: "60m z2", source: "local", sync: "local-only" }),
     live("activities", uuid(44), { id: uuid(44), source: "manual", sport: "run", day: "2026-10-03", startMinute: 425, durationSeconds: 3600, distanceMeters: 10000 }),
+    live("activities", uuid(120), { id: uuid(120), source: "intervals", sport: "running", day: "2026-10-04", durationSeconds: 3000, distanceMeters: 10000, externalId: "i1", name: "Morning run", edits: { distanceMeters: { imported: 10200, incoming: null } } }),
+    live("removed_activities", uuid(121), { id: uuid(121), removedAt: 1_700_000_000_000, session: { id: uuid(121), source: "intervals", sport: "running", day: "2026-10-05", durationSeconds: 1800, externalId: "i2" } }),
     live("workout_sessions", uuid(45), {
       id: uuid(45),
       title: "Pull day",

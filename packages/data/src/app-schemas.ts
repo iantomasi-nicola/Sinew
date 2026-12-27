@@ -1,4 +1,4 @@
-import { ACTIVITY_COLLECTION_SCHEMAS } from "./activity-records";
+import { ACTIVITY_COLLECTION_SCHEMAS } from "./session-records";
 import { PRICE_COLLECTION_SCHEMAS } from "./price-records";
 import { TEMPLATE_COLLECTION_SCHEMAS } from "./template-records";
 import { RECURRING_COLLECTION_SCHEMAS } from "./recurring-records";

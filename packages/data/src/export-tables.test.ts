@@ -83,6 +83,7 @@ const fixture = (): StoredRecord[] => [
   live("session_efforts", 43, { id: uuid(43), rpe: 6 }),
   live("gear_items", 65, { id: uuid(65), name: "Pegasus 41", kind: "shoes", sports: ["running"], startMeters: 120000, limitMeters: 700000 }),
   live("gear_uses", 66, { id: uuid(66), activityId: uuid(67), gearId: uuid(65) }),
+  live("removed_activities", 78, { id: uuid(78), removedAt: 1_759_312_800_000, session: { id: uuid(78), source: "intervals", sport: "running", day: "2026-10-01", durationSeconds: 1800, externalId: "i78" } }),
   live("daily_steps", 49, { id: uuid(49), day: "2026-10-01", steps: 8123 }),
   live("spending_settings", 60, { every: "week", amount: { minor: 8050, currency: "EUR" } }),
   live("food_micros", 61, { foodId: FOOD_A, per100: { vitaminD: { value: 1.3, source: "reference" }, calcium: { value: 0, source: "label" } } }),
@@ -518,5 +519,22 @@ describe("toCsv: any hostile text stays in its cell (property)", () => {
       }),
       { seed: 20261028, numRuns: 300 },
     );
+  });
+});
+
+describe("exportTables: sessions shared with intervals.icu", () => {
+  it("says which values the person changed, what intervals.icu had, and whether the session is still there", () => {
+    const base = { source: "intervals", sport: "running", day: "2026-10-01", durationSeconds: 1800, externalId: "i1" };
+    const rows = [
+      live("activities", 90, { id: uuid(90), ...base, name: "Mine", distanceMeters: 10000, edits: { distanceMeters: { imported: 10200 }, name: { imported: null } } }),
+      live("activities", 91, { id: uuid(91), ...base, source: "manual", gone: true }),
+    ];
+    const table = exportTables(rows, options).tables.find((t) => t.name === "activities");
+    const cell = (row: number, key: string): unknown => {
+      const at = table?.columns.findIndex((c) => c.key === key) ?? -1;
+      return table?.rows[row]?.[at];
+    };
+    expect([cell(0, "name"), cell(0, "importedValues"), cell(0, "onIntervals")]).toEqual([{ kind: "text", value: "Mine" }, { kind: "text", value: "name=(none); distanceMeters=10200" }, { kind: "text", value: "true" }]);
+    expect([cell(1, "importedValues"), cell(1, "onIntervals")]).toEqual([null, { kind: "text", value: "false" }]);
   });
 });

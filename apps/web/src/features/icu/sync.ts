@@ -1,10 +1,10 @@
 import {
   activityFromData,
-  activityToData,
   canonicalJson,
   dailyStepsToData,
   dailyWellnessFromData,
   icuToRecords,
+  mergeSessions,
   plannedWorkoutFromData,
   putRecords,
   weighInFromData,
@@ -20,12 +20,13 @@ import type { IcuClient } from "./client";
 import { ACTIVITIES, PLANNED, STEPS, WEIGH_INS, WELLNESS } from "./collections";
 import { readCredentials } from "./credentials";
 import { todayIso } from "./dates";
+import { syncRemovals } from "./session-sync";
 import { getIcuStatus, setSyncing, updateIcuState, type Summary, type SyncErrorKind } from "./state";
 
 /*
   One read of intervals.icu, start to end, and nothing else: credentials from the device, the three GET answers, the
   data layer's Zod gate (bad items go to the quarantine with a one-line reason), the domain conversion, and ONE atomic
-  write of what is new or different. Nothing is ever sent to intervals.icu. A second read of the same data writes nothing.
+  write of what is new or different; then the sessions deleted there are taken away here (`session-sync.ts`). Nothing is ever sent to intervals.icu. A second read of the same data writes nothing.
 */
 
 /** How far the reads reach: workouts from two weeks back to four weeks ahead; activities and wellness as far back as chosen (90 days by default, in the settings of intervals.icu). */
@@ -39,7 +40,8 @@ const MAX_UNTRANSLATED_LINES = 60;
 const WRITE_CHUNK = 400;
 
 export type IcuSyncOutcome =
-  | { readonly kind: "done"; readonly summary: Summary }
+  /** `removed`: the sessions taken away because intervals.icu no longer has them (they can be brought back). */
+  | { readonly kind: "done"; readonly summary: Summary; readonly removed: readonly string[] }
   | { readonly kind: "skipped"; readonly reason: "no-credentials" | "offline" }
   | { readonly kind: "failed"; readonly error: SyncErrorKind };
 
@@ -118,7 +120,8 @@ async function read(deps: IcuSyncDeps): Promise<IcuSyncOutcome> {
   setSyncing(true);
   const today = todayIso(now);
   const eventsRange = { oldest: addDays(today, -EVENTS_BACK_DAYS), newest: addDays(today, EVENTS_AHEAD_DAYS) };
-  const answer = await deps.client.read(credentials, { events: eventsRange, past: { oldest: addDays(today, -getIcuStatus().state.pastDays), newest: today } }, deps.signal);
+  const past = { oldest: addDays(today, -getIcuStatus().state.pastDays), newest: today };
+  const answer = await deps.client.read(credentials, { events: eventsRange, past }, deps.signal);
   if (!answer.ok) return failed(answer.error.kind, now);
 
   try {
@@ -143,9 +146,9 @@ async function read(deps: IcuSyncDeps): Promise<IcuSyncOutcome> {
     if (!converted.ok) return failed("merge", now);
     const r = converted.value;
 
-    const storedActivities = new Map((activities ?? []).map((x) => [x.id, x.data]));
     const storedSteps = new Map((steps ?? []).map((x) => [x.id, x.data]));
-    const activityDrafts = r.activities.flatMap((a) => changed(ACTIVITIES, a.activity.id, activityToData(a.activity), storedActivities) ?? []);
+    // Field by field: what the person changed here stays, the rest follows intervals.icu (Q2 b).
+    const activityDrafts = mergeSessions(activities ?? [], r.activities).puts.map((p) => ({ ...p.key, data: p.data }));
     const stepDrafts = r.steps.flatMap((s) => changed(STEPS, s.id, dailyStepsToData(s), storedSteps) ?? []);
     const drafts = [...r.drafts, ...activityDrafts, ...stepDrafts];
 
@@ -170,7 +173,8 @@ async function read(deps: IcuSyncDeps): Promise<IcuSyncOutcome> {
       missingRemote: r.missingRemote.length,
     };
     updateIcuState({ lastAttemptAt: now, lastOkAt: now, lastError: null, summary });
-    return { kind: "done", summary };
+    const removed = await syncRemovals({ runtime, client: deps.client, credentials, read: r, window: { from: past.oldest, to: past.newest }, now, signal: deps.signal });
+    return { kind: "done", summary, removed };
   } catch {
     return failed("storage", now);
   }

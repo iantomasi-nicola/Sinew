@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { ACTIVITY_SOURCES, DAILY_STEPS_SOURCES, createActivity, createDailySteps, isIsoDate, ok, type Activity, type DailySteps, type Result } from "@sinew/domain";
-import { fail, IdSchema, parseWith, viaFactory } from "./domain-records";
+import { fail, IdSchema, parseWith } from "./domain-records";
 import type { Json } from "./json";
-import type { CollectionSchemas } from "./record";
 
 /**
  * The bridge for what was actually done: `activities` (one record per recorded session, whoever recorded it) and
@@ -87,11 +86,3 @@ export function dailyStepsFromData(data: unknown): Result<DailySteps, string> {
   const made = createDailySteps({ id: raw.id, day: raw.day, steps: raw.steps, ...(raw.source === undefined ? {} : { source: raw.source }) });
   return made.ok ? ok(made.value) : fail("daily steps", made.error);
 }
-
-// ---------------------------------------------------------------- collection schemas
-
-/** Ready for `validateRecord` and `DataContext.schemas`. */
-export const ACTIVITY_COLLECTION_SCHEMAS: CollectionSchemas = {
-  activities: viaFactory(activityFromData),
-  daily_steps: viaFactory(dailyStepsFromData),
-};

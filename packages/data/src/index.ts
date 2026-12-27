@@ -115,6 +115,17 @@ export { LEGACY_TARGET_COLLECTIONS } from "./legacy-plan";
 export type { LegacyNote, LegacyQuarantined, LegacyRecord, LegacyTargetCollection, LegacyUnmappedField, LegacyWarning } from "./legacy-plan";
 export {
   ACTIVITY_COLLECTION_SCHEMAS,
+  expiredRemovals,
+  mergeSessions,
+  REMOVED_ACTIVITIES_COLLECTION,
+  removalChange,
+  removedSessionFromData,
+  restoreSessions,
+  sessionFromData,
+  sessionToData,
+} from "./session-records";
+export type { RemovedSession, RestoreSessionError, SessionChange } from "./session-records";
+export {
   ActivityDataSchema,
   activityFromData,
   activityToData,

@@ -30,14 +30,26 @@ export interface Seen {
   readonly authorization: string | undefined;
 }
 
-/** Answers intervals.icu from SYNTHETIC data and remembers every request that reached it. */
-export async function fakeIcu(page: Page, status = 200): Promise<Seen[]> {
+/** A synthetic run of `daysAgo` days ago, in the shape of intervals.icu. */
+export const remoteRun = (n: number, over: Record<string, unknown> = {}): Record<string, unknown> => ({ id: `i${n}`, start_date_local: `${day(-n)}T07:00:00`, type: "Run", name: `Run ${n}`, moving_time: 3000, distance: 10200, ...over });
+
+/**
+ * Answers intervals.icu from SYNTHETIC data and remembers every request that reached it. `activities` says which sessions it holds at that moment
+ * (a session asked for on its own and not among them is «not found»).
+ */
+export async function fakeIcu(page: Page, status = 200, activities?: () => readonly Record<string, unknown>[]): Promise<Seen[]> {
   const seen: Seen[] = [];
   await page.route("https://intervals.icu/**", async (route) => {
     const request = route.request();
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
     seen.push({ method: request.method(), url: request.url(), authorization: request.headers()["authorization"] });
-    const endpoint = new URL(request.url()).pathname.split("/").at(-1) ?? "";
+    const parts = new URL(request.url()).pathname.split("/");
+    const endpoint = parts.at(-1) ?? "";
+    if (activities !== undefined && status === 200) {
+      const headers = { ...CORS, "content-type": "application/json" };
+      if (endpoint === "activities") return route.fulfill({ status, headers, body: JSON.stringify(activities()) });
+      if (parts.at(-2) === "activity") return route.fulfill({ status: activities().some((a) => a["id"] === endpoint) ? 200 : 404, headers, body: "{}" });
+    }
     return route.fulfill({ status, headers: { ...CORS, "content-type": "application/json" }, body: JSON.stringify(status === 200 ? ANSWERS[endpoint] ?? [] : { error: "no" }) });
   });
   return seen;

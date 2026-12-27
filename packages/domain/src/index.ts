@@ -170,3 +170,5 @@ export { createRunTest, MAX_RUN_TEST_METERS, MAX_RUN_TEST_NOTE, MAX_RUN_TEST_SEC
 export type { RunTest, RunTestError, RunTestInput, RunTestKind } from "./runtest";
 export { EXPIRING_SOON_DAYS, expiringLots, expiryStatus, stockLots, stockLotsIndexed, useFirst } from "./expiry";
 export type { ExpiryState, ExpiryStatus, StockLot, UseFirst } from "./expiry";
+export { canRestore, conflictFields, createSyncedSession, editSession, fieldValue, isEdited, keepAsOwn, mergeSession, planRemovals, resolveConflicts, RESTORE_DAYS, SESSION_FIELDS } from "./sessionsync";
+export type { ConflictChoice, FieldEdit, FieldValue, RemovalPlan, SessionEdits, SyncedSessionError, SessionField, SessionInput, SyncedSession } from "./sessionsync";
