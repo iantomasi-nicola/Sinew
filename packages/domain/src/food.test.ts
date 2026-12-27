@@ -213,8 +213,10 @@ describe("photo of the product", () => {
 
   it("an Open Food Facts picture gets the attribution from the domain, not from the caller", () => {
     const f = value(createFood({ ...base, photo: { source: "open-food-facts", url: SMALL, largeUrl: BIG } }));
-    expect(f.photo).toEqual({ source: "open-food-facts", url: SMALL, largeUrl: BIG, attribution: "Foto: Open Food Facts contributors, CC BY-SA" });
+    expect(f.photo).toEqual({ source: "open-food-facts", url: SMALL, largeUrl: BIG, attribution: "Foto: Open Food Facts contributors, CC BY-SA 3.0" });
     expect(f.photo).toMatchObject({ attribution: OFF_PHOTO_ATTRIBUTION });
+    // Checked at the source on 26/12/2026 (world.openfoodfacts.org/terms-of-use links creativecommons.org/licenses/by-sa/3.0): version 3.0.
+    expect(OFF_PHOTO_ATTRIBUTION).toBe("Foto: Open Food Facts contributors, CC BY-SA 3.0");
     expect(value(createFood({ ...base, photo: { source: "open-food-facts", url: SMALL } })).photo).toMatchObject({ largeUrl: null });
     // the static host is Open Food Facts too, and the host is case-insensitive
     expect(createFood({ ...base, photo: { source: "open-food-facts", url: "https://static.openfoodfacts.org/images/misc/x.png" } }).ok).toBe(true);

@@ -31,6 +31,20 @@ export interface ProposalInput {
   /** What the person typed, if anything: they win over what was read. */
   readonly name: string | null;
   readonly servings: number | null;
+  /** The method as the person typed it (one step per line), or `null` when it was not touched: the one read stays. */
+  readonly method?: string | null;
+  /** The time in minutes as typed, or `null` when it was not touched. Empty or not a positive whole number: no time. */
+  readonly time?: string | null;
+}
+
+const MINUTES_LIMIT = 10_080;
+
+/** The reading with what the person corrected in the method and the time: typed text counts as written, like the name. */
+function withTypedMethod(reading: RecipeReading, method: string | null, time: string | null): RecipeReading {
+  const steps = method === null ? reading.steps : method.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+  const typed = time === null ? null : Number(time.trim().replace(",", "."));
+  const minutes = time === null ? reading.timeMinutes : typed !== null && Number.isInteger(typed) && typed > 0 && typed <= MINUTES_LIMIT ? { value: typed, state: "read" as const } : undefined;
+  return { ...reading, steps, timeMinutes: minutes };
 }
 
 /** The recipe the reading proposes with the person's choices; `null` only when the origin cannot be built (a model name that is empty). */
@@ -39,7 +53,8 @@ export function buildProposal(input: ProposalInput): RecipeImportProposal | null
   if (!origin.ok) return null;
   const typed = input.name?.trim() ?? "";
   // A name typed on the review counts as written: it is the person's, not the model's.
-  const reading: RecipeReading = typed === "" ? input.reading : { ...input.reading, title: { value: typed, state: "read" } };
+  const named: RecipeReading = typed === "" ? input.reading : { ...input.reading, title: { value: typed, state: "read" } };
+  const reading = withTypedMethod(named, input.method ?? null, input.time ?? null);
   const made = proposeRecipe(reading, input.matches, {
     recipeId: input.recipeId,
     origin: origin.value,

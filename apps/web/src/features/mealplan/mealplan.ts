@@ -3,6 +3,7 @@ import {
   addDays,
   mondayOf,
   addQuantities,
+  activePlan,
   createPlanItem,
   createQuantity,
   dayTotals,
@@ -100,6 +101,8 @@ export interface Line {
   readonly carbs: number | null;
   readonly fat: number | null;
   readonly eaten: boolean;
+  /** Planned but not going to be eaten: shown struck through and said in words; it is out of the totals, the gap and the adherence. */
+  readonly skipped: boolean;
   /** What was really eaten when it differs from `ref` (150 g eaten of 200 g planned); `null` when it is as planned or not eaten. */
   readonly eatenAs: PlanRef | null;
   /** What it costs by the recorded prices; `null` when none of it has a price. */
@@ -119,6 +122,8 @@ export interface DayModel {
   readonly day: IsoDate;
   readonly slots: readonly SlotModel[];
   readonly items: number;
+  /** The entries still to be eaten (`items` without the skipped): what the plan and its gap are made of. */
+  readonly active: number;
   readonly planned: Figures;
   /** The cost of the plan for the day, by the recorded prices. */
   readonly cost: CostFigure | null;
@@ -183,9 +188,9 @@ function lineOf(item: PlanItem, data: Data, eaten: ReadonlyMap<string, MealLogEn
   const priced = planItemCost(item, data.foods, data.recipes, data.prices);
   const cost: CostFigure | null = priced.ok && priced.value.cost !== null ? { money: priced.value.cost.money, partial: priced.value.missingPrice.length > 0, estimated: priced.value.cost.estimated } : null;
   const nutrients = planItemNutrients(item, data.foods, data.recipes);
-  if (!nutrients.ok) return { item, name, ref, kcal: null, protein: null, carbs: null, fat: null, eaten: entry !== undefined, eatenAs, cost, problem: nutrients.error };
+  if (!nutrients.ok) return { item, name, ref, kcal: null, protein: null, carbs: null, fat: null, eaten: entry !== undefined, skipped: item.skipped === true, eatenAs, cost, problem: nutrients.error };
   const n = nutrients.value;
-  return { item, name, ref, kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, eaten: entry !== undefined, eatenAs, cost, problem: null };
+  return { item, name, ref, kcal: n.kcal, protein: n.protein, carbs: n.carbs, fat: n.fat, eaten: entry !== undefined, skipped: item.skipped === true, eatenAs, cost, problem: null };
 }
 
 /** The cost of some entries of one day; `null` when there are none or none has a price (or the prices mix currencies: no total is made up). */
@@ -220,7 +225,9 @@ export function buildDay(day: IsoDate, data: Data, targets: NutritionLimits, ext
   const eaten = new Map(data.log.flatMap((e): [string, MealLogEntry][] => (e.plannedItemId === undefined ? [] : [[e.plannedItemId, e]])));
   const ofDay = data.plan.filter((i) => i.day === day);
   const lines = ofDay.map((item) => lineOf(item, data, eaten));
-  const usable = ofDay.filter((item) => lines.find((l) => l.item === item)?.problem === null);
+  // What is skipped is not planned any more as far as totals and gaps go; it stays in `lines` to be shown.
+  const active = activePlan(ofDay);
+  const usable = active.filter((item) => lines.find((l) => l.item === item)?.problem === null);
   const names = [...slotsOf(data.plan.filter((i) => i.day === day)), ...extraSlots.filter((s) => !slotsOf(ofDay).includes(s))];
   const slots: SlotModel[] = names.map((slot) => ({
     slot,
@@ -251,7 +258,7 @@ export function buildDay(day: IsoDate, data: Data, targets: NutritionLimits, ext
       if (Object.keys(targets).length > 0) deltas = targetDeltas(totals.value.nutrients, targets, TARGET_OPTIONS) as Partial<Record<NutritionTargetKey, TargetDelta>>;
     }
   }
-  return { day, slots, items: ofDay.length, planned, cost: costOf(usable, day, data), consumed, deltas, eatenDeltas, coverage: { planned: plannedCoverage, eaten: eatenCoverage }, problems: lines.filter((l) => l.problem !== null), offPlan: offPlanOf(day, data), treat: dayTreat(usable, day) };
+  return { day, slots, items: ofDay.length, active: active.length, planned, cost: costOf(usable, day, data), consumed, deltas, eatenDeltas, coverage: { planned: plannedCoverage, eaten: eatenCoverage }, problems: lines.filter((l) => l.problem !== null), offPlan: offPlanOf(day, data), treat: dayTreat(usable, day) };
 }
 
 export function buildWeek(start: IsoDate, data: Data, targets: NutritionLimits): readonly DayModel[] {
@@ -273,7 +280,7 @@ export interface WeekGap {
  * The coverage of a nutrient is the lowest among the days that have meals: one day with missing data makes the week «dato mancante».
  */
 export function weekGap(week: readonly DayModel[], targets: NutritionLimits): WeekGap | null {
-  const planned = week.filter((d) => d.items > 0);
+  const planned = week.filter((d) => d.active > 0);
   if (planned.length === 0 || Object.keys(targets).length === 0) return null;
   const totals: Partial<Record<NutritionTargetKey, NutrientTotal>> = {};
   const scaled: NutritionLimits = {};
@@ -353,6 +360,7 @@ export type Action =
   | { readonly kind: "fill"; readonly count: number }
   | { readonly kind: "template"; readonly name: string }
   | { readonly kind: "lock"; readonly name: string; readonly locked: boolean }
+  | { readonly kind: "skip"; readonly name: string; readonly skipped: boolean }
   | { readonly kind: "paste"; readonly to: { readonly day: IsoDate; readonly slot: string } }
   | { readonly kind: "paste-day"; readonly to: IsoDate }
   | { readonly kind: "clear-meal"; readonly where: { readonly day: IsoDate; readonly slot: string } }
@@ -409,11 +417,18 @@ export function addItems(items: readonly PlanItem[], added: readonly PlanItem[])
   return ok(next);
 }
 
+/** The item without one of its optional flags: an unset flag leaves no trace (a record from before it existed reads the same). */
+export function without(item: PlanItem, flag: "locked" | "skipped"): PlanItem {
+  const copy: { -readonly [K in keyof PlanItem]: PlanItem[K] } = { ...item };
+  delete copy[flag];
+  return copy;
+}
+
 /** Locks or unlocks one entry. A locked entry cannot be moved, swapped, removed or cleared; unlocking leaves no trace of the flag. */
 export function setLocked(items: readonly PlanItem[], id: string, locked: boolean): Result<readonly PlanItem[], PlanError> {
   const target = items.find((i) => i.id === id);
   if (target === undefined) return err("unknown-item");
-  const next: PlanItem = locked ? Object.freeze({ ...target, locked: true }) : Object.freeze({ id: target.id, day: target.day, slot: target.slot, ref: target.ref });
+  const next: PlanItem = Object.freeze({ ...without(target, "locked"), ...(locked ? { locked: true } : {}) });
   return ok(items.map((i) => (i === target ? next : i)));
 }
 
@@ -434,7 +449,7 @@ export function setRef(items: readonly PlanItem[], id: string, ref: PlanRef): Re
 }
 
 function same(a: PlanItem, b: PlanItem): boolean {
-  return a.day === b.day && a.slot === b.slot && a.locked === b.locked && JSON.stringify(a.ref) === JSON.stringify(b.ref);
+  return a.day === b.day && a.slot === b.slot && a.locked === b.locked && a.skipped === b.skipped && JSON.stringify(a.ref) === JSON.stringify(b.ref);
 }
 
 export interface Changes {
@@ -549,3 +564,4 @@ export function usualOffPlan(log: readonly MealLogEntry[], slot: string, data: D
   }
   return usual.slice(0, limit);
 }
+

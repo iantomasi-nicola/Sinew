@@ -630,12 +630,12 @@ describe("foods: Nutri-Score and photo", () => {
     if (!read.ok) throw new Error(read.error);
     const data = viaWire(foodToData(read.value)) as { nutriScore: unknown; photo: unknown };
     expect(data.nutriScore).toMatchObject({ grade: "c", source: "open-food-facts", readFrom: { basis: "g", per100: { kcal: 360, fibre: null } } });
-    expect(data.photo).toEqual({ source: "open-food-facts", url: IMG, attribution: "Foto: Open Food Facts contributors, CC BY-SA" });
+    expect(data.photo).toEqual({ source: "open-food-facts", url: IMG, attribution: "Foto: Open Food Facts contributors, CC BY-SA 3.0" });
   });
 
   it("the attribution comes from the domain: a stored one is ignored", () => {
     const read = foodFromData({ ...validFoodData(), photo: { source: "open-food-facts", url: IMG, attribution: "Photo by someone else" } });
-    expect(read.ok && read.value.photo).toMatchObject({ attribution: "Foto: Open Food Facts contributors, CC BY-SA" });
+    expect(read.ok && read.value.photo).toMatchObject({ attribution: "Foto: Open Food Facts contributors, CC BY-SA 3.0" });
   });
 
   it("a letter typed by the person has no stored fingerprint and takes the values the food has when read", () => {
@@ -726,5 +726,25 @@ describe("a planned treat (free kcal in a plan item)", () => {
     ["kcal as text", { kcal: "300", source: "declared" }],
   ])("rejects %s with a one-line message", (_label, free) => {
     expectOneLine(planItemFromData(treat(free)));
+  });
+});
+
+describe("a skipped plan item", () => {
+  const base = { id: uuid(1), day: "2026-11-10", slot: "lunch", ref: { kind: "food", foodId: uuid(2), quantity: { amount: 100, unit: "g" } } };
+
+  it("round-trips, and a record from before it existed reads as not skipped, without the key", () => {
+    const skipped = planItemFromData({ ...base, skipped: true });
+    expect(skipped.ok && skipped.value.skipped).toBe(true);
+    if (skipped.ok) expect((planItemToData(skipped.value) as { skipped?: boolean }).skipped).toBe(true);
+    const old = planItemFromData(base);
+    expect(old.ok).toBe(true);
+    if (old.ok) {
+      expect("skipped" in old.value).toBe(false);
+      expect("skipped" in (planItemToData(old.value) as object)).toBe(false);
+    }
+  });
+
+  it("rejects a skipped that is not a boolean, with a one-line message", () => {
+    expectOneLine(planItemFromData({ ...base, skipped: "yes" }));
   });
 });

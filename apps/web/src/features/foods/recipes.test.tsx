@@ -284,3 +284,56 @@ describe("Recipe editor", () => {
     expect(await screen.findByText(/Ricette che lo usano: 2/)).toBeTruthy();
   });
 });
+
+describe("Recipe from a meal (SNW-954)", () => {
+  it("opens with the portions the meal had, and flags a recipe that already has the name", async () => {
+    const test = await createTestRuntime();
+    await seedFood(test, PASTA);
+    await seedRecipe(test, "Pasta e olio", 2, [{ foodId: PASTA.id, quantity: quantity(100, "g") }], 7);
+    await openAt({ pathname: "/recipes/new", state: { recipeSeed: { name: "Pasta  e Olio", servings: 3, ingredients: [{ foodId: PASTA.id, quantity: { amount: 80, unit: "g" } }] } } }, test);
+    expect(((await screen.findByLabelText("Porzioni")) as HTMLInputElement).value).toBe("3");
+    expect(await screen.findByText(/Esiste già una ricetta con questo nome/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Pasta e olio" }).getAttribute("href")).toBe(`/recipes/${id(7)}`);
+  });
+});
+
+describe("Reordering ingredients (SNW-1458)", () => {
+  it("moves a row with the buttons and with Alt+arrow, and saves the new order", async () => {
+    const test = await createTestRuntime();
+    await seedFood(test, PASTA);
+    await seedFood(test, OLIO);
+    const saved = await seedRecipe(test, "Condita", 1, [{ foodId: PASTA.id, quantity: quantity(100, "g") }, { foodId: OLIO.id, quantity: quantity(10, "g") }], 8);
+    const user = userEvent.setup();
+    await openAt(`/recipes/${saved.id}`, test);
+    const names = () => screen.getAllByText(/finta|finto/, { selector: "span[class*=ingredientName]" }).map((n) => n.textContent);
+    await screen.findByText("Pasta finta", { selector: "span" });
+    expect(names()).toEqual(["Pasta finta", "Olio finto"]);
+    expect((screen.getByRole("button", { name: "Sposta su Pasta finta" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Sposta su Olio finto" }));
+    expect(names()).toEqual(["Olio finto", "Pasta finta"]);
+    screen.getByRole("button", { name: "Sposta giù Olio finto" }).focus();
+    await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    expect(names()).toEqual(["Pasta finta", "Olio finto"]);
+    await user.click(screen.getByRole("button", { name: "Sposta su Olio finto" }));
+    expect(names()).toEqual(["Olio finto", "Pasta finta"]);
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText(/Salvato/);
+    const stored = (await test.runtime.data.store.list("recipes"))[0]?.data as { ingredients: { foodId: string }[] };
+    expect(stored.ingredients.map((i) => i.foodId)).toEqual([OLIO.id, PASTA.id]);
+  });
+});
+
+describe("Role of a recipe (SNW-1015)", () => {
+  it("offers the role of the main food and applies it on one tap", async () => {
+    const test = await createTestRuntime();
+    const riso = food({ name: "Riso finto", role: "C" });
+    await seedFood(test, riso);
+    const saved = await seedRecipe(test, "Riso bianco", 1, [{ foodId: riso.id, quantity: quantity(100, "g") }], 9);
+    const user = userEvent.setup();
+    await openAt(`/recipes/${saved.id}`, test);
+    await user.click(await screen.findByText("Tempo, procedimento e ruolo nel piano"));
+    await user.click(screen.getByRole("button", { name: /Usa il ruolo dell'alimento principale: Carboidrati/ }));
+    expect((screen.getByLabelText("Ruolo nel piano") as HTMLSelectElement).value).toBe("C");
+    expect(screen.queryByRole("button", { name: /Usa il ruolo dell'alimento principale/ })).toBeNull();
+  });
+});

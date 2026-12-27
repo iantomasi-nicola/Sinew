@@ -100,6 +100,8 @@ export function useMealFormat<K extends string>(catalog: Catalog<K | MealPlanCor
           return fill(core("act.fill"), { count: String(a.count) });
         case "lock":
           return fill(core(a.locked ? "act.lock" : "act.unlock"), { name: a.name });
+        case "skip":
+          return fill(core(a.skipped ? "act.skip" : "act.unskip"), { name: a.name });
         case "paste":
           return fill(core("act.paste"), { to: meal(a.to, true) });
         case "paste-day":

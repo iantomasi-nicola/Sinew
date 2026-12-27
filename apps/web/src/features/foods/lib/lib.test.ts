@@ -3,7 +3,7 @@ import { createFood, createMoney, createPrice, createQuantity, createRecipe, typ
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { clearDraft, hasDraft, readDraft, writeDraft } from "./draft";
-import { buildFood, buildPrice, emptyForm, formFromFood, missingNutrients, sameForm, type FoodForm } from "./food-form";
+import { buildFood, buildPrice, changedFields, emptyForm, formFromFood, missingNutrients, sameForm, type FoodForm } from "./food-form";
 import { formatAmount, formatMoney, localIsoDate, minorToText, nutritionLine, parseDecimal, parseMinorUnits } from "./numbers";
 import { buildRecipe, emptyRecipeForm, previewRecipe, sameRecipeForm, unitsFor, type RecipeForm } from "./recipe-form";
 import { summarizeRecipe } from "./recipe-totals";
@@ -134,6 +134,15 @@ describe("food form", () => {
     expect(changed.ok && changed.value).toMatchObject({ source: "user", confirmed: true, asOf: "2026-10-28", money: { minor: 210, currency: "EUR" } });
     expect(buildPrice(withValues({ priceAmount: "" }), "2026-10-28", stored)).toEqual({ ok: true, value: null });
     expect(buildPrice(withValues({ priceAmount: "2,305" }), "2026-10-28", undefined)).toEqual({ ok: false, error: [{ field: "price", code: "price" }] });
+  });
+});
+
+describe("changedFields (SNW-341)", () => {
+  it("names the text fields a capture changed, and nothing else", () => {
+    const before = emptyForm();
+    const after = { ...before, name: "Pasta", per100: { ...before.per100, kcal: "350", salt: "0,01" } };
+    expect(changedFields(before, after)).toEqual(["name", "per100.kcal", "per100.salt"]);
+    expect(changedFields(after, after)).toEqual([]);
   });
 });
 

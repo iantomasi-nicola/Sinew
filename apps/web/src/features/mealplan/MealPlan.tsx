@@ -12,12 +12,14 @@ import { Problems } from "../pantry/Problems";
 import type { Problem } from "../pantry/kitchen";
 import { useToday } from "../pantry/useKitchen";
 import { clipOf, dayClipOf, dayClipSize, pasteClip, pasteDayClip, type Clip, type DayClip, type MealPlace } from "./clipboard";
-import { commit, correctEaten, setFoodMark, deleteRecurring as removeRecurringRecord, deleteTemplate, logOther, saveRecurring as saveRecurringRecord, markEaten, otherChoices, resetFillPreferences, saveFillPreferences, withIgnorePantry, writeFillPreferences, saveTemplate, unmarkEaten, type OtherMeal } from "./actions";
+import { commit, correctEaten, setFoodMark, deleteRecurring as removeRecurringRecord, deleteTemplate, saveRecurring as saveRecurringRecord, markEaten, otherChoices, resetFillPreferences, saveFillPreferences, withIgnorePantry, writeFillPreferences, saveTemplate, unmarkEaten, type OtherMeal } from "./actions";
 import type { Controls } from "./controls";
 import { DayView } from "./DayView";
 import { useMealFormat } from "./format";
 import { MEALPLAN_MESSAGES } from "./messages";
 import { LimitsInvite } from "./LimitsInvite";
+import { logOthers } from "./others";
+import { setSkipped } from "./skip";
 import { addItems, buildDay, mondayOf, removeItem, type Action, type Line } from "./mealplan";
 import styles from "./MealPlan.module.css";
 import { perform as performStep, redoStep, undoStep, type PlanHistory, type Step } from "./planHistory";
@@ -53,7 +55,7 @@ function useWide(): boolean {
 }
 
 /** `undoable`: the last plan step can be undone; `takeBack`: the entry that was just logged can be taken back. */
-type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean; readonly takeBack?: MealLogEntry; readonly relog?: MealLogEntry; readonly restore?: WeekTemplate; readonly restoreShares?: FillPreferences; readonly recorrect?: { readonly line: Line; readonly ref: PlanRef } };
+type Notice = { readonly text: string; readonly error?: boolean; readonly undoable?: boolean; readonly takeBack?: readonly MealLogEntry[]; readonly relog?: MealLogEntry; readonly restore?: WeekTemplate; readonly restoreShares?: FillPreferences; readonly recorrect?: { readonly line: Line; readonly ref: PlanRef } };
 
 function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   const format = useMealFormat(MEALPLAN_MESSAGES);
@@ -237,7 +239,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
       say(fill(t("mp.failed"), { reason: marked.error }), true);
       return false;
     }
-    setNotice({ text: fill(t("eat.done"), { name: line.name }), takeBack: marked.value });
+    setNotice({ text: fill(t("eat.done"), { name: line.name }), takeBack: [marked.value] });
     return true;
   };
 
@@ -254,8 +256,8 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     return true;
   };
 
-  const logOtherMeal = async (input: { readonly day: IsoDate; readonly slot: string; readonly meal: OtherMeal }): Promise<boolean> => {
-    const logged = await logOther(ctx, input, data.recipes);
+  const logOtherMeals = async (input: { readonly day: IsoDate; readonly slot: string; readonly meals: readonly OtherMeal[] }): Promise<boolean> => {
+    const logged = await logOthers(ctx, input, data.recipes);
     if (!logged.ok) {
       say(fill(t("mp.failed"), { reason: logged.error }), true);
       return false;
@@ -263,15 +265,17 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     setNotice({ text: fill(t("other.done"), { slot: format.slot(input.slot) }), takeBack: logged.value });
     return true;
   };
+  const logOtherMeal = (input: { readonly day: IsoDate; readonly slot: string; readonly meal: OtherMeal }): Promise<boolean> => logOtherMeals({ day: input.day, slot: input.slot, meals: [input.meal] });
 
-  /** Takes back a thing logged off the plan. Called from the row (button or swipe) it can itself be undone (`again`: it is eaten again); as the undo of the logging it cannot. */
-  const takeBackEntry = async (entry: MealLogEntry, again: boolean): Promise<void> => {
-    const removed = await unmarkEaten(ctx, [entry], data.recipes, today);
+  /** Takes back things logged off the plan. Called from the row (button or swipe) it can itself be undone (`again`: it is eaten again); as the undo of the logging it cannot. */
+  const takeBackEntries = async (entries: readonly MealLogEntry[], again: boolean): Promise<void> => {
+    const removed = await unmarkEaten(ctx, entries, data.recipes, today);
     if (!removed.ok) return say(fill(t("mp.failed"), { reason: removed.error }), true);
-    if (again) setNotice({ text: t("other.undone"), relog: entry });
+    const [only] = entries;
+    if (again && only !== undefined && entries.length === 1) setNotice({ text: t("other.undone"), relog: only });
     else say(t("other.undone"));
   };
-  const takeBack = (entry: MealLogEntry): Promise<void> => takeBackEntry(entry, true);
+  const takeBack = (entry: MealLogEntry): Promise<void> => takeBackEntries([entry], true);
 
   /** The undo of a removal: the same thing eaten again, in the same meal. */
   const eatenAgain = async (entry: MealLogEntry): Promise<void> => {
@@ -370,6 +374,16 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
     return perform({ kind: "remove", name }, (items) => removeItem(items, line.item.id), fill(t("item.removed"), { name }));
   };
 
+  /** Skips an entry (or puts it back): one undoable step, no question. An entry already eaten is a fact and stays as it is. */
+  const skipLine = async (line: Line, skipped: boolean): Promise<boolean> => {
+    const name = format.entryName(line.name, line.ref);
+    if (skipped && line.eaten) {
+      say(fill(t("skip.eaten"), { name }));
+      return false;
+    }
+    return perform({ kind: "skip", name, skipped }, (items) => setSkipped(items, line.item.id, skipped), fill(t(skipped ? "skip.done" : "skip.undone"), { name }));
+  };
+
   const sweep = async (action: Action, where: string, run: (items: readonly PlanItem[]) => Sweep): Promise<boolean> => {
     const preview = run(live.current);
     if (preview.removed === 0) {
@@ -430,6 +444,15 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
         void toggleEaten(line);
         return true;
       }
+      case "skip": {
+        const line = focus.item === null ? undefined : lineById(focus.item);
+        if (line === undefined) {
+          say(t("quick.noMeal"));
+          return true;
+        }
+        void skipLine(line, !line.skipped);
+        return true;
+      }
       case "remove": {
         const line = focus.item === null ? undefined : lineById(focus.item);
         if (line === undefined) {
@@ -472,7 +495,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
   };
 
   const limitsSet = state.targets.status === "ok";
-  const controls: Controls = { removeLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, updateTemplate, resetShares, recurring, saveRecurring: saveRule, deleteRecurring: deleteRule, acceptRecurring, skipRecurring, eatAs, correctEaten: correctEatenLine, logOther: logOtherMeal, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, mark, setIgnorePantry, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
+  const controls: Controls = { removeLine, skipLine, clearMeal: clearMealAt, clearDay: clearDayAt, templates, deleteTemplate: removeTemplate, updateTemplate, resetShares, recurring, saveRecurring: saveRule, deleteRecurring: deleteRule, acceptRecurring, skipRecurring, eatAs, correctEaten: correctEatenLine, logOther: logOtherMeal, logOthers: logOtherMeals, takeBack, format, data, targets, limitsSet, fillPreferences: state.fillPreferences, place, today, href, perform, clip, copyMeal, pasteMeal, dayClip, copyDay, pasteDay, toggleEaten, mark, setIgnorePantry, newId: () => ctx.newId(), ctx, closeHref: href({ sheet: null, slot: null, item: null, pick: null }), say };
 
   const step = (days: number): string => href({ date: addDays(place.date, days), sheet: null, slot: null, item: null });
   const size = place.view === "week" ? 7 : 1;
@@ -611,7 +634,7 @@ function MealPlanScreen({ runtime }: { readonly runtime: AppRuntime }) {
                 {t("mp.undo")}
               </Button>
             ) : notice.takeBack !== undefined ? (
-              <Button variant="text" onClick={() => void takeBackEntry(notice.takeBack as MealLogEntry, false)}>
+              <Button variant="text" onClick={() => void takeBackEntries(notice.takeBack as readonly MealLogEntry[], false)}>
                 {t("mp.undo")}
               </Button>
             ) : notice.relog !== undefined ? (

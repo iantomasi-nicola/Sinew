@@ -5,7 +5,7 @@ import type { AppRuntime } from "../../../data/types";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
 import { foodFromData } from "@sinew/data";
-import { readFlash, restoreRecords, type Flash } from "../lib/flash";
+import { readFlash, restoreRecords, undoMerge, type Flash } from "../lib/flash";
 import { pluralOf } from "../lib/numbers";
 import { undoReread } from "../reference/reread";
 import { usePhotoService } from "../photo/PhotoScope";
@@ -38,6 +38,16 @@ export function FlashBar({ runtime }: { readonly runtime: AppRuntime }) {
       else setFailed(true);
       return;
     }
+    if (flash?.kind === "merged") {
+      if (!(await undoMerge(runtime, flash.undo))) return setFailed(true);
+      // The duplicate is back: its picture must not be removed from the cloud.
+      for (const entry of flash.undo) {
+        const made = entry.collection === "foods" && entry.data !== null ? foodFromData(entry.data) : null;
+        if (made?.ok && made.value.photo?.source === "own") await photos?.cancelDiscard(made.value.photo.path);
+      }
+      clear();
+      return;
+    }
     if (flash?.kind !== "deleted") return;
     if (await restoreRecords(runtime, flash.restore)) {
       // The food is back: its picture must not be removed from the cloud.
@@ -64,7 +74,9 @@ export function FlashBar({ runtime }: { readonly runtime: AppRuntime }) {
         </>
       }
     >
-      {flash.kind === "reread"
+      {flash.kind === "merged"
+        ? `${t("flash.merged")} «${flash.name}»`
+        : flash.kind === "reread"
         ? t(flash.changed === 0 ? "flash.rereadNone" : `flash.reread.${pluralOf(flash.changed, locale)}`).replace("{n}", String(flash.changed))
         : `${t(flash.kind === "saved" ? "flash.saved" : "flash.deleted")} «${flash.name}»`}
       {failed && ` · ${t("flash.undoFailed")}`}

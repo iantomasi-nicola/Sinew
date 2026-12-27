@@ -112,6 +112,38 @@ export async function putRecords(ctx: DataContext, items: readonly { readonly ke
 }
 
 /**
+ * Replace some records and delete others as ONE operation (merging two foods: the records that pointed at one now point at the other,
+ * and the first is deleted). Same guarantees as `putRecords`: every record is checked and none is stale, or nothing is written. A key to
+ * delete that is already gone is left alone (nothing to forget); one that is also in `puts` is refused as invalid.
+ */
+export async function commitRecords(
+  ctx: DataContext,
+  change: { readonly puts: readonly { readonly key: RecordKey; readonly data: Json }[]; readonly removes: readonly RecordKey[] },
+): Promise<Result<StoredRecord[], WriteError>> {
+  await ensureSchemas(ctx);
+  const named = (key: RecordKey): string => `${key.collection}/${key.id}`;
+  const putNames = new Set(change.puts.map((p) => named(p.key)));
+  const checked: StoredRecord[] = [];
+  for (const [i, item] of change.puts.entries()) {
+    const one = validateRecord({ ...item.key, data: item.data, hlc: ctx.clock.tick(), deleted: false }, ctx.schemas);
+    if (!one.ok) return err({ code: "invalid-record", reason: `#${i + 1}: ${one.error}` });
+    checked.push(one.value);
+  }
+  for (const key of change.removes) {
+    if (putNames.has(named(key))) return err({ code: "invalid-record", reason: `${named(key)} is written and deleted at once` });
+    const current = await ctx.store.get(key);
+    if (current === undefined || current.deleted) continue;
+    checked.push({ collection: key.collection, id: key.id, data: null, hlc: ctx.clock.tick(), deleted: true });
+  }
+  if (checked.length === 0) return ok([]);
+  const current = await Promise.all(checked.map((r) => ctx.store.get(r)));
+  if (current.some((stored, i) => stored !== undefined && compareHlc((checked[i] as StoredRecord).hlc, stored.hlc) <= 0)) return err({ code: "stale" });
+  const outcomes = await writeAll(ctx.store, checked);
+  if (outcomes === "storage-full") return err({ code: "storage-full" });
+  return outcomes.every((o) => o === "written") ? ok(checked) : err({ code: "stale" });
+}
+
+/**
  * Delete by writing a tombstone (a newer version), never by erasing the row: other devices must learn of it.
  * In a local-only collection nobody else has to learn of it: the store deletes the row for good, and the returned
  * tombstone is only the receipt of the deletion.

@@ -5,7 +5,7 @@ import { useCatalog } from "../../i18n/catalog";
 import { Icon } from "../../icons/Icon";
 import { SelectField, TextAreaField, ValueField } from "./components/controls";
 import styles from "./Foods.module.css";
-import { defaultPricePer, type FieldKey, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
+import { defaultPricePer, type AppliedField, type FieldKey, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
 import { FOODS_MESSAGES, type FoodsKey } from "./messages";
 import { ReferenceSource } from "./reference/ReferenceSource";
 
@@ -18,6 +18,8 @@ export interface FoodFormProps {
   readonly problems: readonly FormProblem[];
   /** Nutrients to flag as «missing in the source» (an import): they stay empty, never 0. */
   readonly flagMissing: readonly NutrientKey[];
+  /** The fields a scan, a photo or the AI just filled in: outlined until the person edits them (SNW-341). */
+  readonly appliedFields?: readonly AppliedField[];
   readonly locale: "it" | "en";
   /** The price already stored, to say where it comes from. */
   readonly priceOrigin: { readonly provenance: Provenance; readonly source: "user" | "observed" | "ai-estimate" } | null;
@@ -34,6 +36,8 @@ export interface FoodFormProps {
   readonly staleLetter?: NutriScoreSource | null;
   /** The Nutri-Score badge of the food, shown with the values it describes. */
   readonly letter?: ReactNode;
+  /** The control to type the letter by hand or take it off (the editor owns what happens to it). */
+  readonly letterField?: ReactNode;
   /** The photo block (picture, source, buttons): the editor owns what happens to it. Shown at the top of the side column. */
   readonly photoSlot?: ReactNode;
   /** What closes the screen: its messages and the action bar. It is part of the layout (the last stop of the keyboard, the bottom right on a desktop). */
@@ -49,7 +53,7 @@ const NUTRIENT_UNIT: Readonly<Record<NutrientKey, string>> = { kcal: "kcal", pro
  * The fields of a food, all in view and close together: identity, the values per 100 g/ml, and pack and price. It holds no
  * state of its own: the editor owns the form, the draft and the saving.
  */
-export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onPhoto, onLabelPhoto, strip, staleLetter = null, letter = null, photoSlot, footer }: FoodFormProps) {
+export function FoodForm({ form, version, problems, flagMissing, locale, priceOrigin, onChange, onNutrient, onQuantityStatus, onPhoto, onLabelPhoto, appliedFields = [], strip, staleLetter = null, letter = null, letterField, photoSlot, footer }: FoodFormProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const separator = locale === "it" ? "," : ".";
   const massOrVolume: readonly [Unit, ...Unit[]] = form.basis === "g" ? ["g", "kg"] : ["ml", "l"];
@@ -60,6 +64,8 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
     const found = problems.find((p) => p.field === field);
     return found === undefined ? undefined : t(`problem.${found.code}`);
   };
+  const isApplied = (field: AppliedField): boolean => appliedFields.includes(field);
+  const mark = (field: AppliedField): { className?: string } => (isApplied(field) ? { className: styles["applied"] ?? "" } : {});
   const remount = `${version}-${form.basis}`;
   const asQuantity = (size: { readonly amount: number; readonly unit: Unit } | null) => {
     if (size === null) return null;
@@ -71,7 +77,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
     onChange({ [field]: value === null ? null : { amount: value.amount, unit: value.unit } });
   };
   // Changing the basis wipes what is written in grams or litres: say so, once, only when something was there to lose.
-  const [wiped, setWiped] = useState(false);
+  const [wiped, setWiped] = useState<Pick<FoodFormValue, "basis" | "piece" | "pack" | "pricePer"> | null>(null);
   const hasSizes = form.piece !== null || form.pack !== null || form.priceAmount.trim() !== "";
   const portionUnit = form.portionUnit === null ? form.basis : unitName(form.portionUnit);
   const showRange = form.role !== "" || form.portionMin.trim() !== "" || form.portionMax.trim() !== "";
@@ -88,10 +94,11 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
             </h2>
           </div>
           <div className={styles["identity"]}>
-            <Field label={t("form.name")} name="name" autoComplete="off" value={form.name} onChange={(event) => onChange({ name: event.target.value })} {...errorOf(problemOf("name"))} />
+            <Field label={t("form.name")} name="name" autoComplete="off" {...mark("name")} value={form.name} onChange={(event) => onChange({ name: event.target.value })} {...errorOf(problemOf("name"))} />
             <Field
               label={t("form.barcode")}
               name="barcode"
+              {...mark("barcode")}
               inputMode="numeric"
               autoComplete="off"
               placeholder={t("form.barcodeFormat")}
@@ -108,7 +115,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
                   })}
               {...errorOf(problemOf("barcode"))}
             />
-            <Field label={t("form.brand")} name="brand" autoComplete="off" value={form.brand} onChange={(event) => onChange({ brand: event.target.value })} />
+            <Field label={t("form.brand")} name="brand" autoComplete="off" {...mark("brand")} value={form.brand} onChange={(event) => onChange({ brand: event.target.value })} />
             <SelectField
               label={t("form.aisle")}
               value={form.aisle}
@@ -135,7 +142,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
                 { value: "ml", label: t("form.per.ml") },
               ]}
               onChange={(value) => {
-                setWiped(hasSizes);
+                setWiped(hasSizes ? { basis: form.basis, piece: form.piece, pack: form.pack, pricePer: form.pricePer } : null);
                 onQuantityStatus("piece", false);
                 onQuantityStatus("pack", false);
                 onQuantityStatus("price", false);
@@ -150,9 +157,18 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
               </span>
             )}
           </div>
-          {wiped && (
+          {wiped !== null && (
             <p className={styles["fieldHint"]} role="status">
-              {t("form.basisHint")}
+              {t("form.basisHint")}{" "}
+              <Button
+                variant="text"
+                onClick={() => {
+                  onChange(wiped);
+                  setWiped(null);
+                }}
+              >
+                {t("form.basisUndo")}
+              </Button>
             </p>
           )}
           <div className={styles["values"]}>
@@ -165,6 +181,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
                   label={t(`short.${key}`)}
                   unit={NUTRIENT_UNIT[key]}
                   name={key}
+                  applied={isApplied(`per100.${key}`)}
                   inputMode="decimal"
                   autoComplete="off"
                   value={form.per100[key]}
@@ -199,6 +216,7 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
               </p>
             )}
           </div>
+          {letterField}
         </Card>
       </div>
 
@@ -304,6 +322,18 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
                     onChange={(event) => onChange({ portionMax: event.target.value })}
                   />
                 </div>
+              )}
+              {showRange && (form.piece !== null || form.pack !== null || form.portionUnit !== null) && (
+                <SelectField
+                  label={t("form.portionUnit")}
+                  value={form.portionUnit ?? ""}
+                  options={[
+                    { value: "", label: t(`unit.${form.basis}`) },
+                    ...(form.piece !== null || form.portionUnit === "piece" ? [{ value: "piece", label: t("unit.piece") }] : []),
+                    ...(form.pack !== null || form.portionUnit === "pack" ? [{ value: "pack", label: t("unit.pack") }] : []),
+                  ]}
+                  onChange={(value) => onChange({ portionUnit: value === "piece" ? "piece" : value === "pack" ? "pack" : null })}
+                />
               )}
             </div>
             <TextAreaField

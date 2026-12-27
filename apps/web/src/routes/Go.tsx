@@ -7,7 +7,7 @@ import { useLocale } from "../i18n/LocaleProvider";
 import { GO_MESSAGES } from "./go-messages";
 import { useLibrary } from "./go-library";
 import { matches, rank, readRecents, remember } from "./go-search";
-import { slotAt } from "../features/today/today";
+import { slotAt } from "../features/mealplan/slotAt";
 import { HOME_MESSAGES, type HomeKey } from "./home-messages";
 import { LOCALES, type MessageKey } from "../i18n/messages";
 import { DESTINATIONS, MORE, type Page } from "../shell/destinations";

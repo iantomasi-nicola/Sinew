@@ -144,6 +144,17 @@ describe("parseOffProduct", () => {
     for (const countries_tags of ["en:italy", 3, null, [], [1], [{ a: 1 }]]) expect(value(parseOffProduct({ ...US, product: { ...US.product, countries_tags } })).countries).toBeUndefined();
   });
 
+  it("reads the NOVA group and the additives as Open Food Facts states them, and ignores what is not that (SNW-498)", () => {
+    const withQuality = { ...US, product: { ...US.product, nova_group: 4, additives_tags: ["en:e330", "en:e415"] } };
+    const product = value(parseOffProduct(withQuality));
+    expect(product.novaGroup).toBe(4);
+    expect(product.additives).toEqual(["en:e330", "en:e415"]);
+    const plain = value(parseOffProduct(US));
+    expect("novaGroup" in plain || "additives" in plain).toBe(false);
+    for (const nova_group of [0, 5, 2.5, "3", null, "unknown"]) expect(value(parseOffProduct({ ...US, product: { ...US.product, nova_group } })).novaGroup).toBeUndefined();
+    for (const additives_tags of [[], "en:e330", [1], null]) expect(value(parseOffProduct({ ...US, product: { ...US.product, additives_tags } })).additives).toBeUndefined();
+  });
+
   it("keeps hostile text as text and does not pollute prototypes", () => {
     const text = '{"status":1,"product":{"code":"1","product_name":"<img src=x onerror=alert(1)>","__proto__":{"polluted":true},"nutriments":{"__proto__":{"x":1}}}}';
     const p = value(parseOffProduct(value(parseOffJson(text))));
@@ -360,7 +371,7 @@ describe("cache records", () => {
     { key: "product:8000000000019", fetchedAt: 1_700_000_000_000, value: { kind: "product", product } },
     { key: "product:8000000000026", fetchedAt: 5, value: { kind: "not-found" } },
     { key: "search:pasta", fetchedAt: 6, value: { kind: "search", products: [product, { ...product, code: "2", name: null }] } },
-    { key: "product:8000000000033", fetchedAt: 7, value: { kind: "product", product: { ...product, nutrients: { ...product.nutrients, carbsTotal: 73 }, countries: ["en:united-states"] } } },
+    { key: "product:8000000000033", fetchedAt: 7, value: { kind: "product", product: { ...product, nutrients: { ...product.nutrients, carbsTotal: 73 }, countries: ["en:united-states"], novaGroup: 3, additives: ["en:e330"] } } },
   ];
 
   it("round-trips every kind of entry through its JSON", () => {
