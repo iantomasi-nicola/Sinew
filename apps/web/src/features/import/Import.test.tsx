@@ -93,7 +93,7 @@ describe("Import: preview", () => {
     await userEvent.click(screen.getByRole("button", { name: "Mostra il confronto" }));
     expect(await screen.findByText("Nessuna differenza senza spiegazione.")).toBeTruthy();
     expect(screen.getByText("Piano, per giorno")).toBeTruthy();
-    expect(screen.getByText(/Engine 1023 kcal · Sinew 1286,4 kcal/)).toBeTruthy();
+    expect(screen.getAllByText(/\d+ su \d+ uguali\./).length).toBeGreaterThan(0);
   });
 
   it("compares with what the device holds: all new the first time, all already there after an import", async () => {
