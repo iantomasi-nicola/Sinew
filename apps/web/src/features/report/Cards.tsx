@@ -678,6 +678,19 @@ export function HabitsCard({
           </div>
         ))}
       </div>
+      <Disclosure title={t("report.habits.series")}>
+        <Facts
+          items={habits.series.map((w) => ({
+            label: tf("report.habits.window", { weeks: w.weeks }),
+            value: tf("report.habits.windowValue", {
+              checkin: w.checkinDays,
+              meals: w.mealDays,
+              workout: w.workoutDays,
+              days: w.days,
+            }),
+          }))}
+        />
+      </Disclosure>
     </Card>
   );
 }

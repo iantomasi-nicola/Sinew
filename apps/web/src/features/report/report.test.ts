@@ -234,3 +234,17 @@ describe("buildWeekReport: records from activities (SNW-880)", () => {
     expect(buildWeekReport({ ...base, activities: higher, records: [stored] }).training.recordsBeaten).toBe(0);
   });
 });
+
+describe("buildWeekReport: habit series over 4 and 12 weeks (SNW-886)", () => {
+  it("counts the days with a check-in, a meal and a workout in the last 28 and 84 days, with no score", () => {
+    // Window ends Thu 5 Nov: the 28 days start Fri 9 Oct; the 84 days start Fri 14 Aug.
+    const meals = [ate(D(2), "rice", 100), ate("2026-10-10" as IsoDate, "rice", 100), ate("2026-09-01" as IsoDate, "rice", 100)];
+    const weighIns = [weigh(D(4), 72), weigh("2026-10-09" as IsoDate, 73), weigh("2026-08-14" as IsoDate, 74)];
+    const activities = [run("2026-10-08" as IsoDate, 600), run(D(5), 600)];
+    const series = buildWeekReport({ ...base, meals, weighIns, activities }).habits.series;
+    expect(series).toEqual([
+      { weeks: 4, days: 28, checkinDays: 2, mealDays: 2, workoutDays: 1 },
+      { weeks: 12, days: 84, checkinDays: 3, mealDays: 3, workoutDays: 2 },
+    ]);
+  });
+});

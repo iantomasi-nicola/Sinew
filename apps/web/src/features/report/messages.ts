@@ -150,6 +150,9 @@ const it = {
   "report.habits.none": "no",
   "report.habits.skipped": "senza registrare per scelta",
   "report.habits.future": "non ancora",
+  "report.habits.series": "Ultime 4 e 12 settimane",
+  "report.habits.window": "Ultime {weeks} settimane",
+  "report.habits.windowValue": "{checkin} giorni di check-in · {meals} con pasti · {workout} con allenamento, su {days}",
   "report.habits.rowLabel": "{name}: {days}",
 
   "report.shareTitle": "Riepilogo da condividere",
@@ -323,6 +326,9 @@ const en: Readonly<Record<ReportKey, string>> = {
   "report.habits.none": "no",
   "report.habits.skipped": "not recorded on purpose",
   "report.habits.future": "not yet",
+  "report.habits.series": "Last 4 and 12 weeks",
+  "report.habits.window": "Last {weeks} weeks",
+  "report.habits.windowValue": "{checkin} days with a check-in · {meals} with meals · {workout} with a workout, out of {days}",
   "report.habits.rowLabel": "{name}: {days}",
 
   "report.shareTitle": "Summary to share",

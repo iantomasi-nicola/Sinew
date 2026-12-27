@@ -220,7 +220,17 @@ export interface HabitDay {
   readonly workout: boolean;
 }
 
+/** Days with each habit in the last `weeks` weeks ending on the last day that has started: plain counts, no score and no verdict (SNW-886). */
+export interface HabitWindow {
+  readonly weeks: 4 | 12;
+  readonly days: number;
+  readonly checkinDays: number;
+  readonly mealDays: number;
+  readonly workoutDays: number;
+}
+
 export interface Habits {
+  readonly series: readonly HabitWindow[];
   readonly days: readonly HabitDay[];
   readonly checkins: number;
   readonly mealDays: number;
@@ -452,7 +462,14 @@ function habitsOf(input: ReportInput, monday: IsoDate, today: IsoDate): Habits {
       workout: trained.has(day),
     };
   });
+  const lastDay = addDays(monday, 6) < today ? addDays(monday, 6) : today;
+  const series = ([4, 12] as const).map((weeks): HabitWindow => {
+    const from = addDays(lastDay, -(weeks * 7 - 1));
+    const within = (set: ReadonlySet<IsoDate>): number => [...set].filter((day) => inRange(day, from, lastDay)).length;
+    return { weeks, days: weeks * 7, checkinDays: within(new Set([...weighed, ...wellnessDays])), mealDays: within(eaten), workoutDays: within(trained) };
+  });
   return {
+    series,
     days,
     checkins: days.filter((d) => d.checkin).length,
     mealDays: days.filter((d) => d.meals).length,
