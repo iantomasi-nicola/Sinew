@@ -28,7 +28,7 @@ export function WeighCaption({ summary, stale }: { readonly summary: WeightSumma
   const t = useCatalog(WEIGHT_MESSAGES);
   const format = useFormat(ICU_CORE);
   const { latest, daysAgo, source } = summary;
-  if (latest === null || daysAgo === null) return <p className={styles["note"]}>{t("firstWeigh")}</p>;
+  if (latest === null || daysAgo === null) return <p className={`${styles["note"]} ${styles["firstWeigh"]}`}>{t("firstWeigh")}</p>;
   const when = daysAgo === 1 ? t("whenYesterday") : fill(t("whenDays"), { count: String(daysAgo) });
   return (
     <div className={styles["weighCaption"]}>

@@ -151,6 +151,10 @@
     align-items: center;
     gap: var(--space-1) var(--space-2);
   }
+  /* The invitation of a first visit is two lines tall whether or not the last word still fits the first: the card (and the room kept for it) must not depend on 3 px of text width. */
+  .weightForm .firstWeigh {
+    min-block-size: 2lh;
+  }
   /* The one action of the card: full width of its field on a phone, where the thumb is; as wide as its words from a tablet up. */
   .weightSubmit {
     inline-size: 100%;
