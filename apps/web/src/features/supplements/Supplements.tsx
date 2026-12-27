@@ -1,4 +1,4 @@
-import { dosesOn, groupByClock, stockState, supplementAdherence, type Dose, type DoseGroup, type IsoDate, type Supplement, type SupplementMealToken } from "@sinew/domain";
+import { dosesOn, groupByClock, stockState, supplementAdherence, supplementStreak, type Dose, type DoseGroup, type IsoDate, type Supplement, type SupplementMealToken } from "@sinew/domain";
 import { Badge, BarChart, Button, buttonClassName, Card, Chevron, DayStrip, EmptyState, ErrorState, List, ListItem, Metric, PageHeader, Section, Skeleton, Snackbar } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
@@ -54,6 +54,8 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
   const doses = useMemo(() => (ready === null ? [] : dosesOn(day, ready.supplements, ready.intakes, ready.meals, now)), [ready, day, now]);
   const groups = useMemo(() => groupByClock(doses), [doses]);
   const week = useMemo(() => (ready === null ? null : supplementAdherence(ready.supplements, ready.intakes, ready.meals, now)), [ready, now]);
+
+  const streak = useMemo(() => (ready === null ? 0 : supplementStreak(ready.supplements, ready.intakes, ready.meals, now)), [ready, now]);
 
   const failed = (reason: string): void => setNotice({ text: fill(t("sup.failedWrite"), { reason }), error: true });
 
@@ -200,6 +202,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           missing="?"
           note={week.ratio === null ? t("sup.adherenceNone") : fill(t("sup.adherenceNote"), { taken: String(week.taken), expected: String(week.expected) })}
         />
+        {streak >= 2 && <p className={styles["note"]}>{fill(t("sup.streak"), { count: String(streak) })}</p>}
         {week.days.some((d) => d.taken > 0) && (
           <BarChart
             label={t("sup.chart.label")}

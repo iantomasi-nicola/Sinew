@@ -116,7 +116,9 @@ export {
   resolveSupplementTime,
   countStock,
   stockLeft,
+  STREAK_MAX_DAYS,
   stockState,
+  supplementStreak,
   withStockLeft,
   takenAtFor,
 } from "./supplement-schedule";

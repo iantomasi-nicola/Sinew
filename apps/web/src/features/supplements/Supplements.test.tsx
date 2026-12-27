@@ -80,6 +80,14 @@ describe("Supplements screen", () => {
     expect(screen.getByText(/usano i tuoi orari soliti dei pasti: colazione 07:30, pranzo 14:00/)).toBeTruthy();
   });
 
+  it("says how many days in a row every dose was taken, from two days on (SNW-1172)", async () => {
+    const test = await createTestRuntime();
+    await put(test, "supplements", ID.vitd, supplementToData(must(createSupplement({ id: ID.vitd, name: "Vitamina D", times: ["08:00"], since: "2026-10-30" as never }))));
+    for (const [n, day] of [[1, "2026-11-01"], [2, "2026-10-31"]] as const) await put(test, "supplement_intakes", uuid(200 + n), supplementIntakeToData({ id: uuid(200 + n), supplementId: ID.vitd, day: day as never, slot: "08:00", takenAt: "08:05" }));
+    await open("/checkin/supplements", test);
+    expect(await screen.findByText("2 giorni di fila con tutte le dosi prese.")).toBeTruthy();
+  });
+
   it("refuses a day out of order and keeps what was stored", async () => {
     const test = await createTestRuntime();
     await seedSupplements(test);
@@ -223,18 +231,20 @@ describe("Supplements screen", () => {
 });
 
 describe("the quiet rows", () => {
-  it("Today says how many doses are still to take, once, and Check-in leads to the screen", async () => {
+  it("Today lists the doses still to take by time in its reminders (not as a count), and Check-in says the count once and leads to the screen", async () => {
     const test = await createTestRuntime();
     await seedSupplements(test);
     await open("/", test);
-    const link = await screen.findByRole("link", { name: "Integratori: 3 da prendere" });
-    expect(link.getAttribute("href")).toBe("/checkin/supplements");
+    const card = await screen.findByRole("region", { name: "Promemoria" });
+    expect(within(card).getByRole("button", { name: "Segna preso: Creatina, Vitamina D, 08:00" })).toBeTruthy();
+    expect(within(card).getByRole("button", { name: "Segna preso: Creatina, 13:00" })).toBeTruthy();
+    expect(within(card).getByRole("link", { name: "Integratori" }).getAttribute("href")).toBe("/checkin/supplements");
     cleanup();
     await open("/checkin", test);
     expect(await screen.findByRole("link", { name: "Integratori: 3 da prendere" })).toBeTruthy();
   });
 
-  it("Today says nothing when no supplement is due; Check-in invites to add the first", async () => {
+  it("Today says nothing when no supplement exists; Check-in invites to add the first", async () => {
     const test = await createTestRuntime();
     await open("/", test);
     await screen.findByRole("heading", { level: 1, name: "Oggi" });

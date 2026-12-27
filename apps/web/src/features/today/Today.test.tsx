@@ -1,5 +1,5 @@
-import { activityToData, dailyStepsToData, mealLogToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, plannedWorkoutToData, recurringMealToData, weighInToData } from "@sinew/data";
-import { createMealLogEntry, createRecurringMeal } from "@sinew/domain";
+import { supplementToData, activityToData, dailyStepsToData, mealLogToData, NUTRITION_TARGETS_COLLECTION, NUTRITION_TARGETS_ID, plannedWorkoutToData, recurringMealToData, weighInToData } from "@sinew/data";
+import { createMealLogEntry, createRecurringMeal, createSupplement } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -404,5 +404,46 @@ describe("Today", () => {
       expect(room, name).not.toBeNull();
       expect(room?.querySelector("[aria-hidden='true']"), name).not.toBeNull();
     }
+  });
+});
+
+describe("Today: the reminders card (SNW-138, SNW-1172)", () => {
+  // NOON is Monday 2/11/2026 12:00. Creatine 08:00 and 20:00 (the morning one is late), Vitamin D 08:00 with 3 doses left (low), since a week ago.
+  const supplement = (n: number, name: string, times: string[], extra: object = {}) => put(test(), "supplements", uuid(n), supplementToData(must(createSupplement({ id: uuid(n), name, times, days: [], withFood: false, active: true, since: "2026-10-26" as never, ...extra }))));
+  let current: TestRuntime | null = null;
+  const test = (): TestRuntime => {
+    if (current === null) throw new Error("no runtime");
+    return current;
+  };
+  beforeEach(async () => {
+    current = await createTestRuntime();
+    await seed(current, { foods: [], recipes: [], plan: [] });
+  });
+
+  it("lists the doses still to take by time, ticks a whole time with one tap and offers the undo", async () => {
+    await supplement(401, "Creatina", ["08:00", "20:00"]);
+    await supplement(402, "Vitamina D", ["08:00"], { stock: 3 });
+    await open("/", test());
+    const card = await screen.findByRole("region", { name: "Promemoria" });
+    expect(within(card).getByText("Creatina, Vitamina D")).toBeTruthy();
+    expect(within(card).getByText("In ritardo")).toBeTruthy();
+    expect(within(card).getByText("Scorta bassa: circa 3 giorni")).toBeTruthy();
+    await userEvent.click(within(card).getByRole("button", { name: "Segna preso: Creatina, Vitamina D, 08:00" }));
+    await waitFor(async () => expect((await test().runtime.data.store.list("supplement_intakes")).filter((r) => !r.deleted)).toHaveLength(2));
+    await waitFor(() => expect(within(screen.getByRole("region", { name: "Promemoria" })).queryByText("Creatina, Vitamina D")).toBeNull());
+    await userEvent.click(await screen.findByRole("button", { name: "Annulla" }));
+    await waitFor(async () => expect((await test().runtime.data.store.list("supplement_intakes")).filter((r) => !r.deleted)).toHaveLength(0));
+  });
+
+  it("says in one quiet line what was not taken yesterday, and nothing when no supplement exists", async () => {
+    await supplement(401, "Creatina", ["08:00"]);
+    await open("/", test());
+    expect(await screen.findByRole("link", { name: "Ieri non presi: Creatina" })).toBeTruthy();
+  });
+
+  it("is absent on a day with nothing to say", async () => {
+    await open("/", test());
+    await screen.findByRole("region", { name: "Alimentazione" });
+    expect(screen.queryByRole("region", { name: "Promemoria" })).toBeNull();
   });
 });
