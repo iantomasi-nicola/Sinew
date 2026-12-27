@@ -40,6 +40,13 @@ export function Choose() {
             {flow.reading ? t("choose.reading") : t("choose.button")}
           </Button>
         }
+        tertiary={
+          flow.reading ? (
+            <Button variant="text" onClick={flow.cancelReading}>
+              {t("choose.cancel")}
+            </Button>
+          ) : undefined
+        }
       />
       <p className={styles["note"]}>{t("choose.hint")}</p>
       <Disclosure title={t("choose.guide")}>
