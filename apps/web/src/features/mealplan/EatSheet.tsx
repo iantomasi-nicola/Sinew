@@ -62,6 +62,9 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
     if (done) close();
   };
 
+  const skip = async (): Promise<void> => {
+    if (await controls.skipLine(line, !line.skipped)) close();
+  };
   const choose = (next: Quantity): void => {
     setChosen(next);
     setQuantity(next);
@@ -83,6 +86,13 @@ export function EatSheet({ controls }: { readonly controls: Controls }) {
       actions={
         <ActionBar
           label={fill(t("eatas.title"), { name })}
+          secondary={
+            line.eaten ? undefined : (
+              <Button variant="tonal" onClick={() => void skip()}>
+                {t(line.skipped ? "skip.restore" : "skip.action")}
+              </Button>
+            )
+          }
           primary={
             <Button busy={saving} onClick={() => void eat()}>
               {t(line.eaten ? "eatas.fix" : "eat.mark")}

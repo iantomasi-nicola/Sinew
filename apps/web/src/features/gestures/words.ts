@@ -4,6 +4,8 @@ import type { SwipeId } from "./table";
 /** The one word shown behind a swiped row, the same wherever the same thing is done. */
 const it: Record<SwipeId, string> = {
   "plan.remove": "Togli",
+  "plan.skip": "Salta",
+  "plan.unskip": "Rimetti",
   "log.remove": "Togli",
   "shop.buy": "Comprato",
   "shop.putBack": "Rimetti",
@@ -16,6 +18,8 @@ const it: Record<SwipeId, string> = {
 
 const en: Record<SwipeId, string> = {
   "plan.remove": "Remove",
+  "plan.skip": "Skip",
+  "plan.unskip": "Put back",
   "log.remove": "Remove",
   "shop.buy": "Bought",
   "shop.putBack": "Put back",

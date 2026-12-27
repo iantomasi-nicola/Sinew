@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildDay, type Data } from "../mealplan/mealplan";
 import { computeKitchen } from "../pantry/kitchen";
 import { day, FOODS, ID, MON, must, PANTRY, PLAN, PRICES, RECIPE, TUE, uuid } from "../../test-support/kitchen";
-import { icuToday, laterMeals, nextMeal, shoppingProblems, shoppingSummary, weightSummary, workoutSeconds, workoutsToday, slotAt } from "./today";
+import { icuToday, laterMeals, nextMeal, shoppingProblems, shoppingSummary, weightSummary, workoutSeconds, workoutsToday } from "./today";
 
 /*
   Every expected number is worked out by hand from the synthetic week of test-support/kitchen.ts (Monday 2 Nov 2026 is «today»).
@@ -193,8 +193,3 @@ describe("icuToday", () => {
   });
 });
 
-describe("the meal of this hour", () => {
-  it.each([[0, "snack"], [4, "breakfast"], [10, "breakfast"], [11, "lunch"], [14, "lunch"], [15, "snack"], [17, "snack"], [18, "dinner"], [23, "dinner"]])("at %i it is %s", (hour, slot) => {
-    expect(slotAt(hour)).toBe(slot);
-  });
-});

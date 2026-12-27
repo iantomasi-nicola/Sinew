@@ -14,6 +14,7 @@ import { LimitsInvite } from "./LimitsInvite";
 import { MacroBars } from "./MacroBars";
 import { buildDay, verdictOf, type Line, type OffPlanLine } from "./mealplan";
 import styles from "./MealPlan.module.css";
+import { skipSwipe } from "./skipSwipe";
 import { mealKey } from "./planKeys";
 import { Proposals } from "./Proposals";
 import { QuietLink } from "./QuietLink";
@@ -197,9 +198,10 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
   // Two levels, never a sentence broken over three lines: name, then the quantity; then the macros. Energy and cost sit at the end.
   return (
     <ListItem
-      muted={line.problem !== null}
+      muted={line.problem !== null || line.skipped}
       onSwipeAway={() => void controls.removeLine(line)}
       {...swipeOf("plan.remove")}
+      {...skipSwipe(line, controls)}
       title={
         <Link to={controls.href({ sheet: "item", item: line.item.id })} data-plan-stop data-plan-item={line.item.id} aria-keyshortcuts="Delete">
           {format.entryName(line.name, line.ref)}
@@ -208,6 +210,7 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
       description={
         <>
           <span>
+            {line.skipped && <strong className={styles["skippedWord"]}>{t("skip.word")} · </strong>}
             {quantity}
             {line.item.locked === true && ` · ${t("mp.locked")}`}
           </span>
@@ -218,7 +221,11 @@ function LineRow({ line, controls }: { readonly line: Line; readonly controls: C
       {...(line.cost === null ? {} : { valueNote: format.cost(line.cost) })}
       action={
         <>
-          <EatToggle eaten={line.eaten} label={line.eaten ? t("eat.marked") : t("eat.mark")} onToggle={() => void controls.toggleEaten(line)} />
+          {line.skipped ? (
+            <EatToggle icon="restore" eaten={false} label={fill(t("skip.restoreAria"), { name: format.entryName(line.name, line.ref) })} text={t("skip.restore")} onToggle={() => void controls.skipLine(line, false)} />
+          ) : (
+            <EatToggle eaten={line.eaten} label={line.eaten ? t("eat.marked") : t("eat.mark")} onToggle={() => void controls.toggleEaten(line)} />
+          )}
           {more ? <QuietLink icon="more" label={fill(t(line.eaten ? "eatas.fixAria" : "eatas.openAria"), { name: format.entryName(line.name, line.ref) })} to={controls.href({ sheet: "eat", item: line.item.id })} /> : <span className={styles["iconSlot"]} aria-hidden="true" />}
         </>
       }

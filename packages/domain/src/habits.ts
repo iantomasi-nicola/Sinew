@@ -69,13 +69,18 @@ function lowerMedian(values: readonly number[]): number {
  * usual amount (the median of what was logged, in the unit used most often); a recipe with its usual servings.
  */
 export function habitsForSlot(log: readonly MealLogEntry[], slot: string, window: HabitWindow, limit: number): Result<HabitSuggestion[], HabitError> {
+  return habitsForSlots(log, [slot], window, limit);
+}
+
+/** `habitsForSlot` over several meals at once (what is eaten around one hour of the day touches more than one meal). */
+export function habitsForSlots(log: readonly MealLogEntry[], slots: readonly string[], window: HabitWindow, limit: number): Result<HabitSuggestion[], HabitError> {
   if (!Number.isInteger(limit) || limit < 1) return err("invalid-limit");
   const entries = inWindow(log, window);
   if (!entries.ok) return entries;
-  const wanted = slot.trim().toLowerCase();
+  const wanted = new Set(slots.map((slot) => slot.trim().toLowerCase()));
   const groups = new Map<string, { sample: FoodRef; refs: FoodRef[]; lastDay: IsoDate }>();
   for (const e of entries.value) {
-    if (e.slot.trim().toLowerCase() !== wanted) continue;
+    if (!wanted.has(e.slot.trim().toLowerCase())) continue;
     const key = keyOf(e.ref);
     const g = groups.get(key);
     if (g === undefined) groups.set(key, { sample: e.ref, refs: [e.ref], lastDay: e.day });
@@ -91,6 +96,19 @@ export function habitsForSlot(log: readonly MealLogEntry[], slot: string, window
     if (out.length === limit) break;
   }
   return ok(out);
+}
+
+/**
+ * The one food or recipe the athlete logs most often in those meals, in the amount they usually eat, or `null` when it was logged
+ * fewer than `minEntries` times in the window: two coincidences are not a habit. The log keeps the meal, not the minute, so «at that
+ * hour» is the meals the caller says (the ones the hour touches).
+ */
+export function usualAt(log: readonly MealLogEntry[], slots: readonly string[], window: HabitWindow, minEntries: number): Result<HabitSuggestion | null, HabitError> {
+  if (!Number.isInteger(minEntries) || minEntries < 1) return err("invalid-limit");
+  const top = habitsForSlots(log, slots, window, 1);
+  if (!top.ok) return top;
+  const first = top.value[0];
+  return ok(first !== undefined && first.entries >= minEntries ? first : null);
 }
 
 function usual(refs: readonly FoodRef[]): FoodRef | null {

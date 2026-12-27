@@ -97,7 +97,13 @@ describe("Pantry", () => {
     await waitFor(() => rowOf("Latte di prova"));
     expect(rowOf("Latte di prova").textContent).not.toMatch(/finisce/);
 
+    // The search comes first; the day to project to waits in a closed section until it is asked for (Q4).
+    const details = screen.getByText("Cosa avrò il…").closest("details");
+    expect(details?.open).toBe(false);
+    const search = screen.getByLabelText("Cerca un alimento");
     const field = screen.getByLabelText("Proiezione al giorno");
+    expect(search.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(screen.getByText("Cosa avrò il…"));
     await userEvent.type(field, "2026-11-20");
     await waitFor(() => expect(rowOf("Latte di prova").textContent).toMatch(/Secondo il piano finisce il 15 nov/));
     expect(screen.getByText(/prossimi 19 giorni/)).toBeTruthy();

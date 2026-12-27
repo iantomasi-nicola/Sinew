@@ -83,13 +83,21 @@ test("the pantry can be projected to a day and the Delete key finishes a food, w
   await importBackup(page, kitchenBackup());
   await page.goto("/pantry");
   const field = page.getByLabel("Proiezione al giorno");
+  // The day to project to is in a closed section («Cosa avrò il…»): the search is what the page opens on.
+  await expect(field).toBeHidden();
+  await page.getByText("Cosa avrò il…", { exact: true }).click();
   await expect(field).toBeVisible();
   const target = dayAt(20);
   await field.fill(target);
   await expect(page.getByText(/prossimi 21 giorni/)).toBeVisible();
   expect(await noSidewaysScroll(page)).toBe(true);
   await shot(page, "pantry-projection");
+  // SNW-8008: with the typed day still in the field, the first tap on «Torna a 7 giorni» is lost (already so before Q4, on the base 25f1a5a); the field is left first.
+  await field.blur();
   await page.getByRole("button", { name: "Torna a 7 giorni" }).click();
+  // Back to the usual week: the section closes by itself, and opened again it says 7 days.
+  await expect(page.getByText(/prossimi 21 giorni/)).toBeHidden();
+  await page.getByText("Cosa avrò il…", { exact: true }).click();
   await expect(page.getByText(/prossimi 7 giorni/)).toBeVisible();
 
   await page.getByRole("link", { name: "Latte di prova" }).focus();

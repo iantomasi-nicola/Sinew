@@ -20,7 +20,6 @@
   .swipeBack {
     position: absolute;
     inset-block: 0;
-    inset-inline-end: 0;
     inline-size: max(var(--swipe-x), calc(var(--swipe-x) * -1));
     display: none;
     align-items: center;
@@ -34,16 +33,24 @@
     color: var(--color-on-error-container);
     opacity: calc(0.55 + var(--swipe-progress, 0) * 0.3);
   }
+  /* The strip sits on the side the row has uncovered: the end side when the row went towards the start, the start side for the other way. */
+  .swipeBack[data-swipe-side="start"] {
+    inset-inline-end: 0;
+  }
+  .swipeBack[data-swipe-side="end"] {
+    inset-inline-start: 0;
+  }
   .swipeBack > svg {
     flex: none;
     inline-size: var(--space-5);
     block-size: var(--space-5);
   }
-  .swipeable[data-swipe-tone="done"] > .swipeBack {
+  .swipeBack[data-swipe-tone="done"] {
     background: var(--color-primary-container);
     color: var(--color-on-primary-container);
   }
-  .swipeable[data-swiping] > .swipeBack {
+  .swipeable[data-swipe-dir="start"] > .swipeBack[data-swipe-side="start"],
+  .swipeable[data-swipe-dir="end"] > .swipeBack[data-swipe-side="end"] {
     display: flex;
   }
   .swipeable[data-armed] > .swipeBack {

@@ -11,7 +11,8 @@ Il conteggio non è a mano: `tools/e2e/tests/usability-flows.spec.ts` (con `supp
 | # | Flusso | Prima | Dopo | Minimo teorico | Stato |
 |---|---|---|---|---|---|
 | 1 | Segnare mangiato il prossimo pasto | 1 | 1 | 1 | misurato (`ux-flows` 2a) |
-| 2a | Fuori piano: un alimento noto | 3 | 3 | 2 | misurato (`ux-flows` 2b). **Passa dal Piano pasti (altro agente)**: proposta sotto |
+| 2a | Fuori piano: un alimento noto | 3 | 3 | 2 | ✓ misurato (`usability-flows` U2a: **2**, massimo 2): «Ho mangiato altro» offre per primo l'alimento che mangi di solito a quell'ora, quantità abituale già compilata (D3). Senza abitudine (meno di 3 volte) resta il percorso di `ux-flows` 2b: 3 |
+| 2a-bis | Fuori piano: «Come ieri» | — | 1 | 1 | ✓ misurato (`usability-flows` U2b: **1**, massimo 1): riga «Pranzo come ieri» su Oggi, con «Annulla»; sparisce quando il pasto ha già qualcosa |
 | 2b | Fuori piano: un alimento nuovo (solo kcal) | 4 | 4 | 3 | misurato (`ux-flows` 2c), stessa nota |
 | 3a | Spesa: aggiungere un alimento già comprato | **6** | **4** | 3 | misurato (U3a) |
 | 3b | Spesa: aggiungere un alimento cercandolo | **6** | **5** | 4 | misurato (U3b) |
@@ -47,7 +48,7 @@ Elenco dei costi trovati leggendo il codice e percorrendo i flussi; **✓** = ri
 
 ## Proposte per altri agenti (non toccato qui)
 
-1. **Fuori piano (Piano pasti, `features/mealplan/OtherSheet`)**: «Ripeti ieri / Come ieri» per il pasto dello stesso slot (1 tocco da Oggi, con «Annulla»), e un campo di ricerca già con il cursore (stesso `focusField` del `Sheet`) più «ultimi mangiati» come chip nei fogli di aggiunta. Atteso: 2a da 3 a 2 e fino a 1 con «Come ieri».
+1. ✓ FATTO 26/12/2026 (ai/ux/plan-skip) — **Fuori piano (Piano pasti, `features/mealplan/OtherSheet`)**: «Ripeti ieri / Come ieri» per il pasto dello stesso slot (1 tocco da Oggi, con «Annulla»), e un campo di ricerca già con il cursore (stesso `focusField` del `Sheet`) più «ultimi mangiati» come chip nei fogli di aggiunta. Atteso: 2a da 3 a 2 e fino a 1 con «Come ieri».
 2. **Pianificare un pasto (flusso 8)**: nel foglio di aggiunta al giorno, ultimi usati/preferiti e quantità abituale (ultima porzione registrata) già compilata; stessa regola di `startingQuantity`.
 3. **Training**: nella pagina Live, un tocco «Termina e salva» quando la seduta è completata (oggi: Termina · Salva), e lo sforzo chiesto nella stessa schermata del salvataggio.
 4. **Campi data (DateField, altro agente)**: il foglio «Ho comprato» ha ancora «Scade il» come campo data nativo: quando arriva il DateField, tenerlo vuoto per default (già così) e fuori dal percorso dell'Invio.
@@ -100,3 +101,10 @@ Decisioni prese dal lavoro «diario del giorno» (26/12/2026). Ognuna ha la racc
 | D1 Lista «Primi passi» al primo avvio come riga chiudibile su Oggi | **No** | Non si costruisce. |
 | D2 Benessere del Check-in sempre aperto | **Adattivo** (come ora) | Resta aperto da solo solo se nei 3 giorni precedenti hai scritto sonno, FC, HRV o acqua. |
 | D3 «Ho mangiato altro»: proporre l'alimento più mangiato a quell'ora | **Sì** | Da implementare nel Piano pasti (OtherSheet), come prima scelta con Annulla. |
+
+
+## Piano: «Salta», «Ho mangiato altro» e Dispensa (26/12/2026, ai/ux/plan-skip)
+
+- **Q1 (a) «Salta»**: una voce del piano che non mangi resta visibile, barrata e con la parola «Saltato»; esce dal pianificato (gap/scarto, totali del pasto e del giorno, prenotazione di dispensa) e dal conteggio dell'aderenza (`activePlan` nel dominio: né mangiato né deficit; un giorno di sole voci saltate non ha piano, `null` e non 0, e non rende «dato mancante» la settimana). Campo opzionale `skipped` della voce (nessuna migrazione, nessuna formula nuova). Gesto: swipe **verso la fine** (seconda direzione di `SwipeRow`, un'unica implementazione), alternativa senza gesto: tasto X sulla voce, «Salta» nel foglio ⋯ e in «Altre azioni» della voce; «Rimetti» (swipe, pulsante di ripristino sulla riga, X). Una voce già mangiata non si salta. Tutto con «Annulla»; elencato in Impostazioni › Gesti e nei tasti del piano.
+- **D3 sì**: «Ho mangiato altro» apre con «Con un tocco»: l'alimento più mangiato a quell'ora (il log tiene il pasto, non il minuto: l'ora ±90 minuti è letta come i pasti che tocca, `slotsNear`; ultimi 60 giorni; nessuna proposta con meno di 3 volte; quantità abituale = mediana) e «Come ieri» (stesso pasto del giorno prima, una sola scrittura atomica). Cursore sulla ricerca con puntatore preciso (`focusField`). «Come ieri» è anche su Oggi (1 tocco).
+- **Q4 (a) Dispensa**: la ricerca è la prima cosa sotto il titolo; «Cosa avrò il…» (data di proiezione, `?on=`) è una sezione chiusa (si apre da sola con `?on=` e si chiude al «Torna a 7 giorni»). La frase lunga del sottotitolo è passata lì dentro: con una riga di titolo il campo sta a 192 px e non si alza più con la tastiera (`keyboard.spec` ≤ 2 px anche su Dispensa; eccezione tolta).

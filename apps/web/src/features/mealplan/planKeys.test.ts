@@ -13,6 +13,8 @@ describe("keys of the plan", () => {
     expect(planKeyOf(press({ key: "v", code: "KeyV" }))).toBe("paste");
     expect(planKeyOf(press({ key: "s", code: "KeyS" }))).toBe("swap");
     expect(planKeyOf(press({ key: "e", code: "KeyE" }))).toBe("eat");
+    expect(planKeyOf(press({ key: "x", code: "KeyX" }))).toBe("skip");
+    expect(planKeyOf(press({ key: "X", code: "KeyX", shiftKey: true }))).toBeNull();
     expect(planKeyOf(press({ key: "E", code: "KeyE", shiftKey: true }))).toBeNull();
     expect(planKeyOf(press({ key: "C", code: "KeyC", shiftKey: true }))).toBe("copyDay");
     expect(planKeyOf(press({ key: "V", code: "KeyV", shiftKey: true }))).toBe("pasteDay");

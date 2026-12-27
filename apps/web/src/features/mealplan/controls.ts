@@ -39,12 +39,16 @@ export interface Controls {
   readonly clearMeal: (place: MealPlace) => Promise<boolean>;
   readonly clearDay: (day: IsoDate) => Promise<boolean>;
   readonly toggleEaten: (line: Line) => Promise<void>;
+  /** Skips a planned entry (a meal not going to be eaten) or puts it back on the plan: one undoable step. An eaten entry is not skipped and the screen says why. Resolves to whether it changed. */
+  readonly skipLine: (line: Line, skipped: boolean) => Promise<boolean>;
   /** Marks a plan item eaten with the quantity really eaten (`eaten`), one atomic write; says so with an undo. Resolves to whether it worked. */
   readonly eatAs: (line: Line, eaten: PlanRef) => Promise<boolean>;
   /** Changes the quantity of an item already eaten (it stays ticked), one atomic write; says so with an undo. Resolves to whether it worked. */
   readonly correctEaten: (line: Line, eaten: PlanRef) => Promise<boolean>;
   /** Records something eaten off the plan, one atomic write; says so with an undo. Resolves to whether it worked. */
   readonly logOther: (input: { readonly day: IsoDate; readonly slot: string; readonly meal: OtherMeal }) => Promise<boolean>;
+  /** Records several things eaten off the plan in one meal («as yesterday»), one atomic write; says so with an undo that takes all of them back. Resolves to whether it worked. */
+  readonly logOthers: (input: { readonly day: IsoDate; readonly slot: string; readonly meals: readonly OtherMeal[] }) => Promise<boolean>;
   /** Takes back a thing eaten off the plan. */
   readonly takeBack: (entry: MealLogEntry) => Promise<void>;
   /** The saved weeks. */
