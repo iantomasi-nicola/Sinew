@@ -45,6 +45,10 @@ describe("Report", () => {
     expect(screen.queryByRole("heading", { name: "Spesa" })).toBeNull();
     const habits = await card("Abitudini");
     expect(within(habits).getAllByRole("img").map((row) => row.getAttribute("aria-label"))[1]).toMatch(/^Pasti registrati: .* fatto/);
+    // The day marks are drawn shapes, not font characters (SNW-1030).
+    const text = Array.from(habits.querySelectorAll("[data-state]")).map((m) => m.textContent ?? "").join("");
+    expect(text).toBe("");
+    expect(habits.querySelectorAll("[data-state] svg").length).toBe(21);
   });
 
   it("moves between weeks through the URL and goes back to this week", async () => {

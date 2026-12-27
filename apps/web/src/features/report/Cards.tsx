@@ -564,6 +564,25 @@ const ROWS = [
 ] as const;
 
 /** One mark per day and per habit. The glyph differs by shape as well as by tone, and each row reads as a sentence for screen readers. */
+/** The mark of a habit day as a SHAPE (filled circle, ring, dash, dot), never a font character; hidden from assistive technology (the row carries the words). */
+function HabitMark({ state }: { readonly state: "done" | "none" | "skipped" | "future" }) {
+  return (
+    <svg
+      className={styles["markGlyph"]}
+      viewBox="0 0 12 12"
+      aria-hidden="true"
+      focusable="false"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+    >
+      {state === "done" && <circle cx="6" cy="6" r="5" fill="currentColor" stroke="none" />}
+      {state === "none" && <circle cx="6" cy="6" r="4.25" fill="none" stroke="currentColor" />}
+      {state === "skipped" && <path d="M2.5 6h7" fill="none" stroke="currentColor" />}
+      {state === "future" && <circle cx="6" cy="6" r="1" fill="currentColor" stroke="none" />}
+    </svg>
+  );
+}
+
 export function HabitsCard({
   habits,
   f,
@@ -590,7 +609,6 @@ export function HabitsCard({
     skipped: t("report.habits.skipped"),
     future: t("report.habits.future"),
   };
-  const glyph = { done: "●", none: "○", skipped: "–", future: "·" };
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("report.habits")}</h2>
@@ -626,7 +644,7 @@ export function HabitsCard({
                   data-state={s}
                   aria-hidden="true"
                 >
-                  {glyph[s]}
+                  <HabitMark state={s} />
                 </span>
               );
             })}
