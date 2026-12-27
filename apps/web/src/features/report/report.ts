@@ -13,6 +13,7 @@ import {
   type Activity,
   type DailyWellness,
   type Food,
+  type HrvMethod,
   type GlucoseMeasure,
   type HealthMeasure,
   type IsoDate,
@@ -27,11 +28,14 @@ import {
   type RecordDismissal,
   type StockMovement,
   type WeighIn,
+  type WellnessReading,
   type WorkoutSession,
 } from "@sinew/domain";
 import { mondayOf, TARGET_OPTIONS } from "../mealplan/mealplan";
 import { todayOf } from "../pantry/kitchen";
 import { buildLog, doneOf } from "../training/log";
+import { meanRmssd } from "@sinew/science";
+import { WELLNESS_SWITCHES } from "../insights/model";
 import { weightTrend } from "../progress/trend";
 
 /*
@@ -162,6 +166,13 @@ export interface WellnessMean {
   readonly provenance: "measured" | "user";
 }
 
+/** One HRV row: each declared measure stays on its own row, never converted or mixed (SCI-WE-02). */
+export interface HrvRow extends WellnessMean {
+  readonly method: HrvMethod;
+  /** True for the rMSSD geometric mean (a derived figure); the other measures are plain means of the mornings recorded. */
+  readonly derived: boolean;
+}
+
 export interface Body {
   /** Mean of the weigh-ins of the 7 days ending on the last day that has started; `null` without any. */
   readonly weightMean: number | null;
@@ -170,6 +181,12 @@ export interface Body {
   readonly weightChange: number | null;
   readonly sleepMinutes: WellnessMean | null;
   readonly restingHeartRate: WellnessMean | null;
+  /** Rows by declared measure, rMSSD first; empty when nothing qualifies (rMSSD needs three readings in the week). */
+  readonly hrv: readonly HrvRow[];
+  /** Mean of the soreness scale (0..10) over the days it was typed. */
+  readonly doms: WellnessMean | null;
+  /** Mean of the water typed, in ml per day recorded. */
+  readonly waterMl: WellnessMean | null;
 }
 
 /** The health measures of the week: how many and the latest, as typed. Nothing is judged and no mean is taken. */
@@ -311,11 +328,17 @@ function trainingOf(input: ReportInput, monday: IsoDate, sunday: IsoDate, elapse
   };
 }
 
-function wellnessMean(entries: readonly DailyWellness[], field: "sleepMinutes" | "restingHeartRate", monday: IsoDate, last: IsoDate): WellnessMean | null {
+type MeanField = "sleepMinutes" | "restingHeartRate" | "doms" | "waterMl";
+
+function wellnessMean(entries: readonly DailyWellness[], field: MeanField, monday: IsoDate, last: IsoDate): WellnessMean | null {
   const readings = entries.flatMap((e) => {
     const reading = e[field];
     return inRange(e.day, monday, last) && reading !== undefined ? [reading] : [];
   });
+  return meanOf(readings);
+}
+
+function meanOf(readings: readonly WellnessReading[]): WellnessMean | null {
   if (readings.length === 0) return null;
   return {
     mean: readings.reduce((sum, r) => sum + r.value, 0) / readings.length,
@@ -324,8 +347,27 @@ function wellnessMean(entries: readonly DailyWellness[], field: "sleepMinutes" |
   };
 }
 
+const HRV_ORDER: readonly HrvMethod[] = ["rmssd", "sdnn", "unspecified"];
+
+function hrvRows(entries: readonly DailyWellness[], monday: IsoDate, last: IsoDate): readonly HrvRow[] {
+  const readings = entries.flatMap((e) => (inRange(e.day, monday, last) && e.hrv !== undefined ? [e.hrv] : []));
+  const rows: HrvRow[] = [];
+  for (const method of HRV_ORDER) {
+    const own = readings.filter((r) => (r.method ?? "unspecified") === method);
+    const plain = meanOf(own);
+    if (plain === null) continue;
+    if (method !== "rmssd") {
+      rows.push({ ...plain, method, derived: false });
+      continue;
+    }
+    const made = meanRmssd(own.map((r) => r.value), 7, { enabled: WELLNESS_SWITCHES["SCI-WE-02"] });
+    if (made.status === "ok") rows.push({ ...plain, mean: made.value.value, method, derived: true });
+  }
+  return rows;
+}
+
 function bodyOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed: number): Body {
-  if (elapsed === 0) return { weightMean: null, weightSamples: 0, weightChange: null, sleepMinutes: null, restingHeartRate: null };
+  if (elapsed === 0) return { weightMean: null, weightSamples: 0, weightChange: null, sleepMinutes: null, restingHeartRate: null, hrv: [], doms: null, waterMl: null };
   const trend = weightTrend(input.weighIns, last, 7);
   return {
     weightMean: trend.ok ? trend.value.currentAverage : null,
@@ -333,6 +375,9 @@ function bodyOf(input: ReportInput, monday: IsoDate, last: IsoDate, elapsed: num
     weightChange: trend.ok ? trend.value.weeklyChangeKg : null,
     sleepMinutes: wellnessMean(input.wellness, "sleepMinutes", monday, last),
     restingHeartRate: wellnessMean(input.wellness, "restingHeartRate", monday, last),
+    hrv: hrvRows(input.wellness, monday, last),
+    doms: wellnessMean(input.wellness, "doms", monday, last),
+    waterMl: wellnessMean(input.wellness, "waterMl", monday, last),
   };
 }
 

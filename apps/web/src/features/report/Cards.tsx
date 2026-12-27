@@ -24,6 +24,15 @@ import type {
 import styles from "./Report.module.css";
 import { dateTimeFormat } from "../../i18n/intl";
 
+/** Nothing of the body was recorded in the week (weight, sleep, resting heart rate, HRV, soreness or water). */
+const bodyEmpty = (body: Body): boolean =>
+  body.weightMean === null &&
+  body.sleepMinutes === null &&
+  body.restingHeartRate === null &&
+  body.hrv.length === 0 &&
+  body.doms === null &&
+  body.waterMl === null;
+
 /** A part of the week with nothing to show yet: what is missing and the one place that fills it (a row of the «Still empty» list, never an empty card). */
 export interface Gap {
   readonly heading: string;
@@ -63,11 +72,7 @@ export function reportGaps(report: WeekReport, f: Fmt): readonly Gap[] {
       to: "/workout",
     });
   }
-  if (
-    body.weightMean === null &&
-    body.sleepMinutes === null &&
-    body.restingHeartRate === null
-  )
+  if (bodyEmpty(body))
     gaps.push({
       heading: t("report.body"),
       title: t("report.body.empty"),
@@ -402,12 +407,7 @@ export function BodyCard({
   readonly f: Fmt;
 }) {
   const { t, tf, num } = f;
-  if (
-    body.weightMean === null &&
-    body.sleepMinutes === null &&
-    body.restingHeartRate === null
-  )
-    return null;
+  if (bodyEmpty(body)) return null;
   return (
     <Card>
       <h2 className={styles["heading"]}>{t("report.body")}</h2>
@@ -452,6 +452,33 @@ export function BodyCard({
           },
         ]}
       />
+      {(body.hrv.length > 0 || body.doms !== null || body.waterMl !== null) && (
+        <Disclosure title={t("report.body.more")}>
+          <Facts
+            items={[
+              ...body.hrv.map((row) => ({
+                label: t(`report.body.hrv.${row.method}`),
+                value: (
+                  <>
+                    {tf("report.body.hrvValue", { value: num(row.mean, 1) })}{" "}
+                    <ProvenanceBadge
+                      provenance={row.derived ? "derived" : row.provenance === "measured" ? "measured" : "estimated"}
+                      label={t(row.derived ? "report.p.derived" : row.provenance === "measured" ? "report.p.measured" : "report.p.user")}
+                    />
+                  </>
+                ),
+                note: tf("report.body.days", { count: row.days }),
+              })),
+              ...(body.doms === null
+                ? []
+                : [{ label: t("report.body.doms"), value: num(body.doms.mean, 1), note: tf("report.body.days", { count: body.doms.days }) }]),
+              ...(body.waterMl === null
+                ? []
+                : [{ label: t("report.body.water"), value: tf("report.body.waterValue", { value: num(body.waterMl.mean, 0) }), note: tf("report.body.days", { count: body.waterMl.days }) }]),
+            ]}
+          />
+        </Disclosure>
+      )}
     </Card>
   );
 }

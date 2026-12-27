@@ -184,3 +184,35 @@ describe("buildWeekReport: the plan, one by one, and the week before (SNW-1041, 
     expect(enough.nutrition.kcalChange).toBe(200);
   });
 });
+
+describe("buildWeekReport: extended wellbeing (SNW-885)", () => {
+  const well = (day: IsoDate, input: Partial<Parameters<typeof createDailyWellness>[0]>): DailyWellness => unwrap(createDailyWellness({ id: `x${++n}`, day, ...input }));
+
+  it("keeps each HRV method on its own row: rMSSD as the geometric mean with at least three readings, the others as plain means", () => {
+    const wellness = [
+      well(D(2), { hrv: { value: 40, source: "device", method: "rmssd" } }),
+      well(D(3), { hrv: { value: 50, source: "device", method: "rmssd" } }),
+      well(D(4), { hrv: { value: 80, source: "device", method: "rmssd" } }),
+      well("2026-11-05" as IsoDate, { hrv: { value: 60, source: "intervals", method: "sdnn" } }),
+    ];
+    const hrv = buildWeekReport({ ...base, wellness }).body.hrv;
+    expect(hrv.map((row) => row.method)).toEqual(["rmssd", "sdnn"]);
+    expect(hrv[0]?.mean).toBeCloseTo(54.288, 3);
+    expect(hrv[0]?.derived).toBe(true);
+    expect(hrv[1]).toMatchObject({ mean: 60, days: 1, derived: false, provenance: "measured" });
+  });
+
+  it("gives no rMSSD number with fewer than three readings, and no row at all for a week without readings", () => {
+    const two = [well(D(2), { hrv: { value: 40, source: "user", method: "rmssd" } }), well(D(3), { hrv: { value: 50, source: "user", method: "rmssd" } })];
+    expect(buildWeekReport({ ...base, wellness: two }).body.hrv).toEqual([]);
+    expect(buildWeekReport(base).body.hrv).toEqual([]);
+  });
+
+  it("averages soreness and water over the days recorded, and leaves them missing otherwise", () => {
+    const wellness = [well(D(2), { doms: { value: 4, source: "user" }, waterMl: { value: 2000, source: "user" } }), well(D(3), { doms: { value: 2, source: "user" } })];
+    const body = buildWeekReport({ ...base, wellness }).body;
+    expect(body.doms).toMatchObject({ mean: 3, days: 2 });
+    expect(body.waterMl).toMatchObject({ mean: 2000, days: 1 });
+    expect(buildWeekReport(base).body.doms).toBeNull();
+  });
+});
