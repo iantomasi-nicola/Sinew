@@ -105,7 +105,7 @@ export { captureLegacyPreImage, clearLegacyPreImage, loadLegacyPreImage, saveLeg
 export type { LegacyPreImage, LegacyUndoError, SavedLegacyPreImage, LegacyUndoSummary } from "./legacy-undo";
 export { BOTH_COLLECTIONS, classifyQuarantine, differences, downloadTextOf, ignoreQuarantineRow, redactForDownload, resolveConflict } from "./legacy-resolve";
 export type { ConflictChoice, FieldDifference, LegacyQuarantineConflict, LegacyQuarantineItem, LegacyQuarantineRow, ResolveError } from "./legacy-resolve";
-export type { LegacyApplyError, LegacyApplySummary, LegacyConflict } from "./legacy-apply";
+export type { LegacyApplyError, LegacyApplyOptions, LegacyApplySummary, LegacyConflict } from "./legacy-apply";
 export { legacyRecordId } from "./legacy-ids";
 export { DEFAULT_TARGET_TOLERANCE_PERCENT, legacyTargetCandidates, MAX_TARGET_TOLERANCE_PERCENT } from "./legacy-settings";
 export type { LegacySettingsOffer, LegacyTargetCandidate } from "./legacy-settings";
@@ -147,7 +147,7 @@ export { EFFORT_COLLECTION_SCHEMAS, SessionEffortDataSchema, sessionEffortFromDa
 export { GEAR_COLLECTION_SCHEMAS, GearDataSchema, GearUseDataSchema, gearFromData, gearToData, gearUseFromData, gearUseToData } from "./gear-records";
 export { HEALTH_COLLECTION_SCHEMAS, HealthMeasureDataSchema, healthMeasureFromData, healthMeasureToData } from "./health-records";
 export { RUN_TEST_COLLECTION_SCHEMAS, RunTestDataSchema, runTestFromData, runTestToData } from "./run-test-records";
-export { JournalEntryDataSchema, LIFESTYLE_COLLECTION_SCHEMAS, SorenessDayDataSchema, journalEntryFromData, journalEntryToData, sorenessDayFromData, sorenessDayToData } from "./lifestyle-records";
+export { JournalEntryDataSchema, LIFESTYLE_COLLECTION_SCHEMAS, SorenessDayDataSchema, journalEntryFromData, journalEntryToData, sorenessDayFromData, sorenessDayToData, LIFESTYLE_NAMESPACE, sorenessIdFor } from "./lifestyle-records";
 export { SUPPLEMENT_COLLECTION_SCHEMAS, SupplementDataSchema, SupplementIntakeDataSchema, supplementFromData, supplementIntakeFromData, supplementIntakeToData, supplementToData } from "./supplement-records";
 export { PROGRESS_PHOTO_COLLECTION_SCHEMAS, ProgressPhotoDataSchema, progressPhotoFromData, progressPhotoToData } from "./progress-photo-records";
 export {

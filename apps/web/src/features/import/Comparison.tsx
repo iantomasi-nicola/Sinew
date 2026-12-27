@@ -13,7 +13,6 @@ const LISTED = 12;
 const CAUSE_KEY: Readonly<Record<DifferenceCause, ImportKey>> = {
   "quarantined-entries": "compare.cause.quarantined-entries",
   "recipe-snapshot": "compare.cause.recipe-snapshot",
-  "not-imported": "compare.cause.not-imported",
   unexplained: "compare.cause.unexplained",
 };
 

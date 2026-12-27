@@ -14,6 +14,7 @@ import { activityFromData } from "./activity-records";
 import { icuRecordId, icuToRecords } from "./icu-records";
 import { personalRecordFromData, recordDismissalFromData } from "./record-records";
 import { dailyWellnessFromData } from "./wellness-records";
+import { sorenessIdFor } from "./lifestyle-records";
 import { ATHLETE_PROFILE_ID, profileFromData } from "./profile-records";
 import { ALL_DOMAIN_COLLECTION_SCHEMAS } from "./app-schemas";
 import { goalFromData, mealLogFromData, plannedWorkoutFromData, weighInFromData } from "./training-records";
@@ -87,11 +88,12 @@ describe("planLegacyImport: the file", () => {
       // Every id is the UUID v5 of the legacy path, except an activity recorded by intervals.icu (it takes the id the
       // intervals.icu import gives it) and the profile (one per user, under its fixed id).
       if (r.collection === "profile") expect(r.id).toBe(ATHLETE_PROFILE_ID);
+      else if (r.collection === "soreness_days") expect(r.id).toBe(sorenessIdFor((r.data as { day: string }).day));
       else if (!(r.collection === "activities" && (r.data as { source: string }).source === "intervals")) expect(r.id).toBe(legacyRecordId(r.collection, r.legacyPath));
       expect((r.data as { id: string }).id).toBe(r.id);
     }
     expect(new Set(p.records.map((r) => `${r.collection}/${r.id}`)).size).toBe(p.records.length);
-    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 6, meal_log: 4, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, activities: 6, personal_records: 9, record_dismissals: 1, daily_wellness: 1, profile: 1, nutrition_targets: 0, supplements: 0, supplement_intakes: 0 });
+    expect(p.counts).toEqual({ foods: 8, recipes: 2, plan_items: 6, meal_log: 4, stock_movements: 2, weigh_ins: 3, goals: 1, planned_workouts: 2, food_prices: 1, shopping_extras: 2, body_measurements: 5, activities: 6, personal_records: 9, record_dismissals: 1, daily_wellness: 1, profile: 1, nutrition_targets: 0, supplements: 0, supplement_intakes: 0, daily_steps: 0, soreness_days: 1 });
   });
 
   it("never lets a key of the file out: settings keys are stripped from every payload", () => {
@@ -689,10 +691,12 @@ describe("planLegacyImport: daily wellness", () => {
     expect(p.records.filter((r) => r.collection === "daily_wellness").map((r) => r.legacyPath)).toEqual([day]);
   });
 
-  it("an invalid journal value is not shown by the old Engine and is not imported; soreness by area and training feel wait in quarantine", () => {
+  it("an invalid journal value is not shown by the old Engine and is not imported; soreness by a verified zone is imported and the training feel waits in quarantine", () => {
     expect(byPath(p, "daily_wellness", day)).toBeDefined();
     expect(JSON.stringify(record?.data)).not.toContain("productivity");
-    expect(reasonOf(p, `${day}.jr.d`)).toContain("soreness by body area");
+    // The zone `quads` has a verified match: it is a soreness record of the day (with the app's id for that day), not a quarantine row.
+    expect(p.records.find((r) => r.collection === "soreness_days")?.data).toMatchObject({ day: "2026-10-04", groups: { quadriceps: 2 } });
+    expect(p.quarantine.some((q) => q.path.endsWith("jr.d"))).toBe(false);
     expect(reasonOf(p, `${day}.jr.f`)).toContain("training feel");
     expect(p.unmapped.filter((u) => u.part === "logm.jr")).toEqual([]);
   });

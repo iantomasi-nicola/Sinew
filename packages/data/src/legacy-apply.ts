@@ -95,11 +95,28 @@ async function decide(ctx: DataContext, r: LegacyRecord): Promise<Decision> {
   return lastImported === fingerprintOf(current.data) ? "update" : "edited-in-sinew";
 }
 
-/** Writes `plan` into the store, or with `dryRun` only says what it would do. */
+export interface LegacyApplyOptions {
+  readonly dryRun?: boolean;
+  /** Called after every `progressEvery` records and once at the end: how many records of the plan are done. The importer reports its own progress. */
+  readonly onProgress?: (done: number, total: number) => void;
+  /** Records between two reports (default 150). */
+  readonly progressEvery?: number;
+  /** Awaited after each report: lets the caller breathe (the screen paints between two slices). */
+  readonly pause?: () => Promise<void>;
+  /** Aborting stops at the next report: every record already written stays (each write is atomic and idempotent), and running again completes the rest. */
+  readonly signal?: AbortSignal;
+}
+
+const DEFAULT_PROGRESS_EVERY = 150;
+
+/**
+ * Writes `plan` into the store, or with `dryRun` only says what it would do. When it is stopped through `signal` the summary
+ * counts what was written so far, with no quarantine and no orphans (both need the whole plan): the next run writes them.
+ */
 export async function applyLegacyImport(
   ctx: DataContext,
   plan: LegacyImportPlan,
-  options: { readonly dryRun?: boolean } = {},
+  options: LegacyApplyOptions = {},
 ): Promise<Result<LegacyApplySummary, LegacyApplyError>> {
   const dryRun = options.dryRun === true;
   let created = 0;
@@ -111,7 +128,16 @@ export async function applyLegacyImport(
   const planned = new Set<string>();
   const held = new Set<string>(plan.records.length === 0 ? [] : (await ctx.store.listQuarantine()).map((q) => q.id));
 
-  for (const r of plan.records) {
+  const every = Math.max(1, options.progressEvery ?? DEFAULT_PROGRESS_EVERY);
+  const total = plan.records.length;
+  for (const [index, r] of plan.records.entries()) {
+    if (index % every === 0) {
+      if (index > 0) {
+        options.onProgress?.(index, total);
+        await options.pause?.();
+      }
+      if (options.signal?.aborted === true) return ok({ dryRun, created, updated, unchanged, keptSinew, conflicts, quarantined: 0, released, orphans: [] });
+    }
     planned.add(markId(r.collection, r.id));
     const decision = await decide(ctx, r);
     if (decision === "deleted-in-sinew" || decision === "edited-in-sinew") {
@@ -150,6 +176,7 @@ export async function applyLegacyImport(
     }
   }
 
+  options.onProgress?.(total, total);
   const marks = (await ctx.store.list(LEGACY_MARKS_COLLECTION)).filter((m) => !m.deleted);
   const orphans = marks
     .filter((m) => !planned.has(m.id))

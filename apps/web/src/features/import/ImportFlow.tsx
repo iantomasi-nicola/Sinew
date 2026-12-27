@@ -1,4 +1,4 @@
-import { captureLegacyPreImage, clearLegacyPreImage, DEFAULT_TARGET_TOLERANCE_PERCENT, loadLegacyPreImage, planLegacyImport, saveLegacyPreImage, sealLegacyPreImage, undoLegacyImport, type LegacyImportPlan, type LegacyPreImage } from "@sinew/data";
+import { applyLegacyImport, captureLegacyPreImage, clearLegacyPreImage, DEFAULT_TARGET_TOLERANCE_PERCENT, loadLegacyPreImage, planLegacyImport, saveLegacyPreImage, sealLegacyPreImage, undoLegacyImport, type LegacyImportPlan, type LegacyPreImage } from "@sinew/data";
 import { PageHeader } from "@sinew/ui";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
@@ -8,11 +8,13 @@ import { readFileText } from "../../net/file-limits";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { PhotoScope, usePhotoService } from "../foods/photo/PhotoScope";
-import { applyInChunks } from "./apply";
 import { applyPhotos, type PhotoOutcome } from "./photos";
 import { FlowContext, type Check, type ChooseProblem, type Flow, type Phase, type Source, type UndoState, type WeightChoice } from "./flow";
 import { IMPORT_MESSAGES } from "./messages";
 import { StepTitle } from "./StepTitle";
+
+/** Lets the browser paint between two slices of the import, so the progress bar moves instead of freezing. */
+const breathe = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Keeps the file, the plan and the progress across the four steps; each step is its own URL under it. */
 export function ImportFlow({ children }: { readonly children: ReactNode }) {
@@ -120,7 +122,7 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
     if (plan === null) return;
     let live = true;
     setCheck({ status: "loading" });
-    void applyInChunks(runtime.data.ctx, plan, { dryRun: true }).then(
+    void applyLegacyImport(runtime.data.ctx, plan, { dryRun: true }).then(
       (result) => live && setCheck(result.ok ? { status: "ready", summary: result.value } : { status: "failed" }),
       () => live && setCheck({ status: "failed" }),
     );
@@ -147,7 +149,7 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
         await saveLegacyPreImage(runtime.data.ctx, pre, false);
         setUndo({ status: "available" });
       }
-      const result = await applyInChunks(runtime.data.ctx, plan, { signal: abort.signal, onProgress: (done) => setPhase({ kind: "running", done, total, stage: "records", stopping: abort.signal.aborted }) });
+      const result = await applyLegacyImport(runtime.data.ctx, plan, { signal: abort.signal, pause: breathe, onProgress: (done) => setPhase({ kind: "running", done, total, stage: "records", stopping: abort.signal.aborted }) });
       if (!result.ok) return setPhase({ kind: "failed", error: result.error });
       let outcome: PhotoOutcome | null = null;
       if (photoService !== null && photos.length > 0 && !abort.signal.aborted) {

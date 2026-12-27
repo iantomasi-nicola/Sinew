@@ -15,11 +15,10 @@ import { weighInFromData, mealLogFromData } from "./training-records";
  *  - `quarantined-entries`: a row of that day/week/month waits in the quarantine (it was not imported), so Sinew has less;
  *  - `recipe-snapshot`: the old Engine summed an eaten recipe from the snapshot taken when it was eaten; Sinew uses the recipe
  *    as it is now (decision: the log follows the current recipe; the snapshot is kept in the quarantine). Not an error;
- *  - `not-imported`: a quantity Sinew has no field for yet (steps): kept in the quarantine, not summed;
  *  - `unexplained`: a difference nothing above accounts for. It must be zero; a test and the in-app report treat it as a bug.
  */
 
-export type DifferenceCause = "quarantined-entries" | "recipe-snapshot" | "not-imported" | "unexplained";
+export type DifferenceCause = "quarantined-entries" | "recipe-snapshot" | "unexplained";
 
 export interface Macros {
   readonly kcal: number;
@@ -251,7 +250,7 @@ export function compareEngineToSinew(rawBackup: unknown, plan: LegacyImportPlan,
   const sum = (m: ReadonlyMap<string, number>): number => [...m.values()].reduce((a, x) => a + x, 0);
   distance.push({ label: "total", engine: round(sum(engineKm)), sinew: round(sum(sinewKm)), cause: Math.abs(sum(engineKm) - sum(sinewKm)) < 0.005 ? null : sessionQuarantine.size > 0 ? "quarantined-entries" : "unexplained" });
 
-  // Steps: Sinew has no field for them yet; they wait in the quarantine, so they are counted there and not summed as imported.
+  // Steps: the daily totals of the old log against the `daily_steps` records the plan creates. A day left in quarantine (a count that is not a whole number) explains a difference.
   let engineSteps = 0;
   for (const [, doc] of entriesOf(parts.get("logm"))) {
     for (const [d, day] of entriesOf(sub(doc, "days"))) {
@@ -259,10 +258,12 @@ export function compareEngineToSinew(rawBackup: unknown, plan: LegacyImportPlan,
       if (steps !== null && steps > 0) engineSteps += steps;
     }
   }
-  const steps: ValueComparison = { label: "steps", engine: engineSteps, sinew: 0, cause: engineSteps > 0 ? "not-imported" : null };
+  const sinewSteps = plan.records.filter((r) => r.collection === "daily_steps").reduce((a, r) => a + (numberOf(sub(r.data, "steps")) ?? 0), 0);
+  const stepsInQuarantine = plan.quarantine.some((q) => q.path.endsWith("#steps"));
+  const steps: ValueComparison = { label: "steps", engine: engineSteps, sinew: sinewSteps, cause: engineSteps === sinewSteps ? null : stepsInQuarantine ? "quarantined-entries" : "unexplained" };
 
   const all: (DifferenceCause | null)[] = [...planned.days, ...planned.weeks, ...eaten.days, ...eaten.weeks, ...weightWeeks, ...distance, steps].map((c) => c.cause);
-  const differences = { "quarantined-entries": 0, "recipe-snapshot": 0, "not-imported": 0, unexplained: 0 } satisfies Record<DifferenceCause, number>;
+  const differences = { "quarantined-entries": 0, "recipe-snapshot": 0, unexplained: 0 } satisfies Record<DifferenceCause, number>;
   for (const c of all) if (c !== null) differences[c] += 1;
   return { plannedDays: planned.days, plannedWeeks: planned.weeks, eatenDays: eaten.days, eatenWeeks: eaten.weeks, weightWeeks, distance, steps, differences };
 }

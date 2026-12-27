@@ -56,10 +56,11 @@ describe("the large synthetic file (two years)", () => {
     expect(dangling).toBeGreaterThanOrEqual(large.truth.danglingItems);
   });
 
-  it("null stays unknown and a typed 0 stays 0; steps (no Sinew collection yet) wait in quarantine instead of vanishing", () => {
-    const steps = big.quarantine.filter((q) => q.path.endsWith("#log") && typeof (q.payload as { steps?: unknown }).steps === "number");
+  it("null stays unknown and a typed 0 stays 0; every day with steps becomes a daily_steps record (none left in quarantine, none lost)", () => {
+    const steps = big.records.filter((r) => r.collection === "daily_steps");
     expect(steps.length).toBe(large.truth.stepsDays);
-    expect(steps.reduce((a, q) => a + (q.payload as { steps: number }).steps, 0)).toBe(large.truth.stepsTotal);
+    expect(steps.reduce((a, r) => a + (r.data as { steps: number }).steps, 0)).toBe(large.truth.stepsTotal);
+    expect(big.quarantine.some((q) => q.path.endsWith("#steps"))).toBe(false);
   });
 
   it("is deterministic: the same file gives the same plan, and a file exported far east of Greenwich uses the local export day", () => {

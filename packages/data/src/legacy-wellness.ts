@@ -1,6 +1,7 @@
-import { createDailyWellness, isWellnessValue, type DailyWellnessInput, type IsoDate, type WellnessField, type WellnessReadingInput } from "@sinew/domain";
+import { createDailyWellness, createSorenessDay, isSorenessLevel, isWellnessValue, SORENESS_GROUPS, type SorenessGroup, type SorenessLevel, type DailyWellnessInput, type IsoDate, type WellnessField, type WellnessReadingInput } from "@sinew/domain";
 import { field, isObj, numberOf, type Obj } from "./legacy-read";
 import type { LegacyPlanBuilder } from "./legacy-plan";
+import { sorenessDayToData, sorenessIdFor } from "./lifestyle-records";
 import { dailyWellnessToData } from "./wellness-records";
 
 /**
@@ -9,7 +10,7 @@ import { dailyWellnessToData } from "./wellness-records";
  * when it is above 0 (and a journal value only when it is a whole number 1..5): the same rule decides here what counts
  * as recorded. Everything is taken as typed by the user (the old log does not say where a number came from), so a later
  * read of intervals.icu can never overwrite it. The sleep ESTIMATE (`settings.sleep`) is not read here: it is discarded
- * by decision. Soreness by body area (`jr.d`) and the training feel (`jr.f`) have no field in Sinew: quarantined.
+ * by decision. The training feel (`jr.f`) has no field in Sinew: quarantined. Soreness by body area (`jr.d`) goes to `soreness_days` for the zones with a verified match.
  */
 
 /** Keys of a log day read here. */
@@ -92,8 +93,7 @@ export function importWellness(b: LegacyPlanBuilder, path: string, day: IsoDate,
       else note = text;
     }
     if (field(jr, "f") !== undefined && field(jr, "f") !== null) b.quarantined(`${at}.jr.f`, "training feel: Sinew has no field for it yet", field(jr, "f"));
-    const sore = field(jr, "d");
-    if (Array.isArray(sore) && sore.length > 0) b.quarantined(`${at}.jr.d`, "soreness by body area (levels 1-3): Engine's areas are not mapped to Sinew's muscle groups yet (SNW-3606), so none is guessed", sore);
+    importSoreness(b, `${at}.jr.d`, day, field(jr, "d"));
   }
 
   if (Object.keys(given).length === 0 && note === undefined) return;
@@ -101,4 +101,35 @@ export function importWellness(b: LegacyPlanBuilder, path: string, day: IsoDate,
   const made = createDailyWellness(input);
   if (made.ok) b.add("daily_wellness", at, dailyWellnessToData(made.value), Object.fromEntries(["sleep", "rhr", "hrv", "water", "jr"].flatMap((k) => (Object.hasOwn(raw, k) ? [[k, field(raw, k)]] : []))));
   else b.quarantined(at, `daily wellness: ${made.error}`, raw);
+}
+
+/**
+ * The zones of the old Engine's soreness list (`jr.d`: `[[zone, level 1-3], …]`) against Sinew's nine muscle groups (SNW-3606). Only
+ * the correspondences below are made: a zone with no row here is not guessed, it waits in quarantine with the reason. Matched: the
+ * zone code `quads` (the one the synthetic fixtures of the old format use) is the quadriceps; Sinew's own group names are accepted as they are.
+ * The other old zone codes could not be checked without a real backup, so they are not added (docs/ACCEPTANCE.md): they stay in quarantine.
+ */
+const ZONE_TO_GROUP: ReadonlyMap<string, SorenessGroup> = new Map<string, SorenessGroup>([["quads", "quadriceps"], ...SORENESS_GROUPS.map((g): [string, SorenessGroup] => [g, g])]);
+
+function importSoreness(b: LegacyPlanBuilder, path: string, day: IsoDate, sore: unknown): void {
+  if (!Array.isArray(sore) || sore.length === 0) return;
+  const groups: { [G in SorenessGroup]?: SorenessLevel } = {};
+  const left: unknown[] = [];
+  for (const entry of sore) {
+    const [zone, level] = Array.isArray(entry) ? entry : [];
+    const group = typeof zone === "string" ? ZONE_TO_GROUP.get(zone) : undefined;
+    if (group === undefined || !isSorenessLevel(level)) {
+      left.push(entry);
+      continue;
+    }
+    // The same zone twice in a day: the stronger one counts (the answer of the day is the worst it was).
+    const kept = groups[group];
+    groups[group] = kept === undefined || level > kept ? level : kept;
+  }
+  if (left.length > 0) b.quarantined(path, "soreness by body area (levels 1-3): a zone or level without a verified match to Sinew's muscle groups is not guessed (SNW-3606)", left);
+  if (Object.keys(groups).length === 0) return;
+  const id = sorenessIdFor(day);
+  const made = createSorenessDay({ id, day, groups });
+  if (made.ok) b.add("soreness_days", path, sorenessDayToData(made.value), sore, id);
+  else b.quarantined(path, `soreness: ${made.error}`, sore);
 }
