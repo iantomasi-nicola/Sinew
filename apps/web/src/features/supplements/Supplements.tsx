@@ -286,6 +286,7 @@ function Screen({ runtime }: { readonly runtime: AppRuntime }) {
           ctx={ctx}
           supplement={editing}
           today={now.day}
+          intakes={ready.intakes}
           onClose={closeSheet}
           onDone={(text, removed) => setNotice(removed === undefined ? { text } : { text, undo: undoRemoval(removed) })}
         />

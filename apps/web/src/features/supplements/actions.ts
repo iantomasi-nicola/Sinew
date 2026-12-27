@@ -14,7 +14,7 @@ import {
   type Json,
   type StoredRecord,
 } from "@sinew/data";
-import { err, ok, stockAfter, takenAtFor, type IsoDate, type MealTimes, type Moment, type Result, type Supplement, type SupplementIntake } from "@sinew/domain";
+import { countStock, err, ok, takenAtFor, type IsoDate, type MealTimes, type Moment, type Result, type Supplement, type SupplementIntake } from "@sinew/domain";
 import { SUPPLEMENT_INTAKES, SUPPLEMENTS } from "./useSupplements";
 
 /** Namespace of the ids derived by this screen. Fixed forever: changing it would change every id. */
@@ -61,30 +61,31 @@ async function intakesOn(ctx: DataContext, day: IsoDate): Promise<readonly Suppl
   });
 }
 
-/** The stock changes that go with ticks (`-1`) or their undo (`+1`): one write per supplement, from the record as it is now. */
-async function stockItems(ctx: DataContext, counts: ReadonlyMap<string, number>, step: 1 | -1): Promise<readonly Item[]> {
+/**
+ * A supplement whose stock was written by an older version (a number with no count day, already net of every tick until now) gets its count day
+ * the first time a dose is ticked: the stock is stated as of the START of `day`, so what is ticked from then on comes off by itself (SNW-1173).
+ * One write per such supplement; nothing for one that is not counted or already has its day.
+ */
+async function legacyStockItems(ctx: DataContext, ids: ReadonlySet<string>, day: IsoDate): Promise<readonly Item[]> {
   const items: Item[] = [];
-  for (const [id, count] of counts) {
+  if (ids.size === 0) return items;
+  const ticks = (await ctx.store.list(SUPPLEMENT_INTAKES)).flatMap((r) => {
+    const i = supplementIntakeFromData(r.data);
+    return i.ok ? [i.value] : [];
+  });
+  for (const id of ids) {
     const row = await ctx.store.get({ collection: SUPPLEMENTS, id });
     if (row === undefined || row.deleted) continue;
     const read = supplementFromData(row.data);
-    if (!read.ok) continue;
-    let stock = read.value.stock;
-    for (let n = 0; n < count; n += 1) stock = stockAfter(stock, step);
-    if (stock !== undefined) items.push({ collection: SUPPLEMENTS, id, data: supplementToData({ ...read.value, stock }) });
+    if (!read.ok || read.value.stock === undefined || read.value.stockCountedOn !== undefined) continue;
+    items.push({ collection: SUPPLEMENTS, id, data: supplementToData({ ...read.value, ...countStock(read.value.stock, day, ticks.filter((i) => i.supplementId === id)) }) });
   }
   return items;
 }
 
-const count = (ids: readonly string[]): ReadonlyMap<string, number> => {
-  const counts = new Map<string, number>();
-  for (const id of ids) counts.set(id, (counts.get(id) ?? 0) + 1);
-  return counts;
-};
-
 /**
- * Tick doses as taken: one intake record each (the clock time for today, `late` for a day that is over) and, when the supplement counts its
- * stock, one dose less. All in one write. A dose that already has a tick is left alone, so a double tap or two devices never count twice.
+ * Tick doses as taken: one intake record each (the clock time for today, `late` for a day that is over), in one write. A dose that already has a
+ * tick is left alone, so a double tap or two devices never count twice. The stock is NOT written: it is worked out from the ticks (`stockLeft`).
  */
 export async function takeDoses(ctx: DataContext, targets: readonly Target[], day: IsoDate, now: Moment): Promise<Result<true, string>> {
   const existing = await intakesOn(ctx, day);
@@ -94,17 +95,14 @@ export async function takeDoses(ctx: DataContext, targets: readonly Target[], da
     const id = intakeIdFor(t.supplementId, day, t.slot);
     return { collection: SUPPLEMENT_INTAKES, id, data: supplementIntakeToData({ id, supplementId: t.supplementId, day, slot: t.slot, takenAt }) };
   });
-  return writeAll(ctx, [...intakes, ...(await stockItems(ctx, count(todo.map((t) => t.supplementId)), -1))]);
+  return writeAll(ctx, [...intakes, ...(await legacyStockItems(ctx, new Set(todo.map((t) => t.supplementId)), day))]);
 }
 
-/** Take ticks back: the intake records go (tombstones) and the stock gets its doses back. A dose with no tick is left alone. */
+/** Take ticks back: the intake records go (tombstones) and the doses are back in the stock by themselves. A dose with no tick is left alone. */
 export async function untakeDoses(ctx: DataContext, targets: readonly Target[], day: IsoDate): Promise<Result<true, string>> {
   const existing = await intakesOn(ctx, day);
   const done = targets.flatMap((t) => existing.filter((i) => i.supplementId === t.supplementId && i.slot === t.slot));
-  return writeAll(ctx, [
-    ...done.map((i) => ({ collection: SUPPLEMENT_INTAKES, id: i.id, data: null })),
-    ...(await stockItems(ctx, count(done.map((i) => i.supplementId)), 1)),
-  ]);
+  return writeAll(ctx, done.map((i) => ({ collection: SUPPLEMENT_INTAKES, id: i.id, data: null })));
 }
 
 export async function saveSupplement(ctx: DataContext, supplement: Supplement): Promise<Result<true, string>> {

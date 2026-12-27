@@ -1,5 +1,5 @@
 import { findMealTimes, MEAL_TIMES_COLLECTION, supplementFromData, supplementIntakeFromData } from "@sinew/data";
-import { DEFAULT_MEAL_TIMES, type MealTimes, type Moment, type Supplement, type SupplementIntake } from "@sinew/domain";
+import { DEFAULT_MEAL_TIMES, withStockLeft, type MealTimes, type Moment, type Supplement, type SupplementIntake } from "@sinew/domain";
 import { useEffect, useMemo, useState } from "react";
 import { useCollection, type CollectionState } from "../../data/useCollection";
 import type { AppRuntime } from "../../data/types";
@@ -75,6 +75,6 @@ export function useSupplements(runtime: AppRuntime): SupplementsState {
     const own = findMealTimes(times.records);
     const s = readRows(SUPPLEMENTS, defs.records, supplementFromData);
     const i = readRows(SUPPLEMENT_INTAKES, ticks.records, supplementIntakeFromData);
-    return { status: "ready", supplements: s.items, intakes: i.items, unreadable: s.unreadable.length + i.unreadable.length + (own.status === "invalid" ? 1 : 0), meals: mealTimesOf(times.records), mealsOwn: own.status === "ok" };
+    return { status: "ready", supplements: withStockLeft(s.items, i.items), intakes: i.items, unreadable: s.unreadable.length + i.unreadable.length + (own.status === "invalid" ? 1 : 0), meals: mealTimesOf(times.records), mealsOwn: own.status === "ok" };
   }, [defs, ticks, times]);
 }

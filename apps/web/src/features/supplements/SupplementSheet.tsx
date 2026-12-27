@@ -1,5 +1,5 @@
 import type { DataContext } from "@sinew/data";
-import { isSupplementTime, SUPPLEMENT_MAX_STOCK, SUPPLEMENT_MEAL_TOKENS, type IsoDate, type Supplement, type SupplementError } from "@sinew/domain";
+import { countStock, isSupplementTime, SUPPLEMENT_MAX_STOCK, SUPPLEMENT_MEAL_TOKENS, type IsoDate, type Supplement, type SupplementError, type SupplementIntake } from "@sinew/domain";
 import { ActionBar, Button, Chip, ConfirmAction, DayStrip, Field, Sheet, Switch, TimeField } from "@sinew/ui";
 import { useState } from "react";
 import { useCatalog } from "../../i18n/catalog";
@@ -26,6 +26,8 @@ interface Props {
   /** The supplement being edited; `null` creates a new one. */
   readonly supplement: Supplement | null;
   readonly today: IsoDate;
+  /** Every tick: the stock typed here is counted today, with the doses already taken today left out of it. */
+  readonly intakes: readonly SupplementIntake[];
   readonly onClose: () => void;
   /** Said once, on the screen below, after the sheet has closed; a deletion hands over what it removed so the screen can offer «Undo». */
   readonly onDone: (text: string, removed?: Supplement) => void;
@@ -35,7 +37,7 @@ interface Props {
  * One supplement in a sheet (its own address, so Back closes it): name, dose, the times, the days, the stock, with food, active and the
  * start day. All the fields are in view, compact: it is a form used now and then, not a wizard. Deleting takes two steps and keeps the past ticks.
  */
-export function SupplementSheet({ ctx, supplement, today, onClose, onDone }: Props) {
+export function SupplementSheet({ ctx, supplement, today, intakes, onClose, onDone }: Props) {
   const t = useCatalog(SUPPLEMENT_MESSAGES);
   const { dayStrip } = useMealFormat(MEALPLAN_CORE);
   const [values, setValues] = useState<FormValues>(() => (supplement === null ? { ...EMPTY_VALUES, since: today } : valuesFor(supplement)));
@@ -55,7 +57,8 @@ export function SupplementSheet({ ctx, supplement, today, onClose, onDone }: Pro
       return;
     }
     setSaving(true);
-    const written = await saveSupplement(ctx, built.value);
+    const counted = built.value.stock === undefined ? built.value : { ...built.value, ...countStock(built.value.stock, today, intakes.filter((i) => i.supplementId === built.value.id)) };
+    const written = await saveSupplement(ctx, counted);
     setSaving(false);
     if (!written.ok) {
       setError(fill(t("sup.failedWrite"), { reason: written.error }));

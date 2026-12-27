@@ -1,5 +1,5 @@
-import { supplementIntakeToData, supplementToData } from "@sinew/data";
-import { createSupplement, type SupplementInput } from "@sinew/domain";
+import { supplementFromData, supplementIntakeFromData, supplementIntakeToData, supplementToData } from "@sinew/data";
+import { createSupplement, stockLeft, type SupplementInput } from "@sinew/domain";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,9 +29,16 @@ async function seedSupplements(test: TestRuntime): Promise<void> {
   await put(test, "supplements", ID.omega, make({ id: ID.omega, name: "Omega 3", times: ["~d"], active: false }));
 }
 
-const stockOf = async (test: TestRuntime, id: string): Promise<unknown> => {
+/** The doses left as every screen works them out: the counted stock minus the ticks since the count (SNW-1173). */
+const stockOf = async (test: TestRuntime, id: string): Promise<number | undefined> => {
   const row = await test.runtime.data.store.get({ collection: "supplements", id });
-  return (row?.data as Record<string, unknown> | null | undefined)?.["stock"];
+  const read = supplementFromData(row?.data);
+  if (!read.ok) return undefined;
+  const ticks = (await test.runtime.data.store.list("supplement_intakes")).flatMap((r) => {
+    const i = supplementIntakeFromData(r.data);
+    return i.ok ? [i.value] : [];
+  });
+  return stockLeft(read.value, ticks);
 };
 const intakes = async (test: TestRuntime) => (await test.runtime.data.store.list("supplement_intakes")).map((r) => r.data as Record<string, unknown>);
 
@@ -83,6 +90,25 @@ describe("Supplements screen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Salva" }));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(await test.runtime.data.store.list("meal_times")).toEqual([]);
+  });
+
+  it("a tick does not rewrite the supplement: the stock is worked out from the ticks, so two devices cannot lose a dose (SNW-1173)", async () => {
+    const test = await createTestRuntime();
+    await seedSupplements(test);
+    await open("/checkin/supplements", test);
+    await screen.findByRole("region", { name: /^08:00/ });
+    await userEvent.click(screen.getByRole("button", { name: "Segna preso: Creatina, 08:00" }));
+    await waitFor(async () => expect(await intakes(test)).toHaveLength(1));
+    // A supplement counted by an older version gets its count day at the first tick, with the number it had.
+    const row = (await test.runtime.data.store.get({ collection: "supplements", id: ID.creatine }))?.data as Record<string, unknown>;
+    expect(row).toMatchObject({ stock: 40, stockCountedOn: "2026-11-02" });
+    expect(await stockOf(test, ID.creatine)).toBe(39);
+    // A second tick of another dose does not touch the definition again.
+    const before = (await test.runtime.data.store.get({ collection: "supplements", id: ID.creatine }))?.hlc;
+    await userEvent.click(screen.getByRole("button", { name: "Segna preso: Creatina, 13:00" }));
+    await waitFor(async () => expect(await intakes(test)).toHaveLength(2));
+    expect((await test.runtime.data.store.get({ collection: "supplements", id: ID.creatine }))?.hlc).toEqual(before);
+    expect(await stockOf(test, ID.creatine)).toBe(38);
   });
 
   it("ticks a dose with one tap (clock time, stock one less) and takes it back (stock back, tick gone)", async () => {

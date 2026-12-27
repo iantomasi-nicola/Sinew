@@ -113,8 +113,10 @@ export {
   OVERDUE_AFTER_MINUTES,
   remaining,
   resolveSupplementTime,
-  stockAfter,
+  countStock,
+  stockLeft,
   stockState,
+  withStockLeft,
   takenAtFor,
 } from "./supplement-schedule";
 export type { DaySupplementAdherence, Dose, DoseGroup, DoseStatus, MealSlotAt, MealTimes, MealTimesError, Moment, Remaining, StockState, SupplementAdherence } from "./supplement-schedule";

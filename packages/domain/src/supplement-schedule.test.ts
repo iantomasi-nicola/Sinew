@@ -14,8 +14,10 @@ import {
   minutesClock,
   remaining,
   resolveSupplementTime,
-  stockAfter,
+  countStock,
+  stockLeft,
   stockState,
+  withStockLeft,
   takenAtFor,
   type MealTimes,
   type Moment,
@@ -148,11 +150,37 @@ describe("takenAtFor", () => {
 });
 
 describe("stock", () => {
-  it("counts down and up, never below 0, and an unknown stock stays unknown", () => {
-    expect(stockAfter(10, -1)).toBe(9);
-    expect(stockAfter(0, -1)).toBe(0);
-    expect(stockAfter(9, 1)).toBe(10);
-    expect(stockAfter(undefined, -1)).toBeUndefined();
+  const tickOf = (id: string, day: string, slot = "08:00") => tick(id, d(day), slot, "08:00");
+  it("is counted on a day and what was taken from that day on comes off: a tick back puts the dose back, and it never goes below 0 (SNW-1173)", () => {
+    const counted = supp({ id: "a", name: "A", stock: 10, stockCountedOn: d("2026-11-10") });
+    expect(stockLeft(counted, [])).toBe(10);
+    expect(stockLeft(counted, [tickOf("a", "2026-11-10"), tickOf("a", "2026-11-11")])).toBe(8);
+    // Before the count day, and another supplement's tick, are not subtracted.
+    expect(stockLeft(counted, [tickOf("a", "2026-11-09"), tickOf("b", "2026-11-11")])).toBe(10);
+    expect(stockLeft(supp({ id: "a", name: "A", stock: 1, stockCountedOn: d("2026-11-10") }), [tickOf("a", "2026-11-10"), tickOf("a", "2026-11-11")])).toBe(0);
+  });
+  it("an unknown stock stays unknown; a stock without a count day is the number as stored", () => {
+    expect(stockLeft(supp({ id: "a", name: "A" }), [tickOf("a", "2026-11-11")])).toBeUndefined();
+    expect(stockLeft(supp({ id: "a", name: "A", stock: 7 }), [tickOf("a", "2026-11-11")])).toBe(7);
+  });
+  it("two devices that tick the same dose offline leave one tick, so one dose comes off (the ids are the same)", () => {
+    const counted = supp({ id: "a", name: "A", stock: 10, stockCountedOn: d("2026-11-10") });
+    const one = tickOf("a", "2026-11-11");
+    expect(stockLeft(counted, [...new Map([one, one].map((i) => [i.id, i])).values()])).toBe(9);
+  });
+  it("declaring the stock today leaves the doses already taken today out of the number, so a later tick of today still comes off", () => {
+    const today = d("2026-11-12");
+    const declared = countStock(20, today, [tickOf("a", "2026-11-12"), tickOf("a", "2026-11-11")]);
+    expect(declared).toEqual({ stock: 21, stockCountedOn: today });
+    const after = supp({ id: "a", name: "A", ...declared });
+    expect(stockLeft(after, [tickOf("a", "2026-11-12")])).toBe(20);
+    expect(stockLeft(after, [tickOf("a", "2026-11-12"), tickOf("a", "2026-11-12", "20:00")])).toBe(19);
+  });
+  it("withStockLeft gives every supplement its stock left and keeps the rest", () => {
+    const list = [supp({ id: "a", name: "A", stock: 10, stockCountedOn: d("2026-11-10") }), supp({ id: "b", name: "B" })];
+    const shown = withStockLeft(list, [tickOf("a", "2026-11-10")]);
+    expect(shown.map((x) => x.stock)).toEqual([9, undefined]);
+    expect(stockLeft(shown[0] as Supplement, [tickOf("a", "2026-11-10")])).toBe(9);
   });
 
   it("lasts stock / doses per day days: 2 times every day = 2 a day, 1 time on 3 weekdays = 3/7 a day", () => {

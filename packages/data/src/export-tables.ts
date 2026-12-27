@@ -833,12 +833,12 @@ const SPECS: readonly CollectionSpec[] = [
   ),
   spec(
     "supplements",
-    [{ name: "supplements", columns: [{ key: "id", id: true }, { key: "name" }, { key: "dose" }, { key: "times" }, { key: "days" }, { key: "stock" }, { key: "withFood" }, { key: "active" }, { key: "since" }] }],
+    [{ name: "supplements", columns: [{ key: "id", id: true }, { key: "name" }, { key: "dose" }, { key: "times" }, { key: "days" }, { key: "stock" }, { key: "stockCountedOn" }, { key: "withFood" }, { key: "active" }, { key: "since" }] }],
     supplementFromData,
     (s) => s.name,
     (s, id) => ({
       supplements: [
-        { sort: [...sortText(s.name), id], cells: { id: text(id), name: text(s.name), dose: text(s.dose), times: text(s.times.join(" ")), days: text(s.days.length === 0 ? null : s.days.join(" ")), stock: num(s.stock), withFood: bool(s.withFood), active: bool(s.active), since: text(s.since) } },
+        { sort: [...sortText(s.name), id], cells: { id: text(id), name: text(s.name), dose: text(s.dose), times: text(s.times.join(" ")), days: text(s.days.length === 0 ? null : s.days.join(" ")), stock: num(s.stock), stockCountedOn: text(s.stockCountedOn), withFood: bool(s.withFood), active: bool(s.active), since: text(s.since) } },
       ],
     }),
   ),

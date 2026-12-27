@@ -49,6 +49,12 @@ export type Supplement = Readonly<{
   days: readonly number[];
   /** Doses left, when the person counts them; unknown is `undefined`, never 0. */
   stock?: number;
+  /**
+   * The day the stock was counted: `stock` is what was left at the START of that day, and every tick from that day on comes off it
+   * (`stockLeft`). Without it the stock is a plain number. The stock is derived from the ticks, never written at each tick, so two
+   * devices that tick offline cannot lose a dose.
+   */
+  stockCountedOn?: IsoDate;
   withFood: boolean;
   /** A paused supplement is kept (with its history) but not due. */
   active: boolean;
@@ -63,6 +69,7 @@ export type SupplementInput = Readonly<{
   times: readonly string[];
   days?: readonly number[];
   stock?: number;
+  stockCountedOn?: IsoDate;
   withFood?: boolean;
   active?: boolean;
   since?: IsoDate;
@@ -79,6 +86,7 @@ export function createSupplement(input: SupplementInput): Result<Supplement, Sup
   const stock = input.stock;
   if (stock !== undefined && (typeof stock !== "number" || !Number.isInteger(stock) || stock < 0 || stock > SUPPLEMENT_MAX_STOCK)) return err("invalid-stock");
   if (input.since !== undefined && !isIsoDate(input.since)) return err("invalid-since");
+  if (input.stockCountedOn !== undefined && (stock === undefined || !isIsoDate(input.stockCountedOn))) return err("invalid-stock");
   return ok(
     Object.freeze({
       id: input.id,
@@ -87,6 +95,7 @@ export function createSupplement(input: SupplementInput): Result<Supplement, Sup
       times: Object.freeze([...new Set(input.times)].sort()),
       days: Object.freeze([...new Set(days)].sort((a, b) => a - b)),
       ...(stock === undefined ? {} : { stock }),
+      ...(input.stockCountedOn === undefined ? {} : { stockCountedOn: input.stockCountedOn }),
       withFood: input.withFood === true,
       active: input.active !== false,
       ...(input.since === undefined ? {} : { since: input.since }),

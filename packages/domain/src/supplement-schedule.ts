@@ -175,10 +175,34 @@ export function takenAtFor(day: IsoDate, now: Moment): string {
 // Stock
 // ---------------------------------------------------------------------------------------------
 
-/** The stock after a tick (`-1`) or the undo of one (`+1`); never below 0; an unknown stock stays unknown (`null` is not 0). */
-export function stockAfter(stock: number | undefined, step: 1 | -1): number | undefined {
-  if (stock === undefined) return undefined;
-  return stock + step < 0 ? 0 : stock + step;
+/**
+ * The doses left: the counted stock minus the ticks of this supplement from the count day on (never below 0). An unknown stock stays unknown
+ * (`null` is not 0); a stock with no count day is the number as it was written. A tick taken back is simply not there any more.
+ */
+export function stockLeft(s: Supplement, intakes: readonly SupplementIntake[]): number | undefined {
+  if (s.stock === undefined) return undefined;
+  const from = s.stockCountedOn;
+  if (from === undefined) return s.stock;
+  const taken = intakes.filter((i) => i.supplementId === s.id && i.day >= from).length;
+  return taken > s.stock ? 0 : s.stock - taken;
+}
+
+/** The supplements with their stock replaced by the doses left now (and no count day): what every screen shows and every figure (days of stock, «low») is worked out from. */
+export function withStockLeft(supplements: readonly Supplement[], intakes: readonly SupplementIntake[]): readonly Supplement[] {
+  return supplements.map((s) => {
+    const left = stockLeft(s, intakes);
+    if (left === undefined) return s;
+    // The count day goes: this stock is already net of the ticks, taking it again would take them off twice.
+    return Object.fromEntries(Object.entries({ ...s, stock: left }).filter(([key]) => key !== "stockCountedOn")) as Supplement;
+  });
+}
+
+/**
+ * What to store when the person says «I have `declared` doses» on `day`: the count day, and the number as of the START of that day, so the
+ * doses already ticked on that day (`ofThis`: the ticks of this supplement) are added back and a tick made later the same day still comes off.
+ */
+export function countStock(declared: number, day: IsoDate, ofThis: readonly SupplementIntake[]): Readonly<{ stock: number; stockCountedOn: IsoDate }> {
+  return { stock: declared + ofThis.filter((i) => i.day >= day).length, stockCountedOn: day };
 }
 
 /** Doses per day on average: the times of a day times the share of weekdays. */

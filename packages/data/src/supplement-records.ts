@@ -17,6 +17,7 @@ export const SupplementDataSchema = z.object({
   times: z.array(z.string()),
   days: z.array(z.number()).optional(),
   stock: z.number().optional(),
+  stockCountedOn: z.string().optional(),
   withFood: z.boolean().optional(),
   active: z.boolean().optional(),
   since: z.string().optional(),
@@ -30,6 +31,7 @@ export function supplementToData(s: Supplement): Json {
     times: [...s.times],
     days: [...s.days],
     ...(s.stock === undefined ? {} : { stock: s.stock }),
+    ...(s.stockCountedOn === undefined ? {} : { stockCountedOn: s.stockCountedOn }),
     withFood: s.withFood,
     active: s.active,
     ...(s.since === undefined ? {} : { since: s.since }),
@@ -41,6 +43,7 @@ export function supplementFromData(data: unknown): Result<Supplement, string> {
   if (!parsed.ok) return parsed;
   const raw = parsed.value;
   if (raw.since !== undefined && !isIsoDate(raw.since)) return fail("since", "not a real calendar date (YYYY-MM-DD)");
+  if (raw.stockCountedOn !== undefined && !isIsoDate(raw.stockCountedOn)) return fail("stockCountedOn", "not a real calendar date (YYYY-MM-DD)");
   const made = createSupplement({
     id: raw.id,
     name: raw.name,
@@ -48,6 +51,7 @@ export function supplementFromData(data: unknown): Result<Supplement, string> {
     ...(raw.dose === undefined ? {} : { dose: raw.dose }),
     ...(raw.days === undefined ? {} : { days: raw.days }),
     ...(raw.stock === undefined ? {} : { stock: raw.stock }),
+    ...(raw.stockCountedOn === undefined ? {} : { stockCountedOn: raw.stockCountedOn }),
     ...(raw.withFood === undefined ? {} : { withFood: raw.withFood }),
     ...(raw.active === undefined ? {} : { active: raw.active }),
     ...(raw.since === undefined ? {} : { since: raw.since }),
