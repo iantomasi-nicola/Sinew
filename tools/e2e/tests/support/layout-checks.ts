@@ -29,7 +29,7 @@ export async function leftEdges(page: Page): Promise<Edges> {
       for (let up = el.parentElement; up !== null && up !== main; up = up.parentElement) {
         const style = getComputedStyle(up);
         // A column of a two-column layout (the side panel of a Split, the editor's right column) has its own edge.
-        if ((style.display === "grid" && style.gridTemplateColumns.split(" ").length > 1) || style.columnCount !== "auto") return true;
+        if ((style.display === "grid" && style.gridTemplateColumns.split(" ").length > 1) || style.columnCount !== "auto" || /_split(Master|Detail)_/.test(String(up.className))) return true;
         if (style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") return true;
       }
       return false;
@@ -40,7 +40,7 @@ export async function leftEdges(page: Page): Promise<Edges> {
       for (let up = el.parentElement; up !== null && up !== main; up = up.parentElement) {
         const style = getComputedStyle(up);
         // A column of a two-column layout (the side panel of a Split, the editor's right column) has its own edge.
-        if ((style.display === "grid" && style.gridTemplateColumns.split(" ").length > 1) || style.columnCount !== "auto") return true;
+        if ((style.display === "grid" && style.gridTemplateColumns.split(" ").length > 1) || style.columnCount !== "auto" || /_split(Master|Detail)_/.test(String(up.className))) return true;
         if (style.backgroundColor !== "rgba(0, 0, 0, 0)" && style.backgroundColor !== "transparent") return true;
       }
       return false;
@@ -391,8 +391,9 @@ export async function columnProblems(page: Page): Promise<string[]> {
       return out;
     }
     const blocks = Array.from(main.querySelectorAll<HTMLElement>('[class*="_card_"], ul[class*="_list_"]')).filter(
-      (el) => el.checkVisibility() && el.closest("dialog") === null && el.parentElement?.closest('[class*="_card_"], [class*="_callout_"], [class*="_body_"]') == null,
+      (el) => el.checkVisibility() && el.closest("dialog") === null && el.closest('[class*="_splitMaster_"]') === null && el.parentElement?.closest('[class*="_card_"], [class*="_callout_"], [class*="_body_"]') == null,
     );
+    // The list beside an open food or recipe (master and detail) is a column of its own, not one of the two columns of the page's blocks.
     const edges = new Set(blocks.map((el) => Math.round(el.getBoundingClientRect().left)));
     if (edges.size > 2) out.push(`blocks start at ${[...edges].join(" / ")} px: more than two columns`);
     return out;

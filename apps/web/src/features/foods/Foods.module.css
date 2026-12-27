@@ -294,13 +294,19 @@
   }
   /* Master and detail (SNW-4907): the list as wide as a list needs, the open item takes the rest and scrolls with the page. */
   .split {
-    display: grid;
-    grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     gap: var(--space-6);
-    align-items: start;
+    align-items: flex-start;
   }
-  .splitMaster,
+  .splitMaster {
+    flex: 1 1 20rem;
+    max-inline-size: 24rem;
+    min-inline-size: 0;
+  }
+  /* The item takes the rest; where it would get less than 28 rem (text enlarged to 200 %) it drops under the list instead of being squeezed. */
   .splitDetail {
+    flex: 1 1 28rem;
     min-inline-size: 0;
   }
   /* The open item is already beside the list: its own two columns would squeeze both, so inside the pane the editor is one column. */
@@ -560,7 +566,8 @@
     .editorSide {
       display: grid;
       align-content: start;
-      gap: var(--space-3);
+      /* The same gap as between the two wrappers (the editor's own), so every pair of sister cards is one distance apart. */
+      gap: var(--space-2);
       min-inline-size: 0;
     }
     .editorSide {
