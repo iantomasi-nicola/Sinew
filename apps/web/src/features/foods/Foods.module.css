@@ -347,6 +347,13 @@
   .valuesFoot > * {
     min-inline-size: 0;
   }
+  /* The «verified» switch and the Nutri-Score select side by side, the switch level with the select's box. */
+  .verifyRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: var(--space-3);
+  }
   .notes {
     grid-template-rows: auto minmax(0, 1fr);
   }
@@ -519,6 +526,7 @@
     }
     .editor .panel {
       gap: var(--space-2);
+      padding-block: var(--space-2);
     }
     .totals {
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -549,7 +557,7 @@
       grid-row: auto;
     }
     .valuesFoot {
-      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
     }
     .valuesFoot > :last-child {
       text-align: end;

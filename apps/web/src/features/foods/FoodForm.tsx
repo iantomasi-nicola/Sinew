@@ -198,9 +198,13 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
             </p>
           )}
           <div className={styles["valuesFoot"]}>
-            <Switch checked={form.confirmed} onChange={(confirmed) => onChange({ confirmed })}>
-              {t("form.confirmed")}
-            </Switch>
+            {/* The confirmation and the Nutri-Score letter share one line: two short controls, not two rows. */}
+            <div className={styles["verifyRow"]}>
+              <Switch checked={form.confirmed} onChange={(confirmed) => onChange({ confirmed })}>
+                {t("form.confirmed")}
+              </Switch>
+              {letterField}
+            </div>
             <p className={styles["fieldHint"]}>
               <span>{t("form.nutritionHint")}</span> <span>{t(`source.${form.source}`)}</span>
             </p>
@@ -216,7 +220,6 @@ export function FoodForm({ form, version, problems, flagMissing, locale, priceOr
               </p>
             )}
           </div>
-          {letterField}
         </Card>
       </div>
 
