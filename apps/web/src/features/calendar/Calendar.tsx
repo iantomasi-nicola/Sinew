@@ -85,7 +85,7 @@ function CalendarScreen({ runtime }: { readonly runtime: AppRuntime }) {
     refocus.current = null;
   });
 
-  if (state.status === "failed") return <ErrorState title={t("title")}>{tf("failed", { message: state.message })}</ErrorState>;
+  if (state.status === "failed") return <ErrorState retry title={t("title")}>{tf("failed", { message: state.message })}</ErrorState>;
   if (state.status === "loading" || marks === null) return <Skeleton />;
 
   const go = (next: { readonly view: CalendarView; readonly date: IsoDate; readonly day?: IsoDate | null; readonly shift?: boolean }): void => void navigate({ pathname: "/calendar", search: toSearch(next, today) }, { replace: true });
