@@ -19,7 +19,7 @@ export { AISLES, AISLE_SETTERS, FOOD_ROLES, FOOD_SOURCES, MAX_DESCRIPTION, MAX_P
 export type { Aisle, AisleSetter, Food, FoodError, FoodInput, FoodPortion, FoodRole, FoodPhoto, FoodPhotoInput, FoodReference, FoodReferenceInput, FoodSource, NutriScore, NutriScoreBasis, NutriScoreGrade, NutriScoreInput, NutriScoreSource, ReferenceDataType, ReferenceProvider } from "./food";
 export { buildShoppingList, createExtraItem, dueExtras, nextDueDay, purchaseMovement, shoppingTotal, stockSpecOf } from "./shopping";
 export type { CoveredRow, ExtraItem, Purchase, ShoppingError, ShoppingList, ShoppingRow, ShoppingTotal } from "./shopping";
-export { clearDay, clearMeal, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, createPlanItem, dayTotals, dayTreat, moveItem, planItemCost, planItemNutrients, repeatWeek, swapMeals, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
+export { clearDay, clearMeal, clearRange, compareToTargets, targetDeltas, moveMealDay, swapMealDays, copyDay, activePlan, createPlanItem, dayTotals, dayTreat, moveItem, planItemCost, planItemNutrients, repeatWeek, swapMeals, swapSlots, toPlannedConsumption, weekTotals } from "./mealplan";
 export type { DayTotals, DayTreat, FoodRef, MealPlace, NutrientTarget, PlanError, PlanItem, PlanItemCost, PlanItemInput, PlanRef, PlanTotals, TargetOptions, TargetDelta, TargetStatus, WeekTotals } from "./mealplan";
 export { changeWorkout, copyWorkout, createPlannedWorkout, loadByDay, markDeleted, markSent, mergeRemote, moveWorkout, pendingSend, queueForSend, removeWorkout, setLocked, swapDays, weekOf } from "./trainingplan";
 export { pairWorkouts } from "./workoutpairing";
@@ -38,7 +38,7 @@ export { ACTIVITY_SOURCES, createActivity, oneSourcePerSession, volumeByWeek, we
 export type { Activity, ActivityError, ActivityInput, ActivitySource, DuplicateActivity, KmGoalChange, KmHistoryWeek, KmProgress, OneSourceOptions, SessionMerge, SportVolume, WeekVolume } from "./activities";
 export { RECORD_KINDS, acceptSuggestion, bestBySubject, createPersonalRecord, dismissSuggestion, goalMeasure, goalValuesFromRecords, suggestRecords, suggestionKey } from "./records";
 export type { Dismissed, PersonalRecord, PersonalRecordInput, RecordCandidate, RecordError, RecordKind, RecordSuggestion, RecordUnit, GoalMeasure, SessionResult, SubjectRecords } from "./records";
-export { habitFrequencies, habitsForSlot, lastDays } from "./habits";
+export { habitFrequencies, habitsForSlot, habitsForSlots, lastDays, usualAt } from "./habits";
 export type { HabitError, HabitFrequency, HabitSuggestion, HabitWindow } from "./habits";
 export { OFF_DERIVED, findDuplicates, importOffProduct, normalizeBarcode, normalizeName, offToFoodInput } from "./offmap";
 export { mayCountFibreAsCarbs, mayCountFibreInOffCarbs, rereadCarbs, rereadOffCarbs } from "./carbreread";

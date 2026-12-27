@@ -1,15 +1,16 @@
-import { foodPriceToData, foodToData, putRecord, removeRecord, type FoodPrice } from "@sinew/data";
-import { findDuplicates, nutriScoreIsStale, type Food, type NutrientKey } from "@sinew/domain";
-import { ActionBar, Button, Card } from "@sinew/ui";
-import { useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { foodPriceToData, foodToData, putRecords, removeRecord, type FoodPrice } from "@sinew/data";
+import { findDuplicates, NUTRI_SCORE_GRADES, nutriScoreIsStale, type Food, type NutriScoreGrade, type NutrientKey } from "@sinew/domain";
+import { ActionBar, Button, buttonClassName, Card } from "@sinew/ui";
+import { useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import type { AppRuntime } from "../../data/types";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
+import { SelectField } from "./components/controls";
 import { DuplicateList } from "./components/DuplicateList";
 import { FoodForm, type SizeField } from "./FoodForm";
 import styles from "./Foods.module.css";
-import { buildFood, buildPrice, FoodDraftSchema, keptFromOrigin, missingNutrients, NOTHING_KEPT, sameForm, type FoodDraft, type KeptFields, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
+import { buildFood, buildPrice, changedFields, FoodDraftSchema, keptFromOrigin, missingNutrients, NOTHING_KEPT, sameForm, type AppliedField, type FoodDraft, type KeptFields, type FoodForm as FoodFormValue, type FormProblem } from "./lib/food-form";
 import { CaptureStrip } from "./capture/CaptureStrip";
 import { useCapture } from "./capture/links";
 import type { Applied } from "./capture/nav";
@@ -63,20 +64,33 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
   const [photoEdit, setPhotoEdit] = useState<PhotoDraft>(KEEP_PHOTO);
   const { locale } = useLocale();
   const navigate = useNavigate();
+  const beforeApply = useRef<FoodFormValue | null>(null);
   const { draft, setDraft, dirty, restored, opened, version, replace, discard, finish } = useDraft<FoodDraft>({
     routeKey,
     schema: FoodDraftSchema,
     baseline: { form: baseline, origin: null },
     seed,
     same: sameDraft,
-    adopt: applied === null ? null : (previous) => ({ ...previous, form: applied.form }),
+    adopt: applied === null ? null : (previous) => {
+      beforeApply.current = previous.form;
+      return { ...previous, form: applied.form };
+    },
   });
+  // The fields the last scan, photo or AI filled in stay outlined until the person edits them.
+  const [appliedFields, setAppliedFields] = useState<readonly AppliedField[]>(() => (applied === null || beforeApply.current === null ? [] : changedFields(beforeApply.current, applied.form)));
   const capture = useCapture({ routeKey, id, form: draft.form, applied });
   const location = useLocation();
   const sheetOpen = location.hash === AI_FILL_HASH;
   const { form, origin } = draft;
   // A food being made from an Open Food Facts product carries that product's letter and picture until it is saved.
-  const kept = useMemo(() => (id === null ? keptFromOrigin(origin) : storedKept), [id, origin, storedKept]);
+  const carried = useMemo(() => (id === null ? keptFromOrigin(origin) : storedKept), [id, origin, storedKept]);
+  // The letter can be typed or taken off by hand (it is then the person's, never Open Food Facts'); untouched, it is carried over as it was (SNW-495).
+  const [chosenGrade, setChosenGrade] = useState<NutriScoreGrade | "" | null>(null);
+  const kept = useMemo<KeptFields>(() => {
+    if (chosenGrade === null) return carried;
+    if (chosenGrade === "") return { ...carried, nutriScore: null };
+    return { ...carried, nutriScore: carried.nutriScore?.grade === chosenGrade ? carried.nutriScore : { grade: chosenGrade, source: "user" } };
+  }, [carried, chosenGrade]);
   const [problems, setProblems] = useState<readonly FormProblem[]>([]);
   const [invalidQuantities, setInvalidQuantities] = useState<ReadonlySet<SizeField>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -98,8 +112,15 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
   }, [form, id, kept]);
   const staleLetter = withLetter !== null && withLetter.nutriScore !== null && nutriScoreIsStale(withLetter) ? withLetter.nutriScore.source : null;
 
-  const change = (patch: Partial<FoodFormValue>): void => setDraft((current) => ({ ...current, form: { ...current.form, ...patch } }));
-  const setNutrient = (key: NutrientKey, text: string): void => setDraft((current) => ({ ...current, form: { ...current.form, per100: { ...current.form.per100, [key]: text } } }));
+  const change = (patch: Partial<FoodFormValue>): void => {
+    const edited = (["name", "brand", "barcode"] as const).filter((key) => key in patch);
+    if (edited.length > 0) setAppliedFields((current) => current.filter((f) => !(edited as readonly string[]).includes(f)));
+    setDraft((current) => ({ ...current, form: { ...current.form, ...patch } }));
+  };
+  const setNutrient = (key: NutrientKey, text: string): void => {
+    setAppliedFields((current) => current.filter((f) => f !== `per100.${key}`));
+    setDraft((current) => ({ ...current, form: { ...current.form, per100: { ...current.form.per100, [key]: text } } }));
+  };
   const setQuantityStatus = (field: SizeField, invalid: boolean): void =>
     setInvalidQuantities((current) => {
       if (current.has(field) === invalid) return current;
@@ -117,6 +138,7 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
   }
 
   function applyFromSheet(result: Applied): void {
+    setAppliedFields(changedFields(form, result.form));
     replace((current) => ({ ...current, form: result.form }));
     capture.showApplied(result);
     closeSheet();
@@ -148,13 +170,13 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
     };
     // The thumbnail is kept on the device (and queued for the cloud) before the record says it exists.
     await commitPhoto(photos, plan);
-    const written = await putRecord(ctx, { collection: "foods", id: foodId }, foodToData(food.value));
+    // The food and its price are one write: if the price cannot be stored the food is not saved either (SNW-335).
+    const foodKey = { collection: "foods", id: foodId };
+    const priceId = existingPrice?.id ?? ctx.newId();
+    const writes = [{ key: foodKey, data: foodToData(food.value) }, ...(price.value === null ? [] : [{ key: { collection: "food_prices", id: priceId }, data: foodPriceToData({ id: priceId, foodId, price: price.value }) }])];
+    const written = await putRecords(ctx, writes);
     if (!written.ok) return failWith(written.error.code === "invalid-record" ? written.error.reason : written.error.code);
-    if (price.value !== null) {
-      const priceId = existingPrice?.id ?? ctx.newId();
-      const stored = await putRecord(ctx, { collection: "food_prices", id: priceId }, foodPriceToData({ id: priceId, foodId, price: price.value }));
-      if (!stored.ok) return failWith(stored.error.code === "invalid-record" ? stored.error.reason : stored.error.code);
-    } else if (existingPrice !== undefined) {
+    if (price.value === null && existingPrice !== undefined) {
       const removed = await removeRecord(ctx, { collection: "food_prices", id: existingPrice.id });
       if (!removed.ok && removed.error.code !== "not-found") return failWith(removed.error.code);
     }
@@ -213,6 +235,7 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
         version={version}
         problems={problems}
         flagMissing={sourceMissing}
+        appliedFields={appliedFields}
         locale={locale}
         priceOrigin={form.priceAiAt !== null ? { provenance: "estimated", source: "ai-estimate" } : existingPrice === undefined ? null : { provenance: existingPrice.price.source === "ai-estimate" ? "estimated" : "measured", source: existingPrice.price.source }}
         onChange={change}
@@ -223,6 +246,14 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
         strip={<CaptureStrip mode={id === null ? "new" : "edit"} onPhoto={capture.photo} onAiFill={capture.aiFill} />}
         staleLetter={staleLetter}
         letter={withLetter === null ? null : <FoodNutriBadge food={withLetter} size="m" titled />}
+        letterField={
+          <SelectField
+            label={t("form.nutriScore")}
+            value={kept.nutriScore?.grade ?? ""}
+            options={[{ value: "", label: t("form.nutriScoreNone") }, ...NUTRI_SCORE_GRADES.map((grade) => ({ value: grade, label: grade.toUpperCase() }))]}
+            onChange={(value) => setChosenGrade(NUTRI_SCORE_GRADES.find((grade): grade is NutriScoreGrade => grade === value) ?? "")}
+          />
+        }
         photoSlot={<PhotoField current={kept.photo} edit={photoEdit} onEdit={setPhotoEdit} barcode={form.barcode.trim()} />}
         footer={
           <div className={styles["editorFooter"]}>
@@ -261,6 +292,9 @@ function FoodEditorBody({ runtime, id, baseline, existingPrice, kept: storedKept
                   {recipesUsing > 0 && `${t("edit.usedIn").replace("{n}", String(recipesUsing))} `}
                   {t("edit.deleteHint")}
                 </p>
+                <Link to={`/foods/${id}/merge`} className={buttonClassName("tonal")}>
+                  {t("edit.merge")}
+                </Link>
                 <Button variant="danger" busy={busy} onClick={() => void remove()}>
                   {t("edit.delete")}
                 </Button>

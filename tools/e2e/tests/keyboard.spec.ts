@@ -38,8 +38,8 @@ const inSheet = (page: Page): Locator => page.locator("dialog[open]");
 const SCREENS: readonly Screen[] = [
   { name: "foods search", url: "/foods", stays: true, type: "a", primary: (p) => p.locator("main li").first() },
   { name: "recipes search", url: "/recipes", stays: true, type: "a", primary: (p) => p.locator("main li").first() },
-  // A date field sits above the search: the field is low on the page and must rise to leave room for the results.
-  { name: "pantry search", url: "/pantry", type: "a", primary: (p) => p.locator("main li").first() },
+  // The search is the first thing on the page (the day to project to waits in a closed section below it): it does not move either.
+  { name: "pantry search", url: "/pantry", stays: true, type: "a", primary: (p) => p.locator("main li").first() },
   { name: "global search", url: "/go", stays: true, type: "a", primary: (p) => p.locator("main [role=option]").first() },
   { name: "shopping add sheet", url: "/shopping?sheet=add", type: "a", primary: (p) => inSheet(p).locator("footer button").first() },
   { name: "food editor", url: "/foods/new", primary: (p) => p.locator("[data-sticky-bar] button").last() },

@@ -1,16 +1,61 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n/LocaleProvider";
 import { createTestRuntime } from "../../test-support/runtime";
 import { FoodForm } from "./FoodForm";
 import { emptyForm } from "./lib/food-form";
-import { food, id, openAt, seedFood, seedFoodAt, seedPrice } from "./test-support";
+import { food, id, openAt, quantity, seedFood, seedFoodAt, seedPrice } from "./test-support";
 
 const stored = async (test: Awaited<ReturnType<typeof createTestRuntime>>, collection: string) => test.runtime.data.store.list(collection);
 const field = (label: string): HTMLInputElement => screen.getByLabelText(label) as HTMLInputElement;
 
 describe("Foods list", () => {
+  it("narrows the list by aisle and by role, and finds the foods without either (SNW-337)", async () => {
+    const test = await createTestRuntime();
+    await seedFood(test, food({ name: "Yogurt", aisle: "dairy", role: "D" }));
+    await seedFood(test, food({ name: "Pollo", aisle: "meat", role: "P" }));
+    await seedFood(test, food({ name: "Sale" }));
+    const user = userEvent.setup();
+    await openAt("/foods", test);
+    await screen.findByText("3 alimenti");
+    await user.selectOptions(screen.getByLabelText("Corsia"), "meat");
+    expect(await screen.findByText("1 alimento")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Pollo/ })).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText("Corsia"), "");
+    await user.selectOptions(screen.getByLabelText("Ruolo nel pasto"), "none");
+    expect(await screen.findByText("1 alimento")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Sale/ })).toBeTruthy();
+  });
+
+  it("outlines the fields a capture filled in, and stops when the person edits one (SNW-341)", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    const form = { ...emptyForm(), name: "Pasta", per100: { ...emptyForm().per100, kcal: "350", protein: "12" } };
+    await openAt({ pathname: "/foods/new", state: { applied: { form, via: "photo", changed: 3, conflicts: 0 } } }, test);
+    const kcal = await screen.findByLabelText(/Energia/);
+    expect(kcal.className).toMatch(/applied/);
+    expect((await screen.findByLabelText("Nome")).className).toMatch(/applied/);
+    expect(screen.getByLabelText(/Carboidrati/).className).not.toMatch(/applied/);
+    await user.type(kcal, "0");
+    expect(kcal.className).not.toMatch(/applied/);
+  });
+
+  it("«A» on a focused row goes to the plan with that food chosen, and does nothing while typing (SNW-3105)", async () => {
+    const test = await createTestRuntime();
+    const riso = food({ name: "Pasta" });
+    await seedFood(test, riso);
+    const user = userEvent.setup();
+    const { router } = await openAt("/foods", test);
+    const link = await screen.findByRole("link", { name: /Pasta/ });
+    await user.type(screen.getByLabelText("Cerca per nome, marca o codice a barre"), "a");
+    expect(router.state.location.pathname).toBe("/foods");
+    link.focus();
+    await user.keyboard("a");
+    expect(router.state.location.pathname).toBe("/meals");
+    expect(router.state.location.search).toContain(encodeURIComponent(`food:${riso.id}`).slice(0, 6));
+  });
+
   it("says there are no foods yet, with a way to create one, instead of a blank page", async () => {
     await openAt("/foods", await createTestRuntime());
     expect(await screen.findByText("Nessun alimento")).toBeTruthy();
@@ -195,6 +240,73 @@ describe("Food editor", () => {
     await user.click(screen.getByRole("button", { name: "Salva" }));
     await screen.findByText("Salvato «Mela»");
     expect(localStorage.getItem("sinew.draft./foods/new")).toBeNull();
+  });
+
+  it("writes a food and its price together: if the price cannot be stored the food is not saved either (SNW-335)", async () => {
+    const test = await createTestRuntime();
+    const user = userEvent.setup();
+    await openAt("/foods/new", test);
+    await user.type(await screen.findByLabelText("Nome"), "Mela");
+    await user.type(field("Prezzo (EUR)"), "2,30");
+    const write = test.runtime.data.store.write.bind(test.runtime.data.store);
+    vi.spyOn(test.runtime.data.store, "write").mockImplementation(async (records) => {
+      if (records.some((r) => r.collection === "food_prices")) throw Object.assign(new Error("full"), { name: "StorageFullError" });
+      return write(records);
+    });
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByRole("alert");
+    expect(await stored(test, "foods")).toHaveLength(0);
+    expect(await stored(test, "food_prices")).toHaveLength(0);
+  });
+
+  it("lets the portion range be in pieces when the food has a piece size, and saves it so (SNW-984)", async () => {
+    const test = await createTestRuntime();
+    const uovo = food({ name: "Uovo", role: "P", pieceSize: quantity(60, "g") });
+    await seedFood(test, uovo);
+    const user = userEvent.setup();
+    await openAt(`/foods/${uovo.id}`, test);
+    await user.selectOptions(await screen.findByLabelText("Porzione in"), "piece");
+    await user.type(screen.getByLabelText(/Porzione min/), "1");
+    await user.type(screen.getByLabelText(/Porzione max/), "2");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Uovo»");
+    const saved = (await stored(test, "foods"))[0]?.data as { portion: { min: { unit: string; amount: number }; max: { amount: number } } };
+    expect(saved.portion.min).toEqual({ amount: 1, unit: "piece" });
+    expect(saved.portion.max.amount).toBe(2);
+  });
+
+  it("types the Nutri-Score letter by hand, as the person's own, and takes it off again (SNW-495)", async () => {
+    const test = await createTestRuntime();
+    const pane = food({ name: "Pane" });
+    await seedFood(test, pane);
+    const user = userEvent.setup();
+    const first = await openAt(`/foods/${pane.id}`, test);
+    await user.selectOptions(await screen.findByLabelText("Nutri-Score (dall'etichetta)"), "b");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await screen.findByText("Salvato «Pane»");
+    expect(((await stored(test, "foods"))[0]?.data as { nutriScore: { grade: string; source: string } }).nutriScore).toMatchObject({ grade: "b", source: "user" });
+    first.unmount();
+    await openAt(`/foods/${pane.id}`, test);
+    const select = (await screen.findByLabelText("Nutri-Score (dall'etichetta)")) as HTMLSelectElement;
+    expect(select.value).toBe("b");
+    await user.selectOptions(select, "");
+    await user.click(screen.getByRole("button", { name: "Salva" }));
+    await waitFor(async () => expect(((await stored(test, "foods"))[0]?.data as { nutriScore?: unknown }).nutriScore ?? null).toBeNull());
+  });
+
+  it("asks which to keep when a new food arrives on a screen that already has a draft (SNW-682)", async () => {
+    const test = await createTestRuntime();
+    const seedForm = { ...emptyForm(), name: "Dal testo" };
+    localStorage.setItem("sinew.draft./foods/new", JSON.stringify({ form: { ...emptyForm(), name: "Dalla bozza" }, origin: null }));
+    const user = userEvent.setup();
+    const first = await openAt({ pathname: "/foods/new", state: { draft: { form: seedForm, origin: null } } }, test);
+    expect(await screen.findByText("Hai già una bozza non salvata")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Riprendi la bozza" }));
+    expect(((await screen.findByLabelText("Nome")) as HTMLInputElement).value).toBe("Dalla bozza");
+    first.unmount();
+    await openAt({ pathname: "/foods/new", state: { draft: { form: seedForm, origin: null } } }, test);
+    await user.click(await screen.findByRole("button", { name: "Usa il nuovo" }));
+    expect(((await screen.findByLabelText("Nome")) as HTMLInputElement).value).toBe("Dal testo");
   });
 
   it("ignores a draft that is not valid instead of breaking the screen", async () => {
@@ -383,6 +495,11 @@ describe("Food editor", () => {
     expect(await screen.findByText(/vanno riscritti/)).toBeTruthy();
     expect((screen.getByLabelText("Una confezione") as HTMLInputElement).value).toBe("");
     expect(within(screen.getByLabelText("Una confezione").closest("div") as HTMLElement).getAllByRole("option").map((o) => o.textContent)).toEqual(["g", "kg"]);
+    // SNW-483: «Undo» gives back the basis and what was written in it.
+    await user.click(screen.getByRole("button", { name: "Annulla" }));
+    expect((screen.getByRole("radio", { name: "100 ml" }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Una confezione") as HTMLInputElement).value).toBe("1");
+    expect(screen.queryByText(/vanno riscritti/)).toBeNull();
   });
 });
 

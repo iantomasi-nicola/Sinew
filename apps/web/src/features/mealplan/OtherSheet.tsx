@@ -3,9 +3,12 @@ import { ActionBar, Button, Disclosure, List, ListItem, QuietRow, SegmentedContr
 import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { fill } from "../pantry/format";
+import type { OtherMeal } from "./actions";
 import type { Controls } from "./controls";
 import { FreeFields, useFreeForm } from "./FreeForm";
 import { slotsOf, usualOffPlan, type Usual } from "./mealplan";
+import { sameMealYesterday } from "./others";
+import { usualNow } from "./usual";
 import styles from "./MealPlan.module.css";
 import { RefPicker, type PickerState } from "./RefPicker";
 import { SlotPick } from "./SlotPick";
@@ -31,7 +34,29 @@ export function OtherSheet({ controls }: { readonly controls: Controls }) {
   const onPick = useCallback((state: PickerState) => setPick(state), []);
   const slots = slotsOf(data.plan.filter((i) => i.day === day));
   const close = (): void => void navigate(controls.closeHref);
-  const usual = useMemo(() => usualOffPlan(data.log, slot, data), [data, slot]);
+  // The same food is not offered twice: what is the first choice is left out of «the usual of this meal».
+  const aroundId = (u: OtherMeal): string | null => (u.kind === "ref" ? (u.ref.kind === "food" ? u.ref.foodId : u.ref.kind === "recipe" ? u.ref.recipeId : null) : null);
+  const usualAll = useMemo(() => usualOffPlan(data.log, slot, data), [data, slot]);
+  // The first choice: what is usually eaten around this hour, and what was eaten in this meal yesterday: each one tap, with «Annulla».
+  const clock = new Date(controls.ctx.now());
+  const minutes = clock.getHours() * 60 + clock.getMinutes();
+  const around = useMemo(() => usualNow(data.log, data, controls.today, minutes), [data, controls.today, minutes]);
+  const yesterday = useMemo(() => sameMealYesterday(data.log, data, day, slot), [data, day, slot]);
+  const usual = around === null ? usualAll : usualAll.filter((u) => aroundId(u.meal) !== aroundId(around.meal));
+  const aroundName = around === null ? "" : format.entryName(around.name, around.meal.ref);
+  const logAround = async (): Promise<void> => {
+    if (around === null) return;
+    setSaving(true);
+    const done = await controls.logOther({ day, slot, meal: around.meal });
+    setSaving(false);
+    if (done) close();
+  };
+  const logYesterday = async (): Promise<void> => {
+    setSaving(true);
+    const done = await controls.logOthers({ day, slot, meals: yesterday });
+    setSaving(false);
+    if (done) close();
+  };
   const describe = (u: Usual): string => {
     const what = u.meal.kind === "free" ? `${fmt.number(Math.round(u.meal.free.kcal))} kcal` : format.quantity(u.meal.ref);
     return `${what} · ${u.count > 0 ? fill(t("other.usualCount"), { count: String(u.count) }) : t("mark.favourite")}`;
@@ -64,6 +89,7 @@ export function OtherSheet({ controls }: { readonly controls: Controls }) {
 
   return (
     <Sheet
+      focusField
       title={t("other.title")}
       subtitle={format.meal({ day, slot }, true)}
       closeLabel={t("mp.close")}
@@ -80,6 +106,34 @@ export function OtherSheet({ controls }: { readonly controls: Controls }) {
       }
     >
       <p className={styles["muted"]}>{t("other.hint")}</p>
+      {(around !== null || yesterday.length > 0) && (
+        <Section title={t("other.firstTitle")}>
+          <List label={t("other.firstTitle")}>
+            {around !== null && (
+              <ListItem
+                title={aroundName}
+                description={`${format.quantity(around.meal.ref)} · ${fill(t("other.nowCount"), { count: String(around.count) })}`}
+                action={
+                  <Button variant="tonal" disabled={saving} aria-label={fill(t("other.logAria"), { name: aroundName, slot: format.slot(slot) })} onClick={() => void logAround()}>
+                    {t("other.usualLog")}
+                  </Button>
+                }
+              />
+            )}
+            {yesterday.length > 0 && (
+              <ListItem
+                title={t("other.yesterday")}
+                description={yesterday.map((m) => (m.label === "" ? t("treat.name") : m.label)).join(" · ")}
+                action={
+                  <Button variant="tonal" disabled={saving} aria-label={fill(t("other.yesterdayAria"), { slot: format.slot(slot) })} onClick={() => void logYesterday()}>
+                    {t("other.usualLog")}
+                  </Button>
+                }
+              />
+            )}
+          </List>
+        </Section>
+      )}
       {usual.length > 0 && (
         <Section title={fill(t("other.usual"), { slot: format.slot(slot) })}>
           <List label={fill(t("other.usual"), { slot: format.slot(slot) })}>

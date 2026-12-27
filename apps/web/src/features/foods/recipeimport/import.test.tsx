@@ -118,6 +118,29 @@ describe("importing a recipe", () => {
     expect((within(pasta).getByLabelText("Quantità") as HTMLInputElement).value).toBe("250");
   });
 
+  it("lets you correct the method and the time on the review; what you typed is what is saved (SNW-863)", async () => {
+    const user = userEvent.setup();
+    const { test } = await open({ foods: [PASTA, TOMATO] });
+    await user.type(screen.getByLabelText("Testo della ricetta"), RECIPE);
+    await user.click(screen.getByRole("button", { name: "Leggi la ricetta" }));
+    await screen.findByText(/Risposta di/);
+    const row = screen.getByText("pomodoro", { selector: "span" }).closest("li") as HTMLElement;
+    await user.selectOptions(within(row).getByLabelText("Alimento"), `food:${TOMATO.id}`);
+    await user.click(screen.getByText("Procedimento e tempo"));
+    expect((screen.getByLabelText("Procedimento") as HTMLTextAreaElement).value).toBe("Cuoci la pasta.\nCondisci.");
+    expect((screen.getByLabelText("Tempo (minuti)") as HTMLInputElement).value).toBe("20");
+    await user.clear(screen.getByLabelText("Procedimento"));
+    await user.type(screen.getByLabelText("Procedimento"), "Scola.{Enter}Servi.");
+    await user.clear(screen.getByLabelText("Tempo (minuti)"));
+    await user.type(screen.getByLabelText("Tempo (minuti)"), "35");
+    await user.click(screen.getByRole("button", { name: "Crea la ricetta" }));
+    await waitFor(async () => expect(await test.store.list("recipes")).toHaveLength(1));
+    const saved = recipeFromData((await test.store.list("recipes"))[0]?.data);
+    if (!saved.ok) throw new Error("recipe not saved");
+    expect(saved.value.method).toBe("Scola.\nServi.");
+    expect(saved.value.timeMinutes).toBe(35);
+  });
+
   it("without a key says so and does not ask", async () => {
     const ai = fakeAi({ key: false });
     await open({ ai });

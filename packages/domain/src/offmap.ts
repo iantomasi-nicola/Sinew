@@ -75,6 +75,10 @@ export type OffProduct = Readonly<{
    * anything else it may invent). `null` or absent: the field was not there. The domain decides what is a letter.
    */
   nutriScoreGrade?: string | null | undefined;
+  /** `nova_group` (1 to 4) as Open Food Facts states it; `null` or absent: not stated. Never worked out here. */
+  novaGroup?: 1 | 2 | 3 | 4 | null | undefined;
+  /** `additives_tags` as sent (`en:e330`): a list of what the product declares, with no judgement on it. `null` or absent: not stated. */
+  additives?: readonly string[] | null | undefined;
   /** The picture addresses as sent (not yet checked); `null` or absent: the product has no picture. */
   images?: OffImages | null | undefined;
 }>;
@@ -101,7 +105,7 @@ export type OffImport = Readonly<{
   discarded: readonly NutrientKey[];
   /** Extras the product sent that were left out because they cannot be right; the letter and the picture are simply missing from `input`. */
   ignored: readonly OffIgnored[];
-  /** What one serving weighs, when OFF says. Food has no field for it yet: the screen may offer it as a portion. */
+  /** What one serving weighs, when OFF says. It is never imported on its own: the preview offers it as the size of one piece and the person chooses (SNW-333). */
   servingSize: Quantity | null;
 }>;
 

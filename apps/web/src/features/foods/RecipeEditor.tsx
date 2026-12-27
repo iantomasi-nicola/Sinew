@@ -1,5 +1,5 @@
 import { putRecord, recipeToData, type FoodPrice } from "@sinew/data";
-import { createQuantity, FOOD_ROLES, type Food, type FoodRole, type Unit } from "@sinew/domain";
+import { createQuantity, FOOD_ROLES, normalizeName, type Food, type FoodRole, type Recipe, type Unit } from "@sinew/domain";
 import { ActionBar, Button, buttonClassName, Card, Disclosure, EmptyState, Field, IconButton, QuantityField } from "@sinew/ui";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -14,7 +14,7 @@ import { deleteRecords } from "./lib/flash";
 import { parseDecimal } from "./lib/numbers";
 import { buildRecipe, previewRecipe, RecipeDraftSchema, sameRecipeForm, unitsFor, type RecipeDraft, type RecipeForm, type RecipeProblem } from "./lib/recipe-form";
 import { summarizeRecipe } from "./lib/recipe-totals";
-import { scaleRecipeForm } from "./lib/recipe-tools";
+import { mainRole, moveItem, scaleRecipeForm } from "./lib/recipe-tools";
 import { matchesFood } from "./lib/search";
 import { useDraft } from "./lib/use-draft";
 import { FoodNutriBadge } from "./photo/FoodNutriBadge";
@@ -27,6 +27,8 @@ export interface RecipeEditorProps {
   readonly baseline: RecipeForm;
   readonly foods: readonly Food[];
   readonly prices: ReadonlyMap<string, FoodPrice>;
+  /** The recipes already stored: a new one with the same name is flagged (merging is the person's choice, never automatic). */
+  readonly recipes: readonly Recipe[];
   readonly routeKey: string;
 }
 
@@ -34,7 +36,7 @@ const UNIT_KEYS: Readonly<Record<Unit, FoodsKey>> = { g: "unit.g", kg: "unit.kg"
 const MAX_SUGGESTIONS = 8;
 
 /** Creates or edits one recipe: ingredients with quantities, portions, live totals. Same draft rule as a food. */
-export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }: RecipeEditorProps) {
+export function RecipeEditor({ runtime, id, baseline, foods, prices, recipes, routeKey }: RecipeEditorProps) {
   const t = useCatalog(FOODS_MESSAGES);
   const { locale } = useLocale();
   const navigate = useNavigate();
@@ -61,6 +63,12 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
     const parsed = parseDecimal(form.servings);
     return parsed.kind === "number" && Number.isSafeInteger(parsed.value) && parsed.value >= 1 ? parsed.value : 1;
   })();
+  // Another recipe with the same name: shown while writing, with a link to open it instead of making a second one (SNW-954).
+  const sameName = useMemo(() => {
+    const wanted = normalizeName(form.name);
+    return wanted === "" ? [] : recipes.filter((r) => r.id !== id && normalizeName(r.name) === wanted);
+  }, [recipes, form.name, id]);
+  const mainFoodRole = useMemo(() => mainRole(form.ingredients, foodById), [form.ingredients, foodById]);
   const uncounted = form.ingredients.length - (preview?.ingredients.length ?? 0);
 
   const change = (patch: Partial<RecipeForm>): void => setDraft((current) => ({ form: { ...current.form, ...patch } }));
@@ -162,6 +170,18 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
             {t("recipe.basics")}
           </h2>
           <Field label={t("recipe.name")} name="name" autoComplete="off" value={form.name} onChange={(event) => change({ name: event.target.value })} {...(nameError === undefined ? {} : { error: nameError })} />
+          {sameName.length > 0 && (
+            <p className={`${styles["notice"]} ${styles["warning"]}`} role="status">
+              <span className={styles["noticeText"]}>
+                {t("recipe.sameName")} {sameName.map((r, i) => (
+                  <span key={r.id}>
+                    {i > 0 && ", "}
+                    <Link to={`/recipes/${r.id}`}>{r.name}</Link>
+                  </span>
+                ))}
+              </span>
+            </p>
+          )}
           <Field label={t("recipe.servings")} name="servings" inputMode="numeric" autoComplete="off" value={form.servings} onChange={(event) => change({ servings: event.target.value })} {...(servingsError === undefined ? {} : { error: servingsError })} />
         </section>
 
@@ -186,13 +206,28 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
             </p>
           )}
           <ul className={styles["list"]}>
-            {form.ingredients.map((row) => {
+            {form.ingredients.map((row, index) => {
               const food = foodById.get(row.foodId);
               const rowProblem = problems.some((p) => p.rowId === row.rowId);
               return (
-                <li key={row.rowId} className={styles["ingredient"]}>
+                <li
+                  key={row.rowId}
+                  className={styles["ingredient"]}
+                  onKeyDown={(event) => {
+                    // Alt+↑ / Alt+↓ on any control of the row moves it, as the buttons do.
+                    if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+                    event.preventDefault();
+                    change({ ingredients: moveItem(form.ingredients, index, event.key === "ArrowUp" ? -1 : 1) });
+                  }}
+                >
                   <div className={styles["ingredientHead"]}>
                     <span className={styles["ingredientName"]}>{food === undefined ? t("recipe.foodGone") : food.name}</span>
+                    <IconButton label={`${t("recipe.moveUp")} ${food?.name ?? t("recipe.foodGone")}`} disabled={index === 0} onClick={() => change({ ingredients: moveItem(form.ingredients, index, -1) })}>
+                      <Icon name="up" />
+                    </IconButton>
+                    <IconButton label={`${t("recipe.moveDown")} ${food?.name ?? t("recipe.foodGone")}`} disabled={index === form.ingredients.length - 1} onClick={() => change({ ingredients: moveItem(form.ingredients, index, 1) })}>
+                      <Icon name="down" />
+                    </IconButton>
                     <IconButton label={`${t("recipe.remove")} ${food?.name ?? t("recipe.foodGone")}`} onClick={() => removeRow(row.rowId)}>
                       <Icon name="trash" />
                     </IconButton>
@@ -280,6 +315,11 @@ export function RecipeEditor({ runtime, id, baseline, foods, prices, routeKey }:
             options={[{ value: "", label: t("form.roleNone") }, ...FOOD_ROLES.map((role) => ({ value: role, label: t(`role.${role}`) }))]}
             onChange={(value) => change({ role: FOOD_ROLES.find((role): role is FoodRole => role === value) ?? "" })}
           />
+          {mainFoodRole !== null && mainFoodRole !== form.role && (
+            <Button variant="tonal" onClick={() => change({ role: mainFoodRole })}>
+              {t("recipe.roleCopy").replace("{role}", t(`role.${mainFoodRole}`))}
+            </Button>
+          )}
           <p className={styles["fieldHint"]}>{t("recipe.roleHint")}</p>
           {(form.role !== "" || form.portionMin.trim() !== "" || form.portionMax.trim() !== "") && (
             <div className={styles["rangePair"]}>

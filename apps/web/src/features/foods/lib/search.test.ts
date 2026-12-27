@@ -1,7 +1,7 @@
 import { normalizeName, type Food } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
 import type { Loaded } from "./records";
-import { matchesFood, orderFoods, type Sort } from "./search";
+import { filterFoods, matchesFood, orderFoods, type Sort } from "./search";
 
 const NAMES = ["Pasta integrale", "Pasta di semola", "Pane", "Riso basmati", "Latte parzialmente scremato", "Yogurt greco", "Mela", "Èmmental", "Pasticcini", "Pere", "pasta frolla", "Zucchine"];
 
@@ -44,5 +44,27 @@ describe("orderFoods", () => {
     // Only the first call prepares the names; the six keystrokes after it read none of them again.
     expect(reads.name - afterIndex).toBe(0);
     expect(afterIndex).toBeLessThanOrEqual(2000 * 3);
+  });
+});
+
+describe("filterFoods (SNW-337)", () => {
+  const made = (aisle: Food["aisle"], role: Food["role"]): Food => ({ id: `${String(aisle)}-${String(role)}`, aisle, role }) as unknown as Food;
+  const all = [made("dairy", "D"), made("dairy", null), made("meat", "P"), made(null, "P"), made(null, null)];
+
+  it("keeps everything when nothing is asked", () => {
+    expect(filterFoods(all, { aisle: "", role: "" })).toHaveLength(5);
+  });
+  it("narrows by aisle, by role, and by both", () => {
+    expect(filterFoods(all, { aisle: "dairy", role: "" }).map((f) => f.id)).toEqual(["dairy-D", "dairy-null"]);
+    expect(filterFoods(all, { aisle: "", role: "P" }).map((f) => f.id)).toEqual(["meat-P", "null-P"]);
+    expect(filterFoods(all, { aisle: "meat", role: "P" }).map((f) => f.id)).toEqual(["meat-P"]);
+  });
+  it("«none» finds the foods that have no aisle or no role: the ones the filling and the list cannot place", () => {
+    expect(filterFoods(all, { aisle: "none", role: "" }).map((f) => f.id)).toEqual(["null-P", "null-null"]);
+    expect(filterFoods(all, { aisle: "", role: "none" }).map((f) => f.id)).toEqual(["dairy-null", "null-null"]);
+  });
+  it("returns the same list when there is nothing to filter, so the window does not reset", () => {
+    const list = [made("dairy", "D")];
+    expect(filterFoods(list, { aisle: "", role: "" })).toBe(list);
   });
 });

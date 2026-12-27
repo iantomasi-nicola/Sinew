@@ -187,6 +187,15 @@ export function sameForm(a: FoodForm, b: FoodForm): boolean {
   return canon(a) === canon(b);
 }
 
+/** The text fields a scan, a photo or the AI filled in: the ones whose text differs between the form before and after (SNW-341). */
+export type AppliedField = "name" | "brand" | "barcode" | `per100.${NutrientKey}`;
+export function changedFields(before: FoodForm, after: FoodForm): readonly AppliedField[] {
+  const out: AppliedField[] = [];
+  for (const key of ["name", "brand", "barcode"] as const) if (before[key] !== after[key]) out.push(key);
+  for (const key of NUTRIENT_KEYS) if (before.per100[key] !== after.per100[key]) out.push(`per100.${key}`);
+  return out;
+}
+
 // ---------------------------------------------------------------- turning the text into a food
 
 export type FieldKey = "form" | "name" | "barcode" | "description" | "piece" | "pack" | "price" | "portion" | NutrientKey;

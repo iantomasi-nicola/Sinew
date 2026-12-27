@@ -2,7 +2,9 @@ import { createFood, createMealLogEntry, createPlanItem, createRecipe, type Food
 import { describe, expect, it } from "vitest";
 import { createMoney, createPrice } from "@sinew/domain";
 import { day, must, qty, uuid } from "../../test-support/kitchen";
-import { addItem, buildDay, buildWeek, weekGap, changesBetween, deltaList, mondayOf, removeItem, sameGap, setRef, slotsOf, usualOffPlan, verdictOf, type Data } from "./mealplan";
+import { addItem, buildDay, buildWeek, weekGap, changesBetween, deltaList, mondayOf, removeItem, sameGap, setRef, setLocked, slotsOf, usualOffPlan, verdictOf, type Data } from "./mealplan";
+import { sameMealYesterday } from "./others";
+import { setSkipped } from "./skip";
 import { perform, redoStep, undoStep, type PlanHistory } from "./planHistory";
 
 /*
@@ -329,5 +331,71 @@ describe("usualOffPlan: what was eaten off the plan, by meal, for one tap (SNW-6
     const usual = usualOffPlan(log, "snack", data({ marks }));
     expect(usual.map((u) => u.favourite)).toEqual([false, false, true]);
     expect(usualOffPlan(log, "snack", data({ marks }), 2)).toHaveLength(2);
+  });
+});
+
+describe("a skipped entry (Q1 a)", () => {
+  const skipDinner = (): readonly PlanItem[] => must(setSkipped(PLAN, uuid(103), true));
+
+  it("stays in the day, said in words, and leaves the totals, the gap and the count of planned", () => {
+    const model = buildDay(MON, data({ plan: skipDinner() }), { kcal: { max: 900 } });
+    const dinner = model.slots.find((s) => s.slot === "dinner");
+    expect(dinner?.lines.map((l) => [l.name, l.skipped])).toEqual([["Misterioso di prova", true]]);
+    // The line keeps its own kcal (what it would have been), the meal and the day do not count it.
+    expect(dinner?.lines[0]?.kcal).toBe(100);
+    expect(dinner?.totals.kcal).toBeNull();
+    expect(model.planned.kcal).toEqual({ amount: 880, partial: false });
+    expect(model.deltas.kcal?.status).toBe("ok");
+    expect([model.items, model.active]).toEqual([3, 2]);
+  });
+
+  it("a day whose entries are all skipped has no plan figure (null, not 0) and no treat", () => {
+    const all = PLAN.filter((i) => i.day === MON).reduce<readonly PlanItem[]>((plan, i) => must(setSkipped(plan, i.id, true)), PLAN);
+    const model = buildDay(MON, data({ plan: all }), { kcal: { max: 900 } });
+    expect(model.planned.kcal).toBeNull();
+    expect(model.deltas).toEqual({});
+    expect(model.active).toBe(0);
+  });
+
+  it("does not make the week «unknown»: a day of only skipped entries adds nothing, as an empty day", () => {
+    const all = PLAN.filter((i) => i.day === TUE).reduce<readonly PlanItem[]>((plan, i) => must(setSkipped(plan, i.id, true)), PLAN);
+    const gap = weekGap(buildWeek(MON, data({ plan: all }), { kcal: { max: 900 } }), { kcal: { max: 900 } });
+    expect(gap?.coverage.kcal).toBe(1);
+  });
+
+  it("puts back with no trace of the flag, and locking keeps it", () => {
+    const skipped = skipDinner();
+    const back = must(setSkipped(skipped, uuid(103), false));
+    expect(back.find((i) => i.id === uuid(103))).toEqual(PLAN[2]);
+    expect("skipped" in (back.find((i) => i.id === uuid(103)) ?? {})).toBe(false);
+    const locked = must(setLocked(skipped, uuid(103), true));
+    expect(locked.find((i) => i.id === uuid(103))).toMatchObject({ locked: true, skipped: true });
+    const unlocked = must(setLocked(locked, uuid(103), false));
+    expect(unlocked.find((i) => i.id === uuid(103))).toMatchObject({ skipped: true });
+    expect(setSkipped(PLAN, "nope", true).ok).toBe(false);
+  });
+
+  it("is a change that the history can see (undo puts it back)", () => {
+    expect(changesBetween(PLAN, skipDinner()).put).toHaveLength(1);
+  });
+});
+
+describe("sameMealYesterday: «as yesterday» for a meal", () => {
+  const eat = (n: number, d: string, slot: string, ref: PlanItem["ref"]): MealLogEntry => must(createMealLogEntry({ id: uuid(600 + n), day: day(d), slot, ref }));
+  const log = [
+    eat(1, "2026-11-09", "breakfast", { kind: "food", foodId: RICE.id, quantity: qty(60, "g") }),
+    eat(2, "2026-11-09", "breakfast", { kind: "food", foodId: CHICKEN.id, quantity: qty(100, "g") }),
+    eat(3, "2026-11-09", "lunch", { kind: "food", foodId: CHICKEN.id, quantity: qty(100, "g") }),
+    eat(4, "2026-11-08", "breakfast", { kind: "food", foodId: MYSTERY.id, quantity: qty(10, "g") }),
+    must(createMealLogEntry({ id: uuid(699), day: day("2026-11-09"), slot: "breakfast", free: { kcal: 90, label: "Caffè", protein: null, carbs: null, fat: null, source: "estimated" } })),
+  ];
+  it("gives what was eaten the day before in that meal, in the amounts eaten, free energy included", () => {
+    const meals = sameMealYesterday(log, data(), day("2026-11-10"), "breakfast");
+    expect(meals.map((m) => m.label)).toEqual(["Riso di prova", "Pollo di prova", "Caffè"]);
+    expect(meals[0]).toMatchObject({ kind: "ref", ref: { quantity: qty(60, "g") } });
+  });
+  it("is empty when nothing was eaten then, and leaves out a food that is gone", () => {
+    expect(sameMealYesterday(log, data(), day("2026-11-10"), "dinner")).toEqual([]);
+    expect(sameMealYesterday(log, data({ foods: new Map() }), day("2026-11-10"), "breakfast").map((m) => m.label)).toEqual(["Caffè"]);
   });
 });

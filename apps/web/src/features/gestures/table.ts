@@ -11,7 +11,7 @@ import type { IconName } from "../../icons/Icon";
   it changes can be taken back with «Annulla»; and a row in a protected state does not move, and the screen says why.
 */
 
-export type SwipeId = "plan.remove" | "shop.buy" | "shop.putBack" | "pantry.finish" | "sup.take" | "log.remove" | "food.toMeal" | "recipe.toPlan" | "train.copy";
+export type SwipeId = "plan.remove" | "plan.skip" | "plan.unskip" | "shop.buy" | "shop.putBack" | "pantry.finish" | "sup.take" | "log.remove" | "food.toMeal" | "recipe.toPlan" | "train.copy";
 
 export type GestureArea = "plan" | "log" | "shop" | "pantry" | "sup" | "foods" | "recipes" | "training";
 
@@ -24,10 +24,14 @@ export interface SwipeGesture {
   readonly tone: "remove" | "done";
   /** Whether the swipe changes data (so it ends in an «Annulla») or only opens the place where the change is made. */
   readonly effect: "changes" | "opens";
+  /** Which way the row is swiped: towards the `start` of the line (the default, the one action of a row) or towards its `end` (a second action). */
+  readonly direction?: "end";
 }
 
 export const SWIPES: readonly SwipeGesture[] = [
   { id: "plan.remove", area: "plan", icon: "trash", tone: "remove", effect: "changes" },
+  { id: "plan.skip", area: "plan", icon: "forward", tone: "done", effect: "changes", direction: "end" },
+  { id: "plan.unskip", area: "plan", icon: "restore", tone: "done", effect: "changes", direction: "end" },
   { id: "log.remove", area: "log", icon: "trash", tone: "remove", effect: "changes" },
   { id: "shop.buy", area: "shop", icon: "check", tone: "done", effect: "changes" },
   { id: "shop.putBack", area: "shop", icon: "restore", tone: "done", effect: "changes" },
@@ -44,7 +48,7 @@ export function swipeById(id: SwipeId): SwipeGesture {
   return found;
 }
 
-export type GlobalKeyId = "search" | "searchAgain" | "listSearch" | "undo" | "redo" | "fieldStep";
+export type GlobalKeyId = "search" | "searchAgain" | "listSearch" | "undo" | "redo" | "fieldStep" | "rowAdd";
 
 export interface GlobalKey {
   readonly id: GlobalKeyId;
@@ -60,4 +64,5 @@ export const GLOBAL_KEYS: readonly GlobalKey[] = [
   { id: "undo", keycaps: ["Mod", "Z"] },
   { id: "redo", keycaps: ["Mod", "Shift", "Z"] },
   { id: "fieldStep", keycaps: ["↑", "↓"] },
+  { id: "rowAdd", keycaps: ["A"] },
 ];

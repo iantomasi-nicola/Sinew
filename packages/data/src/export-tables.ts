@@ -369,11 +369,11 @@ const SPECS: readonly CollectionSpec[] = [
   ),
   spec(
     "plan_items",
-    [{ name: "plan_items", columns: [{ key: "id", id: true }, { key: "day" }, { key: "slot" }, ...refColumns, { key: "locked" }] }],
+    [{ name: "plan_items", columns: [{ key: "id", id: true }, { key: "day" }, { key: "slot" }, ...refColumns, { key: "locked" }, { key: "skipped" }] }],
     planItemFromData,
     () => null,
     (item, id, labels) => ({
-      plan_items: [{ sort: dayRow(item.day, [item.slot], id), cells: { id: text(id), day: text(item.day), slot: text(item.slot), ...refCells(item.ref, labels), locked: bool(item.locked) } }],
+      plan_items: [{ sort: dayRow(item.day, [item.slot], id), cells: { id: text(id), day: text(item.day), slot: text(item.slot), ...refCells(item.ref, labels), locked: bool(item.locked), skipped: bool(item.skipped) } }],
     }),
   ),
   spec(

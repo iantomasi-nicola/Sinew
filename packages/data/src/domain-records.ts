@@ -402,10 +402,12 @@ export const PlanItemDataSchema = z.object({
   slot: z.string(),
   ref: PlanRefDataSchema,
   locked: z.boolean().optional(),
+  /** Planned but not going to be eaten; absent on every record written before it existed. */
+  skipped: z.boolean().optional(),
 });
 
 export function planItemToData(item: PlanItem): Json {
-  return { id: item.id, day: item.day, slot: item.slot, ref: planRefToData(item.ref), ...(item.locked === undefined ? {} : { locked: item.locked }) };
+  return { id: item.id, day: item.day, slot: item.slot, ref: planRefToData(item.ref), ...(item.locked === undefined ? {} : { locked: item.locked }), ...(item.skipped === true ? { skipped: true } : {}) };
 }
 
 export function planItemFromData(data: unknown): Result<PlanItem, string> {
@@ -416,7 +418,7 @@ export function planItemFromData(data: unknown): Result<PlanItem, string> {
   if (!day.ok) return day;
   const ref = planRefFromData("ref", raw.ref);
   if (!ref.ok) return ref;
-  const made = createPlanItem({ id: raw.id, day: day.value, slot: raw.slot, ref: ref.value, ...(raw.locked === undefined ? {} : { locked: raw.locked }) });
+  const made = createPlanItem({ id: raw.id, day: day.value, slot: raw.slot, ref: ref.value, ...(raw.locked === undefined ? {} : { locked: raw.locked }), ...(raw.skipped === true ? { skipped: true } : {}) });
   return made.ok ? made : fail("plan item", made.error);
 }
 

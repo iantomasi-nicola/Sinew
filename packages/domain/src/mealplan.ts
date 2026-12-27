@@ -32,6 +32,11 @@ export type PlanItem = Readonly<{
   ref: PlanRef;
   /** A locked item survives clearing and cannot be moved or swapped. */
   locked?: boolean;
+  /**
+   * A planned meal the person will not eat (Q1 a): it stays visible, but it is neither eaten nor a deficit, so it is out of the
+   * gap and of the adherence (`activePlan`). Absent when not skipped: records written before this existed are valid as they are.
+   */
+  skipped?: boolean;
 }>;
 
 export type PlanItemInput = Readonly<{
@@ -40,6 +45,7 @@ export type PlanItemInput = Readonly<{
   slot: string;
   ref: PlanRef;
   locked?: boolean;
+  skipped?: boolean;
 }>;
 
 export type PlanError =
@@ -102,7 +108,13 @@ export function createPlanItem(input: PlanItemInput): Result<PlanItem, PlanError
     slot: input.slot.trim(),
     ref: ref.value,
     ...(input.locked === undefined ? {} : { locked: input.locked }),
+    ...(input.skipped === true ? { skipped: true } : {}),
   }));
+}
+
+/** The plan that is still to be eaten: without the entries the person skipped. «Planned» in a gap, a share or a reservation means this. */
+export function activePlan(items: readonly PlanItem[]): readonly PlanItem[] {
+  return items.filter((i) => i.skipped !== true);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -577,7 +589,8 @@ export function toPlannedConsumption(
   fulfilled: ReadonlyMap<string, string>,
 ): Result<readonly PlannedConsumption[], PlanError> {
   const out: PlannedConsumption[] = [];
-  for (const item of items) {
+  // A skipped meal is not going to be eaten: it reserves nothing.
+  for (const item of activePlan(items)) {
     const by = fulfilled.get(item.id);
     const fulfilment = by === undefined ? {} : { fulfilledBy: by };
     const ref = item.ref;

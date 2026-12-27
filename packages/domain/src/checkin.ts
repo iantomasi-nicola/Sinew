@@ -4,7 +4,7 @@ import { consumptionMovement, type StockMovement } from "./ledger";
 import { scaleMoney, sumCosts, type Cost, type Currency, type Price } from "./money";
 import { createFreeIntake, freeNutrients, type FreeIntake, type FreeIntakeInput } from "./freeintake";
 import type { NutrientKey, NutrientTotal } from "./nutrition";
-import { createPlanItem, dayTotals, toPlannedConsumption, type DayTotals, type FoodRef, type PlanError, type PlanItem, type PlanRef } from "./mealplan";
+import { activePlan, createPlanItem, dayTotals, toPlannedConsumption, type DayTotals, type FoodRef, type PlanError, type PlanItem, type PlanRef } from "./mealplan";
 import type { Recipe } from "./recipe";
 import { err, ok, type Result } from "./result";
 
@@ -378,12 +378,14 @@ function linkedPlanItems(logEntries: readonly MealLogEntry[]): ReadonlySet<strin
 /** `adherence` for one day from what is already known of it: that day's plan items and log entries, and the linked ids. */
 function adherenceOf(
   day: IsoDate,
-  dayPlan: readonly PlanItem[],
+  allPlan: readonly PlanItem[],
   dayLog: readonly MealLogEntry[],
   linked: ReadonlySet<string>,
   foods: ReadonlyMap<string, Food>,
   recipes: ReadonlyMap<string, Recipe>,
 ): Result<Adherence, CheckinError> {
+  // A skipped meal is not planned any more as far as the comparison goes: neither a deficit nor a miss.
+  const dayPlan = activePlan(allPlan);
   const planned = dayTotals(dayPlan, day, foods, recipes);
   if (!planned.ok) return planned;
   const eaten = dayLog.length > 0 ? logDayTotals(dayLog, day, foods, recipes) : null;

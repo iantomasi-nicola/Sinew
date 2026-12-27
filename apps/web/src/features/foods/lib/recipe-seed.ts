@@ -10,6 +10,8 @@ import type { RecipeForm } from "./recipe-form";
 
 export const RecipeSeedSchema = z.object({
   name: z.string(),
+  /** How many portions the meal had, when the screen that sends the seed knows; absent: one. */
+  servings: z.number().int().min(1).max(100).optional(),
   ingredients: z.array(z.object({ foodId: z.string().min(1), quantity: SizeSchema })),
 });
 export type RecipeSeed = z.infer<typeof RecipeSeedSchema>;
@@ -23,11 +25,11 @@ export function readRecipeSeed(state: unknown): RecipeSeed | null {
   return parsed.success ? parsed.data.recipeSeed : null;
 }
 
-/** The form of the new recipe: one serving, the ingredients whose food still exists, the rest dropped. */
+/** The form of the new recipe: the portions the seed says (else one), the ingredients whose food still exists, the rest dropped. */
 export function formFromSeed(seed: RecipeSeed, knownFoods: ReadonlySet<string>, newRowId: () => string): RecipeForm {
   return {
     name: seed.name.slice(0, 120),
-    servings: "1",
+    servings: String(seed.servings ?? 1),
     ingredients: seed.ingredients
       .filter((i) => knownFoods.has(i.foodId))
       .map((i) => ({ rowId: newRowId(), foodId: i.foodId, quantity: { amount: i.quantity.amount, unit: i.quantity.unit } })),

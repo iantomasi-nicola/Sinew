@@ -1,4 +1,4 @@
-import { putRecord, removeRecord, type Json, type RecordKey } from "@sinew/data";
+import { commitRecords, putRecord, removeRecord, type Json, type RecordKey } from "@sinew/data";
 import { isIsoDate } from "@sinew/domain";
 import { z } from "zod";
 import type { AppRuntime } from "../../../data/types";
@@ -16,7 +16,11 @@ export type Restore = z.infer<typeof RestoreSchema>;
 export const CarbUndoSchema = z.object({ id: z.string(), before: z.number(), after: z.number(), accessedAt: z.string().refine(isIsoDate).nullable() });
 export type CarbUndo = z.infer<typeof CarbUndoSchema>;
 
+/** One record the merge of two foods changed: what it was (`data`), or `null` when the merge created it. */
+const MergeUndoSchema = z.object({ collection: z.string(), id: z.string(), data: z.json().nullable() });
+
 export const FlashSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("merged"), name: z.string(), undo: z.array(MergeUndoSchema) }),
   z.object({ kind: z.literal("saved"), name: z.string() }),
   z.object({ kind: z.literal("deleted"), name: z.string(), restore: z.array(RestoreSchema) }),
   z.object({ kind: z.literal("reread"), changed: z.number().int().nonnegative(), undo: z.array(CarbUndoSchema) }),
@@ -49,4 +53,11 @@ export async function restoreRecords(runtime: AppRuntime, restore: readonly Rest
     if (!written.ok) return false;
   }
   return true;
+}
+
+/** Gives back what a merge of two foods changed, in one write: the duplicate returns and what pointed at it points at it again. */
+export async function undoMerge(runtime: AppRuntime, undo: readonly z.infer<typeof MergeUndoSchema>[]): Promise<boolean> {
+  const puts = undo.filter((u) => u.data !== null).map((u) => ({ key: { collection: u.collection, id: u.id }, data: u.data as Json }));
+  const removes = undo.filter((u) => u.data === null).map((u) => ({ collection: u.collection, id: u.id }));
+  return (await commitRecords(runtime.data.ctx, { puts, removes })).ok;
 }

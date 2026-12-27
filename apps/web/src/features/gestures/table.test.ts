@@ -19,13 +19,14 @@ describe("the gesture table is the only source of swipes", () => {
     for (const path of all) {
       const text = readFileSync(path, "utf8");
       if (text.includes("onSwipeAway")) expect(text, path).toMatch(/swipeOf\("/);
-      expect(text, path).not.toMatch(/swipeLabel=|swipeTone/);
+      if (text.includes("onSwipeForward")) expect(text, path).toMatch(/swipeForwardOf\(/);
+      expect(text, path).not.toMatch(/swipeLabel=|swipeTone|swipeForwardLabel=|swipeForwardTone/);
     }
   });
   it("every swipe of the table is used by a screen, and the page has its text in both languages", () => {
     const text = all.map((p) => readFileSync(p, "utf8")).join("\n");
     for (const swipe of SWIPES) {
-      expect(text, swipe.id).toContain(`swipeOf("${swipe.id}")`);
+      expect(text, swipe.id).toContain(`${swipe.direction === "end" ? "swipeForwardOf" : "swipeOf"}("${swipe.id}")`);
       for (const locale of ["it", "en"] as const) {
         expect(GESTURE_WORDS[locale][swipe.id], `${swipe.id} ${locale}`).not.toBe("");
         for (const key of swipeKeys(swipe.id)) expect(GESTURE_MESSAGES[locale][key], `${key} ${locale}`).not.toBe("");

@@ -292,6 +292,33 @@
     outline: 0.125rem solid var(--color-primary);
     outline-offset: -0.125rem;
   }
+  /* Master and detail (SNW-4907): the list as wide as a list needs, the open item takes the rest and scrolls with the page. */
+  .split {
+    display: grid;
+    grid-template-columns: minmax(20rem, 24rem) minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+  .splitMaster,
+  .splitDetail {
+    min-inline-size: 0;
+  }
+  /* The open item is already beside the list: its own two columns would squeeze both, so inside the pane the editor is one column. */
+  .splitDetail .editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .splitMaster a[aria-current="page"] {
+    color: var(--color-primary);
+  }
+  .choiceRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .applied {
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: -0.125rem;
+  }
   .valueInput.invalid {
     outline: 0.125rem solid var(--color-error);
     outline-offset: -0.125rem;

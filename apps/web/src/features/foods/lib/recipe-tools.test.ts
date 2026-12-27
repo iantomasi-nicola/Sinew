@@ -1,6 +1,6 @@
 import { createFood, createQuantity, createRecipe, type Food, type Quantity, type Recipe, type Unit } from "@sinew/domain";
 import { describe, expect, it } from "vitest";
-import { arrangeRecipes, copyRecipeForm, energyOf, scaleRecipeForm } from "./recipe-tools";
+import { arrangeRecipes, copyRecipeForm, energyOf, mainRole, moveItem, scaleRecipeForm } from "./recipe-tools";
 import type { RecipeForm } from "./recipe-form";
 
 const q = (amount: number, unit: Unit): Quantity => {
@@ -106,5 +106,33 @@ describe("arrangeRecipes", () => {
   it("an unknown energy is unknown, not zero", () => {
     expect(energyOf(unknown, foods)).toEqual({ kcal: null, partial: true });
     expect(energyOf(light, foods)).toEqual({ kcal: 350, partial: false });
+  });
+});
+
+describe("moveItem (SNW-1458)", () => {
+  it("moves one row up or down and leaves the others in order", () => {
+    expect(moveItem(["a", "b", "c"], 1, -1)).toEqual(["b", "a", "c"]);
+    expect(moveItem(["a", "b", "c"], 1, 1)).toEqual(["a", "c", "b"]);
+  });
+  it("does nothing at the ends or for a row that is not there, and returns the same list", () => {
+    const rows = ["a", "b", "c"];
+    expect(moveItem(rows, 0, -1)).toBe(rows);
+    expect(moveItem(rows, 2, 1)).toBe(rows);
+    expect(moveItem(rows, 5, -1)).toBe(rows);
+  });
+});
+
+describe("mainRole (SNW-1015)", () => {
+  const withRole = (id: string, role: Food["role"]): Food => ({ ...food(id, id, 100), role });
+  const rows = (...r: [string, number, Unit][]): RecipeForm["ingredients"] => r.map(([foodId, amount, unit], i) => ({ rowId: String(i), foodId, quantity: { amount, unit } }));
+
+  it("takes the role of the heaviest ingredient that has one", () => {
+    const foods = new Map([["a", withRole("a", "C")], ["b", withRole("b", "P")], ["c", withRole("c", null)]]);
+    expect(mainRole(rows(["a", 80, "g"], ["b", 0.2, "kg"], ["c", 900, "g"]), foods)).toBe("P");
+  });
+  it("is null when no ingredient has a role or a weight to compare", () => {
+    const foods = new Map([["a", withRole("a", null)], ["b", withRole("b", "P")]]);
+    expect(mainRole(rows(["a", 80, "g"]), foods)).toBeNull();
+    expect(mainRole(rows(["b", 2, "piece"]), foods)).toBeNull();
   });
 });

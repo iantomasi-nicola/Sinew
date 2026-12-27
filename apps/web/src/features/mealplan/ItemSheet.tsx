@@ -174,6 +174,16 @@ export function ItemSheet({ controls }: { readonly controls: Controls }) {
             {t("item.lock")}
           </Switch>
           {locked && <Callout flat>{t("item.locked")}</Callout>}
+          {!(line?.eaten ?? false) && (
+            <div className={styles["stack"]}>
+              <p className={styles["muted"]}>{t("skip.hint")}</p>
+              <div>
+                <Button variant="tonal" onClick={() => line !== undefined && void controls.skipLine(line, !line.skipped).then((done) => done && close())}>
+                  {t(line?.skipped === true ? "skip.restore" : "skip.action")}
+                </Button>
+              </div>
+            </div>
+          )}
           {ingredients !== null && (
             <div className={styles["stack"]}>
               <p className={styles["muted"]}>{t("item.saveAsRecipeHint")}</p>

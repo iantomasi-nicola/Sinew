@@ -9,7 +9,7 @@ import type { AppRuntime } from "../../../data/types";
 import { useCollection } from "../../../data/useCollection";
 import { useCatalog } from "../../../i18n/catalog";
 import { useLocale } from "../../../i18n/LocaleProvider";
-import { CollectionGate, SelectField } from "../components/controls";
+import { CollectionGate, SelectField, TextAreaField } from "../components/controls";
 import styles from "../Foods.module.css";
 import { parseDecimal } from "../lib/numbers";
 import { readFoods, together } from "../lib/records";
@@ -76,14 +76,16 @@ function Review({ runtime, state, reading, foods }: { readonly runtime: AppRunti
   const [choices, setChoices] = useState<ReadonlyMap<number, IngredientChoice>>(new Map());
   const [name, setName] = useState<string | null>(null);
   const [servings, setServings] = useState<string | null>(null);
+  const [method, setMethod] = useState<string | null>(null);
+  const [time, setTime] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
   const typedServings = servings === null ? null : parseDecimal(servings);
   const servingsValue = typedServings?.kind === "number" && Number.isSafeInteger(typedServings.value) && typedServings.value >= 1 ? typedServings.value : null;
   const proposal: RecipeImportProposal | null = useMemo(
-    () => buildProposal({ reading, matches, foods, recipeId, model: state.answer.model, at: state.at, choices, name, servings: servingsValue }),
-    [reading, matches, foods, recipeId, state.answer.model, state.at, choices, name, servingsValue],
+    () => buildProposal({ reading, matches, foods, recipeId, model: state.answer.model, at: state.at, choices, name, servings: servingsValue, method, time }),
+    [reading, matches, foods, recipeId, state.answer.model, state.at, choices, name, servingsValue, method, time],
   );
 
   const setChoice = (index: number, patch: IngredientChoice | null): void =>
@@ -221,15 +223,14 @@ function Review({ runtime, state, reading, foods }: { readonly runtime: AppRunti
           </Callout>
         )}
 
-        {reading.steps.length > 0 && (
-          <Disclosure title={t("review.steps")} meta={String(reading.steps.length)}>
-            <ol className={styles["plainList"]}>
-              {reading.steps.map((step, i) => (
-                <li key={`${String(i)}-${step.slice(0, 20)}`}>{step}</li>
-              ))}
-            </ol>
-          </Disclosure>
-        )}
+        <Disclosure title={t("review.steps")} meta={proposal.draft.timeMinutes === null ? undefined : `${String(proposal.draft.timeMinutes)} min`}>
+          <div className={styles["stack"]}>
+            <TextAreaField label={tf("recipe.method")} name="method" rows={6} value={method ?? reading.steps.join("\n")} onChange={(event) => setMethod(event.target.value)} />
+            <Field label={tf("recipe.time")} name="time" inputMode="numeric" autoComplete="off" value={time ?? (proposal.draft.timeMinutes === null ? "" : String(proposal.draft.timeMinutes))} onChange={(event) => setTime(event.target.value)} />
+            {proposal.estimated.fields.includes("timeMinutes") && time === null && <ProvenanceBadge provenance="estimated" label={t("prov.estimated")} />}
+            {proposal.omitted.steps > 0 && <Callout>{t("review.omittedSteps").replace("{n}", String(proposal.omitted.steps))}</Callout>}
+          </div>
+        </Disclosure>
         {proposal.confidence !== null && <p className={styles["fieldHint"]}>{t("review.confidence").replace("{level}", t(`confidence.${proposal.confidence}`))}{proposal.reason === null ? "" : ` · ${proposal.reason}`}</p>}
       </div>
 

@@ -1,6 +1,6 @@
 import { foodToData, putRecord } from "@sinew/data";
 import { NUTRIENT_KEYS, findDuplicates, normalizeBarcode, offToFoodInput, type NutrientKey, type OffImport, type OffProduct } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, NutriScoreBadge, PageHeader, Skeleton, VisuallyHidden } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, EmptyState, ErrorState, NutriScoreBadge, PageHeader, Skeleton, Switch, VisuallyHidden } from "@sinew/ui";
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { BackLink } from "../../../components/BackLink";
@@ -22,6 +22,7 @@ import { FoodThumb } from "../photo/FoodThumb";
 import { PHOTO_MESSAGES } from "../photo/messages";
 import photoStyles from "../photo/Photo.module.css";
 import { useOffProduct } from "./hooks";
+import { additiveNames } from "./quality";
 import { ERROR_KEY, OffAttribution } from "./OffSearchPage";
 
 /**
@@ -99,6 +100,8 @@ function ProductPreview({ runtime, product, stale, code, foodsState }: { readonl
   /** The shopping list's «Replace with…» sent the scan: after the save the list opens with this food chosen. */
   const back = scanned === null ? null : readBack(scanned.from.split("?")[1] ?? "");
   const [busy, setBusy] = useState(false);
+  /** The serving Open Food Facts states becomes the size of one piece only when the person turns this on. */
+  const [servingAsPiece, setServingAsPiece] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const mapped = offToFoodInput(product, "off-preview");
   if (!mapped.ok) {
@@ -123,8 +126,9 @@ function ProductPreview({ runtime, product, stale, code, foodsState }: { readonl
   function draftOf(imp: OffImport): FoodDraft {
     const letter = imp.input.nutriScore;
     const picture = imp.input.photo;
+    const form = formFromFoodInput(imp.input);
     return {
-      form: formFromFoodInput(imp.input),
+      form: servingAsPiece && imp.servingSize !== null ? { ...form, piece: { amount: imp.servingSize.amount, unit: imp.servingSize.unit } } : form,
       origin: {
         code,
         derived: [...imp.derived],
@@ -185,6 +189,21 @@ function ProductPreview({ runtime, product, stale, code, foodsState }: { readonl
             </div>
           </div>
         )}
+        {(product.novaGroup != null || (product.additives != null && product.additives.length > 0)) && (
+          <div className={styles["stack"]}>
+            <h3 className={styles["sectionTitle"]}>{t("preview.quality")}</h3>
+            {product.novaGroup != null && (
+              <p className={styles["lead"]}>
+                {t("preview.nova").replace("{n}", String(product.novaGroup)).replace("{label}", t(`preview.nova.${product.novaGroup}`))}. {t("preview.novaNote")}
+              </p>
+            )}
+            {product.additives != null && product.additives.length > 0 && (
+              <p className={styles["lead"]}>
+                {t("preview.additives").replace("{n}", String(additiveNames(product.additives).length)).replace("{list}", additiveNames(product.additives).join(", "))}. {t("preview.additivesNote")}
+              </p>
+            )}
+          </div>
+        )}
         {imported.ignored.includes("nutri-score") && <p className={styles["lead"]}>{photos("preview.ignoredLetter")}</p>}
         {imported.ignored.includes("photo") && <p className={styles["lead"]}>{photos("preview.ignoredPhoto")}</p>}
         <dl className={styles["facts"]}>
@@ -212,9 +231,12 @@ function ProductPreview({ runtime, product, stale, code, foodsState }: { readonl
           </p>
         )}
         {imported.servingSize !== null && (
-          <p className={styles["lead"]}>
-            {t("preview.serving").replace("{amount}", `${formatAmount(imported.servingSize.amount, locale, 2)} ${t(`unit.${imported.servingSize.unit}`)}`)}
-          </p>
+          <>
+            <Switch checked={servingAsPiece} onChange={setServingAsPiece}>
+              {t("preview.serving").replace("{amount}", `${formatAmount(imported.servingSize.amount, locale, 2)} ${t(`unit.${imported.servingSize.unit}`)}`)}
+            </Switch>
+            <p className={styles["lead"]}>{t("preview.servingHelp")}</p>
+          </>
         )}
         {input.confirmed !== true && <p className={styles["lead"]}>{t("preview.incomplete")}</p>}
       </section>

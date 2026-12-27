@@ -48,11 +48,15 @@ export interface ListItemProps {
   readonly swipeLabel?: ReactNode;
   /** What the swipe means: `remove` (the default, an alert tone: takes something away) or `done` (the accent tone: something is finished, bought, put back). */
   readonly swipeTone?: "remove" | "done";
+  /** A second action for the swipe towards the end (same rules as `onSwipeAway`; never the only way). */
+  readonly onSwipeForward?: () => void;
+  readonly swipeForwardLabel?: ReactNode;
+  readonly swipeForwardTone?: "remove" | "done";
 }
 
-export function ListItem({ leading, title, description, value, valueNote, action, children, muted = false, large = false, onSwipeAway, swipeLabel, swipeTone = "remove" }: ListItemProps) {
+export function ListItem({ leading, title, description, value, valueNote, action, children, muted = false, large = false, onSwipeAway, swipeLabel, swipeTone = "remove", onSwipeForward, swipeForwardLabel, swipeForwardTone }: ListItemProps) {
   return (
-    <SwipeRow className={cx(styles["item"], muted && styles["muted"], large && styles["large"])} onSwipeAway={onSwipeAway} swipeLabel={swipeLabel} swipeTone={swipeTone}>
+    <SwipeRow className={cx(styles["item"], muted && styles["muted"], large && styles["large"])} onSwipeAway={onSwipeAway} swipeLabel={swipeLabel} swipeTone={swipeTone} onSwipeForward={onSwipeForward} swipeForwardLabel={swipeForwardLabel} swipeForwardTone={swipeForwardTone}>
       <div className={styles["row"]} data-swipe-face="">
         {leading !== undefined && (
           <span className={styles["leading"]} aria-hidden="true">

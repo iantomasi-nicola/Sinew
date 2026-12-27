@@ -13,6 +13,7 @@ import { addRefs } from "./clipboard";
 import { Deltas, Gaps } from "./Deltas";
 import { buildWeek, weekGap, type DayModel, type SlotModel } from "./mealplan";
 import styles from "./MealPlan.module.css";
+import { skipSwipe } from "./skipSwipe";
 import { mealKey, parseMeal } from "./planKeys";
 import { Proposals } from "./Proposals";
 import { QuietLink } from "./QuietLink";
@@ -298,7 +299,9 @@ function Cell({ controls, day, slot, over, carried, onCarry, onOver, onDropCell,
               className={styles["cellLine"]}
               onSwipeAway={() => void controls.removeLine(line)}
               {...swipeOf("plan.remove")}
+              {...skipSwipe(line, controls)}
               data-eaten={line.eaten || undefined}
+              data-skipped={line.skipped || undefined}
               draggable={line.item.locked !== true}
               onDragStart={(event) => {
                 event.dataTransfer.setData(ITEM_TYPE, line.item.id);
@@ -311,6 +314,7 @@ function Cell({ controls, day, slot, over, carried, onCarry, onOver, onDropCell,
                 <span className={styles["lineName"]}>{format.entryName(line.name, line.ref)}</span>
                 {/* A meal with one entry already shows its kcal on its heading: the entry gives only the quantity. */}
                 <span className={styles["lineQty"]}>
+                  {line.skipped && `${t("skip.word")} · `}
                   {format.quantity(line.ref)}
                   {slot.lines.length > 1 && line.kcal !== null && ` · ${format.fmt.number(Math.round(line.kcal))} kcal`}
                 </span>

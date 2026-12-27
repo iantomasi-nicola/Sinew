@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { describe, expect, it } from "vitest";
-import { checkRecord, MAX_FUTURE_STAMP_MS, putRecord, putRecords, removeRecord, seedClock } from "./context";
+import { checkRecord, commitRecords, MAX_FUTURE_STAMP_MS, putRecord, putRecords, removeRecord, seedClock } from "./context";
 import { compareHlc, HlcClock } from "./hlc";
 import { createMemoryStore } from "./memory-store";
 import { StorageFullError } from "./idb-store";
@@ -91,6 +91,27 @@ describe("local writes", () => {
     expect(bad.ok === false && bad.error.code === "invalid-record" && bad.error.reason).toContain("#2");
     expect((await store.allRecords()).length).toBe(before); // the valid first record was not written either
     expect(await putRecords(ctx, [])).toEqual({ ok: true, value: [] });
+  });
+
+  it("commitRecords replaces some records and deletes others in one write, or touches nothing", async () => {
+    const store = createMemoryStore();
+    const ctx = makeContext(store, { schemas: { weights: z.object({ kg: z.number() }) } });
+    const a = { collection: "weights", id: uuid(21) };
+    const b = { collection: "weights", id: uuid(22) };
+    await putRecords(ctx, [{ key: a, data: { kg: 70 } }, { key: b, data: { kg: 71 } }]);
+
+    const bad = await commitRecords(ctx, { puts: [{ key: a, data: { kg: "heavy" } }], removes: [b] });
+    expect(bad).toMatchObject({ ok: false, error: { code: "invalid-record" } });
+    expect((await store.get(b))?.deleted).toBe(false); // the delete was not applied either
+    expect((await store.get(a))?.data).toEqual({ kg: 70 });
+
+    expect((await commitRecords(ctx, { puts: [{ key: a, data: { kg: 72 } }], removes: [a] })).ok).toBe(false); // the same key cannot be both
+
+    const done = await commitRecords(ctx, { puts: [{ key: a, data: { kg: 72 } }], removes: [b, { collection: "weights", id: uuid(23) }] });
+    expect(done.ok && done.value).toHaveLength(2); // the key that never existed is left alone
+    expect((await store.get(a))?.data).toEqual({ kg: 72 });
+    expect((await store.get(b))?.deleted).toBe(true);
+    expect(await commitRecords(ctx, { puts: [], removes: [b] })).toEqual({ ok: true, value: [] });
   });
 
   it("putRecords writes nothing when one record is stale (audit, suspect 1: confirmed)", async () => {

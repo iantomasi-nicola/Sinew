@@ -1,4 +1,4 @@
-import { DateField, Badge, Button, Chevron, Chip, EmptyState, ErrorState, ListBar, ListItem, PageHeader, Skeleton, Snackbar, WindowedList } from "@sinew/ui";
+import { DateField, Badge, Button, Chevron, Chip, Disclosure, EmptyState, ErrorState, ListBar, ListItem, PageHeader, Skeleton, Snackbar, WindowedList } from "@sinew/ui";
 import { useDateFieldFormat } from "../../i18n/datefield";
 import { useState } from "react";
 import { daysBetween, isIsoDate, type StockMovement, type UseFirst } from "@sinew/domain";
@@ -146,23 +146,7 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
 
   return (
     <>
-      <PageHeader title={t("pantry.title")} subtitle={fill(t("pantry.lead"), { days: String(days) })} />
-      <div className={styles["horizon"]}>
-        <DateField
-          label={t("pantry.on")}
-          format={dateFormat}
-          today={kitchen.today}
-          min={kitchen.today}
-          value={target ?? ""}
-          onChange={(on) => setParams(on === "" ? {} : { on }, { replace: true })}
-        />
-        {target !== null && (
-          <Button variant="text" onClick={() => setParams({}, { replace: true })}>
-            {fill(t("pantry.onReset"), { days: String(DEFAULT_DAYS) })}
-          </Button>
-        )}
-      </div>
-      <Expiring advice={kitchen.useFirst} names={new Map([...kitchen.foods].map(([id, f]) => [id, f.name]))} today={kitchen.today} onDiscard={(a) => void discard(a)} />
+      <PageHeader title={t("pantry.title")} />
       <ListBar
         search={{ label: t("pantry.search"), value: search, onChange: setSearch }}
         filters={{
@@ -176,6 +160,25 @@ function PantryScreen({ runtime }: { readonly runtime: AppRuntime }) {
         status={t("pantry.searchHint")}
         sort={{ label: t("pantry.sort"), value: view.sort, options: SORTS.map((x) => ({ value: x, label: t(`pantry.sort.${x}`) })), onChange: (value) => choose({ ...view, sort: SORTS.find((x) => x === value) ?? view.sort }) }}
       />
+      <Disclosure title={t("pantry.onTitle")} {...(target === null ? {} : { meta: format.day(target), open: true })}>
+        <p className={styles["note"]}>{fill(t("pantry.lead"), { days: String(days) })}</p>
+        <div className={styles["horizon"]}>
+          <DateField
+            label={t("pantry.on")}
+            format={dateFormat}
+            today={kitchen.today}
+            min={kitchen.today}
+            value={target ?? ""}
+            onChange={(on) => setParams(on === "" ? {} : { on }, { replace: true })}
+          />
+          {target !== null && (
+            <Button variant="text" onClick={() => setParams({}, { replace: true })}>
+              {fill(t("pantry.onReset"), { days: String(DEFAULT_DAYS) })}
+            </Button>
+          )}
+        </div>
+      </Disclosure>
+      <Expiring advice={kitchen.useFirst} names={new Map([...kitchen.foods].map(([id, f]) => [id, f.name]))} today={kitchen.today} onDiscard={(a) => void discard(a)} />
       {list}
       <Problems problems={kitchen.problems} foods={kitchen.foods} />
       {done !== null && <FinishSnackbar done={done} label={t("history.undo")} onUndo={(movement) => void undoFinish(movement)} />}
