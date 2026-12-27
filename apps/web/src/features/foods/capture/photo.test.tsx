@@ -279,11 +279,26 @@ describe("the photo screen", () => {
 
   it("reminds the editor that photos are waiting", async () => {
     const env = fakeEnv();
+    env.state.online = false;
     env.kept.set("/foods/new", [photo("k1")]);
     const user = userEvent.setup();
     const { router } = await openCapture("/foods/new", await createTestRuntime(), { env });
     expect(await screen.findByText("Hai delle foto in attesa di essere inviate.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Apri" }));
+    expect(router.state.location.pathname).toBe("/foods/photo");
+  });
+
+  it("tells the editor when the connection is back, so the waiting photos can go (SNW-344)", async () => {
+    const env = fakeEnv();
+    env.state.online = false;
+    env.kept.set("/foods/new", [photo("k1")]);
+    const user = userEvent.setup();
+    const { router } = await openCapture("/foods/new", await createTestRuntime(), { env });
+    expect(await screen.findByText("Hai delle foto in attesa di essere inviate.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Invia ora" })).toBeNull();
+    act(() => env.goOnline());
+    expect(await screen.findByText("Sei di nuovo online: le foto in attesa possono partire.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Invia ora" }));
     expect(router.state.location.pathname).toBe("/foods/photo");
   });
 });

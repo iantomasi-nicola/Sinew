@@ -35,6 +35,9 @@ export function useCapture({ routeKey, id, form, applied }: { readonly routeKey:
   const env = useCaptureEnv();
   const [shown, setShown] = useState(applied);
   const [waiting, setWaiting] = useState(false);
+  // Photos wait for a connection; the editor says when it is back (nothing is sent from here: the photo screen sends).
+  const [online, setOnline] = useState(() => env.isOnline());
+  useEffect(() => env.onOnline(() => setOnline(true)), [env]);
   const entry: CaptureEntry = { from: routeKey, id, form };
 
   // The result has been handed to the form: take it out of the address, so a reload does not apply it again.
@@ -75,9 +78,9 @@ export function useCapture({ routeKey, id, form, applied }: { readonly routeKey:
       )}
       {waiting && (
         <div className={`${styles["notice"]} ${styles["warning"]}`} role="status">
-          <p className={`${styles["plain"]} ${styles["noticeText"]}`}>{t("photo.pendingBanner")}</p>
+          <p className={`${styles["plain"]} ${styles["noticeText"]}`}>{t(online ? "photo.pendingOnline" : "photo.pendingBanner")}</p>
           <Button variant="tonal" onClick={() => void navigate(PHOTO_PATH, { state: { entry } })}>
-            {t("photo.pendingOpen")}
+            {t(online ? "photo.pendingSend" : "photo.pendingOpen")}
           </Button>
         </div>
       )}

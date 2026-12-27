@@ -95,6 +95,8 @@ const it = {
   "photo.change": "Rivedi le foto",
   "photo.pendingBanner": "Hai delle foto in attesa di essere inviate.",
   "photo.pendingOpen": "Apri",
+  "photo.pendingOnline": "Sei di nuovo online: le foto in attesa possono partire.",
+  "photo.pendingSend": "Invia ora",
   "photo.noSave": "Non salvate: restano in memoria solo il tempo dell'invio.",
 
   // ---- review
@@ -246,6 +248,8 @@ const en: Record<keyof typeof it, string> = {
   "photo.change": "Review the photos",
   "photo.pendingBanner": "You have photos waiting to be sent.",
   "photo.pendingOpen": "Open",
+  "photo.pendingOnline": "You are back online: the waiting photos can go.",
+  "photo.pendingSend": "Send now",
   "photo.noSave": "Not saved: they stay in memory only while being sent.",
 
   "review.title": "Check what I read",
