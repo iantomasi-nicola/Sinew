@@ -3,6 +3,7 @@ import { ActionBar, buttonClassName, Chip, Disclosure, EmptyState, ErrorState, F
 import { Link, Navigate } from "react-router";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
+import { Comparison } from "./Comparison";
 import { useFlow, type Check } from "./flow";
 import styles from "./Import.module.css";
 import { fill, IMPORT_MESSAGES, labelOf, type ImportKey } from "./messages";
@@ -169,6 +170,8 @@ function PreviewBody({ plan }: { readonly plan: LegacyImportPlan }) {
               </Disclosure>
             )}
           </Section>
+
+          {source !== null && <Comparison text={source.text} plan={plan} />}
 
           <Section title={t("preview.quarantine")} meta={number.format(plan.quarantine.length)} description={t("preview.quarantineBody")}>
             {quarantine.groups.length === 0 ? <p className={styles["lead"]}>{t("preview.quarantineNone")}</p> : groupsList(quarantine.groups, t("preview.quarantine"))}

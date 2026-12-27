@@ -86,6 +86,16 @@ describe("Import: preview", () => {
     expect(await test.store.list("foods")).toEqual([]);
   });
 
+  it("shows the Engine → Sinew comparison on request, with a reason for every difference and none unexplained", async () => {
+    const test = await createTestRuntime();
+    await toPreview(test);
+    expect(screen.queryByText("Nessuna differenza senza spiegazione.")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Mostra il confronto" }));
+    expect(await screen.findByText("Nessuna differenza senza spiegazione.")).toBeTruthy();
+    expect(screen.getByText("Piano, per giorno")).toBeTruthy();
+    expect(screen.getByText(/Engine 1023 kcal · Sinew 1286,4 kcal/)).toBeTruthy();
+  });
+
   it("compares with what the device holds: all new the first time, all already there after an import", async () => {
     const test = await createTestRuntime();
     await toPreview(test);
@@ -148,6 +158,16 @@ describe("Import: confirm and result", () => {
     expect((await test.store.list("foods")).length).toBe(2);
     expect((await test.store.list("recipes")).length).toBe(1);
     expect((await test.store.listQuarantine()).length).toBe(3);
+  });
+
+  it("shows the same comparison in the result, after the import", async () => {
+    const test = await createTestRuntime();
+    await toPreview(test);
+    await userEvent.click(screen.getByRole("link", { name: "Continua" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Importa 12 record" }));
+    await screen.findByText("Importazione completata");
+    await userEvent.click(screen.getByRole("button", { name: "Mostra il confronto" }));
+    expect(await screen.findByText("Nessuna differenza senza spiegazione.")).toBeTruthy();
   });
 
   it("can be taken back after the result, with a second tap: the device returns to what it held, and the same file can be imported again", async () => {

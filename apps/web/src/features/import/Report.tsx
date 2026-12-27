@@ -6,6 +6,7 @@ import { Link, Navigate, useNavigate } from "react-router";
 import { download } from "../../components/download";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
+import { Comparison } from "./Comparison";
 import { useFlow, type Phase } from "./flow";
 import styles from "./Import.module.css";
 import { SupportDetail } from "../../components/SupportDetail";
@@ -122,6 +123,7 @@ function Done({ summary, photos, interrupted, at, onRestart }: { readonly summar
           ))}
         </List>
       </Section>
+      {flow.source !== null && flow.plan !== null && <Comparison text={flow.source.text} plan={flow.plan} />}
       {photos !== null && (
         <Section title={t("report.photos")} description={t("report.photosNote")}>
           <Facts
