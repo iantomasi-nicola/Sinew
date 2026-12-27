@@ -10,6 +10,7 @@ import type { AppRuntime } from "./types";
 export function startBackground(runtime: AppRuntime): void {
   void startLater(() => import("../security/ai-host"), (guard) => guard.guardAiHosts(runtime));
   setTimeout(() => {
+    void startLater(() => import("../sync/poll"), (poll) => poll.startSyncPolling(runtime));
     void startLater(() => import("../features/icu/autosync"), (icu) => icu.startIcuAutoSync(runtime));
     void startLater(() => import("../features/foods/photo/autosync"), (photos) => photos.startPhotoSync(runtime));
     void startLater(() => import("../features/nutrition/reminders/runner"), (reminders) => reminders.startReminders(runtime));

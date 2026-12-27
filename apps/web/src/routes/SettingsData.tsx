@@ -6,6 +6,7 @@ import { sharedPhotoLocal } from "../features/foods/photo/browser";
 import { PhotoCloudNotice } from "../features/foods/photo/PhotoCloudNotice";
 import { PhotoScope, usePhotoStatus } from "../features/foods/photo/PhotoScope";
 import { saveBackup, saveFullBackup } from "../data/backup-actions";
+import { SyncQuotaNotice } from "../features/backup/SyncQuotaNotice";
 import { lastBackupKey, REASON_KEY, useBackup } from "../features/backup/useBackup";
 import { eraseDevice } from "../data/erase";
 import { WithRuntime } from "../data/Ready";
@@ -22,9 +23,12 @@ const megabytes = (bytes: number, locale: string): string => `${numberFormat(loc
 export function SettingsData() {
   const t = useCatalog(DATA_MESSAGES);
   return (
-    <Disclosure title={t("data.title")}>
-      <WithRuntime>{(runtime) => <PhotoScope runtime={runtime}><DataBody runtime={runtime} /></PhotoScope>}</WithRuntime>
-    </Disclosure>
+    <>
+      <SyncQuotaNotice />
+      <Disclosure title={t("data.title")}>
+        <WithRuntime>{(runtime) => <PhotoScope runtime={runtime}><DataBody runtime={runtime} /></PhotoScope>}</WithRuntime>
+      </Disclosure>
+    </>
   );
 }
 
