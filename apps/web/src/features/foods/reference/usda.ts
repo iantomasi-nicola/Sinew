@@ -273,6 +273,13 @@ export function densityFromPortions(food: unknown): number | null {
   return round3(lead.density);
 }
 
+/** The same record with its values per 100 ml instead of per 100 g: each value times the density of that record (g/ml), rounded as the database prints. */
+export function candidateInMl(candidate: ReferenceCandidate, density: number): ReferenceCandidate {
+  const scale = <K extends string>(values: Readonly<Partial<Record<K, number>>>): Partial<Record<K, number>> =>
+    Object.fromEntries(Object.entries<number | undefined>(values).flatMap(([key, value]) => (value === undefined ? [] : [[key, round3(value * density)]]))) as Partial<Record<K, number>>;
+  return { ...candidate, per100: scale(candidate.per100), micros: scale(candidate.micros) };
+}
+
 // ---------------------------------------------------------------- the real client
 
 export interface FdcDeps {

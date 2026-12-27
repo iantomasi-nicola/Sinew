@@ -15,13 +15,14 @@ const QUERIES = '{"queries":["yogurt, Greek, plain, nonfat"]}';
 const field = (label: string): HTMLInputElement => screen.getByLabelText(label, { exact: true }) as HTMLInputElement;
 const checkbox = (name: RegExp): HTMLInputElement => screen.getByRole("checkbox", { name }) as HTMLInputElement;
 
-async function openSheet(options: { ai?: FakeAi; reference?: FakeReference; name?: string } = {}) {
+async function openSheet(options: { ai?: FakeAi; reference?: FakeReference; name?: string; ml?: boolean } = {}) {
   const test = await createTestRuntime();
   const ai = options.ai ?? fakeAi();
   const reference = options.reference ?? fakeReference([GREEK_YOGURT, GREEK_YOGURT_CHOBANI]);
   const opened = await openCapture("/foods/new", test, { ai, reference });
   const user = userEvent.setup();
   await user.type(await screen.findByLabelText("Nome", { exact: true }), options.name ?? "Yogurt greco 0%");
+  if (options.ml === true) await user.click(screen.getByRole("radio", { name: "100 ml" }));
   await user.click(screen.getByRole("button", { name: "Compila con AI" }));
   await screen.findByRole("dialog", { name: "Compila con AI" });
   return { ...opened, ai, reference, user };
@@ -65,6 +66,36 @@ describe("Generate from USDA", () => {
     expect(screen.getByText("Valori da fonte di riferimento")).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Valori verificati" }).getAttribute("aria-checked")).toBe("false");
     expect(screen.getByText(/fdcId 330137/)).toBeTruthy();
+  });
+
+  it("works for a food measured in ml: the record's values per 100 g become per 100 ml with the density of that same record (SNW-725)", async () => {
+    const ai = fakeAi();
+    ai.script = [QUERIES, '{"fdcId":330137,"reason":"yogurt greco"}'];
+    const reference = fakeReference([GREEK_YOGURT]);
+    reference.density_answer = 1.03;
+    const { user } = await openSheet({ ai, reference, ml: true });
+    expect((screen.getByRole("button", { name: "Genera da USDA (dati di laboratorio)" }) as HTMLButtonElement).disabled).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Genera da USDA (dati di laboratorio)" }));
+    await screen.findByText(/Scheda cercata e scelta da gemini-test-001 in /);
+    expect(reference.densities).toEqual(["330137"]);
+    expect(screen.getByText(/Convertiti per 100 ml con la densità 1,03 g\/ml della stessa scheda/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Applica" }));
+    await screen.findByText(/Applicate 7 modifiche/);
+    // 61 kcal x 1.03 = 62.83 ; 10.3 g x 1.03 = 10.609 ; 0.09 g salt x 1.03 = 0.0927
+    expect(field("Energia (kcal)").value).toBe("62.83");
+    expect(field("Proteine (g)").value).toBe("10.609");
+    expect(field("Sale (g)").value).toBe("0.093");
+  });
+
+  it("without a reliable density in the record, converts nothing and says so (SNW-725)", async () => {
+    const ai = fakeAi();
+    ai.script = [QUERIES, '{"fdcId":330137,"reason":"yogurt greco"}'];
+    const reference = fakeReference([GREEK_YOGURT]);
+    reference.density_answer = null;
+    const { user } = await openSheet({ ai, reference, ml: true });
+    await user.click(screen.getByRole("button", { name: "Genera da USDA (dati di laboratorio)" }));
+    expect(await screen.findByText(/La scheda USDA non dà una densità affidabile/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Applica" })).toBeNull();
   });
 
   it("says so when no record is the same food, and offers the Gemini estimate instead", async () => {

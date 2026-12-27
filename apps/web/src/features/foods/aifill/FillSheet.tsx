@@ -21,7 +21,7 @@ import { groundFood } from "../reference/ground";
 import { REFERENCE_MESSAGES } from "../reference/messages";
 import { useReferenceClient } from "../reference/ReferenceClientContext";
 import { ReferenceSource } from "../reference/ReferenceSource";
-import { referenceErrorKey } from "../reference/usda";
+import { candidateInMl, referenceErrorKey } from "../reference/usda";
 import { runEstimate } from "./estimate";
 import { FillReview, type FillItem, type FillReviewLabels } from "./FillReview";
 import { fieldName, valueText, type Words } from "./format";
@@ -213,7 +213,8 @@ function Flow({ runtime, id, form: opened, onApply, onClose, withPrice = true }:
     const started = performance.now();
     const grounded = await groundFood({ ai: client, reference }, { name: context.userText.name ?? "", description: context.userText.description }, locale, controller.signal);
     if (stopper.current !== controller) return;
-    stopper.current = null;
+    // A food in ml still has the density to ask for: the stop button keeps working until then.
+    if (!(grounded.kind === "matched" && form.basis === "ml")) stopper.current = null;
     if (grounded.kind === "failed" && grounded.step === "ai") {
       failWith(grounded.failure, "reference");
       return;
@@ -232,13 +233,31 @@ function Flow({ runtime, id, form: opened, onApply, onClose, withPrice = true }:
       setPhase({ kind: "nomatch", why: grounded.why, reason: grounded.reason });
       return;
     }
+    // A food in ml: the record's values are per 100 g, so they are converted with the density the same record gives, or not at all.
+    let candidate = grounded.candidate;
+    let density: number | null = null;
+    if (form.basis === "ml") {
+      const measured = await reference.density(candidate.id, controller.signal);
+      if (stopper.current !== controller) return;
+      stopper.current = null;
+      if (!measured.ok) {
+        setPhase({ kind: "failed", text: tr(referenceErrorKey(measured.error)), via: "reference", ...(measured.error.kind === "auth" ? { fix: USDA_KEY_PATH } : {}), ...(measured.error.detail === undefined ? {} : { detail: measured.error.detail }) });
+        return;
+      }
+      if (measured.value === null) {
+        setPhase({ kind: "failed", text: t("review.noDensity"), via: "reference" });
+        return;
+      }
+      density = measured.value;
+      candidate = candidateInMl(candidate, density);
+    }
     const state: FillReviewState = {
       via: "reference",
       id,
       form,
       asked: { fill: true, correct: false, price: false },
       at: today(),
-      match: { candidate: grounded.candidate, reason: grounded.reason, queries: grounded.queries, model: grounded.model.slice(0, 80) },
+      match: { candidate, reason: grounded.reason, queries: grounded.queries, model: grounded.model.slice(0, 80), ...(density === null ? {} : { density }) },
     };
     setPhase({ kind: "review", answered: { state, ms: Math.round(performance.now() - started), demoKey: await reference.usesDemoKey() } });
   }, [begin, client, reference, context, locale, id, form, runtime, failWith, env, tr]);
@@ -319,7 +338,7 @@ function Flow({ runtime, id, form: opened, onApply, onClose, withPrice = true }:
   const knownText = context.known.map((k) => `${fieldName(k.field, words)} ${valueText(k.field, k.value, locale, words)}`);
   const common = !named ? t("ask.needName") : !online ? t("ask.offline") : null;
   const geminiProblem = common ?? (!anything ? t("ask.noTask") : null);
-  const referenceProblem = common ?? (form.basis !== "g" ? t("ask.ref.ml") : !available.reference ? t("ask.ref.full") : null);
+  const referenceProblem = common ?? (!available.reference ? t("ask.ref.full") : null);
 
   return (
     <>
@@ -488,6 +507,7 @@ function Proposals({ answered, review, onApply, onClose }: { readonly answered: 
     ...(review.kept.length > 0 ? [t("review.kept").replace("{list}", keptList)] : []),
     ...review.notes.map((note) => t(`review.note.${note}`)),
     ...derived,
+    ...(source.via === "reference" && source.match.density !== undefined ? [t("review.density").replace("{d}", numberFormat(locale, { maximumFractionDigits: 3 }).format(source.match.density))] : []),
     ...(source.via === "reference" && answered.demoKey ? [t("review.demoKey")] : []),
     ...(source.via === "gemini" ? [t(source.models.length > 1 ? "review.models.two" : "review.models.one")] : []),
   ];
