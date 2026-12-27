@@ -4,6 +4,7 @@ import type { Catalog } from "../../i18n/catalog";
 /** Texts of the sessions that live both here and on intervals.icu: conflicts, removed ones, where a session comes from. They load with those screens. */
 const it = {
   "ss.back": "intervals.icu",
+  "ss.toDecide": "{count} da decidere",
   "ss.undo": "Annulla",
   "ss.failed": "Non sono riuscito a salvare: non ho cambiato niente. Riprova.",
 
@@ -77,6 +78,7 @@ export type SessionKey = keyof typeof it;
 
 const en: Record<SessionKey, string> = {
   "ss.back": "intervals.icu",
+  "ss.toDecide": "{count} to decide",
   "ss.undo": "Undo",
   "ss.failed": "I could not save: nothing was changed. Try again.",
 

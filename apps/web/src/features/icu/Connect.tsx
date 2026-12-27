@@ -12,7 +12,9 @@ import { useIcuClient } from "./IcuClientContext";
 import styles from "./Icu.module.css";
 import { ICU_MESSAGES, type IcuKey } from "./messages";
 import { PAST_DAY_CHOICES, updateIcuState } from "./state";
+import { SessionDoorsList } from "./SessionDoors";
 import { useCredentials, useIcuStatus, useSyncNow } from "./useIcu";
+import { useSessions } from "./useSessions";
 
 const SETTINGS_URL = "https://intervals.icu/settings";
 
@@ -36,6 +38,7 @@ function ConnectBody({ runtime }: { readonly runtime: AppRuntime }) {
   const syncNow = useSyncNow(runtime);
   const { state: saved, reload } = useCredentials(runtime);
   const { state } = useIcuStatus();
+  const shared = useSessions(runtime);
   const pastId = useId();
   const [athlete, setAthlete] = useState("");
   const [key, setKey] = useState("");
@@ -44,7 +47,7 @@ function ConnectBody({ runtime }: { readonly runtime: AppRuntime }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [check, setCheck] = useState<Check>({ state: "idle" });
 
-  if (saved.phase === "loading") return <Skeleton height="12rem" />;
+  if (saved.phase === "loading" || shared.status === "loading") return <Skeleton height="12rem" />;
   if (saved.phase === "unreadable") return <ErrorState title={t("connect.loadFailed")} />;
   const credentials = saved.credentials;
   const showForm = credentials === null || replacing;
@@ -176,6 +179,7 @@ function ConnectBody({ runtime }: { readonly runtime: AppRuntime }) {
           <p className={styles["note"]}>{t("connect.pastHint")}</p>
         </div>
       </Card>
+      {credentials !== null && shared.status === "ready" && <SessionDoorsList sessions={shared.sessions} />}
     </div>
   );
 }
