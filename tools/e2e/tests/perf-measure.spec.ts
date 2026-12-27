@@ -52,12 +52,12 @@ test("big kitchen: searching foods while typing", async ({ page }) => {
   await box.click();
   const rowsBefore = await page.locator('a[href^="/foods/0"]').count();
   const expected = Array.from({ length: 5000 }, (_, n) => foodName(n).toLowerCase()).filter((name) => name.includes("pasta") && name.includes("integrale")).length;
-  const start = Date.now();
+  const start = performance.now();
   await page.keyboard.type("pasta integrale", { delay: 60 });
-  const typed = Date.now() - start;
-  const lastKey = Date.now();
+  const typed = performance.now() - start;
+  const lastKey = performance.now();
   await expect(page.getByRole("status").filter({ hasText: `${String(expected)} alimenti` })).toBeVisible({ timeout: 60_000 });
-  const settledMs = Date.now() - lastKey;
+  const settledMs = performance.now() - lastKey;
   await page.waitForTimeout(500);
   const e = await page.evaluate(() => (window as unknown as { __e: { worst: number; total: number; n: number } }).__e);
   const rowsAfter = await page.locator('a[href^="/foods/0"]').count();
