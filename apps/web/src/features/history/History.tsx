@@ -1,6 +1,6 @@
 import { changedFields, recordLabel } from "@sinew/domain";
-import { COLLECTION_NAME_PATTERN, hlcWall, listHistories, MAX_HISTORY_VERSIONS, readHistory, restoreVersion, type HistoryData, type RecordHistory } from "@sinew/data";
-import { Button, buttonClassName, Card, EmptyState, List, ListItem, PageHeader, Skeleton } from "@sinew/ui";
+import { COLLECTION_NAME_PATTERN, differences, hlcWall, listHistories, MAX_HISTORY_VERSIONS, readHistory, restoreVersion, type HistoryData, type RecordHistory } from "@sinew/data";
+import { Button, buttonClassName, Card, Disclosure, EmptyState, List, ListItem, PageHeader, Skeleton } from "@sinew/ui";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { z } from "zod";
@@ -12,7 +12,7 @@ import { dateTimeFormat } from "../../i18n/intl";
 import { useLocale } from "../../i18n/LocaleProvider";
 import { useCollectionLabel } from "./collection-label";
 import styles from "./History.module.css";
-import { HISTORY_MESSAGES, type HistoryKey } from "./messages";
+import { fieldLabel, HISTORY_MESSAGES, type HistoryKey } from "./messages";
 
 /** Records shown in the list: a long use can leave thousands; the list is for finding the one just changed. */
 const LIST_LIMIT = 100;
@@ -172,7 +172,7 @@ function DetailBody({ runtime, collection, id }: { readonly runtime: AppRuntime;
       <List>
         {history.versions.map((version) => {
           const fields = live ? changedFields(version.data, current.data) : [];
-          const description = !live ? undefined : fields.length === 0 ? t("hist.sameAsNow") : fill(t("hist.differs"), { fields: fields.join(", ") });
+          const description = !live ? undefined : fields.length === 0 ? t("hist.sameAsNow") : fill(t("hist.differs"), { fields: fields.map((f) => fieldLabel(t, f)).join(", ") });
           return (
             <ListItem
               key={version.hlc}
@@ -185,7 +185,17 @@ function DetailBody({ runtime, collection, id }: { readonly runtime: AppRuntime;
                   </Button>
                 )
               }
-            />
+            >
+              {live && fields.length > 0 && (
+                <Disclosure title={t("hist.whatChanged")} meta={String(fields.length)}>
+                  <List>
+                    {differences(current.data, version.data).map((d) => (
+                      <ListItem key={d.field} title={fieldLabel(t, d.field)} description={fill(t("hist.valueLine"), { now: d.mine ?? t("hist.none"), then: d.engine ?? t("hist.none") })} />
+                    ))}
+                  </List>
+                </Disclosure>
+              )}
+            </ListItem>
           );
         })}
       </List>

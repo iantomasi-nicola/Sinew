@@ -41,6 +41,18 @@ describe("Change history screen", () => {
     expect(screen.getByText(/1 versione/)).toBeTruthy();
   });
 
+  it("shows what changes in each version: readable field names with the value now and in that version", async () => {
+    const test = await createTestRuntime();
+    const ctx = test.runtime.data.ctx;
+    await putRecord(ctx, KEY, { weightKg: 80.5, myCustomField: "a" });
+    await putRecord(ctx, KEY, { weightKg: 79.8, myCustomField: "b" });
+    await open(`/settings/history/sandbox/${id(1)}`, test);
+    await screen.findByText(/Campi diversi da ora: .*peso \(kg\)/);
+    expect(screen.getByText("peso (kg)")).toBeTruthy();
+    expect(screen.getByText("my custom field")).toBeTruthy();
+    expect(screen.getByText("ora 79.8 · in questa versione 80.5")).toBeTruthy();
+  });
+
   it("restores a saved version with one tap, and the replaced one becomes a version in turn", async () => {
     const test = await createTestRuntime();
     const ctx = test.runtime.data.ctx;
