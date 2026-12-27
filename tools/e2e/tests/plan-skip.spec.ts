@@ -99,6 +99,7 @@ test("X skips the focused entry and puts it back; the row offers «Rimetti in pr
   // An entry already eaten is a fact: it cannot be skipped.
   await page.getByRole("button", { name: "Rimetti in programma: Uova di prova" }).click();
   await row.getByRole("button", { name: "Segna mangiato", exact: true }).click();
+  await expect(row.getByRole("button", { pressed: true })).toBeVisible();
   await eggs.focus();
   await page.keyboard.press("x");
   await expect(page.getByText(/già mangiato: toglilo dai mangiati per saltarlo/)).toBeVisible();
