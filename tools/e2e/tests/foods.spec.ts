@@ -356,13 +356,15 @@ test("the food editor has no collapsible section: every field and the actions ar
   }
 });
 
-test("on a phone the whole food editor takes about two screens, and a tablet or a desktop needs no scrolling at all", async ({ page }, info) => {
+test("on a phone the whole food editor takes about two screens, and a tablet needs no scrolling and a desktop, with the list beside it, at most 1.4 screens", async ({ page }, info) => {
   await page.goto("/foods/new");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   // The heading shows with the loading placeholder too: measure only once the form (its last action) is there.
   await expect(page.getByRole("button", { name: "Salva", exact: true })).toBeVisible();
   const { content, viewport } = await page.evaluate(() => ({ content: document.documentElement.scrollHeight, viewport: window.innerHeight }));
-  const limit = info.project.name === "phone" ? 2 : 1;
+  // A phone scrolls (2 screens). A tablet shows the editor alone: 1 screen. From 90rem the list and the editor are side by side and each
+  // scrolls on its own (user decision Q6 a, 27/12/2026): there the editor may take up to 1.4 screens, in one column (two columns squeezed the fields).
+  const limit = { phone: 2, tablet: 1, desktop: 1.4 }[info.project.name] ?? 1;
   expect(content, `the page is ${String(content)} px tall for a ${String(viewport)} px screen`).toBeLessThanOrEqual(viewport * limit);
 });
 
