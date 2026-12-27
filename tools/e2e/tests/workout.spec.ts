@@ -282,7 +282,7 @@ test("a planned workout of today is already chosen, and «undo the last» takes 
 
 test("a session started from a planned workout keeps its sport, and one written by hand has none (SNW-1090)", async ({ page }) => {
   const errors = watchErrors(page);
-  const day = dayOf(Date.now());
+  const day = dayOf(nowMs());
   const clock = await openOnClock(page, "/workout", () => importBackup(page, plannedBackup(day, "Forza A", "# Forza A\n3x8 squat 60kg", "strength")));
   await page.getByRole("button", { name: "Avvia", exact: true }).click();
   await page.getByRole("button", { name: "Inizia", exact: true }).click();
