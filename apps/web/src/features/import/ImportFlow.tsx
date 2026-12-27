@@ -37,6 +37,7 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
   const [targets, setTargetsState] = useState<string>("week");
   const [tolerance, setToleranceState] = useState<number>(DEFAULT_TARGET_TOLERANCE_PERCENT);
   const [check, setCheck] = useState<Check>({ status: "loading" });
+  const [checkRun, setCheckRun] = useState(0);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const photoService = usePhotoService();
   const controller = useRef<AbortController | null>(null);
@@ -48,11 +49,14 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
   // The way back of the last import survives leaving the page: it is read from the device.
   useEffect(() => {
     let live = true;
-    void loadLegacyPreImage(runtime.data.ctx).then((saved) => {
-      if (!live || saved === null || preImage.current !== null) return;
-      preImage.current = saved.preImage;
-      setUndo({ status: "available" });
-    });
+    void loadLegacyPreImage(runtime.data.ctx).then(
+      (saved) => {
+        if (!live || saved === null || preImage.current !== null) return;
+        preImage.current = saved.preImage;
+        setUndo({ status: "available" });
+      },
+      () => undefined, // no way back is shown if it cannot be read; the import itself is not affected
+    );
     return () => {
       live = false;
     };
@@ -129,7 +133,9 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
     return () => {
       live = false;
     };
-  }, [plan, runtime]);
+  }, [plan, runtime, checkRun]);
+
+  const recheck = useCallback(() => setCheckRun((n) => n + 1), []);
 
   const start = useCallback(() => {
     if (plan === null || phase.kind === "running") return;
@@ -201,8 +207,8 @@ function Provider({ runtime, children }: { readonly runtime: AppRuntime; readonl
   }, []);
 
   const flow = useMemo<Flow>(
-    () => ({ runtime, source, plan, reading, problem, weights, targets, tolerance, check, phase, undo, choose, setWeights, setTargets, setTolerance, start, stop, undoImport, reset }),
-    [runtime, source, plan, reading, problem, weights, targets, tolerance, check, phase, undo, choose, setWeights, setTargets, setTolerance, start, stop, undoImport, reset],
+    () => ({ runtime, source, plan, reading, problem, weights, targets, tolerance, check, phase, undo, choose, setWeights, setTargets, setTolerance, recheck, start, stop, undoImport, reset }),
+    [runtime, source, plan, reading, problem, weights, targets, tolerance, check, phase, undo, choose, setWeights, setTargets, setTolerance, recheck, start, stop, undoImport, reset],
   );
   return <FlowContext.Provider value={flow}>{children}</FlowContext.Provider>;
 }

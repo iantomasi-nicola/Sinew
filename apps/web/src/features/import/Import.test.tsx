@@ -96,6 +96,38 @@ describe("Import: preview", () => {
     expect(screen.getAllByText(/\d+ su \d+ uguali\./).length).toBeGreaterThan(0);
   });
 
+  it("announces at the top that the file lists progress photos without their images, and how to get them", async () => {
+    const test = await createTestRuntime();
+    const backup = syntheticBackup() as unknown as { body: { photos: unknown[] } };
+    backup.body.photos = [{ id: "ph1", day: "2026-10-01", view: "front" }, { id: "ph2", day: "2026-10-08", view: "front" }];
+    const router = await open("/import", test);
+    await pick(file(JSON.stringify(backup)));
+    await screen.findByText("Record da importare");
+    expect(router.state.location.pathname).toBe("/import/preview");
+    expect(await screen.findByText("Foto dei progressi senza immagine")).toBeTruthy();
+    expect(screen.getByText(/Il file elenca 2 foto ma non contiene le immagini/)).toBeTruthy();
+  });
+
+  it("when the check against the device fails it offers «Riprova» without choosing the file again", async () => {
+    const test = await createTestRuntime();
+    const store = test.runtime.data.ctx.store;
+    const real = store.get.bind(store);
+    let failed = false;
+    vi.spyOn(store, "get").mockImplementation(async (key) => {
+      if (key.collection === "foods" && !failed) {
+        failed = true;
+        throw new Error("disk");
+      }
+      return real(key);
+    });
+    await open("/import", test);
+    await pick(file(backupText()));
+    await screen.findByText("Record da importare");
+    await userEvent.click(await screen.findByRole("button", { name: "Riprova" }));
+    expect(await screen.findByText("Nuovi")).toBeTruthy();
+    expect(fact("Nuovi")).toBe("12");
+  });
+
   it("compares with what the device holds: all new the first time, all already there after an import", async () => {
     const test = await createTestRuntime();
     await toPreview(test);

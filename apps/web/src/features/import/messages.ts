@@ -30,6 +30,9 @@ const it = {
   "choose.safe": "Sicuro da ripetere",
   "choose.safeBody": "Importare lo stesso file due volte non crea doppioni. Ciò che hai modificato in Sinew non viene sovrascritto e nulla viene cancellato. Le chiavi API contenute nel file non vengono importate.",
 
+  "preview.checkRetry": "Riprova",
+  "preview.photosMissingTitle": "Foto dei progressi senza immagine",
+  "preview.photosMissing": "Il file elenca {count} foto ma non contiene le immagini: il backup di Engine è stato esportato con «Include progress photos» spento. Le foto non entrano. Per averle, riesporta da Engine con quell'opzione acceso e importa di nuovo: nulla di ciò che entra ora viene duplicato.",
   "preview.lead": "Ecco cosa entrerebbe in Sinew. Per ora non è stato scritto nulla.",
   "preview.file": "File",
   "preview.fileName": "Nome",
@@ -385,6 +388,9 @@ const en: Record<keyof typeof it, string> = {
   "choose.safe": "Safe to repeat",
   "choose.safeBody": "Importing the same file twice creates no duplicates. What you changed in Sinew is not overwritten and nothing is deleted. API keys inside the file are not imported.",
 
+  "preview.checkRetry": "Try again",
+  "preview.photosMissingTitle": "Progress photos without an image",
+  "preview.photosMissing": "The file lists {count} photos but holds no images: the Engine backup was exported with «Include progress photos» off. The photos do not come in. To get them, export again from Engine with that option on and import again: nothing that comes in now is duplicated.",
   "preview.lead": "This is what would enter Sinew. Nothing has been written yet.",
   "preview.file": "File",
   "preview.fileName": "Name",

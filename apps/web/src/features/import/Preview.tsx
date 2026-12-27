@@ -1,5 +1,5 @@
 import { LEGACY_TARGET_COLLECTIONS, type LegacyImportPlan } from "@sinew/data";
-import { ActionBar, buttonClassName, Chip, Disclosure, EmptyState, ErrorState, Facts, List, ListItem, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Callout, Chip, Disclosure, EmptyState, ErrorState, Facts, List, ListItem, Section, SegmentedControl, Skeleton, Split } from "@sinew/ui";
 import { Link, Navigate } from "react-router";
 import { useCatalog } from "../../i18n/catalog";
 import { useLocale } from "../../i18n/LocaleProvider";
@@ -34,6 +34,7 @@ function PreviewBody({ plan }: { readonly plan: LegacyImportPlan }) {
   const empty = total === 0 && plan.quarantine.length === 0 && plan.photos.length === 0;
   const differing = plan.parity.filter((p) => !p.matches);
   const matching = plan.parity.filter((p) => p.matches);
+  const missingPhotos = quarantine.groups.filter((g) => g.code === "photo-missing").reduce((sum, g) => sum + g.count, 0);
   const entries = plan.dayParity.reduce((sum, d) => sum + d.quarantinedEntries, 0);
 
   if (empty) {
@@ -77,7 +78,7 @@ function PreviewBody({ plan }: { readonly plan: LegacyImportPlan }) {
         />
       </Section>
       <Section title={t("preview.here")} description={t("preview.hereBody")}>
-        <HereFacts check={flow.check} />
+        <HereFacts check={flow.check} onRetry={flow.recheck} />
       </Section>
       {(plan.settings.candidates.length > 0 || plan.settings.smart) && (
         <Section title={t("preview.targets")} description={t(plan.settings.smart ? "preview.targetsSmart" : "preview.targetsBody")}>
@@ -137,6 +138,9 @@ function PreviewBody({ plan }: { readonly plan: LegacyImportPlan }) {
   return (
     <>
       <p className={styles["lead"]}>{t("preview.lead")}</p>
+      {missingPhotos > 0 && (
+        <Callout title={t("preview.photosMissingTitle")}>{fill(t("preview.photosMissing"), { count: number.format(missingPhotos) })}</Callout>
+      )}
       <Split aside={aside}>
         <div className={styles["stack"]}>
           <Section title={t("preview.records")} meta={fill(t("preview.recordsTotal"), { count: number.format(total) })}>
@@ -233,11 +237,24 @@ function NoteGroup({
   );
 }
 
-function HereFacts({ check }: { readonly check: Check }) {
+function HereFacts({ check, onRetry }: { readonly check: Check; readonly onRetry: () => void }) {
   const t = useCatalog(IMPORT_MESSAGES);
   const { locale } = useLocale();
   if (check.status === "loading") return <Skeleton />;
-  if (check.status === "failed") return <ErrorState title={t("preview.checkFailed")}>{t("preview.checkFailedBody")}</ErrorState>;
+  if (check.status === "failed") {
+    return (
+      <ErrorState
+        title={t("preview.checkFailed")}
+        action={
+          <Button variant="tonal" onClick={onRetry}>
+            {t("preview.checkRetry")}
+          </Button>
+        }
+      >
+        {t("preview.checkFailedBody")}
+      </ErrorState>
+    );
+  }
   const number = numberFormat(locale);
   const s = check.summary;
   const items: readonly (readonly [ImportKey, number])[] = [
