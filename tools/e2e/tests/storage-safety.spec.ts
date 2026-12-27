@@ -51,7 +51,7 @@ test("Settings: the full backup downloads a versioned file, and Restore previews
   expect(outgoing).toEqual([]);
 
   // A full backup whose list of photos was altered is refused before anything is offered.
-  const altered = readFileSync(path, "utf8").replace('"images":[]', '"images":[null]');
+  const altered = gunzipSync(readFileSync(path)).toString("utf8").replace('"images":[]', '"images":[null]');
   await page.goto("/settings/restore");
   await page.locator('input[type="file"]').setInputFiles({ name: "alterato.json", mimeType: "application/json", buffer: Buffer.from(altered) });
   await expect(page.getByText(/modificato o danneggiato/)).toBeVisible();
