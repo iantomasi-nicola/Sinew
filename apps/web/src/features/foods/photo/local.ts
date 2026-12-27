@@ -10,6 +10,8 @@ export interface CachedPhoto {
   readonly blob: Blob;
   /** `Food.photo.updatedAt` of the version this blob is. */
   readonly updatedAt: number;
+  /** When the picture was last shown or kept (epoch ms): the least recently used go first when the device is full. Absent in older copies. */
+  readonly usedAt?: number;
 }
 
 /** One pending thing per path; the newest intention for a path replaces the older. */
@@ -27,8 +29,8 @@ export interface PhotoJob {
 
 export interface PhotoLocal {
   getBlob(path: string): Promise<CachedPhoto | undefined>;
-  /** What is kept, without loading the pictures: the path and the size of each. */
-  blobSizes(): Promise<readonly { readonly path: string; readonly size: number }[]>;
+  /** What is kept, without loading the pictures: the path, the size and the last use of each. */
+  blobSizes(): Promise<readonly { readonly path: string; readonly size: number; readonly usedAt: number }[]>;
   putBlob(entry: CachedPhoto): Promise<void>;
   /** The paths of every thumbnail kept here. */
   paths(): Promise<readonly string[]>;
@@ -45,7 +47,7 @@ export function createMemoryPhotoLocal(): PhotoLocal {
   const jobs = new Map<string, PhotoJob>();
   return {
     getBlob: async (path) => blobs.get(path),
-    blobSizes: async () => [...blobs.values()].map((entry) => ({ path: entry.path, size: entry.blob.size })),
+    blobSizes: async () => [...blobs.values()].map((entry) => ({ path: entry.path, size: entry.blob.size, usedAt: entry.usedAt ?? entry.updatedAt })),
     putBlob: async (entry) => void blobs.set(entry.path, entry),
     paths: async () => [...blobs.keys()],
     deleteBlob: async (path) => void blobs.delete(path),
@@ -108,7 +110,7 @@ export function createIdbPhotoLocal(): PhotoLocal {
   }
   const real: PhotoLocal = {
     getBlob: (path) => run<CachedPhoto | undefined>(BLOBS, "readonly", (s) => s.get(path)),
-    blobSizes: async () => (await run<CachedPhoto[]>(BLOBS, "readonly", (s) => s.getAll())).map((entry) => ({ path: entry.path, size: entry.blob.size })),
+    blobSizes: async () => (await run<CachedPhoto[]>(BLOBS, "readonly", (s) => s.getAll())).map((entry) => ({ path: entry.path, size: entry.blob.size, usedAt: entry.usedAt ?? entry.updatedAt })),
     putBlob: async (entry) => void (await run(BLOBS, "readwrite", (s) => s.put(entry))),
     paths: async () => (await run(BLOBS, "readonly", (s) => s.getAllKeys())).map(String),
     deleteBlob: async (path) => void (await run(BLOBS, "readwrite", (s) => s.delete(path))),
