@@ -64,6 +64,10 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+  /* An open calendar takes the whole width and the other day goes under it: beside it there would be a tall empty column. */
+  .range:has([aria-expanded="true"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .problem {
     margin: 0;
     font-size: var(--font-size-caption);
