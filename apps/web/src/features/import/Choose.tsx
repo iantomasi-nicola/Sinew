@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useCatalog } from "../../i18n/catalog";
 import { useFlow } from "./flow";
+import { UndoSection } from "./UndoSection";
 import styles from "./Import.module.css";
 import { IMPORT_MESSAGES } from "./messages";
 
@@ -39,6 +40,13 @@ export function Choose() {
             {flow.reading ? t("choose.reading") : t("choose.button")}
           </Button>
         }
+        tertiary={
+          flow.reading ? (
+            <Button variant="text" onClick={flow.cancelReading}>
+              {t("choose.cancel")}
+            </Button>
+          ) : undefined
+        }
       />
       <p className={styles["note"]}>{t("choose.hint")}</p>
       <Disclosure title={t("choose.guide")}>
@@ -53,6 +61,7 @@ export function Choose() {
           {problem.kind === "unreadable" ? t("choose.readFailed") : t(`choose.code.${problem.error.code}`)} {t("choose.kept")}
         </ErrorState>
       )}
+      <UndoSection />
       <Card>
         <div className={styles["stack"]}>
           <h2 className={styles["heading"]}>{t("choose.safe")}</h2>

@@ -175,3 +175,52 @@ describe("applyLegacyImport: the profile already typed in Sinew", () => {
     expect((await ctx.store.get(key))?.data).toEqual(typed);
   });
 });
+
+describe("applyLegacyImport: progress and stopping (SNW-380)", () => {
+  const planOf = (): LegacyImportPlan => {
+    const p = planLegacyImport(legacyBackup());
+    if (!p.ok) throw new Error("readable");
+    return p.value;
+  };
+  const fresh = () => makeContext(createMemoryStore(), { schemas: ALL_DOMAIN_COLLECTION_SCHEMAS });
+
+  it("reports a rising progress that ends at the total, and gives the same result as without reporting", async () => {
+    const plan = planOf();
+    const seen: number[] = [];
+    const reported = await applyLegacyImport(fresh(), plan, { progressEvery: 2, onProgress: (done, total) => seen.push(done / total) });
+    const silent = await applyLegacyImport(fresh(), plan);
+    expect(reported).toEqual(silent);
+    expect(seen.length).toBeGreaterThan(2);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    expect(seen.at(-1)).toBe(1);
+  });
+
+  it("with no record planned still says 0 of 0", async () => {
+    const seen: [number, number][] = [];
+    await applyLegacyImport(fresh(), { ...planOf(), records: [] }, { onProgress: (d, t) => seen.push([d, t]) });
+    expect(seen).toEqual([[0, 0]]);
+  });
+
+  it("can be stopped between reports: what is written stays, no quarantine and no orphans are claimed, and running again completes it", async () => {
+    const plan = planOf();
+    const ctx = fresh();
+    const stop = new AbortController();
+    const stopped = await applyLegacyImport(ctx, plan, { progressEvery: 3, signal: stop.signal, onProgress: (done) => done >= 3 && stop.abort() });
+    if (!stopped.ok) throw new Error("ok");
+    expect(stopped.value).toMatchObject({ created: 3, quarantined: 0, orphans: [] });
+    expect(await ctx.store.listQuarantine()).toEqual([]);
+    const resumed = await applyLegacyImport(ctx, plan);
+    const whole = await applyLegacyImport(fresh(), plan);
+    if (!resumed.ok || !whole.ok) throw new Error("ok");
+    expect(resumed.value).toMatchObject({ created: plan.records.length - 3, unchanged: 3, quarantined: whole.value.quarantined });
+  });
+
+  it("an already aborted signal writes nothing", async () => {
+    const ctx = fresh();
+    const stop = new AbortController();
+    stop.abort();
+    const out = await applyLegacyImport(ctx, planOf(), { signal: stop.signal });
+    expect(out.ok && out.value.created).toBe(0);
+    expect(await ctx.store.allRecords()).toEqual([]);
+  });
+});

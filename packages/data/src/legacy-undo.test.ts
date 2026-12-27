@@ -3,7 +3,8 @@ import { putRecord, removeRecord } from "./context";
 import { applyLegacyImport } from "./legacy-apply";
 import { legacyRecordId } from "./legacy-ids";
 import { planLegacyImport, type LegacyImportPlan } from "./legacy-import";
-import { captureLegacyPreImage, undoLegacyImport } from "./legacy-undo";
+import { captureLegacyPreImage, clearLegacyPreImage, LEGACY_UNDO_COLLECTION_SCHEMAS, loadLegacyPreImage, saveLegacyPreImage, sealLegacyPreImage, undoLegacyImport } from "./legacy-undo";
+import { LEGACY_UNDO_COLLECTION } from "./local-names";
 import { createMemoryStore } from "./memory-store";
 import { legacyBackup } from "./test-support/legacy-fixture";
 import { makeContext, type TestContext } from "./test-support/fixtures";
@@ -123,5 +124,51 @@ describe("undoLegacyImport", () => {
     const second = await undoLegacyImport(ctx, pre);
     expect(second.ok && second.value).toMatchObject({ removed: 0, restored: 0 });
     expect(await visible(ctx.store)).toEqual(after);
+  });
+});
+
+describe("the pre-image kept on the device", () => {
+  const localContext = (): TestContext => makeContext(createMemoryStore({ localOnly: [LEGACY_UNDO_COLLECTION] }), { schemas: { ...ALL_DOMAIN_COLLECTION_SCHEMAS, ...LEGACY_UNDO_COLLECTION_SCHEMAS } });
+
+  it("survives leaving the page: what is loaded back undoes the import as the in-memory one would", async () => {
+    const ctx = localContext();
+    const p = plan();
+    const before = await visible(ctx.store);
+    expect(await loadLegacyPreImage(ctx)).toBeNull();
+    const pre = await captureLegacyPreImage(ctx, p);
+    expect(await saveLegacyPreImage(ctx, pre, false)).toBe(true);
+    await apply(ctx, p);
+    expect(await saveLegacyPreImage(ctx, await sealLegacyPreImage(ctx, pre), true)).toBe(true);
+    const saved = await loadLegacyPreImage(ctx);
+    expect(saved?.sealed).toBe(true);
+    step(ctx);
+    const undone = await undoLegacyImport(ctx, (saved as NonNullable<typeof saved>).preImage);
+    expect(undone.ok && undone.value.removed).toBe(p.records.length);
+    expect(await visible(ctx.store)).toEqual(before);
+    await clearLegacyPreImage(ctx);
+    expect(await loadLegacyPreImage(ctx)).toBeNull();
+  });
+
+  it("never reaches the outbox, so it is not sent to the server", async () => {
+    const ctx = localContext();
+    await saveLegacyPreImage(ctx, await captureLegacyPreImage(ctx, plan()), false);
+    expect((await ctx.store.outbox()).some((r) => r.collection === LEGACY_UNDO_COLLECTION)).toBe(false);
+  });
+
+  it("a record edited after the import keeps the newer data: the undo skips it and says how many", async () => {
+    const ctx = localContext();
+    const p = plan();
+    const pre = await captureLegacyPreImage(ctx, p);
+    await apply(ctx, p);
+    const sealed = await sealLegacyPreImage(ctx, pre);
+    step(ctx);
+    const key = { collection: "foods", id: legacyRecordId("foods", "foods/t-rice") };
+    const food = (await ctx.store.get(key))?.data as Record<string, unknown>;
+    expect((await putRecord(ctx, key, { ...food, name: "Edited by me" })).ok).toBe(true);
+    step(ctx);
+    const undone = await undoLegacyImport(ctx, sealed);
+    expect(undone.ok && undone.value.keptEdited).toBe(1);
+    expect((await ctx.store.get(key))?.data).toMatchObject({ name: "Edited by me" });
+    expect((await ctx.store.get(key))?.deleted).toBe(false);
   });
 });

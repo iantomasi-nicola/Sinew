@@ -25,7 +25,7 @@ Basato su codice e test (non sui commenti). Il vecchio Engine non si modifica; l
 | Scontrini (`receipts`, `rcMap`) | **D** | scontrino da foto rimosso (G3) | – |
 | Check-in: peso e % grasso (`logm.weight/bf`, `body.w`) | **V** | `weigh_ins` (uno al giorno, il registro vince su `body.w`); pesi stimati e senza origine → quarantena (scelta in anteprima) | giorni con peso + somma kg |
 | Composizione corporea (misure `body.m`) | **V** | `body_measurements` (10 punti) | mostrate = importate + quarantena; somma cm |
-| Benessere (riposo, HRV, sonno misurato, acqua, diario `jr`) | **V** | `daily_wellness`; DOMS per zona e «sensazione» → quarantena | valori mostrati = campi + quarantena; somme acqua e FC |
+| Benessere (riposo, HRV, sonno misurato, acqua, diario `jr`) | **V** | `daily_wellness`; DOMS per zona → `soreness_days` (solo `quads` e i nomi dei gruppi di Sinew, il resto in quarantena); «sensazione» → quarantena | valori mostrati = campi + quarantena; somme acqua e FC |
 | Pisolini / batteria / stima del sonno | **D** | rimossi (G3) | – |
 | Allenamenti fatti (`logm.workouts`) | **V** | `activities` (una fonte per sessione, id intervals.icu condiviso); registrazioni del player (`wsess`) → quarantena (la seduta è comunque un'attività) | sedute = attività + quarantena + riposi; minuti totali |
 | Allenamenti pianificati (`logm.planned`) | **I** | `planned_workouts` (con `externalId`) | nessuna |
@@ -95,9 +95,9 @@ Strumenti: `test-support/legacy-large-fixture.ts` (file sintetico di 2 anni: ~22
 | kcal/macro di un giorno con voci scartate | include la voce | non la include | voce in quarantena col motivo (`quarantined-entries`) |
 | peso medio della settimana | media di tutti i pesi | media dei pesi con origine nota | pesi senza origine/stimati in quarantena |
 | distanza | somma `km` | somma dei metri importati | sedute in quarantena |
-| passi | somma `steps` | 0 | **non importati** (Sinew non ha ancora il campo): nel `#log` di quarantena, mai persi (`not-imported`) |
+| passi | somma `steps` | 0 | importati in `daily_steps` con fonte «user» (0 = non registrato, scartato; valori non interi o negativi in quarantena) |
 Nessuna formula cambia per «evidenza migliore» in questa fase: le differenze sono di perimetro, non di formula.
 
-**Cosa NON viene importato e perché** (coerente con `LEGACY_MAP.csv`): passi e altri campi del giorno senza collezione (quarantena `#log`, SNW-3000); storico acquisti, prezzi per negozio e storico prezzi (V1.1); scadenze della dispensa; istantanee di ricette cambiate (restano in quarantena); registrazioni del player, DOMS per zona, «sensazione» dell'allenamento; obiettivi non di peso; impostazioni di energia e preferenze (quarantena in gruppi); batteria/pisolini/stima del sonno/scontrini/contatore flessioni (scartati per decisione G3); chiavi API (mai). Foto: solo se il backup è stato esportato con «Include progress photos».
+**Cosa NON viene importato e perché** (coerente con `LEGACY_MAP.csv`): altri campi del giorno senza collezione (quarantena `#log`); storico acquisti, prezzi per negozio e storico prezzi (V1.1); scadenze della dispensa; istantanee di ricette cambiate (restano in quarantena); registrazioni del player, DOMS per zone non mappate, «sensazione» dell'allenamento; obiettivi non di peso; impostazioni di energia e preferenze (quarantena in gruppi); batteria/pisolini/stima del sonno/scontrini/contatore flessioni (scartati per decisione G3); chiavi API (mai). Foto: solo se il backup è stato esportato con «Include progress photos».
 
 **Non provato:** nessun backup reale (vietato in repo e in chat): le prove sono su file sintetici costruiti dal formato documentato in `legacy-import.ts`; il sorgente di Engine non era raggiungibile da questa sessione (accesso al repository non abilitato), quindi il formato è quello già verificato da `beta-engine-migration`. Il vero collaudo è l'importazione del file dell'utente seguendo `docs/ENGINE_IMPORT_GUIDE.md`.

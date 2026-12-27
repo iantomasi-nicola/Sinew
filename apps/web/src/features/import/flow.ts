@@ -52,6 +52,10 @@ export interface Flow {
   setWeights(choice: WeightChoice): void;
   setTargets(choice: string): void;
   setTolerance(percent: number): void;
+  /** Stops the reading of the file that is being planned. */
+  cancelReading(): void;
+  /** Reads again what the device holds (after a failed check), without choosing the file again. */
+  recheck(): void;
   start(): void;
   /** Stops after the piece being written; what is written stays and running again completes the rest. */
   stop(): void;

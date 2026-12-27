@@ -186,6 +186,18 @@ Non provabile nemmeno a mano su iPad: Web Bluetooth (la bilancia S400 funziona s
 | Migrazione completa (foto incluse) | non pronta | — | |
 | Sync con utente reale su dev | non pronta | — | serve un utente creato nel progetto dev |
 
+## Lotto 9 — Importazione Engine, dati e sincronizzazione (27/12/2026, `ai/lot/l9-data`)
+Con il **tuo backup vero** (mai in git): cose che non ho potuto provare con dati sintetici.
+1. **Passi**: dopo l'import, i passi di un giorno che ricordi coincidono con Engine? Se avevi già scritto i passi nel Check-in lo stesso giorno, controlla che non ci siano due valori.
+2. **Zone dei dolori (DOMS)**: in quarantena restano le zone che non conosco per nome. Aprile e dimmi i nomi che vedi: li mappo.
+3. **Confronto** («Mostra il confronto» in anteprima): i numeri «uguali» sono la gran parte? Le differenze hanno una causa spiegata?
+4. **Strada di ritorno**: importa, esci dalla pagina, riapri `Impostazioni › Importa da Engine`: l'annullamento è ancora lì? Modifica un alimento dopo l'import e annulla: la tua modifica deve restare.
+5. **File grande** (due anni): la lettura non blocca la pagina e «Annulla la lettura» funziona. Segna quanti secondi ci mette sul Pixel 9a e sull'iPad.
+6. **Foto**: se il file elenca foto ma non le contiene compare l'avviso in anteprima.
+7. **Backup completo**: il file è `.json.gz`; ripristinalo su un altro dispositivo. Con foto solo nel cloud, dopo «Backup completo» il messaggio dice quante sono state prese dal cloud e quante mancano (provato solo con client finti).
+8. **Esporta in tabelle**: `Impostazioni › Dati › Esporta in tabelle (CSV)` si apre in Excel/LibreOffice con numeri e accenti corretti.
+9. **Sincronizzazione**: con due dispositivi aperti, una modifica arriva sull'altro entro ~2 minuti senza toccarlo. Se il cloud è pieno compare l'avviso con «Salva un backup» e non sparisce da solo.
+
 ## Cosa mi serve a fine settimana
 - Per ogni `no`: numero, dispositivo, cosa hai visto (uno screenshot basta; **senza chiavi o dati personali visibili**).
 - Un tuo giudizio da 1 a 5 su: velocità, fiducia nei numeri, quante volte hai dovuto «riaprire» l'app per un dato che non c'era.

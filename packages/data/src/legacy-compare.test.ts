@@ -44,11 +44,11 @@ describe("compareEngineToSinew: a clean file agrees exactly (hand-computed)", ()
     expect(c.eatenWeeks[0]?.cause).toBeNull();
   });
 
-  it("mean weight of the week, distance and steps (steps are not imported: said, not hidden)", () => {
+  it("mean weight of the week, distance and steps (steps are imported and agree)", () => {
     expect(c.weightWeeks).toEqual([{ label: "2026-10-05", engine: 79.5, sinew: 79.5, cause: null }]);
     expect(c.distance).toEqual([{ label: "2026-10", engine: 5, sinew: 5, cause: null }, { label: "total", engine: 5, sinew: 5, cause: null }]);
-    expect(c.steps).toEqual({ label: "steps", engine: 8000, sinew: 0, cause: "not-imported" });
-    expect(c.differences).toEqual({ "quarantined-entries": 0, "recipe-snapshot": 0, "not-imported": 1, unexplained: 0 });
+    expect(c.steps).toEqual({ label: "steps", engine: 8000, sinew: 8000, cause: null });
+    expect(c.differences).toEqual({ "quarantined-entries": 0, "recipe-snapshot": 0, unexplained: 0 });
   });
 });
 
@@ -68,7 +68,7 @@ describe("compareEngineToSinew: differences are explained, never forced", () => 
     expect(c.differences["quarantined-entries"]).toBeGreaterThan(0);
     const weeks = c.plannedWeeks.filter((w) => w.cause === null).length;
     expect(weeks).toBeGreaterThanOrEqual(0);
-    expect(c.steps.cause).toBe("not-imported");
+    expect(c.steps.cause).toBeNull();
   });
 
   it("is silent about a file that is not an Engine backup", () => {

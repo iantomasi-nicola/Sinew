@@ -1,4 +1,4 @@
-import { createBodyMeasurement, createGoal, createPlannedWorkout, createWeighIn, type BodySite, type GoalKind, type IsoDate, type PlannedWorkout, type WeighInSource } from "@sinew/domain";
+import { createBodyMeasurement, createDailySteps, createGoal, createPlannedWorkout, createWeighIn, type BodySite, type GoalKind, type IsoDate, type PlannedWorkout, type WeighInSource } from "@sinew/domain";
 import { canonicalJson, toJson } from "./json";
 import { fingerprint, pathKey } from "./legacy-ids";
 import { dayOf, entriesOf, field, isLegacyId, isObj, listOf, numberOf, sub, textOf, type Obj } from "./legacy-read";
@@ -9,6 +9,7 @@ import { importDoneSessions, importResults, RESULT_LISTS } from "./legacy-train"
 import { importSupplements, importSupplementTicks, type SupplementIndex } from "./legacy-supplements";
 import { importSettingsRest, toleranceOf, type LegacySettingsOffer } from "./legacy-settings";
 import { importProfile, LEGACY_PROFILE_FIELDS, legacyProfileOf } from "./legacy-profile";
+import { dailyStepsToData } from "./activity-records";
 import { importWellness, LEGACY_WELLNESS_DAY_KEYS } from "./legacy-wellness";
 import { goalToData, plannedWorkoutToData, weighInToData } from "./training-records";
 
@@ -33,7 +34,7 @@ const DISCARDED_LOG_FIELDS: ReadonlyMap<string, string> = new Map([
   ["napAt", "energy battery and naps: removed by decision (G3, 27/10)"],
 ]);
 /** Fields of a log day read here. */
-const LOG_READ = new Set(["supp", "weight", "weightSrc", "estW", "bf", "bfSrc", "planned", "workouts", "wsess", "plannedDel"]);
+const LOG_READ = new Set(["steps", "supp", "weight", "weightSrc", "estW", "bf", "bfSrc", "planned", "workouts", "wsess", "plannedDel"]);
 const PLANNED_FIELDS = new Set(["ext", "sport", "note", "name", "script", "min", "dirty", "pushNew"]);
 const GOAL_FIELDS = new Set(["id", "kind", "target", "startVal", "start", "due", "doneOn"]);
 
@@ -192,6 +193,7 @@ function importLogDay(
 
   // Resting heart rate, HRV, measured sleep, water and the journal: one daily_wellness record.
   importWellness(b, path, day, raw);
+  importSteps(b, `${path}#steps`, day, field(raw, "steps"));
 
   // Planned sessions.
   const keys = new Map<string, number>();
@@ -216,6 +218,20 @@ function importLogDay(
     else rest.push([k, v]);
   }
   if (rest.length > 0) b.quarantined(`${path}#log`, `daily log without a Sinew collection yet: ${rest.map(([k]) => k).join(", ")}`, Object.fromEntries(rest));
+}
+
+/**
+ * The day's steps: a whole count above 0 becomes a `daily_steps` record typed by the person (`source: "user"`: the old log does not say
+ * where the count came from, so it is never mixed with an intervals.icu total of the same day). 0 is «not recorded» (null is not 0);
+ * anything else waits in quarantine with its payload.
+ */
+function importSteps(b: LegacyPlanBuilder, path: string, day: IsoDate, value: unknown): void {
+  if (value === undefined || value === null) return;
+  const steps = numberOf(value);
+  if (steps === 0) return b.discard(path, "0 steps is «not recorded» in Sinew (a watch left at home): nothing to import");
+  const made = steps === null ? null : createDailySteps({ id: b.idFor("daily_steps", path), day, steps, source: "user" });
+  if (made === null || !made.ok) return b.quarantined(path, `steps: ${String(value).slice(0, 20)} is not a whole count between 1 and 200000`, value);
+  b.add("daily_steps", path, dailyStepsToData(made.value), value);
 }
 
 function importPlanned(b: LegacyPlanBuilder, path: string, day: IsoDate, w: unknown, index: number, externals: Set<string>): void {

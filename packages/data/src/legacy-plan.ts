@@ -1,8 +1,9 @@
 import type { Result } from "@sinew/domain";
-import { activityFromData } from "./activity-records";
+import { activityFromData, dailyStepsFromData } from "./activity-records";
 import { foodFromData, movementFromData, planItemFromData, recipeFromData } from "./domain-records";
 import { toJson, type Json } from "./json";
 import { legacyRecordId } from "./legacy-ids";
+import { sorenessDayFromData } from "./lifestyle-records";
 import type { LegacyPhotoSource } from "./legacy-photos";
 import { bodyMeasurementFromData } from "./measure-records";
 import { nutritionTargetsFromData } from "./nutrition-targets-records";
@@ -16,7 +17,7 @@ import { dailyWellnessFromData } from "./wellness-records";
 /** The Sinew collections the importer writes. Every one of them has a bridge in `domain-records`, `training-records` or one of the bridges next to them. */
 export const LEGACY_TARGET_COLLECTIONS = [
   "foods", "recipes", "plan_items", "meal_log", "stock_movements", "weigh_ins", "goals", "planned_workouts",
-  "food_prices", "shopping_extras", "body_measurements", "activities", "personal_records", "record_dismissals", "daily_wellness", "profile", "nutrition_targets", "supplements", "supplement_intakes",
+  "food_prices", "shopping_extras", "body_measurements", "activities", "personal_records", "record_dismissals", "daily_wellness", "profile", "nutrition_targets", "supplements", "supplement_intakes", "daily_steps", "soreness_days",
 ] as const;
 export type LegacyTargetCollection = (typeof LEGACY_TARGET_COLLECTIONS)[number];
 
@@ -41,6 +42,8 @@ export const LEGACY_TARGET_READERS: Readonly<Record<LegacyTargetCollection, (dat
   nutrition_targets: nutritionTargetsFromData,
   supplements: supplementFromData,
   supplement_intakes: supplementIntakeFromData,
+  daily_steps: dailyStepsFromData,
+  soreness_days: sorenessDayFromData,
 };
 
 /** A record to create: `data` was produced by the collection's `*ToData` from a value made by the domain factory. */

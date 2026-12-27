@@ -6,6 +6,7 @@ import { sharedPhotoLocal } from "../features/foods/photo/browser";
 import { PhotoCloudNotice } from "../features/foods/photo/PhotoCloudNotice";
 import { PhotoScope, usePhotoStatus } from "../features/foods/photo/PhotoScope";
 import { saveBackup, saveFullBackup } from "../data/backup-actions";
+import { SyncQuotaNotice } from "../features/backup/SyncQuotaNotice";
 import { lastBackupKey, REASON_KEY, useBackup } from "../features/backup/useBackup";
 import { eraseDevice } from "../data/erase";
 import { WithRuntime } from "../data/Ready";
@@ -22,9 +23,12 @@ const megabytes = (bytes: number, locale: string): string => `${numberFormat(loc
 export function SettingsData() {
   const t = useCatalog(DATA_MESSAGES);
   return (
-    <Disclosure title={t("data.title")}>
-      <WithRuntime>{(runtime) => <PhotoScope runtime={runtime}><DataBody runtime={runtime} /></PhotoScope>}</WithRuntime>
-    </Disclosure>
+    <>
+      <SyncQuotaNotice />
+      <Disclosure title={t("data.title")}>
+        <WithRuntime>{(runtime) => <PhotoScope runtime={runtime}><DataBody runtime={runtime} /></PhotoScope>}</WithRuntime>
+      </Disclosure>
+    </>
   );
 }
 
@@ -39,7 +43,7 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
   const [quarantine, setQuarantine] = useState<readonly QuarantineEntry[]>([]);
   const [exporting, setExporting] = useState(false);
   const [exportResult, setExportResult] = useState<"done" | "failed" | null>(null);
-  const [fullResult, setFullResult] = useState<{ readonly images: number; readonly missing: number } | null>(null);
+  const [fullResult, setFullResult] = useState<{ readonly images: number; readonly missing: number; readonly fetched: number } | null>(null);
 
   const refresh = useCallback(async (): Promise<void> => {
     const [all, storage, held] = await Promise.all([runtime.data.store.allRecords(), readStorageStatus(runtime.storage), runtime.data.store.listQuarantine()]);
@@ -134,7 +138,7 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
         {exportResult === "done"
           ? fullResult === null
             ? t("data.exported")
-            : `${t("data.exportedFull")} ${fullResult.images}${fullResult.missing > 0 ? ` · ${fullResult.missing} ${t("data.exportedFullMissing")}` : ""}`
+            : `${t("data.exportedFull")} ${fullResult.images}${fullResult.fetched > 0 ? ` (${fullResult.fetched} ${t("data.exportedFullFetched")})` : ""}${fullResult.missing > 0 ? ` · ${fullResult.missing} ${t("data.exportedFullMissing")}` : ""}`
           : exportResult === "failed"
             ? t("data.exportFailed")
             : t("data.exportHint")}
@@ -144,6 +148,9 @@ function DataBody({ runtime }: { readonly runtime: AppRuntime }) {
       </QuietRow>
       <QuietRow>
         <Link to="/settings/keys">{t("data.keys")}</Link>
+      </QuietRow>
+      <QuietRow>
+        <Link to="/settings/export">{t("data.exportTables")}</Link>
       </QuietRow>
       <QuietRow>
         <Link to="/settings/history">{t("data.history")}</Link>
