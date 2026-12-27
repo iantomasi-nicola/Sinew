@@ -31,7 +31,7 @@ Annota prima su Engine, poi confronta in Sinew:
 Poi: apri la quarantena e leggi i motivi; reimporta lo stesso file: deve dare 0 nuovi, tutto «già presente».
 
 ## 4. Cosa non viene importato
-Passi e campi del giorno senza collezione, storico acquisti e prezzi per negozio, scadenze, registrazioni del player, DOMS per zona, impostazioni di energia (restano in quarantena, nulla si perde); batteria, pisolini, stima del sonno, scontrini (scartati per decisione); chiavi API (le reinserisci sul dispositivo). Dettagli in `docs/ENGINE_MIGRATION.md`.
+Campi del giorno senza collezione, storico acquisti e prezzi per negozio, scadenze, registrazioni del player, DOMS per zone non mappate, impostazioni di energia (restano in quarantena, nulla si perde); batteria, pisolini, stima del sonno, scontrini (scartati per decisione); chiavi API (le reinserisci sul dispositivo). Dettagli in `docs/ENGINE_MIGRATION.md`.
 
 ## 5. Se qualcosa non torna
 Annulla l'importazione, non toccare Engine (resta com'è), e segnala il numero che non torna senza allegare il file.
