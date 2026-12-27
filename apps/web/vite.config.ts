@@ -52,7 +52,7 @@ export default defineConfig({
     rolldownOptions: {
       // The domain is pure by rule (the lint forbids clocks, network and storage there), so a module nothing uses can be dropped
       // and one used only by a lazy screen stays in that screen's chunk. Without this every domain module is kept in the first
-      // download as soon as one screen uses it.
+      // download as soon as one screen uses it. The shared components are the same: without it the charts come with the first button.
       // What the first screen needs comes in three files (see build/chunks.ts): left to the default splitting it is about sixty tiny ones,
       // and on a slow network each round of requests costs more than their bytes.
       output: { codeSplitting: { groups: startupChunks(import.meta.dirname) } },
