@@ -72,6 +72,20 @@ describe("the photo screen", () => {
     expect(ai.requests).toHaveLength(0);
   });
 
+  it("changes the kind of a photo already taken from its row, without taking it again (SNW-806)", async () => {
+    const { env, ai } = await openPhoto();
+    ai.script = [LABEL_ANSWER];
+    await screen.findByRole("button", { name: "Dalla galleria" });
+    await addPhotos(env, "a.jpg");
+    const row = (await screen.findByRole("combobox", { name: "Tipo della foto 1" })).closest("li") as HTMLElement;
+    expect((within(row).getByRole("combobox") as HTMLSelectElement).value).toBe("label");
+    await userEvent.setup().selectOptions(within(row).getByRole("combobox"), "product");
+    expect((screen.getByRole("combobox", { name: "Tipo della foto 1" }) as HTMLSelectElement).value).toBe("product");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Riconosci il prodotto" }));
+    await waitFor(() => expect(ai.requests).toHaveLength(1));
+    expect(ai.requests[0]?.text).toContain('"photoKinds":["product"]');
+  });
+
   it("takes several photos one after the other, shows them, lets one be removed, and reads them with ONE request", async () => {
     const user = userEvent.setup();
     const ai = fakeAi();

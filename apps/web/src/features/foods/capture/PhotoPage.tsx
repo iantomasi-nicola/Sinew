@@ -1,6 +1,6 @@
 import { parseAiPhotoFood, type AiAnswerError, type AiFailure } from "@sinew/data";
 import { foodAiContext, ok, type Result } from "@sinew/domain";
-import { ActionBar, Button, buttonClassName, Card, ErrorState, List, ListItem, PageHeader, Section, SegmentedControl, Snackbar } from "@sinew/ui";
+import { ActionBar, Button, buttonClassName, Card, ErrorState, List, ListItem, PageHeader, Section, Select, SegmentedControl, Snackbar } from "@sinew/ui";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Icon } from "../../../icons/Icon";
@@ -293,7 +293,7 @@ function PhotoFlow({ runtime, entry, initialMode }: { readonly runtime: AppRunti
           <h2 className={styles["cardTitle"]}>{t("photo.waitingTitle")}</h2>
           <p className={styles["note"]}>{phase.kept ? t("photo.waitingBody") : t("photo.waitingNotKept")}</p>
         </Card>
-        <Thumbs photos={photos} onRemove={null} />
+        <Thumbs photos={photos} onRemove={null} onKind={null} />
         <ActionBar
           sticky
           primary={<Button onClick={() => void send(photos)}>{t("photo.sendNow")}</Button>}
@@ -311,7 +311,7 @@ function PhotoFlow({ runtime, entry, initialMode }: { readonly runtime: AppRunti
     return (
       <>
         <ErrorState title={t("photo.failedTitle")} {...(phase.fix === undefined ? {} : { action: <KeyFixLink to={AI_KEYS_PATH} /> })}>{phase.text}</ErrorState>
-        <Thumbs photos={photos} onRemove={null} />
+        <Thumbs photos={photos} onRemove={null} onKind={null} />
         <ActionBar
           sticky
           primary={<Button onClick={() => void send(photos)}>{t("photo.retry")}</Button>}
@@ -437,7 +437,7 @@ function PhotoFlow({ runtime, entry, initialMode }: { readonly runtime: AppRunti
       )}
       {hasPhotos && (
         <Section title={t("photo.section")} meta={t(`photo.count.${pluralOf(photos.length, locale)}`).replace("{n}", String(photos.length))}>
-          <Thumbs photos={photos} onRemove={(id) => setPhotos((current) => current.filter((p) => p.id !== id))} />
+          <Thumbs photos={photos} onRemove={(id) => setPhotos((current) => current.filter((p) => p.id !== id))} onKind={(id, kind) => setPhotos((current) => current.map((p) => (p.id === id ? { ...p, kind } : p)))} />
         </Section>
       )}
       {preparing === 0 && photos.some((p) => p.kind === "barcode") && code === null && <p className={styles["note"]}>{t("photo.noCodeHere")}</p>}
@@ -477,7 +477,7 @@ function PhotoFlow({ runtime, entry, initialMode }: { readonly runtime: AppRunti
   );
 }
 
-function Thumbs({ photos, onRemove }: { readonly photos: readonly PreparedPhoto[]; readonly onRemove: ((id: string) => void) | null }) {
+function Thumbs({ photos, onRemove, onKind }: { readonly photos: readonly PreparedPhoto[]; readonly onRemove: ((id: string) => void) | null; readonly onKind: ((id: string, kind: PhotoKind) => void) | null }) {
   const t = useCatalog(CAPTURE_MESSAGES);
   if (photos.length === 0) return null;
   return (
@@ -486,7 +486,15 @@ function Thumbs({ photos, onRemove }: { readonly photos: readonly PreparedPhoto[
         <ListItem
           key={photo.id}
           leading={<img className={styles["thumb"]} src={photo.thumb} alt="" />}
-          title={t(`mode.${photo.kind}.name`)}
+          title={onKind === null ? t(`mode.${photo.kind}.name`) : (
+            <Select aria-label={t("photo.kindOf").replace("{n}", String(index + 1))} value={photo.kind} onChange={(event) => onKind(photo.id, PHOTO_KINDS.find((k) => k === event.target.value) ?? photo.kind)}>
+              {PHOTO_KINDS.map((kind) => (
+                <option key={kind} value={kind}>
+                  {t(`mode.${kind}.name`)}
+                </option>
+              ))}
+            </Select>
+          )}
           description={t("photo.alt").replace("{n}", String(index + 1))}
           {...(onRemove === null
             ? {}
