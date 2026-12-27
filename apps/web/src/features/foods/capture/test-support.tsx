@@ -33,6 +33,9 @@ export interface FakeCamera {
   opened: number;
   stopped: number;
   torchOn: boolean;
+  /** What the camera can zoom to (1 = nothing), and where it is now. */
+  zoomMax: number;
+  zoom: number;
   /** Stills taken with the shutter: the file is named `shot-N.jpg`. */
   shots: number;
 }
@@ -48,7 +51,7 @@ export interface FakeEnv extends CaptureEnv {
 }
 
 export function fakeEnv(): FakeEnv {
-  const camera: FakeCamera = { frames: [], problem: null, torch: false, opened: 0, stopped: 0, torchOn: false, shots: 0 };
+  const camera: FakeCamera = { frames: [], problem: null, torch: false, opened: 0, stopped: 0, torchOn: false, zoomMax: 1, zoom: 1, shots: 0 };
   const state = { online: true, vibrations: [] as number[], pendingBroken: false };
   const listeners = new Set<() => void>();
   const kept = new Map<string, readonly PreparedPhoto[]>();
@@ -80,6 +83,11 @@ export function fakeEnv(): FakeEnv {
         setTorch: async (on) => {
           camera.torchOn = on;
           return on;
+        },
+        zoomMax: camera.zoomMax,
+        setZoom: async (factor) => {
+          camera.zoom = Math.min(factor, camera.zoomMax);
+          return camera.zoom;
         },
         stop: () => void camera.stopped++,
       });
