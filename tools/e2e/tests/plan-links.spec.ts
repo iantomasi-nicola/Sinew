@@ -34,7 +34,8 @@ test("«Sgarro a kcal» in the plan: counted in the day and in the limits, decla
   await expect(dinner).toContainText("800 kcal");
   const declared = page.getByTestId("treat-declared");
   await expect(declared).toContainText("800 kcal");
-  // 480 + 800 = 1.280 against 1.000: over by 280, said with number and word.
+  // 480 + 800 = 1.280 against 1.000: over by 280, said with number and word (the gap is in the details of the day).
+  await page.getByRole("radio", { name: "Dettagli" }).click();
   await expect(page.getByRole("main")).toContainText(/\+280\s*kcal/);
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
@@ -64,7 +65,7 @@ test("«Salva questo pasto come ricetta»: the foods of the meal become the ingr
   await page.getByRole("button", { name: "Salva questo pasto come ricetta" }).click();
 
   await expect(page).toHaveURL(/\/recipes\/new$/);
-  await expect(page.getByLabel("Nome")).toHaveValue("Pranzo");
+  await expect(page.getByRole("textbox", { name: "Nome", exact: true })).toHaveValue("Pranzo");
   expect(await page.getByLabel("Quantità").count()).toBeGreaterThanOrEqual(2);
   expect(await noSidewaysScroll(page)).toBe(true);
   expect(await axeViolations(page)).toEqual([]);
@@ -73,7 +74,7 @@ test("«Salva questo pasto come ricetta»: the foods of the meal become the ingr
 
   // The seed survives a reload (it is in the history state), and nothing is saved until the person saves.
   await page.reload();
-  await expect(page.getByLabel("Nome")).toHaveValue("Pranzo");
+  await expect(page.getByRole("textbox", { name: "Nome", exact: true })).toHaveValue("Pranzo");
   expect(await page.getByLabel("Quantità").count()).toBeGreaterThanOrEqual(2);
   await page.getByRole("button", { name: "Salva" }).click();
   await expect(page.getByText(/^Salvato «Pranzo»/)).toBeVisible();

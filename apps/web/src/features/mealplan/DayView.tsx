@@ -158,7 +158,7 @@ export function DayView({ controls }: { readonly controls: Controls }) {
                   </dl>
                 )}
                 {shown && done === null && <p className={styles["muted"]}>{d("dy.mealPlanned")}</p>}
-                <Link className={styles["emptyAdd"]} to={addHref} aria-label={addLabel} data-plan-stop>
+                <Link className={styles["emptyAdd"]} to={addHref} aria-label={addLabel} data-plan-stop={slot.lines.length === 0 ? true : undefined}>
                   <Icon name="plus" />
                   <span aria-hidden="true">{d("dy.addFood")}</span>
                 </Link>
