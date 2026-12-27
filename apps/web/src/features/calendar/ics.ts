@@ -13,6 +13,8 @@ export interface IcsInput {
 
 export interface IcsOptions {
   readonly from: IsoDate;
+  /** Last day included; `undefined` for everything from `from` on (SNW-1044). */
+  readonly to?: IsoDate;
   readonly include: { readonly workouts: boolean; readonly meals: boolean };
   /** `YYYYMMDDTHHMMSSZ`, when the file is made. */
   readonly stamp: string;
@@ -73,11 +75,12 @@ function mealsEvent(day: IsoDate, n: number, stamp: string, title: (n: number) =
 
 export function buildIcs(input: IcsInput, options: IcsOptions): Ics {
   const { from, include, stamp } = options;
+  const inside = (day: IsoDate): boolean => day >= from && (options.to === undefined || day <= options.to);
   const events: (readonly string[])[] = [];
-  if (include.workouts) for (const w of [...input.workouts].sort((a, b) => a.day.localeCompare(b.day) || (a.startTime ?? "").localeCompare(b.startTime ?? "") || a.id.localeCompare(b.id))) if (w.day >= from) events.push(workoutEvent(w, stamp));
+  if (include.workouts) for (const w of [...input.workouts].sort((a, b) => a.day.localeCompare(b.day) || (a.startTime ?? "").localeCompare(b.startTime ?? "") || a.id.localeCompare(b.id))) if (inside(w.day)) events.push(workoutEvent(w, stamp));
   if (include.meals) {
     const perDay = new Map<IsoDate, number>();
-    for (const item of input.plan) if (item.day >= from) perDay.set(item.day, (perDay.get(item.day) ?? 0) + 1);
+    for (const item of input.plan) if (inside(item.day)) perDay.set(item.day, (perDay.get(item.day) ?? 0) + 1);
     for (const [day, n] of [...perDay].sort(([a], [b]) => a.localeCompare(b))) events.push(mealsEvent(day, n, stamp, options.mealsTitle));
   }
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sinew//Calendar//EN", "CALSCALE:GREGORIAN", ...events.flat(), "END:VCALENDAR"];

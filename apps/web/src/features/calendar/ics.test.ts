@@ -17,6 +17,13 @@ const options: IcsOptions = {
   mealsTitle: (n) => `Pasti pianificati (${String(n)})`,
 };
 
+describe("buildIcs: chosen range (SNW-1044)", () => {
+  it("stops at the last day chosen, the day itself included", () => {
+    expect(buildIcs(input, { ...options, to: day("2026-11-13") }).events).toBe(2);
+    expect(buildIcs(input, { ...options, to: day("2026-11-12") }).events).toBe(0);
+  });
+});
+
 describe("buildIcs", () => {
   it("keeps only what is planned from the day on, in order, with CRLF line ends", () => {
     const ics = buildIcs(input, options);
