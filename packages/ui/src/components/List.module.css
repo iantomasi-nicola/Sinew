@@ -209,8 +209,8 @@
   .large .note {
     font-size: var(--font-size-label);
   }
-  /* Below a desktop only: there the panels are what keeps the two columns even. */
-  @media (max-width: 68.6875rem) {
+  /* On a phone only: from a tablet up the panels are what holds the columns and tiles together. */
+  @media (max-width: 37.4375rem) {
     .plain {
       border-radius: 0;
     }

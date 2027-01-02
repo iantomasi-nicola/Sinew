@@ -92,6 +92,7 @@
   }
   .eaten {
     font-size: calc(var(--font-size-display) * 1.5);
+    font-stretch: var(--font-stretch-figure);
     font-weight: var(--font-weight-strong);
     line-height: 1;
   }
@@ -109,6 +110,7 @@
   }
   [data-compact] .eaten {
     font-size: var(--font-size-figure);
+    font-stretch: var(--font-stretch-figure);
   }
   [data-compact] .energy .name,
   [data-compact] .words {

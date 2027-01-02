@@ -26,7 +26,7 @@
   .weightRoom {
     block-size: var(--room, 11.47rem);
   }
-  @media (min-width: 68.75rem) {
+  @media (min-width: 37.5rem) {
     .weightRoom {
       block-size: var(--room, 13.97rem);
     }
