@@ -159,6 +159,29 @@ describe("Meal plan — day", () => {
     expect(screen.getAllByText("Niente registrato").length).toBeGreaterThan(0);
   });
 
+  it("the details of the day give back the PLANNED macros and fibre; unknown fibre is «–», not zero, and nothing is repeated (SNW-7902)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day&detail=1", test);
+    // Monday: breakfast 6 P, 12 C, 3.6 F + lunch 18 P, 36 C, 10.8 F = 24 P, 48 C, 14 F; no food of the kitchen has fibre.
+    const planned = await screen.findByRole("region", { name: "Pianificato" });
+    const value = (label: string): string => within(planned).getByText(label).closest("div")?.querySelector("dd")?.textContent ?? "";
+    expect(value("Proteine")).toBe("24 g");
+    expect(value("Carboidrati")).toBe("48 g");
+    expect(value("Grassi")).toBe("14 g");
+    expect(value("Fibre")).toBe("–");
+    // The energy is already said once above («Pianificato 480 kcal»).
+    expect(planned.textContent).not.toMatch(/kcal/);
+  });
+
+  it("the essential view has no planned macros block (SNW-7902)", async () => {
+    const test = await createTestRuntime();
+    await seed(test);
+    await open("/meals?view=day", test);
+    await screen.findByRole("heading", { name: "Colazione" });
+    expect(screen.queryByRole("region", { name: "Pianificato" })).toBeNull();
+  });
+
   it("marks an item as eaten, shows the eaten kcal, and takes it back", async () => {
     const test = await createTestRuntime();
     await seed(test);

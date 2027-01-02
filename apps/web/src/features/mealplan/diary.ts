@@ -1,5 +1,5 @@
 import type { NutritionLimits, NutritionTargetKey } from "@sinew/data";
-import { logDayTotals, type IsoDate, type NutrientKey } from "@sinew/domain";
+import { dayTotals, logDayTotals, type IsoDate, type NutrientKey } from "@sinew/domain";
 import type { Data, DayModel, Figure, Figures } from "./mealplan";
 
 /*
@@ -93,4 +93,31 @@ export function eatenInSlot(day: IsoDate, slot: string, data: Pick<Data, "foods"
     return total.coverage === 0 ? null : { amount: total.total, partial: total.coverage < 1 };
   };
   return { kcal: of("kcal"), protein: of("protein"), carbs: of("carbs"), fat: of("fat") };
+}
+
+/** One row of the PLANNED block of the day's details: a macro or the fibre. */
+export interface PlannedFigure {
+  readonly key: "protein" | "carbs" | "fat" | "fibre";
+  /** `null` when unknown (never 0); `partial` when only some of what is planned has the datum (a lower bound). */
+  readonly planned: Figure | null;
+}
+
+/**
+ * The planned macros and fibre of a day, for the «Dettagli» view (the energy is already said by the «Pianificato» line). With one planned meal
+ * the macros are already on its own rows or total, so only the fibre (shown nowhere else) is returned, and only when it is known.
+ */
+export function plannedFigures(model: DayModel, data: Pick<Data, "foods" | "recipes">): readonly PlannedFigure[] {
+  const usable = model.slots.map((slot) => slot.lines.filter((line) => !line.skipped && line.problem === null)).filter((lines) => lines.length > 0);
+  if (usable.length === 0) return [];
+  const totals = dayTotals(
+    usable.flat().map((line) => line.item),
+    model.day,
+    data.foods,
+    data.recipes,
+  );
+  if (!totals.ok) return [];
+  const total = totals.value.nutrients.fibre;
+  const fibre: PlannedFigure = { key: "fibre", planned: total.coverage === 0 ? null : { amount: total.total, partial: total.coverage < 1 } };
+  if (usable.length < 2) return fibre.planned === null ? [] : [fibre];
+  return [{ key: "protein", planned: model.planned.protein }, { key: "carbs", planned: model.planned.carbs }, { key: "fat", planned: model.planned.fat }, fibre];
 }

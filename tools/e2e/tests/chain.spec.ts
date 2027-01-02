@@ -249,9 +249,17 @@ test("the whole chain, from Open Food Facts to Progress, keeps every quantity an
     await expect(meal(page, "Spuntino")).toContainText("160 kcal");
     await expect(meal(page, "Spuntino")).toContainText("P 13 g");
     await expect(meal(page, "Spuntino")).not.toContainText(/· G \d/);
-    // The day view says the planned energy once, under the goal bars (it no longer lists the planned macros: the bars are what was eaten).
+    // The day view says the planned energy once, under the goal bars; the planned macros and fibre of the day are in the details (SNW-7902).
     await expect(page.getByText("Pianificato 490 kcal")).toBeVisible();
     await expect(meal(page, "Pranzo")).toContainText("P 11 g");
+    await page.goto("/meals?view=day&detail=1");
+    const planned = page.getByRole("region", { name: "Pianificato" });
+    const macro = (label: string) => planned.locator("dl > div").filter({ has: page.locator("dt", { hasText: label }) });
+    await expect(macro("Proteine")).toContainText("24 g");
+    await expect(macro("Carboidrati")).toContainText("66 g");
+    await expect(macro("Grassi")).toContainText("almeno 3 g");
+    // Fibre: only the sauce has it (100 g of the lunch x 1,5 % = 1,5 g, shown rounded): a lower bound.
+    await expect(macro("Fibre")).toContainText("almeno 2 g");
 
     // The week: the days of this week that have something planned (the Monday-to-Sunday week of today) show their kcal.
     const weekdayIndex = todayWeekdayIndex();

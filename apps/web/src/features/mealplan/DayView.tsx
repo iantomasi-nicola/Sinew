@@ -7,7 +7,7 @@ import { Icon } from "../../icons/Icon";
 import { fill } from "../pantry/format";
 import type { Controls } from "./controls";
 import { Gaps } from "./Deltas";
-import { detailFigures, diaryBars, eatenInSlot } from "./diary";
+import { detailFigures, diaryBars, eatenInSlot, plannedFigures } from "./diary";
 import { DIARY_MESSAGES } from "./diary-messages";
 import { EatToggle } from "./EatToggle";
 import { LimitsInvite } from "./LimitsInvite";
@@ -30,6 +30,7 @@ export function DayView({ controls }: { readonly controls: Controls }) {
   const bars = diaryBars(model, targets);
   const eaten = model.consumed;
   const extra = place.detail ? detailFigures(place.date, data) : [];
+  const planned = place.detail ? plannedFigures(model, data) : [];
   const empty = model.items === 0 && eaten === null && model.offPlan.length === 0;
   const planVerdict = verdictOf(model.deltas);
 
@@ -103,6 +104,18 @@ export function DayView({ controls }: { readonly controls: Controls }) {
         {place.detail && model.items + model.offPlan.length > 0 && (
           <Section title={d("dy.gapTitle")}>
             <Gaps model={model} format={format} open={open} />
+          </Section>
+        )}
+        {planned.length > 0 && (
+          <Section title={d("dy.plannedTitle")}>
+            <dl className={styles["extras"]}>
+              {planned.map((figure) => (
+                <div key={figure.key} className={styles["extra"]}>
+                  <dt>{figure.key === "fibre" ? d("dy.fibre") : t(`n.${figure.key}`)}</dt>
+                  <dd>{figure.planned === null ? "–" : `${format.figure(figure.planned)} g`}</dd>
+                </div>
+              ))}
+            </dl>
           </Section>
         )}
         {place.detail && (
