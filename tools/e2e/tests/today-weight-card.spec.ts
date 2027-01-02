@@ -16,7 +16,7 @@ const weighIns = (rows: readonly (readonly [number, number])[]) =>
   rows.map(([offset, weightKg], n) => record("weigh_ins", uuid(n), { id: uuid(n), day: dayAt(offset), weightKg, source: "manual" }));
 
 /** The rem the first-visit placeholder keeps for the empty card at each width (`.weightRoom` in Today.module.css): the real card must match it, or the page jumps. */
-const EMPTY_ROOM_REM: Readonly<Record<number, number>> = { 390: 13.47, 820: 13.97, 1440: 13.97 };
+const EMPTY_ROOM_REM: Readonly<Record<number, number>> = { 390: 11.47, 820: 11.47, 1440: 13.97 };
 
 const part = (page: Page) => page.locator("section", { has: page.getByRole("heading", { level: 2, name: "Peso", exact: true }) }).last();
 

@@ -26,9 +26,12 @@
       padding: var(--space-5);
     }
   }
-  .plain,
-  .card.plain {
-    padding: 0;
-    box-shadow: none;
+  /* Below a desktop only: there the panels are what keeps the two columns even. */
+  @media (max-width: 68.6875rem) {
+    .plain,
+    .card.plain {
+      padding: 0;
+      box-shadow: none;
+    }
   }
 }

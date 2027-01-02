@@ -209,23 +209,26 @@
   .large .note {
     font-size: var(--font-size-label);
   }
-  .plain {
-    border-radius: 0;
-  }
-  .plain .item,
-  .plain .more {
-    background: transparent;
-  }
-  .plain .item:first-child > .row {
-    box-shadow: none;
-  }
-  .plain .row,
-  .plain .row:has(> .leading),
-  .plain .row:not(:has(.action)) {
-    padding-inline: 0;
-  }
-  .plain .title {
-    font-size: var(--font-size-title-s);
-    font-weight: var(--font-weight-strong);
+  /* Below a desktop only: there the panels are what keeps the two columns even. */
+  @media (max-width: 68.6875rem) {
+    .plain {
+      border-radius: 0;
+    }
+    .plain .item,
+    .plain .more {
+      background: transparent;
+    }
+    .plain .item:first-child > .row {
+      box-shadow: none;
+    }
+    .plain .row,
+    .plain .row:has(> .leading),
+    .plain .row:not(:has(.action)) {
+      padding-inline: 0;
+    }
+    .plain .title {
+      font-size: var(--font-size-title-s);
+      font-weight: var(--font-weight-strong);
+    }
   }
 }

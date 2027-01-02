@@ -75,7 +75,7 @@ export function MacroBars({ bars, format, open, limitsHref, compact = false }: M
       <div key={bar.key} className={large ? styles["energy"] : styles["macro"]} data-state={bar.state} data-key={bar.key}>
         <div className={styles["head"]}>
           <span className={styles["name"]}>{name}</span>
-          <span className={styles["figure"]}>{large && bar.state !== "empty" ? split(figure(bar, true)) : figure(bar, large)}</span>
+          <span className={styles["figure"]}>{large && bar.eaten !== null && bar.state !== "empty" ? split(figure(bar, true)) : figure(bar, large)}</span>
         </div>
         <div
           className={styles["track"]}
