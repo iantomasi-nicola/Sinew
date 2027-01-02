@@ -80,7 +80,7 @@ export function Reminders({ runtime }: { readonly runtime: AppRuntime }) {
         }
       >
         {groups.length > 0 && (
-          <List label={t("rm.title")}>
+          <List plain label={t("rm.title")}>
             {groups.slice(0, GROUPS_SHOWN).map((group) => {
               const names = unique(group.doses.map((d) => d.supplement.name));
               const late = group.doses.some((d) => d.status === "overdue");
@@ -109,7 +109,7 @@ export function Reminders({ runtime }: { readonly runtime: AppRuntime }) {
           </List>
         )}
         {low.length > 0 && (
-          <List label={t("rm.stock")}>
+          <List plain label={t("rm.stock")}>
             {low.map((s) => (
               <ListItem key={s.id} title={<Link to={`${SUPPLEMENTS_HREF}?sheet=${s.id}`}>{s.name}</Link>} description={lowText(s)} />
             ))}

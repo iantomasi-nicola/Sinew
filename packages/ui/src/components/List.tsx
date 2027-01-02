@@ -9,12 +9,14 @@ export interface ListProps {
   readonly label?: string;
   /** On a wide desktop (80 rem) the rows run in two columns instead of one 70 rem line: for browsing lists with short rows. */
   readonly wide?: boolean;
+  /** No panel behind the rows and no side padding: they sit on the page, told apart by space (Today). */
+  readonly plain?: boolean;
 }
 
 /** A group of rows on one tonal panel: rows are told apart by a sliver of the page between them, never by lines. */
-export function List({ children, label, wide = false }: ListProps) {
+export function List({ children, label, wide = false, plain = false }: ListProps) {
   return (
-    <ul className={cx(styles["list"], wide && styles["wide"])} aria-label={label}>
+    <ul className={cx(styles["list"], wide && styles["wide"], plain && styles["plain"])} aria-label={label}>
       {children}
     </ul>
   );

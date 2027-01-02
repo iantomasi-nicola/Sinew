@@ -44,6 +44,15 @@ export function Meals({ runtime, today, onSettled }: { readonly runtime: AppRunt
   const [busy, setBusy] = useState(false);
   const ctx = runtime.data.ctx;
   const reserved = useReserved("meals");
+  // Once the day's bars have scrolled above the screen, their short form stays at the top of it (SNW-8300).
+  const [bars, watchBars] = useState<HTMLDivElement | null>(null);
+  const [scrolledPast, setScrolledPast] = useState(false);
+  useEffect(() => {
+    if (bars === null || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setScrolledPast(entry !== undefined && !entry.isIntersecting && entry.boundingClientRect.top < 0));
+    observer.observe(bars);
+    return () => observer.disconnect();
+  }, [bars]);
   const settled = state.status !== "loading";
   useEffect(() => {
     if (settled) onSettled();
@@ -120,31 +129,6 @@ export function Meals({ runtime, today, onSettled }: { readonly runtime: AppRunt
 
   return (
     <div ref={reserved.ref} className={styles["room"]}>
-      {day.items > 0 && (
-        <Section title={t("td.next")}>
-          {next === null ? (
-            <p className={styles["note"]}>{t("td.allEaten")}</p>
-          ) : (
-            <List label={t("td.next")}>
-              <ListItem
-                title={format.slot(next.slot)}
-                description={
-                  <>
-                    <span>{next.lines.map((line) => (line.name === "" ? format.t("mp.unknownFood") : line.name)).join(" · ")}</span>
-                    <span>{next.kcal === null ? "?" : `${format.figure(next.kcal)} kcal`}</span>
-                  </>
-                }
-                action={
-                  <Button aria-label={fill(t("td.nextAria"), { meal: format.slot(next.slot) })} busy={busy} onClick={() => void mark(next)}>
-                    {format.t("eat.mark")}
-                  </Button>
-                }
-              />
-            </List>
-          )}
-        </Section>
-      )}
-
       <Section
         title={t("td.meals")}
         action={
@@ -167,8 +151,10 @@ export function Meals({ runtime, today, onSettled }: { readonly runtime: AppRunt
               {t("td.noPlanBody")}
             </EmptyState>
           ) : (
-            <Card>
-              <MacroBars bars={diaryBars(day, targets)} format={format} open limitsHref={LIMITS_HREF} />
+            <Card level="plain">
+              <div ref={watchBars}>
+                <MacroBars bars={diaryBars(day, targets)} format={format} open limitsHref={LIMITS_HREF} />
+              </div>
               {day.items > 0 && day.planned.kcal !== null && <p className={styles["note"]}>{fill(d("dy.planned"), { value: format.figure(day.planned.kcal) })}{planVerdict !== null && planVerdict !== "ok" && ` · ${format.verdictWord(planVerdict)}`}</p>}
               <QuietRow>
                 <Link to={otherHref}>{format.t("other.open")}</Link>
@@ -193,9 +179,34 @@ export function Meals({ runtime, today, onSettled }: { readonly runtime: AppRunt
         {state.unreadable.length > 0 && <p className={styles["note"]}>{fill(t("td.unreadable"), { count: String(state.unreadable.length) })}</p>}
       </Section>
 
+      {day.items > 0 && (
+        <Section title={t("td.next")}>
+          {next === null ? (
+            <p className={styles["note"]}>{t("td.allEaten")}</p>
+          ) : (
+            <List plain label={t("td.next")}>
+              <ListItem
+                title={format.slot(next.slot)}
+                description={
+                  <>
+                    <span>{next.lines.map((line) => (line.name === "" ? format.t("mp.unknownFood") : line.name)).join(" · ")}</span>
+                    <span>{next.kcal === null ? "?" : `${format.figure(next.kcal)} kcal`}</span>
+                  </>
+                }
+                action={
+                  <Button aria-label={fill(t("td.nextAria"), { meal: format.slot(next.slot) })} busy={busy} onClick={() => void mark(next)}>
+                    {format.t("eat.mark")}
+                  </Button>
+                }
+              />
+            </List>
+          )}
+        </Section>
+      )}
+
       {later.length > 0 && (
         <Section title={t("td.later")}>
-          <List label={t("td.later")}>
+          <List plain label={t("td.later")}>
             {later.map((meal) => (
               <ListItem
                 key={meal.slot}
@@ -212,6 +223,12 @@ export function Meals({ runtime, today, onSettled }: { readonly runtime: AppRunt
         <Suspense fallback={<Skeleton height="7.5rem" />}>
           <Recurring runtime={runtime} today={today} data={data} />
         </Suspense>
+      )}
+
+      {scrolledPast && (
+        <div className={styles["compact"]} data-testid="day-compact" aria-hidden="true">
+          <MacroBars bars={diaryBars(day, targets)} format={format} open compact />
+        </div>
       )}
 
       {notice !== null && (

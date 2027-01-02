@@ -51,7 +51,7 @@ export function Week({ runtime, today }: { readonly runtime: AppRuntime; readonl
   return (
     <Section title={t("td.week")} action={link}>
       <div ref={reserved.ref}>
-        <Card>
+        <Card level="plain">
           {report.nutrition.loggedDays > 0 && <EnergyChart nutrition={report.nutrition} f={f} />}
           {lines.length > 0 && (
             <ul className={styles["brief"]}>

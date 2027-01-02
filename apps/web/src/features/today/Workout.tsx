@@ -83,7 +83,7 @@ export function Workout({ runtime, today }: { readonly runtime: AppRuntime; read
           {t("td.noWorkoutBody")}
         </EmptyState>
       ) : (
-        <List label={t("td.workout")}>
+        <List plain label={t("td.workout")}>
           {workouts.map((workout) => {
             const entry = done.get(workout.id);
             const seconds = entry === undefined ? workoutSeconds(workout) : entry.seconds;

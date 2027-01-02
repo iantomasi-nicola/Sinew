@@ -51,7 +51,7 @@ export function EnergyTile({ runtime, today }: { readonly runtime: AppRuntime; r
         </Link>
       }
     >
-      <Card>
+      <Card level="plain">
         <Metric
           size="figure"
           value={formatNumber(figures.tdee.value, locale, 0)}

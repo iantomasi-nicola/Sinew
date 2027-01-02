@@ -18,13 +18,15 @@ export interface MacroBarsProps {
   readonly open: boolean;
   /** Where the limits are set, offered once when none is. */
   readonly limitsHref?: string;
+  /** The short form that stays on screen once the bars have scrolled away: figures and bars only. */
+  readonly compact?: boolean;
 }
 
 /**
  * Energy and the three macros of a day as bars: what was EATEN (the log) against the goal, said in numbers and in words, so the colour is never
  * the only carrier. Past a ceiling the bar turns to the error tone, shows a mark and says by how much. Each bar is a labelled meter.
  */
-export function MacroBars({ bars, format, open, limitsHref }: MacroBarsProps) {
+export function MacroBars({ bars, format, open, limitsHref, compact = false }: MacroBarsProps) {
   const t = useCatalog(DIARY_MESSAGES);
   const energy = bars.find((bar) => bar.key === "kcal");
   const macros = bars.filter((bar) => bar.key !== "kcal");
@@ -55,6 +57,17 @@ export function MacroBars({ bars, format, open, limitsHref }: MacroBarsProps) {
     return fill(t(large && bar.goalKind === "min" ? "dy.ofMin" : "dy.of"), { eaten, goal: num(bar.goal), unit });
   };
 
+  /** The eaten figure large, what it is measured against small beside it. */
+  const split = (text: string) => {
+    const at = text.indexOf(" ");
+    return (
+      <>
+        <span className={styles["eaten"]}>{text.slice(0, at)}</span>
+        <span className={styles["against"]}>{text.slice(at)}</span>
+      </>
+    );
+  };
+
   const one = (bar: DiaryBar, large: boolean) => {
     const name = t(NAME[bar.key]);
     const text = `${figure(bar, large)} · ${words(bar, !large)}`;
@@ -62,7 +75,7 @@ export function MacroBars({ bars, format, open, limitsHref }: MacroBarsProps) {
       <div key={bar.key} className={large ? styles["energy"] : styles["macro"]} data-state={bar.state} data-key={bar.key}>
         <div className={styles["head"]}>
           <span className={styles["name"]}>{name}</span>
-          <span className={styles["figure"]}>{figure(bar, large)}</span>
+          <span className={styles["figure"]}>{large && bar.state !== "empty" ? split(figure(bar, true)) : figure(bar, large)}</span>
         </div>
         <div
           className={styles["track"]}
@@ -85,10 +98,10 @@ export function MacroBars({ bars, format, open, limitsHref }: MacroBarsProps) {
   };
 
   return (
-    <section className={styles["bars"]} aria-label={t("dy.bars")} data-over={anyOver(bars) ? "true" : "false"}>
+    <section className={styles["bars"]} aria-label={t("dy.bars")} data-over={anyOver(bars) ? "true" : "false"} data-compact={compact ? "true" : undefined}>
       {energy !== undefined && one(energy, true)}
       <div className={styles["macros"]}>{macros.map((bar) => one(bar, false))}</div>
-      {noGoals && limitsHref !== undefined && (
+      {!compact && noGoals && limitsHref !== undefined && (
         <Link className={buttonClassName("tonal")} to={limitsHref}>
           {t("dy.setLimits")}
         </Link>

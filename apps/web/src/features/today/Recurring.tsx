@@ -68,7 +68,7 @@ export function Recurring({ runtime, today, data }: { readonly runtime: AppRunti
     <>
       {proposals.length > 0 && (
         <Section title={t("rec.proposed")}>
-          <List label={t("rec.proposed")}>
+          <List plain label={t("rec.proposed")}>
             {proposals.map((proposal) => (
               <ListItem
                 key={proposal.rule.id}

@@ -14,7 +14,7 @@ export function OffPlan({ lines, onTakeBack }: { readonly lines: readonly OffPla
   const format = useMealFormat(MEALPLAN_MESSAGES);
   const { t } = format;
   return (
-    <List label={t("other.section")}>
+    <List plain label={t("other.section")}>
       {lines.map(({ entry, name, kcal }) => {
         const shown = name === "" ? t(entry.free === undefined ? "mp.unknownFood" : "other.freeKcal") : name;
         return (

@@ -26,4 +26,9 @@
       padding: var(--space-5);
     }
   }
+  .plain,
+  .card.plain {
+    padding: 0;
+    box-shadow: none;
+  }
 }

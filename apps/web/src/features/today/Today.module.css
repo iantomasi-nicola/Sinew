@@ -251,4 +251,25 @@
     font-size: var(--font-size-body);
     line-height: var(--leading-body);
   }
+  /* The day's bars over the top bar once they are out of sight; on a desktop their column is already sticky. */
+  .compact {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: calc(var(--z-sticky) + 1);
+    padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--space-4) var(--space-3);
+    background: var(--color-surface-container-lowest);
+    box-shadow: var(--elevation-panel);
+    pointer-events: none;
+  }
+  @media (min-width: 37.5rem) {
+    .compact {
+      padding-inline-start: calc(var(--space-16) * 2);
+    }
+  }
+  @media (min-width: 68.75rem) {
+    .compact {
+      display: none;
+    }
+  }
 }

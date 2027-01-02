@@ -94,7 +94,7 @@ export default function WeightCard({ runtime, today }: { readonly runtime: AppRu
   return (
     <Section title={t("td.weight")} action={checkin}>
       <div ref={reserved.ref}>
-        <Card>
+        <Card level="plain">
           <div className={styles["weightCard"]} role="group" aria-label={t("td.weight")}>
             {summary.recordedToday && latest !== null ? (
               <div className={styles["weightDone"]}>

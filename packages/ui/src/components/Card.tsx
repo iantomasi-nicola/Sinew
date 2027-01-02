@@ -4,9 +4,9 @@ import styles from "./Card.module.css";
 
 /**
  * Tonal levels, from the page up: the page is `lowest`; content panels are `low`; anything nested in a panel
- * (an option, a method) is `container`; controls sit on `high` and `highest`. Hierarchy comes from tone, never borders.
+ * (an option, a method) is `container`; `plain` is no panel at all, for a screen that separates by space alone; controls sit on `high` and `highest`. Hierarchy comes from tone, never borders.
  */
-export type CardLevel = "low" | "container" | "high";
+export type CardLevel = "plain" | "low" | "container" | "high";
 
 export interface CardProps extends HTMLAttributes<HTMLElement> {
   readonly level?: CardLevel;

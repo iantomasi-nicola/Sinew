@@ -58,7 +58,7 @@ function Rows({ data, today }: { readonly data: IcuData; readonly today: IsoDate
       {activity === null && steps === null ? (
         <EmptyState title={t("td.noActivity")}>{t("td.noActivityBody")}</EmptyState>
       ) : (
-        <List label={t("td.activity")}>
+        <List plain label={t("td.activity")}>
           {activity !== null && (
             <ListItem
               title={format.sport(activity.sport)}

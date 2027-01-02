@@ -42,7 +42,7 @@ export function Shopping({ runtime }: { readonly runtime: AppRuntime }) {
       {!summary.hasList ? (
         <EmptyState title={t("td.noShopping")}>{t("td.noShoppingBody")}</EmptyState>
       ) : (
-        <Card>
+        <Card level="plain">
           <div className={styles["tiles"]} role="group" aria-label={t("td.shopping")}>
             <Metric
               label={t("td.toBuy")}
