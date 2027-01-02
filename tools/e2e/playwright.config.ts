@@ -21,7 +21,9 @@ export default defineConfig({
   retries: 0,
   // On CI the HTML report is written too; the workflow uploads it only when a shard fails.
   reporter: process.env["CI"] ? [["list"], ["html", { open: "never" }]] : [["list"]],
-  use: { baseURL: `http://localhost:${PORT}`, locale: "it-IT", serviceWorkers: "allow" },
+  // `channel: "chromium"` is the full Chromium in its new headless mode, the one closest to the Chrome people run. The default
+  // headless shell segfaulted on the CI runner in the walk over every screen ("Page crashed", signal 11 inside the browser).
+  use: { baseURL: `http://localhost:${PORT}`, locale: "it-IT", serviceWorkers: "allow", channel: "chromium" },
   projects: [
     { name: "phone", use: { viewport: { width: 390, height: 844 } } },
     { name: "tablet", use: { viewport: { width: 820, height: 1180 } } },
