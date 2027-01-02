@@ -138,8 +138,8 @@ export default function WeightCard({ runtime, today }: { readonly runtime: AppRu
                   {...(error === null ? {} : { error })}
                 />
                 <WeighCaption summary={summary} stale={stale} />
-                {/* Nothing to save while the field is empty, or still holds an old weight nobody touched. */}
-                <Button type="submit" variant="filled" busy={busy} disabled={value.trim() === "" || (typed === null && stale)} className={styles["weightSubmit"]}>
+                {/* Secondary: the one filled action of Oggi is «Segna mangiato» (SNW-7804). Nothing to save while the field is empty, or still holds an old weight nobody touched. */}
+                <Button type="submit" variant="tonal" busy={busy} disabled={value.trim() === "" || (typed === null && stale)} className={styles["weightSubmit"]}>
                   {submitLabel(w, typed === null, typed === null && stale ? null : parsed, locale)}
                 </Button>
               </form>

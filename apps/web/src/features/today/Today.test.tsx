@@ -148,6 +148,18 @@ describe("Today", () => {
     expect(screen.queryByRole("heading", { name: "Attività" })).toBeNull();
   });
 
+  it("has one filled button only: «Segna mangiato» is the primary, the weight confirmation is secondary (SNW-7804)", async () => {
+    const test = await createTestRuntime();
+    await withWeek(test);
+    await open("/", test);
+    await loaded();
+    const confirm = await screen.findByRole("button", { name: "Conferma 80,0 kg" });
+    const mark = screen.getByRole("button", { name: "Segna mangiato: Colazione" });
+    const filled = screen.getAllByRole("button").filter((button) => /_filled_/.test(button.className));
+    expect(filled).toEqual([mark]);
+    expect(confirm.className).toMatch(/_tonal_/);
+  });
+
   it("marks the next meal eaten in one tap: kcal and pantry follow, it survives a new render, and Annulla takes it back", async () => {
     const test = await createTestRuntime();
     await withWeek(test);
