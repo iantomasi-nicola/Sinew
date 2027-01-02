@@ -127,6 +127,9 @@ jobs:
         timeout-minutes: 8
         run: pnpm --filter @sinew/e2e exec playwright install --with-deps chromium
       - name: End-to-end tests (one quarter, served from the build artifact)
+        # The browser's own error output, so a renderer crash ("Page crashed") leaves its signal and stack in the log.
+        env:
+          DEBUG: pw:browser
         run: pnpm --filter @sinew/e2e exec playwright test --shard=${{ matrix.shard }}/4 --trace off
       - name: Report of the failed shard
         if: failure()
