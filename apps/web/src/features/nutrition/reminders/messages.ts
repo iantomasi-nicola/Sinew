@@ -97,7 +97,7 @@ const en: Readonly<Record<ReminderKey, string>> = {
   "rem.sorenessNote": "The morning after a logged workout: «Soreness?», one tap opens the screen. It never says what to do.",
   "rem.sorenessTime": "Time of the morning reminder",
   "rem.timeInvalid": "Type a time, for example 08:00.",
-  "rem.permission": "The browser asks for permission when you turn on the first one.",
+  "rem.permission": "The browser asks for permission when you turn on the first\u00a0one.",
   "rem.denied": "The browser blocks Sinew's notifications. Allow them in the site settings, then come back here.",
   "rem.unsupported": "Notifications are not available here. On iPad and iPhone the app must be installed on the Home Screen.",
   "rem.notKept": "The browser does not keep this choice: it holds while the page stays open.",

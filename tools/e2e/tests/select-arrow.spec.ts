@@ -16,6 +16,8 @@ test("every dropdown draws its arrow as far from the edge as its text is from th
   for (const path of SCREENS) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    // The heading is there before the data: wait for the placeholders to go, or a slower browser is read with no dropdown yet.
+    await expect(page.locator('main [class*="_skeleton_"]')).toHaveCount(0);
     const found = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLSelectElement>("main select")).filter((s) => s.checkVisibility()).map((s) => {
         const box = s.getBoundingClientRect();
